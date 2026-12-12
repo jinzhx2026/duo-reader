@@ -5,7 +5,7 @@ struct SpreadReader: View {
     @State private var drag: CGFloat = 0
     var body: some View {
         GeometryReader { geo in
-            let spread = geo.size.width > 600
+            let spread = geo.size.width > 600 || ProcessInfo.processInfo.arguments.contains("-spread")
             ZStack {
                 Color(red:0.08,green:0.06,blue:0.04).ignoresSafeArea()
                 if spread {
