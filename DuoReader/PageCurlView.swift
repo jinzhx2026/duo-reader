@@ -7,13 +7,13 @@ struct PageCurlView: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(book: book) }
     func makeUIViewController(context: Context) -> UIPageViewController {
         let vc = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal,
-                                      options: [.spineLocation: UIPageViewController.SpineLocation.mid.rawValue])
+                                      options: [.spineLocation: (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? UIPageViewController.SpineLocation.mid : UIPageViewController.SpineLocation.min).rawValue])
         vc.isDoubleSided = true
         vc.dataSource = context.coordinator
         vc.delegate = context.coordinator
         let first = context.coordinator.page(at: 0)
         let second = context.coordinator.page(at: 1)
-        vc.setViewControllers([first, second], direction: .forward, animated: false)
+        vc.setViewControllers(UIScreen.main.bounds.width > UIScreen.main.bounds.height ? [first, second] : [first], direction: .forward, animated: false)
         vc.view.backgroundColor = UIColor(red:0.10,green:0.08,blue:0.06,alpha:1)
         return vc
     }
@@ -26,7 +26,7 @@ struct PageCurlView: UIViewControllerRepresentable {
             vc.view.backgroundColor = UIColor(red:0.985,green:0.98,blue:0.965,alpha:1)
             let label = UILabel()
             label.numberOfLines = 0
-            label.font = UIFont(name: "STSongti-SC-Regular", size: 19) ?? .systemFont(ofSize: 19)
+            label.font = UIFont(name: "STSongti-SC-Regular", size: 17) ?? .systemFont(ofSize: 19)
             label.textColor = UIColor(red:0.13,green:0.12,blue:0.11,alpha:1)
             let safe = min(max(index,0), book.pages.count-1)
             label.text = "《\(book.title)》 · \(book.author)\n\n\(book.pages[safe])\n\n\(safe+1) / \(book.pages.count)"
