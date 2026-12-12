@@ -34,7 +34,7 @@ struct ShelfView: View {
                     .ignoresSafeArea()
                 VStack(spacing: 0) {
                     ForEach(0..<4, id: \.self) { row in
-                        shelfRow(row: row, width: geo.size.width)
+                        shelfRow(row: row, width: geo.size.width, height: geo.size.height/4)
                     }
                 }
                 .scaleEffect(scale)
@@ -63,7 +63,7 @@ struct ShelfView: View {
         }
     }
 
-    func shelfRow(row: Int, width: CGFloat) -> some View {
+    func shelfRow(row: Int, width: CGFloat, height: CGFloat) -> some View {
         let book = sampleBooks[row]
         return VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 3) {
@@ -75,7 +75,7 @@ struct ShelfView: View {
                     decoySpine(title: decoyTitles[(row * 5 + i) % decoyTitles.count], seed: row * 11 + i)
                 }
             }
-            .frame(height: 170)
+            .frame(width: width, height: height-14)
             Rectangle()
                 .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.17),
                                               Color(red: 0.25, green: 0.16, blue: 0.09)],
@@ -98,7 +98,7 @@ struct ShelfView: View {
             }
             .rotationEffect(.degrees(90)).fixedSize()
         }
-        .frame(width: 44, height: 162)
+        .frame(width: 44, height: 150)
         .offset(y: isPicked ? -26 : 0)
         .shadow(color: .black.opacity(0.55), radius: isPicked ? 14 : 4, x: 3, y: 2)
         .onTapGesture {
