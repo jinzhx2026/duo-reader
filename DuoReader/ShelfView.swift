@@ -6,7 +6,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if let book = opened {
-                ReaderView(book: book) { withAnimation(.easeInOut(duration: 0.5)) { opened = nil } }
+                PageCurlView(book: book) { withAnimation(.easeInOut(duration: 0.5)) { opened = nil } }
                     .transition(.opacity)
             } else {
                 Shelf3DView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
