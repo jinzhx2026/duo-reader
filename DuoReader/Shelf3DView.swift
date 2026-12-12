@@ -16,7 +16,7 @@ struct Shelf3DView: View {
                 content.add(root)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
-                cam.position = [0, 0.05, 2.15]
+                cam.position = [0, 0.05, 2.65]
                 root.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 1800
@@ -30,7 +30,7 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, 0.05, 2.15 - zoom]
+                    cam.position = [pan, 0.05, 2.65 - zoom]
                     cam.look(at: [pan * 0.6, 0, 0], from: cam.position, relativeTo: nil)
                 }
             }
