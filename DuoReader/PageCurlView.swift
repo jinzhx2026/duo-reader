@@ -14,7 +14,7 @@ struct PageCurlView: UIViewControllerRepresentable {
         let first = context.coordinator.page(at: 0)
         let second = context.coordinator.page(at: 1)
         vc.setViewControllers(UIScreen.main.bounds.width > UIScreen.main.bounds.height ? [first, second] : [first], direction: .forward, animated: false)
-        vc.view.backgroundColor = UIColor(red:0.10,green:0.08,blue:0.06,alpha:1)
+        vc.view.backgroundColor = UIColor(red:0.985,green:0.98,blue:0.965,alpha:1)
         return vc
     }
     func updateUIViewController(_ vc: UIPageViewController, context: Context) {}

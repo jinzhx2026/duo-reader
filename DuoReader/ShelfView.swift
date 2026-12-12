@@ -6,10 +6,27 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if let book = opened {
-                PageCurlView(book: book) { withAnimation(.easeInOut(duration: 0.5)) { opened = nil } }
-                    .transition(.opacity)
+                ZStack {
+                    PageCurlView(book: book) { }
+                    VStack {
+                        HStack {
+                            Button { withAnimation { opened = nil } } label: { Image(systemName:"chevron.left").padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle()) }
+                            Spacer()
+                            Text(book.title).font(.subheadline.bold()).padding(.horizontal,12).padding(.vertical,7).background(.black.opacity(0.4)).foregroundColor(.white).cornerRadius(14)
+                            Spacer()
+                            Image(systemName:"bookmark").padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle())
+                        }.padding()
+                        Spacer()
+                        HStack(spacing:22) {
+                            Label("目录",systemImage:"list.bullet"); Label("字号",systemImage:"textformat.size")
+                            Label("纸色",systemImage:"circle.lefthalf.filled"); Label("亮度",systemImage:"sun.max")
+                            Label("进度",systemImage:"chart.bar")
+                        }.font(.caption).foregroundColor(.white).padding(12).background(.black.opacity(0.5)).cornerRadius(18).padding(.bottom,14)
+                    }
+                    HStack(spacing:0){ LinearGradient(colors:[.clear,.black.opacity(0.22),.clear],startPoint:.leading,endPoint:.trailing).frame(width:70) }.allowsHitTesting(false)
+                }.transition(.opacity)
             } else {
-                Shelf3DView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
+                LibraryView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
                     .transition(.opacity)
             }
         }
