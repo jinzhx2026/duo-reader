@@ -7,7 +7,7 @@ struct PageCurlView: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(book: book) }
     func makeUIViewController(context: Context) -> UIPageViewController {
         let vc = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal,
-                                      options: [.spineLocation: (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? UIPageViewController.SpineLocation.mid : UIPageViewController.SpineLocation.min).rawValue])
+                                      options: [.spineLocation: (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? UIPageViewController.SpineLocation.mid : UIPageViewController.SpineLocation.max).rawValue])
         vc.isDoubleSided = true
         vc.dataSource = context.coordinator
         vc.delegate = context.coordinator
