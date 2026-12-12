@@ -25,7 +25,7 @@ struct ContentView: View {
                     }
                 }
                 .transition(.opacity)
-                .onAppear { DispatchQueue.main.asyncAfter(deadline:.now()+1.4) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline:.now()+2.6) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
             }
         }
     }
@@ -104,7 +104,7 @@ struct ShelfView: View {
         let isPicked = picked == book.id
         return ZStack {
             RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [book.color.opacity(0.75), book.color, book.color.opacity(0.6)],
+                .fill(LinearGradient(colors: [book.color, book.color, book.color],
                                      startPoint: .leading, endPoint: .trailing))
             VStack(spacing: 6) {
                 Text(book.title).font(.system(size: 15, weight: .bold, design: .serif))
@@ -133,7 +133,7 @@ struct ShelfView: View {
         let w = CGFloat(26 + (seed * 7) % 16)
         return ZStack {
             RoundedRectangle(cornerRadius: 2)
-                .fill(LinearGradient(colors: [c.opacity(0.7), c, c.opacity(0.55)],
+                .fill(LinearGradient(colors: [c, c, c],
                                      startPoint: .leading, endPoint: .trailing))
             Text(title).font(.system(size: 11, design: .serif)).foregroundColor(.white.opacity(0.85))
                 .rotationEffect(.degrees(90)).fixedSize()

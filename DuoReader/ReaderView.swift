@@ -90,13 +90,13 @@ struct ReaderView: View {
                                              startPoint: .leading, endPoint: .trailing))
             VStack(alignment: .leading, spacing: 14) {
                 Text("《\(book.title)》 · \(book.author)").font(.caption).foregroundColor(.secondary)
-                Text(book.pages[safe]).font(.system(size: 19, design: .serif)).lineSpacing(9)
+                Text(book.pages[safe]).font(.system(size: 17, design: .serif)).lineSpacing(9)
                     .foregroundColor(Color(red: 0.13, green: 0.12, blue: 0.11))
                 Spacer()
                 Text("\(safe + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-            .padding(28)
+            .padding(.horizontal,28).padding(.top,64).padding(.bottom,28)
             .scaleEffect(x: back ? -1 : 1, y: 1)
         }
         .frame(width: w, height: h)
