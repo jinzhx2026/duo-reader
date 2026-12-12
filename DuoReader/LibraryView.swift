@@ -11,7 +11,7 @@ struct LibraryView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if let ui = UIImage(named: "library") {
+                if let ui = Bundle.main.path(forResource:"library",ofType:"jpg").flatMap{UIImage(contentsOfFile:$0)} {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height).clipped()
                         .scaleEffect(scale).offset(offset)
