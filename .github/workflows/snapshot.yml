@@ -1,0 +1,33 @@
+name: Snapshot test
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  snapshot:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build simulator
+        run: |
+          xcodebuild -project DuoReader.xcodeproj -scheme DuoReader -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Boot and screenshot states
+        run: |
+          APP=$(find build -name "DuoReader.app" -type d | head -1)
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p shots
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash; sleep 3
+          xcrun simctl io "$UDID" screenshot shots/shelf.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader; sleep 3
+          xcrun simctl io "$UDID" screenshot shots/reader.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true
+          xcrun simctl launch "$UDID" com.jin.duoreader; sleep 1
+          xcrun simctl io "$UDID" screenshot shots/splash.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: shots
