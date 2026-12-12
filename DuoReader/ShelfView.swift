@@ -2,29 +2,36 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    @State private var fontSize: CGFloat = 17
+    @State private var paper = 0
+    @State private var bright: Double = 0
+    @State private var bookmarked = false
+    @State private var showTOC = false
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     var body: some View {
         ZStack {
             if let book = opened {
                 ZStack {
-                    PageCurlView(book: book) { }
+                    PageCurlView(book: book, fontSize: fontSize, paper: paper) { }.id(fontSize)
                     VStack {
                         HStack {
                             Button { withAnimation { opened = nil } } label: { Image(systemName:"chevron.left").padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle()) }
                             Spacer()
                             Text(book.title).font(.subheadline.bold()).padding(.horizontal,12).padding(.vertical,7).background(.black.opacity(0.4)).foregroundColor(.white).cornerRadius(14)
                             Spacer()
-                            Image(systemName:"bookmark").padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle())
+                            Image(systemName: bookmarked ? "bookmark.fill" : "bookmark").onTapGesture{bookmarked.toggle()}.padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle())
                         }.padding()
                         Spacer()
                         HStack(spacing:22) {
-                            Label("目录",systemImage:"list.bullet"); Label("字号",systemImage:"textformat.size")
-                            Label("纸色",systemImage:"circle.lefthalf.filled"); Label("亮度",systemImage:"sun.max")
-                            Label("进度",systemImage:"chart.bar")
+                            Button{showTOC=true}label:{Label("目录",systemImage:"list.bullet")}; Button{fontSize=fontSize>=21 ? 15 : fontSize+2}label:{Label("字号",systemImage:"textformat.size")}
+                            Button{paper=(paper+1)%3}label:{Label("纸色",systemImage:"circle.lefthalf.filled")}; Button{bright=bright>=0.35 ? 0 : bright+0.12}label:{Label("亮度",systemImage:"sun.max")}
+                            Button{showTOC=true}label:{Label("进度",systemImage:"chart.bar")}
                         }.font(.caption).foregroundColor(.white).padding(12).background(.black.opacity(0.5)).cornerRadius(18).padding(.bottom,14)
                     }
                     HStack(spacing:0){ LinearGradient(colors:[.clear,.black.opacity(0.22),.clear],startPoint:.leading,endPoint:.trailing).frame(width:70) }.allowsHitTesting(false)
                 }.transition(.opacity)
+                    .overlay(Color.black.opacity(bright).allowsHitTesting(false))
+                    .sheet(isPresented:$showTOC){ VStack(spacing:16){Text(book.title).font(.title2.bold()); ForEach(1...12,id:\.self){i in Text("第\(i)页 · \(i*100/12)%").foregroundColor(.cyan)} }.padding().presentationDetents([.medium]) }
             } else {
                 LibraryView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
                     .transition(.opacity)
@@ -36,13 +43,15 @@ struct ContentView: View {
                 ZStack {
                     LinearGradient(colors: [Color(red:0.16,green:0.10,blue:0.06), Color(red:0.07,green:0.05,blue:0.03)], startPoint:.top, endPoint:.bottom).ignoresSafeArea()
                     VStack(spacing:14) {
-                        Image(systemName:"book.closed.fill").font(.system(size:64)).foregroundColor(Color(red:0.85,green:0.68,blue:0.38))
+                        HStack(spacing:6){ForEach(0..<9,id:\.self){i in Image(systemName:"book.closed.fill").foregroundColor(.cyan).offset(y: CGFloat(sin(Double(i)*0.9))*18).rotationEffect(.degrees(Double(i*4-16)))}}
+                        RoundedRectangle(cornerRadius:18).stroke(.cyan,lineWidth:2).frame(width:150,height:210).overlay(Text("五维之门").foregroundColor(.cyan))
                         Text("Duo 真书").font(.system(size:34,weight:.bold,design:.serif)).foregroundColor(.white)
-                        Text("打开一本真书").font(.footnote).foregroundColor(.white.opacity(0.7))
+                        Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.7))
                     }
                 }
                 .transition(.opacity)
-                .onAppear { DispatchQueue.main.asyncAfter(deadline:.now()+2.6) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
+                .onTapGesture { withAnimation { splash=false } }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline:.now()+4.5) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
             }
         }
     }

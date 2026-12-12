@@ -3,30 +3,32 @@ import UIKit
 
 struct PageCurlView: UIViewControllerRepresentable {
     let book: Book
+    var fontSize: CGFloat = 17
+    var paper: Int = 0
     var onClose: () -> Void
-    func makeCoordinator() -> Coordinator { Coordinator(book: book) }
+    func makeCoordinator() -> Coordinator { Coordinator(book: book, fontSize: fontSize, paper: paper) }
     func makeUIViewController(context: Context) -> UIPageViewController {
         let vc = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal,
-                                      options: [.spineLocation: (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? UIPageViewController.SpineLocation.mid : UIPageViewController.SpineLocation.max).rawValue])
+                                      options: [.spineLocation: (UIScreen.main.bounds.width > 600 ? UIPageViewController.SpineLocation.mid : UIPageViewController.SpineLocation.max).rawValue])
         vc.isDoubleSided = true
         vc.dataSource = context.coordinator
         vc.delegate = context.coordinator
         let first = context.coordinator.page(at: 0)
         let second = context.coordinator.page(at: 1)
-        vc.setViewControllers(UIScreen.main.bounds.width > UIScreen.main.bounds.height ? [first, second] : [first], direction: .forward, animated: false)
+        vc.setViewControllers(UIScreen.main.bounds.width > 600 ? [first, second] : [first], direction: .forward, animated: false)
         vc.view.backgroundColor = UIColor(red:0.985,green:0.98,blue:0.965,alpha:1)
         return vc
     }
     func updateUIViewController(_ vc: UIPageViewController, context: Context) {}
     final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
-        let book: Book
-        init(book: Book) { self.book = book }
+        let book: Book; let fontSize: CGFloat; let paper: Int
+        init(book: Book, fontSize: CGFloat, paper: Int) { self.book=book; self.fontSize=fontSize; self.paper=paper }
         func page(at index: Int) -> UIViewController {
             let vc = UIViewController()
             vc.view.backgroundColor = UIColor(red:0.985,green:0.98,blue:0.965,alpha:1)
             let label = UILabel()
             label.numberOfLines = 0
-            label.font = UIFont(name: "STSongti-SC-Regular", size: 17) ?? .systemFont(ofSize: 19)
+            label.font = UIFont(name: "STSongti-SC-Regular", size: fontSize) ?? .systemFont(ofSize: 19)
             label.textColor = UIColor(red:0.13,green:0.12,blue:0.11,alpha:1)
             let safe = min(max(index,0), book.pages.count-1)
             label.text = "《\(book.title)》 · \(book.author)\n\n\(book.pages[safe])\n\n\(safe+1) / \(book.pages.count)"

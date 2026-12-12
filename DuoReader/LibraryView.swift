@@ -11,11 +11,7 @@ struct LibraryView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if let ui = Bundle.main.path(forResource:"library",ofType:"jpg").flatMap{UIImage(contentsOfFile:$0)} {
-                    Image(uiImage: ui).resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height).clipped()
-                        .scaleEffect(scale).offset(offset)
-                } else { Color.black }
+                Shelf3DView { book in fly(book) }
                 LinearGradient(colors:[.clear,.black.opacity(0.55)],startPoint:.center,endPoint:.bottom).ignoresSafeArea()
                 VStack {
                     HStack(spacing:10) {
