@@ -1,0 +1,22 @@
+name: DuoReader
+options:
+  bundleIdPrefix: com.jin
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  DuoReader:
+    type: application
+    platform: iOS
+    sources:
+      - DuoReader
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jin.duoreader
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
