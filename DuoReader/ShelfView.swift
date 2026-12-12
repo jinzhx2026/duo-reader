@@ -1,0 +1,129 @@
+import SwiftUI
+
+struct ContentView: View {
+    @State private var opened: Book? = nil
+    var body: some View {
+        ZStack {
+            if let book = opened {
+                ReaderView(book: book) { withAnimation(.easeInOut(duration: 0.5)) { opened = nil } }
+                    .transition(.opacity)
+            } else {
+                ShelfView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
+                    .transition(.opacity)
+            }
+        }
+        .statusBarHidden(true)
+    }
+}
+
+// MARK: - 书架墙：原墙缩放找书
+struct ShelfView: View {
+    var onPick: (Book) -> Void
+    @State private var scale: CGFloat = 1
+    @State private var lastScale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
+    @State private var picked: UUID? = nil
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.23, green: 0.16, blue: 0.10),
+                                        Color(red: 0.13, green: 0.09, blue: 0.06)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                VStack(spacing: 0) {
+                    ForEach(0..<4, id: \.self) { row in
+                        shelfRow(row: row, width: geo.size.width)
+                    }
+                }
+                .scaleEffect(scale)
+                .offset(offset)
+                .gesture(
+                    MagnificationGesture()
+                        .onChanged { v in scale = min(3, max(1, lastScale * v)) }
+                        .onEnded { _ in lastScale = scale }
+                )
+                .simultaneousGesture(
+                    DragGesture()
+                        .onChanged { v in
+                            offset = CGSize(width: lastOffset.width + v.translation.width,
+                                            height: lastOffset.height + v.translation.height)
+                        }
+                        .onEnded { _ in lastOffset = offset }
+                )
+                VStack {
+                    Spacer()
+                    Text("双指缩放找书 · 点书抽出打开")
+                        .font(.footnote).foregroundColor(.white.opacity(0.75))
+                        .padding(8).background(Color.black.opacity(0.35)).cornerRadius(12)
+                        .padding(.bottom, 18)
+                }
+            }
+        }
+    }
+
+    func shelfRow(row: Int, width: CGFloat) -> some View {
+        let book = sampleBooks[row]
+        return VStack(spacing: 0) {
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(0..<5, id: \.self) { i in
+                    decoySpine(title: decoyTitles[(row * 5 + i) % decoyTitles.count], seed: row * 7 + i)
+                }
+                spine(book: book)
+                ForEach(5..<10, id: \.self) { i in
+                    decoySpine(title: decoyTitles[(row * 5 + i) % decoyTitles.count], seed: row * 11 + i)
+                }
+            }
+            .frame(height: 170)
+            Rectangle()
+                .fill(LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.17),
+                                              Color(red: 0.25, green: 0.16, blue: 0.09)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(height: 14)
+                .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
+        }
+    }
+
+    func spine(book: Book) -> some View {
+        let isPicked = picked == book.id
+        return ZStack {
+            RoundedRectangle(cornerRadius: 3)
+                .fill(LinearGradient(colors: [book.color.opacity(0.75), book.color, book.color.opacity(0.6)],
+                                     startPoint: .leading, endPoint: .trailing))
+            VStack(spacing: 6) {
+                Text(book.title).font(.system(size: 15, weight: .bold, design: .serif))
+                    .foregroundColor(.white)
+                Text(book.author).font(.system(size: 10)).foregroundColor(.white.opacity(0.8))
+            }
+            .rotationEffect(.degrees(90)).fixedSize()
+        }
+        .frame(width: 44, height: 162)
+        .offset(y: isPicked ? -26 : 0)
+        .shadow(color: .black.opacity(0.55), radius: isPicked ? 14 : 4, x: 3, y: 2)
+        .onTapGesture {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { picked = book.id }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { onPick(book) }
+        }
+    }
+
+    func decoySpine(title: String, seed: Int) -> some View {
+        let palette: [Color] = [Color(red: 0.45, green: 0.32, blue: 0.22),
+                                Color(red: 0.30, green: 0.36, blue: 0.34),
+                                Color(red: 0.38, green: 0.26, blue: 0.30),
+                                Color(red: 0.50, green: 0.44, blue: 0.32),
+                                Color(red: 0.26, green: 0.30, blue: 0.42)]
+        let c = palette[seed % palette.count]
+        let h = CGFloat(138 + (seed * 13) % 26)
+        let w = CGFloat(26 + (seed * 7) % 16)
+        return ZStack {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(LinearGradient(colors: [c.opacity(0.7), c, c.opacity(0.55)],
+                                     startPoint: .leading, endPoint: .trailing))
+            Text(title).font(.system(size: 11, design: .serif)).foregroundColor(.white.opacity(0.85))
+                .rotationEffect(.degrees(90)).fixedSize()
+        }
+        .frame(width: w, height: h)
+        .shadow(color: .black.opacity(0.45), radius: 3, x: 2, y: 1)
+    }
+}
