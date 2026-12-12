@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var opened: Book? = nil
+    @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     var body: some View {
         ZStack {
             if let book = opened {
@@ -13,6 +14,20 @@ struct ContentView: View {
             }
         }
         .statusBarHidden(true)
+        .overlay {
+            if splash {
+                ZStack {
+                    LinearGradient(colors: [Color(red:0.16,green:0.10,blue:0.06), Color(red:0.07,green:0.05,blue:0.03)], startPoint:.top, endPoint:.bottom).ignoresSafeArea()
+                    VStack(spacing:14) {
+                        Image(systemName:"book.closed.fill").font(.system(size:64)).foregroundColor(Color(red:0.85,green:0.68,blue:0.38))
+                        Text("Duo 真书").font(.system(size:34,weight:.bold,design:.serif)).foregroundColor(.white)
+                        Text("打开一本真书").font(.footnote).foregroundColor(.white.opacity(0.7))
+                    }
+                }
+                .transition(.opacity)
+                .onAppear { DispatchQueue.main.asyncAfter(deadline:.now()+1.4) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
+            }
+        }
     }
 }
 
