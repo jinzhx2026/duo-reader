@@ -22,14 +22,17 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash; sleep 3
+          xcrun simctl io "$UDID" recordVideo --display=1 --codec=h264 shots/library.mp4 & sleep 4; kill %1 || true
           xcrun simctl io "$UDID" screenshot --display=3 shots/shelf-inner.png
           xcrun simctl io "$UDID" screenshot --display=1 shots/shelf-outer.png
           xcrun simctl terminate "$UDID" com.jin.duoreader || true
-          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader; sleep 3
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader -spread; sleep 3
+          xcrun simctl io "$UDID" recordVideo --display=1 --codec=h264 shots/reader.mp4 & sleep 4; kill %1 || true
           xcrun simctl io "$UDID" screenshot --display=3 shots/reader-inner.png
           xcrun simctl io "$UDID" screenshot --display=1 shots/reader-outer.png
           xcrun simctl terminate "$UDID" com.jin.duoreader || true
           xcrun simctl launch "$UDID" com.jin.duoreader; sleep 1
+          xcrun simctl io "$UDID" recordVideo --display=1 --codec=h264 shots/entrance.mp4 & sleep 4; kill %1 || true
           xcrun simctl io "$UDID" screenshot --display=3 shots/splash-inner.png
           xcrun simctl io "$UDID" screenshot --display=1 shots/splash-outer.png
       - uses: actions/upload-artifact@v4
