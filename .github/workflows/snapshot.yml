@@ -16,7 +16,7 @@ jobs:
       - name: Boot and screenshot states
         run: |
           APP=$(find build -name "DuoReader.app" -type d | head -1)
-          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone Duo" | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
