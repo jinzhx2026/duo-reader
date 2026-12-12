@@ -16,7 +16,7 @@ struct Shelf3DView: View {
                 content.add(root)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
-                cam.position = [0, 0.1, 2.6]
+                cam.position = [0, 0.05, 2.15]
                 root.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 1800
@@ -30,7 +30,7 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, 0.1, 2.6 - zoom]
+                    cam.position = [pan, 0.05, 2.15 - zoom]
                     cam.look(at: [pan * 0.6, 0, 0], from: cam.position, relativeTo: nil)
                 }
             }
@@ -63,7 +63,7 @@ struct Shelf3DView: View {
         let radius: Float = 2.2
         let wood = SimpleMaterial(color: UIColor(red:0.32,green:0.20,blue:0.11,alpha:1), roughness: 0.8, isMetallic: false)
         for row in 0..<4 {
-            let y = Float(row) * 0.52 - 0.78
+            let y = Float(row) * 0.50 - 0.75
             for seg in -6...6 {
                 let a = Float(seg) * 0.14
                 let plank = ModelEntity(mesh: .generateBox(size: [0.34, 0.035, 0.30]), materials: [wood])
@@ -71,14 +71,14 @@ struct Shelf3DView: View {
                 plank.orientation = simd_quatf(angle: -a, axis: [0,1,0])
                 root.addChild(plank)
             }
-            for i in 0..<13 {
-                let a = (Float(i) - 6) * 0.115
-                let seed = row * 13 + i
+            for i in 0..<25 {
+                let a = (Float(i) - 12) * 0.058
+                let seed = row * 25 + i
                 let palette: [UIColor] = [UIColor(red:0.45,green:0.32,blue:0.22,alpha:1),UIColor(red:0.30,green:0.36,blue:0.34,alpha:1),UIColor(red:0.38,green:0.26,blue:0.30,alpha:1),UIColor(red:0.50,green:0.44,blue:0.32,alpha:1),UIColor(red:0.26,green:0.30,blue:0.42,alpha:1)]
-                let isSample = i == 6
+                let isSample = i == 12
                 let color = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
                 let h = 0.40 + Float((seed * 13) % 7) * 0.012
-                let w = isSample ? 0.085 : 0.055 + Float((seed * 7) % 4) * 0.008
+                let w = isSample ? 0.09 : 0.065 + Float((seed * 7) % 4) * 0.007
                 let book = ModelEntity(mesh: .generateBox(size: [w, h, 0.24], cornerRadius: 0.008),
                                        materials: [SimpleMaterial(color: color, roughness: 0.65, isMetallic: false)])
                 book.position = [sin(a) * radius, y + 0.02 + h / 2, -cos(a) * radius + 2.2 - 0.55]
