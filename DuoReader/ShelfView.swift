@@ -9,7 +9,7 @@ struct ContentView: View {
                 ReaderView(book: book) { withAnimation(.easeInOut(duration: 0.5)) { opened = nil } }
                     .transition(.opacity)
             } else {
-                ShelfView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
+                Shelf3DView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
                     .transition(.opacity)
             }
         }
