@@ -340,6 +340,23 @@ struct EntranceView: View {
         return x - floor(x)
     }
 
+    // 书龙飞行路径：三次贝塞尔（左下入画→上拱→下沉→右上收尾，终点停在门上方）
+    private func dragonPoint(_ u: Double) -> CGPoint {
+        let p0 = CGPoint(x: 8, y: 74), p1 = CGPoint(x: 105, y: -6)
+        let p2 = CGPoint(x: 215, y: 88), p3 = CGPoint(x: 322, y: 30)
+        let v = 1 - u
+        let x = v * v * v * p0.x + 3 * v * v * u * p1.x + 3 * v * u * u * p2.x + u * u * u * p3.x
+        let y = v * v * v * p0.y + 3 * v * v * u * p1.y + 3 * v * u * u * p2.y + u * u * u * p3.y
+        return CGPoint(x: x, y: y)
+    }
+
+    // 路径切线角（度），钳制避免书体翻转过头
+    private func dragonAngle(_ u: Double) -> Double {
+        let a = dragonPoint(max(u - 0.01, 0)), b = dragonPoint(min(u + 0.01, 1))
+        let deg = atan2(Double(b.y - a.y), Double(b.x - a.x)) * 180 / .pi
+        return min(max(deg, -42), 42)
+    }
+
     var body: some View {
         TimelineView(.animation) { tl in
             let rawT = tl.date.timeIntervalSince(start)
@@ -380,19 +397,24 @@ struct EntranceView: View {
                 .ignoresSafeArea()
 
                 VStack(spacing: 16) {
-                    // 书龙：九本书沿正弦轨迹横飞过门上方
-                    HStack(spacing: 5) {
+                    // 书龙：九本书沿三次贝塞尔路径飞行（Anime.js createMotionPath 原理：
+                    // 路径采样给位置、切线给转角、offset 错峰排成龙身；MIT，仅借原理）
+                    ZStack {
                         ForEach(0..<9, id: \.self) { i in
+                            let u = min(max(0.30 + ease * 0.48 - Double(i) * 0.052, 0.0), 1.0)
+                            let pt = dragonPoint(u)
+                            let ang = dragonAngle(u)
+                            let flap = sin(t * 6.0 - Double(i) * 0.9) * 7
                             Image(systemName: "book.closed.fill")
-                                .font(.system(size: 15 + CGFloat(8 - abs(i - 4)) * 1.6))
-                                .foregroundColor(Color(red: 1, green: 0.82, blue: 0.35))
+                                .font(.system(size: 26 - CGFloat(i) * 1.5))
+                                .foregroundColor(Color(red: 1, green: 0.82 - Double(i) * 0.02, blue: 0.35))
                                 .shadow(color: .yellow.opacity(0.8), radius: 6)
-                                .offset(y: CGFloat(sin(Double(i) * 0.85 + t * 2.4)) * 13)
-                                .rotationEffect(.degrees(sin(Double(i) * 0.85 + t * 2.4) * 16))
+                                .rotationEffect(.degrees(ang * 0.55 + flap))
+                                .position(x: pt.x, y: pt.y + CGFloat(sin(t * 2.2 - Double(i) * 0.7)) * 3)
+                                .opacity((0.35 + ease * 0.65) * min(1.0, u / 0.03))
                         }
                     }
-                    .offset(x: CGFloat(-150 + ease * 150))
-                    .opacity(0.35 + ease * 0.65)
+                    .frame(width: 330, height: 92)
 
                     // 五维之门：双层光框，门内发光知树为核心
                     ZStack {
