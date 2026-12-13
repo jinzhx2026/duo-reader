@@ -23,7 +23,7 @@ struct Shelf3DView: View {
                 content.add(root)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
-                cam.position = [0, 0.22, 2.85]
+                cam.position = [0, 0.34, 3.35]
                 root.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 1100
@@ -56,8 +56,8 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, 0.22, 2.85 - zoom]
-                    cam.look(at: [pan * 0.6, -0.08, 0], from: cam.position, relativeTo: nil)
+                    cam.position = [pan, 0.34, 3.35 - zoom]
+                    cam.look(at: [pan * 0.6, -0.20, 0], from: cam.position, relativeTo: nil)
                 }
             }
             .gesture(MagnificationGesture()
@@ -118,9 +118,10 @@ struct Shelf3DView: View {
 
         // 地面接地：反光地板向相机延伸 + 双层弧形台阶承接底座 +
         // 台阶外接触阴影（grounding shadow 原理的静态等价）
-        let floorMat = pbr(UIColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1), roughness: 0.30, clearcoat: 0.55)
-        let floor = ModelEntity(mesh: .generateBox(size: [4.4, 0.05, 3.2]), materials: [floorMat])
-        floor.position = [0, -0.99, 0.35]
+        // 地板延伸至屏底并压暗：全屏底衬下前缘出画，不再切硬横线
+        let floorMat = pbr(UIColor(red: 0.035, green: 0.045, blue: 0.06, alpha: 1), roughness: 0.42, clearcoat: 0.35)
+        let floor = ModelEntity(mesh: .generateBox(size: [7.5, 0.05, 5.2]), materials: [floorMat])
+        floor.position = [0, -0.99, 1.05]
         root.addChild(floor)
         var contactMat = PhysicallyBasedMaterial()
         contactMat.baseColor = .init(tint: UIColor(red: 0, green: 0, blue: 0, alpha: 1))
@@ -148,8 +149,8 @@ struct Shelf3DView: View {
         }
         // 地面导光线：两道青光向书架汇聚，强化地面纵深
         for x in [Float(-0.95), Float(0.95)] {
-            let guide = ModelEntity(mesh: .generateBox(size: [0.018, 0.006, 1.7]), materials: [trim])
-            guide.position = [x, -0.962, 0.75]
+            let guide = ModelEntity(mesh: .generateBox(size: [0.018, 0.006, 2.6]), materials: [trim])
+            guide.position = [x, -0.962, 1.15]
             root.addChild(guide)
         }
 

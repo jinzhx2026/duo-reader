@@ -16,18 +16,22 @@ struct LibraryView: View {
                 // 照片退为环境，3D 书架成为主体，不再与背景同亮度抢戏
                 RadialGradient(colors:[.clear,.black.opacity(0.62)],center:.center,startRadius:180,endRadius:620).ignoresSafeArea().allowsHitTesting(false)
                 LinearGradient(colors:[.black.opacity(0.35),.clear,.black.opacity(0.65)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
+                // 书架全屏底衬（借 React Bits Dome/Bend Gallery 全屏画廊 +
+                // fade/vignette 边缘消融原理）：3D 场景铺满整屏，搜索与
+                // 书卡浮于其上，地板延伸至屏底不再切出硬横线
+                Shelf3DView(onPick: onPick).frame(width:geo.size.width,height:geo.size.height)
+                LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                 VStack {
                     HStack(spacing:10) {
                         Image(systemName:"cpu").foregroundColor(.cyan)
-                        TextField("检索机器人：输入书名", text:$query)
+                        TextField("", text:$query, prompt:Text("检索机器人：输入书名").foregroundColor(.white.opacity(0.65)))
                             .foregroundColor(.white).autocorrectionDisabled()
                             .onSubmit { retrieve() }
                         Button("飞出") { retrieve() }.foregroundColor(.cyan).bold()
                     }
                     .padding(12).background(.black.opacity(0.55)).cornerRadius(16)
                     .overlay(RoundedRectangle(cornerRadius:16).stroke(.cyan.opacity(0.6)))
-                    .padding()
-                    Shelf3DView(onPick: onPick).frame(height: geo.size.height*0.64)
+                    .padding(.horizontal).padding(.top, 54)
                     Spacer(minLength: 4)
                     ScrollView(.horizontal, showsIndicators:false) {
                         HStack(spacing:12) {
@@ -42,7 +46,7 @@ struct LibraryView: View {
                             }
                         }.padding(.horizontal)
                     }
-                    Text("双指放大看清书脊 · 拖动环视五维书架").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.vertical,10)
+                    Text("双指放大看清书脊 · 拖动环视五维书架").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top,10).padding(.bottom,30)
                 }
                 if let book = flying {
                     VStack(spacing:8){
