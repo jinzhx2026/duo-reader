@@ -8,6 +8,10 @@ struct ContentView: View {
     @State private var bookmarked = false
     @State private var showTOC = false
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
+    // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
+    // -openbook 为脚本化演示模式（循环播放，供 CI 分段取帧验证动态）
+    @State private var opening: Book? = ProcessInfo.processInfo.arguments.contains("-openbook") ? sampleBooks[0] : nil
+    private var openDemo: Bool { ProcessInfo.processInfo.arguments.contains("-openbook") }
     var body: some View {
         ZStack {
             if let book = opened {
@@ -32,17 +36,173 @@ struct ContentView: View {
                     .overlay(Color.black.opacity(bright).allowsHitTesting(false))
                     .sheet(isPresented:$showTOC){ VStack(spacing:16){Text(book.title).font(.title2.bold()); ForEach(1...12,id:\.self){i in Text("第\(i)页 · \(i*100/12)%").foregroundColor(.cyan)} }.padding().presentationDetents([.medium]) }
             } else {
-                LibraryView { book in withAnimation(.easeInOut(duration: 0.5)) { opened = book } }
+                LibraryView { book in withAnimation(.easeInOut(duration: 0.35)) { opening = book } }
                     .transition(.opacity)
             }
         }
         .statusBarHidden(true)
+        .overlay {
+            if let book = opening {
+                OpenBookView(book: book, looping: openDemo) {
+                    withAnimation(.easeInOut(duration: 0.4)) { opened = book; opening = nil }
+                }
+                .transition(.opacity)
+            }
+        }
         .overlay {
             if splash {
                 EntranceView { withAnimation(.easeOut(duration:0.6)) { splash=false } }
                     .transition(.opacity)
             }
         }
+    }
+}
+
+// MARK: - 开书光影：聚光锥 + 封面扫光 + 书脊金粉 + 封面 3D 翻开
+// 借鉴：Aceternity Spotlight（大椭圆低透明填充约 0.21 + 重模糊 + 2s ease 入场的参数原理，
+// 自有许可证，仅借原理未移植源码）；EmergeTools/Pow shine（MIT，对角扫光约 1s 的原理）；
+// twostraws/Vortex magic/fireflies（MIT，中心 burst、黄光 ramp 渐隐、plusLighter 的参数原理）
+// → SwiftUI TimelineView/Canvas/rotation3DEffect 原生落地，不引外部依赖。
+struct OpenBookView: View {
+    let book: Book
+    var looping: Bool = false
+    var onDone: () -> Void
+    @State private var start = Date()
+
+    private func clamp01(_ v: Double) -> Double { min(max(v, 0), 1) }
+    private func ease(_ v: Double) -> Double { 1 - pow(1 - clamp01(v), 3) }
+    private func rand(_ i: Int, _ salt: Double) -> Double {
+        let x = sin(Double(i) * 12.9898 + salt * 78.233) * 43758.5453
+        return x - floor(x)
+    }
+
+    var body: some View {
+        TimelineView(.animation) { tl in
+            let raw = tl.date.timeIntervalSince(start)
+            let t = looping ? raw.truncatingRemainder(dividingBy: 3.4) : raw
+            let appear = ease(t / 0.45)
+            let shineP = clamp01((t - 0.15) / 0.9)
+            let openP = ease((t - 0.55) / 0.85)
+            let burstP = clamp01((t - 0.6) / 0.95)
+            let fade = looping ? clamp01((t - 3.05) / 0.3) : clamp01((t - 1.5) / 0.25)
+            GeometryReader { geo in
+                let bookW = min(geo.size.width * 0.62, 340)
+                let bookH = bookW * 1.42
+                ZStack {
+                    Color.black.opacity(0.88 * appear * (1 - fade)).ignoresSafeArea()
+                    // 双侧聚光锥：大椭圆重模糊（Spotlight 参数原理）
+                    Ellipse().fill(Color.white.opacity(0.20 * appear * (1 - fade)))
+                        .frame(width: geo.size.width * 1.15, height: 250)
+                        .blur(radius: 48).rotationEffect(.degrees(-32))
+                        .offset(x: -geo.size.width * 0.22, y: -geo.size.height * 0.34)
+                    Ellipse().fill(Color.cyan.opacity(0.16 * appear * (1 - fade)))
+                        .frame(width: geo.size.width * 1.15, height: 250)
+                        .blur(radius: 48).rotationEffect(.degrees(32))
+                        .offset(x: geo.size.width * 0.22, y: -geo.size.height * 0.34)
+                    // 书下光池
+                    Ellipse().fill(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.28 * appear * (1 - fade)))
+                        .frame(width: bookW * 1.5, height: 90).blur(radius: 34)
+                        .offset(y: bookH * 0.56)
+                    ZStack {
+                        // 内页：封面翻开后露出，带正文与中缝阴影
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(LinearGradient(colors: [Color(red: 0.985, green: 0.975, blue: 0.95),
+                                                          Color(red: 0.94, green: 0.92, blue: 0.88)],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .overlay(alignment: .leading) {
+                                LinearGradient(colors: [.black.opacity(0.28), .clear],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: 34)
+                            }
+                            .overlay {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text(book.title).font(.title3.bold()).foregroundColor(.black.opacity(0.82))
+                                    Text(book.author).font(.caption).foregroundColor(.secondary)
+                                    Text(book.pages[0]).font(.system(size: 13, design: .serif))
+                                        .lineSpacing(6).foregroundColor(.black.opacity(0.75))
+                                        .lineLimit(9)
+                                    Spacer()
+                                }.padding(22)
+                            }
+                            .frame(width: bookW, height: bookH)
+                            .scaleEffect(0.94 + 0.06 * openP)
+                        // 封面：绕书脊（左缘）3D 翻开，过半切换为封二内衬防镜像
+                        cover(bookW: bookW, bookH: bookH, shineP: shineP, openP: openP)
+                            .rotation3DEffect(.degrees(-158 * openP), axis: (x: 0, y: 1, z: 0),
+                                              anchor: .leading, perspective: 0.55)
+                            .shadow(color: .black.opacity(0.55), radius: 26, x: 14, y: 10)
+                    }
+                    .scaleEffect((0.82 + 0.18 * appear) * (1 + 0.05 * openP))
+                    .offset(y: 34 * (1 - appear))
+                    .opacity(1 - fade)
+                    // 书脊金粉 burst：放射 + 黄光 ramp 渐隐（Vortex 参数原理）
+                    Canvas { ctx, size in
+                        guard burstP > 0, burstP < 1 else { return }
+                        let cx = size.width / 2 - bookW / 2, cy = size.height / 2
+                        for i in 0..<64 {
+                            let ang = rand(i, 11) * 2 * .pi
+                            let dist = (0.25 + rand(i, 13)) * 230 * ease(burstP)
+                            let x = cx + cos(ang) * dist
+                            let y = cy + sin(ang) * dist * 0.82 - burstP * 46
+                            let alpha = sin(burstP * .pi) * 0.9
+                            let r = 1.1 + rand(i, 17) * 2.6
+                            ctx.fill(Path(ellipseIn: CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)),
+                                     with: .radialGradient(Gradient(colors: [Color.yellow.opacity(alpha * 0.30), .clear]),
+                                                           center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r * 2.4))
+                            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                     with: .color(Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha)))
+                        }
+                    }
+                    .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .ignoresSafeArea()
+        }
+        .onAppear {
+            if !looping {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.78) { onDone() }
+            }
+        }
+    }
+
+    private func cover(bookW: CGFloat, bookH: CGFloat, shineP: Double, openP: Double) -> some View {
+        let inside = openP > 0.5
+        return ZStack {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(inside
+                      ? LinearGradient(colors: [Color(red: 0.93, green: 0.89, blue: 0.80),
+                                                Color(red: 0.86, green: 0.80, blue: 0.68)],
+                                       startPoint: .leading, endPoint: .trailing)
+                      : LinearGradient(colors: [book.color, book.color.opacity(0.72)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing))
+            if !inside {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color(red: 1, green: 0.84, blue: 0.42).opacity(0.85), lineWidth: 1.4)
+                    .padding(12)
+                VStack(spacing: 10) {
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 34)).foregroundColor(Color(red: 1, green: 0.84, blue: 0.42))
+                    Text(book.title).font(.system(size: 30, weight: .bold, design: .serif))
+                        .foregroundColor(.white)
+                    Text(book.author).font(.subheadline).foregroundColor(.white.opacity(0.8))
+                }
+                // 对角扫光（Pow shine 原理：左上→右下，约 1s）
+                LinearGradient(colors: [.clear, .white.opacity(0.42), .clear],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .frame(width: bookW * 0.55, height: bookH * 1.5)
+                    .rotationEffect(.degrees(24))
+                    .offset(x: -bookW * 0.85 + CGFloat(shineP) * bookW * 1.7)
+                    .blendMode(.plusLighter)
+            }
+            // 书脊高光带
+            LinearGradient(colors: [.white.opacity(0.22), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 16).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(width: bookW, height: bookH)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .scaleEffect(x: inside ? -1 : 1, y: 1)
     }
 }
 
