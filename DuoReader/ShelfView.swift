@@ -126,7 +126,7 @@ struct ContentView: View {
         }
         .overlay {
             if splash {
-                EntranceView { withAnimation(.easeOut(duration:0.6)) { splash=false } }
+                EntranceView(looping: ProcessInfo.processInfo.arguments.contains("-entrance")) { withAnimation(.easeOut(duration:0.6)) { splash=false } }
                     .transition(.opacity)
             }
         }
@@ -330,6 +330,8 @@ struct OpenBookView: View {
 // Aceternity Sparkles（粒子密度/闪烁，仅借参数原理）、twostraws/Vortex fireflies 预设
 // （MIT；黄光 color ramp 淡出、plusLighter 叠加、blur 光晕的参数原理）→ SwiftUI Canvas 原生落地，不引外部依赖。
 struct EntranceView: View {
+    // -entrance 脚本化演示：循环播放且不自动进入，供 CI 分段取帧（静态帧不证动态，须多帧对照）
+    var looping: Bool = false
     var onEnter: () -> Void
     @State private var start = Date()
 
@@ -340,7 +342,8 @@ struct EntranceView: View {
 
     var body: some View {
         TimelineView(.animation) { tl in
-            let t = tl.date.timeIntervalSince(start)
+            let rawT = tl.date.timeIntervalSince(start)
+            let t = looping ? rawT.truncatingRemainder(dividingBy: 6) : rawT
             let p = min(t / 2.2, 1.0)                       // 入场进度 0→1
             let ease = 1 - pow(1 - p, 3)                    // easeOutCubic
             ZStack {
@@ -423,7 +426,7 @@ struct EntranceView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { onEnter() }
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 7) { onEnter() } }
+        .onAppear { if !looping { DispatchQueue.main.asyncAfter(deadline: .now() + 7) { onEnter() } } }
     }
 }
 
