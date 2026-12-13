@@ -5,6 +5,7 @@ on:
 jobs:
   snapshot:
     runs-on: xcode-27
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 27.1
