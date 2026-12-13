@@ -51,7 +51,7 @@ struct ContentView: View {
                 }
                 .transition(.opacity)
                 .onTapGesture { withAnimation { splash=false } }
-                .onAppear { withAnimation(.easeInOut(duration:2.2)){enterAnim=true}; DispatchQueue.main.asyncAfter(deadline:.now()+4.5) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
+                .onAppear { withAnimation(.easeInOut(duration:2.2)){enterAnim=true}; DispatchQueue.main.asyncAfter(deadline:.now()+7) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
             }
         }
     }
