@@ -55,6 +55,13 @@ jobs:
           xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -innerprobe; sleep 4
           xcrun simctl io "$UDID" screenshot --display=1 shots/innerprobe-shelf.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          # 对照变体：951x669 只缩放不旋转 / 466x328 无变换，区分旋转伪影与宽幅真问题
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -innerprobeflat; sleep 4
+          xcrun simctl io "$UDID" screenshot --display=1 shots/innerprobeflat-shelf.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -wideprobe; sleep 4
+          xcrun simctl io "$UDID" screenshot --display=1 shots/wideprobe-shelf.png
       - name: Verify frames
         run: ls -l shots && test -s shots/shelf-outer.png && test -s shots/reader-outer.png && test -s shots/splash-outer.png
       - uses: actions/upload-artifact@v4
