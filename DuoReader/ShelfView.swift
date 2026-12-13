@@ -41,11 +41,11 @@ struct ContentView: View {
         .overlay {
             if splash {
                 ZStack {
-                    LinearGradient(colors: [Color(red:0.16,green:0.10,blue:0.06), Color(red:0.07,green:0.05,blue:0.03)], startPoint:.top, endPoint:.bottom).ignoresSafeArea()
+                    LinearGradient(colors: [Color(red:0.02,green:0.05,blue:0.14), Color(red:0.01,green:0.02,blue:0.06)], startPoint:.top, endPoint:.bottom).ignoresSafeArea()
                     VStack(spacing:14) {
-                        HStack(spacing:6){ForEach(0..<9,id:\.self){i in Image(systemName:"book.closed.fill").foregroundColor(.cyan).offset(x: enterAnim ? 120 : -160, y: CGFloat(sin(Double(i)*0.9))*22).rotationEffect(.degrees(Double(i*4-16)))}}
-                        RoundedRectangle(cornerRadius:18).stroke(.cyan,lineWidth:2).frame(width: enterAnim ? 320 : 150,height: enterAnim ? 520 : 210).overlay(Text("五维之门").foregroundColor(.cyan))
-                        Text("Duo 真书").font(.system(size:34,weight:.bold,design:.serif)).foregroundColor(.white)
+                        HStack(spacing:6){ForEach(0..<9,id:\.self){i in Image(systemName:"book.closed.fill").foregroundColor(.yellow).offset(x: enterAnim ? 90 : -120, y: CGFloat(sin(Double(i)*0.9))*22).rotationEffect(.degrees(Double(i*4-16)))}}
+                        RoundedRectangle(cornerRadius:18).stroke(.cyan,lineWidth:2).frame(width: enterAnim ? 260 : 150,height: enterAnim ? 380 : 210).overlay(Text("五维之门").foregroundColor(.cyan)).shadow(color:.cyan.opacity(0.8),radius:24)
+                        Text("知树阅读").font(.system(size:34,weight:.bold,design:.serif)).foregroundColor(.white)
                         Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.7))
                     }
                 }
