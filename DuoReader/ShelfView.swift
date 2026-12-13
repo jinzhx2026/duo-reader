@@ -20,6 +20,13 @@ struct ContentView: View {
     // 双页判定走真实路径），旋转 90° 缩放贴合外屏取帧，本地旋回核查。
     // 这只证明内屏几何下的布局，不冒充真内屏渲染（真机/展开态仍待证）。
     private var innerProbe: Bool { ProcessInfo.processInfo.arguments.contains("-innerprobe") }
+    // 第13轮发现：旋转探针下 RealityKit 书架透空（只剩照片底图），
+    // 疑为 RealityView 在 rotationEffect/超窗 frame 下不渲染的取证伪影，
+    // 也可能是宽幅下书架真不可见。两种对照变体区分：
+    // -innerprobeflat 同为 951×669 逻辑几何但只缩放不旋转；
+    // -wideprobe 同宽高比 466×328 无任何变换（书架判定不依赖宽度）。
+    private var innerProbeFlat: Bool { ProcessInfo.processInfo.arguments.contains("-innerprobeflat") }
+    private var wideProbe: Bool { ProcessInfo.processInfo.arguments.contains("-wideprobe") }
 
     private func dockItem(_ index: Int, _ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -40,6 +47,11 @@ struct ContentView: View {
                 main.frame(width: 951, height: 669)
                     .rotationEffect(.degrees(90))
                     .scaleEffect(0.697)
+            } else if innerProbeFlat {
+                main.frame(width: 951, height: 669)
+                    .scaleEffect(466.0 / 951.0)
+            } else if wideProbe {
+                main.frame(width: 466, height: 328)
             } else {
                 main
             }
