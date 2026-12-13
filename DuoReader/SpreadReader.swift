@@ -115,7 +115,8 @@ struct SpreadReader: View {
                          pageW: pageW, height: size.height, p: p)
             }
             if spread {
-                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.55), .black.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 56)
+                // 中缝只作浅凹提示：过宽过暗会在翻页时读成灰带（第10轮帧证）
+                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28), .black.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 28)
                     .allowsHitTesting(false)
             }
         }
@@ -166,16 +167,23 @@ struct SpreadReader: View {
                 for c in 0..<cols {
                     let theta = thetas[r][c]
                     let x0 = spineX + xs[r][c], x1 = spineX + xs[r][c + 1]
-                    let dest = CGRect(x: min(x0, x1) - 0.6, y: CGFloat(r) * rowH - 0.6,
-                                      width: abs(x1 - x0) + 1.2, height: rowH + 1.2)
-                    if dest.width < 1.3 { continue }
+                    // 窄格不跳过：θ≈π/2 处投影宽≈0，跳过会留白缝（第10轮帧证）；
+                    // 给最小宽 1.2 居中绘制。外扩只留 0.3/侧封发丝缝，过大外扩
+                    // 会让相邻格不同缩放的文字互相叠印成压缩区重影。
+                    let projW = abs(x1 - x0)
+                    let drawW = max(projW + 0.6, 1.2)
+                    let dest = CGRect(x: (x0 + x1) / 2 - drawW / 2,
+                                      y: CGFloat(r) * rowH - 0.3,
+                                      width: drawW, height: rowH + 0.6)
                     let isBack = theta > .pi / 2
                     let srcX = isBack ? W - ds * CGFloat(c + 1) : ds * CGFloat(c)
-                    let scaleX = dest.width / ds
+                    // 采样缩放按真实投影宽算（窄格下限只补覆盖、不放大采样，
+                    // 避免 θ≈π/2 处把整格文字硬撑成糊带）
+                    let scaleX = max(projW, 0.35) / ds
                     var cell = ctx
                     cell.clip(to: Path(dest))
-                    cell.draw(Image(uiImage: isBack ? back : front),
-                              in: CGRect(x: dest.minX - srcX * scaleX, y: 0,
+                    cell.draw(Image(uiImage: isBack ? back : front).interpolation(.high),
+                              in: CGRect(x: dest.midX - (srcX + ds / 2) * scaleX, y: 0,
                                          width: W * scaleX, height: H))
                     // 法线光影：侧对光源最暗，正/背面朝向读者最亮
                     let shade = 0.18 * pow(sin(theta), 2.5)
