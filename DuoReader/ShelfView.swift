@@ -446,20 +446,28 @@ struct KnowledgeTreeView: View {
         var segs: [Seg] = []; var tips: [CGPoint] = []
         func branch(_ from: CGPoint, _ angle: Double, _ len: Double, _ depth: Int, _ seed: Int) {
             let sway = sin(t * 0.9 + Double(depth) * 0.7 + Double(seed % 7)) * 0.012 * Double(8 - depth)
-            let a = angle + sway
-            let to = CGPoint(x: Double(from.x) + cos(a) * len, y: Double(from.y) + sin(a) * len)
-            segs.append(Seg(a: from, b: to, depth: depth))
+            // 主干/主枝分两段弯曲（角度漂移），非一根直杆；细枝单段
+            let bend = depth >= 5 ? (hash(seed + 505) - 0.5) * 0.22 : 0
+            let a1 = angle + sway
+            let mid = CGPoint(x: Double(from.x) + cos(a1) * len * 0.52,
+                              y: Double(from.y) + sin(a1) * len * 0.52)
+            let a = a1 + bend
+            let to = CGPoint(x: Double(mid.x) + cos(a) * len * 0.48,
+                             y: Double(mid.y) + sin(a) * len * 0.48)
+            if depth >= 5 { segs.append(Seg(a: from, b: mid, depth: depth)) }
+            segs.append(Seg(a: depth >= 5 ? mid : from, b: to, depth: depth))
             if depth == 0 { tips.append(to); return }
-            let spread = 0.40 + hash(seed) * 0.16
-            let shrinkL = 0.70 + hash(seed + 101) * 0.08
-            let shrinkR = 0.70 + hash(seed + 202) * 0.08
+            let spread = 0.33 + hash(seed) * 0.13
+            let shrinkL = 0.70 + hash(seed + 101) * 0.07
+            let shrinkR = 0.70 + hash(seed + 202) * 0.07
             branch(to, a - spread, len * shrinkL, depth - 1, seed * 2 + 1)
             branch(to, a + spread * (0.82 + hash(seed + 303) * 0.3), len * shrinkR, depth - 1, seed * 2 + 2)
             if depth >= 5 { // 主枝偶发第三分叉，树冠更丰满
-                branch(to, a + (hash(seed + 404) - 0.5) * 0.3, len * 0.62, depth - 2, seed * 3 + 5)
+                branch(to, a + (hash(seed + 404) - 0.5) * 0.3, len * 0.60, depth - 2, seed * 3 + 5)
             }
         }
-        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2, 0.27 * h, 7, 1)
+        // 初始枝长收至 0.20h、spread 收窄：树冠完整入画，不再被 Canvas 矩形裁成平顶直边
+        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2 + 0.06, 0.20 * h, 7, 1)
         return (segs, tips)
     }
 
@@ -492,7 +500,18 @@ struct KnowledgeTreeView: View {
                 rp.addQuadCurve(to: CGPoint(x: 0.75 * w, y: yy), control: CGPoint(x: 0.64 * w, y: yy - 0.008 * h))
                 ctx.stroke(rp, with: .color(Color(red: 0.55, green: 0.42, blue: 0.24).opacity(0.55)), lineWidth: 1)
             }
-            // 分形枝干：深→浅颜色插值（棕→青绿），线宽随深度收细，圆头收尾
+            // 根须：自主干基部弯入书页（树从书中长出，非立在书上）
+            for i in 0..<5 {
+                let fx = 0.30 + Double(i) * 0.10
+                var root = Path()
+                root.move(to: CGPoint(x: 0.5 * w, y: 0.83 * h))
+                root.addQuadCurve(to: CGPoint(x: fx * w, y: (0.90 + abs(Double(i) - 2) * 0.012) * h),
+                                  control: CGPoint(x: (0.5 + (fx - 0.5) * 0.45) * w, y: 0.875 * h))
+                ctx.stroke(root, with: .color(Color(red: 0.40, green: 0.27, blue: 0.14).opacity(0.85)),
+                           style: StrokeStyle(lineWidth: 2.6 - abs(Double(i) - 2) * 0.5, lineCap: .round))
+            }
+            // 分形枝干：深→浅颜色插值（棕→青绿）；线宽按管道模型非线性锥度
+            // （母枝截面积≈子枝之和，半径指数收细，主干粗、末梢发丝）
             let (segs, tips) = grow(w: w, h: h)
             for s in segs {
                 let f = Double(7 - s.depth) / 7.0
@@ -501,7 +520,7 @@ struct KnowledgeTreeView: View {
                                 blue: 0.15 + (0.52 - 0.15) * f)
                 var line = Path(); line.move(to: s.a); line.addLine(to: s.b)
                 ctx.stroke(line, with: .color(col.opacity(0.92)),
-                           style: StrokeStyle(lineWidth: 0.8 + Double(s.depth) * 1.15, lineCap: .round))
+                           style: StrokeStyle(lineWidth: 0.55 + pow(Double(s.depth), 1.45) * 0.42, lineCap: .round))
             }
             // 末梢：叶光点全布，叶书每九取一（呼吸脉动）
             for (i, c) in tips.enumerated() {
