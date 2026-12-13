@@ -86,11 +86,11 @@ struct OpenBookView: View {
             let burstP = clamp01((t - 0.6) / 0.95)
             let fade = looping ? clamp01((t - 3.05) / 0.3) : clamp01((t - 1.5) / 0.25)
             GeometryReader { geo in
-                // 展开后双页总宽 = 2*bookW，取 0.44 屏宽使封二+内页完整入画不裁切
-                let bookW = min(geo.size.width * 0.44, 280)
+                // 展开后双页总宽≈1.93*bookW（含 158° 透视与 1.05 放大），取 0.40 屏宽使封二+内页完整入画不裁切
+                let bookW = min(geo.size.width * 0.40, 250)
                 let bookH = bookW * 1.42
                 ZStack {
-                    Color.black.opacity(0.97 * appear * (1 - fade)).ignoresSafeArea()
+                    Color.black.opacity(appear * (1 - fade)).ignoresSafeArea()
                     // 双侧聚光锥：大椭圆重模糊（Spotlight 参数原理）
                     Ellipse().fill(Color.white.opacity(0.20 * appear * (1 - fade)))
                         .frame(width: geo.size.width * 1.15, height: 250)
@@ -134,13 +134,13 @@ struct OpenBookView: View {
                             .shadow(color: .black.opacity(0.55), radius: 26, x: 14, y: 10)
                     }
                     .scaleEffect((0.82 + 0.18 * appear) * (1 + 0.05 * openP))
-                    // 翻开时整体右移半个书宽，使展开双页以书脊为中轴居中
-                    .offset(x: bookW / 2 * openP, y: 34 * (1 - appear))
+                    // 翻开时整体右移 0.42 书宽：158° 封二左伸≈0.93 书宽、内页右伸 1 书宽，取此值使双页整体居中
+                    .offset(x: bookW * 0.42 * openP, y: 34 * (1 - appear))
                     .opacity(1 - fade)
                     // 书脊金粉 burst：放射 + 黄光 ramp 渐隐（Vortex 参数原理）
                     Canvas { ctx, size in
                         guard burstP > 0, burstP < 1 else { return }
-                        let cx = size.width / 2 - bookW / 2 + bookW / 2 * openP, cy = size.height / 2
+                        let cx = size.width / 2 - bookW / 2 + bookW * 0.42 * openP, cy = size.height / 2
                         for i in 0..<64 {
                             let ang = rand(i, 11) * 2 * .pi
                             let dist = (0.25 + rand(i, 13)) * 230 * ease(burstP)
@@ -171,13 +171,18 @@ struct OpenBookView: View {
     private func cover(bookW: CGFloat, bookH: CGFloat, shineP: Double, openP: Double) -> some View {
         let inside = openP > 0.5
         return ZStack {
+            // 封面底色必须不透明：渐变压暗用黑叠加，避免 book.color.opacity 透出内页正文
             RoundedRectangle(cornerRadius: 10)
                 .fill(inside
                       ? LinearGradient(colors: [Color(red: 0.93, green: 0.89, blue: 0.80),
                                                 Color(red: 0.86, green: 0.80, blue: 0.68)],
                                        startPoint: .leading, endPoint: .trailing)
-                      : LinearGradient(colors: [book.color, book.color.opacity(0.72)],
+                      : LinearGradient(colors: [book.color, book.color],
                                        startPoint: .topLeading, endPoint: .bottomTrailing))
+            if !inside {
+                LinearGradient(colors: [.clear, .black.opacity(0.28)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
             if !inside {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(Color(red: 1, green: 0.84, blue: 0.42).opacity(0.85), lineWidth: 1.4)
