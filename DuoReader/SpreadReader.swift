@@ -115,8 +115,15 @@ struct SpreadReader: View {
                          pageW: pageW, height: size.height, p: p)
             }
             if spread {
-                // 中缝只作浅凹提示：过宽过暗会在翻页时读成灰带（第10轮帧证）
-                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28), .black.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 28)
+                // 中缝只作浅凹提示：过宽过暗会在翻页时读成灰带（第10轮帧证）；
+                // 纵向裁至页区内并两端渐隐，不纵贯全高压过上下控件（第11轮帧证）
+                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28), .black.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 28, height: size.height * 0.88)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                                 .init(color: .black, location: 0.08),
+                                                 .init(color: .black, location: 0.92),
+                                                 .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
                     .allowsHitTesting(false)
             }
         }
@@ -127,7 +134,8 @@ struct SpreadReader: View {
     func curlLeaf(front: UIImage, back: UIImage, spineX: CGFloat,
                   pageW W: CGFloat, height H: CGFloat, p: CGFloat) -> some View {
         Canvas { ctx, _ in
-            let cols = 36, rows = 36
+            // 列数 48：压缩区单格更窄，减轻 θ≈π/2 灰带与文字重影（第11轮帧证）
+            let cols = 48, rows = 36
             let grab = flipDemo ? 0.88 : grabYNorm
             let radius = W * 0.17 * pow(sin(.pi * min(p * 1.15, 1)), 0.7)
             let curlLen = max(.pi * radius, 1)
