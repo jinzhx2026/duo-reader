@@ -7,7 +7,6 @@ struct ContentView: View {
     @State private var bright: Double = 0
     @State private var bookmarked = false
     @State private var showTOC = false
-    @State private var enterAnim = false
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     var body: some View {
         ZStack {
@@ -40,20 +39,177 @@ struct ContentView: View {
         .statusBarHidden(true)
         .overlay {
             if splash {
-                ZStack {
-                    LinearGradient(colors: [Color(red:0.02,green:0.05,blue:0.14), Color(red:0.01,green:0.02,blue:0.06)], startPoint:.top, endPoint:.bottom).ignoresSafeArea()
-                    VStack(spacing:14) {
-                        HStack(spacing:6){ForEach(0..<9,id:\.self){i in Image(systemName:"book.closed.fill").foregroundColor(.yellow).offset(x: enterAnim ? 90 : -120, y: CGFloat(sin(Double(i)*0.9))*22).rotationEffect(.degrees(Double(i*4-16)))}}
-                        RoundedRectangle(cornerRadius:18).stroke(.cyan,lineWidth:2).frame(width: enterAnim ? 260 : 150,height: enterAnim ? 380 : 210).overlay(Text("五维之门").foregroundColor(.cyan)).shadow(color:.cyan.opacity(0.8),radius:24)
-                        Text("知树阅读").font(.system(size:34,weight:.bold,design:.serif)).foregroundColor(.white)
-                        Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.7))
-                    }
-                }
-                .transition(.opacity)
-                .onTapGesture { withAnimation { splash=false } }
-                .onAppear { withAnimation(.easeInOut(duration:2.2)){enterAnim=true}; DispatchQueue.main.asyncAfter(deadline:.now()+7) { withAnimation(.easeOut(duration:0.6)) { splash=false } } }
+                EntranceView { withAnimation(.easeOut(duration:0.6)) { splash=false } }
+                    .transition(.opacity)
             }
         }
+    }
+}
+
+// MARK: - 入场仪式：书龙横飞 + 五维之门 + 门内发光知树
+// 借鉴：React Bits Galaxy/Particles（闪烁星野/视差漂移，仅借原理，其许可证禁公开再分发移植源码）、
+// Aceternity Sparkles（粒子密度/闪烁，仅借参数原理）、twostraws/Vortex fireflies 预设
+// （MIT；黄光 color ramp 淡出、plusLighter 叠加、blur 光晕的参数原理）→ SwiftUI Canvas 原生落地，不引外部依赖。
+struct EntranceView: View {
+    var onEnter: () -> Void
+    @State private var start = Date()
+
+    private func rand(_ i: Int, _ salt: Double) -> Double {
+        let x = sin(Double(i) * 12.9898 + salt * 78.233) * 43758.5453
+        return x - floor(x)
+    }
+
+    var body: some View {
+        TimelineView(.animation) { tl in
+            let t = tl.date.timeIntervalSince(start)
+            let p = min(t / 2.2, 1.0)                       // 入场进度 0→1
+            let ease = 1 - pow(1 - p, 3)                    // easeOutCubic
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.14),
+                                        Color(red: 0.01, green: 0.02, blue: 0.06)],
+                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+                Canvas { ctx, size in
+                    // 星野：闪烁 + 缓慢视差漂移（Galaxy 原理）
+                    for i in 0..<130 {
+                        let depth = rand(i, 3)
+                        let x = (rand(i, 1) * Double(size.width) + t * (2 + depth * 6)).truncatingRemainder(dividingBy: Double(size.width))
+                        let y = rand(i, 2) * Double(size.height)
+                        let tw = 0.25 + 0.75 * abs(sin(t * (0.8 + depth) + Double(i)))
+                        let r = 0.7 + depth * 1.9
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                 with: .color(.white.opacity(tw * (0.35 + depth * 0.6))))
+                    }
+                    // 金粉上升：黄光淡出 ramp + 光晕（Vortex fireflies 参数原理）
+                    for i in 0..<42 {
+                        let seed = rand(i, 7)
+                        let life = (seed + t * 0.07 * (0.6 + seed)).truncatingRemainder(dividingBy: 1)
+                        let x = rand(i, 5) * Double(size.width) + sin(t * 0.9 + Double(i) * 1.7) * 14
+                        let y = Double(size.height) * (1 - life)
+                        let alpha = sin(life * .pi) * 0.85
+                        let r = 1.2 + seed * 2.4
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r * 3, y: y - r * 3, width: r * 6, height: r * 6)),
+                                 with: .color(.yellow.opacity(alpha * 0.16)))
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                 with: .color(Color(red: 1, green: 0.85, blue: 0.4).opacity(alpha)))
+                    }
+                }
+                .blendMode(.plusLighter)
+                .ignoresSafeArea()
+
+                VStack(spacing: 16) {
+                    // 书龙：九本书沿正弦轨迹横飞过门上方
+                    HStack(spacing: 5) {
+                        ForEach(0..<9, id: \.self) { i in
+                            Image(systemName: "book.closed.fill")
+                                .font(.system(size: 15 + CGFloat(8 - abs(i - 4)) * 1.6))
+                                .foregroundColor(Color(red: 1, green: 0.82, blue: 0.35))
+                                .shadow(color: .yellow.opacity(0.8), radius: 6)
+                                .offset(y: CGFloat(sin(Double(i) * 0.85 + t * 2.4)) * 13)
+                                .rotationEffect(.degrees(sin(Double(i) * 0.85 + t * 2.4) * 16))
+                        }
+                    }
+                    .offset(x: CGFloat(-170 + ease * 340))
+                    .opacity(0.35 + ease * 0.65)
+
+                    // 五维之门：双层光框，门内发光知树为核心
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 22)
+                            .fill(RadialGradient(colors: [Color.cyan.opacity(0.20), Color.blue.opacity(0.04)],
+                                                 center: .center, startRadius: 10, endRadius: 230))
+                        RoundedRectangle(cornerRadius: 22).stroke(.cyan, lineWidth: 2)
+                            .shadow(color: .cyan.opacity(0.85), radius: 22)
+                        RoundedRectangle(cornerRadius: 16).stroke(Color(red: 1, green: 0.82, blue: 0.35).opacity(0.75), lineWidth: 1)
+                            .padding(9)
+                        KnowledgeTreeView(t: t)
+                            .frame(width: 205, height: 275)
+                            .scaleEffect(0.82 + ease * 0.18)
+                            .opacity(ease)
+                        VStack {
+                            Spacer()
+                            Text("五 维 之 门").font(.caption.bold()).foregroundColor(.cyan)
+                                .padding(.bottom, 16)
+                        }
+                    }
+                    .frame(width: 150 + ease * 112, height: 225 + ease * 155)
+
+                    Text("知树阅读").font(.system(size: 34, weight: .bold, design: .serif)).foregroundColor(.white)
+                        .shadow(color: .cyan.opacity(0.6), radius: 12)
+                    Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.75))
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onEnter() }
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 7) { onEnter() } }
+    }
+}
+
+// 发光知树：展开的书作树干，枝条连知识图谱节点，叶为小书；节点呼吸发光。
+struct KnowledgeTreeView: View {
+    var t: Double
+    // 节点坐标（单位空间 0…1）：枝干交点与叶节点
+    private let nodes: [(Double, Double)] = [
+        (0.50, 0.52), (0.34, 0.40), (0.66, 0.40), (0.22, 0.30), (0.44, 0.26),
+        (0.58, 0.24), (0.78, 0.30), (0.30, 0.14), (0.52, 0.10), (0.72, 0.14),
+        (0.14, 0.44), (0.86, 0.44), (0.40, 0.62), (0.62, 0.62)
+    ]
+    private let edges: [(Int, Int)] = [
+        (0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6), (3, 7), (4, 8),
+        (5, 8), (6, 9), (1, 10), (2, 11), (0, 12), (0, 13), (7, 8), (8, 9)
+    ]
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = Double(size.width), h = Double(size.height)
+            func pt(_ n: (Double, Double)) -> CGPoint { CGPoint(x: n.0 * w, y: n.1 * h) }
+            // 树干：展开的书（左右两页）
+            var book = Path()
+            book.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.20 * w, y: 0.72 * h), control: CGPoint(x: 0.36 * w, y: 0.75 * h))
+            book.addLine(to: CGPoint(x: 0.20 * w, y: 0.88 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.95 * h), control: CGPoint(x: 0.36 * w, y: 0.91 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.80 * w, y: 0.88 * h), control: CGPoint(x: 0.64 * w, y: 0.91 * h))
+            book.addLine(to: CGPoint(x: 0.80 * w, y: 0.72 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.80 * h), control: CGPoint(x: 0.64 * w, y: 0.75 * h))
+            ctx.fill(book, with: .linearGradient(
+                Gradient(colors: [Color(red: 0.98, green: 0.90, blue: 0.72), Color(red: 0.85, green: 0.70, blue: 0.42)]),
+                startPoint: CGPoint(x: 0, y: 0.7 * h), endPoint: CGPoint(x: 0, y: h)))
+            var spine = Path()
+            spine.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
+            spine.addLine(to: CGPoint(x: 0.50 * w, y: 0.95 * h))
+            ctx.stroke(spine, with: .color(Color(red: 0.45, green: 0.32, blue: 0.16)), lineWidth: 2)
+            // 主干：书脊向上分叉
+            var trunk = Path()
+            trunk.move(to: CGPoint(x: 0.50 * w, y: 0.82 * h))
+            trunk.addQuadCurve(to: pt(nodes[0]), control: CGPoint(x: 0.47 * w, y: 0.66 * h))
+            ctx.stroke(trunk, with: .color(Color(red: 0.55, green: 0.38, blue: 0.20)), lineWidth: 7)
+            // 枝条（知识图谱连线）
+            for e in edges {
+                var line = Path()
+                line.move(to: pt(nodes[e.0])); line.addLine(to: pt(nodes[e.1]))
+                ctx.stroke(line, with: .color(Color.cyan.opacity(0.45)), lineWidth: 1.6)
+            }
+            // 节点 + 叶书：呼吸光晕
+            for (i, n) in nodes.enumerated() {
+                let c = pt(n)
+                let pulse = 0.75 + 0.25 * sin(t * 2 + Double(i) * 1.3)
+                let leaf = i >= 3
+                if leaf {
+                    let bw = 13.0, bh = 17.0
+                    let rect = CGRect(x: Double(c.x) - bw / 2, y: Double(c.y) - bh / 2, width: bw, height: bh)
+                    ctx.fill(Path(roundedRect: rect, cornerRadius: 2),
+                             with: .color(Color(red: 0.16, green: 0.55, blue: 0.42).opacity(0.95)))
+                    ctx.stroke(Path(roundedRect: rect, cornerRadius: 2),
+                               with: .color(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.9)), lineWidth: 1)
+                }
+                let r = (leaf ? 3.2 : 4.6) * pulse
+                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r * 3, y: Double(c.y) - r * 3, width: r * 6, height: r * 6)),
+                         with: .color(Color.yellow.opacity(0.20 * pulse)))
+                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)),
+                         with: .color(Color(red: 1, green: 0.88, blue: 0.50)))
+            }
+        }
+        .blendMode(.plusLighter)
     }
 }
 
