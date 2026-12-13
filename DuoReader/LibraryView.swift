@@ -11,8 +11,11 @@ struct LibraryView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Group{ if let ui = Bundle.main.path(forResource:"library",ofType:"jpg").flatMap({UIImage(contentsOfFile:$0)}) { Image(uiImage:ui).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped().scaleEffect(scale).offset(offset).rotation3DEffect(.degrees(Double(offset.width)/28),axis:(x:0,y:1,z:0),perspective:0.55) } }
-                LinearGradient(colors:[.clear,.black.opacity(0.55)],startPoint:.center,endPoint:.bottom).ignoresSafeArea()
+                Group{ if let ui = Bundle.main.path(forResource:"library",ofType:"jpg").flatMap({UIImage(contentsOfFile:$0)}) { Image(uiImage:ui).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped().brightness(-0.16).saturation(0.82).scaleEffect(scale).offset(offset).rotation3DEffect(.degrees(Double(offset.width)/28),axis:(x:0,y:1,z:0),perspective:0.55) } }
+                // 背景压暗+暗角（借 React Bits Dome/Bend Gallery vignette/fade 原理）：
+                // 照片退为环境，3D 书架成为主体，不再与背景同亮度抢戏
+                RadialGradient(colors:[.clear,.black.opacity(0.62)],center:.center,startRadius:180,endRadius:620).ignoresSafeArea().allowsHitTesting(false)
+                LinearGradient(colors:[.black.opacity(0.35),.clear,.black.opacity(0.65)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                 VStack {
                     HStack(spacing:10) {
                         Image(systemName:"cpu").foregroundColor(.cyan)
@@ -24,8 +27,8 @@ struct LibraryView: View {
                     .padding(12).background(.black.opacity(0.55)).cornerRadius(16)
                     .overlay(RoundedRectangle(cornerRadius:16).stroke(.cyan.opacity(0.6)))
                     .padding()
-                    Shelf3DView(onPick: onPick).frame(height: geo.size.height*0.52)
-                    Spacer()
+                    Shelf3DView(onPick: onPick).frame(height: geo.size.height*0.64)
+                    Spacer(minLength: 4)
                     ScrollView(.horizontal, showsIndicators:false) {
                         HStack(spacing:12) {
                             ForEach(sampleBooks) { book in

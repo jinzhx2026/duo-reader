@@ -6,6 +6,8 @@ import RealityKit
 // （中心正对、边缘弯离）与 Aceternity Spotlight 的径向衰减
 // （中心亮、向外渐隐）→ RealityKit 原生：书脊按弧角压暗、
 // 暖色 SpotLight 锥光打中心、背板/立柱让书架接地融入背景。
+// 接地借 Apple RealityKit grounding shadow 原理：地板+双层台阶+
+// 接触阴影承接书架，相机略抬俯视露出地面，书架不再悬浮。
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
     @State private var zoom: Float = 0
@@ -21,7 +23,7 @@ struct Shelf3DView: View {
                 content.add(root)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
-                cam.position = [0, 0.05, 2.65]
+                cam.position = [0, 0.22, 2.85]
                 root.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 1100
@@ -31,9 +33,9 @@ struct Shelf3DView: View {
                 // Spotlight 锥光：中心样本书最亮，边缘自然衰减
                 let spot = SpotLight()
                 spot.light.color = UIColor(red: 1.0, green: 0.88, blue: 0.70, alpha: 1)
-                spot.light.intensity = 6500
-                spot.light.innerAngleInDegrees = 22
-                spot.light.outerAngleInDegrees = 50
+                spot.light.intensity = 7800
+                spot.light.innerAngleInDegrees = 17
+                spot.light.outerAngleInDegrees = 42
                 spot.light.attenuationRadius = 9
                 spot.position = [0, 1.9, 2.3]
                 root.addChild(spot)
@@ -54,8 +56,8 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, 0.05, 2.65 - zoom]
-                    cam.look(at: [pan * 0.6, 0, 0], from: cam.position, relativeTo: nil)
+                    cam.position = [pan, 0.22, 2.85 - zoom]
+                    cam.look(at: [pan * 0.6, -0.08, 0], from: cam.position, relativeTo: nil)
                 }
             }
             .gesture(MagnificationGesture()
@@ -95,7 +97,7 @@ struct Shelf3DView: View {
     // Spotlight 径向衰减的静态等价：离中心越远书脊越暗
     func shaded(_ c: UIColor, angle a: Float) -> UIColor {
         let t = min(1, abs(a) / 0.60)
-        let f = CGFloat(1 - 0.42 * t * t)
+        let f = CGFloat(1 - 0.50 * t * t)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, al: CGFloat = 0
         c.getRed(&r, green: &g, blue: &b, alpha: &al)
         return UIColor(red: r * f, green: g * f, blue: b * f, alpha: al)
@@ -113,6 +115,43 @@ struct Shelf3DView: View {
         let gold = SimpleMaterial(color: UIColor(red: 0.85, green: 0.68, blue: 0.38, alpha: 1), roughness: 0.35, isMetallic: true)
         let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
         let shadowMat = pbr(UIColor(red: 0.02, green: 0.015, blue: 0.01, alpha: 1), roughness: 1)
+
+        // 地面接地：反光地板向相机延伸 + 双层弧形台阶承接底座 +
+        // 台阶外接触阴影（grounding shadow 原理的静态等价）
+        let floorMat = pbr(UIColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1), roughness: 0.30, clearcoat: 0.55)
+        let floor = ModelEntity(mesh: .generateBox(size: [4.4, 0.05, 3.2]), materials: [floorMat])
+        floor.position = [0, -0.99, 0.35]
+        root.addChild(floor)
+        var contactMat = PhysicallyBasedMaterial()
+        contactMat.baseColor = .init(tint: UIColor(red: 0, green: 0, blue: 0, alpha: 1))
+        contactMat.roughness = .init(floatLiteral: 1)
+        contactMat.blending = .transparent(opacity: 0.45)
+        for seg in -6...6 {
+            let a = Float(seg) * 0.115
+            let shadow = ModelEntity(mesh: .generateBox(size: [0.32, 0.004, 1.15]), materials: [contactMat])
+            shadow.position = arcPos(a, radius - 0.10, -0.962)
+            shadow.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(shadow)
+            let step2 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.88]), materials: [backWood])
+            step2.position = arcPos(a, radius - 0.06, -0.945)
+            step2.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(step2)
+            let step1 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.64]), materials: [wood])
+            step1.position = arcPos(a, radius - 0.03, -0.885)
+            step1.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(step1)
+            // 台阶前缘青色光带，与层板光带/背景光带同色系
+            let edge = ModelEntity(mesh: .generateBox(size: [0.30, 0.010, 0.014]), materials: [trim])
+            edge.position = arcPos(a, radius - 0.505, -0.918)
+            edge.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(edge)
+        }
+        // 地面导光线：两道青光向书架汇聚，强化地面纵深
+        for x in [Float(-0.95), Float(0.95)] {
+            let guide = ModelEntity(mesh: .generateBox(size: [0.018, 0.006, 1.7]), materials: [trim])
+            guide.position = [x, -0.962, 0.75]
+            root.addChild(guide)
+        }
 
         // 背板：遮住照片背景、承接光影，书架不再像贴图浮在背景上
         for seg in -5...5 {
