@@ -1,6 +1,11 @@
 import SwiftUI
 import RealityKit
 
+// 图书馆弧面书架（验收第 2 项）。
+// 借鉴原理（未移植源码）：React Bits Dome/Circular Gallery 的弧面聚焦
+// （中心正对、边缘弯离）与 Aceternity Spotlight 的径向衰减
+// （中心亮、向外渐隐）→ RealityKit 原生：书脊按弧角压暗、
+// 暖色 SpotLight 锥光打中心、背板/立柱让书架接地融入背景。
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
     @State private var zoom: Float = 0
@@ -19,12 +24,31 @@ struct Shelf3DView: View {
                 cam.position = [0, 0.05, 2.65]
                 root.addChild(cam)
                 let light = DirectionalLight()
-                light.light.intensity = 1800
+                light.light.intensity = 1100
+                light.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 light.orientation = simd_quatf(angle: -0.7, axis: [1, 0.3, 0])
                 root.addChild(light)
+                // Spotlight 锥光：中心样本书最亮，边缘自然衰减
+                let spot = SpotLight()
+                spot.light.color = UIColor(red: 1.0, green: 0.88, blue: 0.70, alpha: 1)
+                spot.light.intensity = 6500
+                spot.light.innerAngleInDegrees = 22
+                spot.light.outerAngleInDegrees = 50
+                spot.light.attenuationRadius = 9
+                spot.position = [0, 1.9, 2.3]
+                root.addChild(spot)
+                spot.look(at: [0, 0.05, 0], from: spot.position, relativeTo: nil)
+                // 青色侧光与背景科幻光带呼应，给书脊轮廓光
+                let rim = PointLight()
+                rim.light.color = UIColor(red: 0.35, green: 0.85, blue: 1.0, alpha: 1)
+                rim.light.intensity = 320
+                rim.light.attenuationRadius = 6
+                rim.position = [-1.7, 0.5, 1.5]
+                root.addChild(rim)
                 let fill = PointLight()
-                fill.light.intensity = 600
-                fill.position = [0, 0.8, 1.2]
+                fill.light.intensity = 420
+                fill.light.attenuationRadius = 7
+                fill.position = [0.9, 0.7, 1.4]
                 root.addChild(fill)
                 buildShelf(root: root)
             } update: { content in
@@ -43,46 +67,141 @@ struct Shelf3DView: View {
         }
         .ignoresSafeArea()
     }
+
+    func pbr(_ color: UIColor, roughness: Float, clearcoat: Float = 0) -> PhysicallyBasedMaterial {
+        var m = PhysicallyBasedMaterial()
+        m.baseColor = .init(tint: color)
+        m.roughness = .init(floatLiteral: roughness)
+        m.metallic = .init(floatLiteral: 0)
+        if clearcoat > 0 {
+            m.clearcoat = .init(floatLiteral: clearcoat)
+            m.clearcoatRoughness = .init(floatLiteral: 0.35)
+        }
+        return m
+    }
+
     func spineMaterial(row: Int, sample: Bool, color: UIColor) -> RealityKit.Material {
         if sample, let tex = try? TextureResource.load(named: "spine\(row).png") {
             var m = PhysicallyBasedMaterial()
             m.baseColor = .init(texture: .init(tex))
-            m.roughness = .init(floatLiteral: 0.6)
+            m.roughness = .init(floatLiteral: 0.5)
+            m.clearcoat = .init(floatLiteral: 0.3)
+            m.clearcoatRoughness = .init(floatLiteral: 0.3)
             return m
         }
-        return SimpleMaterial(color: color, roughness: 0.65, isMetallic: false)
+        return pbr(color, roughness: 0.62, clearcoat: 0.08)
     }
+
+    // Spotlight 径向衰减的静态等价：离中心越远书脊越暗
+    func shaded(_ c: UIColor, angle a: Float) -> UIColor {
+        let t = min(1, abs(a) / 0.60)
+        let f = CGFloat(1 - 0.42 * t * t)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, al: CGFloat = 0
+        c.getRed(&r, green: &g, blue: &b, alpha: &al)
+        return UIColor(red: r * f, green: g * f, blue: b * f, alpha: al)
+    }
+
     func buildShelf(root: Entity) {
         let radius: Float = 2.2
-        let wood = SimpleMaterial(color: UIColor(red:0.32,green:0.20,blue:0.11,alpha:1), roughness: 0.8, isMetallic: false)
-        for row in 0..<4 {
-            let y = Float(row) * 0.50 - 0.75
-            for seg in -6...6 {
-                let a = Float(seg) * 0.14
-                let plank = ModelEntity(mesh: .generateBox(size: [0.34, 0.035, 0.30]), materials: [wood])
-                plank.position = [sin(a) * radius, y, -cos(a) * radius + 2.2 - 0.55]
-                plank.orientation = simd_quatf(angle: -a, axis: [0,1,0])
-                root.addChild(plank)
+        let zBase: Float = 2.2 - 0.55
+        func arcPos(_ a: Float, _ r: Float, _ y: Float) -> SIMD3<Float> {
+            [sin(a) * r, y, -cos(a) * r + zBase]
+        }
+        let wood = pbr(UIColor(red: 0.23, green: 0.14, blue: 0.08, alpha: 1), roughness: 0.68, clearcoat: 0.15)
+        let backWood = pbr(UIColor(red: 0.10, green: 0.07, blue: 0.05, alpha: 1), roughness: 0.85)
+        let trim = SimpleMaterial(color: UIColor(red: 0.20, green: 0.75, blue: 0.85, alpha: 1), roughness: 0.3, isMetallic: true)
+        let gold = SimpleMaterial(color: UIColor(red: 0.85, green: 0.68, blue: 0.38, alpha: 1), roughness: 0.35, isMetallic: true)
+        let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
+        let shadowMat = pbr(UIColor(red: 0.02, green: 0.015, blue: 0.01, alpha: 1), roughness: 1)
+
+        // 背板：遮住照片背景、承接光影，书架不再像贴图浮在背景上
+        for seg in -5...5 {
+            let a = Float(seg) * 0.115
+            let panel = ModelEntity(mesh: .generateBox(size: [0.30, 2.02, 0.04]), materials: [backWood])
+            panel.position = arcPos(a, radius + 0.17, 0.20)
+            panel.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(panel)
+        }
+        // 两端立柱 + 顶檐/底座，书架成为完整家具
+        for side in [-1, 1] {
+            let a = Float(side) * 0.615
+            let post = ModelEntity(mesh: .generateBox(size: [0.055, 2.02, 0.38]), materials: [wood])
+            post.position = arcPos(a, radius, 0.20)
+            post.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+            root.addChild(post)
+        }
+        for y in [Float(1.23), Float(-0.83)] {
+            for seg in -5...5 {
+                let a = Float(seg) * 0.115
+                let cap = ModelEntity(mesh: .generateBox(size: [0.30, 0.05, 0.40]), materials: [wood])
+                cap.position = arcPos(a, radius, y)
+                cap.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+                root.addChild(cap)
             }
-            for i in 0..<25 {
-                let a = (Float(i) - 12) * 0.058
-                let seed = row * 25 + i
-                let palette: [UIColor] = [UIColor(red:0.45,green:0.32,blue:0.22,alpha:1),UIColor(red:0.30,green:0.36,blue:0.34,alpha:1),UIColor(red:0.38,green:0.26,blue:0.30,alpha:1),UIColor(red:0.50,green:0.44,blue:0.32,alpha:1),UIColor(red:0.26,green:0.30,blue:0.42,alpha:1)]
-                let isSample = i == 12
-                let color = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
-                let h = 0.40 + Float((seed * 13) % 7) * 0.012
-                let w = isSample ? 0.14 : 0.065 + Float((seed * 7) % 4) * 0.007
-                let book = ModelEntity(mesh: .generateBox(size: [w, h, 0.24], cornerRadius: 0.008),
-                                       materials: [spineMaterial(row: row, sample: isSample, color: color)])
-                book.position = [sin(a) * radius, y + 0.02 + h / 2, -cos(a) * radius + 2.2 - 0.55]
-                book.orientation = simd_quatf(angle: -a, axis: [0,1,0])
+        }
+
+        let palette: [UIColor] = [
+            UIColor(red: 0.42, green: 0.20, blue: 0.18, alpha: 1),
+            UIColor(red: 0.16, green: 0.32, blue: 0.30, alpha: 1),
+            UIColor(red: 0.18, green: 0.24, blue: 0.42, alpha: 1),
+            UIColor(red: 0.52, green: 0.40, blue: 0.20, alpha: 1),
+            UIColor(red: 0.30, green: 0.34, blue: 0.18, alpha: 1),
+            UIColor(red: 0.36, green: 0.24, blue: 0.36, alpha: 1),
+            UIColor(red: 0.45, green: 0.30, blue: 0.20, alpha: 1),
+            UIColor(red: 0.24, green: 0.28, blue: 0.34, alpha: 1),
+        ]
+        for row in 0..<4 {
+            let y = Float(row) * 0.47 - 0.705
+            let plankTop = y + 0.02
+            for seg in -5...5 {
+                let a = Float(seg) * 0.115
+                let plank = ModelEntity(mesh: .generateBox(size: [0.30, 0.04, 0.36]), materials: [wood])
+                plank.position = arcPos(a, radius, y)
+                plank.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+                root.addChild(plank)
+                // 层板前缘青色光带，与背景科幻光带同色系
+                let strip = ModelEntity(mesh: .generateBox(size: [0.30, 0.008, 0.012]), materials: [trim])
+                strip.position = arcPos(a, radius - 0.182, y + 0.012)
+                strip.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+                root.addChild(strip)
+            }
+            // 书体加密贴合（弧距≈书宽），不再稀疏悬空
+            for i in 0..<33 {
+                if i == 15 || i == 17 { continue } // 样本书两侧留白聚焦
+                let a = (Float(i) - 16) * 0.036
+                let seed = row * 33 + i
+                let isSample = i == 16
+                let base = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
+                let h = isSample ? Float(0.44) : 0.36 + Float((seed * 13) % 7) * 0.011
+                let w = isSample ? Float(0.115) : 0.062 + Float((seed * 7) % 4) * 0.006
+                let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
+                let jitter = Float((seed * 11) % 5 - 2) * 0.004
+                let pos = arcPos(a, radius + jitter, plankTop + h / 2)
+                let book = ModelEntity(mesh: .generateBox(size: [w, h, depth], cornerRadius: 0.006),
+                                       materials: [spineMaterial(row: row, sample: isSample, color: shaded(base, angle: a))])
+                book.position = pos
+                book.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(book)
-                if isSample {
-                    let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.018, 0.245]),
-                                           materials: [SimpleMaterial(color: UIColor(red:0.85,green:0.68,blue:0.38,alpha:1), roughness: 0.35, isMetallic: true)])
-                    band.position = book.position + [0, h * 0.28, 0]
-                    band.orientation = book.orientation
-                    root.addChild(band)
+                // 接触阴影：书脚压在层板上
+                let contact = ModelEntity(mesh: .generateBox(size: [w + 0.012, 0.006, depth + 0.02]), materials: [shadowMat])
+                contact.position = arcPos(a, radius + jitter, plankTop + 0.003)
+                contact.orientation = book.orientation
+                root.addChild(contact)
+                // 书顶页口：米色纸页与封面分开，厚度可读
+                let top = ModelEntity(mesh: .generateBox(size: [w * 0.80, 0.010, depth * 0.86]), materials: [pages])
+                top.position = arcPos(a, radius + jitter + 0.008, plankTop + h + 0.002)
+                top.orientation = book.orientation
+                root.addChild(top)
+                // 书脊凸带：样本书双金带，普通书每三本一道哑光带
+                if isSample || seed % 3 == 0 {
+                    let bands: [Float] = isSample ? [0.30, -0.30] : [0.32]
+                    for t in bands {
+                        let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.016, depth + 0.004]),
+                                               materials: [isSample ? gold : pbr(shaded(base, angle: a), roughness: 0.45, clearcoat: 0.2)])
+                        band.position = arcPos(a, radius + jitter, plankTop + h / 2 + h * t)
+                        band.orientation = book.orientation
+                        root.addChild(band)
+                    }
                 }
             }
         }
