@@ -216,6 +216,36 @@ struct OpenBookView: View {
                     Ellipse().fill(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.28 * appear * (1 - fade)))
                         .frame(width: bookW * 1.5, height: 90).blur(radius: 34)
                         .offset(y: bookH * 0.56)
+                    // 开书光束：Aceternity Background Beams 参数原理（约20条细曲线、stroke 0.5–1、
+                    // 逐条 stagger 延迟、pathLength 生长、径向 mask 渐隐；自有许可证仅借原理未移植源码）
+                    // → Canvas 原生：14 条三次贝塞尔自书脊扇形向上生长，进度随 openP 错峰
+                    Canvas { ctx, size in
+                        let cx = size.width / 2 - bookW / 2 + bookW * 0.42 * openP
+                        let cy = size.height / 2
+                        for i in 0..<14 {
+                            let f = Double(i) / 13.0            // 0 左 … 1 右
+                            let grow = clamp01(openP * 1.35 - f * 0.35)   // stagger 生长
+                            guard grow > 0 else { continue }
+                            let spread = (f - 0.5) * 2          // -1 … 1
+                            let endX = cx + spread * size.width * 0.46
+                            let endY = cy - size.height * (0.34 + 0.10 * (1 - abs(spread)))
+                            var path = Path()
+                            path.move(to: CGPoint(x: cx, y: cy))
+                            path.addCurve(to: CGPoint(x: endX, y: endY),
+                                          control1: CGPoint(x: cx + spread * size.width * 0.10, y: cy - size.height * 0.22),
+                                          control2: CGPoint(x: cx + spread * size.width * 0.34, y: cy - size.height * 0.30))
+                            let trimmed = path.trimmedPath(from: 0, to: grow)
+                            let alpha = (1 - fade) * 0.55 * sin(grow * .pi / 2)
+                            ctx.stroke(trimmed,
+                                       with: .linearGradient(
+                                           Gradient(colors: [Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha),
+                                                             Color.cyan.opacity(alpha * 0.25), .clear]),
+                                           startPoint: CGPoint(x: cx, y: cy),
+                                           endPoint: CGPoint(x: endX, y: endY)),
+                                       style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                        }
+                    }
+                    .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
                     ZStack {
                         // 内页：封面翻开后露出，带正文与中缝阴影
                         RoundedRectangle(cornerRadius: 10)
