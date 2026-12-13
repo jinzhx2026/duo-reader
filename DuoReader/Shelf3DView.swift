@@ -59,6 +59,15 @@ struct Shelf3DView: View {
         }
         .ignoresSafeArea()
     }
+    func spineMaterial(row: Int, sample: Bool, color: UIColor) -> RealityKit.Material {
+        if sample, let tex = try? TextureResource.load(named: "spine\(row).png") {
+            var m = PhysicallyBasedMaterial()
+            m.baseColor = .init(texture: .init(tex))
+            m.roughness = .init(floatLiteral: 0.6)
+            return m
+        }
+        return SimpleMaterial(color: color, roughness: 0.65, isMetallic: false)
+    }
     func buildShelf(root: Entity) {
         let radius: Float = 2.2
         let wood = SimpleMaterial(color: UIColor(red:0.32,green:0.20,blue:0.11,alpha:1), roughness: 0.8, isMetallic: false)
@@ -80,7 +89,7 @@ struct Shelf3DView: View {
                 let h = 0.40 + Float((seed * 13) % 7) * 0.012
                 let w = isSample ? 0.09 : 0.065 + Float((seed * 7) % 4) * 0.007
                 let book = ModelEntity(mesh: .generateBox(size: [w, h, 0.24], cornerRadius: 0.008),
-                                       materials: [SimpleMaterial(color: color, roughness: 0.65, isMetallic: false)])
+                                       materials: [spineMaterial(row: row, sample: isSample, color: color)])
                 book.position = [sin(a) * radius, y + 0.02 + h / 2, -cos(a) * radius + 2.2 - 0.55]
                 book.orientation = simd_quatf(angle: -a, axis: [0,1,0])
                 root.addChild(book)
