@@ -14,6 +14,12 @@ struct ContentView: View {
     // -openbook 为脚本化演示模式（循环播放，供 CI 分段取帧验证动态）
     @State private var opening: Book? = ProcessInfo.processInfo.arguments.contains("-openbook") ? sampleBooks[0] : nil
     private var openDemo: Bool { ProcessInfo.processInfo.arguments.contains("-openbook") }
+    // 内屏取证探针（验收第9/10项）：CI 无头模拟器默认闭合、内屏未激活，
+    // simctl 无折叠命令（Xcode 27.1），display=3 只回黑帧。-innerprobe 把
+    // 整个界面按内屏几何 951×669pt 布局（GeometryReader 读到真实内屏尺寸、
+    // 双页判定走真实路径），旋转 90° 缩放贴合外屏取帧，本地旋回核查。
+    // 这只证明内屏几何下的布局，不冒充真内屏渲染（真机/展开态仍待证）。
+    private var innerProbe: Bool { ProcessInfo.processInfo.arguments.contains("-innerprobe") }
 
     private func dockItem(_ index: Int, _ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -29,6 +35,18 @@ struct ContentView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.7).delay(Double(index) * 0.06), value: controlsVisible)
     }
     var body: some View {
+        Group {
+            if innerProbe {
+                main.frame(width: 951, height: 669)
+                    .rotationEffect(.degrees(90))
+                    .scaleEffect(0.697)
+            } else {
+                main
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+    }
+    private var main: some View {
         ZStack {
             if let book = opened {
                 ZStack {
