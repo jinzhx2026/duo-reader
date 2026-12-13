@@ -22,6 +22,9 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
+          # 记录显示器枚举（内屏黑帧根因取证：闭合态内屏未激活）
+          xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || true
+          cat shots/displays.txt
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash; sleep 3
           xcrun simctl io "$UDID" screenshot --display=3 shots/shelf-inner.png
           xcrun simctl io "$UDID" screenshot --display=1 shots/shelf-outer.png
@@ -45,6 +48,13 @@ jobs:
           xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader -spread -flip
           for i in 1 2 3 4 5 6 7 8; do sleep 0.5; xcrun simctl io "$UDID" screenshot --display=1 shots/flip-$i.png; done
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          # 内屏几何探针：951x669 布局旋转贴合外屏取帧（本地旋回核查）
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader -innerprobe; sleep 3
+          xcrun simctl io "$UDID" screenshot --display=1 shots/innerprobe-reader.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -innerprobe; sleep 4
+          xcrun simctl io "$UDID" screenshot --display=1 shots/innerprobe-shelf.png
       - name: Verify frames
         run: ls -l shots && test -s shots/shelf-outer.png && test -s shots/reader-outer.png && test -s shots/splash-outer.png
       - uses: actions/upload-artifact@v4
