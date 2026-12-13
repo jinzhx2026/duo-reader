@@ -9,8 +9,9 @@ import SwiftUI
 // motion types，跟手确定性与双面文字不可控，A/B 后不选（见台账第9轮）。
 struct SpreadReader: View {
     let book: Book; var fontSize: CGFloat = 17
-    @State private var page = 0
+    @State private var page = ProcessInfo.processInfo.arguments.contains("-flip") ? 2 : 0
     @State private var progress: CGFloat = 0        // 0 平坦 → 1 翻完（前翻）
+    @State private var backProgress: CGFloat = 0    // 0 未动 → 1 后翻完成
     @State private var grabYNorm: CGFloat = 0.85    // 抓取点纵向位置（0 顶 1 底）
     @State private var leafImages: [Int: UIImage] = [:]
     @State private var renderedSize: CGSize = .zero
@@ -24,22 +25,31 @@ struct SpreadReader: View {
                 Color(red: 0.08, green: 0.06, blue: 0.04).ignoresSafeArea()
                 if flipDemo {
                     TimelineView(.animation) { tl in
+                        let d = demoState(at: tl.date)
                         reader(spread: spread, pageW: pageW, size: geo.size,
-                               p: demoProgress(at: tl.date))
+                               base: d.base, p: d.p, back: d.back)
                     }
                 } else {
-                    reader(spread: spread, pageW: pageW, size: geo.size, p: progress)
+                    reader(spread: spread, pageW: pageW, size: geo.size, base: page,
+                           p: backProgress > 0.001 ? 1 - backProgress : progress,
+                           back: backProgress > 0.001)
                 }
             }
             .gesture(DragGesture(minimumDistance: 6)
                 .onChanged { v in
                     grabYNorm = min(1, max(0, v.startLocation.y / max(geo.size.height, 1)))
-                    progress = min(1, max(0, -v.translation.width / max(pageW, 1)))
+                    if v.translation.width > 0 && page > 0 {
+                        backProgress = min(1, v.translation.width / max(pageW, 1))
+                        progress = 0
+                    } else {
+                        progress = min(1, max(0, -v.translation.width / max(pageW, 1)))
+                        backProgress = 0
+                    }
                 }
-                .onEnded { v in
+                .onEnded { _ in
                     let step = spread ? 2 : 1
-                    if v.translation.width > 60 && progress == 0 {
-                        page = max(page - step, 0)   // 后翻动画留待后续轮次
+                    if backProgress > 0.001 {
+                        finishBack(go: backProgress > 0.35, step: step)
                     } else {
                         finishFlip(go: progress > 0.35, step: step)
                     }
@@ -50,12 +60,27 @@ struct SpreadReader: View {
         }
     }
 
-    // 脚本化演示：4 秒循环，前 2.8 秒翻页（抓右下角），停留后复位，供 CI 分段取帧
-    func demoProgress(at date: Date) -> CGFloat {
+    // 脚本化演示：4 秒循环，前翻（抓右下角）→ 停留 → 后翻回 → 复位，供 CI 分段取帧
+    func demoState(at date: Date) -> (base: Int, p: CGFloat, back: Bool) {
         let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4)
-        if t > 3.4 { return 0 }
-        let x = min(1, t / 2.8)
-        return CGFloat(x * x * (3 - 2 * x))
+        func smooth(_ x: Double) -> CGFloat { let u = min(1, max(0, x)); return CGFloat(u * u * (3 - 2 * u)) }
+        if t < 1.6 { return (2, smooth(t / 1.6), false) }
+        if t < 2.0 { return (2, 1, false) }
+        if t < 3.6 { return (4, 1 - smooth((t - 2.0) / 1.6), true) }
+        return (2, 0, false)
+    }
+
+    func finishBack(go: Bool, step: Int) {
+        let from = backProgress, to: CGFloat = go ? 1 : 0
+        Task { @MainActor in
+            for i in 1...24 {
+                let x = CGFloat(i) / 24
+                backProgress = from + (to - from) * (x * x * (3 - 2 * x))
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+            if go { page = max(page - step, 0) }
+            backProgress = 0
+        }
     }
 
     func finishFlip(go: Bool, step: Int) {
@@ -71,17 +96,21 @@ struct SpreadReader: View {
         }
     }
 
-    func reader(spread: Bool, pageW: CGFloat, size: CGSize, p: CGFloat) -> some View {
-        let front = spread ? page + 1 : page
-        let back = front + 1
-        let underRight = spread ? page + 3 : page + 1
+    // p 为卷曲进度（0 平坦在右 → 1 翻完贴左）；back 表示后翻（叶为上一张）
+    func reader(spread: Bool, pageW: CGFloat, size: CGSize, base: Int, p: CGFloat, back: Bool) -> some View {
+        let front = back ? base - 1 : (spread ? base + 1 : base)
+        let leafBack = front + 1
+        let active = p > 0.001
+        let underLeft = back ? base - 2 : base
+        let underRight = spread ? (back ? base + 1 : base + 3) : (back ? base : base + 1)
+        let last = book.pages.count - 1
         return ZStack {
             HStack(spacing: 0) {
-                if spread { pageView(page).frame(width: pageW) }
-                pageView(min(p > 0.001 ? underRight : front, book.pages.count - 1))
+                if spread { pageView(min(max(active ? underLeft : base, 0), last)).frame(width: pageW) }
+                pageView(min(max(active ? underRight : (spread ? base + 1 : base), 0), last))
                     .frame(width: pageW)
             }
-            if p > 0.001, let f = leafImages[front], let b = leafImages[back] {
+            if active, let f = leafImages[front], let b = leafImages[leafBack] {
                 curlLeaf(front: f, back: b, spineX: spread ? pageW : 0,
                          pageW: pageW, height: size.height, p: p)
             }
@@ -97,7 +126,7 @@ struct SpreadReader: View {
     func curlLeaf(front: UIImage, back: UIImage, spineX: CGFloat,
                   pageW W: CGFloat, height H: CGFloat, p: CGFloat) -> some View {
         Canvas { ctx, _ in
-            let cols = 36, rows = 18
+            let cols = 36, rows = 36
             let grab = flipDemo ? 0.88 : grabYNorm
             let radius = W * 0.17 * pow(sin(.pi * min(p * 1.15, 1)), 0.7)
             let curlLen = max(.pi * radius, 1)
@@ -129,7 +158,7 @@ struct SpreadReader: View {
             outline.closeSubpath()
             ctx.drawLayer { layer in
                 layer.addFilter(.blur(radius: 16))
-                layer.fill(outline, with: .color(.black.opacity(0.38 * sin(.pi * p))))
+                layer.fill(outline, with: .color(.black.opacity(0.30 * sin(.pi * p))))
             }
             // 逐格采样正/背面纹理；θ>π/2 显示背面（镜像采样）
             let ds = W / CGFloat(cols), rowH = H / CGFloat(rows)
@@ -149,7 +178,7 @@ struct SpreadReader: View {
                               in: CGRect(x: dest.minX - srcX * scaleX, y: 0,
                                          width: W * scaleX, height: H))
                     // 法线光影：侧对光源最暗，正/背面朝向读者最亮
-                    let shade = 0.36 * pow(sin(theta), 1.5)
+                    let shade = 0.18 * pow(sin(theta), 2.5)
                     if shade > 0.01 { cell.fill(Path(dest), with: .color(.black.opacity(shade))) }
                 }
             }
@@ -162,7 +191,7 @@ struct SpreadReader: View {
         guard pageW > 10, height > 10 else { return }
         let front = spread ? page + 1 : page
         if renderedSize != size { leafImages = [:]; renderedSize = size }
-        for i in [front, front + 1] where leafImages[i] == nil {
+        for i in [front, front + 1, page - 1, page] where i >= 0 && leafImages[i] == nil {
             let renderer = ImageRenderer(content:
                 pageView(min(i, book.pages.count - 1)).frame(width: pageW, height: height))
             renderer.scale = 2
