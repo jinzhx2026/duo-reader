@@ -7,31 +7,76 @@ struct ContentView: View {
     @State private var bright: Double = 0
     @State private var bookmarked = false
     @State private var showTOC = false
+    // 控件收起为小圆点（不挡阅读）；-dockcollapsed 为 CI 取证的收起态
+    @State private var controlsVisible = !ProcessInfo.processInfo.arguments.contains("-dockcollapsed")
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
     // -openbook 为脚本化演示模式（循环播放，供 CI 分段取帧验证动态）
     @State private var opening: Book? = ProcessInfo.processInfo.arguments.contains("-openbook") ? sampleBooks[0] : nil
     private var openDemo: Bool { ProcessInfo.processInfo.arguments.contains("-openbook") }
+
+    private func dockItem(_ index: Int, _ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.cyan)
+                    .shadow(color: .cyan.opacity(0.55), radius: 5)
+                Text(label).font(.caption2).foregroundColor(.white.opacity(0.92))
+            }.frame(width: 52, height: 46).contentShape(Rectangle())
+        }.buttonStyle(DockPressStyle())
+        .opacity(controlsVisible ? 1 : 0)
+        .offset(y: controlsVisible ? 0 : 14)
+        .animation(.spring(response: 0.4, dampingFraction: 0.7).delay(Double(index) * 0.06), value: controlsVisible)
+    }
     var body: some View {
         ZStack {
             if let book = opened {
                 ZStack {
                     SpreadReader(book: book, fontSize: fontSize).id(fontSize)
-                    VStack {
+                    VStack(spacing: 6) {
                         HStack {
-                            Button { withAnimation { opened = nil } } label: { Image(systemName:"chevron.left").padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle()) }
+                            Button { withAnimation { opened = nil } } label: {
+                                Image(systemName: "chevron.left").font(.body.bold()).foregroundColor(.white)
+                                    .frame(width: 40, height: 40).glassOrb()
+                            }.buttonStyle(DockPressStyle())
                             Spacer()
-                            Text(book.title).font(.subheadline.bold()).padding(.horizontal,12).padding(.vertical,7).background(.black.opacity(0.4)).foregroundColor(.white).cornerRadius(14)
+                            Text(book.title).font(.subheadline.bold()).foregroundColor(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
                             Spacer()
-                            Image(systemName: bookmarked ? "bookmark.fill" : "bookmark").onTapGesture{bookmarked.toggle()}.padding(10).background(.black.opacity(0.45)).foregroundColor(.white).clipShape(Circle())
-                        }.padding()
+                            Button { bookmarked.toggle() } label: {
+                                Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
+                                    .foregroundColor(bookmarked ? Color(red: 1, green: 0.82, blue: 0.35) : .white)
+                                    .frame(width: 40, height: 40).glassOrb()
+                            }.buttonStyle(DockPressStyle())
+                        }.padding(.horizontal).padding(.top, 10)
+                        .opacity(controlsVisible ? 1 : 0)
+                        .offset(y: controlsVisible ? 0 : -18)
+                        .allowsHitTesting(controlsVisible)
                         Spacer()
-                        HStack(spacing:22) {
-                            Button{showTOC=true}label:{Label("目录",systemImage:"list.bullet")}; Button{fontSize=fontSize>=21 ? 15 : fontSize+2}label:{Label("字号",systemImage:"textformat.size")}
-                            Button{paper=(paper+1)%3}label:{Label("纸色",systemImage:"circle.lefthalf.filled")}; Button{bright=bright>=0.35 ? 0 : bright+0.12}label:{Label("亮度",systemImage:"sun.max")}
-                            Button{showTOC=true}label:{Label("进度",systemImage:"chart.bar")}
-                        }.font(.caption).foregroundColor(.white).padding(12).background(.black.opacity(0.5)).cornerRadius(18).padding(.bottom,14)
-                    }
+                        // 科幻玻璃 Dock：触摸无悬停放大，借 Floating Dock 的按压回退+spring；
+                        // 展开时逐项 stagger 浮入（Anime.js stagger 原理），收起后只剩发光小圆点
+                        HStack(spacing: 4) {
+                            dockItem(0, "list.bullet", "目录") { showTOC = true }
+                            dockItem(1, "textformat.size", "字号") { fontSize = fontSize >= 21 ? 15 : fontSize + 2 }
+                            dockItem(2, "circle.lefthalf.filled", "纸色") { paper = (paper + 1) % 3 }
+                            dockItem(3, "sun.max", "亮度") { bright = bright >= 0.35 ? 0 : bright + 0.12 }
+                            dockItem(4, "chart.bar", "进度") { showTOC = true }
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 8).glassPill(radius: 24)
+                        .opacity(controlsVisible ? 1 : 0)
+                        .offset(y: controlsVisible ? 0 : 26)
+                        .allowsHitTesting(controlsVisible)
+                        Button {
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) { controlsVisible.toggle() }
+                        } label: {
+                            Circle().fill(Color.cyan)
+                                .frame(width: 9, height: 9)
+                                .shadow(color: .cyan.opacity(0.9), radius: 6)
+                                .frame(width: 34, height: 22)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(DockPressStyle())
+                        .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
+                    }.padding(.bottom, 8)
                 }.transition(.opacity)
                     .overlay(Color.black.opacity(bright).allowsHitTesting(false))
                     .sheet(isPresented:$showTOC){ VStack(spacing:16){Text(book.title).font(.title2.bold()); ForEach(1...12,id:\.self){i in Text("第\(i)页 · \(i*100/12)%").foregroundColor(.cyan)} }.padding().presentationDetents([.medium]) }
@@ -55,6 +100,43 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
+    }
+}
+
+// MARK: - 科幻玻璃控件（验收第8项）
+// 借鉴：Aceternity Floating Dock（自有许可证，仅借参数原理：悬停放大在触摸屏回退为
+// 按压 0.9 + spring stiffness≈170/damping≈14 的回弹感）；Uiverse 玻璃拟态（MIT，
+// 半透明底+1px 高光描边+backdrop blur 的参数原理）；Anime.js stagger（MIT，逐项
+// 60ms 错峰入场原理）→ SwiftUI 原生落地，未引依赖、未移植源码。
+struct DockPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.55), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    // 深海军蓝玻璃药丸：渐变底 + 青色渐变发丝描边 + 顶部镜面高光 + 青色辉光
+    func glassPill(radius: CGFloat = 16) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: radius)
+                .fill(LinearGradient(colors: [Color(red: 0.05, green: 0.10, blue: 0.22).opacity(0.78),
+                                              Color(red: 0.02, green: 0.05, blue: 0.12).opacity(0.72)],
+                                     startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: radius)
+                    .stroke(LinearGradient(colors: [.cyan.opacity(0.75), .cyan.opacity(0.15), .white.opacity(0.35)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+                .overlay(alignment: .top) {
+                    Capsule().fill(.white.opacity(0.35)).frame(height: 1)
+                        .padding(.horizontal, radius).padding(.top, 1)
+                }
+                .shadow(color: .cyan.opacity(0.35), radius: 12, y: 4)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+        )
+    }
+    func glassOrb() -> some View {
+        glassPill(radius: 20)
     }
 }
 
