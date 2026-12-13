@@ -34,28 +34,12 @@ struct Shelf3DView: View {
                     cam.look(at: [pan * 0.6, 0, 0], from: cam.position, relativeTo: nil)
                 }
             }
-            
             .gesture(MagnificationGesture()
                 .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
                 .onEnded { _ in lastZoom = zoom })
             .simultaneousGesture(DragGesture()
                 .onChanged { v in pan = max(-0.9, min(0.9, lastPan - Float(v.translation.width) / 500)) }
                 .onEnded { _ in lastPan = pan })
-            VStack {
-                Spacer()
-                HStack(spacing: 10) {
-                    ForEach(sampleBooks) { book in
-                        Button(book.title) { onPick(book) }
-                            .font(.footnote).foregroundColor(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 7)
-                            .background(book.color.opacity(0.9)).cornerRadius(10)
-                    }
-                }
-                Text("捏合推近 · 横拖沿弧面找书 · 点书名打开")
-                    .font(.footnote).foregroundColor(.white.opacity(0.75))
-                    .padding(8).background(Color.black.opacity(0.35)).cornerRadius(12)
-                    .padding(.bottom, 16)
-            }
         }
         .ignoresSafeArea()
     }
@@ -87,7 +71,7 @@ struct Shelf3DView: View {
                 let isSample = i == 12
                 let color = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
                 let h = 0.40 + Float((seed * 13) % 7) * 0.012
-                let w = isSample ? 0.09 : 0.065 + Float((seed * 7) % 4) * 0.007
+                let w = isSample ? 0.14 : 0.065 + Float((seed * 7) % 4) * 0.007
                 let book = ModelEntity(mesh: .generateBox(size: [w, h, 0.24], cornerRadius: 0.008),
                                        materials: [spineMaterial(row: row, sample: isSample, color: color)])
                 book.position = [sin(a) * radius, y + 0.02 + h / 2, -cos(a) * radius + 2.2 - 0.55]
