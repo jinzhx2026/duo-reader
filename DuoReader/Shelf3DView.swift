@@ -91,7 +91,10 @@ struct Shelf3DView: View {
         return m
     }
 
-    func spineMaterial(row: Int, sample: Bool, color: UIColor) -> RealityKit.Material {
+    // 书脊写实化（借程序化书架生成器的自然变化原理：每本粗糙度/
+    // 清漆/明度按种子确定性变化，布面与皮面反光不同，破除整排
+    // 同一材质的塑料感；仅借原理，未移植任何源码/资产）
+    func spineMaterial(row: Int, sample: Bool, color: UIColor, seed: Int) -> RealityKit.Material {
         if sample, let tex = try? TextureResource.load(named: "spine\(row).png") {
             var m = PhysicallyBasedMaterial()
             m.baseColor = .init(texture: .init(tex))
@@ -100,7 +103,14 @@ struct Shelf3DView: View {
             m.clearcoatRoughness = .init(floatLiteral: 0.3)
             return m
         }
-        return pbr(color, roughness: 0.62, clearcoat: 0.08)
+        let rough = 0.45 + Float((seed * 17) % 7) * 0.05      // 0.45–0.75
+        let coat = Float((seed * 23) % 6) * 0.05              // 0–0.25
+        let lift = CGFloat(0.88 + Float((seed * 29) % 5) * 0.05) // 明度 0.88–1.08
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, al: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &al)
+        let varied = UIColor(red: min(1, r * lift), green: min(1, g * lift),
+                             blue: min(1, b * lift), alpha: al)
+        return pbr(varied, roughness: rough, clearcoat: coat)
     }
 
     // Spotlight 径向衰减的静态等价：离中心越远书脊越暗
@@ -214,35 +224,56 @@ struct Shelf3DView: View {
                 strip.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(strip)
             }
-            // 书体加密贴合（弧距≈书宽），不再稀疏悬空
+            // 书体加密贴合（弧距≈书宽），不再稀疏悬空；自然变化借
+            // 程序化书架原理：偶有空缺、抽出半截、斜靠邻书，整排
+            // 不再是克隆阵列（样本书邻域保持整齐聚焦）
             for i in 0..<33 {
                 if i == 15 || i == 17 { continue } // 样本书两侧留白聚焦
                 let a = (Float(i) - 16) * 0.036
                 let seed = row * 33 + i
                 let isSample = i == 16
+                if !isSample && (i < 13 || i > 19) && seed % 17 == 8 { continue } // 偶有空缺
                 let base = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
                 let h = isSample ? Float(0.44) : 0.36 + Float((seed * 13) % 7) * 0.011
                 let w = isSample ? Float(0.115) : 0.062 + Float((seed * 7) % 4) * 0.006
                 let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
-                let jitter = Float((seed * 11) % 5 - 2) * 0.004
-                let pos = arcPos(a, radius + jitter, plankTop + h / 2)
+                var jitter = Float((seed * 11) % 5 - 2) * 0.004
+                if !isSample && seed % 9 == 4 { jitter -= 0.038 } // 抽出半截
+                let leaning = !isSample && (i < 13 || i > 19) && seed % 11 == 5
+                let lean: Float = leaning ? (seed % 22 == 5 ? 0.07 : -0.07) : 0
+                let pos = arcPos(a, radius + jitter, plankTop + h / 2 * cos(lean))
                 let book = ModelEntity(mesh: .generateBox(size: [w, h, depth], cornerRadius: 0.006),
-                                       materials: [spineMaterial(row: row, sample: isSample, color: shaded(base, angle: a))])
+                                       materials: [spineMaterial(row: row, sample: isSample, color: shaded(base, angle: a), seed: seed)])
                 book.position = pos
                 book.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+                    * simd_quatf(angle: lean, axis: [0, 0, 1])
                 root.addChild(book)
+                // 书脊题签：普通书每四本一枚米色签牌贴脊面，给整排
+                // 书脊可读的节奏细节（斜靠书跳过，避免签牌悬空）
+                if !isSample && !leaning && seed % 4 == 1 {
+                    let label = ModelEntity(mesh: .generateBox(size: [w * 0.62, 0.075, 0.004]),
+                                            materials: [pbr(UIColor(red: 0.80, green: 0.72, blue: 0.55, alpha: 1),
+                                                            roughness: 0.55, clearcoat: 0.1)])
+                    label.position = arcPos(a, radius + jitter - depth / 2 - 0.002,
+                                            plankTop + h * 0.72)
+                    label.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
+                    root.addChild(label)
+                }
                 // 接触阴影：书脚压在层板上
                 let contact = ModelEntity(mesh: .generateBox(size: [w + 0.012, 0.006, depth + 0.02]), materials: [shadowMat])
                 contact.position = arcPos(a, radius + jitter, plankTop + 0.003)
                 contact.orientation = book.orientation
                 root.addChild(contact)
-                // 书顶页口：米色纸页与封面分开，厚度可读
-                let top = ModelEntity(mesh: .generateBox(size: [w * 0.80, 0.010, depth * 0.86]), materials: [pages])
-                top.position = arcPos(a, radius + jitter + 0.008, plankTop + h + 0.002)
-                top.orientation = book.orientation
-                root.addChild(top)
+                // 书顶页口：米色纸页与封面分开，厚度可读（斜靠书
+                // 顶面已倾斜，跳过页口/凸带避免悬空错位）
+                if !leaning {
+                    let top = ModelEntity(mesh: .generateBox(size: [w * 0.80, 0.010, depth * 0.86]), materials: [pages])
+                    top.position = arcPos(a, radius + jitter + 0.008, plankTop + h + 0.002)
+                    top.orientation = book.orientation
+                    root.addChild(top)
+                }
                 // 书脊凸带：样本书双金带，普通书每三本一道哑光带
-                if isSample || seed % 3 == 0 {
+                if !leaning && (isSample || seed % 3 == 0) {
                     let bands: [Float] = isSample ? [0.30, -0.30] : [0.32]
                     for t in bands {
                         let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.016, depth + 0.004]),
