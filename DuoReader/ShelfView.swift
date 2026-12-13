@@ -459,6 +459,32 @@ struct EntranceView: View {
                             .frame(width: 205, height: 275)
                             .scaleEffect(0.82 + ease * 0.18)
                             .opacity(ease)
+                        // 双扇光门滑开（Anime.js timeline 时序原理：门缝光先亮→双扇错峰滑开→露树，MIT 仅借原理）
+                        let doorP = min(max((p - 0.25) / 0.6, 0), 1)
+                        let doorEase = 1 - pow(1 - doorP, 3)
+                        GeometryReader { g in
+                            let half = g.size.width / 2
+                            ForEach([-1.0, 1.0], id: \.self) { side in
+                                RoundedRectangle(cornerRadius: 18)
+                                    .fill(LinearGradient(colors: [Color(red: 0.03, green: 0.10, blue: 0.22).opacity(0.96),
+                                                                  Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.96)],
+                                                         startPoint: .top, endPoint: .bottom))
+                                    .overlay(RoundedRectangle(cornerRadius: 18)
+                                        .stroke(Color.cyan.opacity(0.35), lineWidth: 1))
+                                    .frame(width: half, height: g.size.height)
+                                    .offset(x: side < 0 ? -doorEase * half : half + doorEase * half)
+                                    .opacity(1 - doorEase * 0.9)
+                            }
+                            // 门缝光：开启瞬间最亮，滑开后渐隐
+                            Rectangle()
+                                .fill(LinearGradient(colors: [.clear, Color.cyan.opacity(sin(doorP * .pi) * 0.9), .clear],
+                                                     startPoint: .leading, endPoint: .trailing))
+                                .frame(width: 26, height: g.size.height)
+                                .position(x: half, y: g.size.height / 2)
+                                .blendMode(.plusLighter)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 22))
+                        .allowsHitTesting(false)
                         VStack {
                             Spacer()
                             Text("五 维 之 门").font(.caption.bold()).foregroundColor(.cyan)
