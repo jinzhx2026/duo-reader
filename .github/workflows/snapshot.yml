@@ -29,6 +29,9 @@ jobs:
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader -spread; sleep 3
           xcrun simctl io "$UDID" screenshot --display=3 shots/reader-inner.png
           xcrun simctl io "$UDID" screenshot --display=1 shots/reader-outer.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -reader -spread -dockcollapsed; sleep 3
+          xcrun simctl io "$UDID" screenshot --display=1 shots/dock-collapsed.png
           xcrun simctl terminate "$UDID" com.jin.duoreader || true
           xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
           xcrun simctl launch "$UDID" com.jin.duoreader
