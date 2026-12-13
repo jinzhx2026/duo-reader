@@ -34,7 +34,7 @@ struct Shelf3DView: View {
                     cam.look(at: [pan * 0.6, 0, 0], from: cam.position, relativeTo: nil)
                 }
             }
-            .background(LinearGradient(colors: [Color(red:0.16,green:0.10,blue:0.06), Color(red:0.06,green:0.04,blue:0.02)], startPoint:.top, endPoint:.bottom))
+            
             .gesture(MagnificationGesture()
                 .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
                 .onEnded { _ in lastZoom = zoom })

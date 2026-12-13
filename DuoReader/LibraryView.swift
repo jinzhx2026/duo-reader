@@ -24,6 +24,7 @@ struct LibraryView: View {
                     .padding(12).background(.black.opacity(0.55)).cornerRadius(16)
                     .overlay(RoundedRectangle(cornerRadius:16).stroke(.cyan.opacity(0.6)))
                     .padding()
+                    Shelf3DView(onPick: onPick).frame(height: geo.size.height*0.52)
                     Spacer()
                     ScrollView(.horizontal, showsIndicators:false) {
                         HStack(spacing:12) {
