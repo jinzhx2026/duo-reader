@@ -427,72 +427,93 @@ struct EntranceView: View {
     }
 }
 
-// 发光知树：展开的书作树干，枝条连知识图谱节点，叶为小书；节点呼吸发光。
+// 发光知树：展开的书作根，递归分形枝干（深度驱动线宽/颜色、末梢叶书、风摆随深度），
+// 借分形树生成原理（p5 fractal tree / SwiftUI recursion 教程，仅借原理未移植源码）原生 Canvas 落地；
+// 知识图谱节点退为枝间呼吸光点，不再用直线连线冒充树形。
 struct KnowledgeTreeView: View {
     var t: Double
-    // 节点坐标（单位空间 0…1）：枝干交点与叶节点
-    private let nodes: [(Double, Double)] = [
-        (0.50, 0.52), (0.34, 0.40), (0.66, 0.40), (0.22, 0.30), (0.44, 0.26),
-        (0.58, 0.24), (0.78, 0.30), (0.30, 0.14), (0.52, 0.10), (0.72, 0.14),
-        (0.14, 0.44), (0.86, 0.44), (0.40, 0.62), (0.62, 0.62)
-    ]
-    private let edges: [(Int, Int)] = [
-        (0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6), (3, 7), (4, 8),
-        (5, 8), (6, 9), (1, 10), (2, 11), (0, 12), (0, 13), (7, 8), (8, 9)
-    ]
+
+    private struct Seg { var a: CGPoint; var b: CGPoint; var depth: Int }
+    private func hash(_ n: Int) -> Double {
+        let x = sin(Double(n) * 12.9898) * 43758.5453
+        return x - floor(x)
+    }
+    // 预生成枝段与末梢（确定性抖动破对称，风摆角度随深度放大）
+    private func grow(w: Double, h: Double) -> ([Seg], [CGPoint]) {
+        var segs: [Seg] = []; var tips: [CGPoint] = []
+        func branch(_ from: CGPoint, _ angle: Double, _ len: Double, _ depth: Int, _ seed: Int) {
+            let sway = sin(t * 0.9 + Double(depth) * 0.7 + Double(seed % 7)) * 0.012 * Double(8 - depth)
+            let a = angle + sway
+            let to = CGPoint(x: Double(from.x) + cos(a) * len, y: Double(from.y) + sin(a) * len)
+            segs.append(Seg(a: from, b: to, depth: depth))
+            if depth == 0 { tips.append(to); return }
+            let spread = 0.40 + hash(seed) * 0.16
+            let shrinkL = 0.70 + hash(seed + 101) * 0.08
+            let shrinkR = 0.70 + hash(seed + 202) * 0.08
+            branch(to, a - spread, len * shrinkL, depth - 1, seed * 2 + 1)
+            branch(to, a + spread * (0.82 + hash(seed + 303) * 0.3), len * shrinkR, depth - 1, seed * 2 + 2)
+            if depth >= 5 { // 主枝偶发第三分叉，树冠更丰满
+                branch(to, a + (hash(seed + 404) - 0.5) * 0.3, len * 0.62, depth - 2, seed * 3 + 5)
+            }
+        }
+        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2, 0.27 * h, 7, 1)
+        return (segs, tips)
+    }
 
     var body: some View {
         Canvas { ctx, size in
             let w = Double(size.width), h = Double(size.height)
-            func pt(_ n: (Double, Double)) -> CGPoint { CGPoint(x: n.0 * w, y: n.1 * h) }
-            // 树冠柔光：径向渐隐光晕垫底，拉开层次（Spotlight 径向衰减原理）
-            let glowR = 0.58 * w
-            ctx.fill(Path(ellipseIn: CGRect(x: 0.5 * w - glowR, y: 0.30 * h - glowR, width: glowR * 2, height: glowR * 2)),
+            // 树冠柔光垫底（Spotlight 径向衰减原理）
+            let glowR = 0.62 * w
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.5 * w - glowR, y: 0.32 * h - glowR, width: glowR * 2, height: glowR * 2)),
                      with: .radialGradient(Gradient(colors: [Color.cyan.opacity(0.20), Color(red: 1, green: 0.85, blue: 0.4).opacity(0.07), .clear]),
-                                           center: CGPoint(x: 0.5 * w, y: 0.30 * h), startRadius: 0, endRadius: glowR))
-            // 树干：展开的书（左右两页）
+                                           center: CGPoint(x: 0.5 * w, y: 0.32 * h), startRadius: 0, endRadius: glowR))
+            // 根：展开的书（左右两页 + 页纹）
             var book = Path()
             book.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
-            book.addQuadCurve(to: CGPoint(x: 0.20 * w, y: 0.72 * h), control: CGPoint(x: 0.36 * w, y: 0.75 * h))
-            book.addLine(to: CGPoint(x: 0.20 * w, y: 0.88 * h))
-            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.95 * h), control: CGPoint(x: 0.36 * w, y: 0.91 * h))
-            book.addQuadCurve(to: CGPoint(x: 0.80 * w, y: 0.88 * h), control: CGPoint(x: 0.64 * w, y: 0.91 * h))
-            book.addLine(to: CGPoint(x: 0.80 * w, y: 0.72 * h))
-            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.80 * h), control: CGPoint(x: 0.64 * w, y: 0.75 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.18 * w, y: 0.72 * h), control: CGPoint(x: 0.35 * w, y: 0.75 * h))
+            book.addLine(to: CGPoint(x: 0.18 * w, y: 0.88 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.96 * h), control: CGPoint(x: 0.35 * w, y: 0.92 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.82 * w, y: 0.88 * h), control: CGPoint(x: 0.65 * w, y: 0.92 * h))
+            book.addLine(to: CGPoint(x: 0.82 * w, y: 0.72 * h))
+            book.addQuadCurve(to: CGPoint(x: 0.50 * w, y: 0.80 * h), control: CGPoint(x: 0.65 * w, y: 0.75 * h))
             ctx.fill(book, with: .linearGradient(
-                Gradient(colors: [Color(red: 0.98, green: 0.90, blue: 0.72), Color(red: 0.85, green: 0.70, blue: 0.42)]),
+                Gradient(colors: [Color(red: 0.98, green: 0.90, blue: 0.72), Color(red: 0.82, green: 0.66, blue: 0.38)]),
                 startPoint: CGPoint(x: 0, y: 0.7 * h), endPoint: CGPoint(x: 0, y: h)))
-            var spine = Path()
-            spine.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
-            spine.addLine(to: CGPoint(x: 0.50 * w, y: 0.95 * h))
-            ctx.stroke(spine, with: .color(Color(red: 0.45, green: 0.32, blue: 0.16)), lineWidth: 2)
-            // 主干：书脊向上分叉
-            var trunk = Path()
-            trunk.move(to: CGPoint(x: 0.50 * w, y: 0.82 * h))
-            trunk.addQuadCurve(to: pt(nodes[0]), control: CGPoint(x: 0.47 * w, y: 0.66 * h))
-            ctx.stroke(trunk, with: .color(Color(red: 0.55, green: 0.38, blue: 0.20)), lineWidth: 7)
-            // 枝条（知识图谱连线）
-            for e in edges {
-                var line = Path()
-                line.move(to: pt(nodes[e.0])); line.addLine(to: pt(nodes[e.1]))
-                ctx.stroke(line, with: .color(Color.cyan.opacity(0.45)), lineWidth: 1.6)
+            for i in 0..<3 {
+                let yy = (0.79 + Double(i) * 0.045) * h
+                var lp = Path(); lp.move(to: CGPoint(x: 0.25 * w, y: yy))
+                lp.addQuadCurve(to: CGPoint(x: 0.46 * w, y: yy + 0.012 * h), control: CGPoint(x: 0.36 * w, y: yy - 0.008 * h))
+                ctx.stroke(lp, with: .color(Color(red: 0.55, green: 0.42, blue: 0.24).opacity(0.55)), lineWidth: 1)
+                var rp = Path(); rp.move(to: CGPoint(x: 0.54 * w, y: yy + 0.012 * h))
+                rp.addQuadCurve(to: CGPoint(x: 0.75 * w, y: yy), control: CGPoint(x: 0.64 * w, y: yy - 0.008 * h))
+                ctx.stroke(rp, with: .color(Color(red: 0.55, green: 0.42, blue: 0.24).opacity(0.55)), lineWidth: 1)
             }
-            // 节点 + 叶书：呼吸光晕
-            for (i, n) in nodes.enumerated() {
-                let c = pt(n)
+            // 分形枝干：深→浅颜色插值（棕→青绿），线宽随深度收细，圆头收尾
+            let (segs, tips) = grow(w: w, h: h)
+            for s in segs {
+                let f = Double(7 - s.depth) / 7.0
+                let col = Color(red: 0.42 + (0.18 - 0.42) * f,
+                                green: 0.28 + (0.72 - 0.28) * f,
+                                blue: 0.15 + (0.52 - 0.15) * f)
+                var line = Path(); line.move(to: s.a); line.addLine(to: s.b)
+                ctx.stroke(line, with: .color(col.opacity(0.92)),
+                           style: StrokeStyle(lineWidth: 0.8 + Double(s.depth) * 1.15, lineCap: .round))
+            }
+            // 末梢：叶光点全布，叶书每九取一（呼吸脉动）
+            for (i, c) in tips.enumerated() {
                 let pulse = 0.75 + 0.25 * sin(t * 2 + Double(i) * 1.3)
-                let leaf = i >= 3
-                if leaf {
-                    let bw = 13.0, bh = 17.0
+                if i % 9 == 0 {
+                    let bw = 11.0, bh = 14.0
                     let rect = CGRect(x: Double(c.x) - bw / 2, y: Double(c.y) - bh / 2, width: bw, height: bh)
                     ctx.fill(Path(roundedRect: rect, cornerRadius: 2),
-                             with: .color(Color(red: 0.16, green: 0.55, blue: 0.42).opacity(0.95)))
+                             with: .color(Color(red: 0.13, green: 0.50, blue: 0.38).opacity(0.96)))
                     ctx.stroke(Path(roundedRect: rect, cornerRadius: 2),
                                with: .color(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.9)), lineWidth: 1)
                 }
-                let r = (leaf ? 3.2 : 4.6) * pulse
+                let r = 2.4 * pulse
                 ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r * 2.6, y: Double(c.y) - r * 2.6, width: r * 5.2, height: r * 5.2)),
-                         with: .radialGradient(Gradient(colors: [Color.yellow.opacity(0.34 * pulse), .clear]),
+                         with: .radialGradient(Gradient(colors: [Color.yellow.opacity(0.30 * pulse), .clear]),
                                                center: c, startRadius: 0, endRadius: r * 2.6))
                 ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)),
                          with: .color(Color(red: 1, green: 0.88, blue: 0.50)))
