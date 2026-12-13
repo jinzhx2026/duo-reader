@@ -17,6 +17,14 @@ struct SpreadReader: View {
                 } else {
                     pageView(page)
                 }
+                if drag != 0 {
+                    pageView(min(page+1, book.pages.count-1))
+                        .frame(width: spread ? geo.size.width/2 : geo.size.width)
+                        .rotation3DEffect(.degrees(Double(max(-70,min(70,drag/4)))), axis:(x:0,y:1,z:0), anchor:.leading, perspective:0.6)
+                        .shadow(color:.black.opacity(0.35), radius:18, x:-8)
+                        .offset(x: spread ? geo.size.width/4 : 0)
+                        .opacity(0.96)
+                }
             }
             .gesture(DragGesture().onChanged{v in drag=v.translation.width}.onEnded{v in
                 if v.translation.width < -60 { page=min(page+(spread ? 2:1), book.pages.count-1) }
