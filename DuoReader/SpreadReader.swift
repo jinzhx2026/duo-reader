@@ -216,12 +216,18 @@ struct SpreadReader: View {
     }
 
     func pageView(_ i: Int) -> some View {
+        // 浮动控件避让（验收第8项）：借 Aceternity Floating Dock 固定底栏 +
+        // Apple HIG 浮动 chrome 原理——纸面背景满屏，内容内缩避开悬浮控件，
+        // 使末行与页码在 Dock 之上完整可读（第12轮帧证 Dock 压末行/页码、
+        // 顶栏压页眉）。顶栏占顶部约 50pt、Dock+圆点占底部约 98pt，
+        // 故内容上缩 64、下缩 110；翻页纹理同走 pageView，正/背面一致。
         VStack(alignment: .leading, spacing: 14) {
             Text("《\(book.title)》·\(book.author)").font(.caption).foregroundColor(.cyan.opacity(0.8))
             Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(8)
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
-        }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 110)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(red: 0.985, green: 0.98, blue: 0.965))
     }
 }
