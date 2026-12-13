@@ -19,7 +19,7 @@ struct LibraryView: View {
                 // 书架全屏底衬（借 React Bits Dome/Bend Gallery 全屏画廊 +
                 // fade/vignette 边缘消融原理）：3D 场景铺满整屏，搜索与
                 // 书卡浮于其上，地板延伸至屏底不再切出硬横线
-                Shelf3DView(onPick: onPick).frame(width:geo.size.width,height:geo.size.height)
+                Shelf3DView(onPick: onPick, aspect: geo.size.width / max(geo.size.height, 1)).frame(width:geo.size.width,height:geo.size.height)
                 LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                 VStack {
                     HStack(spacing:10) {
@@ -31,7 +31,9 @@ struct LibraryView: View {
                     }
                     .padding(12).background(.black.opacity(0.55)).cornerRadius(16)
                     .overlay(RoundedRectangle(cornerRadius:16).stroke(.cyan.opacity(0.6)))
-                    .padding(.horizontal).padding(.top, 54)
+                    // 宽幅（内屏）检索框收窄居中、贴顶，避让书架主体
+                    .frame(maxWidth: geo.size.width > geo.size.height ? 560 : .infinity)
+                    .padding(.horizontal).padding(.top, geo.size.width > geo.size.height ? 16 : 54)
                     Spacer(minLength: 4)
                     ScrollView(.horizontal, showsIndicators:false) {
                         HStack(spacing:12) {
@@ -46,7 +48,7 @@ struct LibraryView: View {
                             }
                         }.padding(.horizontal)
                     }
-                    Text("双指放大看清书脊 · 拖动环视五维书架").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top,10).padding(.bottom,30)
+                    Text("双指放大看清书脊 · 拖动环视五维书架").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, geo.size.width > geo.size.height ? 6 : 10).padding(.bottom, geo.size.width > geo.size.height ? 12 : 30)
                 }
                 if let book = flying {
                     VStack(spacing:8){

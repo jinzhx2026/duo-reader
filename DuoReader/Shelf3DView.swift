@@ -10,6 +10,15 @@ import RealityKit
 // 接触阴影承接书架，相机略抬俯视露出地面，书架不再悬浮。
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
+    // 宽幅适配（内屏 951×669，宽高比≈1.42）：借 React Bits
+    // Dome/Dolly Gallery「垂直 FOV 固定、按高度适配主体」原理——
+    // 宽幅时水平视野变宽、书架相对变小、地板占比过大，故相机
+    // 按宽高比插值拉近并抬高注视点，书架重新占满高度。
+    var aspect: CGFloat = 0.69
+    private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
+    private var camZ: Float { 3.35 - 1.05 * wideT }
+    private var camY: Float { 0.34 - 0.18 * wideT }
+    private var lookY: Float { -0.20 + 0.22 * wideT }
     @State private var zoom: Float = 0
     @State private var lastZoom: Float = 0
     @State private var pan: Float = 0
@@ -23,7 +32,7 @@ struct Shelf3DView: View {
                 content.add(root)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
-                cam.position = [0, 0.34, 3.35]
+                cam.position = [0, camY, camZ]
                 root.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 1100
@@ -56,8 +65,8 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, 0.34, 3.35 - zoom]
-                    cam.look(at: [pan * 0.6, -0.20, 0], from: cam.position, relativeTo: nil)
+                    cam.position = [pan, camY, camZ - zoom]
+                    cam.look(at: [pan * 0.6, lookY, 0], from: cam.position, relativeTo: nil)
                 }
             }
             .gesture(MagnificationGesture()
