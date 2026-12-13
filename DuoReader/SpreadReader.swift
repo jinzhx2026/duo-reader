@@ -1,45 +1,182 @@
 import SwiftUI
+
+// 软纸翻页（验收第7项）：解析圆柱卷曲网格，替代整页 rotation3DEffect 硬纸板旋转。
+// 借鉴原理（不移植源码）：harism/android-pagecurl 的圆柱模型+scan-line 细分
+// （curl 区 x=r·sinθ, z=r−r·cosθ，三区：平坦/卷曲/已翻转）、PARC 锥面变形
+// （抓角处折线倾斜、角部先弧起）；Apple LowLevelMesh 官方示例的平面网格逐顶点
+// 变形思路，本轮以 Canvas 网格切片原生落地（文字页预渲染为纹理图后逐格采样）。
+// iOS 27 ClothBodyComponent 需 Reality Composer Pro authored 仿真网格并绘制
+// motion types，跟手确定性与双面文字不可控，A/B 后不选（见台账第9轮）。
 struct SpreadReader: View {
     let book: Book; var fontSize: CGFloat = 17
     @State private var page = 0
-    @State private var drag: CGFloat = 0
+    @State private var progress: CGFloat = 0        // 0 平坦 → 1 翻完（前翻）
+    @State private var grabYNorm: CGFloat = 0.85    // 抓取点纵向位置（0 顶 1 底）
+    @State private var leafImages: [Int: UIImage] = [:]
+    @State private var renderedSize: CGSize = .zero
+    private var flipDemo: Bool { ProcessInfo.processInfo.arguments.contains("-flip") }
+
     var body: some View {
         GeometryReader { geo in
             let spread = geo.size.width > 600 || ProcessInfo.processInfo.arguments.contains("-spread")
+            let pageW = spread ? geo.size.width / 2 : geo.size.width
             ZStack {
-                Color(red:0.08,green:0.06,blue:0.04).ignoresSafeArea()
-                if spread {
-                    HStack(spacing:0) {
-                        pageView(page).frame(width: geo.size.width/2)
-                        pageView(min(page+1, book.pages.count-1)).frame(width: geo.size.width/2)
+                Color(red: 0.08, green: 0.06, blue: 0.04).ignoresSafeArea()
+                if flipDemo {
+                    TimelineView(.animation) { tl in
+                        reader(spread: spread, pageW: pageW, size: geo.size,
+                               p: demoProgress(at: tl.date))
                     }
-                    Rectangle().fill(LinearGradient(colors:[.clear,.black.opacity(0.35),.black.opacity(0.55),.black.opacity(0.35),.clear],startPoint:.leading,endPoint:.trailing)).frame(width:56)
                 } else {
-                    pageView(page)
-                }
-                if drag != 0 {
-                    pageView(min(page+1, book.pages.count-1))
-                        .frame(width: spread ? geo.size.width/2 : geo.size.width)
-                        .rotation3DEffect(.degrees(Double(max(-70,min(70,drag/4)))), axis:(x:0,y:1,z:0), anchor:.leading, perspective:0.6)
-                        .shadow(color:.black.opacity(0.35), radius:18, x:-8)
-                        .offset(x: spread ? geo.size.width/4 : 0)
-                        .opacity(0.96)
+                    reader(spread: spread, pageW: pageW, size: geo.size, p: progress)
                 }
             }
-            .gesture(DragGesture().onChanged{v in drag=v.translation.width}.onEnded{v in
-                if v.translation.width < -60 { page=min(page+(spread ? 2:1), book.pages.count-1) }
-                if v.translation.width > 60 { page=max(page-(spread ? 2:1),0) }
-                drag=0
-            })
+            .gesture(DragGesture(minimumDistance: 6)
+                .onChanged { v in
+                    grabYNorm = min(1, max(0, v.startLocation.y / max(geo.size.height, 1)))
+                    progress = min(1, max(0, -v.translation.width / max(pageW, 1)))
+                }
+                .onEnded { v in
+                    let step = spread ? 2 : 1
+                    if v.translation.width > 60 && progress == 0 {
+                        page = max(page - step, 0)   // 后翻动画留待后续轮次
+                    } else {
+                        finishFlip(go: progress > 0.35, step: step)
+                    }
+                })
+            .onAppear { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
+            .onChange(of: page) { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
+            .onChange(of: geo.size) { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
         }
     }
-    func pageView(_ i:Int) -> some View {
-        VStack(alignment:.leading,spacing:14){
+
+    // 脚本化演示：4 秒循环，前 2.8 秒翻页（抓右下角），停留后复位，供 CI 分段取帧
+    func demoProgress(at date: Date) -> CGFloat {
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4)
+        if t > 3.4 { return 0 }
+        let x = min(1, t / 2.8)
+        return CGFloat(x * x * (3 - 2 * x))
+    }
+
+    func finishFlip(go: Bool, step: Int) {
+        let from = progress, to: CGFloat = go ? 1 : 0
+        Task { @MainActor in
+            for i in 1...24 {
+                let x = CGFloat(i) / 24
+                progress = from + (to - from) * (x * x * (3 - 2 * x))
+                try? await Task.sleep(nanoseconds: 16_000_000)
+            }
+            if go { page = min(page + step, book.pages.count - 1) }
+            progress = 0
+        }
+    }
+
+    func reader(spread: Bool, pageW: CGFloat, size: CGSize, p: CGFloat) -> some View {
+        let front = spread ? page + 1 : page
+        let back = front + 1
+        let underRight = spread ? page + 3 : page + 1
+        return ZStack {
+            HStack(spacing: 0) {
+                if spread { pageView(page).frame(width: pageW) }
+                pageView(min(p > 0.001 ? underRight : front, book.pages.count - 1))
+                    .frame(width: pageW)
+            }
+            if p > 0.001, let f = leafImages[front], let b = leafImages[back] {
+                curlLeaf(front: f, back: b, spineX: spread ? pageW : 0,
+                         pageW: pageW, height: size.height, p: p)
+            }
+            if spread {
+                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.55), .black.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)).frame(width: 56)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    // 圆柱卷曲网格：材料坐标 s∈[0,W]（0=书脊），θ(s) 由平坦 0 经卷曲区升至 π，
+    // 投影 X(s)=∫cosθ ds（书脊钉住 X(0)=0），抓角侧折线提前（对角扭转）。
+    func curlLeaf(front: UIImage, back: UIImage, spineX: CGFloat,
+                  pageW W: CGFloat, height H: CGFloat, p: CGFloat) -> some View {
+        Canvas { ctx, _ in
+            let cols = 36, rows = 18
+            let grab = flipDemo ? 0.88 : grabYNorm
+            let radius = W * 0.17 * pow(sin(.pi * min(p * 1.15, 1)), 0.7)
+            let curlLen = max(.pi * radius, 1)
+            // 每行列边界投影位置
+            var xs: [[CGFloat]] = [], thetas: [[CGFloat]] = []
+            for r in 0..<rows {
+                let yNorm = (CGFloat(r) + 0.5) / CGFloat(rows)
+                let lead = W * 0.20 * sin(.pi * p) * (grab - yNorm)  // 抓角侧先弧起
+                let a = W * (1 - p) - curlLen / 2 + lead
+                var rowX: [CGFloat] = [0], rowT: [CGFloat] = []
+                var x: CGFloat = 0
+                for c in 0..<cols {
+                    let sMid = W * (CGFloat(c) + 0.5) / CGFloat(cols)
+                    let u = min(1, max(0, (sMid - a) / curlLen))
+                    let theta = .pi * u * u * (3 - 2 * u)
+                    rowT.append(theta)
+                    x += cos(theta) * W / CGFloat(cols)
+                    rowX.append(x)
+                }
+                xs.append(rowX); thetas.append(rowT)
+            }
+            // 卷起页的投影阴影（轮廓偏移+模糊）
+            var outline = Path()
+            outline.move(to: CGPoint(x: spineX + xs[0][0], y: 14))
+            for c in 0...cols { outline.addLine(to: CGPoint(x: spineX + xs[0][c], y: 14)) }
+            for c in stride(from: cols, through: 0, by: -1) {
+                outline.addLine(to: CGPoint(x: spineX + xs[rows - 1][c], y: H + 6))
+            }
+            outline.closeSubpath()
+            ctx.drawLayer { layer in
+                layer.addFilter(.blur(radius: 16))
+                layer.fill(outline, with: .color(.black.opacity(0.38 * sin(.pi * p))))
+            }
+            // 逐格采样正/背面纹理；θ>π/2 显示背面（镜像采样）
+            let ds = W / CGFloat(cols), rowH = H / CGFloat(rows)
+            for r in 0..<rows {
+                for c in 0..<cols {
+                    let theta = thetas[r][c]
+                    let x0 = spineX + xs[r][c], x1 = spineX + xs[r][c + 1]
+                    let dest = CGRect(x: min(x0, x1) - 0.6, y: CGFloat(r) * rowH - 0.6,
+                                      width: abs(x1 - x0) + 1.2, height: rowH + 1.2)
+                    if dest.width < 1.3 { continue }
+                    let isBack = theta > .pi / 2
+                    let srcX = isBack ? W - ds * CGFloat(c + 1) : ds * CGFloat(c)
+                    let scaleX = dest.width / ds
+                    var cell = ctx
+                    cell.clip(to: Path(dest))
+                    cell.draw(Image(uiImage: isBack ? back : front),
+                              in: CGRect(x: dest.minX - srcX * scaleX, y: 0,
+                                         width: W * scaleX, height: H))
+                    // 法线光影：侧对光源最暗，正/背面朝向读者最亮
+                    let shade = 0.36 * pow(sin(theta), 1.5)
+                    if shade > 0.01 { cell.fill(Path(dest), with: .color(.black.opacity(shade))) }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @MainActor func renderLeaf(spread: Bool, pageW: CGFloat, height: CGFloat) {
+        let size = CGSize(width: pageW, height: height)
+        guard pageW > 10, height > 10 else { return }
+        let front = spread ? page + 1 : page
+        if renderedSize != size { leafImages = [:]; renderedSize = size }
+        for i in [front, front + 1] where leafImages[i] == nil {
+            let renderer = ImageRenderer(content:
+                pageView(min(i, book.pages.count - 1)).frame(width: pageW, height: height))
+            renderer.scale = 2
+            if let img = renderer.uiImage { leafImages[i] = img }
+        }
+    }
+
+    func pageView(_ i: Int) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             Text("《\(book.title)》·\(book.author)").font(.caption).foregroundColor(.cyan.opacity(0.8))
-            Text(book.pages[i]).font(.system(size:fontSize,design:.serif)).lineSpacing(8)
+            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(8)
             Spacer()
-            Text("\(i+1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
-        }.padding(28).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
-        .background(Color(red:0.985,green:0.98,blue:0.965))
+            Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
+        }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(red: 0.985, green: 0.98, blue: 0.965))
     }
 }
