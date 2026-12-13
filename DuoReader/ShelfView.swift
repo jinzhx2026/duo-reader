@@ -87,8 +87,9 @@ struct EntranceView: View {
                         let y = Double(size.height) * (1 - life)
                         let alpha = sin(life * .pi) * 0.85
                         let r = 1.2 + seed * 2.4
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - r * 3, y: y - r * 3, width: r * 6, height: r * 6)),
-                                 with: .color(.yellow.opacity(alpha * 0.16)))
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)),
+                                 with: .radialGradient(Gradient(colors: [Color.yellow.opacity(alpha * 0.32), .clear]),
+                                                       center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r * 2.4))
                         ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
                                  with: .color(Color(red: 1, green: 0.85, blue: 0.4).opacity(alpha)))
                     }
@@ -108,7 +109,7 @@ struct EntranceView: View {
                                 .rotationEffect(.degrees(sin(Double(i) * 0.85 + t * 2.4) * 16))
                         }
                     }
-                    .offset(x: CGFloat(-170 + ease * 340))
+                    .offset(x: CGFloat(-150 + ease * 150))
                     .opacity(0.35 + ease * 0.65)
 
                     // 五维之门：双层光框，门内发光知树为核心
@@ -136,7 +137,10 @@ struct EntranceView: View {
                         .shadow(color: .cyan.opacity(0.6), radius: 12)
                     Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.75))
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
         }
         .contentShape(Rectangle())
         .onTapGesture { onEnter() }
@@ -162,6 +166,11 @@ struct KnowledgeTreeView: View {
         Canvas { ctx, size in
             let w = Double(size.width), h = Double(size.height)
             func pt(_ n: (Double, Double)) -> CGPoint { CGPoint(x: n.0 * w, y: n.1 * h) }
+            // 树冠柔光：径向渐隐光晕垫底，拉开层次（Spotlight 径向衰减原理）
+            let glowR = 0.58 * w
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.5 * w - glowR, y: 0.30 * h - glowR, width: glowR * 2, height: glowR * 2)),
+                     with: .radialGradient(Gradient(colors: [Color.cyan.opacity(0.20), Color(red: 1, green: 0.85, blue: 0.4).opacity(0.07), .clear]),
+                                           center: CGPoint(x: 0.5 * w, y: 0.30 * h), startRadius: 0, endRadius: glowR))
             // 树干：展开的书（左右两页）
             var book = Path()
             book.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
@@ -203,8 +212,9 @@ struct KnowledgeTreeView: View {
                                with: .color(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.9)), lineWidth: 1)
                 }
                 let r = (leaf ? 3.2 : 4.6) * pulse
-                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r * 3, y: Double(c.y) - r * 3, width: r * 6, height: r * 6)),
-                         with: .color(Color.yellow.opacity(0.20 * pulse)))
+                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r * 2.6, y: Double(c.y) - r * 2.6, width: r * 5.2, height: r * 5.2)),
+                         with: .radialGradient(Gradient(colors: [Color.yellow.opacity(0.34 * pulse), .clear]),
+                                               center: c, startRadius: 0, endRadius: r * 2.6))
                 ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: r * 2, height: r * 2)),
                          with: .color(Color(red: 1, green: 0.88, blue: 0.50)))
             }
