@@ -35,45 +35,8 @@ struct LibraryView: View {
                     }
                 }
                 LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
-                VStack {
-                    HStack(spacing:10) {
-                        Image(systemName:"cpu").foregroundColor(.cyan)
-                        TextField("", text:$query, prompt:Text("检索机器人：输入书名").foregroundColor(.white.opacity(0.65)))
-                            .foregroundColor(.white).autocorrectionDisabled()
-                            .focused($editing)
-                            .accessibilityIdentifier("book-query")
-                            .submitLabel(.search)
-                            .onChange(of: query) { searchMessage = nil }
-                            .onSubmit { retrieve() }
-                        Button("飞出") { retrieve() }.foregroundColor(.cyan).bold()
-                    }
-                    .padding(12).background(.black.opacity(0.55)).cornerRadius(16)
-                    .overlay(RoundedRectangle(cornerRadius:16).stroke(.cyan.opacity(0.6)))
-                    // 宽幅（内屏）检索框收窄居中、贴顶，避让书架主体
-                    .frame(maxWidth: geo.size.width > geo.size.height ? 560 : .infinity)
-                    .padding(.horizontal).padding(.top, geo.size.width > geo.size.height ? 16 : 54)
-                    if let message = searchMessage {
-                        Text(message).font(.callout).foregroundStyle(.white)
-                            .padding(10).background(.black.opacity(0.8), in: Capsule())
-                            .accessibilityIdentifier("search-result")
-                    }
-                    Spacer(minLength: 4)
-                    ScrollView(.horizontal, showsIndicators:false) {
-                        HStack(spacing:12) {
-                            ForEach(sampleBooks) { book in
-                                Button { fly(book) } label: {
-                                    VStack(alignment:.leading,spacing:4){
-                                        Text(book.title).font(.headline).foregroundColor(.white)
-                                        Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
-                                    }.padding(12).background(.black.opacity(0.55)).cornerRadius(14)
-                                    .overlay(RoundedRectangle(cornerRadius:14).stroke(.cyan.opacity(0.45)))
-                                }
-                            }
-                        }.padding(.horizontal)
-                    }
-                    Text("双指放大 · 拖动环视 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, geo.size.width > geo.size.height ? 6 : 10).padding(.bottom, geo.size.width > geo.size.height ? 12 : 30)
-                }
-                .opacity(!arriving && (flying == nil || retrieveDemo) ? 1 : 0)
+                console(wide: geo.size.width > geo.size.height)
+                    .opacity(!arriving && (flying == nil || retrieveDemo) ? 1 : 0)
             }
             .onAppear {
                 if retrieveDemo {
@@ -89,6 +52,50 @@ struct LibraryView: View {
             }
         }.ignoresSafeArea()
     }
+
+    private func console(wide: Bool) -> some View {
+        VStack {
+            HStack(spacing:10) {
+                Image(systemName: "scope").foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
+                TextField("", text:$query, prompt:Text("检索机器人：输入书名").foregroundColor(.white.opacity(0.65)))
+                    .foregroundColor(.white).autocorrectionDisabled()
+                    .focused($editing)
+                    .accessibilityIdentifier("book-query")
+                    .submitLabel(.search)
+                    .onChange(of: query) { searchMessage = nil }
+                    .onSubmit { retrieve() }
+                Button("飞出") { retrieve() }.foregroundColor(.cyan).bold()
+            }
+            .padding(.horizontal, 16).frame(height: 48).glassPill(radius: 14)
+            // 宽幅（内屏）检索框收窄居中、贴顶，避让书架主体
+            .frame(maxWidth: wide ? 560 : .infinity)
+            .padding(.horizontal, 22).padding(.top, wide ? 16 : 52)
+            if let message = searchMessage {
+                Text(message).font(.callout).foregroundStyle(.white)
+                    .padding(10).background(.black.opacity(0.8), in: Capsule())
+                    .accessibilityIdentifier("search-result")
+            }
+            Spacer(minLength: 4)
+            ScrollView(.horizontal, showsIndicators:false) {
+                HStack(spacing:12) {
+                    ForEach(Array(sampleBooks.enumerated()), id: \.element.id) { index, book in
+                        Button { fly(book) } label: {
+                            VStack(alignment:.leading,spacing:4){
+                                Text(String(format: "%02d  /  %02d", index + 1, sampleBooks.count))
+                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .tracking(1).foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.54))
+                                Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
+                                Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
+                            }.padding(.horizontal, 13).padding(.vertical, 9)
+                            .glassPill(radius: 10)
+                        }
+                    }
+                }.padding(.horizontal)
+            }
+            Text("双指放大 · 拖动环视 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
+        }
+    }
+
     private func retrieve() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { searchMessage = "请输入书名或作者"; return }
