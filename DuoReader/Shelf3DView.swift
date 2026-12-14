@@ -134,35 +134,15 @@ struct Shelf3DView: View {
         return m
     }
 
-    // 书脊写实化（借程序化书架生成器的自然变化原理：每本粗糙度/
-    // 清漆/明度按种子确定性变化，布面与皮面反光不同，破除整排
-    // 同一材质的塑料感；仅借原理，未移植任何源码/资产）
-    func spineMaterial(row: Int, sample: Bool, color: UIColor, seed: Int) -> RealityKit.Material {
-        if sample, let tex = try? TextureResource.load(named: "spine\(row).png") {
-            var m = PhysicallyBasedMaterial()
-            m.baseColor = .init(texture: .init(tex))
-            m.roughness = .init(floatLiteral: 0.5)
-            m.clearcoat = .init(floatLiteral: 0.3)
-            m.clearcoatRoughness = .init(floatLiteral: 0.3)
-            return m
+    private func featuredSpine(row: Int) -> RealityKit.Material {
+        var cloth = PhysicallyBasedMaterial()
+        if let tex = try? TextureResource.load(named: "spine\(row).png") {
+            cloth.baseColor = .init(texture: .init(tex))
+        } else {
+            cloth.baseColor = .init(tint: UIColor(sampleBooks[row].color))
         }
-        let rough = 0.45 + Float((seed * 17) % 7) * 0.05      // 0.45–0.75
-        let coat = Float((seed * 23) % 6) * 0.05              // 0–0.25
-        let lift = CGFloat(0.88 + Float((seed * 29) % 5) * 0.05) // 明度 0.88–1.08
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, al: CGFloat = 0
-        color.getRed(&r, green: &g, blue: &b, alpha: &al)
-        let varied = UIColor(red: min(1, r * lift), green: min(1, g * lift),
-                             blue: min(1, b * lift), alpha: al)
-        return pbr(varied, roughness: rough, clearcoat: coat)
-    }
-
-    // Spotlight 径向衰减的静态等价：离中心越远书脊越暗
-    func shaded(_ c: UIColor, angle a: Float) -> UIColor {
-        let t = min(1, abs(a) / 0.60)
-        let f = CGFloat(1 - 0.50 * t * t)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, al: CGFloat = 0
-        c.getRed(&r, green: &g, blue: &b, alpha: &al)
-        return UIColor(red: r * f, green: g * f, blue: b * f, alpha: al)
+        cloth.roughness = .init(floatLiteral: 0.54)
+        return cloth
     }
 
     func buildShelf(root: Entity) {
@@ -175,7 +155,6 @@ struct Shelf3DView: View {
         let backWood = pbr(UIColor(red: 0.10, green: 0.07, blue: 0.05, alpha: 1), roughness: 0.85)
         let trim = SimpleMaterial(color: UIColor(red: 0.20, green: 0.75, blue: 0.85, alpha: 1), roughness: 0.3, isMetallic: true)
         let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
-        let shadowMat = pbr(UIColor(red: 0.02, green: 0.015, blue: 0.01, alpha: 1), roughness: 1)
 
         // 地面接地：反光地板向相机延伸 + 双层弧形台阶承接底座 +
         // 台阶外接触阴影（grounding shadow 原理的静态等价）
@@ -241,16 +220,10 @@ struct Shelf3DView: View {
             }
         }
 
-        let palette: [UIColor] = [
-            UIColor(red: 0.42, green: 0.20, blue: 0.18, alpha: 1),
-            UIColor(red: 0.16, green: 0.32, blue: 0.30, alpha: 1),
-            UIColor(red: 0.18, green: 0.24, blue: 0.42, alpha: 1),
-            UIColor(red: 0.52, green: 0.40, blue: 0.20, alpha: 1),
-            UIColor(red: 0.30, green: 0.34, blue: 0.18, alpha: 1),
-            UIColor(red: 0.36, green: 0.24, blue: 0.36, alpha: 1),
-            UIColor(red: 0.45, green: 0.30, blue: 0.20, alpha: 1),
-            UIColor(red: 0.24, green: 0.28, blue: 0.34, alpha: 1),
-        ]
+        let bindings = ArchiveBinding.materials()
+        let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
+        let spineMesh = MeshResource.generatePlane(width: 1, height: 1)
+        let cube = MeshResource.generateBox(size: 1)
         for row in 0..<4 {
             let y = Float(row) * 0.47 - 0.705
             let plankTop = y + 0.02
@@ -275,11 +248,11 @@ struct Shelf3DView: View {
                 let seed = row * 33 + i
                 let isSample = i == 16
                 if !isSample && (i < 13 || i > 19) && seed % 17 == 8 { continue } // 偶有空缺
-                let base = isSample ? UIColor(sampleBooks[row].color) : palette[seed % palette.count]
                 let h = isSample ? Float(0.44) : 0.36 + Float((seed * 13) % 7) * 0.011
-                let w = isSample ? Float(0.115) : 0.062 + Float((seed * 7) % 4) * 0.006
+                let w = isSample ? Float(0.133) : 0.062 + Float((seed * 7) % 4) * 0.006
                 let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
                 var jitter = Float((seed * 11) % 5 - 2) * 0.004
+                if isSample { jitter -= 0.045 }
                 if !isSample && seed % 9 == 4 { jitter -= 0.038 } // 抽出半截
                 let leaning = !isSample && (i < 13 || i > 19) && seed % 11 == 5
                 let lean: Float = leaning ? (seed % 22 == 5 ? 0.07 : -0.07) : 0
@@ -287,50 +260,32 @@ struct Shelf3DView: View {
                 if isSample {
                     let slot = Entity()
                     slot.position = pos
-                    let spine = spineMaterial(row: row, sample: true, color: base, seed: seed)
+                    let spine = featuredSpine(row: row)
                     slot.addChild(ShelfVolume.make(book: sampleBooks[row], size: [w, h, depth],
                                                    spine: spine, pages: pages))
                     root.addChild(slot)
                     continue
                 }
-                let book = ModelEntity(mesh: .generateBox(size: [w, h, depth], cornerRadius: 0.006),
-                                       materials: [spineMaterial(row: row, sample: false, color: shaded(base, angle: a), seed: seed)])
+                // Use an aperiodic layout to avoid identical colour stripes from row to row.
+                let dye = (seed * 43 + seed * seed / 17 + row * 7) % bindings.count
+                let style = bindings[dye]
+                let book = Entity()
                 book.position = pos
                 book.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                     * simd_quatf(angle: lean, axis: [0, 0, 1])
                 root.addChild(book)
-                // 书脊题签：普通书每四本一枚米色签牌贴脊面，给整排
-                // 书脊可读的节奏细节（斜靠书跳过，避免签牌悬空）
-                if !leaning && seed % 4 == 1 {
-                    let label = ModelEntity(mesh: .generateBox(size: [w * 0.62, 0.075, 0.004]),
-                                            materials: [pbr(UIColor(red: 0.80, green: 0.72, blue: 0.55, alpha: 1),
-                                                            roughness: 0.55, clearcoat: 0.1)])
-                    label.position = arcPos(a, radius + jitter - depth / 2 - 0.002,
-                                            plankTop + h * 0.72)
-                    label.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-                    root.addChild(label)
-                }
-                // 接触阴影：书脚压在层板上
-                let contact = ModelEntity(mesh: .generateBox(size: [w + 0.012, 0.006, depth + 0.02]), materials: [shadowMat])
-                contact.position = arcPos(a, radius + jitter, plankTop + 0.003)
-                contact.orientation = book.orientation
-                root.addChild(contact)
-                // 书顶页口：米色纸页与封面分开，厚度可读（斜靠书
-                // 顶面已倾斜，跳过页口/凸带避免悬空错位）
-                if !leaning {
-                    let top = ModelEntity(mesh: .generateBox(size: [w * 0.80, 0.010, depth * 0.86]), materials: [pages])
-                    top.position = arcPos(a, radius + jitter + 0.008, plankTop + h + 0.002)
-                    top.orientation = book.orientation
-                    root.addChild(top)
-                }
-                // 普通书每三本一道哑光带
-                if !leaning && seed % 3 == 0 {
-                    let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.016, depth + 0.004]),
-                                           materials: [pbr(shaded(base, angle: a), roughness: 0.45, clearcoat: 0.2)])
-                    band.position = arcPos(a, radius + jitter, plankTop + h * 0.82)
-                    band.orientation = book.orientation
-                    root.addChild(band)
-                }
+                let volume = ModelEntity(mesh: boardMesh, materials: [style.board])
+                volume.scale = [w, h, depth]
+                book.addChild(volume)
+                let print = ModelEntity(mesh: spineMesh, materials: [style.print])
+                print.scale = [w * 0.97, h * 0.987, 1]
+                print.position.z = depth / 2 + 0.0008
+                book.addChild(print)
+                // The head of the inset page block sits between two projecting boards.
+                let head = ModelEntity(mesh: cube, materials: [pages])
+                head.scale = [w * 0.77, 0.006, depth * 0.88]
+                head.position = [0, h / 2, -0.007]
+                book.addChild(head)
             }
         }
     }
