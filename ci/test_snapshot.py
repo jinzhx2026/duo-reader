@@ -31,6 +31,11 @@ class CaptureChecks(unittest.TestCase):
     def test_reject_bad_capture(self):
         with self.assertRaises(ValueError):
             image_info(self.frame(0))
+        icon = Image.new("L", (400, 640), 0)
+        ImageDraw.Draw(icon).ellipse((350, 40, 376, 66), fill=240)
+        icon.save(self.directory / "boot.png")
+        with self.assertRaises(ValueError):
+            image_info(self.directory / "boot.png")
         path = self.frame(10)
         path.write_bytes(path.read_bytes()[:50])
         with self.assertRaises(OSError):

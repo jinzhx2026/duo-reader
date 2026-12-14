@@ -40,7 +40,10 @@ def image_info(path):
         if im.format != "PNG" or min(im.size) < 320:
             raise ValueError(f"{path}: invalid screenshot dimensions or format")
         small = im.convert("L").resize((128, 128))
-        if ImageStat.Stat(small).stddev[0] < 2:
+        # A sleeping or booting display can contain a bright system glyph
+        # (#87 entrance-1, mean 0.49 / 255) yet have no rendered app content.
+        stats = ImageStat.Stat(small)
+        if stats.stddev[0] < 2 or stats.mean[0] < 2:
             raise ValueError(f"{path}: black or uniform frame")
         return im.size, small
 
