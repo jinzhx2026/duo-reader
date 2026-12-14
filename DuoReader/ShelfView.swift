@@ -41,9 +41,8 @@ struct ContentView: View {
     }
     private var main: some View {
         ZStack {
-            if splash {
-                // The opaque launch screen and gate have their own artwork.
-                // Defer the RealityKit scene until it can actually be seen.
+            if splash && !entranceStarted {
+                // Build the physical library only after the title screen is tapped.
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else if let book = opened {
                 ReaderScreen(book: book) {
@@ -52,7 +51,9 @@ struct ContentView: View {
                 .id(book.id)
                 .transition(.opacity)
             } else {
-                LibraryView { book in withAnimation(.easeInOut(duration: 0.35)) { opening = book } }
+                LibraryView(arriving: splash) { book in withAnimation(.easeInOut(duration: 0.35)) { opening = book } }
+                    .accessibilityHidden(splash)
+                    .allowsHitTesting(!splash)
                     .transition(.opacity)
             }
         }
@@ -304,143 +305,125 @@ struct EntranceView: View {
     var body: some View {
         DemoTimeline { rawT in
             let t = looping ? rawT.truncatingRemainder(dividingBy: 6) : rawT
-            let p = min(t / 2.2, 1.0)                       // 入场进度 0→1
-            let ease = 1 - pow(1 - p, 3)                    // easeOutCubic
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.14),
-                                        Color(red: 0.01, green: 0.02, blue: 0.06)],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-                Canvas { ctx, size in
-                    // 星野：闪烁 + 缓慢视差漂移（Galaxy 原理）
-                    for i in 0..<130 {
-                        let depth = rand(i, 3)
-                        let x = (rand(i, 1) * Double(size.width) + t * (2 + depth * 6)).truncatingRemainder(dividingBy: Double(size.width))
-                        let y = rand(i, 2) * Double(size.height)
-                        let tw = 0.25 + 0.75 * abs(sin(t * (0.8 + depth) + Double(i)))
-                        let r = 0.7 + depth * 1.9
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                                 with: .color(.white.opacity(tw * (0.35 + depth * 0.6))))
-                    }
-                    // 金粉上升：黄光淡出 ramp + 光晕（Vortex fireflies 参数原理）
-                    for i in 0..<42 {
-                        let seed = rand(i, 7)
-                        let life = (seed + t * 0.07 * (0.6 + seed)).truncatingRemainder(dividingBy: 1)
-                        let x = rand(i, 5) * Double(size.width) + sin(t * 0.9 + Double(i) * 1.7) * 14
-                        let y = Double(size.height) * (1 - life)
-                        let alpha = sin(life * .pi) * 0.85
-                        let r = 1.2 + seed * 2.4
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)),
-                                 with: .radialGradient(Gradient(colors: [Color.yellow.opacity(alpha * 0.32), .clear]),
-                                                       center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r * 2.4))
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                                 with: .color(Color(red: 1, green: 0.85, blue: 0.4).opacity(alpha)))
-                    }
-                }
-                .blendMode(.plusLighter)
-                .ignoresSafeArea()
-
-                VStack(spacing: 16) {
-                    // 书龙：九本书沿三次贝塞尔路径飞行（Anime.js createMotionPath 原理：
-                    // 路径采样给位置、切线给转角、offset 错峰排成龙身；MIT，仅借原理）
-                    ZStack {
-                        // 金粉尾迹：沿路径向后采样、透明度按 trailFade 幂衰减
-                        // （React Bits Fading Stars trailLength/trailFade 参数原理，MIT+Commons Clause，仅借原理）
-                        Canvas { ctx, _ in
-                            let headU = 0.30 + ease * 0.48
-                            for k in 0..<42 {
-                                let f = Double(k) / 41
-                                let u = headU - 0.42 * f
-                                guard u > 0.01 else { continue }
-                                let pt = dragonPoint(u)
-                                let wob = sin(t * 3.0 - f * 9) * 4 * f
-                                let r = 3.2 * pow(1 - f, 1.6) + 0.4
-                                let a = pow(1 - f, 1.6) * 0.75 * ease
-                                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r * 2.2, y: pt.y + wob - r * 2.2,
-                                                                width: r * 4.4, height: r * 4.4)),
-                                         with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.82, blue: 0.35).opacity(a), .clear]),
-                                                               center: CGPoint(x: pt.x, y: pt.y + wob),
-                                                               startRadius: 0, endRadius: r * 2.2))
+            let u = min(1.0, max(0.0, (t - 0.64) / 1.76))
+            let gap = CGFloat(u * u * (3 - 2 * u))
+            let flight = min(1.0, t / 2.1)
+            GeometryReader { geo in
+                let w = geo.size.width, h = geo.size.height
+                ZStack {
+                    sky(t: t)
+                        .overlay {
+                            gate(size: geo.size, time: t)
+                        }
+                        .mask {
+                            HStack(spacing: 0) {
+                                Rectangle()
+                                Color.clear.frame(width: gap * w)
+                                Rectangle()
                             }
                         }
-                        .blendMode(.plusLighter)
-                        ForEach(0..<9, id: \.self) { i in
-                            let u = min(max(0.30 + ease * 0.48 - Double(i) * 0.052, 0.0), 1.0)
-                            let pt = dragonPoint(u)
-                            let ang = dragonAngle(u)
-                            let flap = sin(t * 6.0 - Double(i) * 0.9)
-                            DragonBookView(size: 30 - CGFloat(i) * 1.7, flap: flap,
-                                           warmth: Double(i) * 0.02)
-                                .shadow(color: .yellow.opacity(0.65), radius: 6)
-                                .rotationEffect(.degrees(ang * 0.55 + flap * 5))
-                                .position(x: pt.x, y: pt.y + CGFloat(sin(t * 2.2 - Double(i) * 0.7)) * 3)
-                                .opacity((0.35 + ease * 0.65) * min(1.0, u / 0.03))
-                        }
+                    ForEach([-1, 1], id: \.self) { side in
+                        let x = w * (1 + CGFloat(side) * gap) / 2
+                        let brightness = sin(u * Double.pi)
+                        Rectangle().fill(Color.white)
+                            .frame(width: 1.2, height: h)
+                            .shadow(color: .cyan, radius: 5)
+                            .shadow(color: .cyan, radius: 15)
+                            .position(x: x, y: h / 2)
+                            .opacity(0.88 * brightness)
+                        LinearGradient(colors: [.clear, .cyan.opacity(0.28), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 42, height: h)
+                            .position(x: x, y: h / 2)
+                            .blendMode(.plusLighter)
+                            .opacity(brightness)
                     }
-                    .frame(width: 330, height: 92)
-
-                    // 五维之门：双层光框，门内发光知树为核心
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 22)
-                            .fill(RadialGradient(colors: [Color.cyan.opacity(0.20), Color.blue.opacity(0.04)],
-                                                 center: .center, startRadius: 10, endRadius: 230))
-                        RoundedRectangle(cornerRadius: 22).stroke(.cyan, lineWidth: 2)
-                            .shadow(color: .cyan.opacity(0.85), radius: 22)
-                        RoundedRectangle(cornerRadius: 16).stroke(Color(red: 1, green: 0.82, blue: 0.35).opacity(0.75), lineWidth: 1)
-                            .padding(9)
-                        KnowledgeTreeView(t: t)
-                            .frame(width: 228, height: 275)
-                            .scaleEffect(0.82 + ease * 0.18)
-                            .opacity(ease)
-                        // 双扇光门滑开（Anime.js timeline 时序原理：门缝光先亮→双扇错峰滑开→露树，MIT 仅借原理）
-                        let doorP = min(max((p - 0.25) / 0.6, 0), 1)
-                        let doorEase = 1 - pow(1 - doorP, 3)
-                        GeometryReader { g in
-                            let half = g.size.width / 2
-                            ForEach([-1.0, 1.0], id: \.self) { side in
-                                RoundedRectangle(cornerRadius: 18)
-                                    .fill(LinearGradient(colors: [Color(red: 0.03, green: 0.10, blue: 0.22).opacity(0.96),
-                                                                  Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.96)],
-                                                         startPoint: .top, endPoint: .bottom))
-                                    .overlay(RoundedRectangle(cornerRadius: 18)
-                                        .stroke(Color.cyan.opacity(0.35), lineWidth: 1))
-                                    .frame(width: half, height: g.size.height)
-                                    .offset(x: side < 0 ? -doorEase * half : half + doorEase * half)
-                                    .opacity(1 - doorEase * 0.9)
-                            }
-                            // 门缝光：开启瞬间最亮，滑开后渐隐
-                            Rectangle()
-                                .fill(LinearGradient(colors: [.clear, Color.cyan.opacity(sin(doorP * .pi) * 0.9), .clear],
-                                                     startPoint: .leading, endPoint: .trailing))
-                                .frame(width: 26, height: g.size.height)
-                                .position(x: half, y: g.size.height / 2)
-                                .blendMode(.plusLighter)
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 22))
-                        .allowsHitTesting(false)
-                        VStack {
-                            Spacer()
-                            Text("五 维 之 门").font(.caption.bold()).foregroundColor(.cyan)
-                                .padding(.bottom, 16)
-                        }
-                    }
-                    .frame(width: 150 + ease * 112, height: 225 + ease * 155)
-
-                    Text("知树阅读").font(.system(size: 34, weight: .bold, design: .serif)).foregroundColor(.white)
-                        .shadow(color: .cyan.opacity(0.6), radius: 12)
-                    Text("书龙引路 · 点击进入五维图书馆").font(.footnote).foregroundColor(.white.opacity(0.75))
+                    procession(t: t, phase: flight, in: geo.size)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea()
         }
+        .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture { onEnter() }
         .task {
             guard !looping else { return }
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            do { try await Task.sleep(for: .seconds(3.1)) } catch { return }
             onEnter()
         }
+    }
+
+    private func sky(t: Double) -> some View {
+        ZStack {
+            RadialGradient(colors: [Color(red: 0.025, green: 0.17, blue: 0.24),
+                                    Color(red: 0.004, green: 0.016, blue: 0.05), .black],
+                           center: .center, startRadius: 5, endRadius: 510)
+            Canvas { ctx, size in
+                for i in 0..<290 {
+                    let depth = rand(i, 3)
+                    let width = Double(size.width)
+                    let x = (rand(i, 1) * width + t * (1 + depth * 4)).truncatingRemainder(dividingBy: max(1, width))
+                    let y = rand(i, 2) * Double(size.height)
+                    let r = 0.28 + depth * depth * 0.95
+                    let tw = 0.36 + 0.5 * abs(sin(t * (0.8 + depth) + Double(i)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                             with: .color(.white.opacity(tw)))
+                }
+            }
+        }
+    }
+
+    // Receding structural ribs converge on the illuminated access seal.
+    // The aperture exposes the actual moving RealityKit stack behind it.
+    private func gate(size: CGSize, time: Double) -> some View {
+        let side = min(size.width, size.height)
+        let gold = Color(red: 1, green: 0.82, blue: 0.52)
+        return ZStack {
+            ForEach(0..<10, id: \.self) { i in
+                let scale = CGFloat(pow(1.135, Double(i)))
+                let edge = i.isMultiple(of: 3) ? gold : Color.cyan
+                RoundedRectangle(cornerRadius: 3)
+                    .stroke(LinearGradient(colors: [edge.opacity(0.57), .white.opacity(0.07),
+                                                    .black, edge.opacity(0.52)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: i.isMultiple(of: 3) ? 1.6 : 0.55)
+                    .frame(width: side * 0.49 * scale, height: side * 0.66 * scale)
+            }
+            Circle().stroke(gold.opacity(0.72), style: StrokeStyle(lineWidth: 1.2, dash: [22, 7, 1, 7]))
+                .frame(width: side * 0.45, height: side * 0.45)
+                .rotationEffect(.degrees(time * 30))
+            Circle().stroke(.cyan.opacity(0.39), style: StrokeStyle(lineWidth: 5, dash: [1, 6]))
+                .frame(width: side * 0.413, height: side * 0.413)
+                .rotationEffect(.degrees(-time * 23))
+            KnowledgeTreeView(t: time)
+                .frame(width: 228, height: 275)
+                .scaleEffect(side * 0.37 / 275)
+                .blendMode(.plusLighter)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+    }
+
+    private func procession(t: Double, phase: Double, in size: CGSize) -> some View {
+        let reach = min(size.width * 0.145, size.height * 0.12)
+        return ZStack {
+            ForEach(Array((0..<11).reversed()), id: \.self) { i in
+                let u = phase * 1.7 + 0.04 - Double(i) * 0.069
+                let pt = dragonPoint(max(0, min(u, 1)))
+                let lift = sin(t * 5.4 - Double(i) * 0.68)
+                let scale = 0.50 + 0.50 * max(0, sin(u * Double.pi))
+                let extent = reach * CGFloat(scale * (1 - Double(i) * 0.051))
+                DragonBookView(size: extent, flap: lift, warmth: Double(i) * 0.013)
+                    .rotation3DEffect(.degrees(21 + 20 * lift), axis: (x: 1, y: 0.25, z: 0))
+                    .rotationEffect(.degrees(dragonAngle(u) * 0.65 + 4 * lift))
+                    .shadow(color: .orange.opacity(0.42), radius: 6)
+                    .position(x: size.width * CGFloat(u),
+                              y: size.height * 0.205 + (pt.y - 40) * 1.25)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .opacity(phase >= 1 ? 0 : 1)
+        .allowsHitTesting(false)
     }
 }
 

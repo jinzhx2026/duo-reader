@@ -13,7 +13,7 @@ APP = "com.jin.duoreader"
 SHOTS = Path("shots")
 READER = ["-nosplash", "-reader"]
 SCENES = {
-    "entrance": (["-entrance"], [0, .25, .55, .75, .95, 1.30, 1.87, 2.25]),
+    "entrance": (["-entrance"], [0, .32, .58, .90, 1.28, 1.65, 2.02, 2.36, 2.68, 3.05]),
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
     "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, 1, 2, 3, 4, 5, 6, 7, 8]),

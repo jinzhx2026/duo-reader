@@ -1,5 +1,8 @@
 import SwiftUI
 struct LibraryView: View {
+    var arriving = false
+    @State private var arrivalTime = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onPick: (Book) -> Void
     @State private var query = ""
     @State private var searchMessage: String?
@@ -7,12 +10,15 @@ struct LibraryView: View {
     @State private var flying: Book? = nil
     @State private var launchTime = Date()
     private var retrieveDemo: Bool { ProcessInfo.processInfo.arguments.contains("-retrievedemo") }
+    private var entranceDemo: Bool { ProcessInfo.processInfo.arguments.contains("-entrance") }
     private let flightDuration = 1.15
 
-    private func scene(_ size: CGSize, elapsed: TimeInterval) -> some View {
+    private func scene(_ size: CGSize, elapsed: TimeInterval, arrival: TimeInterval = 3.1) -> some View {
         let progress = Float(min(1, max(0, elapsed / flightDuration)))
+        let t = Float(min(1, max(0, (arrival - 0.78) / 2.24)))
+        let yaw: Float = arriving && !reduceMotion ? -1.18 * (1 - t * t * (3 - 2 * t)) : 0
         return Shelf3DView(onPick: fly, aspect: size.width / max(size.height, 1),
-                           selected: flying, flight: progress)
+                           selected: flying, flight: progress, arrivalYaw: yaw)
             .frame(width: size.width, height: size.height)
     }
 
@@ -20,11 +26,12 @@ struct LibraryView: View {
         GeometryReader { geo in
             ZStack {
                 Color(red: 0.02, green: 0.035, blue: 0.055)
-                if retrieveDemo {
-                    DemoTimeline { t in scene(geo.size, elapsed: t) }
+                if retrieveDemo || entranceDemo {
+                    DemoTimeline { t in scene(geo.size, elapsed: t, arrival: t) }
                 } else {
-                    TimelineView(.animation(paused: flying == nil)) { tick in
-                        scene(geo.size, elapsed: tick.date.timeIntervalSince(launchTime))
+                    TimelineView(.animation(paused: flying == nil && !arriving)) { tick in
+                        scene(geo.size, elapsed: tick.date.timeIntervalSince(launchTime),
+                              arrival: tick.date.timeIntervalSince(arrivalTime))
                     }
                 }
                 LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
@@ -66,7 +73,7 @@ struct LibraryView: View {
                     }
                     Text("双指放大 · 拖动环视 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, geo.size.width > geo.size.height ? 6 : 10).padding(.bottom, geo.size.width > geo.size.height ? 12 : 30)
                 }
-                .opacity(flying == nil || retrieveDemo ? 1 : 0)
+                .opacity(!arriving && (flying == nil || retrieveDemo) ? 1 : 0)
             }
             .onAppear {
                 if retrieveDemo {

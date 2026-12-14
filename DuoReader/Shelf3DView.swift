@@ -17,6 +17,7 @@ struct Shelf3DView: View {
     var aspect: CGFloat = 0.69
     var selected: Book?
     var flight: Float = 0
+    var arrivalYaw: Float = 0
     private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
     private var camZ: Float { 3.66 - 1.12 * wideT }
     private var camY: Float { 0.28 - 0.10 * wideT }
@@ -103,10 +104,15 @@ struct Shelf3DView: View {
                 fill.position = [0.9, 0.7, 1.4]
                 root.addChild(fill)
                 LibraryHall.install(in: root)
-                buildShelf(root: root)
+                let rotor = Entity()
+                rotor.name = "rotating-stack"
+                root.addChild(rotor)
+                buildShelf(root: rotor)
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
+                    let rotor = root.findEntity(named: "rotating-stack")
+                    rotor?.orientation = simd_quatf(angle: arrivalYaw, axis: [0, 1, 0])
                     let distance = max(1.35, camZ - effZoom + 0.55)
                     cam.position = [effPan + sin(yaw) * distance, camY, cos(yaw) * distance - 0.55]
                     cam.look(at: [effPan * 0.6, lookY, -0.55], from: cam.position, relativeTo: nil)
