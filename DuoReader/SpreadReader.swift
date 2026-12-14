@@ -5,7 +5,7 @@ import MetalKit
 // 共享顶点、双面打印和深度遮挡用原生 Metal 实现。
 struct SpreadReader: View {
     let book: Book
-    var fontSize: CGFloat = 17
+    var fontSize: CGFloat = 20
     @Binding var page: Int
     let paper: PaperTone
     let format: ReaderLayout
@@ -208,19 +208,19 @@ struct SpreadReader: View {
 
     func pageView(_ i: Int) -> some View {
         let vertical = format.stacked ? format.foldInset + 10 : 0
-        let horizontal = format.stacked ? 28 : max(28, format.foldInset + 10)
+        let horizontal = format.stacked ? 22 : max(22, format.foldInset + 10)
         let compact = format.pageSize.height < 540
-        return VStack(alignment: .leading, spacing: compact ? 6 : 14) {
-            Text("《\(book.title)》·\(book.author)").font(.caption).foregroundColor(.cyan.opacity(0.8))
-            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 4 : 8)
+        return VStack(alignment: .leading, spacing: compact ? 5 : 10) {
+            Text("《\(book.title)》·\(book.author)").font(.caption).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
+            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 3 : 6)
                 .minimumScaleFactor(0.75)
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
                 .accessibilityIdentifier("page-\(i + 1)")
         }
         .padding(.horizontal, horizontal)
-        .padding(.top, max(vertical, controlsVisible ? 60 : 20))
-        .padding(.bottom, max(vertical, controlsVisible ? 110 : 46))
+        .padding(.top, max(vertical, controlsVisible ? 60 : 14))
+        .padding(.bottom, max(vertical, controlsVisible ? 110 : 14))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(paperColor)
         .environment(\.colorScheme, .light)

@@ -4,7 +4,7 @@ import XCTest
 final class ReaderControlsTests: XCTestCase {
     func testControlsChangeReadingState() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-reader", "-dockcollapsed"]
+        app.launchArguments = ["-nosplash", "-reader"]
         app.launch()
         let dot = app.buttons["controls"]
         XCTAssertTrue(dot.waitForExistence(timeout: 12))

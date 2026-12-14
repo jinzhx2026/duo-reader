@@ -20,7 +20,7 @@ final class PageTurnTests: XCTestCase {
             hinge.angle = spread ? .pi : 0
             #endif
             let app = XCUIApplication()
-            app.launchArguments = ["-nosplash", "-reader", "-dockcollapsed"]
+            app.launchArguments = ["-nosplash", "-reader"]
             app.launch()
             XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 12))
             XCTAssertEqual(app.staticTexts["page-2"].exists, spread)

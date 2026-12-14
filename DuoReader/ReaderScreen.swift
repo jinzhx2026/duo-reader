@@ -17,7 +17,7 @@ struct ReaderScreen: View {
     let onClose: () -> Void
     private let store: UserDefaults?
     @State private var record: ReadingRecord
-    @State private var fontSize: CGFloat = 17
+    @State private var fontSize: CGFloat = 20
     @State private var paper = PaperTone.white
     @State private var dimming = 0.0
     @State private var panel: Panel?
@@ -38,7 +38,7 @@ struct ReaderScreen: View {
             ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: $0)
         } ?? ReadingRecord(page: args.contains("-flip") ? 2 : 0)
         _record = State(initialValue: saved)
-        _controlsVisible = State(initialValue: snapshot && !args.contains("-dockcollapsed"))
+        _controlsVisible = State(initialValue: snapshot && args.contains("-showcontrols"))
     }
 
     private func readingLayout(_ proxy: GeometryProxy) -> ReaderLayout {
@@ -64,7 +64,7 @@ struct ReaderScreen: View {
                         header(showTitle: layout.controlsOffset == 0)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    Spacer()
+                    Spacer().allowsHitTesting(false)
                     if controlsVisible {
                         dock.offset(x: layout.controlsOffset)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -138,7 +138,7 @@ struct ReaderScreen: View {
     private var dock: some View {
         HStack(spacing: 4) {
             dockItem("list.bullet", "目录") { panel = .contents }
-            dockItem("textformat.size", "字号") { fontSize = fontSize >= 21 ? 15 : fontSize + 2 }
+            dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
                 .accessibilityValue("\(Int(fontSize))")
             dockItem("circle.lefthalf.filled", "纸色") {
                 switch paper {

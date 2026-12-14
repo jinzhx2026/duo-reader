@@ -16,7 +16,7 @@ final class DuoPoseTests: XCTestCase {
         defer { hinge.angle = original }
         hinge.angle = 0
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-reader", "-dockcollapsed"]
+        app.launchArguments = ["-nosplash", "-reader"]
         app.launch()
         let left = app.staticTexts["page-1"]
         let right = app.staticTexts["page-2"]

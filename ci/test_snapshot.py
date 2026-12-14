@@ -28,6 +28,8 @@ class CaptureChecks(unittest.TestCase):
         for flags in [*BASELINES.values(), SCENES["flip"][0]]:
             self.assertNotIn("-spread", flags)
         self.assertEqual(BASELINES["reader-outer"], ["-nosplash", "-reader"])
+        self.assertNotIn("-showcontrols", SCENES["flip"][0])
+        self.assertIn("-showcontrols", BASELINES["reader-tools"])
 
     def test_reject_bad_capture(self):
         with self.assertRaises(ValueError):

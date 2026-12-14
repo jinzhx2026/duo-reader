@@ -22,7 +22,7 @@ SCENES = {
 BASELINES = {
     "launch-artwork": [],
     "reader-outer": READER,
-    "dock-collapsed": READER + ["-dockcollapsed"],
+    "reader-tools": READER + ["-showcontrols"],
     "shelf-outer": ["-nosplash"],
     # Layout probes on display 1, never inner-display evidence.
     "innerprobe-reader": READER + ["-innerprobe"],
