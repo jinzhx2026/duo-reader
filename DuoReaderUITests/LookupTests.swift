@@ -2,6 +2,31 @@ import XCTest
 
 @MainActor
 final class LookupTests: XCTestCase {
+    func testRotateHallByHand() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash"]
+        app.launch()
+        let pilot = app.buttons["archive-rotation"]
+        guard pilot.waitForExistence(timeout: 30) else {
+            XCTFail("No library rotation control")
+            return
+        }
+        let gestures = [(0.77, 0.45, 0.21, 0.45, "hall-turn"),
+                        (0.45, 0.72, 0.45, 0.23, "hall-tilt")]
+        for (x, y, endX, endY, name) in gestures {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: endY))
+            start.press(forDuration: 0.12, thenDragTo: end)
+            XCTAssertEqual(pilot.label, "旋转图书馆")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        pilot.tap()
+        XCTAssertEqual(pilot.label, "暂停环游")
+    }
+
     func testSelectedBookReturnsToShelf() {
         let app = XCUIApplication()
         app.launchArguments = ["-nosplash"]
