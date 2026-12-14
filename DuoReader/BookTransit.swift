@@ -1,16 +1,20 @@
 import Foundation
 
-/// One coordinate for the entire route, measured from the original slot.
-/// A return runs through the very same positions in reverse.
+/// Retrieving a book first turns the whole library to the requested bay.
+/// Only then can the cover clear its slot. Each phase is reversible.
 struct BookTransit {
-    static let duration: TimeInterval = 1.15
+    static let navigation: TimeInterval = 1.45
+    static let extraction: TimeInterval = 1.15
+    static let duration = navigation + extraction
     static let handoff: TimeInterval = 0.26
 
+    let focus: Float
     let progress: Float
 
     init(elapsed: TimeInterval, returning: Bool) {
-        let fraction = Float(min(1, max(0, elapsed / Self.duration)))
-        progress = returning ? 1 - fraction : fraction
+        let time = returning ? Self.duration - elapsed : elapsed
+        focus = Float(min(1, max(0, time / Self.navigation)))
+        progress = Float(min(1, max(0, (time - Self.navigation) / Self.extraction)))
     }
 
     static func demonstration(_ time: TimeInterval) -> BookTransit {

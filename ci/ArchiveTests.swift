@@ -3,11 +3,28 @@ import Foundation
 func testArchive() {
     for i in 0...120 {
         let t = Double(i) * BookTransit.duration / 120
-        let outward = BookTransit.demonstration(t).progress
-        let back = BookTransit.demonstration(2 * BookTransit.duration + BookTransit.handoff - t).progress
-        precondition(abs(outward - back) < 0.00001)
+        let outward = BookTransit.demonstration(t)
+        let back = BookTransit.demonstration(2 * BookTransit.duration + BookTransit.handoff - t)
+        precondition(abs(outward.focus - back.focus) < 0.00001)
+        precondition(abs(outward.progress - back.progress) < 0.00001)
+        precondition(outward.progress == 0 || outward.focus == 1)
+        let source = ArchiveCourse().rotating(for: t * 97)
+        for index in 0..<4 {
+            let pose = source.aimed(at: index, fraction: outward.focus)
+            precondition(abs(pose.yaw - source.yaw) <= .pi + 0.0001)
+            if outward.progress > 0 {
+                precondition(cos(pose.yaw - ArchiveCourse.bearing(index)) > 0.99999)
+                precondition(pose.pitch == 0 && pose.roll == 0 && pose.approach == 1)
+            }
+        }
     }
     print("Transit: 121 matching outbound and return positions")
+    precondition(ArchiveCourse.entrance(3.1) == ArchiveCourse())
+    precondition(ArchiveCourse().rotating(for: 0) == ArchiveCourse())
+    precondition(ArchiveCourse.demonstration(4).yaw == 2 * .pi)
+    precondition(ArchiveCourse.demonstration(4.5).pitch > 1.4)
+    precondition(ArchiveCourse.demonstration(5.5).pitch < -1.4)
+    print("Archive: four bearings, shortest turn, full circuit and vertical views")
     let hall = ArchiveLattice()
     let books = hall.solids.filter { $0.isBook }
     let finishes = Set(hall.solids.map { $0.surface.rawValue })

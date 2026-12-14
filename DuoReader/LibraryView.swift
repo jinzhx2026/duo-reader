@@ -18,42 +18,106 @@ struct LibraryView: View {
     private var selected: Book? { returning ?? flying }
     private var inMotion: Bool { returning != nil || (flying != nil && !held) }
 
-    private func liveProgress(at date: Date) -> Float {
-        if returning != nil {
-            let time = date.timeIntervalSince(returningSince ?? date) - BookTransit.handoff
-            return BookTransit(elapsed: time, returning: true).progress
+    @State private var course = ArchiveCourse()
+    @State private var cruiseStart: Date? = Date()
+    @State private var dragStart: ArchiveCourse?
+    @State private var zoomStart: Float?
+    @State private var rollStart: Float?
+    private var shelfDemo: Bool { ProcessInfo.processInfo.arguments.contains("-shelfdemo") }
+    private var cruising: Bool { cruiseStart != nil && !reduceMotion && !inMotion && selected == nil }
+
+    private func stopRotation() {
+        if let start = cruiseStart, cruising {
+            course = course.rotating(for: Date().timeIntervalSince(start))
         }
-        if held { return 1 }
-        return BookTransit(elapsed: date.timeIntervalSince(launchTime), returning: false).progress
+        cruiseStart = nil
     }
 
-    private func scene(_ size: CGSize, progress: Float, arrival: TimeInterval = 3.1) -> some View {
-        let t = Float(min(1, max(0, (arrival - 0.78) / 2.24)))
-        let yaw: Float = arriving && !reduceMotion ? -1.18 * (1 - t * t * (3 - 2 * t)) : 0
-        return Shelf3DView(onPick: fly, aspect: size.width / max(size.height, 1),
-                           selected: selected, flight: progress, arrivalYaw: yaw, resting: reading)
+    private func liveTransit(at date: Date) -> BookTransit {
+        if returning != nil {
+            let time = date.timeIntervalSince(returningSince ?? date) - BookTransit.handoff
+            return BookTransit(elapsed: time, returning: true)
+        }
+        let time = held ? BookTransit.duration : (flying == nil ? 0 : date.timeIntervalSince(launchTime))
+        return BookTransit(elapsed: time, returning: false)
+    }
+
+    private func navigation(at date: Date) -> ArchiveCourse {
+        if arriving && !reduceMotion { return .entrance(date.timeIntervalSince(arrivalTime)) }
+        guard let start = cruiseStart, cruising else { return course }
+        return course.rotating(for: date.timeIntervalSince(start))
+    }
+
+    private func scene(_ size: CGSize, from view: ArchiveCourse, transit: BookTransit) -> some View {
+        let index = sampleBooks.firstIndex { $0.id == selected?.id } ?? 0
+        let viewpoint = view.aimed(at: index, fraction: transit.focus)
+        return Shelf3DView(onPick: fly, course: viewpoint, selected: selected,
+                           flight: transit.progress, resting: reading)
             .frame(width: size.width, height: size.height)
+    }
+
+    private func liveScene(_ size: CGSize) -> some View {
+        TimelineView(.animation(paused: !inMotion && !arriving && !cruising)) { tick in
+            scene(size, from: navigation(at: tick.date), transit: liveTransit(at: tick.date))
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 5)
+            .onChanged { value in
+                if dragStart == nil {
+                    stopRotation()
+                    dragStart = course
+                }
+                guard let start = dragStart else { return }
+                let length = max(1, min(size.width, size.height))
+                let step = (1.72 - start.zoom) / Float(length)
+                course.yaw = start.yaw - Float(value.translation.width) * step
+                course.pitch = min(1.55, max(-1.55, start.pitch - Float(value.translation.height) * step))
+            }
+            .onEnded { _ in dragStart = nil })
+        .simultaneousGesture(MagnificationGesture()
+            .onChanged { value in
+                if zoomStart == nil {
+                    stopRotation()
+                    zoomStart = course.zoom
+                }
+                course.zoom = min(1, max(0, (zoomStart ?? 0) + Float(log2(max(0.01, value)))))
+            }
+            .onEnded { _ in zoomStart = nil })
+        .simultaneousGesture(RotationGesture()
+            .onChanged { value in
+                if rollStart == nil {
+                    stopRotation()
+                    rollStart = course.roll
+                }
+                course.roll = (rollStart ?? 0) - Float(value.radians)
+            }
+            .onEnded { _ in rollStart = nil })
     }
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 Color(red: 0.004, green: 0.008, blue: 0.015)
-                if retrieveDemo || entranceDemo {
+                if retrieveDemo || entranceDemo || shelfDemo {
                     DemoTimeline { t in
-                        scene(geo.size, progress: BookTransit.demonstration(t).progress, arrival: t)
+                        let view: ArchiveCourse = shelfDemo ? .demonstration(t)
+                            : (entranceDemo ? .entrance(t) : ArchiveCourse())
+                        let transit = BookTransit.demonstration(retrieveDemo ? t : 0)
+                        scene(geo.size, from: view, transit: transit)
                     }
                 } else {
-                    TimelineView(.animation(paused: !inMotion && !arriving)) { tick in
-                        scene(geo.size, progress: liveProgress(at: tick.date),
-                              arrival: tick.date.timeIntervalSince(arrivalTime))
-                    }
+                    liveScene(geo.size)
                 }
                 LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .clear, .black.opacity(0.55)],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
                 console(wide: geo.size.width > geo.size.height)
                     .opacity(!arriving && (selected == nil || retrieveDemo) ? 1 : 0)
+            }
+            .onChange(of: arriving) {
+                if !arriving { cruiseStart = Date() }
+            }
+            .onChange(of: editing) {
+                if editing { stopRotation() }
             }
             .onAppear {
                 if retrieveDemo {
@@ -65,6 +129,7 @@ struct LibraryView: View {
             .accessibilityHidden(selected != nil)
             .task(id: returning?.id) {
                 guard returning != nil else { return }
+                cruiseStart = nil
                 returningSince = Date()
                 do {
                     try await Task.sleep(for: .seconds(BookTransit.duration + BookTransit.handoff))
@@ -86,7 +151,18 @@ struct LibraryView: View {
     private func console(wide: Bool) -> some View {
         VStack {
             HStack(spacing:10) {
-                Image(systemName: "scope").foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
+                if !reduceMotion {
+                    Button {
+                        if cruising { stopRotation() } else { cruiseStart = Date() }
+                    } label: {
+                        Image(systemName: cruising ? "pause.circle" : "rotate.3d")
+                            .font(.title3).foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(cruising ? "暂停环游" : "旋转图书馆")
+                    .accessibilityIdentifier("archive-rotation")
+                }
                 TextField("", text:$query, prompt:Text("检索机器人：输入书名").foregroundColor(.white.opacity(0.65)))
                     .foregroundColor(.white).autocorrectionDisabled()
                     .focused($editing)
@@ -124,7 +200,7 @@ struct LibraryView: View {
                     }
                 }.padding(.horizontal)
             }
-            Text("双指放大 · 拖动环视 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
+            Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
         }
     }
 
@@ -139,6 +215,7 @@ struct LibraryView: View {
 
     private func fly(_ book: Book) {
         guard selected == nil else { return }
+        stopRotation()
         editing = false
         searchMessage = nil
         launchTime = Date()

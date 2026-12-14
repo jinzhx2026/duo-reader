@@ -118,9 +118,10 @@ enum ShelfVolume {
         }
     }
 
-    static func reshelve(in rotor: Entity) {
+    static func reshelve(in archive: Entity) {
         // Reset exactly even when a suspended app misses the last display tick.
-        for slot in rotor.children where slot.name == "book-slot" {
+        for gallery in archive.children where gallery.name == "gallery" {
+            guard let slot = gallery.findEntity(named: "book-slot") else { continue }
             slot.findEntity(named: "page-tracks")?.isEnabled = false
             if let book = slot.children.first {
                 book.position = .zero
@@ -138,12 +139,13 @@ enum ShelfVolume {
         // Clear the shelf lip before turning, then face the camera at its current orbit.
         let out = smooth(progress / 0.32)
         let turn = smooth((progress - 0.32) / 0.68)
-        let start = slot.position + SIMD3<Float>(0, 0, 0.43 * out)
+        let start = slot.convert(position: [0, 0, 0.43 * out], to: root)
         let end = camera.convert(position: [0, 0, -0.83], to: root)
         let lift = SIMD3<Float>(0, 0.10 * sin(turn * .pi), 0)
         volume.setPosition(start + (end - start) * turn + lift, relativeTo: root)
         let face = camera.orientation * simd_quatf(angle: -1.41, axis: [0, 1, 0])
-        volume.orientation = simd_slerp(simd_quatf(angle: 0, axis: [0, 1, 0]), face, turn)
+        let orientation = simd_slerp(slot.orientation(relativeTo: root), face, turn)
+        volume.setOrientation(orientation, relativeTo: root)
         alignTracks(from: slot, to: volume, progress: progress)
     }
 }
