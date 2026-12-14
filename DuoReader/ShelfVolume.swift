@@ -36,11 +36,16 @@ enum ShelfVolume {
     }
 
     private static func coverTexture(_ book: Book) -> TextureResource? {
+        guard let cg = coverArt(book).cgImage else { return nil }
+        return try? TextureResource.generate(from: cg, options: .init(semantic: .color))
+    }
+
+    static func coverArt(_ book: Book) -> UIImage {
         let bounds = CGRect(x: 0, y: 0, width: 512, height: 820)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
+        return UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
             let ctx = output.cgContext
             ctx.setFillColor(UIColor(book.color).cgColor)
             ctx.fill(bounds)
@@ -64,8 +69,6 @@ enum ShelfVolume {
                                         withAttributes: attributes)
             }
         }
-        guard let cg = image.cgImage else { return nil }
-        return try? TextureResource.generate(from: cg, options: .init(semantic: .color))
     }
 
     static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float) {

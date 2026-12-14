@@ -92,6 +92,7 @@ struct OpenBookView: View {
     let book: Book
     var looping: Bool = false
     var onDone: () -> Void
+    @State private var coverImage: UIImage?
 
     private func clamp01(_ v: Double) -> Double { min(max(v, 0), 1) }
     private func ease(_ v: Double) -> Double { 1 - pow(1 - clamp01(v), 3) }
@@ -107,11 +108,11 @@ struct OpenBookView: View {
             let shineP = clamp01((t - 0.15) / 0.9)
             let openP = ease((t - 0.55) / 0.85)
             let burstP = clamp01((t - 0.6) / 0.95)
-            let fade = looping ? clamp01((t - 3.05) / 0.3) : clamp01((t - 1.5) / 0.25)
+            let fade = looping ? clamp01((t - 3.05) / 0.3) : 0
             GeometryReader { geo in
                 // 展开后双页总宽≈1.93*bookW（含 158° 透视与 1.05 放大），取 0.40 屏宽使封二+内页完整入画不裁切
-                let bookW = min(geo.size.width * 0.40, 250)
-                let bookH = bookW * 1.42
+                let bookW = min(geo.size.width * 0.425, geo.size.height * 0.52, 284)
+                let bookH = bookW * 1.60
                 ZStack {
                     Color.black.opacity(appear * (1 - fade)).ignoresSafeArea()
                     // 双侧聚光锥：大椭圆重模糊（Spotlight 参数原理）
@@ -207,8 +208,8 @@ struct OpenBookView: View {
                             let dist = (0.25 + rand(i, 13)) * 230 * ease(burstP)
                             let x = cx + cos(ang) * dist
                             let y = cy + sin(ang) * dist * 0.82 - burstP * 46
-                            let alpha = sin(burstP * .pi) * 0.9
-                            let r = 1.1 + rand(i, 17) * 2.6
+                            let alpha = sin(burstP * .pi) * 0.74
+                            let r = 0.35 + rand(i, 17) * 1.25
                             ctx.fill(Path(ellipseIn: CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)),
                                      with: .radialGradient(Gradient(colors: [Color.yellow.opacity(alpha * 0.30), .clear]),
                                                            center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r * 2.4))
@@ -223,6 +224,7 @@ struct OpenBookView: View {
             .ignoresSafeArea()
         }
         .onAppear {
+            coverImage = ShelfVolume.coverArt(book)
             if !looping {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.78) { onDone() }
             }
@@ -245,15 +247,9 @@ struct OpenBookView: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             if !inside {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(red: 1, green: 0.84, blue: 0.42).opacity(0.85), lineWidth: 1.4)
-                    .padding(12)
-                VStack(spacing: 10) {
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 34)).foregroundColor(Color(red: 1, green: 0.84, blue: 0.42))
-                    Text(book.title).font(.system(size: 30, weight: .bold, design: .serif))
-                        .foregroundColor(.white)
-                    Text(book.author).font(.subheadline).foregroundColor(.white.opacity(0.8))
+                if let coverImage {
+                    Image(uiImage: coverImage).resizable().scaledToFill()
+                        .frame(width: bookW, height: bookH)
                 }
                 // 对角扫光（Pow shine 原理：左上→右下，约 1s）
                 LinearGradient(colors: [.clear, .white.opacity(0.42), .clear],
