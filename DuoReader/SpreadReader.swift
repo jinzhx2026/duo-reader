@@ -134,7 +134,7 @@ struct SpreadReader: View {
                     path.addLines(mesh.silhouette)
                     path.closeSubpath()
                 }
-                .fill(.black.opacity(0.30 * sin(.pi * p)))
+                .fill(.black.opacity(0.30 * sin(Double.pi * Double(p))))
                 .blur(radius: 16).offset(y: 10)
                 PaperSurface(renderer: renderer, mesh: mesh, front: front, back: back)
             }
