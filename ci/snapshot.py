@@ -14,6 +14,7 @@ SHOTS = Path("shots")
 READER = ["-nosplash", "-reader"]
 SCENES = {
     "entrance": (["-entrance"], [0, .32, .58, .90, 1.28, 1.65, 2.02, 2.36, 2.68, 3.05]),
+    "orbit": (["-orbit"], [0, .6, 1.2, 1.8]),
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
     "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, 1, 2, 3, 4, 5, 6, 7, 8]),
@@ -64,6 +65,23 @@ def verify_sequence(paths):
             distinct.append(region)
     if len(distinct) < 3:
         raise ValueError(f"{paths[0]}: insufficient visual changes")
+    return len(distinct)
+
+
+def verify_instruments(paths):
+    # The dial is only a hairline at device scale. Evaluate the annulus in the
+    # original pixels, excluding the status area, button, and centre sparks.
+    for path in paths:
+        image_info(path)
+    distinct = []
+    for path in paths:
+        with Image.open(path) as image:
+            w, h = image.size
+            band = image.convert("L").crop((int(.08*w), int(.08*h), int(.92*w), int(.245*h)))
+        if all(sum(ImageChops.difference(band, old).histogram()[24:]) > 128 for old in distinct):
+            distinct.append(band)
+    if len(distinct) < 3:
+        raise ValueError("Orbital dial is static or obscured")
     return len(distinct)
 
 
@@ -118,7 +136,8 @@ def capture(udid, name, flags, times):
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
                                           display=1, args=args, seconds=t)) + "\n")
         if times:
-            print(f"{name}: {verify_sequence(paths)} visually distinct samples")
+            verify = verify_instruments if name == "orbit" else verify_sequence
+            print(f"{name}: {verify(paths)} visually distinct samples")
         else:
             image_info(paths[0])
     finally:

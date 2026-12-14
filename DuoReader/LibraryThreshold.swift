@@ -39,14 +39,13 @@ struct LibraryThreshold: View {
         ZStack {
             Image("OrbitalBook").resizable().scaledToFit()
             if !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
-                    let time = tick.date.timeIntervalSinceReferenceDate
-                    ZStack {
-                        orbitalScale(time: time)
-                        sparks(time: time)
+                if ProcessInfo.processInfo.arguments.contains("-orbit") {
+                    DemoTimeline { time in instruments(time) }
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
+                        instruments(tick.date.timeIntervalSinceReferenceDate)
                     }
                 }
-                .allowsHitTesting(false)
             }
         }
         .frame(width: width, height: width * 1.5)
@@ -60,6 +59,14 @@ struct LibraryThreshold: View {
                 .init(color: .white, location: 0.91), .init(color: .clear, location: 1)
             ], startPoint: .leading, endPoint: .trailing)
         }
+    }
+
+    private func instruments(_ time: TimeInterval) -> some View {
+        ZStack {
+            orbitalScale(time: time)
+            sparks(time: time)
+        }
+        .allowsHitTesting(false)
     }
 
     // Two sidereal scales share the binding's light source. Only geometry

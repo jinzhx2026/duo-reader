@@ -71,14 +71,25 @@ class CaptureChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_sequence([a, b, self.frame(250, 480)])
 
+    def test_instrument_check_rejects_motion_outside_dial(self):
+        a, b, c = map(self.frame, [50, 150, 250])
+        with self.assertRaises(ValueError):
+            snapshot.verify_instruments([a, b, c])
+        for i, path in enumerate([a, b, c]):
+            with Image.open(path) as source:
+                frame = source.copy()
+            ImageDraw.Draw(frame).rectangle((60 + i*40, 74, 80 + i*40, 98), fill=210)
+            frame.save(path)
+        self.assertEqual(snapshot.verify_instruments([a, b, c]), 3)
+
     def test_failed_scene_does_not_discard_later_scenes(self):
         error = TimeoutError("simulator did not reply")
-        with patch.object(snapshot, "capture", side_effect=[error, None, None, None]) as capture, \
+        with patch.object(snapshot, "capture", side_effect=[None, error, None, None, None]) as capture, \
                 patch.object(snapshot.traceback, "print_exc"), patch("builtins.print"):
             with self.assertRaisesRegex(SystemExit, "Incomplete scenes: flip"):
                 snapshot.capture_stage("dummy", "motion")
         self.assertEqual([call.args[1] for call in capture.call_args_list],
-                         ["flip", "open", "shelfdemo", "retrieve"])
+                         ["orbit", "flip", "open", "shelfdemo", "retrieve"])
 
     def test_retry_only_failed_transport(self):
         path = self.directory / "frame.png"
