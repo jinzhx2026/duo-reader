@@ -32,6 +32,21 @@ import Foundation
             let cancel = PageLanding(start: start, from: direction * 0.8, projected: 0, window: mid)
             precondition(cancel.target == nil && cancel.progress(at: start.addingTimeInterval(1)) == 0)
         }
+        let suite = "test.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var saved = ReadingRecord(page: 5)
+        saved.toggleBookmark()
+        saved.page = 2
+        saved.toggleBookmark()
+        saved.save(key: "first", store: defaults)
+        precondition(ReadingRecord.load(key: "first", count: 12, store: defaults) == saved)
+        precondition(ReadingRecord.load(key: "second", count: 12, store: defaults) == ReadingRecord())
+        let shorter = ReadingRecord.load(key: "first", count: 3, store: defaults)
+        precondition(shorter.bookmarks == [2] && shorter.page == 2)
+        saved.toggleBookmark()
+        precondition(saved.bookmarks == [5])
+        print("ReadingRecord: separate books, restart, deletion and clamping passed")
         print("ReadingWindow: boundaries, fold anchors, textures and landings passed")
     }
 }

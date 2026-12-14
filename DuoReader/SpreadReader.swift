@@ -10,7 +10,8 @@ import SwiftUI
 struct SpreadReader: View {
     let book: Book
     var fontSize: CGFloat = 17
-    @State private var page = ProcessInfo.processInfo.arguments.contains("-flip") ? 2 : 0
+    @Binding var page: Int
+    let paper: PaperTone
     @State private var drag: CGFloat = 0
     @State private var landing: PageLanding?
     @State private var grabYNorm: CGFloat = 0.85
@@ -21,6 +22,7 @@ struct SpreadReader: View {
         let window: ReadingWindow
         let size: CGSize
         let fontSize: CGFloat
+        let paper: PaperTone
     }
 
     var body: some View {
@@ -29,7 +31,7 @@ struct SpreadReader: View {
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
             let width = geo.size.width / CGFloat(window.step)
             let layout = LeafLayout(window: window, size: CGSize(width: width, height: geo.size.height),
-                                    fontSize: fontSize)
+                                    fontSize: fontSize, paper: paper)
             ZStack {
                 if flipDemo {
                     DemoTimeline { elapsed in
@@ -211,7 +213,7 @@ struct SpreadReader: View {
         }
     }
 
-    private var paperColor: Color { Color(red: 0.985, green: 0.98, blue: 0.965) }
+    private var paperColor: Color { paper.color }
 
     func pageView(_ i: Int) -> some View {
         // 浮动控件避让（验收第8项）：借 Aceternity Floating Dock 固定底栏 +
@@ -225,8 +227,9 @@ struct SpreadReader: View {
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
                 .accessibilityIdentifier("page-\(i + 1)")
-        }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 110)
+        }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 116)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(paperColor)
+        .environment(\.colorScheme, .light)
     }
 }
