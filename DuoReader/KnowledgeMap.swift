@@ -22,7 +22,9 @@ struct KnowledgeMap {
         let lines: [String]
         let subjects: [String]
         let bookmarked: Bool
+        let important: Bool
         let note: String
+        var priority: Int { important ? 3 : (!note.isEmpty ? 2 : (bookmarked ? 1 : 0)) }
         var id: String { address.id }
 
         func quote(for term: String) -> String {
@@ -34,6 +36,7 @@ struct KnowledgeMap {
         let name: String
         let sources: [Passage]
         var id: String { name }
+        var priority: Int { sources.map(\.priority).max() ?? 0 }
         var crossesBooks: Bool { Set(sources.map { $0.address.book }).count > 1 }
     }
     struct Link: Identifiable {
@@ -49,6 +52,9 @@ struct KnowledgeMap {
     }
 
     let passages: [Passage]
+    var notes: [Passage] {
+        passages.filter { !$0.note.isEmpty }.sorted { $0.priority > $1.priority }
+    }
     let topics: [Topic]
     let links: [Link]
     let takeaways: [Takeaway]
@@ -68,6 +74,7 @@ struct KnowledgeMap {
                 documents.append(Passage(address: PageAddress(book: book.key, page: page),
                                          book: book.title, heading: heading, lines: lines,
                                          subjects: terms, bookmarked: record.bookmarks.contains(page),
+                                         important: record.importantNotes.contains(page),
                                          note: record.notes[page] ?? ""))
             }
         }
@@ -76,10 +83,11 @@ struct KnowledgeMap {
         let ranked = ranking.keys.sorted { a, b in
             ranking[a]! == ranking[b]! ? a < b : ranking[a]! > ranking[b]!
         }.map { name in
-            Topic(name: name, sources: documents.filter { $0.subjects.contains(name) })
+            Topic(name: name, sources: documents.filter { $0.subjects.contains(name) }.sorted { $0.priority > $1.priority })
         }
         // A multi-book atlas surfaces common subjects before isolated clusters.
-        let visible = Array((ranked.filter(\.crossesBooks) + ranked.filter { !$0.crossesBooks }).prefix(7))
+        let candidates = ranked.filter(\.crossesBooks) + ranked.filter { !$0.crossesBooks }
+        let visible = Array(candidates.sorted { $0.priority > $1.priority }.prefix(7))
         topics = visible
         var edges = [Link]()
         for a in visible.indices {
@@ -114,7 +122,7 @@ struct KnowledgeMap {
         var matrix = [String: [String: Double]]()
         var prior = [String: Double]()
         for page in pages {
-            let weight = page.bookmarked || !page.note.isEmpty ? 1.6 : 1
+            let weight = [1.0, 1.25, 1.8, 2.6][page.priority]
             for a in page.subjects {
                 prior[a, default: 0] += weight
                 for b in page.subjects where a != b {

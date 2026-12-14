@@ -45,12 +45,19 @@ func testKnowledgeMap() {
     let store = UserDefaults(suiteName: suite)!
     defer { store.removePersistentDomain(forName: suite) }
     var record = sources[0].record
-    record.annotate(11, text: "灯塔亮了")
+    record.annotate(11, text: "灯塔亮了", important: true)
+    record.annotate(0, text: "一封信")
+    sources[0].record = record
+    let annotated = KnowledgeMap(sources)
+    precondition(annotated.notes.first?.note == "灯塔亮了" && annotated.notes.count == 2)
+    precondition(annotated.topics.first?.priority == 3)
+    precondition(annotated.topics.first?.sources.first?.address.page == 11)
+    precondition(annotated.takeaways.allSatisfy { $0.quote != "灯塔亮了" })
     record.save(key: "harbor", store: store)
     precondition(ReadingRecord.load(key: "harbor", count: 12, store: store) == record)
     let short = ReadingRecord.load(key: "harbor", count: 3, store: store)
-    precondition(short.seen.count == 3 && short.notes.isEmpty)
+    precondition(short.seen.count == 3 && short.notes.count == 1 && short.importantNotes.isEmpty)
     record.annotate(11, text: " ")
-    precondition(record.notes.isEmpty)
+    precondition(record.importantNotes.isEmpty && record.notes.count == 1)
     print("Atlas: 48 pages, visited-only scope, quoted evidence, cross-book links and notes passed")
 }
