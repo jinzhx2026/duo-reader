@@ -605,7 +605,7 @@ struct DragonBookView: View {
 struct KnowledgeTreeView: View {
     var t: Double
 
-    private struct Seg { var a: CGPoint; var b: CGPoint; var depth: Int }
+    private struct Seg { var a: CGPoint; var b: CGPoint; var depth: Int; var t0: Double; var t1: Double }
     private func hash(_ n: Int) -> Double {
         let x = sin(Double(n) * 12.9898) * 43758.5453
         return x - floor(x)
@@ -623,8 +623,9 @@ struct KnowledgeTreeView: View {
             let a = a1 + bend
             let to = CGPoint(x: Double(mid.x) + cos(a) * len * 0.48,
                              y: Double(mid.y) + sin(a) * len * 0.48)
-            if depth >= 5 { segs.append(Seg(a: from, b: mid, depth: depth)) }
-            segs.append(Seg(a: depth >= 5 ? mid : from, b: to, depth: depth))
+if depth >= 5 { segs.append(Seg(a: from, b: mid, depth: depth, t0: 0, t1: 0.52)) }
+            segs.append(Seg(a: depth >= 5 ? mid : from, b: to, depth: depth,
+                            t0: depth >= 5 ? 0.52 : 0, t1: 1))
             if depth == 0 { tips.append(to); return }
             let spread = 0.33 + hash(seed) * 0.13
             // 顶端优势+向重力性（程序化树木公开原理，仅借原理）：越朝上的子枝越长、
@@ -695,18 +696,31 @@ struct KnowledgeTreeView: View {
                 let col = Color(red: 0.30 + (0.45 - 0.30) * f,
                                 green: 0.18 + (0.62 - 0.18) * f,
                                 blue: 0.08 + (0.22 - 0.08) * f)
-                let lw = 0.55 + pow(Double(s.depth), 1.45) * 0.42
-                var line = Path(); line.move(to: s.a); line.addLine(to: s.b)
-                ctx.stroke(line, with: .color(Color(red: 0.08, green: 0.05, blue: 0.02).opacity(0.55)),
-                           style: StrokeStyle(lineWidth: lw + 1.6, lineCap: .round))
-                ctx.stroke(line, with: .color(col.opacity(0.95)),
-                           style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                // 连续锥度四边形代替等宽圆头描边：段宽沿 t0→t1 在本级与下级
+                // 管道模型宽度间插值，关节处宽度连续，消除竹节感（#86 帧证主干节段明显）
+                func widthAt(_ tt: Double) -> Double {
+                    let wHere = 0.55 + pow(Double(s.depth), 1.45) * 0.42
+                    let wNext = s.depth > 0 ? 0.55 + pow(Double(s.depth - 1), 1.45) * 0.42 : 0.3
+                    return wHere + (wNext - wHere) * tt
+                }
+                let dx = Double(s.b.x - s.a.x), dy = Double(s.b.y - s.a.y)
+                let segLen = max(sqrt(dx * dx + dy * dy), 0.001)
+                let nx = -dy / segLen, ny = dx / segLen
+                func quad(_ grow: Double, _ shift: Double) -> Path {
+                    let r0 = widthAt(s.t0) / 2 + grow, r1 = widthAt(s.t1) / 2 + grow
+                    var q = Path()
+                    q.move(to: CGPoint(x: Double(s.a.x) + nx * (r0 + shift), y: Double(s.a.y) + ny * (r0 + shift)))
+                    q.addLine(to: CGPoint(x: Double(s.b.x) + nx * (r1 + shift), y: Double(s.b.y) + ny * (r1 + shift)))
+                    q.addLine(to: CGPoint(x: Double(s.b.x) - nx * (r1 - shift), y: Double(s.b.y) - ny * (r1 - shift)))
+                    q.addLine(to: CGPoint(x: Double(s.a.x) - nx * (r0 - shift), y: Double(s.a.y) - ny * (r0 - shift)))
+                    q.closeSubpath()
+                    return q
+                }
+                ctx.fill(quad(0.8, 0), with: .color(Color(red: 0.08, green: 0.05, blue: 0.02).opacity(0.55)))
+                ctx.fill(quad(0, 0), with: .color(col.opacity(0.95)))
                 if s.depth >= 3 {
-                    var hi = Path()
-                    hi.move(to: CGPoint(x: s.a.x - lw * 0.22, y: s.a.y - lw * 0.22))
-                    hi.addLine(to: CGPoint(x: s.b.x - lw * 0.22, y: s.b.y - lw * 0.22))
-                    ctx.stroke(hi, with: .color(Color(red: 1, green: 0.88, blue: 0.55).opacity(0.35)),
-                               style: StrokeStyle(lineWidth: max(lw * 0.32, 0.5), lineCap: .round))
+                    ctx.fill(quad(-widthAt(0.5) * 0.34, widthAt(0.5) * 0.20),
+                             with: .color(Color(red: 1, green: 0.88, blue: 0.55).opacity(0.30)))
                 }
             }
             // 叶簇体积团：每三末梢一团暖绿金半透明径向团，先于叶光点垫底
