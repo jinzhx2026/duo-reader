@@ -179,7 +179,6 @@ struct OpenBookView: View {
     let book: Book
     var looping: Bool = false
     var onDone: () -> Void
-    @State private var start = Date()
 
     private func clamp01(_ v: Double) -> Double { min(max(v, 0), 1) }
     private func ease(_ v: Double) -> Double { 1 - pow(1 - clamp01(v), 3) }
@@ -189,8 +188,7 @@ struct OpenBookView: View {
     }
 
     var body: some View {
-        TimelineView(.animation) { tl in
-            let raw = tl.date.timeIntervalSince(start)
+        DemoTimeline { raw in
             let t = looping ? raw.truncatingRemainder(dividingBy: 3.4) : raw
             let appear = ease(t / 0.45)
             let shineP = clamp01((t - 0.15) / 0.9)
@@ -371,7 +369,6 @@ struct EntranceView: View {
     // -entrance 脚本化演示：循环播放且不自动进入，供 CI 分段取帧（静态帧不证动态，须多帧对照）
     var looping: Bool = false
     var onEnter: () -> Void
-    @State private var start = Date()
 
     private func rand(_ i: Int, _ salt: Double) -> Double {
         let x = sin(Double(i) * 12.9898 + salt * 78.233) * 43758.5453
@@ -396,8 +393,7 @@ struct EntranceView: View {
     }
 
     var body: some View {
-        TimelineView(.animation) { tl in
-            let rawT = tl.date.timeIntervalSince(start)
+        DemoTimeline { rawT in
             let t = looping ? rawT.truncatingRemainder(dividingBy: 6) : rawT
             let p = min(t / 2.2, 1.0)                       // 入场进度 0→1
             let ease = 1 - pow(1 - p, 3)                    // easeOutCubic

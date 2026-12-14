@@ -28,8 +28,8 @@ struct Shelf3DView: View {
     // 捏合推近→右拖→左拖→复位，确定性驱动同一 zoom/pan 相机参数，
     // 供 CI 分段取帧对照书名可读性；静态帧不证手势，须多帧对照。
     private var shelfDemo: Bool { ProcessInfo.processInfo.arguments.contains("-shelfdemo") }
-    private func demoPose(_ date: Date) -> (zoom: Float, pan: Float) {
-        let t = Float(date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 8))
+    private func demoPose(_ elapsed: TimeInterval) -> (zoom: Float, pan: Float) {
+        let t = Float(elapsed.truncatingRemainder(dividingBy: 8))
         func smooth(_ x: Float) -> Float { let c = min(1, max(0, x)); return c * c * (3 - 2 * c) }
         switch t {
         case ..<2: return (1.15 * smooth(t / 2), 0)
@@ -41,8 +41,8 @@ struct Shelf3DView: View {
     var body: some View {
         Group {
             if shelfDemo {
-                TimelineView(.animation) { ctx in
-                    let pose = demoPose(ctx.date)
+                DemoTimeline { elapsed in
+                    let pose = demoPose(elapsed)
                     shelfView(effZoom: pose.zoom, effPan: pose.pan)
                 }
             } else {

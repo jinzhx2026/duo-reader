@@ -24,8 +24,8 @@ struct SpreadReader: View {
             ZStack {
                 Color(red: 0.08, green: 0.06, blue: 0.04).ignoresSafeArea()
                 if flipDemo {
-                    TimelineView(.animation) { tl in
-                        let d = demoState(at: tl.date)
+                    DemoTimeline { elapsed in
+                        let d = demoState(at: elapsed, spread: spread)
                         reader(spread: spread, pageW: pageW, size: geo.size,
                                base: d.base, p: d.p, back: d.back)
                     }
@@ -61,12 +61,12 @@ struct SpreadReader: View {
     }
 
     // 脚本化演示：4 秒循环，前翻（抓右下角）→ 停留 → 后翻回 → 复位，供 CI 分段取帧
-    func demoState(at date: Date) -> (base: Int, p: CGFloat, back: Bool) {
-        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4)
+    func demoState(at elapsed: TimeInterval, spread: Bool) -> (base: Int, p: CGFloat, back: Bool) {
+        let t = elapsed.truncatingRemainder(dividingBy: 4)
         func smooth(_ x: Double) -> CGFloat { let u = min(1, max(0, x)); return CGFloat(u * u * (3 - 2 * u)) }
         if t < 1.6 { return (2, smooth(t / 1.6), false) }
         if t < 2.0 { return (2, 1, false) }
-        if t < 3.6 { return (4, 1 - smooth((t - 2.0) / 1.6), true) }
+        if t < 3.6 { return (spread ? 4 : 3, 1 - smooth((t - 2.0) / 1.6), true) }
         return (2, 0, false)
     }
 
