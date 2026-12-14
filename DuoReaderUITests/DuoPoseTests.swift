@@ -43,7 +43,7 @@ final class DuoPoseTests: XCTestCase {
             if closedSize == nil { closedSize = size }
             XCTAssertEqual(size != closedSize, spread, "No active-screen change at \(name)")
             if spread && left.exists && right.exists {
-                XCTAssertLessThan(left.frame.midX, right.frame.midX, name)
+                XCTAssertTrue(left.frame.maxX < right.frame.minX || left.frame.maxY < right.frame.minY, name)
             }
             print("\(name) radians=\(hinge.angle) screen=\(size) app=\(app.frame)")
         }

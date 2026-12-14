@@ -12,6 +12,8 @@ struct SpreadReader: View {
     var fontSize: CGFloat = 17
     @Binding var page: Int
     let paper: PaperTone
+    let format: ReaderLayout
+    let controlsVisible: Bool
     @State private var drag: CGFloat = 0
     @State private var landing: PageLanding?
     @State private var grabYNorm: CGFloat = 0.85
@@ -20,60 +22,58 @@ struct SpreadReader: View {
 
     private struct LeafLayout: Equatable {
         let window: ReadingWindow
-        let size: CGSize
+        let format: ReaderLayout
+        let controlsVisible: Bool
         let fontSize: CGFloat
         let paper: PaperTone
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let spread = geo.size.width > 600 || ProcessInfo.processInfo.arguments.contains("-spread")
-            let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
-            let width = geo.size.width / CGFloat(window.step)
-            let layout = LeafLayout(window: window, size: CGSize(width: width, height: geo.size.height),
-                                    fontSize: fontSize, paper: paper)
-            ZStack {
-                if flipDemo {
-                    DemoTimeline { elapsed in
-                        let d = demoState(at: elapsed, spread: spread)
-                        reader(spread: spread, pageW: width, size: geo.size,
-                               base: d.base, p: d.p, back: d.back)
-                    }
-                } else {
-                    TimelineView(.animation(paused: landing == nil)) { tick in
-                        let amount = landing?.progress(at: tick.date) ?? drag
-                        let done = landing.map { tick.date.timeIntervalSince($0.start) >= $0.duration } ?? false
-                        reader(spread: spread, pageW: width, size: geo.size, base: window.base,
-                               p: amount < 0 ? 1 + amount : amount, back: amount < 0)
-                            .onChange(of: done) {
-                                if done, let landing {
-                                    drag = 0
-                                    self.landing = nil
-                                    if let target = landing.target { page = target }
-                                }
+        let spread = format.spread
+        let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
+        let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
+                                fontSize: fontSize, paper: paper)
+        ZStack {
+            if flipDemo {
+                DemoTimeline { elapsed in
+                    let d = demoState(at: elapsed, spread: spread)
+                    reader(spread: spread,
+                           base: d.base, p: d.p, back: d.back)
+                }
+            } else {
+                TimelineView(.animation(paused: landing == nil)) { tick in
+                    let amount = landing?.progress(at: tick.date) ?? drag
+                    let done = landing.map { tick.date.timeIntervalSince($0.start) >= $0.duration } ?? false
+                    reader(spread: spread, base: window.base,
+                           p: amount < 0 ? 1 + amount : amount, back: amount < 0)
+                        .onChange(of: done) {
+                            if done, let landing {
+                                drag = 0
+                                self.landing = nil
+                                if let target = landing.target { page = target }
                             }
-                    }
+                        }
                 }
             }
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 6)
-                .onChanged { v in
-                    guard !flipDemo, landing == nil else { return }
-                    grabYNorm = min(1, max(0, v.startLocation.y / max(geo.size.height, 1)))
-                    let amount = min(1, max(-1, -v.translation.width / max(width, 1)))
-                    drag = window.target(for: amount) == nil ? 0 : amount
-                }
-                .onEnded { v in
-                    guard landing == nil, drag != 0 else { return }
-                    landing = PageLanding(start: Date(), from: drag,
-                                          projected: -v.predictedEndTranslation.width / max(width, 1),
-                                          window: window)
-                })
-            .onChange(of: layout, initial: true) {
-                drag = 0
-                landing = nil
-                renderLeaf(layout)
+        }
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 6)
+            .onChanged { v in
+                guard !flipDemo, landing == nil else { return }
+                grabYNorm = min(1, max(0, (format.stacked ? v.startLocation.x : v.startLocation.y) / max(format.crossLength, 1)))
+                let amount = min(1, max(-1, -(format.stacked ? v.translation.height : v.translation.width) / max(format.turnLength, 1)))
+                drag = window.target(for: amount) == nil ? 0 : amount
             }
+            .onEnded { v in
+                guard landing == nil, drag != 0 else { return }
+                landing = PageLanding(start: Date(), from: drag,
+                                      projected: -(format.stacked ? v.predictedEndTranslation.height : v.predictedEndTranslation.width) / max(format.turnLength, 1),
+                                      window: window)
+            })
+        .onChange(of: layout, initial: true) {
+            drag = 0
+            landing = nil
+            renderLeaf(layout)
         }
     }
 
@@ -88,32 +88,34 @@ struct SpreadReader: View {
     }
 
     // p 为卷曲进度（0 平坦在右 → 1 翻完贴左）；back 表示后翻（叶为上一张）
-    func reader(spread: Bool, pageW: CGFloat, size: CGSize, base: Int, p: CGFloat, back: Bool) -> some View {
+    func reader(spread: Bool, base: Int, p: CGFloat, back: Bool) -> some View {
         let front = back ? base - 1 : (spread ? base + 1 : base)
         let leafBack = front + 1
         let active = (back || p > 0) && leafImages[front] != nil && leafImages[leafBack] != nil
         let underLeft = back ? base - 2 : base
         let underRight = spread ? (back ? base + 1 : base + 3) : (back ? base : base + 1)
         return ZStack {
-            HStack(spacing: 0) {
-                if spread { pageSlot(active ? underLeft : base).frame(width: pageW) }
+            let slots = format.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+            slots {
+                if spread {
+                    pageSlot(active ? underLeft : base)
+                        .frame(width: format.pageSize.width, height: format.pageSize.height)
+                }
                 pageSlot(active ? underRight : (spread ? base + 1 : base))
-                    .frame(width: pageW)
+                    .frame(width: format.pageSize.width, height: format.pageSize.height)
             }
             if active, let f = leafImages[front], let b = leafImages[leafBack] {
-                curlLeaf(front: f, back: b, spineX: spread ? pageW : 0,
-                         pageW: pageW, height: size.height, p: p)
+                curlLeaf(front: f, back: b, spineX: spread ? format.turnLength : 0,
+                         pageW: format.turnLength, height: format.crossLength, p: p)
             }
             if spread {
-                // 中缝只作浅凹提示：过宽过暗会在翻页时读成灰带（第10轮帧证）；
-                // 纵向裁至页区内并两端渐隐，不纵贯全高压过上下控件（第11轮帧证）
-                Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28), .black.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: 28, height: size.height * 0.88)
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
-                                                 .init(color: .black, location: 0.08),
-                                                 .init(color: .black, location: 0.92),
-                                                 .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                let band = Gradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28),
+                                             .black.opacity(0.14), .clear])
+                Rectangle()
+                    .fill(LinearGradient(gradient: band, startPoint: format.stacked ? .top : .leading,
+                                         endPoint: format.stacked ? .bottom : .trailing))
+                    .frame(width: format.stacked ? format.size.width : 28,
+                           height: format.stacked ? 28 : format.size.height)
                     .allowsHitTesting(false)
             }
         }
@@ -124,6 +126,8 @@ struct SpreadReader: View {
     func curlLeaf(front: UIImage, back: UIImage, spineX: CGFloat,
                   pageW W: CGFloat, height H: CGFloat, p: CGFloat) -> some View {
         Canvas { ctx, _ in
+            let transpose = CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0)
+            if format.stacked { ctx.concatenate(transpose) }
             // 列数 48：压缩区单格更窄，减轻 θ≈π/2 灰带与文字重影（第11轮帧证）
             let cols = 48, rows = 36
             let grab = flipDemo ? 0.88 : grabYNorm
@@ -180,9 +184,12 @@ struct SpreadReader: View {
                     let scaleX = max(projW, 0.35) / ds
                     var cell = ctx
                     cell.clip(to: Path(dest))
+                    let bounds = CGRect(x: dest.midX - (srcX + ds / 2) * scaleX, y: 0,
+                                        width: W * scaleX, height: H)
+                    if format.stacked { cell.concatenate(transpose) }
                     cell.draw(Image(uiImage: isBack ? back : front).interpolation(.high),
-                              in: CGRect(x: dest.midX - (srcX + ds / 2) * scaleX, y: 0,
-                                         width: W * scaleX, height: H))
+                              in: format.stacked ? bounds.applying(transpose) : bounds)
+                    if format.stacked { cell.concatenate(transpose) }
                     // 法线光影：侧对光源最暗，正/背面朝向读者最亮
                     let shade = 0.18 * pow(sin(theta), 2.5)
                     if shade > 0.01 { cell.fill(Path(dest), with: .color(.black.opacity(shade))) }
@@ -193,7 +200,7 @@ struct SpreadReader: View {
     }
 
     @MainActor private func renderLeaf(_ layout: LeafLayout) {
-        let size = layout.size
+        let size = layout.format.pageSize
         guard size.width > 10, size.height > 10 else { leafImages = [:]; return }
         var images: [Int: UIImage] = [:]
         for i in layout.window.texturePages {
@@ -216,18 +223,20 @@ struct SpreadReader: View {
     private var paperColor: Color { paper.color }
 
     func pageView(_ i: Int) -> some View {
-        // 浮动控件避让（验收第8项）：借 Aceternity Floating Dock 固定底栏 +
-        // Apple HIG 浮动 chrome 原理——纸面背景满屏，内容内缩避开悬浮控件，
-        // 使末行与页码在 Dock 之上完整可读（第12轮帧证 Dock 压末行/页码、
-        // 顶栏压页眉）。顶栏占顶部约 50pt、Dock+圆点占底部约 98pt，
-        // 故内容上缩 64、下缩 110；翻页纹理同走 pageView，正/背面一致。
-        VStack(alignment: .leading, spacing: 14) {
+        let vertical = format.stacked ? format.foldInset + 10 : 0
+        let horizontal = format.stacked ? 28 : max(28, format.foldInset + 10)
+        let compact = format.pageSize.height < 540
+        return VStack(alignment: .leading, spacing: compact ? 6 : 14) {
             Text("《\(book.title)》·\(book.author)").font(.caption).foregroundColor(.cyan.opacity(0.8))
-            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(8)
+            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 4 : 8)
+                .minimumScaleFactor(0.75)
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
                 .accessibilityIdentifier("page-\(i + 1)")
-        }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 116)
+        }
+        .padding(.horizontal, horizontal)
+        .padding(.top, max(vertical, controlsVisible ? 60 : 20))
+        .padding(.bottom, max(vertical, controlsVisible ? 110 : 46))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(paperColor)
         .environment(\.colorScheme, .light)

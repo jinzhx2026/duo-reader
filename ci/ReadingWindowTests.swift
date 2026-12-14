@@ -19,6 +19,22 @@ import Foundation
                 }
             }
         }
+        for size in [CGSize(width: 466, height: 875), CGSize(width: 875, height: 466)] {
+            let cover = ReaderLayout(size: size)
+            precondition(!cover.spread && cover.pageSize == size && cover.controlsOffset == 0)
+        }
+        let wide = CGSize(width: 951, height: 669)
+        let vertical = CGRect(x: 450, y: 0, width: 51, height: 669)
+        let flat = ReaderLayout(size: wide, division: vertical)
+        precondition(flat.spread && !flat.stacked && flat.foldInset == 0)
+        let half = ReaderLayout(size: wide, division: vertical, active: true)
+        precondition(half.spread && !half.stacked && half.foldInset == 25.5)
+        precondition(wide.width / 2 + half.controlsOffset - 140 >= vertical.maxX)
+        let tall = ReaderLayout(size: CGSize(width: 669, height: 951),
+                                division: CGRect(x: 0, y: 445, width: 669, height: 61), active: true)
+        precondition(tall.stacked && tall.turnLength == 475.5 && tall.foldInset == 30.5)
+        precondition(tall.pageSize.height * 2 == tall.size.height)
+        print("ReaderLayout: cover rotations, open and both fold axes passed")
         let end = ReadingWindow(count: 12, spread: true, anchor: 11)
         precondition(end.base == 10 && end.previous == 8 && end.target(for: 1) == nil)
         let mid = ReadingWindow(count: 12, spread: true, anchor: 5)

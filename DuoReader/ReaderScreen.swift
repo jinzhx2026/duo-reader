@@ -41,32 +41,50 @@ struct ReaderScreen: View {
         _controlsVisible = State(initialValue: snapshot && !args.contains("-dockcollapsed"))
     }
 
+    private func readingLayout(_ proxy: GeometryProxy) -> ReaderLayout {
+        let force = ProcessInfo.processInfo.arguments.contains("-spread")
+        if #available(iOS 27.1, *),
+           let region = proxy.reservedRegions(kind: .division, options: .includeInactive).first {
+            return ReaderLayout(size: proxy.size, division: region.frame, active: region.isActive,
+                                forceSpread: force)
+        }
+        return ReaderLayout(size: proxy.size, forceSpread: force)
+    }
+
     var body: some View {
-        ZStack {
-            SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper)
-                .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
-            VStack(spacing: 2) {
-                if controlsVisible {
-                    header.transition(.move(edge: .top).combined(with: .opacity))
-                }
-                Spacer()
-                if controlsVisible {
-                    dock.transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                Button {
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
-                        controlsVisible.toggle()
+        GeometryReader { proxy in
+            let layout = readingLayout(proxy)
+            ZStack {
+                SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
+                             format: layout, controlsVisible: controlsVisible)
+                    .background(paper.color.ignoresSafeArea())
+                    .overlay(Color.black.opacity(dimming).ignoresSafeArea().allowsHitTesting(false))
+                VStack(spacing: 2) {
+                    if controlsVisible {
+                        header(showTitle: layout.controlsOffset == 0)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                } label: {
-                    Circle().fill(Color.cyan)
-                        .frame(width: 9, height: 9)
-                        .shadow(color: .cyan.opacity(0.9), radius: 6)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    Spacer()
+                    if controlsVisible {
+                        dock.offset(x: layout.controlsOffset)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    Button {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
+                            controlsVisible.toggle()
+                        }
+                    } label: {
+                        Circle().fill(Color.cyan)
+                            .frame(width: 9, height: 9)
+                            .shadow(color: .cyan.opacity(0.9), radius: 6)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(DockPressStyle())
+                    .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
+                    .accessibilityIdentifier("controls")
+                    .offset(x: layout.controlsOffset)
                 }
-                .buttonStyle(DockPressStyle())
-                .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
-                .accessibilityIdentifier("controls")
             }
         }
         .onChange(of: record) {
@@ -92,7 +110,7 @@ struct ReaderScreen: View {
         }
     }
 
-    private var header: some View {
+    private func header(showTitle: Bool) -> some View {
         let marked = record.bookmarks.contains(record.page)
         return HStack {
             Button(action: onClose) {
@@ -100,9 +118,11 @@ struct ReaderScreen: View {
             }
             .accessibilityLabel("返回书架")
             Spacer()
-            Text(book.title).font(.subheadline.bold()).lineLimit(1)
-                .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
-            Spacer()
+            if showTitle {
+                Text(book.title).font(.subheadline.bold()).lineLimit(1)
+                    .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
+                Spacer()
+            }
             Button { record.toggleBookmark() } label: {
                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                     .foregroundColor(marked ? .yellow : .white)
