@@ -44,38 +44,29 @@ struct SpreadReader: View {
             } else {
                 TimelineView(.animation(paused: landing == nil)) { tick in
                     let amount = landing?.progress(at: tick.date) ?? drag
-                    let done = landing.map { tick.date.timeIntervalSince($0.start) >= $0.duration } ?? false
                     reader(spread: spread, base: window.base,
                            p: amount < 0 ? 1 + amount : amount, back: amount < 0)
-                        .onChange(of: done) {
-                            if done, let landing {
-                                drag = 0
-                                self.landing = nil
-                                if let target = landing.target { page = target }
-                            }
-                        }
                 }
             }
         }
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 6)
-            .onChanged { v in
-                guard !flipDemo else { return }
-                if let landing {
-                    resumed = landing.progress(at: Date())
-                    self.landing = nil
-                }
-                let cross = format.stacked ? v.location.x : v.location.y
-                grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
-                let amount = min(1, max(-1, resumed + format.dragProgress(v.translation)))
-                drag = window.target(for: amount) == nil ? 0 : amount
+        .overlay {
+            if !flipDemo {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(turnGesture(window))
             }
-            .onEnded { v in
-                let projected = resumed + format.dragProgress(v.predictedEndTranslation)
-                resumed = 0
-                guard drag != 0 else { return }
-                landing = PageLanding(start: Date(), from: drag, projected: projected, window: window)
-            })
+        }
+        // Committing a turn must not depend on a particular display tick.
+        // A re-grab or layout change cancels this exact landing.
+        .task(id: landing?.start) { @MainActor in
+            guard let current = landing else { return }
+            let remaining = max(0, current.duration - Date().timeIntervalSince(current.start))
+            do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+            guard !Task.isCancelled, landing?.start == current.start else { return }
+            drag = 0
+            landing = nil
+            if let target = current.target { page = target }
+        }
         .onChange(of: layout, initial: true) {
             drag = 0
             resumed = 0
@@ -85,6 +76,28 @@ struct SpreadReader: View {
             await Task.yield()
             if !Task.isCancelled { renderLeaf(layout) }
         }
+    }
+
+    private func turnGesture(_ window: ReadingWindow) -> some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                if let current = landing {
+                    resumed = current.progress(at: Date())
+                    landing = nil
+                }
+                let cross = format.stacked ? value.location.x : value.location.y
+                grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
+                let amount = min(1, max(-1, resumed + format.dragProgress(value.translation)))
+                drag = window.target(for: amount) == nil ? 0 : amount
+            }
+            .onEnded { value in
+                let end = min(1, max(-1, resumed + format.dragProgress(value.translation)))
+                let projected = resumed + format.dragProgress(value.predictedEndTranslation)
+                resumed = 0
+                guard window.target(for: end) != nil else { drag = 0; return }
+                drag = end
+                landing = PageLanding(start: Date(), from: end, projected: projected, window: window)
+            }
     }
 
     // 脚本化演示：4 秒循环，前翻（抓右下角）→ 停留 → 后翻回 → 复位，供 CI 分段取帧

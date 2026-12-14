@@ -29,11 +29,19 @@ final class PageTurnTests: XCTestCase {
                 let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: height))
                 right.press(forDuration: 0.15, thenDragTo: left)
                 // The page underneath can be visible mid-turn. Check again after settling.
+                let target = app.staticTexts[spread ? "page-3" : "page-2"]
+                XCTAssertTrue(target.waitForExistence(timeout: 5))
                 Thread.sleep(forTimeInterval: 0.6)
-                XCTAssertTrue(app.staticTexts[spread ? "page-3" : "page-2"].exists)
+                XCTAssertTrue(target.exists)
                 XCTAssertFalse(app.staticTexts["page-1"].exists)
+                let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                capture.name = "turn-\(spread ? "spread" : "cover")-\(height)"
+                capture.lifetime = .keepAlways
+                add(capture)
                 left.press(forDuration: 0.15, thenDragTo: right)
+                XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 5))
                 Thread.sleep(forTimeInterval: 0.6)
+                XCTAssertFalse(target.exists)
                 XCTAssertTrue(app.staticTexts["page-1"].exists)
             }
             app.terminate()
