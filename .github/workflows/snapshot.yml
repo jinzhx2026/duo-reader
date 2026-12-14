@@ -62,6 +62,10 @@ jobs:
           xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
           xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -wideprobe; sleep 9
           xcrun simctl io "$UDID" screenshot --display=1 shots/wideprobe-shelf.png
+          xcrun simctl terminate "$UDID" com.jin.duoreader || true; sleep 1
+          # 书架捏合/拖拽脚本化演示（8秒循环），分段帧对照书名可读
+          xcrun simctl launch "$UDID" com.jin.duoreader -nosplash -shelfdemo; sleep 6
+          for i in 1 2 3 4 5 6 7 8; do sleep 0.5; xcrun simctl io "$UDID" screenshot --display=1 shots/shelfdemo-$i.png; done
       - name: Verify frames
         run: ls -l shots && test -s shots/shelf-outer.png && test -s shots/reader-outer.png && test -s shots/splash-outer.png
       - uses: actions/upload-artifact@v4
