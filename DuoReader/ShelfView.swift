@@ -597,17 +597,36 @@ struct KnowledgeTreeView: View {
                 ctx.stroke(root, with: .color(Color(red: 0.40, green: 0.27, blue: 0.14).opacity(0.85)),
                            style: StrokeStyle(lineWidth: 2.6 - abs(Double(i) - 2) * 0.5, lineCap: .round))
             }
-            // 分形枝干：深→浅颜色插值（棕→青绿）；线宽按管道模型非线性锥度
-            // （母枝截面积≈子枝之和，半径指数收细，主干粗、末梢发丝）
+            // 分形枝干：体积光影三层描边（暗底衬宽→本色→迎光侧高光细线偏移），
+            // 借程序化树木 lerpColor 深度插值+锥度原理（p5 fractal tree 公开原理，仅借原理）；
+            // 配色由青绿扁平改为深棕→暖绿金，末梢叶簇半透明团块造体积感
             let (segs, tips) = grow(w: w, h: h)
             for s in segs {
                 let f = Double(7 - s.depth) / 7.0
-                let col = Color(red: 0.42 + (0.18 - 0.42) * f,
-                                green: 0.28 + (0.72 - 0.28) * f,
-                                blue: 0.15 + (0.52 - 0.15) * f)
+                let col = Color(red: 0.30 + (0.45 - 0.30) * f,
+                                green: 0.18 + (0.62 - 0.18) * f,
+                                blue: 0.08 + (0.22 - 0.08) * f)
+                let lw = 0.55 + pow(Double(s.depth), 1.45) * 0.42
                 var line = Path(); line.move(to: s.a); line.addLine(to: s.b)
-                ctx.stroke(line, with: .color(col.opacity(0.92)),
-                           style: StrokeStyle(lineWidth: 0.55 + pow(Double(s.depth), 1.45) * 0.42, lineCap: .round))
+                ctx.stroke(line, with: .color(Color(red: 0.08, green: 0.05, blue: 0.02).opacity(0.55)),
+                           style: StrokeStyle(lineWidth: lw + 1.6, lineCap: .round))
+                ctx.stroke(line, with: .color(col.opacity(0.95)),
+                           style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                if s.depth >= 3 {
+                    var hi = Path()
+                    hi.move(to: CGPoint(x: s.a.x - lw * 0.22, y: s.a.y - lw * 0.22))
+                    hi.addLine(to: CGPoint(x: s.b.x - lw * 0.22, y: s.b.y - lw * 0.22))
+                    ctx.stroke(hi, with: .color(Color(red: 1, green: 0.88, blue: 0.55).opacity(0.35)),
+                               style: StrokeStyle(lineWidth: max(lw * 0.32, 0.5), lineCap: .round))
+                }
+            }
+            // 叶簇体积团：每三末梢一团暖绿金半透明径向团，先于叶光点垫底
+            for (i, c) in tips.enumerated() where i % 3 == 0 {
+                let cr = 9.0 + hash(i + 77) * 7.0
+                ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - cr, y: Double(c.y) - cr * 0.8, width: cr * 2, height: cr * 1.6)),
+                         with: .radialGradient(Gradient(colors: [Color(red: 0.35, green: 0.72, blue: 0.30).opacity(0.28),
+                                                                 Color(red: 1, green: 0.85, blue: 0.40).opacity(0.08), .clear]),
+                                               center: c, startRadius: 0, endRadius: cr))
             }
             // 末梢：叶光点全布，叶书每九取一（呼吸脉动）
             for (i, c) in tips.enumerated() {
