@@ -1,10 +1,6 @@
 import SwiftUI
 struct LibraryView: View {
     var onPick: (Book) -> Void
-    @State private var scale: CGFloat = 1.15
-    @State private var lastScale: CGFloat = 1.15
-    @State private var offset: CGSize = .zero
-    @State private var lastOffset: CGSize = .zero
     @State private var query = ""
     @State private var searchMessage: String?
     @FocusState private var editing: Bool
@@ -13,14 +9,7 @@ struct LibraryView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Group{ if let ui = Bundle.main.path(forResource:"library",ofType:"jpg").flatMap({UIImage(contentsOfFile:$0)}) { Image(uiImage:ui).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped().brightness(-0.16).saturation(0.82).scaleEffect(scale).offset(offset).rotation3DEffect(.degrees(Double(offset.width)/28),axis:(x:0,y:1,z:0),perspective:0.55) } }
-                // 背景压暗+暗角（借 React Bits Dome/Bend Gallery vignette/fade 原理）：
-                // 照片退为环境，3D 书架成为主体，不再与背景同亮度抢戏
-                RadialGradient(colors:[.clear,.black.opacity(0.62)],center:.center,startRadius:180,endRadius:620).ignoresSafeArea().allowsHitTesting(false)
-                LinearGradient(colors:[.black.opacity(0.35),.clear,.black.opacity(0.65)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
-                // 书架全屏底衬（借 React Bits Dome/Bend Gallery 全屏画廊 +
-                // fade/vignette 边缘消融原理）：3D 场景铺满整屏，搜索与
-                // 书卡浮于其上，地板延伸至屏底不再切出硬横线
+                Color(red: 0.02, green: 0.035, blue: 0.055)
                 Shelf3DView(onPick: fly, aspect: geo.size.width / max(geo.size.height, 1)).frame(width:geo.size.width,height:geo.size.height)
                 LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                 VStack {
@@ -81,8 +70,6 @@ struct LibraryView: View {
                 do { try await Task.sleep(for: .milliseconds(1050)) } catch { return }
                 onPick(flying)
             }
-            .gesture(MagnificationGesture().onChanged{v in scale=min(4,max(1,lastScale*v))}.onEnded{_ in lastScale=scale})
-            .simultaneousGesture(DragGesture().onChanged{v in offset=CGSize(width:lastOffset.width+v.translation.width,height:lastOffset.height+v.translation.height)}.onEnded{_ in lastOffset=offset})
         }.ignoresSafeArea()
     }
     private func retrieve() {

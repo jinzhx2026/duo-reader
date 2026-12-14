@@ -23,6 +23,8 @@ struct Shelf3DView: View {
     @State private var lastZoom: Float = 0
     @State private var pan: Float = 0
     @State private var lastPan: Float = 0
+    @State private var orbit: Float = 0
+    @State private var lastOrbit: Float = 0
     // -shelfdemo 脚本化演示（验收第 2 项捏合缩放/拖拽旋转取证）：
     // 借 Anime.js timeline 分段编排原理（MIT，仅借原理）——8 秒循环
     // 捏合推近→右拖→左拖→复位，确定性驱动同一 zoom/pan 相机参数，
@@ -43,20 +45,23 @@ struct Shelf3DView: View {
             if shelfDemo {
                 DemoTimeline { elapsed in
                     let pose = demoPose(elapsed)
-                    shelfView(effZoom: pose.zoom, effPan: pose.pan)
+                    shelfView(effZoom: pose.zoom, effPan: pose.pan, yaw: pose.pan * 0.52)
                 }
             } else {
-                shelfView(effZoom: zoom, effPan: pan)
+                shelfView(effZoom: zoom, effPan: pan, yaw: orbit)
                     .gesture(MagnificationGesture()
                         .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
                         .onEnded { _ in lastZoom = zoom })
                     .simultaneousGesture(DragGesture()
                         .onChanged { v in pan = max(-0.9, min(0.9, lastPan - Float(v.translation.width) / 500)) }
                         .onEnded { _ in lastPan = pan })
+                    .simultaneousGesture(RotationGesture()
+                        .onChanged { v in orbit = min(0.55, max(-0.55, lastOrbit + Float(v.radians))) }
+                        .onEnded { _ in lastOrbit = orbit })
             }
         }
     }
-    private func shelfView(effZoom: Float, effPan: Float) -> some View {
+    private func shelfView(effZoom: Float, effPan: Float, yaw: Float) -> some View {
         ZStack {
             RealityView { content in
                 content.camera = .virtual
@@ -94,12 +99,14 @@ struct Shelf3DView: View {
                 fill.light.attenuationRadius = 7
                 fill.position = [0.9, 0.7, 1.4]
                 root.addChild(fill)
+                LibraryHall.install(in: root)
                 buildShelf(root: root)
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [effPan, camY, camZ - effZoom]
-                    cam.look(at: [effPan * 0.6, lookY, 0], from: cam.position, relativeTo: nil)
+                    let distance = max(1.35, camZ - effZoom + 0.55)
+                    cam.position = [effPan + sin(yaw) * distance, camY, cos(yaw) * distance - 0.55]
+                    cam.look(at: [effPan * 0.6, lookY, -0.55], from: cam.position, relativeTo: nil)
                 }
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
@@ -204,7 +211,7 @@ struct Shelf3DView: View {
             root.addChild(guide)
         }
 
-        // 背板：遮住照片背景、承接光影，书架不再像贴图浮在背景上
+        // 背板承接前景光影，与远处回廊形成遮挡
         for seg in -5...5 {
             let a = Float(seg) * 0.115
             let panel = ModelEntity(mesh: .generateBox(size: [0.30, 2.02, 0.04]), materials: [backWood])
