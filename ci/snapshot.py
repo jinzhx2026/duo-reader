@@ -20,9 +20,10 @@ SCENES = {
     "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
 }
 BASELINES = {
-    "shelf-outer": ["-nosplash"],
+    "launch-logo": [],
     "reader-outer": READER,
     "dock-collapsed": READER + ["-dockcollapsed"],
+    "shelf-outer": ["-nosplash"],
     # Layout probes on display 1, never inner-display evidence.
     "innerprobe-reader": READER + ["-innerprobe"],
     "innerprobe-shelf": ["-nosplash", "-innerprobe"],

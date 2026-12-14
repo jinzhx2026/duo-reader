@@ -9,11 +9,14 @@ import XCUIAutomation
     XCUIDevice.shared.hinge?.angle = .pi / 2
 }
 SWIFT
-ls -d /Applications/Xcode*.app
+seen="|"
 for app in /Applications/Xcode_27.1.app /Applications/Xcode_27.*.app /Applications/Xcode.app; do
     [[ -d "$app" ]] || continue
     export DEVELOPER_DIR="$app/Contents/Developer"
     sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+    # Several runner aliases can resolve to the same physical developer directory.
+    [[ $sdk != *Simulator27.0.sdk && "$seen" != *"|$sdk|"* ]] || continue
+    seen="$seen$sdk|"
     dev=$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer
     echo "Checking $sdk"
     if xcrun swiftc -typecheck -target arm64-apple-ios27.1-simulator -sdk "$sdk" \
@@ -24,7 +27,7 @@ for app in /Applications/Xcode_27.1.app /Applications/Xcode_27.*.app /Applicatio
         xcodebuild -version
         exit 0
     fi
-    head -n 6 "$RUNNER_TEMP/hinge.log"
+    grep -m 1 'error:' "$RUNNER_TEMP/hinge.log" | sed 's/^.*error: /Probe unavailable — /' || head -n 3 "$RUNNER_TEMP/hinge.log"
 done
 export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
 echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
