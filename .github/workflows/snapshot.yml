@@ -15,19 +15,25 @@ jobs:
       - run: brew install xcodegen && xcodegen generate
       - name: Check reading window invariants
         run: bash ci/test_reader.sh
-      - name: Build simulator
-        run: |
-          xcodebuild -project DuoReader.xcodeproj -scheme DuoReader -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Prepare screenshot checks
         run: |
           python3 -m venv "$RUNNER_TEMP/frames"
           echo "$RUNNER_TEMP/frames/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/frames/bin/python" -m pip install 'Pillow>=11,<13'
           "$RUNNER_TEMP/frames/bin/python" -m unittest discover -s ci
-      - name: Boot Duo and record displays
+      - name: Select Duo simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in ds if d["name"] == "iPhone Duo"))')
           echo "DUO_UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Build simulator and UI tests
+        run: |
+          xcodebuild build-for-testing -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Boot Duo and record displays
+        id: boot
+        run: |
+          UDID="$DUO_UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoReader.app
@@ -35,37 +41,37 @@ jobs:
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
       - name: Sample entrance before longer scenes
         run: python ci/snapshot.py entrance
-      - if: always()
+      - if: always() && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: entrance-frames
           path: shots/entrance*
           if-no-files-found: error
       - name: Capture native outer layout and separate geometry probes
-        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py baselines
       - name: Check opening, single page curl and shelf motion
-        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py motion
-      - if: always()
+      - if: always() && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: snapshots
           path: shots
           if-no-files-found: error
       - name: Exercise real Duo hinge with XCUITest
-        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         run: |
-          xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" \
-            -parallel-testing-enabled NO -derivedDataPath ui-build \
+            -parallel-testing-enabled NO -derivedDataPath build \
             -resultBundlePath DuoTests.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
       - name: Export and validate active display captures
-        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         run: |
           xcrun xcresulttool export attachments --path DuoTests.xcresult --output-path active-displays
           python ci/verify_poses.py active-displays
-      - if: always()
+      - if: always() && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: active-displays
