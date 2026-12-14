@@ -8,55 +8,70 @@ import SwiftUI
 // iOS 27 ClothBodyComponent 需 Reality Composer Pro authored 仿真网格并绘制
 // motion types，跟手确定性与双面文字不可控，A/B 后不选（见台账第9轮）。
 struct SpreadReader: View {
-    let book: Book; var fontSize: CGFloat = 17
+    let book: Book
+    var fontSize: CGFloat = 17
     @State private var page = ProcessInfo.processInfo.arguments.contains("-flip") ? 2 : 0
-    @State private var progress: CGFloat = 0        // 0 平坦 → 1 翻完（前翻）
-    @State private var backProgress: CGFloat = 0    // 0 未动 → 1 后翻完成
-    @State private var grabYNorm: CGFloat = 0.85    // 抓取点纵向位置（0 顶 1 底）
+    @State private var drag: CGFloat = 0
+    @State private var landing: PageLanding?
+    @State private var grabYNorm: CGFloat = 0.85
     @State private var leafImages: [Int: UIImage] = [:]
-    @State private var renderedSize: CGSize = .zero
     private var flipDemo: Bool { ProcessInfo.processInfo.arguments.contains("-flip") }
+
+    private struct LeafLayout: Equatable {
+        let window: ReadingWindow
+        let size: CGSize
+        let fontSize: CGFloat
+    }
 
     var body: some View {
         GeometryReader { geo in
             let spread = geo.size.width > 600 || ProcessInfo.processInfo.arguments.contains("-spread")
-            let pageW = spread ? geo.size.width / 2 : geo.size.width
+            let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
+            let width = geo.size.width / CGFloat(window.step)
+            let layout = LeafLayout(window: window, size: CGSize(width: width, height: geo.size.height),
+                                    fontSize: fontSize)
             ZStack {
-                Color(red: 0.08, green: 0.06, blue: 0.04).ignoresSafeArea()
                 if flipDemo {
                     DemoTimeline { elapsed in
                         let d = demoState(at: elapsed, spread: spread)
-                        reader(spread: spread, pageW: pageW, size: geo.size,
+                        reader(spread: spread, pageW: width, size: geo.size,
                                base: d.base, p: d.p, back: d.back)
                     }
                 } else {
-                    reader(spread: spread, pageW: pageW, size: geo.size, base: page,
-                           p: backProgress > 0.001 ? 1 - backProgress : progress,
-                           back: backProgress > 0.001)
+                    TimelineView(.animation(paused: landing == nil)) { tick in
+                        let amount = landing?.progress(at: tick.date) ?? drag
+                        let done = landing.map { tick.date.timeIntervalSince($0.start) >= $0.duration } ?? false
+                        reader(spread: spread, pageW: width, size: geo.size, base: window.base,
+                               p: amount < 0 ? 1 + amount : amount, back: amount < 0)
+                            .onChange(of: done) {
+                                if done, let landing {
+                                    drag = 0
+                                    self.landing = nil
+                                    if let target = landing.target { page = target }
+                                }
+                            }
+                    }
                 }
             }
+            .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 6)
                 .onChanged { v in
+                    guard !flipDemo, landing == nil else { return }
                     grabYNorm = min(1, max(0, v.startLocation.y / max(geo.size.height, 1)))
-                    if v.translation.width > 0 && page > 0 {
-                        backProgress = min(1, v.translation.width / max(pageW, 1))
-                        progress = 0
-                    } else {
-                        progress = min(1, max(0, -v.translation.width / max(pageW, 1)))
-                        backProgress = 0
-                    }
+                    let amount = min(1, max(-1, -v.translation.width / max(width, 1)))
+                    drag = window.target(for: amount) == nil ? 0 : amount
                 }
-                .onEnded { _ in
-                    let step = spread ? 2 : 1
-                    if backProgress > 0.001 {
-                        finishBack(go: backProgress > 0.35, step: step)
-                    } else {
-                        finishFlip(go: progress > 0.35, step: step)
-                    }
+                .onEnded { v in
+                    guard landing == nil, drag != 0 else { return }
+                    landing = PageLanding(start: Date(), from: drag,
+                                          projected: -v.predictedEndTranslation.width / max(width, 1),
+                                          window: window)
                 })
-            .onAppear { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
-            .onChange(of: page) { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
-            .onChange(of: geo.size) { renderLeaf(spread: spread, pageW: pageW, height: geo.size.height) }
+            .onChange(of: layout, initial: true) {
+                drag = 0
+                landing = nil
+                renderLeaf(layout)
+            }
         }
     }
 
@@ -70,44 +85,17 @@ struct SpreadReader: View {
         return (2, 0, false)
     }
 
-    func finishBack(go: Bool, step: Int) {
-        let from = backProgress, to: CGFloat = go ? 1 : 0
-        Task { @MainActor in
-            for i in 1...24 {
-                let x = CGFloat(i) / 24
-                backProgress = from + (to - from) * (x * x * (3 - 2 * x))
-                try? await Task.sleep(nanoseconds: 16_000_000)
-            }
-            if go { page = max(page - step, 0) }
-            backProgress = 0
-        }
-    }
-
-    func finishFlip(go: Bool, step: Int) {
-        let from = progress, to: CGFloat = go ? 1 : 0
-        Task { @MainActor in
-            for i in 1...24 {
-                let x = CGFloat(i) / 24
-                progress = from + (to - from) * (x * x * (3 - 2 * x))
-                try? await Task.sleep(nanoseconds: 16_000_000)
-            }
-            if go { page = min(page + step, book.pages.count - 1) }
-            progress = 0
-        }
-    }
-
     // p 为卷曲进度（0 平坦在右 → 1 翻完贴左）；back 表示后翻（叶为上一张）
     func reader(spread: Bool, pageW: CGFloat, size: CGSize, base: Int, p: CGFloat, back: Bool) -> some View {
         let front = back ? base - 1 : (spread ? base + 1 : base)
         let leafBack = front + 1
-        let active = p > 0.001
+        let active = (back || p > 0) && leafImages[front] != nil && leafImages[leafBack] != nil
         let underLeft = back ? base - 2 : base
         let underRight = spread ? (back ? base + 1 : base + 3) : (back ? base : base + 1)
-        let last = book.pages.count - 1
         return ZStack {
             HStack(spacing: 0) {
-                if spread { pageView(min(max(active ? underLeft : base, 0), last)).frame(width: pageW) }
-                pageView(min(max(active ? underRight : (spread ? base + 1 : base), 0), last))
+                if spread { pageSlot(active ? underLeft : base).frame(width: pageW) }
+                pageSlot(active ? underRight : (spread ? base + 1 : base))
                     .frame(width: pageW)
             }
             if active, let f = leafImages[front], let b = leafImages[leafBack] {
@@ -202,18 +190,28 @@ struct SpreadReader: View {
         .allowsHitTesting(false)
     }
 
-    @MainActor func renderLeaf(spread: Bool, pageW: CGFloat, height: CGFloat) {
-        let size = CGSize(width: pageW, height: height)
-        guard pageW > 10, height > 10 else { return }
-        let front = spread ? page + 1 : page
-        if renderedSize != size { leafImages = [:]; renderedSize = size }
-        for i in [front, front + 1, page - 1, page] where i >= 0 && leafImages[i] == nil {
-            let renderer = ImageRenderer(content:
-                pageView(min(i, book.pages.count - 1)).frame(width: pageW, height: height))
+    @MainActor private func renderLeaf(_ layout: LeafLayout) {
+        let size = layout.size
+        guard size.width > 10, size.height > 10 else { leafImages = [:]; return }
+        var images: [Int: UIImage] = [:]
+        for i in layout.window.texturePages {
+            let renderer = ImageRenderer(content: pageView(i).frame(width: size.width, height: size.height))
             renderer.scale = 2
-            if let img = renderer.uiImage { leafImages[i] = img }
+            images[i] = renderer.uiImage
+        }
+        leafImages = images
+    }
+
+    @ViewBuilder private func pageSlot(_ index: Int) -> some View {
+        if book.pages.indices.contains(index) {
+            pageView(index)
+        } else {
+            // The unmatched right leaf of an odd-length book has no duplicate text.
+            paperColor
         }
     }
+
+    private var paperColor: Color { Color(red: 0.985, green: 0.98, blue: 0.965) }
 
     func pageView(_ i: Int) -> some View {
         // 浮动控件避让（验收第8项）：借 Aceternity Floating Dock 固定底栏 +
@@ -229,6 +227,6 @@ struct SpreadReader: View {
                 .accessibilityIdentifier("page-\(i + 1)")
         }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 110)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(red: 0.985, green: 0.98, blue: 0.965))
+        .background(paperColor)
     }
 }

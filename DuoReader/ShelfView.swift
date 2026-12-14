@@ -62,7 +62,7 @@ struct ContentView: View {
         ZStack {
             if let book = opened {
                 ZStack {
-                    SpreadReader(book: book, fontSize: fontSize).id(fontSize)
+                    SpreadReader(book: book, fontSize: fontSize)
                     VStack(spacing: 6) {
                         HStack {
                             Button { withAnimation { opened = nil } } label: {

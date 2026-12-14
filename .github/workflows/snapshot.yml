@@ -13,6 +13,8 @@ jobs:
       - name: Select Xcode 27.1
         run: sudo xcode-select -s /Applications/Xcode_27.1.app && xcodebuild -version
       - run: brew install xcodegen && xcodegen generate
+      - name: Check reading window invariants
+        run: bash ci/test_reader.sh
       - name: Build simulator
         run: |
           xcodebuild -project DuoReader.xcodeproj -scheme DuoReader -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
