@@ -15,6 +15,8 @@ struct Shelf3DView: View {
     // 宽幅时水平视野变宽、书架相对变小、地板占比过大，故相机
     // 按宽高比插值拉近并抬高注视点，书架重新占满高度。
     var aspect: CGFloat = 0.69
+    var selected: Book?
+    var flight: Float = 0
     private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
     private var camZ: Float { 3.35 - 1.05 * wideT }
     private var camY: Float { 0.34 - 0.18 * wideT }
@@ -107,6 +109,9 @@ struct Shelf3DView: View {
                     let distance = max(1.35, camZ - effZoom + 0.55)
                     cam.position = [effPan + sin(yaw) * distance, camY, cos(yaw) * distance - 0.55]
                     cam.look(at: [effPan * 0.6, lookY, -0.55], from: cam.position, relativeTo: nil)
+                    if let selected, let volume = root.findEntity(named: selected.storageKey) {
+                        ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
+                    }
                 }
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
@@ -169,7 +174,6 @@ struct Shelf3DView: View {
         let wood = pbr(UIColor(red: 0.23, green: 0.14, blue: 0.08, alpha: 1), roughness: 0.68, clearcoat: 0.15)
         let backWood = pbr(UIColor(red: 0.10, green: 0.07, blue: 0.05, alpha: 1), roughness: 0.85)
         let trim = SimpleMaterial(color: UIColor(red: 0.20, green: 0.75, blue: 0.85, alpha: 1), roughness: 0.3, isMetallic: true)
-        let gold = SimpleMaterial(color: UIColor(red: 0.85, green: 0.68, blue: 0.38, alpha: 1), roughness: 0.35, isMetallic: true)
         let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
         let shadowMat = pbr(UIColor(red: 0.02, green: 0.015, blue: 0.01, alpha: 1), roughness: 1)
 
@@ -280,22 +284,24 @@ struct Shelf3DView: View {
                 let leaning = !isSample && (i < 13 || i > 19) && seed % 11 == 5
                 let lean: Float = leaning ? (seed % 22 == 5 ? 0.07 : -0.07) : 0
                 let pos = arcPos(a, radius + jitter, plankTop + h / 2 * cos(lean))
+                if isSample {
+                    let slot = Entity()
+                    slot.position = pos
+                    let spine = spineMaterial(row: row, sample: true, color: base, seed: seed)
+                    slot.addChild(ShelfVolume.make(book: sampleBooks[row], size: [w, h, depth],
+                                                   spine: spine, pages: pages))
+                    root.addChild(slot)
+                    continue
+                }
                 let book = ModelEntity(mesh: .generateBox(size: [w, h, depth], cornerRadius: 0.006),
-                                       materials: [spineMaterial(row: row, sample: isSample, color: shaded(base, angle: a), seed: seed)])
+                                       materials: [spineMaterial(row: row, sample: false, color: shaded(base, angle: a), seed: seed)])
                 book.position = pos
                 book.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                     * simd_quatf(angle: lean, axis: [0, 0, 1])
-                if isSample {
-                    book.name = sampleBooks[row].storageKey
-                    book.components.set(InputTargetComponent())
-                    book.components.set(CollisionComponent(shapes: [
-                        .generateBox(size: [w, h, depth])
-                    ]))
-                }
                 root.addChild(book)
                 // 书脊题签：普通书每四本一枚米色签牌贴脊面，给整排
                 // 书脊可读的节奏细节（斜靠书跳过，避免签牌悬空）
-                if !isSample && !leaning && seed % 4 == 1 {
+                if !leaning && seed % 4 == 1 {
                     let label = ModelEntity(mesh: .generateBox(size: [w * 0.62, 0.075, 0.004]),
                                             materials: [pbr(UIColor(red: 0.80, green: 0.72, blue: 0.55, alpha: 1),
                                                             roughness: 0.55, clearcoat: 0.1)])
@@ -317,16 +323,13 @@ struct Shelf3DView: View {
                     top.orientation = book.orientation
                     root.addChild(top)
                 }
-                // 书脊凸带：样本书双金带，普通书每三本一道哑光带
-                if !leaning && (isSample || seed % 3 == 0) {
-                    let bands: [Float] = isSample ? [0.30, -0.30] : [0.32]
-                    for t in bands {
-                        let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.016, depth + 0.004]),
-                                               materials: [isSample ? gold : pbr(shaded(base, angle: a), roughness: 0.45, clearcoat: 0.2)])
-                        band.position = arcPos(a, radius + jitter, plankTop + h / 2 + h * t)
-                        band.orientation = book.orientation
-                        root.addChild(band)
-                    }
+                // 普通书每三本一道哑光带
+                if !leaning && seed % 3 == 0 {
+                    let band = ModelEntity(mesh: .generateBox(size: [w + 0.004, 0.016, depth + 0.004]),
+                                           materials: [pbr(shaded(base, angle: a), roughness: 0.45, clearcoat: 0.2)])
+                    band.position = arcPos(a, radius + jitter, plankTop + h * 0.82)
+                    band.orientation = book.orientation
+                    root.addChild(band)
                 }
             }
         }

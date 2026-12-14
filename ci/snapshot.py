@@ -13,6 +13,7 @@ SHOTS = Path("shots")
 READER = ["-nosplash", "-reader"]
 SCENES = {
     "entrance": (["-entrance"], [0, .25, .55, .75, .95, 1.30, 1.87, 2.25]),
+    "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
     "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, 1, 2, 3, 4, 5, 6, 7, 8]),

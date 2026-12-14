@@ -5,12 +5,28 @@ struct LibraryView: View {
     @State private var searchMessage: String?
     @FocusState private var editing: Bool
     @State private var flying: Book? = nil
-    @State private var flyProgress: CGFloat = 0
+    @State private var launchTime = Date()
+    private var retrieveDemo: Bool { ProcessInfo.processInfo.arguments.contains("-retrievedemo") }
+    private let flightDuration = 1.15
+
+    private func scene(_ size: CGSize, elapsed: TimeInterval) -> some View {
+        let progress = Float(min(1, max(0, elapsed / flightDuration)))
+        return Shelf3DView(onPick: fly, aspect: size.width / max(size.height, 1),
+                           selected: flying, flight: progress)
+            .frame(width: size.width, height: size.height)
+    }
+
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 Color(red: 0.02, green: 0.035, blue: 0.055)
-                Shelf3DView(onPick: fly, aspect: geo.size.width / max(geo.size.height, 1)).frame(width:geo.size.width,height:geo.size.height)
+                if retrieveDemo {
+                    DemoTimeline { t in scene(geo.size, elapsed: t) }
+                } else {
+                    TimelineView(.animation(paused: flying == nil)) { tick in
+                        scene(geo.size, elapsed: tick.date.timeIntervalSince(launchTime))
+                    }
+                }
                 LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                 VStack {
                     HStack(spacing:10) {
@@ -50,24 +66,18 @@ struct LibraryView: View {
                     }
                     Text("双指放大 · 拖动环视 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, geo.size.width > geo.size.height ? 6 : 10).padding(.bottom, geo.size.width > geo.size.height ? 12 : 30)
                 }
-                if let book = flying {
-                    VStack(spacing:8){
-                        Image(systemName:"book.closed.fill").font(.system(size:72)).foregroundColor(.cyan)
-                        Text(book.title).font(.title2.bold()).foregroundColor(.white)
-                        Text(book.author).foregroundColor(.white.opacity(0.8))
-                    }
-                    .padding(28).background(.black.opacity(0.65)).cornerRadius(22)
-                    .overlay(RoundedRectangle(cornerRadius:22).stroke(.cyan))
-                    .scaleEffect(0.4 + flyProgress*0.9)
-                    .offset(y: 180 - flyProgress*180)
-                    .opacity(Double(flyProgress))
-                    .shadow(color:.cyan.opacity(0.7),radius:24)
+                .opacity(flying == nil || retrieveDemo ? 1 : 0)
+            }
+            .onAppear {
+                if retrieveDemo {
+                    query = "夜行手记"
+                    retrieve()
                 }
             }
             .allowsHitTesting(flying == nil)
             .task(id: flying?.id) {
-                guard let flying else { return }
-                do { try await Task.sleep(for: .milliseconds(1050)) } catch { return }
+                guard let flying, !retrieveDemo else { return }
+                do { try await Task.sleep(for: .seconds(flightDuration)) } catch { return }
                 onPick(flying)
             }
         }.ignoresSafeArea()
@@ -85,8 +95,7 @@ struct LibraryView: View {
         guard flying == nil else { return }
         editing = false
         searchMessage = nil
+        launchTime = Date()
         flying = book
-        flyProgress = 0
-        withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { flyProgress = 1 }
     }
 }
