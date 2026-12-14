@@ -141,17 +141,18 @@ enum ShelfVolume {
     static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfMark]) {
         // Reset exactly even when a suspended app misses the last display tick.
         for gallery in archive.children where gallery.name == "gallery" {
-            guard let slot = gallery.findEntity(named: "book-slot") else { continue }
-            slot.findEntity(named: "page-tracks")?.isEnabled = false
-            if let book = slot.children.first {
-                let level = (marks[book.name] ?? .unopened).rawValue
-                if let tabs = book.findEntity(named: "ribbons") {
-                    for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < level) {
-                        tab.isEnabled = i < level
+            for slot in gallery.children where slot.name == "book-slot" {
+                slot.findEntity(named: "page-tracks")?.isEnabled = false
+                if let book = slot.children.first {
+                    let level = (marks[book.name] ?? .unopened).rawValue
+                    if let tabs = book.findEntity(named: "ribbons") {
+                        for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < level) {
+                            tab.isEnabled = i < level
+                        }
                     }
+                    book.position = .zero
+                    book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
                 }
-                book.position = .zero
-                book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
             }
         }
     }

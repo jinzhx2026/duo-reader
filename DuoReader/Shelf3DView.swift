@@ -143,7 +143,10 @@ struct Shelf3DView: View {
         let cube = MeshResource.generateBox(size: 1)
         let rail = MeshResource.generateBox(size: [4.4, 0.037, 0.36])
         let guide = MeshResource.generateBox(size: [4.4, 0.005, 0.012])
-        for row in sampleBooks.indices {
+        for section in LibrarySection.allCases {
+            let row = section.rawValue
+            let indices = sampleBooks.indices.filter { sampleBooks[$0].address.section == section }
+            let slots = Dictionary(uniqueKeysWithValues: indices.map { (sampleBooks[$0].address.slot, $0) })
             let gallery = Entity()
             gallery.name = "gallery"
             gallery.orientation = simd_quatf(angle: -ArchiveCourse.bearing(row), axis: [0, 1, 0])
@@ -156,36 +159,38 @@ struct Shelf3DView: View {
             let strip = ModelEntity(mesh: guide, materials: [trim])
             strip.position = position(0, radius - 0.18, y + 0.012)
             gallery.addChild(strip)
-            // Leave a little breathing room for each of the four thicker bindings.
+            let sign = ArchiveBinding.plaque(for: section)
+            sign.position = position(0, radius - 0.19, y - 0.132)
+            gallery.addChild(sign)
             for i in 0..<51 {
-                if i == 24 || i == 26 { continue }
+                if slots[i - 1] != nil || slots[i + 1] != nil { continue }
                 let x = Float(i - 25) * 0.083
                 let seed = row * 51 + i
-                let isSample = i == 25
+                let isSample = slots[i] != nil
                 let peripheral = abs(i - 25) > 3
-                if peripheral && seed % 17 == 8 { continue }
+                if !isSample && peripheral && seed % 17 == 8 { continue }
                 let h = isSample ? Float(0.44) : 0.32 + Float((seed * 13) % 7) * 0.016
                 let w = isSample ? Float(0.143) : 0.062 + Float((seed * 7) % 4) * 0.006
                 let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
                 var jitter = Float((seed * 11) % 5 - 2) * 0.004
                 if isSample { jitter -= 0.045 }
                 if !isSample && seed % 9 == 4 { jitter -= 0.038 } // 抽出半截
-                let leaning = peripheral && seed % 11 == 5
+                let leaning = !isSample && peripheral && seed % 11 == 5
                 let lean: Float = leaning ? (seed % 22 == 5 ? 0.07 : -0.07) : 0
                 let pos = position(x, radius + jitter, plankTop + h / 2 * cos(lean))
-                if isSample {
+                if let index = slots[i] {
                     let slot = Entity()
                     slot.name = "book-slot"
                     slot.position = pos
-                    let spine = featuredSpine(row: row)
-                    slot.addChild(ShelfVolume.make(book: sampleBooks[row], size: [w, h, depth],
+                    let spine = featuredSpine(row: index)
+                    slot.addChild(ShelfVolume.make(book: sampleBooks[index], size: [w, h, depth],
                                                    spine: spine, pages: pages))
                     ShelfVolume.installTracks(in: slot)
                     gallery.addChild(slot)
                     continue
                 }
                 // Use an aperiodic layout to avoid identical colour stripes from row to row.
-                let dye = (seed * 43 + seed * seed / 17 + row * 7) % bindings.count
+                let dye = section.binding(seed * 43 + seed * seed / 17 + row * 7)
                 let style = bindings[dye]
                 let book = Entity()
                 book.position = pos

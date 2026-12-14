@@ -18,7 +18,7 @@ enum ArchiveBinding {
             0x3d5261, 0x26323d, 0x453b36, 0x9e8a68, 0x394650,
             0x183839, 0x172c44, 0xc9bd9f, 0x523933, 0x242a32
         ]
-        return decoyTitles.enumerated().map { index, title in
+        return LibrarySection.bindings.enumerated().map { index, title in
             let rgb = dyes[index % dyes.count]
             let base = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
                                green: CGFloat((rgb >> 8) & 255) / 255,
@@ -37,6 +37,42 @@ enum ArchiveBinding {
             let board = SimpleMaterial(color: base, roughness: 0.71, isMetallic: false)
             return Style(print: material, board: board)
         }
+    }
+
+    static func plaque(for section: LibrarySection) -> ModelEntity {
+        let bounds = CGRect(x: 0, y: 0, width: 960, height: 148)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
+            let c = output.cgContext
+            let accent = UIColor(red: 0.64, green: 0.86, blue: 0.93, alpha: 1)
+            c.setFillColor(UIColor(red: 0.045, green: 0.081, blue: 0.108, alpha: 1).cgColor)
+            c.fill(bounds)
+            c.setStrokeColor(accent.withAlphaComponent(0.64).cgColor)
+            c.setLineWidth(2)
+            c.stroke(bounds.insetBy(dx: 8, dy: 8))
+            for x in [34, 916] {
+                c.setFillColor(accent.cgColor)
+                c.fillEllipse(in: CGRect(x: x, y: 69, width: 10, height: 10))
+            }
+            let label = "\(section.code)    /    " + section.title.map(String.init).joined(separator: " ")
+            let ink: [NSAttributedString.Key: Any] = [
+                .font: UIFont.monospacedSystemFont(ofSize: 86, weight: .medium),
+                .foregroundColor: UIColor(red: 0.93, green: 0.89, blue: 0.78, alpha: 1)
+            ]
+            let size = (label as NSString).size(withAttributes: ink)
+            let anchor = CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2)
+            (label as NSString).draw(at: anchor, withAttributes: ink)
+        }
+        var ink = UnlitMaterial(color: .darkGray)
+        if let cg = image.cgImage,
+           let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            ink.color = .init(tint: .white, texture: .init(texture))
+        }
+        let plate = ModelEntity(mesh: .generatePlane(width: 1.56, height: 0.24), materials: [ink])
+        plate.name = "section-" + section.code
+        return plate
     }
 
     static func paperEdge() -> PhysicallyBasedMaterial {

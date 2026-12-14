@@ -61,7 +61,7 @@ struct LibraryView: View {
     }
 
     private func scene(_ size: CGSize, from view: ArchiveCourse, transit: BookTransit) -> some View {
-        let index = sampleBooks.firstIndex { $0.id == selected?.id } ?? 0
+        let index = selected?.address.section.rawValue ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
         return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
                            flight: transit.progress, resting: reading || showAtlas, marks: records.mapValues(\.shelfMark))

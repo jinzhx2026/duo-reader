@@ -740,14 +740,15 @@ struct ShelfView: View {
 
     func shelfRow(row: Int, width: CGFloat, height: CGFloat) -> some View {
         let book = sampleBooks[row]
+        let titles = book.address.section.neighbors
         return VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(0..<5, id: \.self) { i in
-                    decoySpine(title: decoyTitles[(row * 5 + i) % decoyTitles.count], seed: row * 7 + i)
+                    decoySpine(title: titles[i % titles.count], seed: row * 7 + i)
                 }
                 spine(book: book)
                 ForEach(5..<10, id: \.self) { i in
-                    decoySpine(title: decoyTitles[(row * 5 + i) % decoyTitles.count], seed: row * 11 + i)
+                    decoySpine(title: titles[i % titles.count], seed: row * 11 + i)
                 }
             }
             .frame(width: width, height: height-14)

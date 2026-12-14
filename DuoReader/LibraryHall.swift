@@ -65,7 +65,8 @@ enum LibraryHall {
             for axis in 0..<3 {
                 if close {
                     if solid.size[axis] == 0.29 {
-                        batch = printStart + (id * 13 + solid.surface.rawValue) % bindings.count
+                        let section = LibrarySection.nearest(x: solid.center.x, z: solid.center.z)
+                        batch = printStart + section.binding(id * 13 + solid.surface.rawValue)
                     } else if solid.size[axis] > 0.24 {
                         batch = edge
                     } else {

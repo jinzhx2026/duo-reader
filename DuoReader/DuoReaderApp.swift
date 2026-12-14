@@ -14,6 +14,12 @@ struct Book: Identifiable {
     let author: String
     let color: Color
     let text: LibraryText
+    var address: ShelfAddress {
+        guard let entry = catalog.addresses[storageKey] else {
+            preconditionFailure("Bundled edition needs cataloguing: \(storageKey)")
+        }
+        return entry
+    }
     var pages: [String] { text.pages }
 }
 
@@ -24,4 +30,4 @@ let sampleBooks: [Book] = [
     Book(storageKey: "reader.sample.hills", title: "纸上山河", author: "陈汀洲", color: Color(red: 0.45, green: 0.38, blue: 0.20), text: .maps)
 ]
 
-let decoyTitles = ["山海经注", "浮生六记", "人间词话", "边城", "围城", "活着", "平凡的世界", "百年孤独", "追风筝的人", "小王子", "挪威的森林", "解忧杂货店", "三体", "明朝那些事儿", "乡土中国", "美的历程", "万历十五年", "人类简史", "枪炮病菌钢铁", "沉默的大多数"]
+private let catalog = LibraryCatalog(sampleBooks.map { ($0.storageKey, $0.text) })

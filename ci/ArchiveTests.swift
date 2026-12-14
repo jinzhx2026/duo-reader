@@ -1,6 +1,30 @@
 import Foundation
 
 func testArchive() {
+    let booksByKey: [(String, LibraryText)] = [("z", .harbor), ("b", .maps), ("f", .river),
+                                               ("w", .night), ("c", .harbor), ("x", .harbor)]
+    let library = LibraryCatalog(booksByKey)
+    precondition(library.addresses == LibraryCatalog(booksByKey.reversed()).addresses)
+    precondition(library.addresses["z"]?.section == .literature)
+    precondition(library.addresses["b"]?.section == .cartography)
+    precondition(library.addresses["f"]?.section == .geography)
+    precondition(library.addresses["w"]?.section == .astronomy)
+    precondition(Set(["c", "x", "z"].compactMap { library.addresses[$0]?.slot }) == [25, 28, 22])
+    let unseen = LibraryText(subjects: ["地图"], pages: ["北极星的星光穿过大气。"])
+    precondition(LibrarySection.classify(unseen) == .astronomy)
+    let ambiguous = LibraryText(subjects: [], pages: ["星轨与银河，图例和比例尺"])
+    precondition(LibrarySection.classify(ambiguous) == nil)
+    let many = LibraryCatalog((0..<18).map { (String($0), .river) })
+    precondition(many.pending.count == 1 && Set(many.addresses.values.map(\.slot)).count == 17)
+    for section in LibrarySection.allCases {
+        precondition(LibrarySection.find(section.name + "馆") == section)
+        let a = ArchiveCourse.bearing(section.rawValue)
+        precondition(LibrarySection.nearest(x: sin(a), z: -cos(a)) == section)
+        for i in 0..<51 {
+            precondition(section.neighbors.contains(LibrarySection.bindings[section.binding(i)]))
+        }
+    }
+    print("Catalog: four text-based sectors, mixed headings, ties, shuffled input and shared slots")
     for i in 0...120 {
         let t = Double(i) * BookTransit.duration / 120
         let outward = BookTransit.demonstration(t)
