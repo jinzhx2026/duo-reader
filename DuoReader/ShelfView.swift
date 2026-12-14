@@ -41,7 +41,11 @@ struct ContentView: View {
     }
     private var main: some View {
         ZStack {
-            if let book = opened {
+            if splash {
+                // The opaque launch screen and gate have their own artwork.
+                // Defer the RealityKit scene until it can actually be seen.
+                Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
+            } else if let book = opened {
                 ReaderScreen(book: book) {
                     withAnimation { opened = nil }
                 }
@@ -69,22 +73,19 @@ struct ContentView: View {
                     }
                     .transition(.opacity)
                 } else {
-                    ZStack {
-                        Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.3)) { entranceStarted = true }
-                        } label: {
-                            VStack(spacing: 20) {
-                                Image("KnowledgeMark").renderingMode(.original)
-                                    .resizable().scaledToFit()
-                                    .frame(maxWidth: 208, maxHeight: 208)
-                                Text("知树阅读").font(.largeTitle.bold()).foregroundStyle(.white)
-                                Text("轻点开启图书馆").font(.callout).foregroundStyle(.cyan)
-                            }
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.3)) { entranceStarted = true }
+                    } label: {
+                        VStack(spacing: 20) {
+                            Image("KnowledgeMark").renderingMode(.original)
+                                .resizable().scaledToFit()
+                                .frame(maxWidth: 208, maxHeight: 208)
+                            Text("知树阅读").font(.largeTitle.bold()).foregroundStyle(.white)
+                            Text("轻点开启图书馆").font(.callout).foregroundStyle(.cyan)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("enter-library")
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("enter-library")
                 }
             }
         }

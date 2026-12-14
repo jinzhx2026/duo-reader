@@ -6,7 +6,11 @@ final class EntranceTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let logo = app.buttons["enter-library"]
-        XCTAssertTrue(logo.waitForExistence(timeout: 15))
+        guard logo.waitForExistence(timeout: 15) else {
+            XCTFail("Logo unavailable at launch, state=\(app.state.rawValue)")
+            return
+        }
+        XCTAssertFalse(app.textFields["book-query"].exists)
         let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         capture.name = "launch-logo"
         capture.lifetime = .keepAlways
