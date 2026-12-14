@@ -21,9 +21,24 @@ func testArchive() {
     for axis in 0..<3 {
         precondition(hall.solids.contains { $0.size[axis] > 20 })
     }
-    // A clear shaft through the axis is required for deep sight lines.
-    precondition(!hall.solids.contains {
-        abs($0.center.x) - $0.size.x / 2 < 1.0 && abs($0.center.y) - $0.size.y / 2 < 1.0
+    // Clear the observer's seat and look for real volumes in every direction.
+    // A frontal backdrop would fail the positive-Z and overhead checks.
+    precondition(!hall.solids.contains { solid in
+        (0..<3).allSatisfy { abs(solid.center[$0]) - solid.size[$0] / 2 < 1.14 }
     })
+    for axis in 0..<3 {
+        for sign: Float in [-1, 1] {
+            let outward = books.filter { sign * $0.center[axis] > ArchiveLattice.pitch }
+            precondition(outward.count > 300)
+        }
+    }
+    for x in [-1, 1] {
+        for y in [-1, 1] {
+            for z in [-1, 1] {
+                precondition(books.contains { $0.center.x * Float(x) > 1 &&
+                    $0.center.y * Float(y) > 1 && $0.center.z * Float(z) > 1 })
+            }
+        }
+    }
     print("Archive: \(books.count) distant volumes, \(hall.solids.count) total solids, three open axes")
 }

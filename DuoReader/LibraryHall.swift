@@ -44,10 +44,6 @@ enum LibraryHall {
     static func install(in root: Entity) {
         let hall = Entity()
         hall.name = "atrium"
-        hall.position = [0, 0.20, -2.45]
-        hall.orientation = simd_quatf(angle: -0.23, axis: [0, 0, 1])
-            * simd_quatf(angle: 0.14, axis: [1, 0, 0])
-            * simd_quatf(angle: -0.12, axis: [0, 1, 0])
         root.addChild(hall)
         let geometry = ArchiveLattice()
         var batches = Array(repeating: ArchiveMesh(), count: ArchiveLattice.Surface.allCases.count)
