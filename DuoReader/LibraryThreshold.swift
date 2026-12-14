@@ -40,7 +40,11 @@ struct LibraryThreshold: View {
             Image("OrbitalBook").resizable().scaledToFit()
             if !reduceMotion {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
-                    sparks(time: tick.date.timeIntervalSinceReferenceDate)
+                    let time = tick.date.timeIntervalSinceReferenceDate
+                    ZStack {
+                        orbitalScale(time: time)
+                        sparks(time: time)
+                    }
                 }
                 .allowsHitTesting(false)
             }
@@ -56,6 +60,43 @@ struct LibraryThreshold: View {
                 .init(color: .white, location: 0.91), .init(color: .clear, location: 1)
             ], startPoint: .leading, endPoint: .trailing)
         }
+    }
+
+    // Two sidereal scales share the binding's light source. Only geometry
+    // moves, so the printed page edges stay sharp at all display scales.
+    private func orbitalScale(time: Double) -> some View {
+        Canvas { context, size in
+            let origin = CGPoint(x: size.width / 2, y: size.height * 0.378)
+            let phase = time.truncatingRemainder(dividingBy: 120)
+            for band in 0..<2 {
+                let spin = phase * (band == 0 ? 9 : -15)
+                let radius = size.width * (band == 0 ? 0.433 : 0.465)
+                let color = band == 0 ? gold : Color(red: 0.53, green: 0.87, blue: 1)
+                for sector in 0..<6 {
+                    let start = spin + Double(sector) * 60
+                    var arc = Path()
+                    arc.addArc(center: origin, radius: radius, startAngle: .degrees(start),
+                               endAngle: .degrees(start + 44), clockwise: false)
+                    context.stroke(arc, with: .color(color.opacity(0.48)), lineWidth: 0.55)
+                    let a = CGFloat(start * Double.pi / 180)
+                    let x = origin.x + cos(a) * radius
+                    let y = origin.y + sin(a) * radius
+                    context.fill(Path(ellipseIn: CGRect(x: x-1.4, y: y-1.4, width: 2.8, height: 2.8)),
+                                 with: .color(color))
+                }
+                if band == 1 {
+                    var ticks = Path()
+                    for i in 0..<120 {
+                        let a = CGFloat((spin + Double(i) * 3) * Double.pi / 180)
+                        let end = radius - (i.isMultiple(of: 10) ? 8 : 3)
+                        ticks.move(to: CGPoint(x: origin.x + cos(a)*radius, y: origin.y + sin(a)*radius))
+                        ticks.addLine(to: CGPoint(x: origin.x + cos(a)*end, y: origin.y + sin(a)*end))
+                    }
+                    context.stroke(ticks, with: .color(color.opacity(0.46)), lineWidth: 0.7)
+                }
+            }
+        }
+        .blendMode(.plusLighter)
     }
 
     // Staggered gold sparks rise from the binding on individual arcs.
