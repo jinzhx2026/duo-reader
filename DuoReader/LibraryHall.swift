@@ -57,6 +57,10 @@ enum LibraryHall {
 
     private static func finish(_ surface: ArchiveLattice.Surface) -> RealityKit.Material {
         switch surface {
+        case .distant: return UnlitMaterial(color: UIColor(red: 0.105, green: 0.122, blue: 0.15, alpha: 1))
+        case .recess: return UnlitMaterial(color: UIColor(red: 0.043, green: 0.059, blue: 0.081, alpha: 1))
+        case .patina: return UnlitMaterial(color: UIColor(red: 0.51, green: 0.40, blue: 0.26, alpha: 1))
+        case .twilight: return UnlitMaterial(color: UIColor(red: 0.32, green: 0.46, blue: 0.56, alpha: 1))
         case .filament: return UnlitMaterial(color: UIColor(red: 1, green: 0.94, blue: 0.79, alpha: 1))
         case .ice: return UnlitMaterial(color: UIColor(red: 0.35, green: 0.61, blue: 0.76, alpha: 1))
         case .amber: return UnlitMaterial(color: UIColor(red: 0.94, green: 0.64, blue: 0.32, alpha: 1))

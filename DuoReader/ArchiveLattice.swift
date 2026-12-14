@@ -9,6 +9,7 @@ struct ArchiveLattice {
 
     enum Surface: Int, CaseIterable {
         case coal, steel, bronze, paper, slate, pearl, filament, ice, amber
+        case distant, recess, patina, twilight
     }
 
     struct Solid {
@@ -41,6 +42,7 @@ struct ArchiveLattice {
                 }
             }
         }
+        for axis in 0..<3 { continuation(axis) }
         // Crosspieces suspend the four searchable galleries between the main
         // shafts. They are in the same coordinate system as the printed spines.
         for axis in [0, 2] {
@@ -61,6 +63,41 @@ struct ArchiveLattice {
                         let p: SIMD3<Float> = axis == 0 ? [x, y, z] : [z, y, x]
                         let s: SIMD3<Float> = axis == 0 ? [0.018, 0.042, Self.pitch] : [Self.pitch, 0.042, 0.018]
                         add(p, s, i == 3 ? .filament : rib(i))
+                    }
+                }
+            }
+        }
+    }
+
+    // Every principal sight line used to run out after the third bay.
+    // Beyond the individual bindings, combine whole rows into shaded lintels,
+    // with successively dimmer parallel light rails. The six directions meet
+    // at the same intersections. There are no image planes between the bays.
+    private mutating func continuation(_ axis: Int) {
+        for level in 3...12 {
+            let depth = (Float(level) + 0.5) * Self.pitch
+            for sign: Float in [-1, 1] {
+                for i in -level..<level {
+                    let crossing = (Float(i) + 0.5) * Self.pitch
+                    for along in [true, false] {
+                        let center = sign * depth
+                        let length = 2 * depth
+                        func place(_ shift: Float, _ height: Float, _ z: Float, _ width: Float,
+                                   _ finish: Surface) {
+                            let c = crossing + shift
+                            let p = coordinates(axis, along ? 0 : c, along ? c : 0, center - sign * z)
+                            let s = coordinates(axis, along ? length : height, along ? height : length, width)
+                            add(p, s, finish)
+                        }
+                        let broad: Surface = level < 6 ? .distant : .recess
+                        place(0, 0.82, 0, 0.55, broad)
+                        let edge: Float = (level + i).isMultiple(of: 2) ? 1 : -1
+                        let glint: Surface = level < 7 ? (along ? .patina : .twilight) : .distant
+                        place(0.24 * edge, 0.058, 0.30, 0.07, glint)
+                        if level <= 7 {
+                            place(-0.44 * edge, 0.13, 0.07, 0.52, .recess)
+                            place(-0.32 * edge, 0.024, 0.31, 0.04, .twilight)
+                        }
                     }
                 }
             }

@@ -45,6 +45,12 @@ func testArchive() {
     })
     for axis in 0..<3 {
         for sign: Float in [-1, 1] {
+            let stations = Set(hall.solids.compactMap { solid -> Int? in
+                let distance = solid.center[axis] * sign / ArchiveLattice.pitch
+                guard distance > 3, solid.size[axis] == 0.55 else { return nil }
+                return Int(floor(distance))
+            })
+            precondition(stations == Set(3...12))
             let outward = books.filter { sign * $0.center[axis] > ArchiveLattice.pitch }
             precondition(outward.count > 300)
         }
