@@ -1,0 +1,88 @@
+import SwiftUI
+
+struct ReadingNote: View {
+    let title: String
+    let number: Int
+    let passage: String
+    let onSave: (String, Bool) -> Void
+    @State private var text: String
+    @State private var starred: Bool
+    @State private var confirmRemoval = false
+    @Environment(\.dismiss) private var dismiss
+    private let existing: Bool
+
+    init(title: String, page: Int, passage: String, initial: String, starred: Bool,
+         onSave: @escaping (String, Bool) -> Void) {
+        self.title = title
+        number = page + 1
+        self.passage = passage
+        self.onSave = onSave
+        existing = !initial.isEmpty
+        _text = State(initialValue: initial)
+        _starred = State(initialValue: starred)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("《\(title)》  ·  第 \(number) 页").font(.subheadline).foregroundStyle(AtlasInk.ice)
+                    Text(passage).font(.system(.body, design: .serif))
+                        .foregroundStyle(AtlasInk.silver).lineLimit(4)
+                        .padding(.leading, 14).overlay(alignment: .leading) {
+                            Capsule().fill(AtlasInk.ice).frame(width: 2)
+                        }
+                    Button {
+                        starred.toggle()
+                    } label: {
+                        Label(starred ? "已标为重点" : "标为重点", systemImage: starred ? "star.fill" : "star")
+                            .foregroundStyle(AtlasInk.gold)
+                            .padding(.horizontal, 14).frame(height: 44)
+                            .background(AtlasInk.gold.opacity(starred ? 0.2 : 0.06), in: Capsule())
+                    }
+                    .accessibilityIdentifier("note-priority")
+                    TextEditor(text: $text)
+                        .scrollContentBackground(.hidden)
+                        .foregroundStyle(.white)
+                        .frame(minHeight: 155)
+                        .padding(10)
+                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
+                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(AtlasInk.gold.opacity(0.38)))
+                        .accessibilityLabel("笔记内容")
+                        .accessibilityIdentifier("note-text")
+                        .onChange(of: text) { if text.count > 800 { text = String(text.prefix(800)) } }
+                    HStack {
+                        if existing {
+                            Button("删除笔记", role: .destructive) { confirmRemoval = true }
+                        }
+                        Spacer()
+                        Text("\(text.count) / 800").monospacedDigit()
+                    }.font(.caption).foregroundStyle(AtlasInk.silver)
+                }.padding(22)
+            }
+            .background(AtlasInk.night.ignoresSafeArea())
+            .navigationTitle("我的笔记")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        onSave(text, starred)
+                        dismiss()
+                    }
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("note-save")
+                }
+            }
+            .confirmationDialog("删除这页笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
+                Button("删除笔记", role: .destructive) {
+                    onSave("", false)
+                    dismiss()
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}

@@ -12,6 +12,7 @@ struct SpreadReader: View {
     let controlsVisible: Bool
     let topInset: CGFloat
     let bottomInset: CGFloat
+    let citation: ReadingDestination?
     @State private var drag: CGFloat = 0
     @State private var resumed: CGFloat = 0
     @State private var landing: PageLanding?
@@ -31,13 +32,14 @@ struct SpreadReader: View {
         let scale: CGFloat
         let fontSize: CGFloat
         let paper: PaperTone
+        let citation: ReadingDestination?
     }
 
     var body: some View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper)
+                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation)
         ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -223,13 +225,23 @@ struct SpreadReader: View {
 
     private var paperColor: Color { paper.color }
 
+    private func printedText(_ i: Int) -> Text {
+        guard let citation, citation.address.page == i,
+              citation.address.book == book.storageKey else { return Text(book.pages[i]) }
+        var body = AttributedString(book.pages[i])
+        if let range = body.range(of: citation.quote) {
+            body[range].backgroundColor = Color(red: 1, green: 0.87, blue: 0.55)
+        }
+        return Text(body)
+    }
+
     func pageView(_ i: Int) -> some View {
         let vertical = format.stacked ? format.foldInset + 10 : 0
         let horizontal = format.stacked ? 22 : max(22, format.foldInset + 10)
         let compact = format.pageSize.height < 540
         return VStack(alignment: .leading, spacing: compact ? 5 : 10) {
             Text("《\(book.title)》·\(book.author)").font(.caption).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
-            Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 3 : 6)
+            printedText(i).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 3 : 6)
                 .minimumScaleFactor(0.75)
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)

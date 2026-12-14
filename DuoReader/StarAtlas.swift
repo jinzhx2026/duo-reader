@@ -1,0 +1,294 @@
+import SwiftUI
+
+struct ReadingDestination: Equatable {
+    let address: PageAddress
+    let quote: String
+}
+
+struct StarAtlas: View {
+    private enum Tab: String, CaseIterable {
+        case sky = "星图", excerpts = "要点", notes = "我的笔记"
+    }
+    @State private var sources: [ReadingSource]
+    @State private var graph: KnowledgeMap
+    @State private var tab: Tab = .sky
+    @State private var selection = 0
+    @State private var offset = 0
+    @State private var whole = false
+    @State private var confirmScope = false
+    @State private var editing: KnowledgeMap.Passage?
+    @Environment(\.dismiss) private var dismiss
+    private let save: (PageAddress, String, Bool) -> Void
+    private let open: (ReadingDestination) -> Void
+
+    init(sources: [ReadingSource], graph: KnowledgeMap,
+         save: @escaping (PageAddress, String, Bool) -> Void,
+         open: @escaping (ReadingDestination) -> Void) {
+        _sources = State(initialValue: sources)
+        _graph = State(initialValue: graph)
+        self.save = save
+        self.open = open
+    }
+
+    private var individual: Bool { sources.count == 1 }
+    private var hasUnseen: Bool {
+        guard individual, let source = sources.first else { return false }
+        return source.record.seen.count < source.text.pages.count
+    }
+    private var title: String {
+        if individual { return sources.first?.title ?? "" }
+        return "我的藏书"
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            VStack(spacing: 0) {
+                header
+                tabs
+                if graph.passages.isEmpty {
+                    emptyLibrary
+                } else {
+                    switch tab {
+                    case .sky: chart(size: geo.size, wide: wide)
+                    case .excerpts: excerpts
+                    case .notes: notes
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .background(AtlasInk.night.ignoresSafeArea())
+        .foregroundStyle(.white)
+        .preferredColorScheme(.dark)
+        .statusBarHidden(true)
+        .alert("查看全书内容？", isPresented: $confirmScope) {
+            Button("仅看已翻页", role: .cancel) {}
+            Button("显示全书") { refresh(all: true) }
+        } message: {
+            Text("将显示尚未翻到的情节和要点，不会改变阅读进度。")
+        }
+        .sheet(item: $editing) { hit in
+            ReadingNote(title: hit.book, page: hit.address.page,
+                        passage: hit.lines.first ?? hit.heading, initial: hit.note, starred: hit.important) { text, star in
+                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil
+                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }
+                sources[i].record.annotate(hit.address.page, text: text, important: star)
+                save(hit.address, text, star)
+                refresh(all: whole, term: topic, address: hit.address)
+            }
+        }
+    }
+
+    private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {
+        let new = KnowledgeMap(sources, includeUnseen: all)
+        let index = new.topics.firstIndex { $0.name == term } ?? 0
+        selection = index
+        if new.topics.indices.contains(index) {
+            offset = new.topics[index].sources.firstIndex { $0.address == address } ?? 0
+        } else { offset = 0 }
+        graph = new
+        whole = all
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                    .accessibilityIdentifier("atlas-title")
+                Text("\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页")
+                    .foregroundStyle(AtlasInk.silver).font(.caption).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if hasUnseen {
+                Button(whole ? "仅已翻页" : "全书") {
+                    if whole { refresh(all: false) } else { confirmScope = true }
+                }.font(.subheadline).foregroundStyle(AtlasInk.ice).frame(minHeight: 44)
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").frame(width: 44, height: 44)
+                    .background(.white.opacity(0.08), in: Circle())
+            }.accessibilityLabel("关闭星图").accessibilityIdentifier("atlas-close")
+        }
+        .padding(.horizontal, 18).padding(.vertical, 8)
+    }
+
+    private var tabs: some View {
+        HStack(spacing: 4) {
+            ForEach(Tab.allCases, id: \.self) { item in
+                Button { tab = item } label: {
+                    let ink = item == .notes ? AtlasInk.gold : AtlasInk.ice
+                    Text(item.rawValue)
+                        .font(.system(size: 15, weight: tab == item ? .semibold : .regular))
+                        .foregroundStyle(tab == item ? ink : AtlasInk.silver)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(tab == item ? ink.opacity(0.12) : .clear, in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("atlas-\(item.rawValue)")
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+        }
+        .padding(3).background(.white.opacity(0.045), in: Capsule())
+        .padding(.horizontal, 16)
+    }
+
+    private var emptyLibrary: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(AtlasInk.gold)
+            Text("从第一颗星开始").font(.title2)
+            Text("翻开一本书，读过的主题会在这里相遇。")
+                .foregroundStyle(AtlasInk.silver).multilineTextAlignment(.center)
+            Button("返回选书") { dismiss() }.buttonStyle(.bordered)
+        }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private func chart(size: CGSize, wide: Bool) -> some View {
+        if graph.topics.indices.contains(selection) {
+            let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            let h = max(230, size.height - 332)
+            let content = layout {
+                VStack(spacing: 0) {
+                    Constellation(graph: graph, active: selection) { i in
+                        selection = i
+                        offset = 0
+                    }
+                    .frame(minHeight: 220)
+                    HStack(spacing: 13) {
+                        ForEach([0, 2, 3], id: \.self) { p in
+                            Label(AtlasInk.label(p), systemImage: AtlasInk.symbol(p))
+                                .foregroundStyle(p >= 2 ? AtlasInk.gold : AtlasInk.ice)
+                        }
+                        Text("连线 · 同页").foregroundStyle(AtlasInk.silver)
+                    }.font(.caption2).padding(.vertical, 6)
+                }
+                .frame(height: wide ? nil : h)
+                .frame(maxWidth: .infinity)
+                evidence(graph.topics[selection])
+                    .frame(width: wide ? min(390, size.width * 0.43) : nil)
+            }
+            if wide {
+                ScrollView { content.frame(minHeight: max(270, size.height - 125)) }
+            } else {
+                ScrollView { content }
+            }
+        } else {
+            excerpts
+        }
+    }
+
+    private func sourceTitle(_ hit: KnowledgeMap.Passage) -> some View {
+        HStack(spacing: 6) {
+            Text("《\(hit.book)》 · 第 \(hit.address.page + 1) 页")
+            if hit.bookmarked { Image(systemName: "bookmark.fill") }
+        }
+        .font(.caption).foregroundStyle(AtlasInk.ice).lineLimit(1)
+    }
+
+    @ViewBuilder private func evidence(_ topic: KnowledgeMap.Topic) -> some View {
+        let count = topic.sources.count
+        let i = min(offset, count - 1)
+        let hit = topic.sources[i]
+        let quote = hit.quote(for: topic.name)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(topic.name).font(.title3.bold())
+                if topic.crossesBooks {
+                    Text("跨书").font(.caption).foregroundStyle(AtlasInk.gold)
+                }
+                Spacer(minLength: 0)
+                if count > 1 {
+                    Button { offset = (i + count - 1) % count } label: {
+                        Image(systemName: "chevron.left").frame(width: 36, height: 38)
+                    }.accessibilityLabel("上一处")
+                    Text("\(i+1) / \(count)").font(.caption).monospacedDigit()
+                    Button { offset = (i + 1) % count } label: {
+                        Image(systemName: "chevron.right").frame(width: 36, height: 38)
+                    }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
+                }
+            }
+            if !hit.note.isEmpty { personal(hit, compact: true) }
+            sourceTitle(hit)
+            Text(quote).font(.system(size: 15, design: .serif))
+                .lineSpacing(3).foregroundStyle(AtlasInk.silver).lineLimit(3)
+            actions(hit, quote)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(AtlasInk.ice.opacity(0.16)))
+        .padding(.horizontal, 14).padding(.vertical, 5)
+    }
+
+    private func actions(_ hit: KnowledgeMap.Passage, _ quote: String) -> some View {
+        HStack {
+            Button { editing = hit } label: {
+                Label(hit.note.isEmpty ? "写笔记" : "编辑笔记", systemImage: "square.and.pencil")
+                    .foregroundStyle(AtlasInk.gold).frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("write-\(hit.address.page + 1)")
+            Spacer()
+            Button { open(ReadingDestination(address: hit.address, quote: quote)) } label: {
+                Label("回到原文", systemImage: "book")
+                    .foregroundStyle(AtlasInk.ice).padding(.horizontal, 13)
+                    .frame(height: 42).background(AtlasInk.ice.opacity(0.12), in: Capsule())
+            }
+            .accessibilityLabel("回到第 \(hit.address.page + 1) 页")
+            .accessibilityIdentifier("source-\(hit.address.page + 1)")
+        }.font(.subheadline)
+    }
+
+    private func personal(_ hit: KnowledgeMap.Passage, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(hit.important ? "重点笔记" : "我的笔记", systemImage: hit.important ? "star.fill" : "pencil")
+                .font(.caption.bold()).foregroundStyle(AtlasInk.gold)
+            Text(hit.note).font(.body).foregroundStyle(.white)
+                .lineLimit(compact ? 2 : nil).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 12)
+        .overlay(alignment: .leading) { Capsule().fill(AtlasInk.gold).frame(width: hit.important ? 4 : 2) }
+    }
+
+    private var notes: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("共 \(graph.notes.count) 条  ·  重点置顶").font(.caption).foregroundStyle(AtlasInk.gold)
+                if graph.notes.isEmpty {
+                    Text("在阅读页点圆点，再点笔尖，记下自己的想法。")
+                        .foregroundStyle(AtlasInk.silver)
+                }
+                ForEach(graph.notes) { hit in
+                    let quote = hit.lines.first ?? hit.heading
+                    VStack(alignment: .leading, spacing: 12) {
+                        personal(hit, compact: false)
+                        Divider()
+                        sourceTitle(hit)
+                        Text(quote).font(.callout).foregroundStyle(AtlasInk.silver).lineLimit(3)
+                        actions(hit, quote)
+                    }
+                    .padding(16)
+                    .background(AtlasInk.gold.opacity(hit.important ? 0.13 : 0.045),
+                                in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18)
+                        .stroke(AtlasInk.gold.opacity(hit.important ? 0.64 : 0.20)))
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+        }
+    }
+
+    private var excerpts: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("原文摘选  ·  按主题关联度挑选，依页序排列")
+                    .font(.caption).foregroundStyle(AtlasInk.silver)
+                ForEach(graph.takeaways) { item in
+                    VStack(alignment: .leading, spacing: 10) {
+                        sourceTitle(item.source)
+                        Text(item.quote).font(.system(.body, design: .serif)).lineSpacing(5)
+                        actions(item.source, item.quote)
+                    }.padding(16).background(AtlasInk.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+                }
+            }.padding(18)
+        }
+    }
+}

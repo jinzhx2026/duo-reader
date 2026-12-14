@@ -20,6 +20,10 @@ struct ReaderScreen: View {
     @State private var fontSize: CGFloat = 20
     @State private var paper = PaperTone.white
     @State private var dimming = 0.0
+    @State private var graph = KnowledgeMap([])
+    @State private var showAtlas = false
+    @State private var writeNote = false
+    @State private var citation: ReadingDestination?
     @State private var panel: Panel?
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
@@ -27,18 +31,35 @@ struct ReaderScreen: View {
         var id: String { rawValue }
     }
 
-    init(book: Book, onClose: @escaping () -> Void) {
+    init(book: Book, destination: ReadingDestination? = nil, onClose: @escaping () -> Void) {
         self.book = book
         self.onClose = onClose
         let args = ProcessInfo.processInfo.arguments
         let snapshot = args.contains("-reader")
         let defaults: UserDefaults? = snapshot ? nil : .standard
         store = defaults
-        let saved = defaults.map {
+        var saved = defaults.map {
             ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: $0)
         } ?? ReadingRecord(page: args.contains("-flip") ? 2 : 0)
+        if let destination, destination.address.book == book.storageKey,
+           book.pages.indices.contains(destination.address.page) {
+            saved.page = destination.address.page
+            _citation = State(initialValue: destination)
+        }
+        #if targetEnvironment(simulator)
+        if snapshot && args.contains("-penultimate") {
+            saved.page = max(0, book.pages.count - 2)
+            for index in 0...saved.page {
+                saved.visit(ReadingWindow(count: book.pages.count, spread: false, anchor: index))
+            }
+        }
+        #endif
         _record = State(initialValue: saved)
         _controlsVisible = State(initialValue: snapshot && args.contains("-showcontrols"))
+    }
+
+    private var source: ReadingSource {
+        ReadingSource(key: book.storageKey, title: book.title, text: book.text, record: record)
     }
 
     private func readingLayout(_ proxy: GeometryProxy) -> ReaderLayout {
@@ -54,10 +75,11 @@ struct ReaderScreen: View {
     private func readingArea(insets: EdgeInsets) -> some View {
         GeometryReader { proxy in
             let layout = readingLayout(proxy)
+            let window = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
             ZStack {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: layout, controlsVisible: controlsVisible,
-                             topInset: insets.top, bottomInset: insets.bottom)
+                             topInset: insets.top, bottomInset: insets.bottom, citation: citation)
                     .background(paper.color.ignoresSafeArea())
                     .overlay(Color.black.opacity(dimming).ignoresSafeArea().allowsHitTesting(false))
                 VStack(spacing: 2) {
@@ -89,9 +111,24 @@ struct ReaderScreen: View {
                     .buttonStyle(DockPressStyle())
                     .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
                     .accessibilityIdentifier("controls")
+                    .overlay(alignment: .trailing) {
+                        if window.next == nil && !controlsVisible && !graph.passages.isEmpty {
+                            Button { showAtlas = true } label: {
+                                Label("卷末星图", systemImage: "sparkles")
+                                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
+                                    .frame(width: 90, height: 44).contentShape(Rectangle())
+                            }
+                            .accessibilityIdentifier("atlas-end")
+                            .offset(x: 95)
+                        }
+                    }
                     .offset(x: layout.controlsOffset)
                 }
                 .padding(.bottom, insets.bottom)
+            }
+            .onChange(of: window, initial: true) {
+                record.visit(window)
+                if citation?.address.page != record.page { citation = nil }
             }
         }
     }
@@ -104,8 +141,28 @@ struct ReaderScreen: View {
             readingArea(insets: window.safeAreaInsets)
                 .ignoresSafeArea(.container)
         }
-        .onChange(of: record) {
+        .onChange(of: record, initial: true) {
+            graph = KnowledgeMap([source])
             if let store { record.save(key: book.storageKey, store: store) }
+        }
+        .fullScreenCover(isPresented: $showAtlas) {
+            StarAtlas(sources: [source], graph: graph) { address, text, important in
+                record.annotate(address.page, text: text, important: important)
+            } open: { destination in
+                citation = destination
+                record.page = destination.address.page
+                controlsVisible = false
+                showAtlas = false
+            }
+        }
+        .sheet(isPresented: $writeNote) {
+            let index = record.page
+            let passage = graph.passages.first { $0.address.page == index }
+            ReadingNote(title: book.title, page: index,
+                        passage: passage?.lines.first ?? book.pages[index],
+                        initial: record.notes[index] ?? "", starred: record.importantNotes.contains(index)) { text, important in
+                record.annotate(index, text: text, important: important)
+            }
         }
         .sheet(item: $panel) { panel in
             NavigationStack {
@@ -140,6 +197,15 @@ struct ReaderScreen: View {
                     .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
                 Spacer()
             }
+            Button { writeNote = true } label: {
+                let noted = record.notes[record.page] != nil
+                let important = record.importantNotes.contains(record.page)
+                Image(systemName: important ? "star.fill" : "square.and.pencil")
+                    .foregroundColor(noted ? AtlasInk.gold : .white)
+                    .frame(width: 44, height: 44).glassOrb()
+            }
+            .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
+            .accessibilityIdentifier("page-note")
             Button { record.toggleBookmark() } label: {
                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                     .foregroundColor(marked ? .yellow : .white)
@@ -168,6 +234,7 @@ struct ReaderScreen: View {
             dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
                 .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
             dockItem("chart.bar", "进度") { panel = .progress }
+            dockItem("sparkles", "星图") { showAtlas = true }
         }
         .padding(.horizontal, 10).padding(.vertical, 6).glassPill(radius: 24)
     }
@@ -178,7 +245,7 @@ struct ReaderScreen: View {
                 Image(systemName: icon).font(.system(size: 17, weight: .semibold))
                     .foregroundColor(.cyan).shadow(color: .cyan.opacity(0.55), radius: 5)
                 Text(label).font(.caption2).foregroundColor(.white.opacity(0.92))
-            }.frame(width: 48, height: 44).contentShape(Rectangle())
+            }.frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(DockPressStyle())
         .accessibilityLabel(label)
@@ -209,6 +276,10 @@ struct ReaderScreen: View {
             HStack {
                 Text("第 \(i + 1) 页")
                 Spacer()
+                if record.notes[i] != nil {
+                    Image(systemName: record.importantNotes.contains(i) ? "star.fill" : "pencil")
+                        .foregroundStyle(Color.orange)
+                }
                 if marked { Image(systemName: "bookmark.fill") }
                 if record.page == i { Image(systemName: "checkmark") }
             }
