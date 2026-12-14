@@ -64,7 +64,9 @@ struct ContentView: View {
                         }
                     }
                     .id(book.id)
-                    .transition(.opacity)
+                    // Paper is opaque. Superimposing the title leaf and the
+                    // reading page in a crossfade prints two sets of text.
+                    .transition(.scale(scale: 0.78))
                 }
             }
         }
@@ -72,9 +74,9 @@ struct ContentView: View {
         .overlay {
             if let book = opening {
                 OpenBookView(book: book, looping: openDemo) {
-                    withAnimation(.easeInOut(duration: 0.4)) { opened = book; opening = nil }
+                    withAnimation(.easeOut(duration: 0.28)) { opened = book; opening = nil }
                 }
-                .transition(.opacity)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
         }
         .overlay {
