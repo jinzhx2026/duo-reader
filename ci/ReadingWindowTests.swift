@@ -2,6 +2,7 @@ import Foundation
 
 @main struct ReadingWindowTests {
     static func main() {
+        testCurl()
         for count in 0...100 {
             for spread in [false, true] {
                 for anchor in -1...count {

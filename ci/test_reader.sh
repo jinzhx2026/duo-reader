@@ -1,5 +1,5 @@
 #!/bin/bash
 set -euo pipefail
 build=$(mktemp -d)
-swiftc DuoReader/ReaderLayout.swift DuoReader/ReadingWindow.swift DuoReader/ReadingRecord.swift ci/ReadingWindowTests.swift -o "$build/reader-tests"
+swiftc DuoReader/CurlMesh.swift DuoReader/ReaderLayout.swift DuoReader/ReadingWindow.swift DuoReader/ReadingRecord.swift ci/CurlMeshTests.swift ci/ReadingWindowTests.swift -o "$build/reader-tests"
 "$build/reader-tests"
