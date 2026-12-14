@@ -6,6 +6,7 @@ import CoreGraphics
 @main struct ReadingWindowTests {
     static func main() {
         testCurl()
+        testArchive()
         for count in 0...100 {
             for spread in [false, true] {
                 for anchor in -1...count {

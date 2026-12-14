@@ -25,7 +25,7 @@ struct LibraryView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color(red: 0.02, green: 0.035, blue: 0.055)
+                Color(red: 0.004, green: 0.008, blue: 0.015)
                 if retrieveDemo || entranceDemo {
                     DemoTimeline { t in scene(geo.size, elapsed: t, arrival: t) }
                 } else {
@@ -34,7 +34,9 @@ struct LibraryView: View {
                               arrival: tick.date.timeIntervalSince(arrivalTime))
                     }
                 }
-                LinearGradient(colors:[.clear,.clear,.black.opacity(0.55)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
+                LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .clear, .black.opacity(0.55)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea().allowsHitTesting(false)
                 console(wide: geo.size.width > geo.size.height)
                     .opacity(!arriving && (flying == nil || retrieveDemo) ? 1 : 0)
             }

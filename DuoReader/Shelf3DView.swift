@@ -1,13 +1,10 @@
 import SwiftUI
 import RealityKit
 
-// 图书馆弧面书架（验收第 2 项）。
-// 借鉴原理（未移植源码）：React Bits Dome/Circular Gallery 的弧面聚焦
-// （中心正对、边缘弯离）与 Aceternity Spotlight 的径向衰减
-// （中心亮、向外渐隐）→ RealityKit 原生：书脊按弧角压暗、
-// 暖色 SpotLight 锥光打中心、背板/立柱让书架接地融入背景。
-// 接地借 Apple RealityKit grounding shadow 原理：地板+双层台阶+
-// 接触阴影承接书架，相机略抬俯视露出地面，书架不再悬浮。
+// A rotating, readable selection bay in an open three-axis archive.
+// Curved targeting and camera falloff use gallery principles only.
+// The background is made of solid geometry, with clear lines of sight
+// between the books extending through several successive bays.
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
     // 宽幅适配（内屏 951×669，宽高比≈1.42）：借 React Bits
@@ -19,9 +16,9 @@ struct Shelf3DView: View {
     var flight: Float = 0
     var arrivalYaw: Float = 0
     private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
-    private var camZ: Float { 3.66 - 1.12 * wideT }
+    private var camZ: Float { 4.31 - 1.53 * wideT }
     private var camY: Float { 0.28 - 0.10 * wideT }
-    private var lookY: Float { 0.15 + 0.035 * wideT }
+    private var lookY: Float { 0.18 + 0.02 * wideT }
     @State private var zoom: Float = 0
     @State private var lastZoom: Float = 0
     @State private var pan: Float = 0
@@ -53,7 +50,7 @@ struct Shelf3DView: View {
             } else {
                 shelfView(effZoom: zoom, effPan: pan, yaw: orbit)
                     .gesture(MagnificationGesture()
-                        .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
+                        .onChanged { v in zoom = min(1.96, max(0, lastZoom + Float(v - 1))) }
                         .onEnded { _ in lastZoom = zoom })
                     .simultaneousGesture(DragGesture()
                         .onChanged { v in pan = max(-0.9, min(0.9, lastPan - Float(v.translation.width) / 500)) }
@@ -113,8 +110,12 @@ struct Shelf3DView: View {
                    let cam = root.findEntity(named: "cam") {
                     let rotor = root.findEntity(named: "rotating-stack")
                     rotor?.orientation = simd_quatf(angle: arrivalYaw, axis: [0, 1, 0])
-                    let distance = max(1.35, camZ - effZoom + 0.55)
-                    cam.position = [effPan + sin(yaw) * distance, camY, cos(yaw) * distance - 0.55]
+                    // The initial approach crosses the archive on a diagonal.
+                    // The camera settles at the same transform used by gestures.
+                    let approach = -arrivalYaw / 1.18
+                    let distance = max(1.82, camZ - effZoom + 0.55 + approach * 2.65)
+                    cam.position = [effPan + sin(yaw) * distance - approach * 1.3,
+                                    camY + approach * 1.12, cos(yaw) * distance - 0.55]
                     cam.look(at: [effPan * 0.6, lookY, -0.55], from: cam.position, relativeTo: nil)
                     if let selected, let volume = root.findEntity(named: selected.storageKey) {
                         ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
@@ -159,90 +160,27 @@ struct Shelf3DView: View {
             [sin(a) * r, y, -cos(a) * r + zBase]
         }
         let frame = SimpleMaterial(color: UIColor(red: 0.19, green: 0.22, blue: 0.26, alpha: 1), roughness: 0.37, isMetallic: true)
-        let recess = pbr(UIColor(red: 0.025, green: 0.042, blue: 0.064, alpha: 1), roughness: 0.79)
         let trim = UnlitMaterial(color: UIColor(red: 0.52, green: 0.79, blue: 0.89, alpha: 1))
         let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
 
-        // 地面接地：反光地板向相机延伸 + 双层弧形台阶承接底座 +
-        // 台阶外接触阴影（grounding shadow 原理的静态等价）
-        // 地板延伸至屏底并压暗：全屏底衬下前缘出画，不再切硬横线
-        let floorMat = pbr(UIColor(red: 0.035, green: 0.045, blue: 0.06, alpha: 1), roughness: 0.42, clearcoat: 0.35)
-        let floor = ModelEntity(mesh: .generateBox(size: [7.5, 0.05, 5.2]), materials: [floorMat])
-        floor.position = [0, -0.99, 1.05]
-        root.addChild(floor)
-        var contactMat = PhysicallyBasedMaterial()
-        contactMat.baseColor = .init(tint: UIColor(red: 0, green: 0, blue: 0, alpha: 1))
-        contactMat.roughness = .init(floatLiteral: 1)
-        contactMat.blending = .transparent(opacity: 0.45)
-        for seg in -6...6 {
-            let a = Float(seg) * 0.115
-            let shadow = ModelEntity(mesh: .generateBox(size: [0.32, 0.004, 1.15]), materials: [contactMat])
-            shadow.position = arcPos(a, radius - 0.10, -0.962)
-            shadow.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(shadow)
-            let step2 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.88]), materials: [recess])
-            step2.position = arcPos(a, radius - 0.06, -0.945)
-            step2.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(step2)
-            let step1 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.64]), materials: [frame])
-            step1.position = arcPos(a, radius - 0.03, -0.885)
-            step1.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(step1)
-            // 台阶前缘青色光带，与层板光带/背景光带同色系
-            let edge = ModelEntity(mesh: .generateBox(size: [0.30, 0.010, 0.014]), materials: [trim])
-            edge.position = arcPos(a, radius - 0.505, -0.918)
-            edge.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(edge)
-        }
-        // 地面导光线：两道青光向书架汇聚，强化地面纵深
-        for x in [Float(-0.95), Float(0.95)] {
-            let guide = ModelEntity(mesh: .generateBox(size: [0.018, 0.006, 2.6]), materials: [trim])
-            guide.position = [x, -0.962, 1.15]
-            root.addChild(guide)
-        }
-
-        // 背板承接前景光影，与远处回廊形成遮挡
-        for seg in -5...5 {
-            let a = Float(seg) * 0.115
-            let panel = ModelEntity(mesh: .generateBox(size: [0.30, 2.02, 0.04]), materials: [recess])
-            panel.position = arcPos(a, radius + 0.17, 0.20)
-            panel.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(panel)
-        }
-        // 两端立柱 + 顶檐/底座，书架成为完整家具
-        for side in [-1, 1] {
-            let a = Float(side) * 0.615
-            let post = ModelEntity(mesh: .generateBox(size: [0.055, 2.02, 0.38]), materials: [frame])
-            post.position = arcPos(a, radius, 0.20)
-            post.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-            root.addChild(post)
-        }
-        for y in [Float(1.23), Float(-0.83)] {
-            for seg in -5...5 {
-                let a = Float(seg) * 0.115
-                let cap = ModelEntity(mesh: .generateBox(size: [0.30, 0.05, 0.40]), materials: [frame])
-                cap.position = arcPos(a, radius, y)
-                cap.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
-                root.addChild(cap)
-            }
-        }
-
+        // No cabinet, solid back or floor. Split rails let light from the
+        // perpendicular book galleries pass through the foreground.
         let bindings = ArchiveBinding.materials()
         let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
         let spineMesh = MeshResource.generatePlane(width: 1, height: 1)
         let cube = MeshResource.generateBox(size: 1)
         for row in 0..<4 {
-            let y = Float(row) * 0.47 - 0.705
-            let plankTop = y + 0.02
+            let y = Float(row) * 0.555 - 0.86
+            let plankTop = y + 0.014
             for seg in -5...5 {
                 let a = Float(seg) * 0.115
-                let plank = ModelEntity(mesh: .generateBox(size: [0.30, 0.04, 0.36]), materials: [frame])
+                let plank = ModelEntity(mesh: .generateBox(size: [0.30, 0.028, 0.34]), materials: [frame])
                 plank.position = arcPos(a, radius, y)
                 plank.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(plank)
                 // 层板前缘青色光带，与背景科幻光带同色系
                 let strip = ModelEntity(mesh: .generateBox(size: [0.30, 0.004, 0.012]), materials: [trim])
-                strip.position = arcPos(a, radius - 0.182, y + 0.012)
+                strip.position = arcPos(a, radius - 0.17, y + 0.008)
                 strip.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(strip)
             }
@@ -256,7 +194,7 @@ struct Shelf3DView: View {
                 let isSample = i == 16
                 if !isSample && (i < 13 || i > 19) && seed % 17 == 8 { continue } // 偶有空缺
                 let h = isSample ? Float(0.44) : 0.36 + Float((seed * 13) % 7) * 0.011
-                let w = isSample ? Float(0.133) : 0.062 + Float((seed * 7) % 4) * 0.006
+                let w = isSample ? Float(0.143) : 0.062 + Float((seed * 7) % 4) * 0.006
                 let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
                 var jitter = Float((seed * 11) % 5 - 2) * 0.004
                 if isSample { jitter -= 0.045 }
