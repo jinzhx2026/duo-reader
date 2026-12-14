@@ -456,7 +456,7 @@ struct EntranceView: View {
                         RoundedRectangle(cornerRadius: 16).stroke(Color(red: 1, green: 0.82, blue: 0.35).opacity(0.75), lineWidth: 1)
                             .padding(9)
                         KnowledgeTreeView(t: t)
-                            .frame(width: 205, height: 275)
+                            .frame(width: 228, height: 275)
                             .scaleEffect(0.82 + ease * 0.18)
                             .opacity(ease)
                         // 双扇光门滑开（Anime.js timeline 时序原理：门缝光先亮→双扇错峰滑开→露树，MIT 仅借原理）
@@ -544,8 +544,9 @@ struct KnowledgeTreeView: View {
                 branch(to, a + (hash(seed + 404) - 0.5) * 0.3, len * 0.60, depth - 2, seed * 3 + 5)
             }
         }
-        // 初始枝长收至 0.20h、spread 收窄：树冠完整入画，不再被 Canvas 矩形裁成平顶直边
-        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2 + 0.06, 0.20 * h, 7, 1)
+        // 画布加宽至 228 并减小初始倾角：本地仿真树冠右缘约 212pt < 228，
+        // 左右各留约 16pt 余量，不再被 Canvas 矩形直边裁切（#72/#73 帧证右侧裁切）
+        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2 + 0.02, 0.20 * h, 7, 1)
         return (segs, tips)
     }
 
