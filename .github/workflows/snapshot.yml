@@ -72,3 +72,12 @@ jobs:
         with:
           name: snapshots
           path: shots
+          compression-level: 9
+      # 小帧包：入场分段帧单独上传，避免 65MB 全包下载失败阻塞入场验证（#82 实测）
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entrance-frames
+          path: |
+            shots/entrance-*.png
+            shots/splash-outer.png
+          compression-level: 9
