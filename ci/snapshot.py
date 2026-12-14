@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import traceback
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -13,10 +14,10 @@ SHOTS = Path("shots")
 READER = ["-nosplash", "-reader"]
 SCENES = {
     "entrance": (["-entrance"], [0, .25, .55, .75, .95, 1.30, 1.87, 2.25]),
-    "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
-    "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
+    "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, 1, 2, 3, 4, 5, 6, 7, 8]),
+    "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
 }
 BASELINES = {
     "shelf-outer": ["-nosplash"],
@@ -30,9 +31,9 @@ BASELINES = {
 }
 
 
-def sim(*args, check=True):
+def sim(*args, check=True, timeout=90):
     return subprocess.run(["xcrun", "simctl", *args], check=check, text=True,
-                          stdout=subprocess.PIPE, timeout=90).stdout.strip()
+                          stdout=subprocess.PIPE, timeout=timeout).stdout.strip()
 
 
 def image_info(path):
@@ -65,6 +66,21 @@ def verify_sequence(paths):
     return len(distinct)
 
 
+def screenshot(udid, path):
+    # The scene stays at the requested time. Retry only the transport, never
+    # replace a rendered black frame with a later, more favourable one.
+    for attempt in range(2):
+        try:
+            sim("io", udid, "screenshot", "--display=1", str(path), timeout=30)
+            return
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            if attempt:
+                raise
+            print(f"Retrying simctl for {path.name}", flush=True)
+            path.unlink(missing_ok=True)
+            time.sleep(1)
+
+
 def capture(udid, name, flags, times):
     tmp = Path(sim("get_app_container", udid, APP, "data")) / "tmp"
     request, ready = tmp / "sample-time", tmp / "sample-ready"
@@ -73,7 +89,7 @@ def capture(udid, name, flags, times):
     args = flags + (["-sampleClock"] if times else [])
     paths = []
     print(f"Capturing {name} {args}", flush=True)
-    sim("launch", udid, APP, *args)
+    sim("launch", "--terminate-running-process", udid, APP, *args)
     try:
         time.sleep(6 if times else 9)
         for i, t in enumerate(times or [None], 1):
@@ -87,7 +103,7 @@ def capture(udid, name, flags, times):
                         raise TimeoutError(f"{name}: no acknowledgement at {t}s")
                     time.sleep(.1)
             path = SHOTS / (f"{name}-{i}.png" if times else f"{name}.png")
-            sim("io", udid, "screenshot", "--display=1", str(path))
+            screenshot(udid, path)
             paths.append(path)
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
@@ -97,7 +113,25 @@ def capture(udid, name, flags, times):
         else:
             image_info(paths[0])
     finally:
-        sim("terminate", udid, APP, check=False)
+        sim("terminate", udid, APP, check=False, timeout=25)
+
+
+def capture_stage(udid, stage):
+    if stage == "baselines":
+        scenes = {name: (flags, []) for name, flags in BASELINES.items()}
+    else:
+        scenes = {name: spec for name, spec in SCENES.items()
+                  if (stage == "entrance") == (name == "entrance")}
+    failed = []
+    for name, (flags, times) in scenes.items():
+        try:
+            capture(udid, name, flags, times)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            traceback.print_exc()
+            print(f"::error::{name} failed: {error}", flush=True)
+            failed.append(name)
+    if failed:
+        raise SystemExit("Incomplete scenes: " + ", ".join(failed))
 
 
 def main():
@@ -106,13 +140,7 @@ def main():
     stage = parser.parse_args().stage
     udid = os.environ["DUO_UDID"]
     SHOTS.mkdir(exist_ok=True)
-    if stage == "baselines":
-        for name, flags in BASELINES.items():
-            capture(udid, name, flags, [])
-    else:
-        for name, (flags, times) in SCENES.items():
-            if (stage == "entrance") == (name == "entrance"):
-                capture(udid, name, flags, times)
+    capture_stage(udid, stage)
 
 
 if __name__ == "__main__":

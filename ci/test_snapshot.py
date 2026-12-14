@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -67,6 +68,27 @@ class CaptureChecks(unittest.TestCase):
             verify_sequence([a, a, a])
         with self.assertRaises(ValueError):
             verify_sequence([a, b, self.frame(250, 480)])
+
+    def test_failed_scene_does_not_discard_later_scenes(self):
+        error = TimeoutError("simulator did not reply")
+        with patch.object(snapshot, "capture", side_effect=[error, None, None, None]) as capture, \
+                patch.object(snapshot.traceback, "print_exc"), patch("builtins.print"):
+            with self.assertRaisesRegex(SystemExit, "Incomplete scenes: flip"):
+                snapshot.capture_stage("dummy", "motion")
+        self.assertEqual([call.args[1] for call in capture.call_args_list],
+                         ["flip", "open", "shelfdemo", "retrieve"])
+
+    def test_retry_only_failed_transport(self):
+        path = self.directory / "frame.png"
+        error = subprocess.TimeoutExpired("simctl", 30)
+        with patch.object(snapshot, "sim", side_effect=[error, None]) as sim, \
+                patch.object(snapshot.time, "sleep"):
+            snapshot.screenshot("dummy", path)
+            first, second = sim.call_args_list
+            self.assertEqual(first, second)
+        with patch.object(snapshot, "sim", side_effect=error), patch.object(snapshot.time, "sleep"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                snapshot.screenshot("dummy", path)
 
 
 if __name__ == "__main__":
