@@ -1,11 +1,11 @@
 import SwiftUI
 struct LibraryView: View {
     var arriving: Bool
+    @Binding var hallReady: Date?
     var reading: Bool
     @Binding var returning: Book?
     @State private var returningSince: Date?
     @State private var held = false
-    @State private var arrivalTime = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onPick: (Book) -> Void
     @State private var query = ""
@@ -43,15 +43,22 @@ struct LibraryView: View {
     }
 
     private func navigation(at date: Date) -> ArchiveCourse {
-        if arriving && !reduceMotion { return .entrance(date.timeIntervalSince(arrivalTime)) }
+        if arriving && !reduceMotion { return .entrance(date.timeIntervalSince(hallReady ?? date)) }
         guard let start = cruiseStart, cruising else { return course }
         return course.rotating(for: date.timeIntervalSince(start))
+    }
+
+    private func revealHall() {
+        if hallReady == nil {
+            hallReady = Date()
+            if !arriving && selected == nil { cruiseStart = Date() }
+        }
     }
 
     private func scene(_ size: CGSize, from view: ArchiveCourse, transit: BookTransit) -> some View {
         let index = sampleBooks.firstIndex { $0.id == selected?.id } ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
-        return Shelf3DView(onPick: fly, course: viewpoint, selected: selected,
+        return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
                            flight: transit.progress, resting: reading)
             .frame(width: size.width, height: size.height)
     }
@@ -111,7 +118,7 @@ struct LibraryView: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
                 console(wide: geo.size.width > geo.size.height)
-                    .opacity(!arriving && (selected == nil || retrieveDemo) ? 1 : 0)
+                    .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo) ? 1 : 0)
             }
             .onChange(of: arriving) {
                 if !arriving { cruiseStart = Date() }
@@ -125,8 +132,8 @@ struct LibraryView: View {
                     retrieve()
                 }
             }
-            .allowsHitTesting(selected == nil)
-            .accessibilityHidden(selected != nil)
+            .allowsHitTesting(hallReady != nil && selected == nil)
+            .accessibilityHidden(hallReady == nil || selected != nil)
             .task(id: returning?.id) {
                 guard returning != nil else { return }
                 cruiseStart = nil
@@ -170,12 +177,15 @@ struct LibraryView: View {
                     .submitLabel(.search)
                     .onChange(of: query) { searchMessage = nil }
                     .onSubmit { retrieve() }
-                Button("飞出") { retrieve() }.foregroundColor(.cyan).bold()
+                Button(action: retrieve) {
+                    Text("飞出").foregroundColor(.cyan).bold()
+                        .frame(width: 52, height: 44).contentShape(Rectangle())
+                }
             }
             .padding(.horizontal, 16).frame(height: 48).glassPill(radius: 14)
             // 宽幅（内屏）检索框收窄居中、贴顶，避让书架主体
             .frame(maxWidth: wide ? 560 : .infinity)
-            .padding(.horizontal, 22).padding(.top, wide ? 16 : 52)
+            .padding(.horizontal, 22).padding(.top, wide ? 16 : 70)
             if let message = searchMessage {
                 Text(message).font(.callout).foregroundStyle(.white)
                     .padding(10).background(.black.opacity(0.8), in: Capsule())

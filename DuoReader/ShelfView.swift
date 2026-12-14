@@ -4,6 +4,7 @@ struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
     @State private var returning: Book?
     @State private var shelfMounted = !ProcessInfo.processInfo.arguments.contains("-reader")
+    @State private var hallReady: Date?
     @State private var entranceStarted = ProcessInfo.processInfo.arguments.contains("-entrance")
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
@@ -48,7 +49,7 @@ struct ContentView: View {
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else {
                 if shelfMounted || opened == nil {
-                    LibraryView(arriving: splash, reading: opened != nil, returning: $returning) { book in
+                    LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil, returning: $returning) { book in
                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
                     }
                     .onAppear { shelfMounted = true }
@@ -78,14 +79,20 @@ struct ContentView: View {
         }
         .overlay {
             if splash {
-                if entranceStarted {
+                if entranceStarted && hallReady != nil {
                     EntranceView(looping: ProcessInfo.processInfo.arguments.contains("-entrance")) {
                         withAnimation(.easeOut(duration: 0.6)) { splash = false }
                     }
                     .transition(.opacity)
                 } else {
                     LibraryThreshold {
-                        withAnimation(.easeInOut(duration: 0.42)) { entranceStarted = true }
+                        entranceStarted = true
+                    }
+                    .allowsHitTesting(!entranceStarted)
+                    .overlay(alignment: .bottom) {
+                        if entranceStarted {
+                            ProgressView().tint(.white).padding(.bottom, 30)
+                        }
                     }
                     .transition(.opacity)
                 }

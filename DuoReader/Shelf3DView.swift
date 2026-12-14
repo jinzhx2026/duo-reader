@@ -5,6 +5,7 @@ import RealityKit
 /// of the archive rotate together. Lights stay in the observer's frame.
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
+    var onInstalled: () -> Void
     var course: ArchiveCourse
     var selected: Book?
     var flight: Float
@@ -55,6 +56,18 @@ struct Shelf3DView: View {
                 let bindings = ArchiveBinding.materials()
                 LibraryHall.install(in: archive, bindings: bindings)
                 buildGalleries(root: archive, bindings: bindings)
+                // Let RealityKit commit the camera and complete assembly before
+                // starting the door clock. Slow simulator startup must not eat
+                // the entire entrance or expose a tappable, empty library.
+                Task { @MainActor in
+                    await Task.yield()
+                    onInstalled()
+                    #if targetEnvironment(simulator)
+                    let tmp = FileManager.default.temporaryDirectory
+                    let ready = tmp.appendingPathComponent("archive-ready")
+                    try? Data([1]).write(to: ready, options: .atomic)
+                    #endif
+                }
             } update: { content in
                 guard let root = content.entities.first(where: { $0.name == "root" }),
                       let cam = root.findEntity(named: "cam") as? PerspectiveCamera,
