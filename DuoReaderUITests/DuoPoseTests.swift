@@ -1,4 +1,7 @@
 import XCTest
+#if HAS_XCUI_HINGE
+import XCUIAutomation
+#endif
 
 @MainActor
 final class DuoPoseTests: XCTestCase {
@@ -6,7 +9,7 @@ final class DuoPoseTests: XCTestCase {
     // Setting angle alone doesn't prove a display switch. Check real page labels
     // and active screen pixels before treating the capture as usable evidence.
     func testReaderThroughHingeChanges() throws {
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "A Duo simulator is required")
         let original = hinge.angle
@@ -48,7 +51,7 @@ final class DuoPoseTests: XCTestCase {
             print("\(name) radians=\(hinge.angle) screen=\(size) app=\(app.frame)")
         }
         #else
-        throw XCTSkip("Hinge actuation is simulator-only")
+        throw XCTSkip("The selected simulator SDK does not support automated hinge movement")
         #endif
     }
 }

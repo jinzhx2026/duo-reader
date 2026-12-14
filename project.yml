@@ -36,6 +36,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jin.duoreader.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: DuoReader
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(DUO_HINGE_FLAG)"
         SWIFT_VERSION: "5.0"
 schemes:
   DuoReader:

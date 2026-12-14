@@ -1,14 +1,24 @@
 import XCTest
+#if HAS_XCUI_HINGE
+import XCUIAutomation
+#endif
 
 @MainActor
 final class PageTurnTests: XCTestCase {
     func testLiveTurns() throws {
         #if targetEnvironment(simulator)
+        #if HAS_XCUI_HINGE
         let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
         let initial = hinge.angle
         defer { hinge.angle = initial }
-        for spread in [false, true] {
+        let modes = [false, true]
+        #else
+        let modes = [false]
+        #endif
+        for spread in modes {
+            #if HAS_XCUI_HINGE
             hinge.angle = spread ? .pi : 0
+            #endif
             let app = XCUIApplication()
             app.launchArguments = ["-nosplash", "-reader", "-dockcollapsed"]
             app.launch()

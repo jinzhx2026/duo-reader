@@ -1,0 +1,33 @@
+#!/bin/bash
+# Apple documents XCUIDevice.hinge, but some 27.x XCTest distributions omit it.
+# Compile the exact public API against each installed Duo-capable simulator SDK.
+set -euo pipefail
+cat > "$RUNNER_TEMP/HingeProbe.swift" <<'SWIFT'
+import XCTest
+import XCUIAutomation
+@MainActor func setPose() {
+    XCUIDevice.shared.hinge?.angle = .pi / 2
+}
+SWIFT
+ls -d /Applications/Xcode*.app
+for app in /Applications/Xcode_27.1.app /Applications/Xcode_27.*.app /Applications/Xcode.app; do
+    [[ -d "$app" ]] || continue
+    export DEVELOPER_DIR="$app/Contents/Developer"
+    sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+    dev=$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer
+    echo "Checking $sdk"
+    if xcrun swiftc -typecheck -target arm64-apple-ios27.1-simulator -sdk "$sdk" \
+        -F "$dev/Library/Frameworks" -I "$dev/usr/lib" "$RUNNER_TEMP/HingeProbe.swift" \
+        2>"$RUNNER_TEMP/hinge.log"; then
+        echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+        echo "DUO_HINGE_FLAG=HAS_XCUI_HINGE" >> "$GITHUB_ENV"
+        xcodebuild -version
+        exit 0
+    fi
+    head -n 6 "$RUNNER_TEMP/hinge.log"
+done
+export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+xcodebuild -version
+echo "::warning::XCUIHinge not available. Active inner screen and half-open tests remain unverified."
+echo "⚠️ 当前 SDK 缺少铰链自动化接口。仅执行外屏实测，内屏和半折未验收。" >> "$GITHUB_STEP_SUMMARY"
