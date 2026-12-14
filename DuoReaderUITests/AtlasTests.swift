@@ -20,17 +20,22 @@ final class AtlasTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-nosplash"]
         app.launch()
-        // Visit both first pages through regular volume selectors. Do not
-        // inject a link or write any reading state into the data store.
-        let astronomy = try button("zone-2", in: app, timeout: 40)
-        astronomy.tap()
-        let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '已到馆'"), object: astronomy)
-        XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 10), .completed)
-        XCTAssertFalse(app.buttons["volume-0"].exists)
-        let night = try button("volume-2", in: app)
-        XCTAssertEqual(night.label, "夜行手记")
-        capture("zone-astronomy")
-        night.tap()
+        // Each selection rotates the actual hall. Capture the mounted sign
+        // after the motion ends and check that only its catalogue is visible.
+        let galleries = [(0, "literature", "雾港来信"), (1, "geography", "长河落日"),
+                         (3, "cartography", "纸上山河"), (2, "astronomy", "夜行手记")]
+        for (index, name, title) in galleries {
+            let hall = try button("zone-\(index)", in: app, timeout: 40)
+            hall.tap()
+            let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '已到馆'"), object: hall)
+            XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 10), .completed)
+            let volume = try button("volume-\(index)", in: app)
+            XCTAssertEqual(volume.label, title)
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'")).count, 1)
+            capture("zone-\(name)")
+        }
+        // Visit both first pages without seeding any reading state.
+        try button("volume-2", in: app).tap()
         try button("controls", in: app, timeout: 35).tap()
         try button("返回书架", in: app).tap()
         try button("volume-0", in: app, timeout: 25).tap()

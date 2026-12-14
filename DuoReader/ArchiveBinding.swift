@@ -56,14 +56,26 @@ enum ArchiveBinding {
                 c.setFillColor(accent.cgColor)
                 c.fillEllipse(in: CGRect(x: x, y: 69, width: 10, height: 10))
             }
-            let label = "\(section.code)    /    " + section.title.map(String.init).joined(separator: " ")
-            let ink: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedSystemFont(ofSize: 86, weight: .medium),
-                .foregroundColor: UIColor(red: 0.93, green: 0.89, blue: 0.78, alpha: 1)
-            ]
-            let size = (label as NSString).size(withAttributes: ink)
-            let anchor = CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2)
-            (label as NSString).draw(at: anchor, withAttributes: ink)
+            // The monospaced Latin fallback and a CJK face have different
+            // advances. Keep both the rail fasteners and the border clear.
+            func glyph(_ value: String, center x: CGFloat, font: UIFont, color: UIColor) {
+                let ink: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+                let text = value as NSString
+                let size = text.size(withAttributes: ink)
+                let anchor = CGPoint(x: x - size.width / 2, y: bounds.midY - size.height / 2)
+                text.draw(at: anchor, withAttributes: ink)
+            }
+            glyph(section.code, center: 156, font: .monospacedSystemFont(ofSize: 88, weight: .medium), color: accent)
+            c.setFillColor(accent.withAlphaComponent(0.65).cgColor)
+            c.fill(CGRect(x: 265, y: 36, width: 3, height: 76))
+            let count = CGFloat(section.title.count)
+            let step = min(133, 590 / count)
+            let font = UIFont.systemFont(ofSize: min(86, step * 0.78), weight: .medium)
+            let cream = UIColor(red: 0.93, green: 0.89, blue: 0.78, alpha: 1)
+            for (i, character) in section.title.enumerated() {
+                let x = 590 + (CGFloat(i) - (count - 1) / 2) * step
+                glyph(String(character), center: x, font: font, color: cream)
+            }
         }
         var ink = UnlitMaterial(color: .darkGray)
         if let cg = image.cgImage,
