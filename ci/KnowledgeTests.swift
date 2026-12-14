@@ -1,0 +1,56 @@
+import Foundation
+
+func testKnowledgeMap() {
+    let editions: [LibraryText] = [.harbor, .river, .night, .maps]
+    precondition(Set(editions.flatMap(\.pages)).count == 48)
+    let old = try! JSONDecoder().decode(ReadingRecord.self, from: Data(#"{"page":4,"bookmarks":[4]}"#.utf8))
+    precondition(old.page == 4 && old.notes.isEmpty && old.seen.isEmpty && old.bookmarks == [4])
+    var sources = [ReadingSource]()
+    for (index, edition) in editions.enumerated() {
+        var source = ReadingSource(key: String(index), title: String(index), text: edition, record: ReadingRecord())
+        precondition(KnowledgeMap([source]).topics.isEmpty)
+        source.record.visit(ReadingWindow(count: 12, spread: true, anchor: 0))
+        source.record.visit(ReadingWindow(count: 12, spread: false, anchor: 11))
+        let partial = KnowledgeMap([source])
+        precondition(partial.passages.map(\.address.page) == [0, 1, 11])
+        let full = KnowledgeMap([source], includeUnseen: true)
+        precondition(full.passages.count == 12 && source.record.seen.count == 3)
+        precondition(full.topics.count == 7 && !full.links.isEmpty)
+        precondition(full.takeaways.count == 5 && Set(full.takeaways.map(\.quote)).count == 5)
+        for link in full.links {
+            precondition(!link.sources.isEmpty)
+            for hit in link.sources {
+                let body = edition.pages[hit.address.page]
+                precondition(body.contains(full.topics[link.a].name) && body.contains(full.topics[link.b].name))
+            }
+        }
+        for item in full.takeaways {
+            precondition(edition.pages[item.source.address.page].contains(item.quote))
+        }
+        for topic in full.topics {
+            for hit in topic.sources {
+                precondition(hit.quote(for: topic.name).contains(topic.name))
+            }
+        }
+        for i in edition.pages.indices {
+            source.record.visit(ReadingWindow(count: 12, spread: false, anchor: i))
+        }
+        sources.append(source)
+    }
+    let whole = KnowledgeMap(sources)
+    precondition(whole.passages.count == 48 && Set(whole.passages.map(\.id)).count == 48)
+    precondition(whole.topics.contains { $0.name == "灯塔" && $0.crossesBooks })
+    precondition(whole.topics.first?.crossesBooks == true)
+    let suite = "test.knowledge.\(UUID().uuidString)"
+    let store = UserDefaults(suiteName: suite)!
+    defer { store.removePersistentDomain(forName: suite) }
+    var record = sources[0].record
+    record.annotate(11, text: "灯塔亮了")
+    record.save(key: "harbor", store: store)
+    precondition(ReadingRecord.load(key: "harbor", count: 12, store: store) == record)
+    let short = ReadingRecord.load(key: "harbor", count: 3, store: store)
+    precondition(short.seen.count == 3 && short.notes.isEmpty)
+    record.annotate(11, text: " ")
+    precondition(record.notes.isEmpty)
+    print("Atlas: 48 pages, visited-only scope, quoted evidence, cross-book links and notes passed")
+}
