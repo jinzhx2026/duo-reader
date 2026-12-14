@@ -2,12 +2,8 @@
 
 无 Mac 路线：GitHub Actions 云构建 unsigned IPA → SideStore/AltStore 用免费 Apple ID 签名装到 iPhone Duo（7天/3 App 限制，SideStore 可手机刷新）。
 
-## 流程
-1. 本目录推到 GitHub 仓库（私有即可）。
-2. Actions 自动跑 `.github/workflows/build.yml`（macos-15 + XcodeGen + xcodebuild 无签名），产物 `DuoReader-unsigned.ipa` 在 Artifacts 下载。
-3. 手机装 SideStore（一次性电脑配对）或 AltStore，导入 IPA 用免费 Apple ID 签名安装；开启开发者模式（设置→隐私与安全性）。
-4. 测效果后决定是否开 $99/年开发者账号（证书1年/TestFlight/上架）。
+## 验证和打包
 
-## 功能（测试版）
-整面书架墙缩放找书、点选抽出打开、双页/单页按宽度切换、拖拽翻页、小圆点控件、沉浸全屏。4 本示例书。
-后续按规划：RealityKit 多面体书、布料纸张、铰链角度、EPUB 导入。
+1. 推送仅触发 Snapshot test，使用 Xcode 27.1 构建 Duo 模拟器版本。工作流成功不代表十项验收通过。
+2. 只有同一提交通过十项验收并复核真机表现后，才可手动运行 Build unsigned IPA。选择已验收的版本，输入完整提交 SHA 并确认 10/10。SHA 不匹配或未确认时不会打包。
+3. 通过验收的未签名包可用免费 Apple ID 侧载。定稿后恢复私有仓库。

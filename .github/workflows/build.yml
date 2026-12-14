@@ -1,9 +1,21 @@
 name: Build unsigned IPA
 on:
   workflow_dispatch:
-  push:
+    inputs:
+      accepted_sha:
+        description: "十项验收全部通过的完整提交 SHA"
+        type: string
+        required: true
+      approved:
+        description: "已逐项复核模拟器分段帧与真机证据，确认 10/10"
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
 jobs:
   build:
+    if: inputs.approved && inputs.accepted_sha == github.sha
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
