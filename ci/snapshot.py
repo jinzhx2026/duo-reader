@@ -72,7 +72,7 @@ def screenshot(udid, path):
     # replace a rendered black frame with a later, more favourable one.
     for attempt in range(2):
         try:
-            sim("io", udid, "screenshot", "--display=1", str(path), timeout=30)
+            sim("io", udid, "screenshot", "--display=1", str(path), timeout=75)
             return
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
             if attempt:
@@ -85,7 +85,8 @@ def screenshot(udid, path):
 def capture(udid, name, flags, times):
     tmp = Path(sim("get_app_container", udid, APP, "data")) / "tmp"
     request, ready = tmp / "sample-time", tmp / "sample-ready"
-    for item in (request, ready):
+    state = tmp / "leaf-state"
+    for item in (request, ready, state):
         item.unlink(missing_ok=True)
     args = flags + (["-sampleClock"] if times else [])
     paths = []
@@ -93,12 +94,19 @@ def capture(udid, name, flags, times):
     sim("launch", "--terminate-running-process", udid, APP, *args)
     try:
         time.sleep(6 if times else 9)
+        if name == "flip":
+            deadline = time.monotonic() + 45
+            while not state.exists() and time.monotonic() < deadline:
+                time.sleep(.2)
+            message = state.read_text() if state.exists() else "no paper preparation report"
+            print("Paper renderer:", message, flush=True)
+            (SHOTS / "leaf-state.txt").write_text(message)
         for i, t in enumerate(times or [None], 1):
             if t is not None:
                 stage = tmp / "sample-next"
                 stage.write_text(str(t))
                 stage.replace(request)
-                deadline = time.monotonic() + 20
+                deadline = time.monotonic() + 45
                 while not ready.exists() or ready.read_text() != str(t):
                     if time.monotonic() >= deadline:
                         raise TimeoutError(f"{name}: no acknowledgement at {t}s")
@@ -114,7 +122,7 @@ def capture(udid, name, flags, times):
         else:
             image_info(paths[0])
     finally:
-        sim("terminate", udid, APP, check=False, timeout=25)
+        sim("terminate", udid, APP, check=False)
 
 
 def capture_stage(udid, stage):

@@ -10,7 +10,6 @@ final class PaperRenderer {
     private let pipeline: MTLRenderPipelineState
     private let depth: MTLDepthStencilState
     private let indices: MTLBuffer
-    private let loader: MTKTextureLoader
     private let buffers: [MTLBuffer]
     private var next = 0
     private let free = DispatchSemaphore(value: 3)
@@ -45,11 +44,34 @@ final class PaperRenderer {
         self.depth = depth
         self.indices = indices
         self.buffers = buffers
-        self.loader = MTKTextureLoader(device: gpu)
     }
 
+    private enum TextureError: Error { case allocation, mipmaps }
+
     func texture(_ image: CGImage) throws -> MTLTexture {
-        try loader.newTexture(cgImage: image, options: [.SRGB: true, .generateMipmaps: true])
+        // ImageRenderer can return opaque, wide-gamut or high-bit-depth images.
+        // Normalize every page to one known format before uploading.
+        let w = image.width, h = image.height
+        let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb,
+                                                             width: w, height: h, mipmapped: true)
+        spec.storageMode = .shared
+        spec.usage = .shaderRead
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        guard let texture = device.makeTexture(descriptor: spec),
+              let rgb = CGColorSpace(name: CGColorSpace.sRGB),
+              let bitmap = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                                     bytesPerRow: 4 * w, space: rgb, bitmapInfo: info),
+              let pixels = bitmap.data else { throw TextureError.allocation }
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
+        texture.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0,
+                        withBytes: pixels, bytesPerRow: bitmap.bytesPerRow)
+        // The renderer submits the first draw on this same ordered queue.
+        guard let command = queue.makeCommandBuffer(),
+              let blit = command.makeBlitCommandEncoder() else { throw TextureError.mipmaps }
+        blit.generateMipmaps(for: texture)
+        blit.endEncoding()
+        command.commit()
+        return texture
     }
 
     func draw(_ mesh: CurlMesh, front: MTLTexture, back: MTLTexture, in view: MTKView) {

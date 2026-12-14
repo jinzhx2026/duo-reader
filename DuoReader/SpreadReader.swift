@@ -80,7 +80,10 @@ struct SpreadReader: View {
             drag = 0
             resumed = 0
             landing = nil
-            renderLeaf(layout)
+        }
+        .task(id: layout) { @MainActor in
+            await Task.yield()
+            if !Task.isCancelled { renderLeaf(layout) }
         }
     }
 
@@ -146,12 +149,12 @@ struct SpreadReader: View {
     @MainActor private func renderLeaf(_ layout: LeafLayout) {
         let size = layout.format.pageSize
         guard size.width > 10, size.height > 10 else { leafImages = [:]; return }
-        if renderer == nil { renderer = PaperRenderer() }
-        guard let renderer else {
-            print("DuoReader: Metal paper pipeline unavailable")
+        guard let renderer = self.renderer ?? PaperRenderer() else {
+            reportPreparation("Metal paper pipeline unavailable")
             leafImages = [:]
             return
         }
+        self.renderer = renderer
         // A single visible page reveals its destination underneath. Keep
         // the arched reverse in the selected stock, shaded by the same mesh.
         paperStock = nil
@@ -179,6 +182,17 @@ struct SpreadReader: View {
             }
         }
         leafImages = textures
+        let ready = textures.count == layout.window.texturePages.count &&
+            (layout.format.spread || paperStock != nil)
+        reportPreparation("ready=\(ready) count=\(textures.count) size=\(size) GPU=\(renderer.device.name)")
+    }
+
+    private func reportPreparation(_ message: String) {
+        #if targetEnvironment(simulator)
+        guard flipDemo else { return }
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("leaf-state")
+        try? message.write(to: output, atomically: true, encoding: .utf8)
+        #endif
     }
 
     @ViewBuilder private func pageSlot(_ index: Int) -> some View {
