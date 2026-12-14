@@ -40,7 +40,9 @@ struct ReadingWindow: Equatable {
 /// touched edge so both directions start with the current page visible.
 struct TurningLeaf {
     let front: Int
-    let back: Int
+    // In single-page mode the destination is already on the stationary
+    // sheet. Printing it again on the lifted sheet duplicates whole lines.
+    let back: Int?
     let underLeft: Int
     let underRight: Int
 
@@ -54,7 +56,7 @@ struct TurningLeaf {
             front = base
             underLeft = base
             underRight = backward ? base - 1 : base + 1
-            back = underRight
+            back = nil
         }
     }
 }

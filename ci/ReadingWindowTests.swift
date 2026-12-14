@@ -15,13 +15,15 @@ import CoreGraphics
                     for backwards in [false, true] {
                         guard let target = backwards ? w.previous : w.next else { continue }
                         let leaf = TurningLeaf(base: w.base, spread: spread, backward: backwards)
-                        precondition(w.texturePages.contains(leaf.front) && w.texturePages.contains(leaf.back))
+                        precondition(w.texturePages.contains(leaf.front))
                         if spread {
-                            precondition(leaf.front + 1 == leaf.back)
+                            guard let reverse = leaf.back else { preconditionFailure("Missing reverse") }
+                            precondition(leaf.front + 1 == reverse && w.texturePages.contains(reverse))
+                            precondition(![leaf.underLeft, leaf.underRight].contains(reverse))
                             precondition(leaf.underLeft == (backwards ? target : w.base))
                             precondition(leaf.underRight == (backwards ? w.base : target) + 1)
                         } else {
-                            precondition(leaf.front == w.base && leaf.underRight == target)
+                            precondition(leaf.front == w.base && leaf.underRight == target && leaf.back == nil)
                         }
                         let sign: CGFloat = backwards ? -1 : 1
                         let travel = sign / (spread ? 1 : 2)

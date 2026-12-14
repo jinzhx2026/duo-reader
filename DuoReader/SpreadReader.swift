@@ -17,6 +17,7 @@ struct SpreadReader: View {
     @Environment(\.displayScale) private var displayScale
     @State private var renderer: PaperRenderer?
     @State private var leafImages: [Int: MTLTexture] = [:]
+    @State private var paperStock: MTLTexture?
     private var flipDemo: Bool { ProcessInfo.processInfo.arguments.contains("-flip") }
 
     private struct LeafLayout: Equatable {
@@ -96,7 +97,8 @@ struct SpreadReader: View {
     // p 为卷曲进度（0 平坦在右 → 1 翻完贴左）；back 表示后翻（叶为上一张）
     func reader(spread: Bool, base: Int, p: CGFloat, back: Bool) -> some View {
         let leaf = TurningLeaf(base: base, spread: spread, backward: back)
-        let active = (back || p > 0) && leafImages[leaf.front] != nil && leafImages[leaf.back] != nil
+        let reverse = leaf.back.flatMap { leafImages[$0] } ?? (spread ? nil : paperStock)
+        let active = (back || p > 0) && leafImages[leaf.front] != nil && reverse != nil
         return ZStack {
             let slots = format.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
             slots {
@@ -107,7 +109,7 @@ struct SpreadReader: View {
                 pageSlot(active ? leaf.underRight : (spread ? base + 1 : base))
                     .frame(width: format.pageSize.width, height: format.pageSize.height)
             }
-            if active, let f = leafImages[leaf.front], let b = leafImages[leaf.back] {
+            if active, let f = leafImages[leaf.front], let b = reverse {
                 curlLeaf(front: f, back: b, p: p, backward: back)
             }
             if spread {
@@ -149,6 +151,20 @@ struct SpreadReader: View {
             print("DuoReader: Metal paper pipeline unavailable")
             leafImages = [:]
             return
+        }
+        // A single visible page reveals its destination underneath. Keep
+        // the arched reverse in the selected stock, shaded by the same mesh.
+        paperStock = nil
+        if !layout.format.spread {
+            let swatch = ImageRenderer(content: paperColor.frame(width: 16, height: 16))
+            swatch.isOpaque = true
+            if let pixels = swatch.cgImage {
+                do {
+                    paperStock = try renderer.texture(pixels)
+                } catch {
+                    print("DuoReader: cannot create paper stock: \(error)")
+                }
+            }
         }
         var textures: [Int: MTLTexture] = [:]
         for i in layout.window.texturePages {
