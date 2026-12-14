@@ -13,6 +13,7 @@ struct SpreadReader: View {
     let topInset: CGFloat
     let bottomInset: CGFloat
     let citation: ReadingDestination?
+    let annotations: [Int: ReadingAnnotation]
     @State private var drag: CGFloat = 0
     @State private var resumed: CGFloat = 0
     @State private var landing: PageLanding?
@@ -33,13 +34,14 @@ struct SpreadReader: View {
         let fontSize: CGFloat
         let paper: PaperTone
         let citation: ReadingDestination?
+        let annotations: [Int: ReadingAnnotation]
     }
 
     var body: some View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation)
+                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations)
         ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -226,11 +228,17 @@ struct SpreadReader: View {
     private var paperColor: Color { paper.color }
 
     private func printedText(_ i: Int) -> Text {
-        guard let citation, citation.address.page == i,
-              citation.address.book == book.storageKey else { return Text(book.pages[i]) }
+        let here = citation?.address == PageAddress(book: book.storageKey, page: i)
+        guard annotations[i] != nil || here else { return Text(book.pages[i]) }
         var body = AttributedString(book.pages[i])
-        if let range = body.range(of: citation.quote) {
-            body[range].backgroundColor = Color(red: 1, green: 0.87, blue: 0.55)
+        if here, let citation, let range = body.range(of: citation.quote) {
+            body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
+        }
+        if let note = annotations[i], let range = body.range(of: note.quote) {
+            body[range].backgroundColor = note.important
+                ? Color(red: 1, green: 0.84, blue: 0.52)
+                : Color(red: 1, green: 0.93, blue: 0.77)
+            if note.important { body[range].underlineStyle = .single }
         }
         return Text(body)
     }
@@ -244,8 +252,15 @@ struct SpreadReader: View {
             printedText(i).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 3 : 6)
                 .minimumScaleFactor(0.75)
             Spacer()
-            Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
-                .accessibilityIdentifier("page-\(i + 1)")
+            HStack(spacing: 10) {
+                Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
+                    .accessibilityIdentifier("page-\(i + 1)")
+                if let annotation = annotations[i] {
+                    Image(systemName: annotation.important ? "star.fill" : "pencil")
+                        .font(.caption).foregroundStyle(Color(red: 0.56, green: 0.34, blue: 0.08))
+                        .accessibilityLabel(annotation.important ? "重点笔记" : "本页有笔记")
+                }
+            }
         }
         .padding(.horizontal, horizontal)
         .padding(.top, max(vertical, topInset + (controlsVisible ? 60 : 14)))

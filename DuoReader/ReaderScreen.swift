@@ -22,7 +22,8 @@ struct ReaderScreen: View {
     @State private var dimming = 0.0
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
-    @State private var writeNote = false
+    @State private var writingPage: PageAddress?
+    @State private var choosePage = false
     @State private var citation: ReadingDestination?
     @State private var panel: Panel?
     @State private var controlsVisible: Bool
@@ -79,12 +80,12 @@ struct ReaderScreen: View {
             ZStack {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: layout, controlsVisible: controlsVisible,
-                             topInset: insets.top, bottomInset: insets.bottom, citation: citation)
+                             topInset: insets.top, bottomInset: insets.bottom, citation: citation, annotations: record.notes)
                     .background(paper.color.ignoresSafeArea())
                     .overlay(Color.black.opacity(dimming).ignoresSafeArea().allowsHitTesting(false))
                 VStack(spacing: 2) {
                     if controlsVisible {
-                        header(showTitle: layout.controlsOffset == 0)
+                        header(showTitle: layout.controlsOffset == 0, window: window)
                             .padding(.leading, insets.leading)
                             .padding(.trailing, insets.trailing)
                             .padding(.top, insets.top)
@@ -155,11 +156,11 @@ struct ReaderScreen: View {
                 showAtlas = false
             }
         }
-        .sheet(isPresented: $writeNote) {
-            let index = record.page
+        .sheet(item: $writingPage) { anchor in
+            let index = anchor.page
             let passage = graph.passages.first { $0.address.page == index }
             ReadingNote(title: book.title, page: index,
-                        passage: passage?.annotation?.quote ?? citation?.quote ?? passage?.original ?? book.pages[index],
+                        passage: passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil) ?? passage?.original ?? book.pages[index],
                         lines: passage?.lines ?? [],
                         initial: passage?.note ?? "", starred: passage?.important ?? false) { text, important, quote in
                 let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
@@ -187,7 +188,7 @@ struct ReaderScreen: View {
         }
     }
 
-    private func header(showTitle: Bool) -> some View {
+    private func header(showTitle: Bool, window: ReadingWindow) -> some View {
         let marked = record.bookmarks.contains(record.page)
         return HStack {
             Button(action: onClose) {
@@ -200,7 +201,13 @@ struct ReaderScreen: View {
                     .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
                 Spacer()
             }
-            Button { writeNote = true } label: {
+            Button {
+                if window.spread && window.base + 1 < window.count {
+                    choosePage = true
+                } else {
+                    writingPage = PageAddress(book: book.storageKey, page: record.page)
+                }
+            } label: {
                 let noted = record.notes[record.page] != nil
                 let important = record.importantNotes.contains(record.page)
                 Image(systemName: important ? "star.fill" : "square.and.pencil")
@@ -209,6 +216,13 @@ struct ReaderScreen: View {
             }
             .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
             .accessibilityIdentifier("page-note")
+            .confirmationDialog("选择笔记所在页", isPresented: $choosePage) {
+                ForEach(window.base..<min(window.base + window.step, window.count), id: \.self) { index in
+                    Button("第 \(index + 1) 页") {
+                        writingPage = PageAddress(book: book.storageKey, page: index)
+                    }
+                }
+            }
             Button { record.toggleBookmark() } label: {
                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                     .foregroundColor(marked ? .yellow : .white)
