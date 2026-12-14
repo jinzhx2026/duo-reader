@@ -9,7 +9,7 @@ struct ArchiveLattice {
 
     enum Surface: Int, CaseIterable {
         case coal, steel, bronze, paper, slate, pearl, filament, ice, amber
-        case distant, recess, patina, twilight
+        case distant, recess, patina, twilight, readingLight, guideLight
     }
 
     struct Solid {
@@ -150,6 +150,22 @@ struct ArchiveLattice {
                 if near && i == 6 { finish = .filament }
                 if near && i == 17 { finish = face == 0 ? .ice : .amber }
                 add(origin + p, s, finish)
+            }
+            // Pair short task lights with a dark recess at the intersections.
+            // Each fixture is fixed to a column and is occluded by real books.
+            guard near else { continue }
+            for lane in -1...1 {
+                let parity = (axis + face + lane).isMultiple(of: 2)
+                let x = Float(lane) * Self.pitch + (parity ? 1.16 : -1.16)
+                let u: Float = parity ? 0.165 : -0.165
+                let z = sign * 0.411
+                let housing = coordinates(axis, x, swap ? u : z, swap ? z : u)
+                let size = coordinates(axis, 0.88, swap ? 0.17 : 0.052, swap ? 0.052 : 0.17)
+                add(origin + housing, size, .coal)
+                let v = sign * 0.441
+                let diffuser = coordinates(axis, x, swap ? u : v, swap ? v : u)
+                let aperture = coordinates(axis, 0.79, swap ? 0.15 : 0.012, swap ? 0.012 : 0.15)
+                add(origin + diffuser, aperture, parity ? .readingLight : .guideLight)
             }
         }
     }

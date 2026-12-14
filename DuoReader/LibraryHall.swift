@@ -127,10 +127,49 @@ enum LibraryHall {
         return finish
     }
 
+    // A linear diffusion profile in fixture coordinates. The grooves are
+    // part of the lamp, so turning the gallery can hide part of the light.
+    private static func diffuser(warm: Bool) -> UnlitMaterial {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let bounds = CGRect(x: 0, y: 0, width: 128, height: 640)
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
+            let c = output.cgContext
+            let dark = UIColor(red: 0.065, green: 0.07, blue: 0.08, alpha: 1)
+            let halo = warm ? UIColor(red: 0.94, green: 0.75, blue: 0.51, alpha: 1)
+                : UIColor(red: 0.41, green: 0.78, blue: 0.93, alpha: 1)
+            let core = warm ? UIColor(red: 1, green: 0.98, blue: 0.88, alpha: 1)
+                : UIColor(red: 0.88, green: 0.97, blue: 1, alpha: 1)
+            let colors = [dark, halo, core, core, halo, dark]
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: colors.map { $0.cgColor } as CFArray,
+                                  locations: [0, 0.27, 0.38, 0.62, 0.73, 1]) {
+                c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 128, y: 0), options: [])
+            }
+            c.setFillColor(dark.cgColor)
+            for y in [0, 64, 139, 497, 572, 636] {
+                c.fill(CGRect(x: 0, y: y, width: 128, height: 5))
+            }
+            c.setFillColor(UIColor.black.withAlphaComponent(0.29).cgColor)
+            for x in [10, 21, 105, 116] {
+                c.fill(CGRect(x: x, y: 0, width: 2, height: 640))
+            }
+        }
+        var material = UnlitMaterial(color: .white)
+        if let cg = image.cgImage,
+           let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            material.color = .init(tint: .white, texture: .init(texture))
+        }
+        return material
+    }
+
     private static func finish(_ surface: ArchiveLattice.Surface) -> RealityKit.Material {
         switch surface {
-        case .distant: return UnlitMaterial(color: UIColor(red: 0.105, green: 0.122, blue: 0.15, alpha: 1))
-        case .recess: return UnlitMaterial(color: UIColor(red: 0.043, green: 0.059, blue: 0.081, alpha: 1))
+        case .readingLight: return diffuser(warm: true)
+        case .guideLight: return diffuser(warm: false)
+        case .distant: return UnlitMaterial(color: UIColor(red: 0.20, green: 0.232, blue: 0.242, alpha: 1))
+        case .recess: return UnlitMaterial(color: UIColor(red: 0.119, green: 0.152, blue: 0.180, alpha: 1))
         case .patina: return UnlitMaterial(color: UIColor(red: 0.51, green: 0.40, blue: 0.26, alpha: 1))
         case .twilight: return UnlitMaterial(color: UIColor(red: 0.32, green: 0.46, blue: 0.56, alpha: 1))
         case .filament: return UnlitMaterial(color: UIColor(red: 1, green: 0.94, blue: 0.79, alpha: 1))
