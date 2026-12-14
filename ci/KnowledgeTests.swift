@@ -45,19 +45,22 @@ func testKnowledgeMap() {
     let store = UserDefaults(suiteName: suite)!
     defer { store.removePersistentDomain(forName: suite) }
     var record = sources[0].record
-    record.annotate(11, text: "灯塔亮了", important: true)
-    record.annotate(0, text: "一封信")
+    let quote = KnowledgeMap([sources[0]]).passages[11].quote(for: "灯塔")
+    record.annotate(11, ReadingAnnotation(text: "灯塔亮了", important: true, quote: quote, subject: "灯塔"))
+    record.annotate(0, ReadingAnnotation(text: "一封信", important: false, quote: "信封上是她自己的字。", subject: "信封"))
     sources[0].record = record
     let annotated = KnowledgeMap(sources)
     precondition(annotated.notes.first?.note == "灯塔亮了" && annotated.notes.count == 2)
     precondition(annotated.topics.first?.priority == 3)
+    precondition(annotated.topics.filter { $0.priority == 3 }.map(\.name) == ["灯塔"])
+    precondition(annotated.notes.first?.original == quote)
     precondition(annotated.topics.first?.sources.first?.address.page == 11)
     precondition(annotated.takeaways.allSatisfy { $0.quote != "灯塔亮了" })
     record.save(key: "harbor", store: store)
     precondition(ReadingRecord.load(key: "harbor", count: 12, store: store) == record)
     let short = ReadingRecord.load(key: "harbor", count: 3, store: store)
     precondition(short.seen.count == 3 && short.notes.count == 1 && short.importantNotes.isEmpty)
-    record.annotate(11, text: " ")
+    record.annotate(11, ReadingAnnotation(text: " ", important: false, quote: "", subject: nil))
     precondition(record.importantNotes.isEmpty && record.notes.count == 1)
     print("Atlas: 48 pages, visited-only scope, quoted evidence, cross-book links and notes passed")
 }

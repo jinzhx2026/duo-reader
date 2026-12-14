@@ -118,7 +118,10 @@ struct Constellation: View {
         for edge in graph.links {
             let connected = active == edge.a || active == edge.b
             let a = points[edge.a], b = points[edge.b]
-            let gold = edge.sources.contains { $0.important || !$0.note.isEmpty }
+            let gold = edge.sources.contains {
+                $0.priority(for: graph.topics[edge.a].name) >= 2 ||
+                $0.priority(for: graph.topics[edge.b].name) >= 2
+            }
             let ink = gold ? AtlasInk.gold : AtlasInk.ice
             var path = Path()
             path.move(to: a)

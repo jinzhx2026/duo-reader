@@ -165,10 +165,10 @@ struct LibraryView: View {
                 cruiseStart = Date()
             }
         }) {
-            StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources)) { id, text, important in
+            StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources)) { id, annotation in
                 guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }
                 var record = ReadingRecord.load(key: id.book, count: source.text.pages.count, store: .standard)
-                record.annotate(id.page, text: text, important: important)
+                record.annotate(id.page, annotation)
                 record.save(key: id.book, store: .standard)
             } open: { link in
                 destination = link

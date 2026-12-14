@@ -146,8 +146,8 @@ struct ReaderScreen: View {
             if let store { record.save(key: book.storageKey, store: store) }
         }
         .fullScreenCover(isPresented: $showAtlas) {
-            StarAtlas(sources: [source], graph: graph) { address, text, important in
-                record.annotate(address.page, text: text, important: important)
+            StarAtlas(sources: [source], graph: graph) { address, annotation in
+                record.annotate(address.page, annotation)
             } open: { destination in
                 citation = destination
                 record.page = destination.address.page
@@ -159,9 +159,12 @@ struct ReaderScreen: View {
             let index = record.page
             let passage = graph.passages.first { $0.address.page == index }
             ReadingNote(title: book.title, page: index,
-                        passage: passage?.lines.first ?? book.pages[index],
-                        initial: record.notes[index] ?? "", starred: record.importantNotes.contains(index)) { text, important in
-                record.annotate(index, text: text, important: important)
+                        passage: passage?.annotation?.quote ?? citation?.quote ?? passage?.original ?? book.pages[index],
+                        lines: passage?.lines ?? [],
+                        initial: passage?.note ?? "", starred: passage?.important ?? false) { text, important, quote in
+                let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
+                    ?? passage?.subjects.first { quote.contains($0) } ?? passage?.subjects.first
+                record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))
             }
         }
         .sheet(item: $panel) { panel in

@@ -1,5 +1,14 @@
 import Foundation
 
+/// Keep the reader’s own words separate from the exact source sentence.
+/// The subject is the selected star, not every term elsewhere on the page.
+struct ReadingAnnotation: Codable, Equatable {
+    var text: String
+    let important: Bool
+    let quote: String
+    let subject: String?
+}
+
 /// Sample books currently have fixed page breaks. Keep the selected page and
 /// bookmarks separate from the first page of a spread.
 struct ReadingRecord: Codable, Equatable {
@@ -7,11 +16,10 @@ struct ReadingRecord: Codable, Equatable {
     var bookmarks: Set<Int> = []
 
     private var visited: Set<Int>?
-    private var highlights: Set<Int>?
-    private var reflections: [Int: String]?
+    private var annotations: [Int: ReadingAnnotation]?
     var seen: Set<Int> { visited ?? [] }
-    var importantNotes: Set<Int> { highlights ?? [] }
-    var notes: [Int: String] { reflections ?? [:] }
+    var importantNotes: Set<Int> { Set(notes.compactMap { $0.value.important ? $0.key : nil }) }
+    var notes: [Int: ReadingAnnotation] { annotations ?? [:] }
 
     init(page: Int = 0) { self.page = page }
 
@@ -21,14 +29,12 @@ struct ReadingRecord: Codable, Equatable {
         if pages != seen { visited = pages }
     }
 
-    mutating func annotate(_ page: Int, text: String, important: Bool = false) {
+    mutating func annotate(_ page: Int, _ annotation: ReadingAnnotation) {
         var values = notes
-        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        values[page] = clean.isEmpty ? nil : String(clean.prefix(800))
-        reflections = values.isEmpty ? nil : values
-        var starred = importantNotes
-        if important && !clean.isEmpty { starred.insert(page) } else { starred.remove(page) }
-        highlights = starred.isEmpty ? nil : starred
+        var value = annotation
+        value.text = String(annotation.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800))
+        values[page] = value.text.isEmpty ? nil : value
+        annotations = values.isEmpty ? nil : values
     }
 
     mutating func toggleBookmark() {
@@ -42,8 +48,7 @@ struct ReadingRecord: Codable, Equatable {
         record.page = min(max(0, record.page), max(0, count - 1))
         record.bookmarks = record.bookmarks.filter { $0 >= 0 && $0 < count }
         record.visited = record.visited?.filter { $0 >= 0 && $0 < count }
-        record.reflections = record.reflections?.filter { $0.key >= 0 && $0.key < count }
-        record.highlights = record.highlights?.intersection(Set(record.notes.keys))
+        record.annotations = record.annotations?.filter { $0.key >= 0 && $0.key < count }
         return record
     }
 

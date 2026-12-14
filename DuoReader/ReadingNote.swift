@@ -3,19 +3,21 @@ import SwiftUI
 struct ReadingNote: View {
     let title: String
     let number: Int
-    let passage: String
-    let onSave: (String, Bool) -> Void
+    @State private var passage: String
+    let lines: [String]
+    let onSave: (String, Bool, String) -> Void
     @State private var text: String
     @State private var starred: Bool
     @State private var confirmRemoval = false
     @Environment(\.dismiss) private var dismiss
     private let existing: Bool
 
-    init(title: String, page: Int, passage: String, initial: String, starred: Bool,
-         onSave: @escaping (String, Bool) -> Void) {
+    init(title: String, page: Int, passage: String, lines: [String] = [], initial: String, starred: Bool,
+         onSave: @escaping (String, Bool, String) -> Void) {
         self.title = title
         number = page + 1
-        self.passage = passage
+        _passage = State(initialValue: passage)
+        self.lines = lines
         self.onSave = onSave
         existing = !initial.isEmpty
         _text = State(initialValue: initial)
@@ -27,6 +29,15 @@ struct ReadingNote: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("《\(title)》  ·  第 \(number) 页").font(.subheadline).foregroundStyle(AtlasInk.ice)
+                    if lines.count > 1 {
+                        Menu {
+                            ForEach(lines.indices, id: \.self) { index in
+                                Button(lines[index]) { passage = lines[index] }
+                            }
+                        } label: {
+                            Label("选择本页原句", systemImage: "text.quote").font(.subheadline)
+                        }.foregroundStyle(AtlasInk.ice)
+                    }
                     Text(passage).font(.system(.body, design: .serif))
                         .foregroundStyle(AtlasInk.silver).lineLimit(4)
                         .padding(.leading, 14).overlay(alignment: .leading) {
@@ -69,7 +80,7 @@ struct ReadingNote: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        onSave(text, starred)
+                        onSave(text, starred, passage)
                         dismiss()
                     }
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -78,7 +89,7 @@ struct ReadingNote: View {
             }
             .confirmationDialog("删除这页笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
                 Button("删除笔记", role: .destructive) {
-                    onSave("", false)
+                    onSave("", false, passage)
                     dismiss()
                 }
             }

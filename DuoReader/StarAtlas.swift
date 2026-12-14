@@ -16,13 +16,19 @@ struct StarAtlas: View {
     @State private var offset = 0
     @State private var whole = false
     @State private var confirmScope = false
-    @State private var editing: KnowledgeMap.Passage?
+    private struct Draft: Identifiable {
+        let hit: KnowledgeMap.Passage
+        let sentence: String
+        let subject: String?
+        var id: String { hit.id }
+    }
+    @State private var editing: Draft?
     @Environment(\.dismiss) private var dismiss
-    private let save: (PageAddress, String, Bool) -> Void
+    private let save: (PageAddress, ReadingAnnotation) -> Void
     private let open: (ReadingDestination) -> Void
 
     init(sources: [ReadingSource], graph: KnowledgeMap,
-         save: @escaping (PageAddress, String, Bool) -> Void,
+         save: @escaping (PageAddress, ReadingAnnotation) -> Void,
          open: @escaping (ReadingDestination) -> Void) {
         _sources = State(initialValue: sources)
         _graph = State(initialValue: graph)
@@ -68,13 +74,15 @@ struct StarAtlas: View {
         } message: {
             Text("将显示尚未翻到的情节和要点，不会改变阅读进度。")
         }
-        .sheet(item: $editing) { hit in
+        .sheet(item: $editing) { draft in
+            let hit = draft.hit
             ReadingNote(title: hit.book, page: hit.address.page,
-                        passage: hit.lines.first ?? hit.heading, initial: hit.note, starred: hit.important) { text, star in
+                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in
+                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)
                 let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil
                 guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }
-                sources[i].record.annotate(hit.address.page, text: text, important: star)
-                save(hit.address, text, star)
+                sources[i].record.annotate(hit.address.page, annotation)
+                save(hit.address, annotation)
                 refresh(all: whole, term: topic, address: hit.address)
             }
         }
@@ -207,11 +215,11 @@ struct StarAtlas: View {
                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
                 }
             }
-            if !hit.note.isEmpty { personal(hit, compact: true) }
+            if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
             sourceTitle(hit)
             Text(quote).font(.system(size: 15, design: .serif))
                 .lineSpacing(3).foregroundStyle(AtlasInk.silver).lineLimit(3)
-            actions(hit, quote)
+            actions(hit, quote, subject: topic.name)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
@@ -219,9 +227,13 @@ struct StarAtlas: View {
         .padding(.horizontal, 14).padding(.vertical, 5)
     }
 
-    private func actions(_ hit: KnowledgeMap.Passage, _ quote: String) -> some View {
+    private func actions(_ hit: KnowledgeMap.Passage, _ quote: String, subject: String? = nil) -> some View {
         HStack {
-            Button { editing = hit } label: {
+            Button {
+                let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first
+                editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,
+                                subject: hit.annotation?.subject ?? term)
+            } label: {
                 Label(hit.note.isEmpty ? "写笔记" : "编辑笔记", systemImage: "square.and.pencil")
                     .foregroundStyle(AtlasInk.gold).frame(minHeight: 44)
             }
@@ -258,7 +270,7 @@ struct StarAtlas: View {
                         .foregroundStyle(AtlasInk.silver)
                 }
                 ForEach(graph.notes) { hit in
-                    let quote = hit.lines.first ?? hit.heading
+                    let quote = hit.original
                     VStack(alignment: .leading, spacing: 12) {
                         personal(hit, compact: false)
                         Divider()

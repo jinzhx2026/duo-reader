@@ -22,12 +22,24 @@ struct KnowledgeMap {
         let lines: [String]
         let subjects: [String]
         let bookmarked: Bool
-        let important: Bool
-        let note: String
+        let annotation: ReadingAnnotation?
+        var important: Bool { annotation?.important == true }
+        var note: String { annotation?.text ?? "" }
+
+        var original: String {
+            if let annotation, lines.contains(annotation.quote) { return annotation.quote }
+            return lines.first ?? heading
+        }
+
+        func priority(for term: String) -> Int {
+            if let annotation, annotation.subject == term { return priority }
+            return bookmarked ? 1 : 0
+        }
         var priority: Int { important ? 3 : (!note.isEmpty ? 2 : (bookmarked ? 1 : 0)) }
         var id: String { address.id }
 
         func quote(for term: String) -> String {
+            if annotation?.subject == term && original.contains(term) { return original }
             let matches = lines.filter { $0.contains(term) }
             return matches.first(where: { $0.count >= 12 }) ?? matches.first ?? heading
         }
@@ -36,7 +48,7 @@ struct KnowledgeMap {
         let name: String
         let sources: [Passage]
         var id: String { name }
-        var priority: Int { sources.map(\.priority).max() ?? 0 }
+        var priority: Int { sources.map { $0.priority(for: name) }.max() ?? 0 }
         var crossesBooks: Bool { Set(sources.map { $0.address.book }).count > 1 }
     }
     struct Link: Identifiable {
@@ -74,8 +86,7 @@ struct KnowledgeMap {
                 documents.append(Passage(address: PageAddress(book: book.key, page: page),
                                          book: book.title, heading: heading, lines: lines,
                                          subjects: terms, bookmarked: record.bookmarks.contains(page),
-                                         important: record.importantNotes.contains(page),
-                                         note: record.notes[page] ?? ""))
+                                         annotation: record.notes[page]))
             }
         }
         passages = documents
@@ -83,7 +94,10 @@ struct KnowledgeMap {
         let ranked = ranking.keys.sorted { a, b in
             ranking[a]! == ranking[b]! ? a < b : ranking[a]! > ranking[b]!
         }.map { name in
-            Topic(name: name, sources: documents.filter { $0.subjects.contains(name) }.sorted { $0.priority > $1.priority })
+            let hits = documents.filter { $0.subjects.contains(name) }.sorted {
+                $0.priority(for: name) > $1.priority(for: name)
+            }
+            return Topic(name: name, sources: hits)
         }
         // A multi-book atlas surfaces common subjects before isolated clusters.
         let candidates = ranked.filter(\.crossesBooks) + ranked.filter { !$0.crossesBooks }
@@ -122,8 +136,8 @@ struct KnowledgeMap {
         var matrix = [String: [String: Double]]()
         var prior = [String: Double]()
         for page in pages {
-            let weight = [1.0, 1.25, 1.8, 2.6][page.priority]
             for a in page.subjects {
+                let weight = [1.0, 1.25, 1.8, 2.6][page.priority(for: a)]
                 prior[a, default: 0] += weight
                 for b in page.subjects where a != b {
                     matrix[a, default: [:]][b, default: 0] += weight
@@ -162,8 +176,11 @@ struct KnowledgeMap {
                     let salience = terms.reduce(0.0) {
                         $0 + (scores[$1] ?? 0) * (covered.contains($1) ? 0.26 : 1)
                     }
-                    let personal: Double = page.bookmarked || !page.note.isEmpty ? 0.12 : 0
-                    let value = (salience + personal + 0.01) * (quote.count < 10 ? 0.4 : 1)
+                    let marked = page.annotation?.quote == quote
+                    let personal: Double = marked ? (page.important ? 0.66 : 0.26) : (page.bookmarked ? 0.08 : 0)
+                    let definition: Double = ["单位", "表示", "称为", "叫作", "是指", "通常", "一般", "因为", "相当于", "连接", "不是", "能够"]
+                        .contains(where: { quote.contains($0) }) ? 0.18 : 0
+                    let value = (salience + personal + definition + 0.01) * (quote.count < 10 ? 0.4 : 1)
                     if value > (best?.1 ?? -1) {
                         best = (Takeaway(source: page, quote: quote), value, terms)
                     }
