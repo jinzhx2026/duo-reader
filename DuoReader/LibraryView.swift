@@ -7,7 +7,11 @@ struct LibraryView: View {
     @State private var returningSince: Date?
     @State private var held = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var onPick: (Book) -> Void
+    var onPick: (Book, ReadingDestination?) -> Void
+    @State private var showAtlas = false
+    @State private var atlasSources: [ReadingSource] = []
+    @State private var destination: ReadingDestination?
+    @State private var resumeTour = false
     @State private var query = ""
     @State private var searchMessage: String?
     @FocusState private var editing: Bool
@@ -59,7 +63,7 @@ struct LibraryView: View {
         let index = sampleBooks.firstIndex { $0.id == selected?.id } ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
         return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
-                           flight: transit.progress, resting: reading)
+                           flight: transit.progress, resting: reading || showAtlas)
             .frame(width: size.width, height: size.height)
     }
 
@@ -150,9 +154,39 @@ struct LibraryView: View {
                 guard let flying, !retrieveDemo else { return }
                 do { try await Task.sleep(for: .seconds(BookTransit.duration)) } catch { return }
                 held = true
-                onPick(flying)
+                onPick(flying, destination)
+                destination = nil
             }
         }.ignoresSafeArea()
+        .fullScreenCover(isPresented: $showAtlas, onDismiss: {
+            if let destination, let book = sampleBooks.first(where: { $0.storageKey == destination.address.book }) {
+                fly(book)
+            } else if resumeTour {
+                cruiseStart = Date()
+            }
+        }) {
+            StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources)) { id, text, important in
+                guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }
+                var record = ReadingRecord.load(key: id.book, count: source.text.pages.count, store: .standard)
+                record.annotate(id.page, text: text, important: important)
+                record.save(key: id.book, store: .standard)
+            } open: { link in
+                destination = link
+                showAtlas = false
+            }
+        }
+    }
+
+    private func visitAtlas() {
+        resumeTour = cruising
+        stopRotation()
+        editing = false
+        destination = nil
+        atlasSources = sampleBooks.map { book in
+            let saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard)
+            return ReadingSource(key: book.storageKey, title: book.title, text: book.text, record: saved)
+        }
+        showAtlas = true
     }
 
     private func console(wide: Bool) -> some View {
@@ -192,6 +226,14 @@ struct LibraryView: View {
                     .accessibilityIdentifier("search-result")
             }
             Spacer(minLength: 4)
+            Button(action: visitAtlas) {
+                Label("知识星图", systemImage: "sparkles")
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(AtlasInk.gold)
+                    .padding(.horizontal, 16).frame(height: 40)
+                    .glassPill(radius: 20)
+            }
+            .accessibilityIdentifier("library-atlas")
+            .padding(.bottom, 3)
             ScrollView(.horizontal, showsIndicators:false) {
                 HStack(spacing:12) {
                     ForEach(Array(sampleBooks.enumerated()), id: \.element.id) { index, book in

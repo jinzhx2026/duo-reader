@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
     @State private var returning: Book?
+    @State private var destination: ReadingDestination?
     @State private var shelfMounted = !ProcessInfo.processInfo.arguments.contains("-reader")
     @State private var hallReady: Date?
     @State private var entranceStarted = ProcessInfo.processInfo.arguments.contains("-entrance")
@@ -49,7 +50,8 @@ struct ContentView: View {
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else {
                 if shelfMounted || opened == nil {
-                    LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil, returning: $returning) { book in
+                    LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil, returning: $returning) { book, target in
+                        destination = target
                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
                     }
                     .onAppear { shelfMounted = true }
@@ -57,7 +59,7 @@ struct ContentView: View {
                     .allowsHitTesting(!splash && opened == nil && opening == nil)
                 }
                 if let book = opened {
-                    ReaderScreen(book: book) {
+                    ReaderScreen(book: book, destination: destination) {
                         withAnimation(.easeInOut(duration: 0.24)) {
                             returning = book
                             opened = nil
@@ -73,7 +75,7 @@ struct ContentView: View {
         .statusBarHidden(true)
         .overlay {
             if let book = opening {
-                OpenBookView(book: book, looping: openDemo) {
+                OpenBookView(book: book, previewPage: destination?.address.page ?? 0, looping: openDemo) {
                     withAnimation(.easeOut(duration: 0.28)) { opened = book; opening = nil }
                 }
                 .transition(.asymmetric(insertion: .opacity, removal: .identity))
@@ -110,6 +112,7 @@ struct ContentView: View {
 // → SwiftUI TimelineView/Canvas/rotation3DEffect 原生落地，不引外部依赖。
 struct OpenBookView: View {
     let book: Book
+    let previewPage: Int
     var looping: Bool = false
     var onDone: () -> Void
     @State private var coverImage: UIImage?
@@ -201,7 +204,7 @@ struct OpenBookView: View {
                                 VStack(alignment: .leading, spacing: 12) {
                                     Text(book.title).font(.title3.bold()).foregroundColor(.black.opacity(0.82))
                                     Text(book.author).font(.caption).foregroundColor(.secondary)
-                                    Text(book.pages[0]).font(.system(size: 13, design: .serif))
+                                    Text(book.pages[previewPage]).font(.system(size: 13, design: .serif))
                                         .lineSpacing(6).foregroundColor(.black.opacity(0.75))
                                         .lineLimit(9)
                                     Spacer()
