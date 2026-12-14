@@ -5,7 +5,7 @@ on:
 jobs:
   snapshot:
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 27.1
@@ -68,16 +68,21 @@ jobs:
           for i in 1 2 3 4 5 6 7 8; do sleep 0.5; xcrun simctl io "$UDID" screenshot --display=1 shots/shelfdemo-$i.png; done
       - name: Verify frames
         run: ls -l shots && test -s shots/shelf-outer.png && test -s shots/reader-outer.png && test -s shots/splash-outer.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: snapshots
-          path: shots
-          compression-level: 9
-      # 小帧包：入场分段帧单独上传，避免 65MB 全包下载失败阻塞入场验证（#82 实测）
-      - uses: actions/upload-artifact@v4
+        # 小帧包先传：入场分段帧单独上传，避免 65MB 全包下载失败阻塞入场验证（#82 实测）；
+        # always() 使取帧步超时/失败时已拍帧仍上传，不再整包丢失（#84 实测）
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: entrance-frames
           path: |
             shots/entrance-*.png
             shots/splash-outer.png
           compression-level: 9
+          if-no-files-found: ignore
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: shots
+          compression-level: 9
+          if-no-files-found: ignore
