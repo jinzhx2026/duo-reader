@@ -18,9 +18,9 @@ struct Shelf3DView: View {
     var selected: Book?
     var flight: Float = 0
     private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
-    private var camZ: Float { 3.35 - 1.05 * wideT }
-    private var camY: Float { 0.34 - 0.18 * wideT }
-    private var lookY: Float { -0.20 + 0.22 * wideT }
+    private var camZ: Float { 3.66 - 1.12 * wideT }
+    private var camY: Float { 0.28 - 0.10 * wideT }
+    private var lookY: Float { 0.15 + 0.035 * wideT }
     @State private var zoom: Float = 0
     @State private var lastZoom: Float = 0
     @State private var pan: Float = 0
@@ -75,18 +75,19 @@ struct Shelf3DView: View {
                 cam.position = [0, camY, camZ]
                 root.addChild(cam)
                 let light = DirectionalLight()
-                light.light.intensity = 1100
+                light.light.intensity = 780
                 light.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 light.orientation = simd_quatf(angle: -0.7, axis: [1, 0.3, 0])
                 root.addChild(light)
                 // Spotlight 锥光：中心样本书最亮，边缘自然衰减
                 let spot = SpotLight()
                 spot.light.color = UIColor(red: 1.0, green: 0.88, blue: 0.70, alpha: 1)
-                spot.light.intensity = 7800
+                spot.light.intensity = 8200
+                spot.shadow = SpotLightComponent.Shadow()
                 spot.light.innerAngleInDegrees = 17
                 spot.light.outerAngleInDegrees = 42
                 spot.light.attenuationRadius = 9
-                spot.position = [0, 1.9, 2.3]
+                spot.position = [-0.44, 1.58, 1.88]
                 root.addChild(spot)
                 spot.look(at: [0, 0.05, 0], from: spot.position, relativeTo: nil)
                 // 青色侧光与背景科幻光带呼应，给书脊轮廓光
@@ -151,9 +152,9 @@ struct Shelf3DView: View {
         func arcPos(_ a: Float, _ r: Float, _ y: Float) -> SIMD3<Float> {
             [sin(a) * r, y, -cos(a) * r + zBase]
         }
-        let wood = pbr(UIColor(red: 0.23, green: 0.14, blue: 0.08, alpha: 1), roughness: 0.68, clearcoat: 0.15)
-        let backWood = pbr(UIColor(red: 0.10, green: 0.07, blue: 0.05, alpha: 1), roughness: 0.85)
-        let trim = SimpleMaterial(color: UIColor(red: 0.20, green: 0.75, blue: 0.85, alpha: 1), roughness: 0.3, isMetallic: true)
+        let frame = SimpleMaterial(color: UIColor(red: 0.19, green: 0.22, blue: 0.26, alpha: 1), roughness: 0.37, isMetallic: true)
+        let recess = pbr(UIColor(red: 0.025, green: 0.042, blue: 0.064, alpha: 1), roughness: 0.79)
+        let trim = UnlitMaterial(color: UIColor(red: 0.52, green: 0.79, blue: 0.89, alpha: 1))
         let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
 
         // 地面接地：反光地板向相机延伸 + 双层弧形台阶承接底座 +
@@ -173,11 +174,11 @@ struct Shelf3DView: View {
             shadow.position = arcPos(a, radius - 0.10, -0.962)
             shadow.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
             root.addChild(shadow)
-            let step2 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.88]), materials: [backWood])
+            let step2 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.88]), materials: [recess])
             step2.position = arcPos(a, radius - 0.06, -0.945)
             step2.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
             root.addChild(step2)
-            let step1 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.64]), materials: [wood])
+            let step1 = ModelEntity(mesh: .generateBox(size: [0.30, 0.06, 0.64]), materials: [frame])
             step1.position = arcPos(a, radius - 0.03, -0.885)
             step1.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
             root.addChild(step1)
@@ -197,7 +198,7 @@ struct Shelf3DView: View {
         // 背板承接前景光影，与远处回廊形成遮挡
         for seg in -5...5 {
             let a = Float(seg) * 0.115
-            let panel = ModelEntity(mesh: .generateBox(size: [0.30, 2.02, 0.04]), materials: [backWood])
+            let panel = ModelEntity(mesh: .generateBox(size: [0.30, 2.02, 0.04]), materials: [recess])
             panel.position = arcPos(a, radius + 0.17, 0.20)
             panel.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
             root.addChild(panel)
@@ -205,7 +206,7 @@ struct Shelf3DView: View {
         // 两端立柱 + 顶檐/底座，书架成为完整家具
         for side in [-1, 1] {
             let a = Float(side) * 0.615
-            let post = ModelEntity(mesh: .generateBox(size: [0.055, 2.02, 0.38]), materials: [wood])
+            let post = ModelEntity(mesh: .generateBox(size: [0.055, 2.02, 0.38]), materials: [frame])
             post.position = arcPos(a, radius, 0.20)
             post.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
             root.addChild(post)
@@ -213,7 +214,7 @@ struct Shelf3DView: View {
         for y in [Float(1.23), Float(-0.83)] {
             for seg in -5...5 {
                 let a = Float(seg) * 0.115
-                let cap = ModelEntity(mesh: .generateBox(size: [0.30, 0.05, 0.40]), materials: [wood])
+                let cap = ModelEntity(mesh: .generateBox(size: [0.30, 0.05, 0.40]), materials: [frame])
                 cap.position = arcPos(a, radius, y)
                 cap.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(cap)
@@ -229,12 +230,12 @@ struct Shelf3DView: View {
             let plankTop = y + 0.02
             for seg in -5...5 {
                 let a = Float(seg) * 0.115
-                let plank = ModelEntity(mesh: .generateBox(size: [0.30, 0.04, 0.36]), materials: [wood])
+                let plank = ModelEntity(mesh: .generateBox(size: [0.30, 0.04, 0.36]), materials: [frame])
                 plank.position = arcPos(a, radius, y)
                 plank.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(plank)
                 // 层板前缘青色光带，与背景科幻光带同色系
-                let strip = ModelEntity(mesh: .generateBox(size: [0.30, 0.008, 0.012]), materials: [trim])
+                let strip = ModelEntity(mesh: .generateBox(size: [0.30, 0.004, 0.012]), materials: [trim])
                 strip.position = arcPos(a, radius - 0.182, y + 0.012)
                 strip.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                 root.addChild(strip)
