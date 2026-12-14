@@ -12,7 +12,7 @@ func testCurl() {
     precondition(Int(CurlMesh.indices.max()!) < CurlMesh.vertexCount)
     let tall = ReaderLayout(size: CGSize(width: 669, height: 951),
                             division: CGRect(x: 0, y: 440, width: 669, height: 71), active: true)
-    let layouts = [ReaderLayout(size: CGSize(width: 466, height: 852)),
+    let layouts = [ReaderLayout(size: CGSize(width: 466, height: 678)),
                    ReaderLayout(size: CGSize(width: 951, height: 669)), tall]
     for layout in layouts {
         let axis = layout.stacked ? 1 : 0
@@ -45,25 +45,37 @@ func testCurl() {
             }
         }
     }
-    let spread = layouts[1]
     let topTip = cols
     let bottomTip = CurlMesh.vertexCount - 1
-    for backward in [false, true] {
-        for corner: CGFloat in [0, 1] {
-            let tip = corner == 0 ? topTip : bottomTip
-            let other = corner == 0 ? bottomTip : topTip
-            for fraction: CGFloat in [0.1, 0.2, 0.35, 0.5, 0.7, 0.9] {
-                let delta = CGSize(width: spread.size.width * fraction * (backward ? 1 : -1), height: 0)
-                let amount = spread.dragProgress(delta)
-                let p = backward ? 1 + amount : amount
-                let mesh = CurlMesh(progress: p, grab: corner, layout: spread, backward: backward)
-                let x = mesh.vertices[tip].position.x
-                let otherX = mesh.vertices[other].position.x
-                precondition(backward ? x > otherX : x < otherX)
-                precondition(abs(CGFloat(x) - (1 - p)) * spread.size.width < 0.25)
+    var touches = 0
+    for layout in layouts {
+        let axis = layout.stacked ? 1 : 0
+        let length = layout.stacked ? layout.size.height : layout.size.width
+        for backward in [false, true] {
+            for corner: CGFloat in [0, 1] {
+                let tip = corner == 0 ? topTip : bottomTip
+                let other = corner == 0 ? bottomTip : topTip
+                for fraction: CGFloat in [0.1, 0.2, 0.35, 0.5, 0.7, 0.9] {
+                    let distance = length * fraction * (backward ? 1 : -1)
+                    let delta = layout.stacked ? CGSize(width: 0, height: distance)
+                                               : CGSize(width: distance, height: 0)
+                    let amount = layout.dragProgress(delta)
+                    let p = backward ? 1 + amount : amount
+                    let mesh = CurlMesh(progress: p, grab: corner, layout: layout, backward: backward)
+                    let x = mesh.vertices[tip].position[axis]
+                    let otherX = mesh.vertices[other].position[axis]
+                    precondition(backward ? x > otherX : x < otherX)
+                    let touch = backward ? fraction : 1 - fraction
+                    precondition(abs(CGFloat(x) - touch) * length < 0.25)
+                    touches += 1
+                }
             }
         }
     }
-    print("CurlMesh: both corners lead in both directions at 24 sampled drag positions")
+    let previous = CurlMesh(progress: 1, grab: 0, layout: layouts[0], backward: true)
+    for v in previous.vertices {
+        precondition(abs(v.position.x - v.uv.x) < 0.00001 && v.position.w > 0.99)
+    }
+    print("CurlMesh: both directions, both corners, \(touches) samples on cover and both fold axes passed")
     print("CurlMesh: 369 poses, UVs, fixed spine, arc lengths, depth and landing passed")
 }

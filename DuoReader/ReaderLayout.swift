@@ -24,9 +24,10 @@ struct ReaderLayout: Equatable {
     }
 
     func dragProgress(_ translation: CGSize) -> CGFloat {
-        // A full turn across a spread travels two page widths.
+        // A reflected tip travels twice the distance of the curl axis. On
+        // the cover the second half of that travel happens after release.
         let distance = stacked ? translation.height : translation.width
-        return -distance / max(turnLength * (spread ? 2 : 1), 1)
+        return -distance / max(2 * turnLength, 1)
     }
 
     var turnLength: CGFloat { stacked ? pageSize.height : pageSize.width }

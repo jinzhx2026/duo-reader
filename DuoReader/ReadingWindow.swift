@@ -36,6 +36,29 @@ struct ReadingWindow: Equatable {
     }
 }
 
+/// A spread turns around the spine. A single page peels away from the
+/// touched edge so both directions start with the current page visible.
+struct TurningLeaf {
+    let front: Int
+    let back: Int
+    let underLeft: Int
+    let underRight: Int
+
+    init(base: Int, spread: Bool, backward: Bool) {
+        if spread {
+            front = backward ? base - 1 : base + 1
+            back = front + 1
+            underLeft = backward ? base - 2 : base
+            underRight = backward ? base + 1 : base + 3
+        } else {
+            front = base
+            underLeft = base
+            underRight = backward ? base - 1 : base + 1
+            back = underRight
+        }
+    }
+}
+
 /// Signed turn progress: positive toward the next page, negative toward the previous.
 struct PageLanding {
     let start: Date
@@ -47,7 +70,8 @@ struct PageLanding {
     init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow) {
         self.start = start
         self.from = from
-        let advance = (from > 0 ? projected : -projected) > 0.35
+        let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread ? 1 : 2)
+        let advance = projectedScreenTravel > 0.35
         target = advance ? window.target(for: from) : nil
         to = target == nil ? 0 : (from > 0 ? 1 : -1)
         duration = 0.12 + 0.24 * Double(abs(to - from))

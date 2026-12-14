@@ -95,22 +95,19 @@ struct SpreadReader: View {
 
     // p 为卷曲进度（0 平坦在右 → 1 翻完贴左）；back 表示后翻（叶为上一张）
     func reader(spread: Bool, base: Int, p: CGFloat, back: Bool) -> some View {
-        let front = back ? base - 1 : (spread ? base + 1 : base)
-        let leafBack = front + 1
-        let active = (back || p > 0) && leafImages[front] != nil && leafImages[leafBack] != nil
-        let underLeft = back ? base - 2 : base
-        let underRight = spread ? (back ? base + 1 : base + 3) : (back ? base : base + 1)
+        let leaf = TurningLeaf(base: base, spread: spread, backward: back)
+        let active = (back || p > 0) && leafImages[leaf.front] != nil && leafImages[leaf.back] != nil
         return ZStack {
             let slots = format.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
             slots {
                 if spread {
-                    pageSlot(active ? underLeft : base)
+                    pageSlot(active ? leaf.underLeft : base)
                         .frame(width: format.pageSize.width, height: format.pageSize.height)
                 }
-                pageSlot(active ? underRight : (spread ? base + 1 : base))
+                pageSlot(active ? leaf.underRight : (spread ? base + 1 : base))
                     .frame(width: format.pageSize.width, height: format.pageSize.height)
             }
-            if active, let f = leafImages[front], let b = leafImages[leafBack] {
+            if active, let f = leafImages[leaf.front], let b = leafImages[leaf.back] {
                 curlLeaf(front: f, back: b, p: p, backward: back)
             }
             if spread {

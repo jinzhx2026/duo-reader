@@ -12,6 +12,25 @@ import CoreGraphics
                     let w = ReadingWindow(count: count, spread: spread, anchor: anchor)
                     precondition(w.base % w.step == 0 && w.base <= w.anchor)
                     precondition(w.texturePages.allSatisfy { (0..<count).contains($0) })
+                    for backwards in [false, true] {
+                        guard let target = backwards ? w.previous : w.next else { continue }
+                        let leaf = TurningLeaf(base: w.base, spread: spread, backward: backwards)
+                        precondition(w.texturePages.contains(leaf.front) && w.texturePages.contains(leaf.back))
+                        if spread {
+                            precondition(leaf.front + 1 == leaf.back)
+                            precondition(leaf.underLeft == (backwards ? target : w.base))
+                            precondition(leaf.underRight == (backwards ? w.base : target) + 1)
+                        } else {
+                            precondition(leaf.front == w.base && leaf.underRight == target)
+                        }
+                        let sign: CGFloat = backwards ? -1 : 1
+                        let travel = sign / (spread ? 1 : 2)
+                        let advance = PageLanding(start: Date(), from: travel * 0.1,
+                                                  projected: travel * 0.36, window: w)
+                        let cancel = PageLanding(start: Date(), from: travel * 0.1,
+                                                 projected: travel * 0.34, window: w)
+                        precondition(advance.target == target && cancel.target == nil)
+                    }
                     let folded = ReadingWindow(count: count, spread: !spread, anchor: w.anchor)
                     precondition(folded.anchor == w.anchor)
                     if let next = w.next {
