@@ -102,6 +102,10 @@ struct Shelf3DView: View {
                     cam.look(at: [effPan * 0.6, lookY, 0], from: cam.position, relativeTo: nil)
                 }
             }
+            .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
+                guard let book = sampleBooks.first(where: { $0.storageKey == hit.entity.name }) else { return }
+                onPick(book)
+            })
         }
         .ignoresSafeArea()
     }
@@ -274,6 +278,13 @@ struct Shelf3DView: View {
                 book.position = pos
                 book.orientation = simd_quatf(angle: -a, axis: [0, 1, 0])
                     * simd_quatf(angle: lean, axis: [0, 0, 1])
+                if isSample {
+                    book.name = sampleBooks[row].storageKey
+                    book.components.set(InputTargetComponent())
+                    book.components.set(CollisionComponent(shapes: [
+                        .generateBox(size: [w, h, depth])
+                    ]))
+                }
                 root.addChild(book)
                 // 书脊题签：普通书每四本一枚米色签牌贴脊面，给整排
                 // 书脊可读的节奏细节（斜靠书跳过，避免签牌悬空）
