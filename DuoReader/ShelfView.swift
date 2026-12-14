@@ -235,14 +235,22 @@ struct OpenBookView: View {
                                           control1: CGPoint(x: cx + spread * size.width * 0.10, y: cy - size.height * 0.22),
                                           control2: CGPoint(x: cx + spread * size.width * 0.34, y: cy - size.height * 0.30))
                             let trimmed = path.trimmedPath(from: 0, to: grow)
-                            let alpha = (1 - fade) * 0.55 * sin(grow * .pi / 2)
+                            let alpha = (1 - fade) * 0.9 * sin(grow * .pi / 2)
+                            // 辉光底层 + 亮芯双描：Beams 细线在深底上靠 plusLighter 叠亮（第29轮增亮）
+                            ctx.stroke(trimmed,
+                                       with: .linearGradient(
+                                           Gradient(colors: [Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha * 0.22),
+                                                             Color.cyan.opacity(alpha * 0.12), .clear]),
+                                           startPoint: CGPoint(x: cx, y: cy),
+                                           endPoint: CGPoint(x: endX, y: endY)),
+                                       style: StrokeStyle(lineWidth: 4.2, lineCap: .round))
                             ctx.stroke(trimmed,
                                        with: .linearGradient(
                                            Gradient(colors: [Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha),
-                                                             Color.cyan.opacity(alpha * 0.25), .clear]),
+                                                             Color.cyan.opacity(alpha * 0.5), .clear]),
                                            startPoint: CGPoint(x: cx, y: cy),
                                            endPoint: CGPoint(x: endX, y: endY)),
-                                       style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                                       style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
                         }
                     }
                     .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
