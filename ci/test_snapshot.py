@@ -63,6 +63,18 @@ class CaptureChecks(unittest.TestCase):
         log = (self.directory / "entrance.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line)["seconds"] for line in log], SCENES["entrance"][1])
 
+    def test_library_needs_geometry(self):
+        path = self.frame(0)
+        image = Image.new("L", (400, 640), 0)
+        ctx = ImageDraw.Draw(image)
+        ctx.rectangle((20, 50, 390, 90), fill=200)
+        ctx.rectangle((20, 510, 390, 605), fill=150)
+        image.save(path)
+        image_info(path)
+        with self.assertRaisesRegex(ValueError, "empty archive"):
+            snapshot.verify_library(path)
+        snapshot.verify_library(self.frame(135))
+
     def test_motion(self):
         a, b, c = map(self.frame, [50, 150, 250])
         self.assertEqual(verify_sequence([a, b, c, b, a]), 3)

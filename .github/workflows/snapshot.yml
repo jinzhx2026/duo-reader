@@ -63,7 +63,7 @@ jobs:
         if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py baselines
       - name: Check opening, single page curl and shelf motion
-        timeout-minutes: 13
+        timeout-minutes: 17
         if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py motion
       - if: always() && matrix.suite == 'frames' && steps.boot.outcome == 'success'
@@ -73,13 +73,15 @@ jobs:
           path: shots
           compression-level: 0
           if-no-files-found: error
-      - name: Exercise controls, lookup, live turns and supported Duo poses
-        timeout-minutes: 15
+      - name: Exercise rotation, lookup, controls, live turns and supported Duo poses
+        timeout-minutes: 16
         if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
         run: |
           xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" \
             -parallel-testing-enabled NO -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            -skip-testing:DuoReaderUITests/EntranceTests \
             -resultBundlePath DuoTests.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
       - name: Export and validate active display captures
         if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
@@ -93,4 +95,22 @@ jobs:
         with:
           name: active-displays
           path: active-displays
+          if-no-files-found: error
+      - name: Check the title screen and first interaction in a separate session
+        timeout-minutes: 7
+        if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
+        run: |
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" \
+            -parallel-testing-enabled NO -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            -only-testing:DuoReaderUITests/EntranceTests \
+            -resultBundlePath Threshold.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
+        run: xcrun xcresulttool export attachments --path Threshold.xcresult --output-path threshold-display
+      - if: always() && matrix.suite == 'gestures' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: threshold-display
+          path: threshold-display
           if-no-files-found: error

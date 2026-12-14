@@ -52,6 +52,15 @@ def image_info(path):
         return im.size, small
 
 
+def verify_library(path):
+    # A floating search bar and cards can mask a wholly unrendered RealityView.
+    # Ignore them and require actual content in the middle of every frame.
+    _, small = image_info(path)
+    stats = ImageStat.Stat(small.crop((8, 32, 120, 91)))
+    if stats.mean[0] < 3 or stats.stddev[0] < 3:
+        raise ValueError(f"{path}: empty archive behind controls")
+
+
 def verify_sequence(paths):
     images = [image_info(path) for path in paths]
     if len({size for size, _ in images}) != 1:
@@ -104,7 +113,8 @@ def capture(udid, name, flags, times):
     tmp = Path(sim("get_app_container", udid, APP, "data")) / "tmp"
     request, ready = tmp / "sample-time", tmp / "sample-ready"
     state = tmp / "leaf-state"
-    for item in (request, ready, state):
+    installed = tmp / "archive-ready"
+    for item in (request, ready, state, installed):
         item.unlink(missing_ok=True)
     args = flags + (["-sampleClock"] if times else [])
     paths = []
@@ -112,6 +122,14 @@ def capture(udid, name, flags, times):
     sim("launch", "--terminate-running-process", udid, APP, *args)
     try:
         time.sleep(6 if times else 9)
+        if name in ("shelfdemo", "retrieve", "shelf-outer") or name.endswith("-shelf"):
+            deadline = time.monotonic() + 45
+            while not installed.exists() and time.monotonic() < deadline:
+                time.sleep(.1)
+            if not installed.exists():
+                raise TimeoutError(f"{name}: library not assembled")
+            # The assembly event precedes the first GPU render transaction.
+            time.sleep(1.5)
         if name == "flip":
             deadline = time.monotonic() + 45
             while not state.exists() and time.monotonic() < deadline:
@@ -135,6 +153,9 @@ def capture(udid, name, flags, times):
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
                                           display=1, args=args, seconds=t)) + "\n")
+        if name in ("shelfdemo", "retrieve", "shelf-outer"):
+            for path in paths:
+                verify_library(path)
         if times:
             verify = verify_instruments if name == "orbit" else verify_sequence
             print(f"{name}: {verify(paths)} visually distinct samples")
