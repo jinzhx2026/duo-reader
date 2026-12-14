@@ -71,9 +71,57 @@ enum ShelfVolume {
         }
     }
 
+    static func installTracks(in slot: Entity) {
+        let tracks = Entity()
+        tracks.name = "page-tracks"
+        tracks.isEnabled = false
+        let beam = MeshResource.generateBox(size: 1)
+        let ivory = UnlitMaterial(color: UIColor(red: 1, green: 0.9, blue: 0.71, alpha: 1))
+        let ice = UnlitMaterial(color: UIColor(red: 0.5, green: 0.83, blue: 0.94, alpha: 1))
+        let bronze = SimpleMaterial(color: UIColor(red: 0.57, green: 0.38, blue: 0.18, alpha: 1),
+                                    roughness: 0.31, isMetallic: true)
+        for i in 0..<14 {
+            let finish: RealityKit.Material
+            switch i % 7 {
+            case 0, 5: finish = ivory
+            case 2: finish = ice
+            default: finish = bronze
+            }
+            tracks.addChild(ModelEntity(mesh: beam, materials: [finish]))
+        }
+        slot.addChild(tracks)
+    }
+
+    // Endpoints use the moving board's own transform. The gap remains tied
+    // to the book's slot when the user changes zoom or orbits the archive.
+    private static func alignTracks(from slot: Entity, to volume: Entity, progress: Float) {
+        guard let tracks = slot.findEntity(named: "page-tracks") else { return }
+        let intensity = max(0, sin(progress * Float.pi))
+        tracks.isEnabled = intensity > 0.045
+        guard tracks.isEnabled else { return }
+        for (i, ray) in tracks.children.enumerated() {
+            let side: Float = i < 7 ? -1 : 1
+            let ordinal = Float(i % 7) - 3
+            let u = ordinal * 0.018
+            let from: SIMD3<Float> = [u, side * 0.218, 0.138]
+            let point: SIMD3<Float> = [u, side * 0.216, -0.114]
+            let to = volume.convert(position: point, to: slot)
+            let route = to - from
+            let length = simd_length(route)
+            guard length > 0.0001 else { ray.isEnabled = false; continue }
+            ray.isEnabled = true
+            let stretch = min(1, intensity * 2.4)
+            let width: Float = i.isMultiple(of: 3) ? 0.0052 : 0.0028
+            ray.scale = [width * intensity, width * intensity, length * stretch]
+            ray.orientation = simd_quatf(from: SIMD3<Float>(0, 0, 1), to: route / length)
+            ray.position = from + route * (stretch * 0.5)
+        }
+    }
+
     static func reshelve(in rotor: Entity) {
         // Reset exactly even when a suspended app misses the last display tick.
         for slot in rotor.children where slot.name == "book-slot" {
+            slot.findEntity(named: "page-tracks")?.isEnabled = false
             if let book = slot.children.first {
                 book.position = .zero
                 book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
@@ -96,5 +144,6 @@ enum ShelfVolume {
         volume.setPosition(start + (end - start) * turn + lift, relativeTo: root)
         let face = camera.orientation * simd_quatf(angle: -1.41, axis: [0, 1, 0])
         volume.orientation = simd_slerp(simd_quatf(angle: 0, axis: [0, 1, 0]), face, turn)
+        alignTracks(from: slot, to: volume, progress: progress)
     }
 }

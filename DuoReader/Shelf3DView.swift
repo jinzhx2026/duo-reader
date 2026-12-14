@@ -216,6 +216,7 @@ struct Shelf3DView: View {
                     let spine = featuredSpine(row: row)
                     slot.addChild(ShelfVolume.make(book: sampleBooks[row], size: [w, h, depth],
                                                    spine: spine, pages: pages))
+                    ShelfVolume.installTracks(in: slot)
                     root.addChild(slot)
                     continue
                 }
