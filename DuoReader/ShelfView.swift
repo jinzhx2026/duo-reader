@@ -715,12 +715,35 @@ struct KnowledgeTreeView: View {
             for (i, c) in tips.enumerated() {
                 let pulse = 0.75 + 0.25 * sin(t * 2 + Double(i) * 1.3)
                 if i % 9 == 0 {
-                    let bw = 11.0, bh = 14.0
-                    let rect = CGRect(x: Double(c.x) - bw / 2, y: Double(c.y) - bh / 2, width: bw, height: bh)
-                    ctx.fill(Path(roundedRect: rect, cornerRadius: 2),
-                             with: .color(Color(red: 0.13, green: 0.50, blue: 0.38).opacity(0.96)))
-                    ctx.stroke(Path(roundedRect: rect, cornerRadius: 2),
-                               with: .color(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.9)), lineWidth: 1)
+                    // 叶书去方块化：微型展开书（金封皮+奶油双页+书脊+页纹），
+                    // 朝向按叶序黄金角 137.5° 递进取模散布（phyllotaxis 公开原理，
+                    // 仅借原理未移植源码），加微风摆，不再是青色方块图标
+                    let ang = (Double(i) * 2.39996).truncatingRemainder(dividingBy: 1.6) - 0.8
+                        + sin(t * 1.4 + Double(i)) * 0.06
+                    let s = pulse
+                    func rp(_ dx: Double, _ dy: Double) -> CGPoint {
+                        let ca = cos(ang), sa = sin(ang)
+                        return CGPoint(x: Double(c.x) + (dx * ca - dy * sa) * s,
+                                       y: Double(c.y) + (dx * sa + dy * ca) * s)
+                    }
+                    func poly(_ pts: [(Double, Double)]) -> Path {
+                        var p = Path(); p.move(to: rp(pts[0].0, pts[0].1))
+                        for q in pts.dropFirst() { p.addLine(to: rp(q.0, q.1)) }
+                        p.closeSubpath(); return p
+                    }
+                    ctx.fill(poly([(-7, -4.5), (0, -2.8), (7, -4.5), (7, 4.8), (0, 6.2), (-7, 4.8)]),
+                             with: .color(Color(red: 0.72, green: 0.46, blue: 0.12).opacity(0.97)))
+                    ctx.fill(poly([(-6.2, -4), (0, -2.2), (0, 5.2), (-6.2, 3.8)]),
+                             with: .color(Color(red: 0.94, green: 0.86, blue: 0.66).opacity(0.97)))
+                    ctx.fill(poly([(6.2, -4), (0, -2.2), (0, 5.2), (6.2, 3.8)]),
+                             with: .color(Color(red: 1, green: 0.96, blue: 0.84).opacity(0.97)))
+                    var spine = Path(); spine.move(to: rp(0, -2.2)); spine.addLine(to: rp(0, 5.2))
+                    ctx.stroke(spine, with: .color(Color(red: 0.45, green: 0.28, blue: 0.08).opacity(0.9)), lineWidth: 1)
+                    for side in [-1.0, 1.0] {
+                        var line = Path()
+                        line.move(to: rp(side * 1.4, 0.6)); line.addLine(to: rp(side * 5.0, -0.4))
+                        ctx.stroke(line, with: .color(Color(red: 0.55, green: 0.42, blue: 0.22).opacity(0.55)), lineWidth: 0.7)
+                    }
                 }
                 let r = 2.4 * pulse
                 ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - r * 2.6, y: Double(c.y) - r * 2.6, width: r * 5.2, height: r * 5.2)),
