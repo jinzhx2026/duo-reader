@@ -226,6 +226,7 @@ struct SpreadReader: View {
             Text(book.pages[i]).font(.system(size: fontSize, design: .serif)).lineSpacing(8)
             Spacer()
             Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
+                .accessibilityIdentifier("page-\(i + 1)")
         }.padding(.horizontal, 28).padding(.top, 64).padding(.bottom, 110)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(red: 0.985, green: 0.98, blue: 0.965))

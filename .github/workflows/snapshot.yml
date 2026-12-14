@@ -51,3 +51,21 @@ jobs:
           name: snapshots
           path: shots
           if-no-files-found: error
+      - name: Exercise real Duo hinge with XCUITest
+        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        run: |
+          xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" \
+            -parallel-testing-enabled NO -derivedDataPath ui-build \
+            -resultBundlePath DuoTests.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Export and validate active display captures
+        if: ${{ !cancelled() && env.DUO_UDID != '' }}
+        run: |
+          xcrun xcresulttool export attachments --path DuoTests.xcresult --output-path active-displays
+          python ci/verify_poses.py active-displays
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-displays
+          path: active-displays
+          if-no-files-found: error

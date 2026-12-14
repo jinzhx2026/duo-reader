@@ -22,3 +22,26 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: "知树阅读"
         CODE_SIGNING_ALLOWED: NO
+  DuoReaderUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "27.1"
+    sources:
+      - DuoReaderUITests
+    dependencies:
+      - target: DuoReader
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jin.duoreader.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: DuoReader
+        SWIFT_VERSION: "5.0"
+schemes:
+  DuoReader:
+    build:
+      targets:
+        DuoReader: all
+        DuoReaderUITests: [test]
+    test:
+      targets:
+        - DuoReaderUITests
