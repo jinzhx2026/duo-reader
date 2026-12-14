@@ -20,7 +20,7 @@ SCENES = {
     "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
 }
 BASELINES = {
-    "launch-logo": [],
+    "launch-artwork": [],
     "reader-outer": READER,
     "dock-collapsed": READER + ["-dockcollapsed"],
     "shelf-outer": ["-nosplash"],

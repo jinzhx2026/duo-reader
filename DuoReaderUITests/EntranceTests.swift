@@ -2,21 +2,21 @@ import XCTest
 
 @MainActor
 final class EntranceTests: XCTestCase {
-    func testLogoStartsEntrance() {
+    func testTitleScreenStartsEntrance() {
         let app = XCUIApplication()
         app.launch()
-        let logo = app.buttons["enter-library"]
-        guard logo.waitForExistence(timeout: 15) else {
-            XCTFail("Logo unavailable at launch, state=\(app.state.rawValue)")
+        let entry = app.buttons["enter-library"]
+        guard entry.waitForExistence(timeout: 15) else {
+            XCTFail("Entry unavailable at launch, state=\(app.state.rawValue)")
             return
         }
         XCTAssertFalse(app.textFields["book-query"].exists)
         let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        capture.name = "launch-logo"
+        capture.name = "launch-artwork"
         capture.lifetime = .keepAlways
         add(capture)
-        logo.tap()
-        XCTAssertTrue(logo.waitForNonExistence(timeout: 6))
+        entry.tap()
+        XCTAssertTrue(entry.waitForNonExistence(timeout: 6))
         // During the gate transition XCTest can see the field in an
         // unplaced window. A hit test on that null frame raises an error.
         let search = app.textFields["book-query"]
@@ -41,6 +41,6 @@ final class EntranceTests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.25)
         }
-        XCTFail("Library did not become interactive after tapping the logo")
+        XCTFail("Library did not become interactive after tapping the title screen")
     }
 }

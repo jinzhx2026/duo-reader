@@ -73,19 +73,10 @@ struct ContentView: View {
                     }
                     .transition(.opacity)
                 } else {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.3)) { entranceStarted = true }
-                    } label: {
-                        VStack(spacing: 20) {
-                            Image("KnowledgeMark").renderingMode(.original)
-                                .resizable().scaledToFit()
-                                .frame(maxWidth: 208, maxHeight: 208)
-                            Text("知树阅读").font(.largeTitle.bold()).foregroundStyle(.white)
-                            Text("轻点开启图书馆").font(.callout).foregroundStyle(.cyan)
-                        }
+                    LibraryThreshold {
+                        withAnimation(.easeInOut(duration: 0.42)) { entranceStarted = true }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("enter-library")
+                    .transition(.opacity)
                 }
             }
         }
