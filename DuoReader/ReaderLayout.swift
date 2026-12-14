@@ -20,6 +20,12 @@ struct ReaderLayout: Equatable {
         return CGSize(width: spread ? size.width / 2 : size.width, height: size.height)
     }
 
+    func dragProgress(_ translation: CGSize) -> CGFloat {
+        // A full turn across a spread travels two page widths.
+        let distance = stacked ? translation.height : translation.width
+        return -distance / max(turnLength * (spread ? 2 : 1), 1)
+    }
+
     var turnLength: CGFloat { stacked ? pageSize.height : pageSize.width }
     var crossLength: CGFloat { stacked ? pageSize.width : pageSize.height }
 

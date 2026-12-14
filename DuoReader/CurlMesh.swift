@@ -27,10 +27,10 @@ struct CurlMesh {
     let vertices: [Vertex]
     let silhouette: [CGPoint]
 
-    init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout) {
+    init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout, backward: Bool = false) {
         let p = Float(max(0, min(1, progress)))
         let wave = max(0, sin(Float.pi * p))
-        let arc = max(Float.pi * 0.17 * pow(wave, 0.7), 0.0001)
+        let curlLength = Float.pi * 0.17 * pow(wave, 0.7)
         let ds = 1 / Float(Self.columns)
         let stacked = layout.stacked
         var points = [Vertex]()
@@ -48,8 +48,13 @@ struct CurlMesh {
 
         for r in 0...Self.rows {
             let v = Float(r) / Float(Self.rows)
-            let advance = 0.20 * wave * (Float(grab) - v)
-            let start = 1 - p - arc / 2 + advance
+            // Delay rows away from the fingertip on either corner. Reverse the
+            // delay on a back turn so the grabbed row leads in both directions.
+            let distance = abs(Float(grab) - v)
+            let delay = 0.20 * wave * distance * distance
+            let center = 1 - p + (backward ? -delay : delay)
+            let arc = max(0.0001, min(curlLength, 2 * min(center, 1 - center)))
+            let start = center - arc / 2
             func angle(_ s: Float) -> Float {
                 if p == 0 { return 0 }
                 if p == 1 { return .pi }

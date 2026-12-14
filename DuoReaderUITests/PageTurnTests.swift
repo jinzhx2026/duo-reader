@@ -1,0 +1,35 @@
+import XCTest
+
+@MainActor
+final class PageTurnTests: XCTestCase {
+    func testLiveTurns() throws {
+        #if targetEnvironment(simulator)
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let initial = hinge.angle
+        defer { hinge.angle = initial }
+        for spread in [false, true] {
+            hinge.angle = spread ? .pi : 0
+            let app = XCUIApplication()
+            app.launchArguments = ["-nosplash", "-reader", "-dockcollapsed"]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 12))
+            XCTAssertEqual(app.staticTexts["page-2"].exists, spread)
+            for height: CGFloat in [0.16, 0.84] {
+                let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: height))
+                let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: height))
+                right.press(forDuration: 0.15, thenDragTo: left)
+                // The page underneath can be visible mid-turn. Check again after settling.
+                Thread.sleep(forTimeInterval: 0.6)
+                XCTAssertTrue(app.staticTexts[spread ? "page-3" : "page-2"].exists)
+                XCTAssertFalse(app.staticTexts["page-1"].exists)
+                left.press(forDuration: 0.15, thenDragTo: right)
+                Thread.sleep(forTimeInterval: 0.6)
+                XCTAssertTrue(app.staticTexts["page-1"].exists)
+            }
+            app.terminate()
+        }
+        #else
+        throw XCTSkip("Hinge actuation is simulator-only")
+        #endif
+    }
+}

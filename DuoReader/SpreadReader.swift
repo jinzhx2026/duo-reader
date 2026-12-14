@@ -11,6 +11,7 @@ struct SpreadReader: View {
     let format: ReaderLayout
     let controlsVisible: Bool
     @State private var drag: CGFloat = 0
+    @State private var resumed: CGFloat = 0
     @State private var landing: PageLanding?
     @State private var grabYNorm: CGFloat = 0.85
     @Environment(\.displayScale) private var displayScale
@@ -58,19 +59,25 @@ struct SpreadReader: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 6)
             .onChanged { v in
-                guard !flipDemo, landing == nil else { return }
-                grabYNorm = min(1, max(0, (format.stacked ? v.startLocation.x : v.startLocation.y) / max(format.crossLength, 1)))
-                let amount = min(1, max(-1, -(format.stacked ? v.translation.height : v.translation.width) / max(format.turnLength, 1)))
+                guard !flipDemo else { return }
+                if let landing {
+                    resumed = landing.progress(at: Date())
+                    self.landing = nil
+                }
+                let cross = format.stacked ? v.location.x : v.location.y
+                grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
+                let amount = min(1, max(-1, resumed + format.dragProgress(v.translation)))
                 drag = window.target(for: amount) == nil ? 0 : amount
             }
             .onEnded { v in
-                guard landing == nil, drag != 0 else { return }
-                landing = PageLanding(start: Date(), from: drag,
-                                      projected: -(format.stacked ? v.predictedEndTranslation.height : v.predictedEndTranslation.width) / max(format.turnLength, 1),
-                                      window: window)
+                let projected = resumed + format.dragProgress(v.predictedEndTranslation)
+                resumed = 0
+                guard drag != 0 else { return }
+                landing = PageLanding(start: Date(), from: drag, projected: projected, window: window)
             })
         .onChange(of: layout, initial: true) {
             drag = 0
+            resumed = 0
             landing = nil
             renderLeaf(layout)
         }
@@ -104,7 +111,7 @@ struct SpreadReader: View {
                     .frame(width: format.pageSize.width, height: format.pageSize.height)
             }
             if active, let f = leafImages[front], let b = leafImages[leafBack] {
-                curlLeaf(front: f, back: b, p: p)
+                curlLeaf(front: f, back: b, p: p, backward: back)
             }
             if spread {
                 let band = Gradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28),
@@ -119,9 +126,9 @@ struct SpreadReader: View {
         }
     }
 
-    @ViewBuilder private func curlLeaf(front: MTLTexture, back: MTLTexture, p: CGFloat) -> some View {
+    @ViewBuilder private func curlLeaf(front: MTLTexture, back: MTLTexture, p: CGFloat, backward: Bool) -> some View {
         if let renderer {
-            let mesh = CurlMesh(progress: p, grab: flipDemo ? 0.88 : grabYNorm, layout: format)
+            let mesh = CurlMesh(progress: p, grab: flipDemo ? 0.88 : grabYNorm, layout: format, backward: backward)
             ZStack {
                 Path { path in
                     path.addLines(mesh.silhouette)

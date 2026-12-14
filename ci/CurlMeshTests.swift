@@ -42,5 +42,25 @@ func testCurl() {
             }
         }
     }
+    let spread = layouts[1]
+    let topTip = cols
+    let bottomTip = CurlMesh.vertexCount - 1
+    for backward in [false, true] {
+        for corner: CGFloat in [0, 1] {
+            let tip = corner == 0 ? topTip : bottomTip
+            let other = corner == 0 ? bottomTip : topTip
+            for fraction: CGFloat in [0.1, 0.2, 0.35, 0.5, 0.7, 0.9] {
+                let delta = CGSize(width: spread.size.width * fraction * (backward ? 1 : -1), height: 0)
+                let amount = spread.dragProgress(delta)
+                let p = backward ? 1 + amount : amount
+                let mesh = CurlMesh(progress: p, grab: corner, layout: spread, backward: backward)
+                let x = mesh.vertices[tip].position.x
+                let otherX = mesh.vertices[other].position.x
+                precondition(backward ? x > otherX : x < otherX)
+                precondition(abs(CGFloat(x) - (1 - p)) * spread.size.width < 0.25)
+            }
+        }
+    }
+    print("CurlMesh: both corners lead in both directions at 24 sampled drag positions")
     print("CurlMesh: 369 poses, UVs, fixed spine, arc lengths, depth and landing passed")
 }
