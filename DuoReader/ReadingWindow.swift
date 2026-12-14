@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// The anchor is the reader's chosen page. Opening a spread can reveal the
 /// preceding page without changing that anchor when the device closes again.

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 func testCurl() {
     precondition(MemoryLayout<CurlMesh.Vertex>.stride == 32)

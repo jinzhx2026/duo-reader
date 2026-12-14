@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// A single sheet, with vertices shared along every face boundary. Positions
 /// and UVs are normalized, so neither the display scale nor the fold axis
