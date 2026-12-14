@@ -10,6 +10,7 @@ struct PaperVaryings {
     float4 clip [[position]];
     float4 uv;
     float facing;
+    float lift;
 };
 
 vertex PaperVaryings paperVertex(uint index [[vertex_id]],
@@ -18,7 +19,15 @@ vertex PaperVaryings paperVertex(uint index [[vertex_id]],
     // The raised side is nearer. The depth attachment resolves the fold.
     float4 clip = float4(2 * v.position.x - 1, 1 - 2 * v.position.y,
                          0.95 - 0.9 * v.position.z, 1);
-    return {clip, v.uv, v.position.w};
+    return {clip, v.uv, v.position.w, v.position.z};
+}
+
+// The archive's two light banks reflect only on the bend. Derivative-based
+// filtering softens a compressed glint instead of aliasing over the type.
+float glint(float facing, float center, float spread) {
+    float width = max(spread, fwidth(facing) * 1.35);
+    float offset = (facing - center) / width;
+    return exp2(-offset * offset) * (spread / width);
 }
 
 fragment half4 paperFragment(PaperVaryings in [[stage_in]],
@@ -29,6 +38,12 @@ fragment half4 paperFragment(PaperVaryings in [[stage_in]],
     half3 recto = front.sample(page, in.uv.xy).rgb;
     half3 verso = back.sample(page, in.uv.zw).rgb;
     float grazing = saturate(1 - in.facing * in.facing);
-    half light = half(1 - 0.28 * grazing * grazing);
-    return half4((in.facing >= 0 ? recto : verso) * light, 1.0h);
+    float3 ink = float3(in.facing >= 0 ? recto : verso);
+    float3 sheet = ink * (1 - 0.33 * grazing * grazing);
+    float3 warm = float3(1.0, 0.67, 0.29) * glint(in.facing, -0.52, 0.13);
+    float3 cold = float3(0.26, 0.74, 1.0) * glint(in.facing, 0.31, 0.12);
+    float lift = smoothstep(0.0, 0.055, in.lift);
+    float stock = smoothstep(0.18, 0.84, dot(ink, float3(0.21, 0.72, 0.07)));
+    sheet += (warm * 0.26 + cold * 0.34) * lift * stock * grazing;
+    return half4(half3(saturate(sheet)), 1.0h);
 }
