@@ -10,6 +10,8 @@ struct SpreadReader: View {
     let paper: PaperTone
     let format: ReaderLayout
     let controlsVisible: Bool
+    let topInset: CGFloat
+    let bottomInset: CGFloat
     @State private var drag: CGFloat = 0
     @State private var resumed: CGFloat = 0
     @State private var landing: PageLanding?
@@ -24,6 +26,8 @@ struct SpreadReader: View {
         let window: ReadingWindow
         let format: ReaderLayout
         let controlsVisible: Bool
+        let top: CGFloat
+        let bottom: CGFloat
         let scale: CGFloat
         let fontSize: CGFloat
         let paper: PaperTone
@@ -33,7 +37,7 @@ struct SpreadReader: View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                scale: displayScale, fontSize: fontSize, paper: paper)
+                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper)
         ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -232,8 +236,8 @@ struct SpreadReader: View {
                 .accessibilityIdentifier("page-\(i + 1)")
         }
         .padding(.horizontal, horizontal)
-        .padding(.top, max(vertical, controlsVisible ? 60 : 14))
-        .padding(.bottom, max(vertical, controlsVisible ? 110 : 14))
+        .padding(.top, max(vertical, topInset + (controlsVisible ? 60 : 14)))
+        .padding(.bottom, max(vertical, bottomInset + (controlsVisible ? 110 : 14)))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(paperColor)
         .environment(\.colorScheme, .light)

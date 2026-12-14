@@ -51,17 +51,21 @@ struct ReaderScreen: View {
         return ReaderLayout(size: proxy.size, forceSpread: force)
     }
 
-    var body: some View {
+    private func readingArea(insets: EdgeInsets) -> some View {
         GeometryReader { proxy in
             let layout = readingLayout(proxy)
             ZStack {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                             format: layout, controlsVisible: controlsVisible)
+                             format: layout, controlsVisible: controlsVisible,
+                             topInset: insets.top, bottomInset: insets.bottom)
                     .background(paper.color.ignoresSafeArea())
                     .overlay(Color.black.opacity(dimming).ignoresSafeArea().allowsHitTesting(false))
                 VStack(spacing: 2) {
                     if controlsVisible {
                         header(showTitle: layout.controlsOffset == 0)
+                            .padding(.leading, insets.leading)
+                            .padding(.trailing, insets.trailing)
+                            .padding(.top, insets.top)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     Spacer().allowsHitTesting(false)
@@ -85,7 +89,18 @@ struct ReaderScreen: View {
                     .accessibilityIdentifier("controls")
                     .offset(x: layout.controlsOffset)
                 }
+                .padding(.bottom, insets.bottom)
             }
+        }
+    }
+
+    var body: some View {
+        GeometryReader { window in
+            // The Duo camera can reserve a whole strip at the trailing edge.
+            // The paper, its Metal drawable and gesture surface must all share
+            // the full viewport. Only the chrome needs the original safe area.
+            readingArea(insets: window.safeAreaInsets)
+                .ignoresSafeArea(.container)
         }
         .onChange(of: record) {
             if let store { record.save(key: book.storageKey, store: store) }

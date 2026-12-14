@@ -24,6 +24,12 @@ final class PageTurnTests: XCTestCase {
             app.launch()
             XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 12))
             XCTAssertEqual(app.staticTexts["page-2"].exists, spread)
+            if !spread {
+                let dot = app.buttons["controls"]
+                XCTAssertTrue(dot.waitForExistence(timeout: 8))
+                XCTAssertEqual(dot.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2,
+                               "Paper is constrained to the camera safe area")
+            }
             for height: CGFloat in [0.16, 0.84] {
                 let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: height))
                 let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: height))
@@ -35,7 +41,7 @@ final class PageTurnTests: XCTestCase {
                 XCTAssertTrue(target.exists)
                 XCTAssertFalse(app.staticTexts["page-1"].exists)
                 let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                capture.name = "turn-\(spread ? "spread" : "cover")-\(height)"
+                capture.name = "turn-\(spread ? "spread" : "cover")-\(height < 0.5 ? "top" : "bottom")"
                 capture.lifetime = .keepAlways
                 add(capture)
                 left.press(forDuration: 0.15, thenDragTo: right)
