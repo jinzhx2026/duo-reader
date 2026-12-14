@@ -4,28 +4,33 @@ import UIKit
 /// Static geometry shares a mesh per material. No skybox or painted walls.
 private struct ArchiveMesh {
     var positions: [SIMD3<Float>] = []
+    var coordinates: [SIMD2<Float>] = []
     var normals: [SIMD3<Float>] = []
     var triangles: [UInt32] = []
 
-    mutating func append(_ solid: ArchiveLattice.Solid) {
+    mutating func append(_ solid: ArchiveLattice.Solid, faceAxis axis: Int) {
         let c = solid.center, half = solid.size * 0.5
-        for axis in 0..<3 {
-            var u = SIMD3<Float>.zero, v = SIMD3<Float>.zero
-            let j = (axis + 1) % 3, k = (axis + 2) % 3
+        var u = SIMD3<Float>.zero, v = SIMD3<Float>.zero
+        let j = (axis + 1) % 3, k = (axis + 2) % 3
+        if half[j] <= half[k] {
             u[j] = half[j]
             v[k] = half[k]
-            var n = SIMD3<Float>.zero
-            n[axis] = 1
-            let offset = n * half[axis]
-            face(center: c + offset, u: u, v: v, normal: n)
-            face(center: c - offset, u: v, v: u, normal: -n)
+        } else {
+            u[k] = -half[k]
+            v[j] = half[j]
         }
+        var n = SIMD3<Float>.zero
+        n[axis] = 1
+        let offset = n * half[axis]
+        face(center: c + offset, u: u, v: v, normal: n)
+        face(center: c - offset, u: -u, v: v, normal: -n)
     }
 
     private mutating func face(center c: SIMD3<Float>, u: SIMD3<Float>, v: SIMD3<Float>,
                                normal: SIMD3<Float>) {
         let i = UInt32(positions.count)
         positions += [c-u-v, c+u-v, c+u+v, c-u+v]
+        coordinates += [[0, 0], [1, 0], [1, 1], [0, 1]]
         normals += [normal, normal, normal, normal]
         triangles += [i, i+1, i+2, i, i+2, i+3]
     }
@@ -33,6 +38,7 @@ private struct ArchiveMesh {
     @MainActor func resource() -> MeshResource? {
         var mesh = MeshDescriptor(name: "Archive")
         mesh.positions = .init(positions)
+        mesh.textureCoordinates = .init(coordinates)
         mesh.normals = .init(normals)
         mesh.primitives = .triangles(triangles)
         return try? MeshResource.generate(from: [mesh])
@@ -41,17 +47,45 @@ private struct ArchiveMesh {
 
 @MainActor
 enum LibraryHall {
-    static func install(in root: Entity) {
+    static func install(in root: Entity, bindings: [ArchiveBinding.Style]) {
         let hall = Entity()
         hall.name = "atrium"
         root.addChild(hall)
         let geometry = ArchiveLattice()
-        var batches = Array(repeating: ArchiveMesh(), count: ArchiveLattice.Surface.allCases.count)
-        for solid in geometry.solids { batches[solid.surface.rawValue].append(solid) }
-        for surface in ArchiveLattice.Surface.allCases {
-            guard let mesh = batches[surface.rawValue].resource() else { continue }
-            let model = ModelEntity(mesh: mesh, materials: [finish(surface)])
-            hall.addChild(model)
+        let finishes = ArchiveLattice.Surface.allCases
+        let edge = finishes.count
+        let printStart = edge + 1
+        var batches = Array(repeating: ArchiveMesh(), count: printStart + bindings.count)
+        for (id, solid) in geometry.solids.enumerated() {
+            var batch = solid.surface.rawValue
+            // On the banks around the observer the page heads, spines and
+            // boards have different grain, foil, and reflectance. Reuse the
+            // same printed materials as the active books across all axes.
+            let close = solid.isBook && simd_length_squared(solid.center) < 100
+            for axis in 0..<3 {
+                if close {
+                    if solid.size[axis] == 0.29 {
+                        batch = printStart + (id * 13 + solid.surface.rawValue) % bindings.count
+                    } else if solid.size[axis] > 0.24 {
+                        batch = edge
+                    } else {
+                        batch = solid.surface.rawValue
+                    }
+                }
+                batches[batch].append(solid, faceAxis: axis)
+            }
+        }
+        for index in batches.indices {
+            guard let mesh = batches[index].resource() else { continue }
+            let material: RealityKit.Material
+            if index == edge {
+                material = ArchiveBinding.paperEdge()
+            } else if index >= printStart {
+                material = bindings[index - printStart].print
+            } else {
+                material = finish(finishes[index])
+            }
+            hall.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
     }
 

@@ -52,8 +52,9 @@ struct Shelf3DView: View {
                 let archive = Entity()
                 archive.name = "archive"
                 root.addChild(archive)
-                LibraryHall.install(in: archive)
-                buildGalleries(root: archive)
+                let bindings = ArchiveBinding.materials()
+                LibraryHall.install(in: archive, bindings: bindings)
+                buildGalleries(root: archive, bindings: bindings)
             } update: { content in
                 guard let root = content.entities.first(where: { $0.name == "root" }),
                       let cam = root.findEntity(named: "cam") as? PerspectiveCamera,
@@ -111,7 +112,7 @@ struct Shelf3DView: View {
         return cloth
     }
 
-    func buildGalleries(root: Entity) {
+    func buildGalleries(root: Entity, bindings: [ArchiveBinding.Style]) {
         // The lip and printed volumes sit directly on the lattice crosspieces.
         let radius = ArchiveLattice.pitch
         func position(_ x: Float, _ r: Float, _ y: Float) -> SIMD3<Float> {
@@ -123,7 +124,6 @@ struct Shelf3DView: View {
 
         // No cabinet, solid back or floor. Split rails let light from the
         // perpendicular book galleries pass through the foreground.
-        let bindings = ArchiveBinding.materials()
         let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
         let spineMesh = MeshResource.generatePlane(width: 1, height: 1)
         let cube = MeshResource.generateBox(size: 1)

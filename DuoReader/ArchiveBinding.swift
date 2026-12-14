@@ -39,6 +39,38 @@ enum ArchiveBinding {
         }
     }
 
+    static func paperEdge() -> PhysicallyBasedMaterial {
+        let bounds = CGRect(x: 0, y: 0, width: 128, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
+            let c = output.cgContext
+            c.setFillColor(UIColor(red: 0.12, green: 0.10, blue: 0.086, alpha: 1).cgColor)
+            c.fill(bounds)
+            for x in 11..<117 {
+                let a = 0.52 + Double((x * 71 % 31)) * 0.007
+                c.setFillColor(UIColor(red: a, green: a * 0.93, blue: a * 0.81, alpha: 1).cgColor)
+                c.fill(CGRect(x: x, y: 16, width: 1, height: 480))
+            }
+            let shade = [UIColor.black.withAlphaComponent(0.77), .clear,
+                         UIColor.black.withAlphaComponent(0.16), .clear,
+                         UIColor.black.withAlphaComponent(0.73)]
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: shade.map { $0.cgColor } as CFArray,
+                                  locations: [0, 0.16, 0.45, 0.79, 1]) {
+                c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 128, y: 0), options: [])
+            }
+        }
+        var material = PhysicallyBasedMaterial()
+        material.roughness = .init(floatLiteral: 0.89)
+        if let cg = image.cgImage,
+           let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            material.baseColor = .init(texture: .init(texture))
+        }
+        return material
+    }
+
     private static func binding(_ title: String, index: Int, dye: UIColor, ink: UIColor) -> CGImage? {
         let bounds = CGRect(x: 0, y: 0, width: 144, height: 840)
         let format = UIGraphicsImageRendererFormat()
