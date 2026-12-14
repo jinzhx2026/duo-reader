@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    @State private var entranceStarted = ProcessInfo.processInfo.arguments.contains("-entrance")
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
     // -openbook 为脚本化演示模式（循环播放，供 CI 分段取帧验证动态）
@@ -62,8 +63,29 @@ struct ContentView: View {
         }
         .overlay {
             if splash {
-                EntranceView(looping: ProcessInfo.processInfo.arguments.contains("-entrance")) { withAnimation(.easeOut(duration:0.6)) { splash=false } }
+                if entranceStarted {
+                    EntranceView(looping: ProcessInfo.processInfo.arguments.contains("-entrance")) {
+                        withAnimation(.easeOut(duration: 0.6)) { splash = false }
+                    }
                     .transition(.opacity)
+                } else {
+                    ZStack {
+                        Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.3)) { entranceStarted = true }
+                        } label: {
+                            VStack(spacing: 20) {
+                                Image("KnowledgeMark").renderingMode(.original)
+                                    .resizable().scaledToFit()
+                                    .frame(maxWidth: 208, maxHeight: 208)
+                                Text("知树阅读").font(.largeTitle.bold()).foregroundStyle(.white)
+                                Text("轻点开启图书馆").font(.callout).foregroundStyle(.cyan)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("enter-library")
+                    }
+                }
             }
         }
     }
@@ -426,7 +448,11 @@ struct EntranceView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { onEnter() }
-        .onAppear { if !looping { DispatchQueue.main.asyncAfter(deadline: .now() + 7) { onEnter() } } }
+        .task {
+            guard !looping else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            onEnter()
+        }
     }
 }
 
