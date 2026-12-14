@@ -15,6 +15,7 @@ struct Shelf3DView: View {
     var selected: Book?
     var flight: Float = 0
     var arrivalYaw: Float = 0
+    var resting = false
     private var wideT: Float { min(1, max(0, Float((aspect - 0.85) / 0.57))) }
     private var camZ: Float { 4.31 - 1.53 * wideT }
     private var camY: Float { 0.28 - 0.10 * wideT }
@@ -108,6 +109,10 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
+                    // Preserve the camera and the same selected entity while
+                    // reading. Disable the whole scene when paper covers it.
+                    root.isEnabled = !resting
+                    guard !resting else { return }
                     let rotor = root.findEntity(named: "rotating-stack")
                     rotor?.orientation = simd_quatf(angle: arrivalYaw, axis: [0, 1, 0])
                     // The initial approach crosses the archive on a diagonal.
@@ -117,8 +122,10 @@ struct Shelf3DView: View {
                     cam.position = [effPan + sin(yaw) * distance - approach * 1.3,
                                     camY + approach * 1.12, cos(yaw) * distance - 0.55]
                     cam.look(at: [effPan * 0.6, lookY, -0.55], from: cam.position, relativeTo: nil)
-                    if let selected, let volume = root.findEntity(named: selected.storageKey) {
+                    if let selected, let volume = rotor?.findEntity(named: selected.storageKey) {
                         ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
+                    } else if let rotor {
+                        ShelfVolume.reshelve(in: rotor)
                     }
                 }
             }
@@ -204,6 +211,7 @@ struct Shelf3DView: View {
                 let pos = arcPos(a, radius + jitter, plankTop + h / 2 * cos(lean))
                 if isSample {
                     let slot = Entity()
+                    slot.name = "book-slot"
                     slot.position = pos
                     let spine = featuredSpine(row: row)
                     slot.addChild(ShelfVolume.make(book: sampleBooks[row], size: [w, h, depth],

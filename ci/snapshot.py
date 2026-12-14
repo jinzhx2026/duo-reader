@@ -18,7 +18,7 @@ SCENES = {
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
     "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, 1, 2, 3, 4, 5, 6, 7, 8]),
-    "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2]),
+    "retrieve": (["-nosplash", "-retrievedemo"], [0, .2, .38, .56, .75, .9, 1.05, 1.2, 1.56, 1.81, 2, 2.18, 2.38, 2.56]),
 }
 BASELINES = {
     "launch-artwork": [],

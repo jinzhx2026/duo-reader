@@ -1,6 +1,13 @@
 import Foundation
 
 func testArchive() {
+    for i in 0...120 {
+        let t = Double(i) * BookTransit.duration / 120
+        let outward = BookTransit.demonstration(t).progress
+        let back = BookTransit.demonstration(2 * BookTransit.duration + BookTransit.handoff - t).progress
+        precondition(abs(outward - back) < 0.00001)
+    }
+    print("Transit: 121 matching outbound and return positions")
     let hall = ArchiveLattice()
     let books = hall.solids.filter { $0.isBook }
     let finishes = Set(hall.solids.map { $0.surface.rawValue })

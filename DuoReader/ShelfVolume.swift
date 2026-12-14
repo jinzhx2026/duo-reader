@@ -71,6 +71,16 @@ enum ShelfVolume {
         }
     }
 
+    static func reshelve(in rotor: Entity) {
+        // Reset exactly even when a suspended app misses the last display tick.
+        for slot in rotor.children where slot.name == "book-slot" {
+            if let book = slot.children.first {
+                book.position = .zero
+                book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
+            }
+        }
+    }
+
     static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float) {
         guard let slot = volume.parent else { return }
         func smooth(_ x: Float) -> Float {

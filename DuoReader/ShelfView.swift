@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    @State private var returning: Book?
+    @State private var shelfMounted = !ProcessInfo.processInfo.arguments.contains("-reader")
     @State private var entranceStarted = ProcessInfo.processInfo.arguments.contains("-entrance")
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
@@ -44,17 +46,25 @@ struct ContentView: View {
             if splash && !entranceStarted {
                 // Build the physical library only after the title screen is tapped.
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
-            } else if let book = opened {
-                ReaderScreen(book: book) {
-                    withAnimation { opened = nil }
-                }
-                .id(book.id)
-                .transition(.opacity)
             } else {
-                LibraryView(arriving: splash) { book in withAnimation(.easeInOut(duration: 0.35)) { opening = book } }
-                    .accessibilityHidden(splash)
-                    .allowsHitTesting(!splash)
+                if shelfMounted || opened == nil {
+                    LibraryView(arriving: splash, reading: opened != nil, returning: $returning) { book in
+                        withAnimation(.easeInOut(duration: 0.26)) { opening = book }
+                    }
+                    .onAppear { shelfMounted = true }
+                    .accessibilityHidden(splash || opened != nil || opening != nil)
+                    .allowsHitTesting(!splash && opened == nil && opening == nil)
+                }
+                if let book = opened {
+                    ReaderScreen(book: book) {
+                        withAnimation(.easeInOut(duration: 0.24)) {
+                            returning = book
+                            opened = nil
+                        }
+                    }
+                    .id(book.id)
                     .transition(.opacity)
+                }
             }
         }
         .statusBarHidden(true)
