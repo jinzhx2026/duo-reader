@@ -9,11 +9,19 @@ final class ReaderControlsTests: XCTestCase {
         let dot = app.buttons["controls"]
         XCTAssertTrue(dot.waitForExistence(timeout: 12))
         XCTAssertFalse(app.buttons["目录"].exists)
+        func tap(_ name: String) throws {
+            let button = app.buttons[name]
+            // One tap only. Wait for the target to be placed before sending it.
+            let ready = button.waitForExistence(timeout: 10) &&
+                button.wait(for: \.isHittable, toEqual: true, timeout: 6)
+            _ = try XCTUnwrap(ready ? button : nil, "Control unavailable: \(name)")
+            button.tap()
+        }
         dot.tap()
-        app.buttons["目录"].tap()
-        app.buttons["jump-3"].tap()
+        try tap("目录")
+        try tap("jump-3")
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
-        app.buttons["bookmark"].tap()
+        try tap("bookmark")
         XCTAssertEqual(app.buttons["bookmark"].label, "移除书签")
         for label in ["字号", "纸色", "亮度"] {
             let button = app.buttons[label]
@@ -22,14 +30,16 @@ final class ReaderControlsTests: XCTestCase {
             XCTAssertNotEqual(button.value as? String, previous, label)
             XCTAssertTrue(app.staticTexts["page-3"].exists)
         }
-        app.buttons["进度"].tap()
-        app.sliders["阅读进度"].adjust(toNormalizedSliderPosition: 0)
-        app.buttons["完成"].tap()
+        try tap("进度")
+        let slider = app.sliders["阅读进度"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        slider.adjust(toNormalizedSliderPosition: 0)
+        try tap("完成")
         XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 5))
-        app.buttons["目录"].tap()
-        app.buttons["saved-3"].tap()
+        try tap("目录")
+        try tap("saved-3")
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
-        app.buttons["返回书架"].tap()
+        try tap("返回书架")
         XCTAssertTrue(app.buttons["飞出"].waitForExistence(timeout: 18))
     }
 }

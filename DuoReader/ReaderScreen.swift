@@ -66,15 +66,17 @@ struct ReaderScreen: View {
                             .padding(.leading, insets.leading)
                             .padding(.trailing, insets.trailing)
                             .padding(.top, insets.top)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                     Spacer().allowsHitTesting(false)
                     if controlsVisible {
                         dock.offset(x: layout.controlsOffset)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                     Button {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
+                        // Keep hit targets fixed throughout the reveal, including
+                        // when preparing new page textures takes several frames.
+                        withAnimation(.easeOut(duration: 0.16)) {
                             controlsVisible.toggle()
                         }
                     } label: {
