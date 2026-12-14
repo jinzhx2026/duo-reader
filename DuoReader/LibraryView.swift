@@ -25,13 +25,34 @@ struct LibraryView: View {
 
     @State private var course = ArchiveCourse()
     @State private var cruiseStart: Date? = Date()
+    @State private var section: LibrarySection?
+    @State private var steering: Date?
+    private let turnDuration: TimeInterval = 1.1
     @State private var dragStart: ArchiveCourse?
     @State private var zoomStart: Float?
     @State private var rollStart: Float?
     private var shelfDemo: Bool { ProcessInfo.processInfo.arguments.contains("-shelfdemo") }
     private var cruising: Bool { cruiseStart != nil && !reduceMotion && !inMotion && selected == nil }
 
+    private func visit(_ target: LibrarySection) {
+        stopRotation()
+        editing = false
+        query = ""
+        searchMessage = nil
+        section = target
+        if reduceMotion {
+            course = course.browsing(target, fraction: 1)
+        } else {
+            steering = Date()
+        }
+    }
+
     private func stopRotation() {
+        if steering != nil {
+            course = navigation(at: Date())
+            steering = nil
+        }
+        section = nil
         if let start = cruiseStart, cruising {
             course = course.rotating(for: Date().timeIntervalSince(start))
         }
@@ -49,6 +70,10 @@ struct LibraryView: View {
 
     private func navigation(at date: Date) -> ArchiveCourse {
         if arriving && !reduceMotion { return .entrance(date.timeIntervalSince(hallReady ?? date)) }
+        if let steering, let section {
+            let t = Float(date.timeIntervalSince(steering) / turnDuration)
+            return course.browsing(section, fraction: t)
+        }
         guard let start = cruiseStart, cruising else { return course }
         return course.rotating(for: date.timeIntervalSince(start))
     }
@@ -69,7 +94,7 @@ struct LibraryView: View {
     }
 
     private func liveScene(_ size: CGSize) -> some View {
-        TimelineView(.animation(paused: !inMotion && !arriving && !cruising)) { tick in
+        TimelineView(.animation(paused: !inMotion && !arriving && !cruising && steering == nil)) { tick in
             scene(size, from: navigation(at: tick.date), transit: liveTransit(at: tick.date))
         }
         .simultaneousGesture(DragGesture(minimumDistance: 5)
@@ -142,6 +167,13 @@ struct LibraryView: View {
             }
             .allowsHitTesting(hallReady != nil && selected == nil)
             .accessibilityHidden(hallReady == nil || selected != nil)
+            .task(id: steering) {
+                guard let steering, let section else { return }
+                do { try await Task.sleep(for: .seconds(turnDuration)) } catch { return }
+                guard self.steering == steering else { return }
+                course = course.browsing(section, fraction: 1)
+                self.steering = nil
+            }
             .task(id: returning?.id) {
                 guard returning != nil else { return }
                 cruiseStart = nil
@@ -205,7 +237,9 @@ struct LibraryView: View {
             HStack(spacing:10) {
                 if !reduceMotion {
                     Button {
-                        if cruising { stopRotation() } else { cruiseStart = Date() }
+                        let resume = !cruising
+                        stopRotation()
+                        if resume { cruiseStart = Date() }
                     } label: {
                         Image(systemName: cruising ? "pause.circle" : "rotate.3d")
                             .font(.title3).foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
@@ -215,7 +249,7 @@ struct LibraryView: View {
                     .accessibilityLabel(cruising ? "暂停环游" : "旋转图书馆")
                     .accessibilityIdentifier("archive-rotation")
                 }
-                TextField("", text:$query, prompt:Text("检索机器人：输入书名").foregroundColor(.white.opacity(0.65)))
+                TextField("", text:$query, prompt:Text("书名、作者或分馆").foregroundColor(.white.opacity(0.65)))
                     .foregroundColor(.white).autocorrectionDisabled()
                     .focused($editing)
                     .accessibilityIdentifier("book-query")
@@ -237,20 +271,13 @@ struct LibraryView: View {
                     .accessibilityIdentifier("search-result")
             }
             Spacer(minLength: 4)
-            Button(action: visitAtlas) {
-                Label("知识星图", systemImage: "sparkles")
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(AtlasInk.gold)
-                    .padding(.horizontal, 16).frame(height: 40)
-                    .glassPill(radius: 20)
-            }
-            .accessibilityIdentifier("library-atlas")
-            .padding(.bottom, 3)
+            directory
             ScrollView(.horizontal, showsIndicators:false) {
                 HStack(spacing:12) {
-                    ForEach(Array(sampleBooks.enumerated()), id: \.element.id) { index, book in
+                    ForEach(visibleBooks, id: \.element.id) { index, book in
                         Button { fly(book) } label: {
                             VStack(alignment:.leading,spacing:4){
-                                shelfLabel(book, index: index)
+                                shelfLabel(book)
                                 Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
                                 Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
                             }.padding(.horizontal, 13).padding(.vertical, 9)
@@ -261,16 +288,50 @@ struct LibraryView: View {
                     }
                 }.padding(.horizontal)
             }
-            Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
+            Text(section == nil ? "拖动环视 · 双指旋转或缩放 · 轻点书脊取书" : "再点亮起的分馆，查看全部藏书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
         }
     }
 
-    private func shelfLabel(_ book: Book, index: Int) -> some View {
+    private var visibleBooks: [(offset: Int, element: Book)] {
+        sampleBooks.enumerated().filter { section == nil || $0.element.address.section == section }
+    }
+
+    private var directory: some View {
+        HStack(spacing: 4) {
+            HStack(spacing: 0) {
+                ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
+                    let current = section == zone
+                    Button {
+                        if current { stopRotation() } else { visit(zone) }
+                    } label: {
+                        Text(zone.name).font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(current ? Color.black : AtlasInk.ice)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(current ? AtlasInk.ice : Color.clear, in: Circle())
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("zone-\(zone.rawValue)")
+                    .accessibilityLabel(zone.title)
+                    .accessibilityValue(current ? (steering == nil ? "已到馆" : "转向中") : "前往")
+                    .accessibilityHint(current ? "再次轻点显示全馆书目" : "转到该馆并筛选书目")
+                }
+            }.glassPill(radius: 22)
+            Button(action: visitAtlas) {
+                Label("知识星图", systemImage: "sparkles")
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(AtlasInk.gold)
+                    .padding(.horizontal, 12).frame(height: 44)
+                    .glassPill(radius: 22)
+            }
+            .accessibilityIdentifier("library-atlas")
+        }
+    }
+
+    private func shelfLabel(_ book: Book) -> some View {
         let record = records[book.storageKey] ?? ReadingRecord()
         return Group {
             switch record.shelfMark {
             case .unopened:
-                Text(String(format: "%02d  /  %02d", index + 1, sampleBooks.count))
+                Text("\(book.address.number) · \(book.address.section.name)")
                     .tracking(1).foregroundStyle(AtlasInk.silver)
             case .visited:
                 Label("翻过 \(record.seen.count) 页", systemImage: "book").foregroundStyle(AtlasInk.ice)
@@ -285,6 +346,10 @@ struct LibraryView: View {
     private func retrieve() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { searchMessage = "请输入书名或作者"; return }
+        if let zone = LibrarySection.find(q) {
+            visit(zone)
+            return
+        }
         let matches = sampleBooks.filter { $0.title.contains(q) || $0.author.contains(q) }
         guard let match = matches.first else { searchMessage = "没有找到这本书"; return }
         guard matches.count == 1 else { searchMessage = "找到多本书，请补充书名"; return }

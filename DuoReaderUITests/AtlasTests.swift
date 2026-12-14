@@ -22,7 +22,15 @@ final class AtlasTests: XCTestCase {
         app.launch()
         // Visit both first pages through regular volume selectors. Do not
         // inject a link or write any reading state into the data store.
-        try button("volume-2", in: app, timeout: 40).tap()
+        let astronomy = try button("zone-2", in: app, timeout: 40)
+        astronomy.tap()
+        let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '已到馆'"), object: astronomy)
+        XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["volume-0"].exists)
+        let night = try button("volume-2", in: app)
+        XCTAssertEqual(night.label, "夜行手记")
+        capture("zone-astronomy")
+        night.tap()
         try button("controls", in: app, timeout: 35).tap()
         try button("返回书架", in: app).tap()
         try button("volume-0", in: app, timeout: 25).tap()

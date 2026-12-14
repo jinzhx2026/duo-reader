@@ -34,6 +34,12 @@ func testArchive() {
         precondition(outward.progress == 0 || outward.focus == 1)
         let source = ArchiveCourse().rotating(for: t * 97)
         for index in 0..<4 {
+            let zone = LibrarySection.allCases[index]
+            let reached = source.browsing(zone, fraction: 1)
+            precondition(abs(reached.yaw - source.yaw) <= .pi + 0.0001)
+            precondition(cos(reached.yaw - ArchiveCourse.bearing(index)) > 0.99999)
+            precondition(reached.zoom == 0.64 && reached.approach == 0)
+            precondition(source.browsing(zone, fraction: 0) == source)
             let pose = source.aimed(at: index, fraction: outward.focus)
             precondition(abs(pose.yaw - source.yaw) <= .pi + 0.0001)
             if outward.progress > 0 {

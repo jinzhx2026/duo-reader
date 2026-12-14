@@ -42,11 +42,21 @@ struct ArchiveCourse: Equatable {
                     roll: roll * (1 - t), zoom: zoom * (1 - t), approach: push)
     }
 
+    /// Browsing stops far enough back to read the plaque and adjacent books.
+    /// Preserve the current turn count so a second choice never unwinds it.
+    func browsing(_ section: LibrarySection, fraction: Float) -> Self {
+        let angle = Self.bearing(section.rawValue) - yaw
+        let t = Self.ease(fraction)
+        return Self(yaw: yaw + atan2(sin(angle), cos(angle)) * t,
+                    pitch: pitch + (0.055 - pitch) * t, roll: roll * (1 - t),
+                    zoom: zoom + (0.64 - zoom) * t)
+    }
+
     static func demonstration(_ time: TimeInterval) -> Self {
         let t = Float(time)
         if t < 4 {
             let angle = t * .pi / 2
-            return Self(yaw: angle, pitch: 0.44 * sin(angle), roll: -0.39 * cos(angle))
+            return Self(yaw: angle, pitch: 0.33 * sin(2 * angle), roll: -0.39 * cos(angle))
         } else if t < 6 {
             let turn = (t - 4) * .pi
             return Self(yaw: 2 * .pi, pitch: 1.48 * sin(turn),
