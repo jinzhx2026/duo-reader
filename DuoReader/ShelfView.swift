@@ -438,16 +438,35 @@ struct EntranceView: View {
                     // 书龙：九本书沿三次贝塞尔路径飞行（Anime.js createMotionPath 原理：
                     // 路径采样给位置、切线给转角、offset 错峰排成龙身；MIT，仅借原理）
                     ZStack {
+                        // 金粉尾迹：沿路径向后采样、透明度按 trailFade 幂衰减
+                        // （React Bits Fading Stars trailLength/trailFade 参数原理，MIT+Commons Clause，仅借原理）
+                        Canvas { ctx, _ in
+                            let headU = 0.30 + ease * 0.48
+                            for k in 0..<42 {
+                                let f = Double(k) / 41
+                                let u = headU - 0.42 * f
+                                guard u > 0.01 else { continue }
+                                let pt = dragonPoint(u)
+                                let wob = sin(t * 3.0 - f * 9) * 4 * f
+                                let r = 3.2 * pow(1 - f, 1.6) + 0.4
+                                let a = pow(1 - f, 1.6) * 0.75 * ease
+                                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r * 2.2, y: pt.y + wob - r * 2.2,
+                                                                width: r * 4.4, height: r * 4.4)),
+                                         with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.82, blue: 0.35).opacity(a), .clear]),
+                                                               center: CGPoint(x: pt.x, y: pt.y + wob),
+                                                               startRadius: 0, endRadius: r * 2.2))
+                            }
+                        }
+                        .blendMode(.plusLighter)
                         ForEach(0..<9, id: \.self) { i in
                             let u = min(max(0.30 + ease * 0.48 - Double(i) * 0.052, 0.0), 1.0)
                             let pt = dragonPoint(u)
                             let ang = dragonAngle(u)
-                            let flap = sin(t * 6.0 - Double(i) * 0.9) * 7
-                            Image(systemName: "book.closed.fill")
-                                .font(.system(size: 26 - CGFloat(i) * 1.5))
-                                .foregroundColor(Color(red: 1, green: 0.82 - Double(i) * 0.02, blue: 0.35))
-                                .shadow(color: .yellow.opacity(0.8), radius: 6)
-                                .rotationEffect(.degrees(ang * 0.55 + flap))
+                            let flap = sin(t * 6.0 - Double(i) * 0.9)
+                            DragonBookView(size: 30 - CGFloat(i) * 1.7, flap: flap,
+                                           warmth: Double(i) * 0.02)
+                                .shadow(color: .yellow.opacity(0.65), radius: 6)
+                                .rotationEffect(.degrees(ang * 0.55 + flap * 5))
                                 .position(x: pt.x, y: pt.y + CGFloat(sin(t * 2.2 - Double(i) * 0.7)) * 3)
                                 .opacity((0.35 + ease * 0.65) * min(1.0, u / 0.03))
                         }
@@ -513,6 +532,70 @@ struct EntranceView: View {
         .contentShape(Rectangle())
         .onTapGesture { onEnter() }
         .onAppear { if !looping { DispatchQueue.main.asyncAfter(deadline: .now() + 7) { onEnter() } } }
+    }
+}
+
+// 书龙单体：自绘展开书（金色封皮+奶油双页+页纹），双翼随 flap 上下扇动，
+// 不再用 SF Symbol 图标拼凑；页翼为二次曲线翼面，迎光面亮、背光面暗。
+struct DragonBookView: View {
+    var size: CGFloat
+    var flap: Double          // -1…1，扇翅相位
+    var warmth: Double        // 龙身向后渐橙
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let w = sz.width, h = sz.height
+            let cx = w / 2, cy = h * 0.56
+            let lift = CGFloat(flap) * h * 0.34
+            let cover = Color(red: 0.92, green: 0.62 - warmth, blue: 0.16)
+            let coverDark = Color(red: 0.62, green: 0.38 - warmth, blue: 0.08)
+            for side in [-1.0, 1.0] {
+                let tipX = cx + CGFloat(side) * w * 0.5
+                let tipY = cy - h * 0.16 - lift
+                // 封皮（页翼下方错位露出）
+                var cov = Path()
+                cov.move(to: CGPoint(x: cx, y: cy + h * 0.10))
+                cov.addQuadCurve(to: CGPoint(x: tipX, y: tipY + h * 0.14),
+                                 control: CGPoint(x: cx + CGFloat(side) * w * 0.28, y: cy - h * 0.10 - lift * 0.6))
+                cov.addLine(to: CGPoint(x: tipX - CGFloat(side) * w * 0.03, y: tipY + h * 0.34))
+                cov.addQuadCurve(to: CGPoint(x: cx, y: cy + h * 0.30),
+                                 control: CGPoint(x: cx + CGFloat(side) * w * 0.26, y: cy + h * 0.16 - lift * 0.4))
+                cov.closeSubpath()
+                ctx.fill(cov, with: .linearGradient(Gradient(colors: [cover, coverDark]),
+                                                    startPoint: CGPoint(x: cx, y: cy),
+                                                    endPoint: CGPoint(x: tipX, y: tipY + h * 0.3)))
+                // 页翼
+                var page = Path()
+                page.move(to: CGPoint(x: cx, y: cy))
+                page.addQuadCurve(to: CGPoint(x: tipX, y: tipY),
+                                  control: CGPoint(x: cx + CGFloat(side) * w * 0.27, y: cy - h * 0.22 - lift * 0.65))
+                page.addLine(to: CGPoint(x: tipX - CGFloat(side) * w * 0.04, y: tipY + h * 0.20))
+                page.addQuadCurve(to: CGPoint(x: cx, y: cy + h * 0.20),
+                                  control: CGPoint(x: cx + CGFloat(side) * w * 0.25, y: cy + h * 0.04 - lift * 0.45))
+                page.closeSubpath()
+                let lit = side > 0
+                ctx.fill(page, with: .linearGradient(
+                    Gradient(colors: [Color(red: 1, green: 0.97, blue: 0.88).opacity(lit ? 1 : 0.88),
+                                      Color(red: 0.93, green: 0.84, blue: 0.62).opacity(lit ? 1 : 0.9)]),
+                    startPoint: CGPoint(x: cx, y: cy), endPoint: CGPoint(x: tipX, y: tipY)))
+                // 页纹：两道随翼弯曲的淡线
+                for j in 0..<2 {
+                    let off = h * (0.05 + CGFloat(j) * 0.07)
+                    var line = Path()
+                    line.move(to: CGPoint(x: cx + CGFloat(side) * w * 0.07, y: cy + off * 0.6))
+                    line.addQuadCurve(to: CGPoint(x: tipX - CGFloat(side) * w * 0.10, y: tipY + off + h * 0.04),
+                                      control: CGPoint(x: cx + CGFloat(side) * w * 0.28, y: cy - h * 0.10 - lift * 0.55 + off))
+                    ctx.stroke(line, with: .color(Color(red: 0.55, green: 0.42, blue: 0.22).opacity(0.45)),
+                               lineWidth: max(0.7, size * 0.03))
+                }
+            }
+            // 书脊
+            var spine = Path()
+            spine.move(to: CGPoint(x: cx, y: cy - h * 0.04))
+            spine.addLine(to: CGPoint(x: cx, y: cy + h * 0.30))
+            ctx.stroke(spine, with: .color(coverDark), lineWidth: max(1.2, size * 0.07))
+        }
+        .frame(width: size * 1.55, height: size)
     }
 }
 
