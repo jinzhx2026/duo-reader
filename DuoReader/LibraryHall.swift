@@ -89,6 +89,44 @@ enum LibraryHall {
         }
     }
 
+    // Curved highlights, fine longitudinal tool marks and dark contact edges
+    // in object-space. The metal roughness still responds to real lights as
+    // these rails travel through the scene, independent of the camera.
+    private static func brushed(_ color: UIColor, metal: Bool) -> PhysicallyBasedMaterial {
+        let bounds = CGRect(x: 0, y: 0, width: 128, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
+            let c = output.cgContext
+            c.setFillColor(color.cgColor)
+            c.fill(bounds)
+            for x in 0..<128 {
+                let stripe = (x * x * 13 + x * 7) % 43
+                let tint: UIColor = stripe < 12 ? .white : .black
+                c.setFillColor(tint.withAlphaComponent(0.012 * CGFloat(stripe % 9)).cgColor)
+                c.fill(CGRect(x: x, y: 0, width: 1, height: 512))
+            }
+            let edge: [UIColor] = [UIColor.black.withAlphaComponent(0.92), .white.withAlphaComponent(0.32),
+                        .clear, .black.withAlphaComponent(0.37), .white.withAlphaComponent(0.12),
+                        .black.withAlphaComponent(0.56), .black.withAlphaComponent(0.93)]
+            let stops: [CGFloat] = [0, 0.054, 0.088, 0.37, 0.79, 0.94, 1]
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: edge.map { $0.cgColor } as CFArray, locations: stops) {
+                c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 128, y: 0), options: [])
+            }
+        }
+        var finish = PhysicallyBasedMaterial()
+        finish.baseColor = .init(tint: color)
+        if let cg = image.cgImage,
+           let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            finish.baseColor = .init(texture: .init(texture))
+        }
+        finish.roughness = .init(floatLiteral: metal ? 0.29 : 0.51)
+        finish.metallic = .init(floatLiteral: metal ? 0.68 : 0.12)
+        return finish
+    }
+
     private static func finish(_ surface: ArchiveLattice.Surface) -> RealityKit.Material {
         switch surface {
         case .distant: return UnlitMaterial(color: UIColor(red: 0.105, green: 0.122, blue: 0.15, alpha: 1))
@@ -110,6 +148,6 @@ enum LibraryHall {
         default: rgb = [0.02, 0.022, 0.028]
         }
         let color = UIColor(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1)
-        return SimpleMaterial(color: color, roughness: 0.38, isMetallic: surface == .steel || surface == .bronze)
+        return brushed(color, metal: surface == .steel || surface == .bronze)
     }
 }

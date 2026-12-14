@@ -140,9 +140,10 @@ struct ArchiveLattice {
             let step = Float(0.73) / Float(count)
             for i in 0..<count {
                 let along = step * (Float(i) + 0.5) - 0.365
-                let depth = 0.042 + unit() * 0.135
+                let illuminated = near && (i == 6 || i == 17)
+                let depth = illuminated ? Float(0.148) : 0.042 + unit() * 0.090
                 let outer = sign * (0.254 + depth / 2)
-                let width = step * (0.36 + unit() * 0.62)
+                let width = step * (illuminated ? 0.46 : (0.36 + unit() * 0.62))
                 let p = coordinates(axis, 0, swap ? along : outer, swap ? outer : along)
                 let s = coordinates(axis, length, swap ? width : depth, swap ? depth : width)
                 var finish = rib(i + Int(unit() * 11))
