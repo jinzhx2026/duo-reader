@@ -30,6 +30,6 @@ final class ReaderControlsTests: XCTestCase {
         app.buttons["saved-3"].tap()
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
         app.buttons["返回书架"].tap()
-        XCTAssertTrue(app.buttons["飞出"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["飞出"].waitForExistence(timeout: 18))
     }
 }

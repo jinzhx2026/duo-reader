@@ -119,6 +119,8 @@ struct LibraryView: View {
                             }.padding(.horizontal, 13).padding(.vertical, 9)
                             .glassPill(radius: 10)
                         }
+                        .accessibilityIdentifier("volume-\(index)")
+                        .accessibilityLabel(book.title)
                     }
                 }.padding(.horizontal)
             }
