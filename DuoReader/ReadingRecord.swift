@@ -21,6 +21,15 @@ struct ReadingRecord: Codable, Equatable {
     var importantNotes: Set<Int> { Set(notes.compactMap { $0.value.important ? $0.key : nil }) }
     var notes: [Int: ReadingAnnotation] { annotations ?? [:] }
 
+    enum ShelfMark: Int { case unopened, visited, annotated, starred }
+
+    var shelfMark: ShelfMark {
+        if !importantNotes.isEmpty { return .starred }
+        if !notes.isEmpty { return .annotated }
+        if !seen.isEmpty || !bookmarks.isEmpty { return .visited }
+        return .unopened
+    }
+
     init(page: Int = 0) { self.page = page }
 
     mutating func visit(_ window: ReadingWindow) {

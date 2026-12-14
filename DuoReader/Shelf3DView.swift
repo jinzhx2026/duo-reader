@@ -10,6 +10,7 @@ struct Shelf3DView: View {
     var selected: Book?
     var flight: Float
     var resting: Bool
+    var marks: [String: ReadingRecord.ShelfMark]
 
     var body: some View {
         ZStack {
@@ -91,7 +92,7 @@ struct Shelf3DView: View {
                 if let selected, let volume = archive.findEntity(named: selected.storageKey) {
                     ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
                 } else {
-                    ShelfVolume.reshelve(in: archive)
+                    ShelfVolume.reshelve(in: archive, marks: marks)
                 }
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in

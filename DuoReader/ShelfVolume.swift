@@ -32,7 +32,27 @@ enum ShelfVolume {
             cover.position = [w/2 + 0.0006, 0, -0.006]
             volume.addChild(cover)
         }
+        installRibbons(volume, size: size)
         return volume
+    }
+
+    // Bound into the head of the book. These marks follow the same body all
+    // the way to the camera. No part of the note text is shown on the shelf.
+    private static func installRibbons(_ volume: Entity, size: SIMD3<Float>) {
+        let tabs = Entity()
+        tabs.name = "ribbons"
+        volume.addChild(tabs)
+        let ice = UnlitMaterial(color: UIColor(red: 0.34, green: 0.83, blue: 0.93, alpha: 1))
+        let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.76, blue: 0.31, alpha: 1))
+        for index in 0...2 {
+            let x = -size.x * 0.32 + Float(index) * 0.044
+            let height: Float = index == 0 ? 0.016 : 0.052
+            let tab = ModelEntity(mesh: .generateBox(size: [0.031, height, 0.005], cornerRadius: 0.002),
+                                  materials: [index == 0 ? ice : gold])
+            tab.position = [x, size.y / 2 + height / 2 - 0.002, size.z / 2 - 0.022]
+            tab.isEnabled = false
+            tabs.addChild(tab)
+        }
     }
 
     private static func coverTexture(_ book: Book) -> TextureResource? {
@@ -118,12 +138,18 @@ enum ShelfVolume {
         }
     }
 
-    static func reshelve(in archive: Entity) {
+    static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfMark]) {
         // Reset exactly even when a suspended app misses the last display tick.
         for gallery in archive.children where gallery.name == "gallery" {
             guard let slot = gallery.findEntity(named: "book-slot") else { continue }
             slot.findEntity(named: "page-tracks")?.isEnabled = false
             if let book = slot.children.first {
+                let level = (marks[book.name] ?? .unopened).rawValue
+                if let tabs = book.findEntity(named: "ribbons") {
+                    for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < level) {
+                        tab.isEnabled = i < level
+                    }
+                }
                 book.position = .zero
                 book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
             }

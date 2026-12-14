@@ -9,6 +9,7 @@ struct LibraryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onPick: (Book, ReadingDestination?) -> Void
     @State private var showAtlas = false
+    @State private var records: [String: ReadingRecord] = [:]
     @State private var atlasSources: [ReadingSource] = []
     @State private var destination: ReadingDestination?
     @State private var resumeTour = false
@@ -63,7 +64,7 @@ struct LibraryView: View {
         let index = sampleBooks.firstIndex { $0.id == selected?.id } ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
         return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
-                           flight: transit.progress, resting: reading || showAtlas)
+                           flight: transit.progress, resting: reading || showAtlas, marks: records.mapValues(\.shelfMark))
             .frame(width: size.width, height: size.height)
     }
 
@@ -124,6 +125,9 @@ struct LibraryView: View {
                 console(wide: geo.size.width > geo.size.height)
                     .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo) ? 1 : 0)
             }
+            .onChange(of: reading, initial: true) {
+                if !reading { refreshShelf() }
+            }
             .onChange(of: arriving) {
                 if !arriving { cruiseStart = Date() }
             }
@@ -159,6 +163,7 @@ struct LibraryView: View {
             }
         }.ignoresSafeArea()
         .fullScreenCover(isPresented: $showAtlas, onDismiss: {
+            refreshShelf()
             if let destination, let book = sampleBooks.first(where: { $0.storageKey == destination.address.book }) {
                 fly(book)
             } else if resumeTour {
@@ -175,6 +180,12 @@ struct LibraryView: View {
                 showAtlas = false
             }
         }
+    }
+
+    private func refreshShelf() {
+        records = Dictionary(uniqueKeysWithValues: sampleBooks.map { book in
+            (book.storageKey, ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard))
+        })
     }
 
     private func visitAtlas() {
@@ -239,9 +250,7 @@ struct LibraryView: View {
                     ForEach(Array(sampleBooks.enumerated()), id: \.element.id) { index, book in
                         Button { fly(book) } label: {
                             VStack(alignment:.leading,spacing:4){
-                                Text(String(format: "%02d  /  %02d", index + 1, sampleBooks.count))
-                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                                    .tracking(1).foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.54))
+                                shelfLabel(book, index: index)
                                 Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
                                 Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
                             }.padding(.horizontal, 13).padding(.vertical, 9)
@@ -254,6 +263,23 @@ struct LibraryView: View {
             }
             Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
         }
+    }
+
+    private func shelfLabel(_ book: Book, index: Int) -> some View {
+        let record = records[book.storageKey] ?? ReadingRecord()
+        return Group {
+            switch record.shelfMark {
+            case .unopened:
+                Text(String(format: "%02d  /  %02d", index + 1, sampleBooks.count))
+                    .tracking(1).foregroundStyle(AtlasInk.silver)
+            case .visited:
+                Label("翻过 \(record.seen.count) 页", systemImage: "book").foregroundStyle(AtlasInk.ice)
+            case .annotated:
+                Label("笔记 \(record.notes.count)", systemImage: "pencil").foregroundStyle(AtlasInk.gold)
+            case .starred:
+                Label("重点 \(record.importantNotes.count)", systemImage: "star.fill").foregroundStyle(AtlasInk.gold)
+            }
+        }.font(.system(size: 10, weight: .semibold)).lineLimit(1)
     }
 
     private func retrieve() {
