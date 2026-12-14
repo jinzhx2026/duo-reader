@@ -23,7 +23,40 @@ struct Shelf3DView: View {
     @State private var lastZoom: Float = 0
     @State private var pan: Float = 0
     @State private var lastPan: Float = 0
+    // -shelfdemo 脚本化演示（验收第 2 项捏合缩放/拖拽旋转取证）：
+    // 借 Anime.js timeline 分段编排原理（MIT，仅借原理）——8 秒循环
+    // 捏合推近→右拖→左拖→复位，确定性驱动同一 zoom/pan 相机参数，
+    // 供 CI 分段取帧对照书名可读性；静态帧不证手势，须多帧对照。
+    private var shelfDemo: Bool { ProcessInfo.processInfo.arguments.contains("-shelfdemo") }
+    private func demoPose(_ date: Date) -> (zoom: Float, pan: Float) {
+        let t = Float(date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 8))
+        func smooth(_ x: Float) -> Float { let c = min(1, max(0, x)); return c * c * (3 - 2 * c) }
+        switch t {
+        case ..<2: return (1.15 * smooth(t / 2), 0)
+        case ..<4: return (1.15, 0.65 * smooth((t - 2) / 2))
+        case ..<6: return (1.15, 0.65 - 1.3 * smooth((t - 4) / 2))
+        default: return (1.15 * (1 - smooth((t - 6) / 2)), -0.65 * (1 - smooth((t - 6) / 2)))
+        }
+    }
     var body: some View {
+        Group {
+            if shelfDemo {
+                TimelineView(.animation) { ctx in
+                    let pose = demoPose(ctx.date)
+                    shelfView(effZoom: pose.zoom, effPan: pose.pan)
+                }
+            } else {
+                shelfView(effZoom: zoom, effPan: pan)
+                    .gesture(MagnificationGesture()
+                        .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
+                        .onEnded { _ in lastZoom = zoom })
+                    .simultaneousGesture(DragGesture()
+                        .onChanged { v in pan = max(-0.9, min(0.9, lastPan - Float(v.translation.width) / 500)) }
+                        .onEnded { _ in lastPan = pan })
+            }
+        }
+    }
+    private func shelfView(effZoom: Float, effPan: Float) -> some View {
         ZStack {
             RealityView { content in
                 content.camera = .virtual
@@ -65,16 +98,10 @@ struct Shelf3DView: View {
             } update: { content in
                 if let root = content.entities.first(where: { $0.name == "root" }),
                    let cam = root.findEntity(named: "cam") {
-                    cam.position = [pan, camY, camZ - zoom]
-                    cam.look(at: [pan * 0.6, lookY, 0], from: cam.position, relativeTo: nil)
+                    cam.position = [effPan, camY, camZ - effZoom]
+                    cam.look(at: [effPan * 0.6, lookY, 0], from: cam.position, relativeTo: nil)
                 }
             }
-            .gesture(MagnificationGesture()
-                .onChanged { v in zoom = min(1.5, max(0, lastZoom + Float(v - 1))) }
-                .onEnded { _ in lastZoom = zoom })
-            .simultaneousGesture(DragGesture()
-                .onChanged { v in pan = max(-0.9, min(0.9, lastPan - Float(v.translation.width) / 500)) }
-                .onEnded { _ in lastPan = pan })
         }
         .ignoresSafeArea()
     }
