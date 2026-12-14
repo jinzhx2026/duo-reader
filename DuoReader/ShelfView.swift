@@ -627,17 +627,23 @@ struct KnowledgeTreeView: View {
             segs.append(Seg(a: depth >= 5 ? mid : from, b: to, depth: depth))
             if depth == 0 { tips.append(to); return }
             let spread = 0.33 + hash(seed) * 0.13
-            let shrinkL = 0.70 + hash(seed + 101) * 0.07
-            let shrinkR = 0.70 + hash(seed + 202) * 0.07
-            branch(to, a - spread, len * shrinkL, depth - 1, seed * 2 + 1)
-            branch(to, a + spread * (0.82 + hash(seed + 303) * 0.3), len * shrinkR, depth - 1, seed * 2 + 2)
+            // 顶端优势+向重力性（程序化树木公开原理，仅借原理）：越朝上的子枝越长、
+            // 横向侧枝受抑，枝角再向竖直微拉——树冠由伞形平顶变中央隆起的穹顶；
+            // 本地仿真包围盒 x 41–201、顶 y≈31（画布 228×275），不裁切
+            let aL = a - spread
+            let aR = a + spread * (0.82 + hash(seed + 303) * 0.3)
+            let shrinkL = (0.70 + hash(seed + 101) * 0.07) * (0.84 + 0.24 * max(0, -sin(aL)))
+            let shrinkR = (0.70 + hash(seed + 202) * 0.07) * (0.84 + 0.24 * max(0, -sin(aR)))
+            let up = -Double.pi / 2
+            branch(to, aL + (up - aL) * 0.06, len * shrinkL, depth - 1, seed * 2 + 1)
+            branch(to, aR + (up - aR) * 0.06, len * shrinkR, depth - 1, seed * 2 + 2)
             if depth >= 5 { // 主枝偶发第三分叉，树冠更丰满
                 branch(to, a + (hash(seed + 404) - 0.5) * 0.3, len * 0.60, depth - 2, seed * 3 + 5)
             }
         }
         // 画布加宽至 228 并减小初始倾角：本地仿真树冠右缘约 212pt < 228，
         // 左右各留约 16pt 余量，不再被 Canvas 矩形直边裁切（#72/#73 帧证右侧裁切）
-        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2 + 0.02, 0.20 * h, 7, 1)
+        branch(CGPoint(x: 0.5 * w, y: 0.84 * h), -Double.pi / 2 + 0.02, 0.185 * h, 7, 1)
         return (segs, tips)
     }
 
