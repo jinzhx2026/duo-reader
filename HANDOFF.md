@@ -8,7 +8,7 @@
 
 - 工作分支为 [codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)。主分支 main 仍在 c2138c0（第 38 轮）。新工作区只拉取 main 会看不到后续实现。保留用户改动，不强推、不擅自合并。
 - 最新开发代码为 [9eea042](https://github.com/jinzhx2026/duo-reader/commit/9eea042d5a0f0cd273fff39da254543dee180f56)。[基线 #112](https://github.com/jinzhx2026/duo-reader/actions/runs/49548769777) 和 [优化后 #113](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836) 的 controls 都通过，其他任务见下方记录。不要因最近一次提交只改了文档就找错运行。第 125 轮的 [#111](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057) 阅读通过，手势和帧失败。
-- 书签点击前后图片与两套上传记录已逐项核对。继续查 #113 的 cold-gestures 和 turn-frames。两份 #111 崩溃报告已定位到模拟器 Metal 服务中断，根因未定。真实展开、半折及手感仍欠证据。
+- 书签点击前后图片与两套上传记录已逐项核对。已核对 #113 冷启动搜索、入馆和星图，继续查 reading 第 2 次尝试的 turn-frames。两份 #111 崩溃报告已定位到模拟器 Metal 服务中断，根因未定。真实展开、半折及手感仍欠证据。
 
 ## 产品与限制
 
@@ -42,13 +42,22 @@
 3. 用同一书、同一机位逐段检验写实材质与取还书光影。再查翻页背面文字、扭转、阴影、取消与落页。第 2、3、4、7 项必须有脚本演示或 UI 手势分段帧。最后复核十项并记录 SHA。未通过禁止触发 build.yml。
 4. 每次代码改动和取证结束都在这里写下提交、运行链接、通过及失败、证据来源、下一步。不要依赖前一位智能体的私有目录或聊天记忆。
 
+## #113 手势测试与故障边界
+
+[第 1 次尝试的手势日志](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/job/152559379408) 中，独立冷启动搜索、手动旋转、点开标题后首次查询、卷末标注与跨书星图通过。整项任务仍失败。
+
+- [星图实测原图](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16888865425) 含四馆定位和星图共 12 张截图。测试实点 A 文学、B 地理、D 地图、C 天文，逐一核对馆藏。跨书测试没有预置阅读记录，打开两册书、键入重点笔记后，通过“灯塔”切换出处并跳到《夜行手记》原句。卷末测试预置已翻阅前 11 页，最后一翻、输入笔记、标重点和回查均由 UI 测试驱动。
+- [入场首次交互](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16887817031) 可见书库和首次点击反馈。[连续手势附件](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16887328370) 含旋转及俯仰两帧、上下角翻页落页两帧与两份崩溃报告。点击选书时 App 终止，METAL 102，主线程为 RealityKit 的 ImageBasedLightReceiverManager.updateIBLData → MTLSimDevice.newBuffer。该栈仅指示发现服务中断时的位置，不能判定环境光是根因。
+- 翻页用例有两张落页图，但 UI 测试运行器在 XCTCrashLogTracker.waitForPendingCrashlogs 处 SIGNAL 5，未得到完整成功结果。不能将两帧当作跟手与往返通过。应使用干净会话复测选书和手势，配合 reading 的独立脚本。
+- 下轮优先在同一构建用可重复路径记录首次真实出图和服务中断的时刻。分清书馆装配完成、帧已呈现和 App 仍在前台。拍到空帧时保留失败，不默认删掉实拍光照或降低书名清晰度。
+
 ## 第 130 轮 · 拦截空书库误判
 
 人工复核 [#113 snapshots](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16884369451) 发现，shelf-outer 确实可见三维书库，但 innerprobe-shelf、innerprobeflat-shelf 和 wideprobe-shelf 都只显示控件。旧 baselines 步骤只检查这三张图片整体有内容，结果误判。旋转和压缩的外屏探针不等于实际内屏，无法由这些图断言真机空馆。
 
 本轮只改 ci/snapshot.py 与离线测试。对旋转视口和两种横向视口分别采样避开控件的馆内区域，复用已有的亮度与标准差判据。保留首个失败 PNG，检查通过才写入该帧清单。回放 6 组共 24 张历史图片，拦截 #113 三张空馆和早期第 98 组的一张空馆，另 20 张正常通过。26 项 Python 检查通过。此改动修正验图，不改变 RealityKit 的渲染，空馆故障仍待定位。
 
-#112 的其余三项和 #113 的 reading 初次运行均因没有领到 GitHub 托管机器而取消。#113 的帧任务完成了编译和入场 10 帧，但取还对照、仪表、开书及环游未完成。不要把排队取消记成应用失败。需要在同轮其余任务结束后重试 reading。
+#112 的其余三项和 #113 的 reading 初次运行均因没有领到 GitHub 托管机器而取消。#113 的帧任务完成了编译和入场 10 帧，但取还对照、仪表、开书及环游未完成。不要把排队取消记成应用失败。已在同轮其余任务结束后单独重试 [reading 第 2 次尝试](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/job/152595418432)。
 
 ## #112 与 #113 书签复测结果
 
@@ -190,7 +199,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | --- | --- | --- |
 | 1 | 入场 | 待验。无参数冷启动，点标题，按段看装置旋转、书龙横飞、门开、进入馆内并首次响应。#111 有 10 个不同样本，不能证明整条链 |
 | 2 | 真实 3D 馆 | 待验。手动旋转、俯仰、缩放、按馆定位，检查多轴透视、遮挡、实体厚度、书名清晰度与真实光照。#111 手动旋转成功，仍有空馆故障 |
-| 3 | 找书 | 历史已证。重新验证手动点书、书名输入自动飞出、空查询与无结果、归位。#111 选书归位通过，未完成无结果测试 |
+| 3 | 找书 | 历史已证。#113 独立空查询和无结果通过，跨书跳转通过，连续选书用例中断，仍需复测飞出与归位 |
 | 4 | 开书 | 待验。核对抽离、封面转动、书口、投影、接入阅读页全过程，避免画面跳变或正文叠印。open 序列需重取 |
 | 5 | 内屏双页 | 历史布局已证。活动内屏必须同时显示相邻的两个正文和各自页码，装订线贴合系统分界，工具栏默认收起 |
 | 6 | 外屏单页 | 历史已证，#111 收到真实模拟器闭合回调。再查折回时保留右页、无压痕和两种方向 |
