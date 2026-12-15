@@ -39,7 +39,7 @@ def paired(files, prefix, key):
     return found[0]
 
 
-def paper_check(im, axis, mode):
+def paper_check(im, axis, mode, center=0.5):
     # Inspect the book only. The simulator lab surrounds it with a grey area
     # and places a 50pt posture selector below it. Never crop native screenshots.
     w, h = im.size
@@ -60,12 +60,53 @@ def paper_check(im, axis, mode):
     if axis == "horizontal":
         im = im.transpose(Image.Transpose.TRANSPOSE)
         w, h = im.size
-    difference = light(.42, .70, .025, .14) - light(.497, .70, .006, .14)
+    # The division can be off-centre. Sample the declared seam, never a
+    # fixed centre line standing in for the physical position.
+    difference = light(center - .08, .70, .025, .14) - light(center - .003, .70, .006, .14)
     if axis != "none" and difference < 14:
         raise ValueError(f"missing seam on {axis} axis ({difference:.1f})")
     if axis == "none" and abs(difference) > 10:
         raise ValueError("unexpected cover seam")
     return {"seamContrast": round(difference, 2)}
+
+
+def active_paper(path, state):
+    """Only for full-screen, default-paper Duo tests, with no lab crop."""
+    status, axis = state["status"], state["axis"]
+    if state["source"] != "api" or status not in ("closed", "partial", "open"):
+        raise ValueError("missing system hinge callback")
+    if not 0 <= float(state["deg"]) <= 180:
+        raise ValueError("invalid device angle")
+    closed = status == "closed"
+    if state["mode"] != "book" or state["anchor"] != "1" or state["pages"] != ("1" if closed else "1,2"):
+        raise ValueError("wrong visible pages for active display")
+    axes = ("none",) if closed else ("vertical", "horizontal")
+    if axis not in axes:
+        raise ValueError("division does not match the active display")
+    width, height = map(int, state["size"].split("x"))
+    if min(width, height) <= 0:
+        raise ValueError("invalid window size")
+    seam, inset = float(state["seam"]), float(state["inset"])
+    extent = width if axis == "vertical" else height
+    if closed and (seam != 0 or inset != 0):
+        raise ValueError("closed cover retained a fold")
+    center = 0.5 if closed else seam / extent
+    if not .08 < center < .997 or not 0 <= inset < min(center, 1 - center) * extent:
+        raise ValueError("division outside the reading window")
+    with Image.open(path) as image:
+        im = image.convert("L")
+    w, h = im.size
+    # Window dimensions in the app's feedback are truncated to whole points.
+    scale = round(w / width)
+    if scale < 1 or abs(w - scale * width) > scale or abs(h - scale * height) > scale:
+        raise ValueError("window does not fill the active screenshot")
+    edges = {"left": (0, 0, 1, h), "right": (w-1, 0, w, h),
+             "top": (0, 0, w, 1), "bottom": (0, h-1, w, h)}
+    means = {name: round(ImageStat.Stat(im.crop(box)).mean[0], 2) for name, box in edges.items()}
+    # Single-pixel black bars used to pass the inset corner samples.
+    if min(means.values()) < 100:
+        raise ValueError(f"dark border on active screen: {means}")
+    return dict(edgeLuma=means, **paper_check(im, axis, "book", center))
 
 
 def verify(directory, summary=None):
@@ -81,24 +122,24 @@ def verify(directory, summary=None):
             size, _ = image_info(path)
             state.update(file=path.name, pixels=size)
             if key == "native":
-                if state["source"] not in ("nil", "geometry", "api") or state["mode"] != "book":
-                    raise ValueError("native check is not a device reading")
-                if state["source"] == "api" and not 0 <= float(state["deg"]) <= 180:
-                    raise ValueError("invalid device angle")
-                if state["axis"] == "none" and state["pages"] != "1":
-                    raise ValueError("cover should show one page")
+                state.update(active_paper(path, state))
             else:
                 actual = tuple(state[k] for k in ("status", "axis", "mode", "pages", "anchor"))
                 if state["source"] != "fixture" or actual != FIXTURES[key]:
                     raise ValueError(f"unexpected layout {actual}")
+                if int(state["deg"]) != {"open": 180, "partial": 90, "closed": 0}[state["status"]]:
+                    raise ValueError("incorrect fixture angle")
                 width, height = map(int, state["size"].split("x"))
                 w, h = size
                 scale = min(w / width, (h - 52 * w/466) / height)
                 x, y = (w - width * scale)/2, (h - 50 * w/466 - height * scale)/2
                 crop = tuple(round(t) for t in (x, y, x + width * scale, y + height * scale))
                 state["viewport"] = crop
+                extent = height if state["axis"] == "horizontal" else width
+                center = .5 if state["axis"] == "none" else float(state["seam"]) / extent
                 with Image.open(path) as image:
-                    state.update(paper_check(image.convert("L").crop(crop), state["axis"], state["mode"]))
+                    viewport = image.convert("L").crop(crop)
+                    state.update(paper_check(viewport, state["axis"], state["mode"], center))
             print(key, state)
         except (OSError, ValueError, KeyError) as error:
             failures[key] = str(error)
