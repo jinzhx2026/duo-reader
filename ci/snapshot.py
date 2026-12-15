@@ -81,6 +81,30 @@ def verify_sequence(paths):
     return len(distinct)
 
 
+def verify_flip(paths):
+    # The bundled test opens page 3, holds page 4, then returns to page 3.
+    # A moving shadow or a successful landing on only one leg is insufficient.
+    times = SCENES["flip"][1]
+    if len(paths) != len(times):
+        raise ValueError("incomplete page turn sequence")
+    hold = times.index(1.7)
+    outward = verify_sequence(paths[:hold+1])
+    returning = verify_sequence(paths[hold:])
+    # Measure the text block, excluding the folio, dot, header and system edges.
+    first, middle, last = (image_info(paths[i])[1].crop((5, 10, 123, 70)) for i in (0, hold, -1))
+
+    def change(image):
+        return ImageStat.Stat(ImageChops.difference(first, image)).mean[0]
+
+    moved, residual = change(middle), change(last)
+    if moved < 2 or ImageStat.Stat(middle).stddev[0] < 4:
+        raise ValueError(f"missing destination text or unchanged page: {moved:.2f}")
+    if residual > 1:
+        raise ValueError(f"return did not restore original page: {residual:.2f}")
+    print(f"flip: outgoing={outward} return={returning} text delta={moved:.2f} residual={residual:.2f}")
+    return verify_sequence(paths)
+
+
 def verify_instruments(paths):
     # The dial is only a hairline at device scale. Evaluate the annulus in the
     # original pixels, excluding the status area, button, and centre sparks.
@@ -177,6 +201,8 @@ def capture(udid, name, flags, times):
             message = state.read_text() if state.exists() else "no paper preparation report"
             print("Paper renderer:", message, flush=True)
             (SHOTS / "leaf-state.txt").write_text(message)
+            if not message.startswith("ready=true count=2 "):
+                raise ValueError(f"expected both scripted single-page faces: {message}")
         for i, t in enumerate(times or [None], 1):
             if t is not None:
                 stage = tmp / "sample-next"
@@ -205,7 +231,7 @@ def capture(udid, name, flags, times):
             for path in paths:
                 verify_library(path)
         if times:
-            verify = verify_instruments if name == "orbit" else verify_sequence
+            verify = {"orbit": verify_instruments, "flip": verify_flip}.get(name, verify_sequence)
             print(f"{name}: {verify(paths)} visually distinct samples")
         else:
             image_info(paths[0])
@@ -255,11 +281,10 @@ def check_spill():
 def capture_stage(udid, stage):
     if stage == "baselines":
         scenes = {name: (flags, []) for name, flags in BASELINES.items()}
-    elif stage == "lighting":
-        scenes = {name: SCENES[name] for name in ("retrieve", "control")}
     else:
-        scenes = {name: spec for name, spec in SCENES.items()
-                  if name not in ("retrieve", "control") and (stage == "entrance") == (name == "entrance")}
+        stages = {"entrance": ("entrance",), "lighting": ("retrieve", "control"),
+                  "turns": ("flip",), "motion": ("orbit", "open", "shelfdemo")}
+        scenes = {name: SCENES[name] for name in stages[stage]}
     failed = []
     for name, (flags, times) in scenes.items():
         try:
@@ -276,7 +301,7 @@ def capture_stage(udid, stage):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["entrance", "lighting", "baselines", "motion"])
+    parser.add_argument("stage", choices=["entrance", "lighting", "baselines", "turns", "motion"])
     stage = parser.parse_args().stage
     udid = os.environ["DUO_UDID"]
     SHOTS.mkdir(exist_ok=True)

@@ -138,6 +138,25 @@ class CaptureChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_sequence([a, b, self.frame(250, 480)])
 
+    def test_both_legs_must_change_and_restore_text(self):
+        a, b, c = map(self.frame, [50, 150, 250])
+        outward = [a, b, b, b, b, c, c]
+        returning = [b, b, b, a]
+        self.assertEqual(snapshot.verify_flip(outward + returning), 3)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            snapshot.verify_flip(outward)
+        with self.assertRaisesRegex(ValueError, "insufficient visual"):
+            snapshot.verify_flip(outward + [c] * 4)
+        with self.assertRaisesRegex(ValueError, "unchanged page"):
+            snapshot.verify_flip([a, b, c, c, b, a, a, c, b, b, a])
+        with self.assertRaisesRegex(ValueError, "restore original"):
+            snapshot.verify_flip(outward + [b, b, a, c])
+
+    def test_flip_is_independent_from_library_motion(self):
+        with patch.object(snapshot, "capture") as capture:
+            snapshot.capture_stage("dummy", "turns")
+        capture.assert_called_once_with("dummy", "flip", *SCENES["flip"])
+
     def test_instrument_check_rejects_motion_outside_dial(self):
         a, b, c = map(self.frame, [50, 150, 250])
         with self.assertRaises(ValueError):
@@ -151,12 +170,12 @@ class CaptureChecks(unittest.TestCase):
 
     def test_failed_scene_does_not_discard_later_scenes(self):
         error = TimeoutError("simulator did not reply")
-        with patch.object(snapshot, "capture", side_effect=[None, error, None, None]) as capture, \
+        with patch.object(snapshot, "capture", side_effect=[None, error, None]) as capture, \
                 patch.object(snapshot.traceback, "print_exc"), patch("builtins.print"):
-            with self.assertRaisesRegex(SystemExit, "Incomplete scenes: flip"):
+            with self.assertRaisesRegex(SystemExit, "Incomplete scenes: open"):
                 snapshot.capture_stage("dummy", "motion")
         self.assertEqual([call.args[1] for call in capture.call_args_list],
-                         ["orbit", "flip", "open", "shelfdemo"])
+                         ["orbit", "open", "shelfdemo"])
 
     def test_c01_light_changes_the_neighbour_and_resets(self):
         def fixture(near, far=0, lingering=0):

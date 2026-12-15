@@ -112,6 +112,18 @@ jobs:
           name: hinge-feedback
           path: hinge-feedback
           if-no-files-found: error
+      - name: Check forward and return turns before loading any library
+        if: ${{ !cancelled() && matrix.suite == 'reading' && steps.boot.outcome == 'success' }}
+        timeout-minutes: 6
+        run: python ci/snapshot.py turns
+      - if: always() && matrix.suite == 'reading' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: turn-frames
+          path: |
+            shots/flip*
+            shots/leaf-state.txt
+          if-no-files-found: error
       - name: Sample entrance before longer scenes
         if: matrix.suite == 'frames'
         run: python ci/snapshot.py entrance
@@ -137,7 +149,7 @@ jobs:
       - name: Capture native outer layout and separate geometry probes
         if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py baselines
-      - name: Check opening, single page curl and shelf motion
+      - name: Check orbital dial, opening and shelf motion
         timeout-minutes: 17
         if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py motion
