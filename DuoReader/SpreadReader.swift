@@ -175,6 +175,33 @@ struct SpreadReader: View {
             return
         }
         self.renderer = renderer
+        #if targetEnvironment(simulator)
+        let audit = ProcessInfo.processInfo.arguments.contains("-paperAudit")
+        func sample(_ phase: String, _ uploaded: [Int: MTLTexture]) {
+            guard audit else { return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("paper-audit.jsonl")
+            let row: [String: Any] = [
+                "phase": phase, "page": layout.window.anchor + 1,
+                "controls": layout.controlsVisible, "font": Double(layout.fontSize),
+                "tone": layout.paper.rawValue, "target": layout.window.texturePages.sorted().map { $0 + 1 },
+                "previousBytes": leafImages.values.reduce(0) { $0 + $1.allocatedSize },
+                "uploadedBytes": uploaded.values.reduce(0) { $0 + $1.allocatedSize },
+                "uploaded": uploaded.keys.sorted().map { $0 + 1 },
+                "deviceBytes": renderer.device.currentAllocatedSize,
+                "time": ProcessInfo.processInfo.systemUptime
+            ]
+            guard var data = try? JSONSerialization.data(withJSONObject: row) else { return }
+            data.append(10)
+            if !FileManager.default.fileExists(atPath: url.path) {
+                try? data.write(to: url)
+            } else if let file = try? FileHandle(forWritingTo: url) {
+                defer { try? file.close() }
+                _ = try? file.seekToEnd()
+                try? file.write(contentsOf: data)
+            }
+        }
+        sample("start", [:])
+        #endif
         // A single visible page reveals its destination underneath. Keep
         // the arched reverse in the selected stock, shaded by the same mesh.
         paperStock = nil
@@ -197,11 +224,17 @@ struct SpreadReader: View {
             image.scale = displayScale
             guard let pixels = image.cgImage else { continue }
             do {
+                #if targetEnvironment(simulator)
+                sample("before-\(i+1)-\(pixels.width)x\(pixels.height)", textures)
+                #endif
                 textures[i] = try renderer.texture(pixels)
             } catch {
                 print("DuoReader: cannot create page texture \(i): \(error)")
             }
         }
+        #if targetEnvironment(simulator)
+        sample("complete", textures)
+        #endif
         leafImages = textures
         let ready = textures.count == layout.window.texturePages.count &&
             (layout.format.spread || paperStock != nil)

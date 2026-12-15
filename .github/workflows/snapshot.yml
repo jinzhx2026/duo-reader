@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [reading, frames, gestures]
+        suite: [controls, gestures, reading, frames]
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -50,6 +50,41 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoReader.app
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      # Each of the two former METAL 102 failures is the first test on
+      # its own fresh simulator. Keep the attachments even on a crash.
+      - name: Run isolated bookmark or cold search test
+        if: matrix.suite == 'controls' || matrix.suite == 'gestures'
+        timeout-minutes: 10
+        env:
+          TEST: ${{ matrix.suite == 'controls' && 'ReaderControlsTests/testControlsChangeReadingState' || 'LookupTests/testSearchMissStaysOnShelf' }}
+        run: |
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" \
+            -parallel-testing-enabled NO -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+            -only-testing:"DuoReaderUITests/$TEST" -resultBundlePath Cold.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Preserve cold test and texture samples
+        if: ${{ !cancelled() && (matrix.suite == 'controls' || matrix.suite == 'gestures') && steps.boot.outcome == 'success' }}
+        run: |
+          mkdir -p cold
+          if [[ "${{ matrix.suite }}" == controls ]]; then
+            container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+            if [[ -s "$container/tmp/paper-audit.jsonl" ]]; then
+              cp "$container/tmp/paper-audit.jsonl" cold/
+              cat cold/paper-audit.jsonl
+            fi
+          fi
+          xcrun xcresulttool export attachments --path Cold.xcresult --output-path cold/attachments
+          if [[ "${{ matrix.suite }}" == controls ]]; then
+            test -s cold/paper-audit.jsonl
+          fi
+      - if: always() && (matrix.suite == 'controls' || matrix.suite == 'gestures') && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cold-${{ matrix.suite }}
+          path: cold
+          if-no-files-found: error
       - name: Drive the reader and correlate hinge callbacks with screenshots
         if: matrix.suite == 'reading'
         timeout-minutes: 22
@@ -113,7 +148,7 @@ jobs:
           path: shots
           compression-level: 0
           if-no-files-found: error
-      - name: Exercise rotation, lookup, controls, live turns and supported Duo poses
+      - name: Exercise rotation, lookup and live turns
         timeout-minutes: 16
         if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
         run: |
@@ -121,6 +156,8 @@ jobs:
             -destination "platform=iOS Simulator,id=$DUO_UDID" \
             -parallel-testing-enabled NO -derivedDataPath build \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            -skip-testing:DuoReaderUITests/ReaderControlsTests \
+            -skip-testing:DuoReaderUITests/LookupTests/testSearchMissStaysOnShelf \
             -skip-testing:DuoReaderUITests/FolioTests \
             -skip-testing:DuoReaderUITests/DuoPoseTests \
             -skip-testing:DuoReaderUITests/EntranceTests \
