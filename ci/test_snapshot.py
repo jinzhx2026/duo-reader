@@ -62,6 +62,46 @@ class CaptureChecks(unittest.TestCase):
             snapshot.capture("dummy", "entrance", *SCENES["entrance"])
         log = (self.directory / "entrance.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line)["seconds"] for line in log], SCENES["entrance"][1])
+        self.assertTrue(all(json.loads(line)["foreground"] for line in log))
+
+    def test_foreground_is_checked_again_after_capture(self):
+        request, ready = self.directory / "request", self.directory / "ready"
+        path = self.frame(130)
+        for reply in ["0", "foreground:0.5", "inactive:0"]:
+            ready.write_text(reply)
+            expected = ValueError if reply.startswith("inactive") else TimeoutError
+            with patch.object(snapshot.time, "monotonic", side_effect=[0, 13]), \
+                    self.assertRaisesRegex(expected, "after capture"):
+                snapshot.require_foreground(request, ready, 0, path)
+            self.assertEqual(request.read_text(), "foreground:0")
+
+    def test_exit_after_scene_tick_keeps_raw_but_not_manifest_or_next_frame(self):
+        tmp = self.directory / "tmp"
+        tmp.mkdir()
+        shots = []
+        def sim(command, *args, **kwargs):
+            if command == "get_app_container":
+                return str(self.directory)
+            if command == "launch":
+                (tmp / "archive-ready").touch()
+            if command == "io":
+                shots.append(Path(args[-1]))
+                self.assertEqual((tmp / "sample-ready").read_text(), "0")
+                shots[-1].write_bytes(self.frame(135).read_bytes())
+            if command == "terminate":
+                raise subprocess.TimeoutExpired("simctl", 90)
+        def render(_):
+            if (tmp / "sample-time").exists():
+                (tmp / "scene-ready").write_text("0.0")
+                (tmp / "sample-ready").write_text("inactive:0" if shots else "0")
+
+        with patch.object(snapshot, "SHOTS", self.directory), patch.object(
+                snapshot, "sim", sim), patch.object(snapshot.time, "sleep", render), \
+                patch("builtins.print"), self.assertRaisesRegex(ValueError, "app inactive"):
+            snapshot.capture("dummy", "shelfdemo", *SCENES["shelfdemo"])
+        self.assertEqual(shots, [self.directory / "shelfdemo-1.png"])
+        snapshot.verify_library(shots[0])
+        self.assertFalse((self.directory / "shelfdemo.jsonl").exists())
 
     def test_pose_requires_both_scene_and_host_acknowledgement(self):
         clock, scene = self.directory / "clock", self.directory / "scene"

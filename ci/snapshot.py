@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 import traceback
 
@@ -123,6 +124,25 @@ def sample_confirmed(clock, scene, t):
         return False
 
 
+def require_foreground(request, ready, t, path):
+    # A valid scene tick can precede an app exit. SpringBoard passes the
+    # contrast check, so ask the paused app again *after* the PNG exists.
+    token = f"foreground:{t}"
+    stage = request.with_name("sample-next")
+    stage.write_text(token)
+    stage.replace(request)
+    deadline = time.monotonic() + 12
+    while True:
+        seen = ready.read_text() if ready.exists() else "pending"
+        if seen == token:
+            return
+        if seen == f"inactive:{t}":
+            raise ValueError(f"{path}: app inactive after capture at {t}s")
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"{path}: no foreground reply after capture at {t}s (reply={seen})")
+        time.sleep(.1)
+
+
 def capture(udid, name, flags, times):
     tmp = Path(sim("get_app_container", udid, APP, "data")) / "tmp"
     request, ready = tmp / "sample-time", tmp / "sample-ready"
@@ -171,15 +191,16 @@ def capture(udid, name, flags, times):
                     time.sleep(.1)
             path = SHOTS / (f"{name}-{i}.png" if times else f"{name}.png")
             screenshot(udid, path)
+            if t is not None:
+                require_foreground(request, ready, t, path)
+            if scene is not None:
+                verify_library(path)
             paths.append(path)
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
                                           display=1, args=args, seconds=t,
-                                      scene_tick=float(marker.read_text()) if scene is not None else None)) + "\n")
-            if scene is not None:
-                # Keep the first captured image even on failure. Never
-                # advance the script to replace a bad pose or a black frame.
-                verify_library(path)
+                                          foreground=True if t is not None else None,
+                                          scene_tick=float(marker.read_text()) if scene is not None else None)) + "\n")
         if name == "shelf-outer":
             for path in paths:
                 verify_library(path)
@@ -189,7 +210,13 @@ def capture(udid, name, flags, times):
         else:
             image_info(paths[0])
     finally:
-        sim("terminate", udid, APP, check=False)
+        failed = sys.exc_info()[0] is not None
+        try:
+            sim("terminate", udid, APP, check=False)
+        except (OSError, subprocess.SubprocessError) as cleanup:
+            if not failed:
+                raise
+            print(f"::warning::{name}: cleanup also failed: {cleanup}", flush=True)
 
 
 def spill_reading(on, off):

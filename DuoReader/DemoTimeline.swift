@@ -1,4 +1,7 @@
 import SwiftUI
+#if targetEnvironment(simulator)
+import UIKit
+#endif
 
 /// Drive the same animation with elapsed time or named simulator samples.
 /// Samples check geometry and sequencing only. Live tests measure gestures.
@@ -33,14 +36,26 @@ struct DemoTimeline<Content: View>: View {
         let request = tmp.appendingPathComponent("sample-time")
         let ready = tmp.appendingPathComponent("sample-ready")
         var previous: String?
+        var confirmed: String?
         while !Task.isCancelled {
-            if let raw = try? String(contentsOf: request, encoding: .utf8),
-               raw != previous, let value = Double(raw), value.isFinite, value >= 0 {
-                previous = raw
-                sample = value
-                // Allow the render transaction to run before simctl reads the display.
-                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
-                try? raw.write(to: ready, atomically: true, encoding: .utf8)
+            if let raw = try? String(contentsOf: request, encoding: .utf8), raw != previous {
+                if let value = Double(raw), value.isFinite, value >= 0 {
+                    previous = raw
+                    confirmed = nil
+                    sample = value
+                    // Allow the render transaction to run before simctl reads the display.
+                    do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                    try? raw.write(to: ready, atomically: true, encoding: .utf8)
+                } else if let previous, raw == "foreground:" + previous, confirmed != raw {
+                    // Only the host can issue this request, after screenshot returns.
+                    // Do not advance the clock or accept an inactive app's last frame.
+                    let reply = UIApplication.shared.applicationState == .active
+                        ? raw : "inactive:" + previous
+                    do {
+                        try reply.write(to: ready, atomically: true, encoding: .utf8)
+                        confirmed = raw
+                    } catch { /* Retry the reply, never the screenshot. */ }
+                }
             }
             do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
         }
