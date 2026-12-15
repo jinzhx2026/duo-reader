@@ -1,4 +1,29 @@
 import Foundation
+#if canImport(simd)
+import simd
+
+/// Independent reference using the original forward rotations. Compare
+/// camera-space positions, lamp-to-spine vectors and the pickup destination.
+private func testObserver(_ view: ArchiveCourse.Camera) {
+    let q = view.observerOrientation
+    let spin = simd_quatf(angle: view.yaw, axis: [0, 1, 0])
+    let tilt = simd_quatf(angle: view.pitch, axis: [1, 0, 0])
+    let roll = simd_quatf(angle: view.roll, axis: [0, 0, 1])
+    let lamp: SIMD3<Float> = [-1.75, 0.96, -1.52]
+    let camera = q.act(view.position)
+    for point: SIMD3<Float> in [[0, 0, -4.4], [4.4, -0.3, 0.13], [0.2, 3.7, 12], [-3.3, -1.2, 0]] {
+        let old = roll.act(tilt.act(spin.act(point)))
+        let current = q.inverse.act(point - camera)
+        precondition(simd_length(current - (old - view.position)) < 0.00005)
+        let lampVector = q.inverse.act(q.act(lamp) - point)
+        precondition(simd_length(lampVector - (lamp - old)) < 0.00005)
+        let ray = simd_normalize(point - camera)
+        precondition(simd_length(q.inverse.act(ray) - simd_normalize(old - view.position)) < 0.00005)
+    }
+    let target = q.act(view.position + SIMD3<Float>(0, 0, -0.83))
+    precondition(simd_length(q.inverse.act(target - camera) - SIMD3<Float>(0, 0, -0.83)) < 0.00005)
+}
+#endif
 
 func testArchive() {
     var priorX: Float = -1
@@ -154,6 +179,12 @@ func testArchive() {
             precondition(abs(taken.camera.position.z - lens.position.z) < 0.00001)
             precondition(source.browsing(zone, fraction: 0) == source)
             let pose = source.aimed(at: index, fraction: outward.focus)
+            #if canImport(simd)
+            testObserver(source.camera)
+            testObserver(lens)
+            testObserver(side.camera)
+            testObserver(pose.camera)
+            #endif
             precondition(abs(pose.yaw - source.yaw) <= .pi + 0.0001)
             if outward.progress > 0 {
                 precondition(cos(pose.yaw - ArchiveCourse.bearing(index)) > 0.99999)
@@ -161,6 +192,9 @@ func testArchive() {
             }
         }
     }
+    #if canImport(simd)
+    print("Observer: 1936 poses retain camera, key light, viewing ray and handoff")
+    #endif
     print("Transit: 121 matching outbound and return positions")
     precondition(ArchiveCourse.entrance(3.1) == ArchiveCourse())
     precondition(ArchiveCourse().rotating(for: 0) == ArchiveCourse())

@@ -1,6 +1,9 @@
 import Foundation
+#if canImport(simd)
+import simd
+#endif
 
-/// All four book galleries and the orthogonal banks share one moving frame.
+/// All four galleries and the orthogonal banks stay in the archive frame.
 /// Yaw is deliberately unbounded so there is no seam on a full turn.
 struct ArchiveCourse: Equatable {
     var yaw: Float = 0.12
@@ -69,6 +72,17 @@ struct ArchiveCourse: Equatable {
     struct Camera {
         let yaw, pitch, roll, fov: Float
         let position: SIMD3<Float>
+
+        #if canImport(simd)
+        /// Reproduce the view of a roll × tilt × spin archive by taking
+        /// its inverse on the observer. The small local dolly is unchanged.
+        var observerOrientation: simd_quatf {
+            let tilt = simd_quatf(angle: pitch, axis: [1, 0, 0])
+            let roll = simd_quatf(angle: self.roll, axis: [0, 0, 1])
+            let spin = simd_quatf(angle: yaw, axis: [0, 1, 0])
+            return (roll * tilt * spin).inverse
+        }
+        #endif
     }
     var camera: Camera {
         let side = -0.192 * inspection

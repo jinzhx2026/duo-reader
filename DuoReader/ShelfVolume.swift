@@ -122,23 +122,27 @@ enum ShelfVolume {
                             tab.isEnabled = i < level
                         }
                     }
-                    book.position = .zero
-                    book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
+                    if book.position != .zero { book.position = .zero }
+                    if book.orientation.imag != .zero {
+                        book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
+                    }
                 }
             }
         }
     }
 
-    static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float, depth: Float) {
+    /// Compute the path relative to the rig that owns the camera. The pickup
+    /// slot remains in the fixed archive and the arc remains lens-relative.
+    static func position(_ volume: Entity, in observer: Entity, camera: Entity, progress: Float, depth: Float) {
         guard let slot = volume.parent else { return }
         let pose = BookTransit.Extraction(progress)
-        let start = slot.convert(position: [0, 0, pose.pull], to: root)
-        let end = camera.convert(position: [0, 0, -0.83], to: root)
-        let arc = camera.convert(direction: [pose.side, pose.lift, 0], to: root)
-        volume.setPosition(start + (end - start) * pose.turn + arc, relativeTo: root)
+        let start = slot.convert(position: [0, 0, pose.pull], to: observer)
+        let end = camera.convert(position: [0, 0, -0.83], to: observer)
+        let arc = camera.convert(direction: [pose.side, pose.lift, 0], to: observer)
+        volume.setPosition(start + (end - start) * pose.turn + arc, relativeTo: observer)
         let face = camera.orientation * simd_quatf(angle: -1.41, axis: [0, 1, 0])
-        let orientation = simd_slerp(slot.orientation(relativeTo: root), face, pose.turn)
-        volume.setOrientation(orientation, relativeTo: root)
+        let orientation = simd_slerp(slot.orientation(relativeTo: observer), face, pose.turn)
+        volume.setOrientation(orientation, relativeTo: observer)
         illuminate(slot, aperture: pose.aperture(depth: depth))
     }
 }

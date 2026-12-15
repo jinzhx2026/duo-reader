@@ -37,8 +37,8 @@ private final class ArchiveCheckpoint {
 }
 #endif
 
-/// The camera floats at the centre. Every printed book and all six directions
-/// of the archive rotate together. Lights stay in the observer's frame.
+/// One moving observer carries the lens, key, fill and studio. The grid,
+/// galleries and image-based light receiver never need to be reoriented.
 struct Shelf3DView: View {
     var onPick: (Book) -> Void
     var onInstalled: () -> Void
@@ -60,15 +60,18 @@ struct Shelf3DView: View {
                 let root = Entity()
                 root.name = "root"
                 content.add(root)
+                let observer = Entity()
+                observer.name = "observer"
+                root.addChild(observer)
                 let cam = PerspectiveCamera()
                 cam.name = "cam"
                 cam.camera.fieldOfViewInDegrees = 64
-                root.addChild(cam)
+                observer.addChild(cam)
                 let light = DirectionalLight()
                 light.light.intensity = 580
                 light.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 light.orientation = simd_quatf(angle: -0.7, axis: [1, 0.3, 0])
-                root.addChild(light)
+                observer.addChild(light)
                 // Spotlight 锥光：中心样本书最亮，边缘自然衰减
                 let spot = SpotLight()
                 spot.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
@@ -84,7 +87,7 @@ struct Shelf3DView: View {
                 spot.light.outerAngleInDegrees = 42
                 spot.light.attenuationRadius = 9
                 spot.position = [-1.75, 0.96, -1.52]
-                root.addChild(spot)
+                observer.addChild(spot)
                 spot.look(at: [0.32, -0.54, -4.15], from: spot.position, relativeTo: nil)
                 // 青色侧光与背景科幻光带呼应，给书脊轮廓光
                 let rim = PointLight()
@@ -92,25 +95,25 @@ struct Shelf3DView: View {
                 rim.light.intensity = 840
                 rim.light.attenuationRadius = 6
                 rim.position = [1.72, 0.62, -4.86]
-                root.addChild(rim)
+                observer.addChild(rim)
                 let fill = PointLight()
                 fill.light.intensity = 460
                 fill.light.attenuationRadius = 7
                 fill.position = [1.44, -0.7, -0.63]
-                root.addChild(fill)
+                observer.addChild(fill)
                 let archive = Entity()
                 archive.name = "archive"
                 root.addChild(archive)
                 let bindings = ArchiveBinding.materials()
                 LibraryHall.install(in: archive, bindings: bindings)
                 buildGalleries(root: archive, bindings: bindings)
-                await lightArchive(archive, in: root)
+                await lightArchive(archive, in: observer)
                 #if targetEnvironment(simulator)
                 ArchiveAudit.record("assembled")
                 if ArchiveAudit.enabled || (checkpoint != nil && ProcessInfo.processInfo.arguments.contains("-sampleClock")) {
-                    let observer = recorder
-                    observer.subscription = content.subscribe(to: SceneEvents.Update.self, on: nil) { [weak observer] _ in
-                        Task { @MainActor in observer?.sceneAdvanced() }
+                    let probe = recorder
+                    probe.subscription = content.subscribe(to: SceneEvents.Update.self, on: nil) { [weak probe] _ in
+                        Task { @MainActor in probe?.sceneAdvanced() }
                     }
                 }
                 #endif
@@ -128,21 +131,20 @@ struct Shelf3DView: View {
                 }
             } update: { content in
                 guard let root = content.entities.first(where: { $0.name == "root" }),
-                      let cam = root.findEntity(named: "cam") as? PerspectiveCamera,
-                      let archive = root.findEntity(named: "archive") else { return }
-                root.isEnabled = !resting
+                      let observer = root.children.first(where: { $0.name == "observer" }),
+                      let cam = observer.children.first(where: { $0.name == "cam" }) as? PerspectiveCamera,
+                      let archive = root.children.first(where: { $0.name == "archive" }) else { return }
+                if root.isEnabled == resting { root.isEnabled = !resting }
                 guard !resting else { return }
                 let view = course.camera
-                let tilt = simd_quatf(angle: view.pitch, axis: [1, 0, 0])
-                let roll = simd_quatf(angle: view.roll, axis: [0, 0, 1])
-                let spin = simd_quatf(angle: view.yaw, axis: [0, 1, 0])
-                archive.orientation = roll * tilt * spin
+                let rotation = view.observerOrientation
+                if observer.orientation.vector != rotation.vector { observer.orientation = rotation }
                 if abs(cam.camera.fieldOfViewInDegrees - view.fov) > 0.001 {
                     cam.camera.fieldOfViewInDegrees = view.fov
                 }
-                cam.position = view.position
+                if cam.position != view.position { cam.position = view.position }
                 if let selected, let volume = archive.findEntity(named: selected.storageKey) {
-                    ShelfVolume.position(volume, in: root, camera: cam, progress: flight,
+                    ShelfVolume.position(volume, in: observer, camera: cam, progress: flight,
                                          depth: GalleryPacking.editionDepth)
                 } else {
                     ShelfVolume.reshelve(in: archive, marks: marks)
@@ -159,9 +161,9 @@ struct Shelf3DView: View {
         .ignoresSafeArea()
     }
 
-    /// A static off-camera source for specular reflections and diffuse bounce.
+    /// A lens-relative, off-camera source for specular reflections and diffuse bounce.
     /// No environment image is drawn into the camera background.
-    private func lightArchive(_ archive: Entity, in root: Entity) async {
+    private func lightArchive(_ archive: Entity, in observer: Entity) async {
         let options = [kCGImageSourceShouldAllowFloat: true] as CFDictionary
         guard let url = Bundle.main.url(forResource: "Studio", withExtension: "exr"),
               let input = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -173,8 +175,11 @@ struct Shelf3DView: View {
             return
         }
         let emitter = Entity()
-        root.addChild(emitter)
-        emitter.components.set(ImageBasedLightComponent(source: .single(light), intensityExponent: 0.55))
+        observer.addChild(emitter)
+        var studio = ImageBasedLightComponent(source: .single(light), intensityExponent: 0.55)
+        // Rotate the studio with the other observer lights, not the shelves.
+        studio.inheritsRotation = true
+        emitter.components.set(studio)
         archive.components.set(ImageBasedLightReceiverComponent(imageBasedLight: emitter))
         ArchiveAudit.record("studio-installed")
         #if targetEnvironment(simulator)
