@@ -139,22 +139,12 @@ struct Shelf3DView: View {
             let sign = ArchiveBinding.plaque(for: section)
             sign.position = position(0, radius - 0.19, y - 0.132)
             gallery.addChild(sign)
-            for i in 0..<51 {
-                if slots[i - 1] != nil || slots[i + 1] != nil { continue }
-                let x = Float(i - 25) * 0.083
-                let seed = row * 51 + i
-                let isSample = slots[i] != nil
-                let peripheral = abs(i - 25) > 3
-                if !isSample && peripheral && seed % 17 == 8 { continue }
-                let h = isSample ? Float(0.44) : 0.32 + Float((seed * 13) % 7) * 0.016
-                let w = isSample ? Float(0.104) : 0.062 + Float((seed * 7) % 4) * 0.006
-                let depth: Float = isSample ? 0.293 : 0.24 + Float((seed * 5) % 3) * 0.012
-                var jitter = Float((seed * 11) % 5 - 2) * 0.004
-                if isSample { jitter -= 0.045 }
-                if !isSample && seed % 9 == 4 { jitter -= 0.038 } // 抽出半截
-                let leaning = !isSample && peripheral && seed % 11 == 5
-                let lean: Float = leaning ? (seed % 22 == 5 ? 0.07 : -0.07) : 0
-                let pos = position(x, radius + jitter, plankTop + h / 2 * cos(lean))
+            let rowLayout = GalleryPacking(section, slots: Array(slots.keys))
+            for binding in rowLayout.books {
+                let i = binding.slot
+                let w = binding.width, h = binding.height, depth = binding.depth, lean = binding.tilt
+                let foot = (h * cos(lean) + w * abs(sin(lean))) / 2
+                let pos = position(binding.x, radius + binding.setback, plankTop + foot)
                 if let index = slots[i] {
                     let slot = Entity()
                     slot.name = "book-slot"
@@ -165,8 +155,8 @@ struct Shelf3DView: View {
                     gallery.addChild(slot)
                     continue
                 }
-                // Use an aperiodic layout to avoid identical colour stripes from row to row.
-                let dye = section.binding(seed * 43 + seed * seed / 17 + row * 7)
+                // Neighbouring volumes use distinct editions across a full close-up.
+                let dye = section.binding(7 * i + row)
                 let style = bindings[dye]
                 let book = Entity()
                 book.position = pos

@@ -19,7 +19,7 @@ enum ArchiveBinding {
             0x183839, 0x172c44, 0xc9bd9f, 0x523933, 0x242a32
         ]
         return LibrarySection.bindings.enumerated().map { index, title in
-            let rgb = dyes[index % dyes.count]
+            let rgb = dyes[(index * 37 + index / 6 + index * index / 17) % dyes.count]
             let base = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
                                green: CGFloat((rgb >> 8) & 255) / 255,
                                blue: CGFloat(rgb & 255) / 255, alpha: 1)
@@ -34,6 +34,7 @@ enum ArchiveBinding {
             } else {
                 material.baseColor = .init(tint: base)
             }
+            BoundEdition.linen(&material)
             let board = SimpleMaterial(color: base, roughness: 0.71, isMetallic: false)
             return Style(print: material, board: board)
         }
@@ -122,22 +123,14 @@ enum ArchiveBinding {
     private static func binding(_ title: String, index: Int, dye: UIColor, ink: UIColor) -> CGImage? {
         let bounds = CGRect(x: 0, y: 0, width: 144, height: 840)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = 0.66
         format.opaque = true
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
             let c = output.cgContext
             c.setFillColor(dye.cgColor)
             c.fill(bounds)
-            // Thread density is fixed in book coordinates and filtered by the texture sampler.
-            for x in stride(from: 0, to: 144, by: 3) {
-                c.setFillColor(UIColor.white.withAlphaComponent(x % 4 == 0 ? 0.072 : 0.03).cgColor)
-                c.fill(CGRect(x: x, y: 0, width: 1, height: 840))
-            }
-            for y in stride(from: 0, to: 840, by: 3) {
-                c.setFillColor(UIColor.black.withAlphaComponent(y % 5 == 0 ? 0.13 : 0.06).cgColor)
-                c.fill(CGRect(x: 0, y: y, width: 144, height: 1))
-            }
-            let style = index % 4
+            BoundEdition.weave(bounds)
+            let style = (index * 5 + index / 4) % 9
             func line(_ y: CGFloat, _ height: CGFloat, inset: CGFloat = 17) {
                 c.setFillColor(ink.withAlphaComponent(0.76).cgColor)
                 c.fill(CGRect(x: inset, y: y, width: bounds.width - 2 * inset, height: height))
@@ -148,29 +141,31 @@ enum ArchiveBinding {
                 let width = s.size(withAttributes: a).width
                 s.draw(at: CGPoint(x: 72 - width / 2, y: y), withAttributes: a)
             }
-            let pointSize: CGFloat = style == 1 ? 62 : 54
+            let pointSize: CGFloat = [47,60,51,55,45,52,56,48,57][style]
             let font = (index.isMultiple(of: 2) ? UIFont(name: "STSongti-SC-Bold", size: pointSize) : nil)
                 ?? UIFont.systemFont(ofSize: pointSize, weight: .medium)
-            let start = min(CGFloat(92 + 35 * style), 590 - CGFloat(title.count) * 63)
-            if style != 1 { line(54, 3) }
-            if style == 0 { line(62, 1) }
+            let start = min(CGFloat(48 + 23 * style), 590 - CGFloat(title.count) * 63)
+            if style == 2 || style == 5 { line(54, 3) }
+            if style == 4 { line(68, 5) }
             for (i, glyph) in title.enumerated() {
                 text(String(glyph), start + CGFloat(i) * 65, font)
             }
-            if style == 2 {
-                c.setLineWidth(2)
-                c.setStrokeColor(ink.withAlphaComponent(0.68).cgColor)
-                for n in 0..<5 {
-                    c.strokeEllipse(in: CGRect(x: 27, y: 605 + n * 8, width: 90, height: 66))
-                }
-            } else if style == 3 {
-                line(656, 22, inset: 0)
-                line(686, 4, inset: 0)
-            } else {
-                line(695, 2)
+            switch style {
+            case 0, 6:
+                line(691, 2)
+                line(699, 1)
+            case 3:
+                line(683, 10, inset: 0)
+            case 5, 8:
+                text("文", 639, .systemFont(ofSize: 34, weight: .regular))
+                text("库", 683, .systemFont(ofSize: 34, weight: .regular))
+            default: break
             }
-            text(String(format: "%03d", index + 1), 731, .monospacedDigitSystemFont(ofSize: 29, weight: .medium))
-            line(790, style == 1 ? 6 : 2)
+            if style != 5 && style != 8 {
+                text(String(format: "%03d", index + 1), style == 1 ? 683 : 740,
+                     .monospacedDigitSystemFont(ofSize: 26, weight: .medium))
+            }
+            if style == 2 { line(784, 4) }
             // Rounded binding edges, recessed hinge lines and wear in the cloth.
             let tones: [UIColor] = [UIColor.black.withAlphaComponent(0.8), .clear, UIColor.white.withAlphaComponent(0.13),
                          .clear, UIColor.black.withAlphaComponent(0.25), UIColor.black.withAlphaComponent(0.68)]

@@ -30,6 +30,19 @@ func testArchive() {
         precondition(LibrarySection.find(section.name + "馆") == section)
         let a = ArchiveCourse.bearing(section.rawValue)
         precondition(LibrarySection.nearest(x: sin(a), z: -cos(a)) == section)
+        precondition(Set(section.neighbors).count == 24)
+        for reserved in [[25], [4,19,22,25,28,46], Array(stride(from: 1, through: 49, by: 3))] {
+            let row = GalleryPacking(section, slots: reserved)
+            precondition(row.books.count == 51)
+            var end: Float = -2.2
+            for book in row.books {
+                let span = book.width * cos(book.tilt) + book.height * abs(sin(book.tilt))
+                precondition(book.x - span / 2 >= end - 0.0001 && book.width > 0.01)
+                if reserved.contains(book.slot) { precondition(book.tilt == 0 && book.width == 0.104) }
+                end = book.x + span / 2
+            }
+            precondition(end <= 2.2)
+        }
         // Check every facet before mesh construction. The instrument
         // remains behind the extraction path, never in the camera bay.
         let rods = GalleryLandmark(section).rods
