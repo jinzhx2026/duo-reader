@@ -11,6 +11,21 @@ func testArchive() {
         if i == 50 { precondition(abs(p.z - 0.18) < 0.00001) }
         priorX = p.x
     }
+    for left in 0...3 {
+        for right in 0...3 {
+            let contact = GalleryPacking.Contact(left: left, right: right)
+            let reverse = GalleryPacking.Contact(left: right, right: left)
+            for u in stride(from: Float(0), through: 1, by: 0.025) {
+                let amount = contact.exposure(u: u, height: 0.5)
+                precondition(amount > 0 && amount <= 1)
+                precondition(abs(amount - reverse.exposure(u: 1 - u, height: 0.5)) < 0.0001)
+                precondition(contact.exposure(u: u, height: 0) < amount)
+                precondition(contact.exposure(u: u, height: 1) >= amount)
+            }
+        }
+    }
+    let edge = GalleryPacking.Contact(left: 3, right: 0)
+    precondition(edge.exposure(u: 0.05, height: 0.5) < edge.exposure(u: 0.95, height: 0.5))
     let booksByKey: [(String, LibraryText)] = [("z", .harbor), ("b", .maps), ("f", .river),
                                                ("w", .night), ("c", .harbor), ("x", .harbor)]
     let library = LibraryCatalog(booksByKey)
@@ -34,6 +49,10 @@ func testArchive() {
         for reserved in [[25], [4,19,22,25,28,46], Array(stride(from: 1, through: 49, by: 3))] {
             let row = GalleryPacking(section, slots: reserved)
             precondition(row.books.count == 51)
+            for slot in reserved {
+                precondition(row.contact(at: slot - 1).right == 0)
+                precondition(row.contact(at: slot + 1).left == 0)
+            }
             var end: Float = -2.2
             for book in row.books {
                 let span = book.width * cos(book.tilt) + book.height * abs(sin(book.tilt))

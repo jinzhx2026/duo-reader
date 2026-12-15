@@ -125,7 +125,9 @@ struct Shelf3DView: View {
     #if targetEnvironment(simulator)
     private func recordLighting(_ message: String) {
         let state = FileManager.default.temporaryDirectory.appendingPathComponent("archive-light")
-        try? (message + " " + BoundEdition.materialReport).write(to: state, atomically: true, encoding: .utf8)
+        let maps = ArchiveBinding.contactMapCount
+        let report = message + " " + BoundEdition.materialReport + " contactMaps=\(maps)"
+        try? report.write(to: state, atomically: true, encoding: .utf8)
     }
     #endif
 
@@ -192,7 +194,8 @@ struct Shelf3DView: View {
                 let volume = ModelEntity(mesh: boardMesh, materials: [style.board])
                 volume.scale = [w, h, depth]
                 book.addChild(volume)
-                let print = ModelEntity(mesh: spineMesh, materials: [style.print])
+                let ink = ArchiveBinding.placed(style, contact: rowLayout.contact(at: i))
+                let print = ModelEntity(mesh: spineMesh, materials: [ink])
                 print.scale = [w * 0.985, h * 0.995, w]
                 print.position.z = depth / 2 + 0.0001
                 book.addChild(print)

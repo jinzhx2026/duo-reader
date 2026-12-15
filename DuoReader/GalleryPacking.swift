@@ -7,9 +7,48 @@ struct GalleryPacking {
         let slot: Int
         let x, width, height, depth, setback, tilt: Float
     }
+    /// Approximate the horizontal view of the light field at the curved
+    /// bookcloth. Only fixed volumes can be baked into the horizon. Real
+    /// shadow maps and the slot luminaire handle the removable books.
+    struct Contact: Hashable {
+        let left, right: Int
+
+        func exposure(u: Float, height: Float) -> Float {
+            let p = SpineProfile(u)
+            func blocked(_ level: Int, _ side: Float) -> Float {
+                guard level != 0 else { return 0 }
+                // In units of spine width. Integrate a cosine-weighted arc
+                // between the visible horizon and the neighbouring shoulder.
+                let reach = Float(level - 1) * 0.30 - p.z
+                let dx = max(0.04, 0.55 - side * p.x)
+                let sine = (dx * p.nz - reach * side * p.nx) / sqrt(dx * dx + reach * reach)
+                if reach * p.nz + dx * side * p.nx <= 0 { return 0 }
+                return max(0, 0.5 * (1 - sine))
+            }
+            let visible = 1 - blocked(left, -1) - blocked(right, 1)
+            let shelf = 1 - 0.65 * exp(-height * 27)
+            let top = min(1, max(0, (height - 0.77) / 0.23))
+            return min(1, max(0.09, (visible + (1 - visible) * top) * shelf))
+        }
+    }
+
     let books: [Binding]
+    private let removable: Set<Int>
+
+    func contact(at i: Int) -> Contact {
+        let b = books[i]
+        func horizon(_ j: Int) -> Int {
+            guard books.indices.contains(j), !removable.contains(j) else { return 0 }
+            let other = books[j]
+            let projection = (other.depth - b.depth) * 0.5 + b.setback - other.setback
+            let ratio = projection / b.width
+            return ratio < -0.12 ? 0 : ratio < 0.15 ? 1 : ratio < 0.45 ? 2 : 3
+        }
+        return Contact(left: horizon(i-1), right: horizon(i+1))
+    }
 
     init(_ section: LibrarySection, slots: [Int]) {
+        removable = Set(slots)
         var state = UInt32(90217 + section.rawValue * 919)
         func next() -> Float {
             state = state &* 1664525 &+ 1013904223

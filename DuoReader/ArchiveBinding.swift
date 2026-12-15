@@ -6,9 +6,44 @@ import UIKit
 @MainActor
 enum ArchiveBinding {
     struct Style {
-        let print: RealityKit.Material
+        let print: PhysicallyBasedMaterial
         let board: RealityKit.Material
     }
+
+    /// At most sixteen shared, linear visibility maps for the 200 fixed
+    /// foreground spines. This leaves the dyes and the key light untouched.
+    private static var occlusion = [GalleryPacking.Contact: TextureResource]()
+
+    static func placed(_ style: Style, contact: GalleryPacking.Contact) -> PhysicallyBasedMaterial {
+        var ink = style.print
+        if occlusion[contact] == nil {
+            let width = 32, height = 64
+            var bytes = [UInt8]()
+            bytes.reserveCapacity(width * height)
+            for row in 0..<height {
+                let v = 1 - (Float(row) + 0.5) / Float(height)
+                for column in 0..<width {
+                    let u = (Float(column) + 0.5) / Float(width)
+                    bytes.append(UInt8((255 * contact.exposure(u: u, height: v)).rounded()))
+                }
+            }
+            guard let source = CGDataProvider(data: Data(bytes) as CFData),
+                  let image = CGImage(width: width, height: height, bitsPerComponent: 8,
+                                      bitsPerPixel: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                                      provider: source, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+            else { return ink }
+            occlusion[contact] = try? TextureResource.generate(from: image, options: .init(semantic: .scalar))
+        }
+        if let map = occlusion[contact] {
+            ink.ambientOcclusion = .init(texture: .init(map))
+        }
+        return ink
+    }
+
+    #if targetEnvironment(simulator)
+    static var contactMapCount: Int { occlusion.count }
+    #endif
 
     static func materials() -> [Style] {
         // Muted linen, graphite, blue-black buckram, slate and oxblood.
