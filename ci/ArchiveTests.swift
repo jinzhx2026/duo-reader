@@ -67,6 +67,24 @@ func testArchive() {
         }
     }
     print("Catalog: four text-based sectors, mixed headings, ties, shuffled input and shared slots")
+    // Keep a clear slot for the entire turn, including taller neighbouring
+    // bindings. The camera and the shelf are aligned throughout extraction.
+    for i in 0...1000 {
+        let f = Float(i) / 1000
+        let pose = BookTransit.Extraction(f)
+        let angle = 1.41 * pose.turn
+        let halfDepth = 0.1465 * cos(angle) + 0.052 * sin(angle)
+        let halfWidth = 0.052 * cos(angle) + 0.1465 * sin(angle)
+        let distance = (4.4 - 0.052 - 2.83 - pose.pull) * (1 - pose.turn) + 0.83 * pose.turn
+        if pose.side > 0 || pose.turn > 0 {
+            // Even the back corner stays ahead of the forward-most fore-edge.
+            precondition(4.4 - 2.83 - distance - halfDepth > 0.22)
+        }
+        if (410...490).contains(i) { precondition(pose.side - halfWidth > 0.058) }
+        let halfFrame = (distance - halfDepth) * tan(Float.pi / 6) * (466.0 / 678.0)
+        precondition(pose.side + halfWidth < halfFrame)
+    }
+    print("Transit: 1001 poses clear the shelf, expose the slot and stay inside the Duo cover")
     for i in 0...120 {
         let t = Double(i) * BookTransit.duration / 120
         let outward = BookTransit.demonstration(t)

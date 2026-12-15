@@ -131,19 +131,13 @@ enum ShelfVolume {
 
     static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float) {
         guard let slot = volume.parent else { return }
-        func smooth(_ x: Float) -> Float {
-            let u = min(1, max(0, x))
-            return u * u * (3 - 2 * u)
-        }
-        // Clear the shelf lip before turning, then face the camera at its current orbit.
-        let out = smooth(progress / 0.32)
-        let turn = smooth((progress - 0.32) / 0.68)
-        let start = slot.convert(position: [0, 0, 0.43 * out], to: root)
+        let pose = BookTransit.Extraction(progress)
+        let start = slot.convert(position: [0, 0, pose.pull], to: root)
         let end = camera.convert(position: [0, 0, -0.83], to: root)
-        let lift = SIMD3<Float>(0, 0.10 * sin(turn * .pi), 0)
-        volume.setPosition(start + (end - start) * turn + lift, relativeTo: root)
+        let arc = camera.convert(direction: [pose.side, pose.lift, 0], to: root)
+        volume.setPosition(start + (end - start) * pose.turn + arc, relativeTo: root)
         let face = camera.orientation * simd_quatf(angle: -1.41, axis: [0, 1, 0])
-        let orientation = simd_slerp(slot.orientation(relativeTo: root), face, turn)
+        let orientation = simd_slerp(slot.orientation(relativeTo: root), face, pose.turn)
         volume.setOrientation(orientation, relativeTo: root)
         alignTracks(from: slot, to: volume, progress: progress)
     }
