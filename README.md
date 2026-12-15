@@ -1,4 +1,6 @@
-# DuoReader 原生测试版（第1步）
+# 知树阅读 DuoReader
+
+[开发交接、验收状态与下一步](HANDOFF.md) · 请从 `codex/duoreader-verification` 分支接手。
 
 无 Mac 路线：GitHub Actions 云构建 unsigned IPA → SideStore/AltStore 用免费 Apple ID 签名装到 iPhone Duo（7天/3 App 限制，SideStore 可手机刷新）。
 
