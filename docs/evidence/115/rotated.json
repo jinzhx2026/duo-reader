@@ -1,0 +1,73 @@
+{
+  "path": "115-rotated",
+  "zipSHA256": "4aed581d8c5d3f07fda65c6cd7ab5e54f0358d1e59236cfb809536a5de40f4b9",
+  "lighting": "studio 1024x512 bpc=32 cloth=true normal=true roughness=true edges=true plates=true contactMaps=16",
+  "oneProcess": true,
+  "eventsSeconds": {
+    "assembling": 0.0,
+    "studio-installed": 7.768,
+    "assembled": 7.774,
+    "first-update": 10.405,
+    "controls-ready": 10.478,
+    "picked": 23.866,
+    "opening": 26.612,
+    "reading": 28.686,
+    "returning": 31.139,
+    "returned": 34.019
+  },
+  "frames": {
+    "shelf-after-return": {
+      "sha256": "8b48262549ac2d0355bb2b3214d2c39369809d7702393c6d409c56c188595cc0",
+      "pixels": [
+        1398,
+        2034
+      ],
+      "capturedSeconds": 34.009
+    },
+    "reading-after-flight": {
+      "sha256": "a92a0e5c56a881b70e12bc29aeb33b1b22407103c2177261ca03c4d6281fe0fd",
+      "pixels": [
+        1398,
+        2034
+      ],
+      "capturedSeconds": 29.9,
+      "edgesLRTB": [
+        246.12,
+        246.04,
+        246.43,
+        246.26
+      ],
+      "cornersTL_TR_BL_BR": [
+        246.11,
+        245.99,
+        246.19,
+        246.2
+      ],
+      "fourSidesAndCorners": true,
+      "majorityBrightX": [
+        0,
+        1398
+      ],
+      "majorityBrightY": [
+        0,
+        2034
+      ]
+    },
+    "library-turned": {
+      "sha256": "588ec24fc29a41ed2e5b9e3467a072b14afe083a7c712dc5d33799a33e91fa29",
+      "pixels": [
+        1398,
+        2034
+      ],
+      "capturedSeconds": 22.774
+    },
+    "library-ready": {
+      "sha256": "5d348f16f73a0aa1c6fdf4583cb4f1ebe0dc8f49eb01e8a4b945f2b4f472ca91",
+      "pixels": [
+        1398,
+        2034
+      ],
+      "capturedSeconds": 17.864
+    }
+  }
+}
