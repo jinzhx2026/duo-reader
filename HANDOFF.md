@@ -2,6 +2,8 @@
 
 更新于 2026-12-15，覆盖第 126 轮。后续开发请继续维护本文件，先读本页，再看对应任务日志和源代码。**历史验收 4/10，当前禁止打包、提交或分发 IPA。**
 
+[从哪里接手](#从哪里接手) · [操作命令](#接手操作) · [源码导航](#源码导航) · [后续计划](#下一轮从哪里开始) · [十项验收](#十项逐项复核) · [进度台账](#以后怎样续写本页)
+
 ## 从哪里接手
 
 - 工作分支为 [codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)。主分支 main 仍在 c2138c0（第 38 轮）。新工作区只拉取 main 会看不到后续实现。保留用户改动，不强推、不擅自合并。
@@ -42,7 +44,7 @@
 
 ## 第 126 轮 · 复核铰链反馈
 
-[50826c0](https://github.com/jinzhx2026/duo-reader/commit/50826c0) 加强了离线检查。此提交未重跑 Xcode。用 #111 原附件复核，12 组数据均可对应原图，22 项 Python 测试和 Swift 核心测试通过，包括 180 个阅读状态与 51 个偏轴翻页姿态。以下数值来自同一份历史附件，不重复计分。
+[50826c0](https://github.com/jinzhx2026/duo-reader/commit/50826c044592810983de61a6fb1e2578e6012e40) 加强了离线检查。此提交未重跑 Xcode。用 #111 原附件复核，12 组数据均可对应原图，22 项 Python 测试和 Swift 核心测试通过，包括 180 个阅读状态与 51 个偏轴翻页姿态。以下数值来自同一份历史附件，不重复计分。
 
 | 来源与样本 | 窗口和状态 | 核对结果 |
 | --- | --- | --- |
@@ -61,7 +63,116 @@
 ## #111 故障定位与证据索引
 
 - 两份 Apple 崩溃报告均来自 [active-displays](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16861524341)。均以 METAL 102 / SIGABRT 终止，原因是与 SimMetalHost 的 XPC 连接中断。尚不清楚是渲染负载还是宿主服务不稳定，不能推断真机也会崩溃。
-- 搜索用例在 [LookupTests.swift 第 70 行](https://github.com/jinzhx2026/duo-reader/blob/01fb316/DuoReaderUITests/LookupTests.swift#L70) 等待 book-query，尚未输入搜索词。进程 8227 的故障线程位于 Metal 渲染管线编译。另一次手动旋转和选书归还通过。
-- 控件用例在 [ReaderControlsTests.swift 第 41 行](https://github.com/jinzhx2026/duo-reader/blob/01fb316/DuoReaderUITests/ReaderControlsTests.swift#L41) 点击 saved-3 后等待 page-3。进程 13589 的调用链为 SpreadReader.renderLeaf → PaperRenderer.texture → newTextureWithDescriptor。前面目录、字号、纸色、亮度、书签与进度操作已执行。优先单独复现这条路径，比较每次排版变化的纹理数量、尺寸和峰值。不能据此认定书签逻辑错误。
+- 搜索用例在 [LookupTests.swift 第 70 行](https://github.com/jinzhx2026/duo-reader/blob/01fb3166230761bca8714db02b4188e178816622/DuoReaderUITests/LookupTests.swift#L70) 等待 book-query，尚未输入搜索词。进程 8227 的故障线程位于 Metal 渲染管线编译。另一次手动旋转和选书归还通过。
+- 控件用例在 [ReaderControlsTests.swift 第 41 行](https://github.com/jinzhx2026/duo-reader/blob/01fb3166230761bca8714db02b4188e178816622/DuoReaderUITests/ReaderControlsTests.swift#L41) 点击 saved-3 后等待 page-3。进程 13589 的调用链为 SpreadReader.renderLeaf → PaperRenderer.texture → newTextureWithDescriptor。前面目录、字号、纸色、亮度、书签与进度操作已执行。优先单独复现这条路径，比较每次排版变化的纹理数量、尺寸和峰值。不能据此认定书签逻辑错误。
 - [snapshots](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16863631450) 中 retrieve 第一帧馆内空白，control 首帧无前台回复，innerprobeflat-shelf 未装配，orbit、flip、open、shelfdemo 未完成。手势外屏翻页测试通过只证明落页和往返，不能替代翻页过程取帧。
 - [hinge-feedback](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16862837396) 与代码 01fb316 对应。归档 SHA-256 为 03d02899e50ec93245fab05c4e544c38c10e03ac6085889e882b5d0714a44a13。解压后先看 feedback.json，再按 file 查找原始 PNG，manifest.json 对应 XCResult 附件。仅 fixture 可按 viewport 裁去测试框，原生屏幕必须保留全图。Actions 附件有保留期，过期可按相同提交、同一启动参数重跑并单独标记。
+
+## 接手操作
+
+干净目录可以直接克隆工作分支。有未提交工作的目录先看 git status 和分支，不要覆盖、重置或强制切换。
+
+```bash
+git clone --branch codex/duoreader-verification https://github.com/jinzhx2026/duo-reader.git
+cd duo-reader
+git status --short --branch
+git log -8 --oneline
+git diff --stat 01fb316..HEAD
+```
+
+装有 Swift 编译器和 Python 3 的环境可跑以下检查。Swift 核心测试覆盖布局、卷曲数学、阅读记录、分类、星图和馆内几何。Linux 无法替代 Xcode 编译 SwiftUI、RealityKit、Metal 或执行 Duo UI 测试。
+
+```bash
+python3 -m venv /tmp/duoreader-checks
+source /tmp/duoreader-checks/bin/activate
+python -m pip install 'Pillow>=11,<13'
+python -m unittest discover -s ci
+bash ci/test_reader.sh
+git diff --check
+```
+
+如有 GitHub CLI 且当前账号可读 Actions，以下命令下载历史附件到新目录复核。否则在上方 Actions 链接下载。脚本会写入新的 feedback.json，保留原始压缩包与导出的原始报告。
+
+```bash
+evidence=$(mktemp -d)
+gh run download 49503735057 --repo jinzhx2026/duo-reader --name hinge-feedback --dir "$evidence"
+cp "$evidence/feedback.json" "$evidence/feedback-original.json"
+python ci/hinge_feedback.py "$evidence" "$evidence/report.md"
+cat "$evidence/report.md"
+```
+
+### iOS 实测
+
+- 看 [.github/workflows/snapshot.yml](.github/workflows/snapshot.yml)。正常推送会启动 Snapshot test，也可以在 Actions 选择工作分支手动启动。三项任务独立运行，最长各 40 分钟。新环境不能假设有写权限，按需验证当前 GitHub 连接，不在文档、仓库或日志里保存访问凭据。
+- Mac 使用 XcodeGen 运行 `xcodegen generate`，选择 DuoReader scheme 和 iPhone Duo 模拟器。已有构建可用下列命令单独复现失败，先后在独立的模拟器会话执行，分别保留 xcresult。若仅用命令行，示例先构建再运行一个测试。将测试名换成下表中的目标即可。自动开合需按工作流探测并传入 DUO_HINGE_FLAG，下面普通手势示例无需该标志。
+
+```bash
+xcodegen generate
+destination='platform=iOS Simulator,name=iPhone Duo'
+xcodebuild build-for-testing -project DuoReader.xcodeproj -scheme DuoReader \
+  -destination "$destination" -configuration Debug -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+result=$(mktemp -d)
+xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+  -destination "$destination" -derivedDataPath build -parallel-testing-enabled NO \
+  -only-testing:DuoReaderUITests/ReaderControlsTests/testControlsChangeReadingState \
+  -resultBundlePath "$result/Reader.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-path "$result/attachments"
+```
+
+| 入口 | 用途 |
+| --- | --- |
+| LookupTests/testSearchMissStaysOnShelf | 独立冷启动书库，再查找不存在的书。先确认文本框出现 |
+| ReaderControlsTests/testControlsChangeReadingState | 直进阅读器，测试目录、书签、排版、进度、从收藏恢复和返回 |
+| FolioTests、DuoPoseTests | 直进阅读器，用 -hingeFeedback 记录系统或模拟来源。-folioLab 与 -studySample 仅供模拟器布局和笔记用例 |
+| PageTurnTests、AtlasTests、EntranceTests | 上下角往返、跨书回查、冷启动首次交互。分开运行以定位故障 |
+| ci/snapshot.py | 阶段 entrance、lighting、baselines、motion。由工作流设置 DUO_UDID，安装 App 并创建 shots 后运行。检查画面、前台回复、时刻记录与图书馆装配状态 |
+
+### 源码导航
+
+所有应用源文件在 [DuoReader/](DuoReader/)。先从实际调用链读起，仓库仍有旧视图。
+
+| 问题 | 归属模块和注意事项 |
+| --- | --- |
+| 入口与仪式 | DuoReaderApp.swift 定义书目。ShelfView.swift 中的 ContentView 管理 LibraryThreshold、EntranceView、LibraryView、OpenBookView、ReaderScreen。冷启动先显示独立标题画面，点击才挂载书馆 |
+| 场馆与取书 | LibraryView 处理检索、分馆和手势。Shelf3DView 组装 RealityKit 场景。ArchiveCourse、ArchiveLattice、GalleryPacking、GalleryLandmark 管镜位、纵深、排架和地标。BookTransit 定义取还轨迹 |
+| 书的质感 | ArchiveBinding、BoundEdition、SpineProfile、ShelfVolume 管实物布纹、弧背、书名纹理与装帧。Studio.exr 光照只做环境反射。project.yml 排除了 library.jpg。iOS 书脊字走纹理，避免依赖 MeshResource.generateText |
+| 阅读与翻页 | ReaderScreen → HingeBookWindow → SpreadReader。ReaderLayout 定义双页和分界，ReadingWindow 区分读者所在页 anchor 与跨页起点 base。CurlMesh、PaperSurface 负责卷曲曲面、正反面纹理与遮挡。别把修订写到旧 ReaderView 或 PageCurlView |
+| 分馆、批注与星图 | LibraryTexts 每册 12 个固定样本页。LibraryCatalog 依据正文词汇预分文学、自然地理、天文、地图四馆。ReadingRecord 存进度、书签、浏览和个人笔记。KnowledgeMap、StarAtlas、ReadingNote 负责主题、出处和返回原文。当前为本地词表和同页关联，未实现任意导入书籍的通用摘要或分页 |
+
+### 下一轮从哪里开始
+
+1. **第 127 轮建议只复现书签跳转。** 同一构建单独运行 ReaderControlsTests，再从全新会话运行 LookupTests。保留故障前后页面、时间、xcresult 与 .ips。若孤立用例通过而串联失败，先定位共享模拟器或 GPU 生命周期。若单例也失败，记录创建纹理的尺寸、次数和内存峰值，检查页码、字号、纸色与工具栏变动触发的重复渲染。没有证据前不把故障归因于某个着色器。
+2. **分段验图。** 优先保证外屏翻页脚本能在书库启动故障之外独立产出 11 个采样点。再恢复同一 C01 架位 retrieve 20 帧与 control 5 帧的对比，复查首帧空馆、邻书受光和归架残光。避免长录屏。若另录视频，先启动录制再启动应用，保存录制进程 PID，以 SIGINT 正常收尾并 wait，小于 20 KB 判失败，同时检查解码，不能仅凭文件存在宣称成功。
+3. **阅读体验。** 先实测开合过程与半折轴，手动对照与恢复后复核页码，加入对照打开时合盖重开的 UI 回归。用长段正文检查字号、断行、底部溢出与中缝留白。现有短样本不能证明长文排版。之后做可重排分页，给笔记和书签增加稳定文本位置，再接 EPUB/TXT。
+4. **写实度。** 单独比较书沟形态、纸纹与翻页高光连续性，再推进书库近景、镜位和取送光照。未来可让星图按时间回放阅读路径，允许笔记导出并复习重点。均为候选方案，未实现。
+
+## 十项逐项复核
+
+| # | 验收项 | 已知状态与复核方法 |
+| --- | --- | --- |
+| 1 | 入场 | 待验。无参数冷启动，点标题，按段看装置旋转、书龙横飞、门开、进入馆内并首次响应。#111 有 10 个不同样本，不能证明整条链 |
+| 2 | 真实 3D 馆 | 待验。手动旋转、俯仰、缩放、按馆定位，检查多轴透视、遮挡、实体厚度、书名清晰度与真实光照。#111 手动旋转成功，仍有空馆故障 |
+| 3 | 找书 | 历史已证。重新验证手动点书、书名输入自动飞出、空查询与无结果、归位。#111 选书归位通过，未完成无结果测试 |
+| 4 | 开书 | 待验。核对抽离、封面转动、书口、投影、接入阅读页全过程，避免画面跳变或正文叠印。open 序列需重取 |
+| 5 | 内屏双页 | 历史布局已证。活动内屏必须同时显示相邻的两个正文和各自页码，装订线贴合系统分界，工具栏默认收起 |
+| 6 | 外屏单页 | 历史已证，#111 收到真实模拟器闭合回调。再查折回时保留右页、无压痕和两种方向 |
+| 7 | 软纸翻页 | 待验。上下角、前后翻、拖停、回抓、取消、落地逐段看弧起、对角扭转、文字贴纸，无灰带、重影、撕裂、空白。真机记录跟手延迟、帧时间，目标 120 Hz，同条件与 FarView 对照 |
+| 8 | 控件 | 历史在位。逐个点击回退、目录、字号、纸色、亮度、书签、进度，复查小圆点与笔记、星图对照。#111 完整控件流程失败 |
+| 9 | 三态全屏 | 待验。活动外屏、半折、展开、回折同时核对系统读数、画面四边、四角、书脊、横竖轴和阅读位置。模拟布局不得计作实际开合 |
+| 10 | 验证闭环 | 待验。同一个待发布提交保留内外屏截图、分段动态帧、UI 测试和真机记录，逐条复核。硬件缺失就标记待验，绝不以 IPA 代替验证 |
+
+## 研究与发布纪律
+
+- 每轮选定一个效果，先查 [MotionSites](https://motionsites.ai/)、[React Bits](https://reactbits.dev/)、[Uiverse](https://uiverse.io/)、[Anime.js](https://animejs.com/)、[Aceternity UI](https://ui.aceternity.com/) 与对应 GitHub 实现。记录来源、许可证和借鉴原理。MotionSites 只取灵感，React Bits、Aceternity 的受限移植源码不得公开再分发。用户给的电影画面仅供研究空间感，不入库。
+- 粒子和开书时序可参考 [Vortex](https://github.com/twostraws/Vortex)、[Pow](https://github.com/EmergeTools/Pow) 的原理。卷曲可参考 [android-pagecurl](https://github.com/harism/android-pagecurl) 的圆柱模型，落地用原生 Metal。实物织纹、书口和环境光的来源、许可和摘要见 [MATERIALS.md](MATERIALS.md)。引入任何新资源前重新核对具体版本许可。
+- 十项未全过，只运行 Snapshot test。build.yml 是手动工作流，要求完整 accepted_sha 与当次 github.sha 一致，且明确批准。不要绕过检查、自动签名、提交 App Store、擅自修改仓库可见性或重开旧循环。仅在定稿后按要求转回私有。免费侧载是后续交付选项，切勿在仓库保存 Apple ID、签名信息、访问密钥或读者真实笔记。
+
+## 以后怎样续写本页
+
+每次先更新顶部日期、最近实际执行的应用 SHA 和下一步。每轮在下表追加一行，标记是代码、模拟布局、系统回调还是真机证据。同步后复查远端 SHA 和文档入口。只改文档可用 [skip ci] 避免重复构建，应用改动正常推送并跟踪 Snapshot。
+
+| 日期 | 轮次与提交 | 变更与结果 | 下一步 |
+| --- | --- | --- | --- |
+| 2026-12-15 | 122–125 · 01fb316 | 铰链联动、沉浸双页与可选对照。#111 阅读 3 过 1 跳过，其他两组失败 | 复核失败附件与全屏检测 |
+| 2026-12-15 | 126 · 50826c0 | 离线复查 #111 的 12 组原始记录。22 项 Python 测试和 Swift 核心检查通过。未新增真机证据 | 独立复现书签跳转和模拟器 GPU 终止 |
