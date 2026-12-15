@@ -1,4 +1,25 @@
 import SwiftUI
+
+/// Low-frequency milestones survive an app termination. A scene update
+/// reports CPU progress only. XCUIScreen samples establish visible content.
+@MainActor
+enum ArchiveAudit {
+    #if targetEnvironment(simulator)
+    static let enabled = ProcessInfo.processInfo.arguments.contains("-shelfAudit")
+    private static var events = [String]()
+    private static let file = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-events.tsv")
+    #endif
+
+    static func record(_ stage: String) {
+        #if targetEnvironment(simulator)
+        guard enabled else { return }
+        let process = ProcessInfo.processInfo
+        events.append("\(process.processIdentifier)\t\(process.systemUptime)\t\(Date().timeIntervalSince1970)\t\(stage)")
+        try? events.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        #endif
+    }
+}
+
 struct LibraryView: View {
     var arriving: Bool
     @Binding var hallReady: Date?
@@ -80,6 +101,7 @@ struct LibraryView: View {
 
     private func revealHall() {
         if hallReady == nil {
+            ArchiveAudit.record("controls-ready")
             hallReady = Date()
             if !arriving && selected == nil { cruiseStart = Date() }
         }
@@ -157,6 +179,7 @@ struct LibraryView: View {
                     .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo) ? 1 : 0)
             }
             .onChange(of: reading, initial: true) {
+                if reading { ArchiveAudit.record("reading") }
                 if !reading { refreshShelf() }
             }
             .onChange(of: arriving) {
@@ -183,6 +206,7 @@ struct LibraryView: View {
             .task(id: returning?.id) {
                 guard returning != nil else { return }
                 cruiseStart = nil
+                ArchiveAudit.record("returning")
                 returningSince = Date()
                 do {
                     try await Task.sleep(for: .seconds(BookTransit.duration + BookTransit.handoff))
@@ -191,11 +215,13 @@ struct LibraryView: View {
                 held = false
                 flying = nil
                 withAnimation(.easeOut(duration: 0.22)) { returning = nil }
+                ArchiveAudit.record("returned")
             }
             .task(id: flying?.id) {
                 guard let flying, !retrieveDemo else { return }
                 do { try await Task.sleep(for: .seconds(BookTransit.duration)) } catch { return }
                 held = true
+                ArchiveAudit.record("opening")
                 onPick(flying, destination)
                 destination = nil
             }
@@ -372,6 +398,7 @@ struct LibraryView: View {
         stopRotation()
         editing = false
         searchMessage = nil
+        ArchiveAudit.record("picked")
         launchTime = Date()
         flying = book
     }

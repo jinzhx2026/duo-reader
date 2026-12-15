@@ -11,6 +11,7 @@ private final class ArchiveCheckpoint {
     var subscription: EventSubscription?
     private var requested: TimeInterval?
     private var remaining = 0
+    private var firstUpdate = true
 
     func applied(_ time: TimeInterval) {
         guard requested != time else { return }
@@ -19,6 +20,14 @@ private final class ArchiveCheckpoint {
     }
 
     func sceneAdvanced() {
+        if firstUpdate {
+            firstUpdate = false
+            ArchiveAudit.record("first-update")
+            if ArchiveAudit.enabled && requested == nil {
+                subscription?.cancel()
+                subscription = nil
+            }
+        }
         guard let requested, remaining > 0 else { return }
         remaining -= 1
         guard remaining == 0 else { return }
@@ -46,6 +55,7 @@ struct Shelf3DView: View {
     var body: some View {
         ZStack {
             RealityView { content in
+                ArchiveAudit.record("assembling")
                 content.camera = .virtual
                 let root = Entity()
                 root.name = "root"
@@ -96,7 +106,8 @@ struct Shelf3DView: View {
                 buildGalleries(root: archive, bindings: bindings)
                 await lightArchive(archive, in: root)
                 #if targetEnvironment(simulator)
-                if checkpoint != nil, ProcessInfo.processInfo.arguments.contains("-sampleClock") {
+                ArchiveAudit.record("assembled")
+                if ArchiveAudit.enabled || (checkpoint != nil && ProcessInfo.processInfo.arguments.contains("-sampleClock")) {
                     let observer = recorder
                     observer.subscription = content.subscribe(to: SceneEvents.Update.self, on: nil) { [weak observer] _ in
                         Task { @MainActor in observer?.sceneAdvanced() }
@@ -165,6 +176,7 @@ struct Shelf3DView: View {
         root.addChild(emitter)
         emitter.components.set(ImageBasedLightComponent(source: .single(light), intensityExponent: 0.55))
         archive.components.set(ImageBasedLightReceiverComponent(imageBasedLight: emitter))
+        ArchiveAudit.record("studio-installed")
         #if targetEnvironment(simulator)
         recordLighting("studio \(pixels.width)x\(pixels.height) bpc=\(pixels.bitsPerComponent)")
         #endif

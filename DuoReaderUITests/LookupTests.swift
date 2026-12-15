@@ -28,15 +28,40 @@ final class LookupTests: XCTestCase {
     }
 
     func testSelectedBookReturnsToShelf() {
+        selectAndReturn(rotatingFirst: false)
+    }
+
+    func testSelectAfterRotation() {
+        selectAndReturn(rotatingFirst: true)
+    }
+
+    private func selectAndReturn(rotatingFirst: Bool) {
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash"]
+        app.launchArguments = ["-nosplash", "-shelfAudit"]
         app.launch()
+        func capture(_ name: String) {
+            let photo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            photo.name = name
+            photo.lifetime = .keepAlways
+            add(photo)
+            print("SHELF \(name) \(Date().timeIntervalSince1970)")
+        }
         let book = app.buttons["volume-2"]
         guard book.waitForExistence(timeout: 25) else {
             XCTFail("No shelf selection available")
             return
         }
         XCTAssertEqual(book.label, "夜行手记")
+        capture("library-ready")
+        if rotatingFirst {
+            let pilot = app.buttons["archive-rotation"]
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.77, dy: 0.45))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.21, dy: 0.45))
+            start.press(forDuration: 0.12, thenDragTo: end)
+            XCTAssertEqual(pilot.label, "旋转图书馆")
+            capture("library-turned")
+        }
+        print("SHELF tap \(Date().timeIntervalSince1970)")
         book.tap()
         let dot = app.buttons["controls"]
         guard dot.waitForExistence(timeout: 20) else {
@@ -46,18 +71,12 @@ final class LookupTests: XCTestCase {
         XCTAssertFalse(app.buttons["返回书架"].exists)
         XCTAssertFalse(app.buttons["目录"].exists)
         XCTAssertTrue(app.staticTexts["《夜行手记》·苏蔓青"].exists)
-        let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        page.name = "reading-after-flight"
-        page.lifetime = .keepAlways
-        add(page)
+        capture("reading-after-flight")
         dot.tap()
         app.buttons["返回书架"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 18))
         XCTAssertTrue(dot.waitForNonExistence(timeout: 6))
-        let shelf = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shelf.name = "shelf-after-return"
-        shelf.lifetime = .keepAlways
-        add(shelf)
+        capture("shelf-after-return")
         app.buttons["飞出"].tap()
         XCTAssertEqual(app.staticTexts["search-result"].label, "请输入书名或作者")
     }

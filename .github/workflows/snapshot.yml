@@ -1,6 +1,11 @@
 name: Snapshot test
 on:
   workflow_dispatch:
+    inputs:
+      shelf_pair:
+        type: boolean
+        description: "仅独立诊断直接选书和旋转后选书，不计作全套验收"
+        default: false
   push:
 permissions:
   contents: read
@@ -9,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [controls, gestures, reading, frames]
+        # The diagnostic pair always runs on separate hosted machines.
+        suite: ${{ fromJSON((inputs.shelf_pair || contains(github.event.head_commit.message, '[shelf-pair]')) && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -50,6 +56,35 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoReader.app
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      - name: Exercise one shelf path in a fresh simulator
+        if: matrix.suite == 'direct' || matrix.suite == 'rotated'
+        timeout-minutes: 12
+        env:
+          METHOD: ${{ matrix.suite == 'direct' && 'testSelectedBookReturnsToShelf' || 'testSelectAfterRotation' }}
+        run: |
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" \
+            -parallel-testing-enabled NO -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 350 \
+            -only-testing:"DuoReaderUITests/LookupTests/$METHOD" -resultBundlePath Shelf.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Correlate visible library and app events
+        if: ${{ !cancelled() && (matrix.suite == 'direct' || matrix.suite == 'rotated') && steps.boot.outcome == 'success' }}
+        run: |
+          mkdir -p shelf
+          if container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data); then
+            for file in shelf-events.tsv archive-light; do
+              if [[ -s "$container/tmp/$file" ]]; then cp "$container/tmp/$file" shelf/; fi
+            done
+          fi
+          xcrun xcresulttool export attachments --path Shelf.xcresult --output-path shelf/attachments
+          python ci/verify_shelf.py shelf "${{ matrix.suite }}"
+      - if: always() && (matrix.suite == 'direct' || matrix.suite == 'rotated') && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shelf-${{ matrix.suite }}
+          path: shelf
+          if-no-files-found: error
       # Each of the two former METAL 102 failures is the first test on
       # its own fresh simulator. Keep the attachments even on a crash.
       - name: Run isolated bookmark or cold search test
@@ -169,6 +204,7 @@ jobs:
             -parallel-testing-enabled NO -derivedDataPath build \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
             -skip-testing:DuoReaderUITests/ReaderControlsTests \
+            -skip-testing:DuoReaderUITests/LookupTests/testSelectAfterRotation \
             -skip-testing:DuoReaderUITests/LookupTests/testSearchMissStaysOnShelf \
             -skip-testing:DuoReaderUITests/FolioTests \
             -skip-testing:DuoReaderUITests/DuoPoseTests \
