@@ -18,7 +18,10 @@ SCENES = {
     "flip": (READER + ["-flip"], [0, .25, .55, .8, 1.05, 1.4, 1.7, 2.3, 2.8, 3.35, 3.7]),
     "open": (["-nosplash", "-openbook"], [.1, .4, .55, .66, .77, 1, 1.4, 1.7]),
     "shelfdemo": (["-nosplash", "-shelfdemo"], [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5.5, 6.5, 7, 8]),
-    "retrieve": (["-nosplash", "-retrievedemo"], [0, .32, .69, 1.1, 1.45, 1.8, 2.1, 2.28, 2.49, 2.65, 3.14, 3.36, 3.66, 4.01, 4.77, 5.46]),
+    "retrieve": (["-nosplash", "-retrievedemo"],
+                 [0, .32, .69, 1.1, 1.45, 1.63, 1.8, 1.97, 2.1, 2.28, 2.49, 2.65,
+                  3.14, 3.36, 3.49, 3.66, 3.83, 4.01, 4.77, 5.46]),
+    "control": (["-nosplash", "-retrievedemo", "-unlitWell"], [1.45, 1.8, 1.97, 3.49, 4.01]),
 }
 BASELINES = {
     "launch-artwork": [],
@@ -123,7 +126,7 @@ def capture(udid, name, flags, times):
     sim("launch", "--terminate-running-process", udid, APP, *args)
     try:
         time.sleep(6 if times else 9)
-        if name in ("shelfdemo", "retrieve", "shelf-outer") or name.endswith("-shelf"):
+        if name in ("shelfdemo", "retrieve", "control", "shelf-outer") or name.endswith("-shelf"):
             deadline = time.monotonic() + 45
             while not installed.exists() and time.monotonic() < deadline:
                 time.sleep(.1)
@@ -157,7 +160,7 @@ def capture(udid, name, flags, times):
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
                                           display=1, args=args, seconds=t)) + "\n")
-        if name in ("shelfdemo", "retrieve", "shelf-outer"):
+        if name in ("shelfdemo", "retrieve", "control", "shelf-outer"):
             for path in paths:
                 verify_library(path)
         if times:
@@ -169,12 +172,47 @@ def capture(udid, name, flags, times):
         sim("terminate", udid, APP, check=False)
 
 
+def spill_reading(on, off):
+    # C01's left neighbour, directly below its title. No slot, moving case,
+    # UI or brass trim in this patch. The outer control lies beyond the lamp.
+    with Image.open(on) as a, Image.open(off) as b:
+        if a.size != b.size:
+            raise ValueError("light control: different camera sizes")
+        w, h = a.size
+        def luma(im, x0, x1):
+            part = im.crop((int(x0*w), int(.56*h), int(x1*w), int(.616*h)))
+            return ImageStat.Stat(part.convert("L")).mean[0]
+        return (luma(a, .414, .443) - luma(b, .414, .443),
+                luma(a, .21, .24) - luma(b, .21, .24))
+
+
+def check_spill():
+    samples = {}
+    for name in ("retrieve", "control"):
+        samples[name] = {t: SHOTS / f"{name}-{i}.png"
+                         for i, t in enumerate(SCENES[name][1], 1)}
+    signals = {}
+    for t, path in samples["control"].items():
+        signals[t] = spill_reading(samples["retrieve"][t], path)
+    print("C01 light on minus off, near and far patches:", signals, flush=True)
+    (SHOTS / "retrieve-spill.json").write_text(json.dumps(signals))
+    # Do not allow a global exposure change or a non-moving scene to pass.
+    if any(abs(far) > 2 for near, far in signals.values()):
+        raise ValueError("light control: distant patch changed")
+    if any(abs(signals[t][0]) > 2 for t in (1.45, 4.01)):
+        raise ValueError("light control: residual light on a seated volume")
+    if any(signals[t][0] < 2 for t in (1.97, 3.49)):
+        raise ValueError("light control: no visible spill on adjacent binding")
+
+
 def capture_stage(udid, stage):
     if stage == "baselines":
         scenes = {name: (flags, []) for name, flags in BASELINES.items()}
+    elif stage == "lighting":
+        scenes = {name: SCENES[name] for name in ("retrieve", "control")}
     else:
         scenes = {name: spec for name, spec in SCENES.items()
-                  if (stage == "entrance") == (name == "entrance")}
+                  if name not in ("retrieve", "control") and (stage == "entrance") == (name == "entrance")}
     failed = []
     for name, (flags, times) in scenes.items():
         try:
@@ -183,13 +221,15 @@ def capture_stage(udid, stage):
             traceback.print_exc()
             print(f"::error::{name} failed: {error}", flush=True)
             failed.append(name)
+    if stage == "lighting" and not failed:
+        check_spill()
     if failed:
         raise SystemExit("Incomplete scenes: " + ", ".join(failed))
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["entrance", "baselines", "motion"])
+    parser.add_argument("stage", choices=["entrance", "lighting", "baselines", "motion"])
     stage = parser.parse_args().stage
     udid = os.environ["DUO_UDID"]
     SHOTS.mkdir(exist_ok=True)

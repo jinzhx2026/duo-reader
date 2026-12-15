@@ -84,6 +84,11 @@ enum ShelfVolume {
             lens.position = [side * size.x * 0.21, bottom + 0.0025, center]
             slot.addChild(lens)
         }
+        #if targetEnvironment(simulator)
+        // The control uses the same camera, light well and flight path.
+        // Only the near-field contribution is absent.
+        if ProcessInfo.processInfo.arguments.contains("-unlitWell") { return }
+        #endif
         let bounce = PointLight()
         bounce.name = "ledge-bounce"
         bounce.light.color = UIColor(red: 1, green: 0.73, blue: 0.43, alpha: 1)

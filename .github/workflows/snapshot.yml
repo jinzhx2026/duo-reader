@@ -59,6 +59,19 @@ jobs:
           name: entrance-frames
           path: shots/entrance*
           if-no-files-found: error
+      - name: Compare light spill on the same C01 take and return
+        timeout-minutes: 8
+        if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
+        run: python ci/snapshot.py lighting
+      - if: always() && matrix.suite == 'frames' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shelf-light
+          path: |
+            shots/retrieve*
+            shots/control*
+          compression-level: 0
+          if-no-files-found: error
       - name: Capture native outer layout and separate geometry probes
         if: ${{ !cancelled() && matrix.suite == 'frames' && steps.boot.outcome == 'success' }}
         run: python ci/snapshot.py baselines

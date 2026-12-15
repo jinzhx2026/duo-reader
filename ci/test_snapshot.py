@@ -96,12 +96,38 @@ class CaptureChecks(unittest.TestCase):
 
     def test_failed_scene_does_not_discard_later_scenes(self):
         error = TimeoutError("simulator did not reply")
-        with patch.object(snapshot, "capture", side_effect=[None, error, None, None, None]) as capture, \
+        with patch.object(snapshot, "capture", side_effect=[None, error, None, None]) as capture, \
                 patch.object(snapshot.traceback, "print_exc"), patch("builtins.print"):
             with self.assertRaisesRegex(SystemExit, "Incomplete scenes: flip"):
                 snapshot.capture_stage("dummy", "motion")
         self.assertEqual([call.args[1] for call in capture.call_args_list],
-                         ["orbit", "flip", "open", "shelfdemo", "retrieve"])
+                         ["orbit", "flip", "open", "shelfdemo"])
+
+    def test_c01_light_changes_the_neighbour_and_resets(self):
+        def fixture(near, far=0, lingering=0):
+            for name in ("retrieve", "control"):
+                for i, t in enumerate(SCENES[name][1], 1):
+                    lamp = name == "retrieve"
+                    active = t in (1.97, 3.49)
+                    image = Image.new("L", (400, 640), 30 + (far if lamp else 0))
+                    if lamp:
+                        ImageDraw.Draw(image).rectangle((160, 350, 180, 400),
+                                                        fill=30 + (near if active else lingering))
+                    image.save(self.directory / f"{name}-{i}.png")
+        with patch.object(snapshot, "SHOTS", self.directory):
+            fixture(8)
+            snapshot.check_spill()
+            for values, message in [((0,), "no visible"), ((8, 5), "distant"), ((8, 0, 8), "residual")]:
+                fixture(*values)
+                with self.assertRaisesRegex(ValueError, message):
+                    snapshot.check_spill()
+
+    def test_failed_retrieval_still_collects_the_light_control(self):
+        with patch.object(snapshot, "capture", side_effect=[TimeoutError(), None]) as capture, \
+                patch("traceback.print_exc"), patch("builtins.print"):
+            with self.assertRaisesRegex(SystemExit, "Incomplete scenes: retrieve"):
+                snapshot.capture_stage("dummy", "lighting")
+        self.assertEqual([call.args[1] for call in capture.call_args_list], ["retrieve", "control"])
 
     def test_retry_only_failed_transport(self):
         path = self.directory / "frame.png"
