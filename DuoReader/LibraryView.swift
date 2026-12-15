@@ -27,7 +27,7 @@ struct LibraryView: View {
     @State private var cruiseStart: Date? = Date()
     @State private var section: LibrarySection?
     @State private var steering: Date?
-    private let turnDuration: TimeInterval = 1.1
+    private let turnDuration: TimeInterval = 1.58
     @State private var dragStart: ArchiveCourse?
     @State private var zoomStart: Float?
     @State private var rollStart: Float?
@@ -106,6 +106,9 @@ struct LibraryView: View {
                 guard let start = dragStart else { return }
                 let length = max(1, min(size.width, size.height))
                 let step = (1.72 - start.zoom) / Float(length)
+                let distance = hypot(value.translation.width, value.translation.height)
+                let pull = min(1, Float(distance / length) * 6)
+                course.inspection = start.inspection * (1 - pull * pull * (3 - 2 * pull))
                 course.yaw = start.yaw - Float(value.translation.width) * step
                 course.pitch = min(1.55, max(-1.55, start.pitch - Float(value.translation.height) * step))
             }
@@ -125,6 +128,7 @@ struct LibraryView: View {
                     stopRotation()
                     rollStart = course.roll
                 }
+                course.inspection = min(course.inspection, max(0, 1 - abs(Float(value.radians)) * 3))
                 course.roll = (rollStart ?? 0) - Float(value.radians)
             }
             .onEnded { _ in rollStart = nil })
@@ -288,7 +292,12 @@ struct LibraryView: View {
                     }
                 }.padding(.horizontal)
             }
-            Text(section == nil ? "拖动环视 · 双指旋转或缩放 · 轻点书脊取书" : "再点亮起的分馆，查看全部藏书").font(.caption).foregroundColor(.white.opacity(0.85)).padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
+            if section == nil && course.inspection < 0.1 {
+                Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85))
+                    .padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
+            } else {
+                Color.clear.frame(height: wide ? 8 : 14).allowsHitTesting(false)
+            }
         }
     }
 

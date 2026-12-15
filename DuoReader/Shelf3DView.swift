@@ -77,20 +77,15 @@ struct Shelf3DView: View {
                       let archive = root.findEntity(named: "archive") else { return }
                 root.isEnabled = !resting
                 guard !resting else { return }
-                let tilt = simd_quatf(angle: course.pitch, axis: [1, 0, 0])
-                let roll = simd_quatf(angle: course.roll, axis: [0, 0, 1])
-                let spin = simd_quatf(angle: course.yaw, axis: [0, 1, 0])
+                let view = course.camera
+                let tilt = simd_quatf(angle: view.pitch, axis: [1, 0, 0])
+                let roll = simd_quatf(angle: view.roll, axis: [0, 0, 1])
+                let spin = simd_quatf(angle: view.yaw, axis: [0, 1, 0])
                 archive.orientation = roll * tilt * spin
-                // Pinching changes focal length so the observer cannot enter
-                // a column. Dolly into a bay only once it is facing the lens.
-                let d = course.approach
-                let fov: Float = 64 - 38 * course.zoom - 4 * d
-                if abs(cam.camera.fieldOfViewInDegrees - fov) > 0.001 {
-                    cam.camera.fieldOfViewInDegrees = fov
+                if abs(cam.camera.fieldOfViewInDegrees - view.fov) > 0.001 {
+                    cam.camera.fieldOfViewInDegrees = view.fov
                 }
-                let x = 0.30 * sin(course.yaw * 2 + 0.4) * (1 - d)
-                let y = -0.12 - 0.51 * d - 0.28 * course.zoom
-                cam.position = [x, y, 0.22 - 2.24 * d]
+                cam.position = view.position
                 if let selected, let volume = archive.findEntity(named: selected.storageKey) {
                     ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
                 } else {
@@ -168,7 +163,8 @@ struct Shelf3DView: View {
             strip.position = position(0, radius - 0.18, y + 0.012)
             gallery.addChild(strip)
             let sign = ArchiveBinding.plaque(for: section)
-            sign.position = position(0, radius - 0.19, y - 0.132)
+            sign.scale = [0.396, 0.396, 1]
+            sign.position = position(0, radius - 0.19, y - 0.069)
             gallery.addChild(sign)
             let rowLayout = GalleryPacking(section, slots: Array(slots.keys))
             for binding in rowLayout.books {

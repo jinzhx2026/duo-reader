@@ -25,7 +25,11 @@ struct GalleryLandmark {
     }
 
     private func world(_ p: Point) -> Point {
-        let q = p + Point(0, 0.32, -6.85)
+        // Keep the main object low in the opening. The long suspension
+        // stays attached to the upper beams after scaling the exhibit.
+        let scale: Float = section == .geography ? 0.43 : 0.485
+        var q = p * scale + Point(0.01, 0.335, -6.85)
+        if abs(p.y) >= 1.8 { q.y = p.y }
         switch section {
         case .literature: return q
         case .geography: return [-q.z, q.y, q.x]
@@ -35,7 +39,7 @@ struct GalleryLandmark {
     }
 
     private mutating func rod(_ a: Point, _ b: Point, _ width: Float, _ finish: Finish) {
-        rods.append(Rod(a: world(a), b: world(b), width: width, finish: finish))
+        rods.append(Rod(a: world(a), b: world(b), width: width * 0.80, finish: finish))
     }
 
     private mutating func path(_ points: [Point], _ width: Float, _ finish: Finish) {

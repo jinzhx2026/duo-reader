@@ -60,7 +60,7 @@ func testArchive() {
                 if abs(point.y) < 1.4 { heights.append(point.y) }
             }
         }
-        precondition(depths.max()! - depths.min()! > 0.65 && heights.max()! - heights.min()! > 0.95)
+        precondition(depths.max()! - depths.min()! > 0.37 && heights.max()! - heights.min()! > 0.48)
         print("Gallery", section.code, section.title, rods.count, "facets clear of shelf")
         for i in 0..<51 {
             precondition(section.neighbors.contains(LibrarySection.bindings[section.binding(i)]))
@@ -80,7 +80,15 @@ func testArchive() {
             let reached = source.browsing(zone, fraction: 1)
             precondition(abs(reached.yaw - source.yaw) <= .pi + 0.0001)
             precondition(cos(reached.yaw - ArchiveCourse.bearing(index)) > 0.99999)
-            precondition(reached.zoom == 0.64 && reached.approach == 0)
+            precondition(reached.zoom == 0.34 && reached.inspection == 1 && reached.approach == 0)
+            let lens = reached.camera
+            let depth = 4.20 * cos(0.192 as Float) + lens.position.z
+            let projected = 0.44 / (2 * depth * tan(lens.fov * .pi / 360))
+            precondition(projected > 0.345 && projected < 0.38)
+            let side = reached.browsing(LibrarySection.allCases[(index + 1) % 4], fraction: 0.45)
+            precondition(side.inspection == 0 && side.approach == 0)
+            let taken = reached.aimed(at: index, fraction: outward.focus)
+            precondition(abs(taken.camera.position.z - lens.position.z) < 0.00001)
             precondition(source.browsing(zone, fraction: 0) == source)
             let pose = source.aimed(at: index, fraction: outward.focus)
             precondition(abs(pose.yaw - source.yaw) <= .pi + 0.0001)

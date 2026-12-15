@@ -8,6 +8,7 @@ struct ArchiveCourse: Equatable {
     var roll: Float = -0.18
     var zoom: Float = 0
     var approach: Float = 0
+    var inspection: Float = 0
 
     static func bearing(_ index: Int) -> Float { Float(index) * .pi / 2 }
 
@@ -30,26 +31,54 @@ struct ArchiveCourse: Equatable {
         result.yaw += turn
         result.pitch += 0.16 * sin(turn * 2)
         result.roll += 0.24 * sin(turn * 1.4)
+        let retreat = inspection * Self.ease(Float(time / 1.3))
+        result.inspection -= retreat
+        result.zoom *= 1 - retreat
         return result
     }
 
-    func aimed(at index: Int, fraction: Float) -> Self {
-        let angle = Self.bearing(index) - yaw
-        let shortest = atan2(sin(angle), cos(angle))
-        let t = Self.ease(fraction / 0.83)
-        let push = Self.ease((fraction - 0.64) / 0.36)
-        return Self(yaw: yaw + shortest * t, pitch: pitch * (1 - t),
-                    roll: roll * (1 - t), zoom: zoom * (1 - t), approach: push)
+    /// Recede to the clear centre before crossing an intervening stack.
+    private func transition(to index: Int, fraction f: Float, browsing: Bool) -> Self {
+        let delta = Self.bearing(index) - yaw
+        let shortest = atan2(sin(delta), cos(delta))
+        let sameBay = abs(shortest) < 0.03
+        let retreat = sameBay ? Float(0) : inspection * 0.28
+        let t = Self.ease((f - retreat) / (0.76 - retreat))
+        let push = Self.ease((f - 0.62) / 0.38)
+        let staying = sameBay ? inspection : 0
+        let source = (inspection - staying) * (1 - Self.ease(f / 0.28))
+        let arriving = staying + (1 - staying) * push
+        let move = browsing ? arriving : staying * (1 - t)
+        let approach = browsing ? Float(0) : staying * t + (1 - staying) * push
+        let z = zoom * (1 - t) + (browsing ? 0.34 * t : 0)
+        return Self(yaw: yaw + shortest * t, pitch: pitch * (1 - t), roll: roll * (1 - t),
+                    zoom: z, approach: approach, inspection: source + move)
     }
 
-    /// Browsing stops far enough back to read the plaque and adjacent books.
-    /// Preserve the current turn count so a second choice never unwinds it.
+    func aimed(at index: Int, fraction: Float) -> Self {
+        guard fraction > 0 else { return self }
+        return transition(to: index, fraction: fraction, browsing: false)
+    }
+
     func browsing(_ section: LibrarySection, fraction: Float) -> Self {
-        let angle = Self.bearing(section.rawValue) - yaw
-        let t = Self.ease(fraction)
-        return Self(yaw: yaw + atan2(sin(angle), cos(angle)) * t,
-                    pitch: pitch + (0.055 - pitch) * t, roll: roll * (1 - t),
-                    zoom: zoom + (0.64 - zoom) * t)
+        transition(to: section.rawValue, fraction: fraction, browsing: true)
+    }
+
+    /// Short dolly and small off-axis angle show the shoulders of the
+    /// books. Counter-translate the lens to keep the chosen spine in focus.
+    struct Camera {
+        let yaw, pitch, roll, fov: Float
+        let position: SIMD3<Float>
+    }
+    var camera: Camera {
+        let side = -0.192 * inspection
+        let elevation = -0.045 * inspection
+        let d = approach + inspection
+        let x = 0.30 * sin(yaw * 2 + 0.4) * (1 - d) - 4.20 * sin(side)
+        let y = (-0.12 - 0.28 * zoom) * (1 - d) - 0.63 * approach - 0.855 * inspection
+        let fov = 64 - 38 * zoom - 4 * approach
+        return Camera(yaw: yaw + side, pitch: pitch + elevation, roll: roll, fov: fov,
+                      position: [x, y, 0.22 - 3.05 * d])
     }
 
     static func demonstration(_ time: TimeInterval) -> Self {
@@ -63,7 +92,7 @@ struct ArchiveCourse: Equatable {
                         roll: -0.39 * cos(turn))
         }
         let close = ease(t - 6) - ease(t - 7)
-        return Self(yaw: 2 * .pi, pitch: 0.11 * close,
-                    roll: -0.39 * (1 - close), zoom: close)
+        return Self(yaw: 2 * .pi, pitch: 0, roll: -0.39 * (1 - close),
+                    zoom: 0.34 * close, inspection: close)
     }
 }
