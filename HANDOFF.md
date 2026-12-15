@@ -1,11 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
-更新于 2026-12-15，覆盖第 125 轮。后续开发请继续维护本文件，先读本页，再看对应任务日志和源代码。**历史验收 4/10，当前禁止打包、提交或分发 IPA。**
+更新于 2026-12-15，覆盖第 126 轮。后续开发请继续维护本文件，先读本页，再看对应任务日志和源代码。**历史验收 4/10，当前禁止打包、提交或分发 IPA。**
 
 ## 从哪里接手
 
 - 工作分支为 [codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)。主分支 main 仍在 c2138c0（第 38 轮）。新工作区只拉取 main 会看不到后续实现。保留用户改动，不强推、不擅自合并。
-- 最近已在云端编译的应用提交为 [01fb316](https://github.com/jinzhx2026/duo-reader/commit/01fb3166230761bca8714db02b4188e178816622)。[Snapshot #111](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057) 已结束，阅读成功，手势和分段取帧失败。文档更新不改变已验证的代码版本。
+- 最近已在云端编译的应用提交为 [01fb316](https://github.com/jinzhx2026/duo-reader/commit/01fb3166230761bca8714db02b4188e178816622)。[Snapshot #111](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057) 已结束，阅读成功，手势和分段取帧失败。第 126 轮只改离线检查程序，应用代码仍与该版本一致。
 - 已核对 #111 两份崩溃报告。下一步将书库启动与书签跳转放在干净的独立模拟器中分别复现，检查资源峰值和 GPU 服务状态。同时保留独立阅读测试，不让书库问题阻塞铰链验收。真实展开、半折及手感仍欠证据。
 
 ## 产品与限制
@@ -39,6 +39,24 @@
 2. 在支持自动开合的 Duo 模拟器上关联目标角度、实测角度、系统回调、活动屏幕、页码和边缘。缺少接口就标记跳过。真机验证连续开合和触摸后再验收。
 3. 用同一书、同一机位逐段检验写实材质与取还书光影。再查翻页背面文字、扭转、阴影、取消与落页。第 2、3、4、7 项必须有脚本演示或 UI 手势分段帧。最后复核十项并记录 SHA。未通过禁止触发 build.yml。
 4. 每次代码改动和取证结束都在这里写下提交、运行链接、通过及失败、证据来源、下一步。不要依赖前一位智能体的私有目录或聊天记忆。
+
+## 第 126 轮 · 复核铰链反馈
+
+[50826c0](https://github.com/jinzhx2026/duo-reader/commit/50826c0) 加强了离线检查。此提交未重跑 Xcode。用 #111 原附件复核，12 组数据均可对应原图，22 项 Python 测试和 Swift 核心测试通过，包括 180 个阅读状态与 51 个偏轴翻页姿态。以下数值来自同一份历史附件，不重复计分。
+
+| 来源与样本 | 窗口和状态 | 核对结果 |
+| --- | --- | --- |
+| [native 原图](docs/evidence/111/native.png) | 466 × 678 pt，1398 × 2034 px，系统回调 closed，0° | 第 1 页。最外圈左、右、上、下平均灰度分别为 246.12、246.04、246.43、246.26，中央灰度差 0.02 |
+| [01-open 原图](docs/evidence/111/01-open.png)、02-half、03-flat | 指定 951 × 669 pt，竖轴 x = 475.5，180° → 90° → 180° | 第 1、2 页。书沟与纸面灰度差 68.88 → 95.39 → 68.88。模拟半折两侧各预留 25.5 pt |
+| 04-table、05-cover、06-reopen | 指定横轴半折、闭合、重开 | 上下排页，合上停在第 2 页，展开后重新显示第 1、2 页 |
+| [notes 原图](docs/evidence/111/notes.png)、citation、resume | 指定内屏，UI 测试依次点击 | 第 2 页打开笔记，点击引文转到第 1 页，关闭后回到双页 |
+| [atlas 原图](docs/evidence/111/atlas.png)、restored | 指定内屏，UI 测试依次点击 | 星图保留当前页与重点引文，关闭后恢复第 1、2 页 |
+
+仓库中的四张 PNG 均为原始模拟器截图，保留测试框。带“模拟布局”按钮的灰色区域属于外屏测试容器。未裁切的 native 才用于检测实际屏幕边缘。灰度按 0 至 255 计，边缘平均值用于筛查整条黑边，仍需人工看四角与局部缺口。脚本不判断动画连续性。
+
+- SwiftUI 的 [onHingeChange](https://developer.apple.com/documentation/swiftui/view/onhingechange%28isenabled%3A_%3A%29) 提供状态与角度。[reservedRegions](https://developer.apple.com/documentation/swiftui/geometryproxy/reservedregions%28kind%3Aoptions%3Alayoutdirectionbehavior%3A%29) 提供物理分界，摊平也保留轴位，激活时为正文避让。角度驱动书沟阴影，布局依据系统姿态和可用区域。不要让角度抖动触发反复分页。
+- ci/select_xcode.sh 编译探测 [XCUIHinge.angle](https://developer.apple.com/documentation/xcuiautomation/xcuihinge/angle)，不要强开编译标志。接口可用时 DuoPoseTests 依次驱动 0°、90°、180°、90°、0°，保存 pose 图片和 sensor 文本。XCTest 记录弧度，应用回报度数。ci/verify_poses.py 逐帧核对请求角、实际角、回调、当前页、窗口比例、折线、四边和内外屏切换，输出 poses.json。当前只有合成测试覆盖这条自动化路径，尚无这五帧真实活动屏证据。
+- ci/hinge_feedback.py 生成独立的 feedback.json。系统样本缺回调、标记为 fixture、丢页或残留书沟都会失败。应用在旧系统仍可按窗口几何降级。不要把退化布局计作 API 实测。折叠态 display 3 的黑屏不能计作展开证据，也不能凭其判定应用崩溃。
 
 ## #111 故障定位与证据索引
 
