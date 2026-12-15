@@ -175,6 +175,7 @@ struct SpreadReader: View {
             return
         }
         self.renderer = renderer
+        let pages = layout.window.texturePages(replayingReturn: flipDemo)
         #if targetEnvironment(simulator)
         let audit = ProcessInfo.processInfo.arguments.contains("-paperAudit")
         func sample(_ phase: String, _ uploaded: [Int: MTLTexture]) {
@@ -183,7 +184,7 @@ struct SpreadReader: View {
             let row: [String: Any] = [
                 "phase": phase, "page": layout.window.anchor + 1,
                 "controls": layout.controlsVisible, "font": Double(layout.fontSize),
-                "tone": layout.paper.rawValue, "target": layout.window.texturePages.sorted().map { $0 + 1 },
+                "tone": layout.paper.rawValue, "target": pages.sorted().map { $0 + 1 },
                 "previousBytes": leafImages.values.reduce(0) { $0 + $1.allocatedSize },
                 "uploadedBytes": uploaded.values.reduce(0) { $0 + $1.allocatedSize },
                 "uploaded": uploaded.keys.sorted().map { $0 + 1 },
@@ -217,7 +218,7 @@ struct SpreadReader: View {
             }
         }
         var textures: [Int: MTLTexture] = [:]
-        for i in layout.window.texturePages {
+        for i in pages.sorted() {
             let size = layout.format.leafSize(second: !i.isMultiple(of: 2))
             let image = ImageRenderer(content: pageView(i).frame(width: size.width, height: size.height))
             image.isOpaque = true
@@ -236,7 +237,7 @@ struct SpreadReader: View {
         sample("complete", textures)
         #endif
         leafImages = textures
-        let ready = textures.count == layout.window.texturePages.count &&
+        let ready = textures.count == pages.count &&
             (layout.format.spread || paperStock != nil)
         reportPreparation("ready=\(ready) count=\(textures.count) size=\(size) GPU=\(renderer.device.name)")
     }

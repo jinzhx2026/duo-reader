@@ -21,12 +21,22 @@ struct ReadingWindow: Equatable {
     var previous: Int? { base >= step ? base - step : nil }
     var next: Int? { base + step < count ? base + step : nil }
 
-    // Front/back pairs for one possible turn in either direction.
-    var texturePages: Set<Int> {
-        var result = Set<Int>()
-        if previous != nil { result.formUnion([base - 1, base]) }
-        if let next { result.formUnion([next - 1, next]) }
-        return result
+    // Only moving faces need Metal prints. The stationary page underneath
+    // is already laid out by SwiftUI. A scripted return starts from the
+    // destination without committing a new anchor, so plan both legs here.
+    func texturePages(replayingReturn: Bool = false) -> Set<Int> {
+        var pages = Set<Int>()
+        func include(_ start: Int, backward: Bool) {
+            let leaf = TurningLeaf(base: start, spread: spread, backward: backward)
+            pages.insert(leaf.front)
+            if let back = leaf.back { pages.insert(back) }
+        }
+        if !replayingReturn, previous != nil { include(base, backward: true) }
+        if let next {
+            include(base, backward: false)
+            if replayingReturn { include(next, backward: true) }
+        }
+        return pages
     }
 
     func target(for drag: CGFloat) -> Int? {

@@ -14,14 +14,29 @@ import CoreGraphics
                 for anchor in -1...count {
                     let w = ReadingWindow(count: count, spread: spread, anchor: anchor)
                     precondition(w.base % w.step == 0 && w.base <= w.anchor)
-                    precondition(w.texturePages.allSatisfy { (0..<count).contains($0) })
+                    let printed = w.texturePages()
+                    let replay = w.texturePages(replayingReturn: true)
+                    precondition(printed.union(replay).allSatisfy { (0..<count).contains($0) })
+                    if !spread {
+                        precondition(printed == (count < 2 ? [] : [w.base]))
+                    }
+                    if let next = w.next {
+                        let first = TurningLeaf(base: w.base, spread: spread, backward: false)
+                        let last = TurningLeaf(base: next, spread: spread, backward: true)
+                        let used = [first.front, first.back, last.front, last.back].compactMap { $0 }
+                        precondition(replay == Set(used))
+                    } else {
+                        precondition(replay.isEmpty)
+                    }
+                    var required = Set<Int>()
                     for backwards in [false, true] {
                         guard let target = backwards ? w.previous : w.next else { continue }
                         let leaf = TurningLeaf(base: w.base, spread: spread, backward: backwards)
-                        precondition(w.texturePages.contains(leaf.front))
+                        required.insert(leaf.front)
                         if spread {
                             guard let reverse = leaf.back else { preconditionFailure("Missing reverse") }
-                            precondition(leaf.front + 1 == reverse && w.texturePages.contains(reverse))
+                            precondition(leaf.front + 1 == reverse)
+                            required.insert(reverse)
                             precondition(![leaf.underLeft, leaf.underRight].contains(reverse))
                             precondition(leaf.underLeft == (backwards ? target : w.base))
                             precondition(leaf.underRight == (backwards ? w.base : target) + 1)
@@ -36,6 +51,7 @@ import CoreGraphics
                                                  projected: travel * 0.34, window: w)
                         precondition(advance.target == target && cancel.target == nil)
                     }
+                    precondition(required == printed)
                     let folded = ReadingWindow(count: count, spread: !spread, anchor: w.anchor)
                     precondition(folded.anchor == w.anchor)
                     if let next = w.next {
@@ -47,6 +63,10 @@ import CoreGraphics
                 }
             }
         }
+        let bookmark = ReadingWindow(count: 12, spread: false, anchor: 2)
+        precondition(bookmark.texturePages() == [2])
+        precondition(bookmark.texturePages(replayingReturn: true) == [2, 3])
+        print("Paper: live and scripted forward/return prints cover exactly the moving faces for 0...100 pages")
         for size in [CGSize(width: 466, height: 875), CGSize(width: 875, height: 466)] {
             let cover = ReaderLayout(size: size)
             precondition(!cover.spread && cover.pageSize == size && cover.controlsOffset == 0)
@@ -66,7 +86,7 @@ import CoreGraphics
         let end = ReadingWindow(count: 12, spread: true, anchor: 11)
         precondition(end.base == 10 && end.previous == 8 && end.target(for: 1) == nil)
         let mid = ReadingWindow(count: 12, spread: true, anchor: 5)
-        precondition(mid.texturePages == [3, 4, 5, 6])
+        precondition(mid.texturePages() == [3, 4, 5, 6])
         let start = Date()
         for direction: CGFloat in [-1, 1] {
             let land = PageLanding(start: start, from: direction * 0.3, projected: direction * 0.7, window: mid)
