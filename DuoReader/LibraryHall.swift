@@ -191,15 +191,27 @@ enum LibraryHall {
         return material
     }
 
+    // The far sections pick up a soft floor of scattered light. Their
+    // brighter faces still vary with the angle to the key and window.
+    private static func distantMetal(_ rgb: SIMD3<Float>, haze: Float) -> PhysicallyBasedMaterial {
+        var m = PhysicallyBasedMaterial()
+        m.baseColor = .init(tint: UIColor(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1))
+        m.roughness = .init(floatLiteral: 0.54)
+        m.metallic = .init(floatLiteral: 0.43)
+        m.emissiveColor = .init(color: UIColor(red: 0.29, green: 0.34, blue: 0.38, alpha: 1))
+        m.emissiveIntensity = haze
+        return m
+    }
+
     private static func finish(_ surface: ArchiveLattice.Surface) -> RealityKit.Material {
         switch surface {
         case .readingLight: return diffuser(warm: true)
         case .guideLight: return diffuser(warm: false)
-        case .distant: return UnlitMaterial(color: UIColor(red: 0.20, green: 0.232, blue: 0.242, alpha: 1))
-        case .recess: return UnlitMaterial(color: UIColor(red: 0.119, green: 0.152, blue: 0.180, alpha: 1))
-        case .patina: return UnlitMaterial(color: UIColor(red: 0.51, green: 0.40, blue: 0.26, alpha: 1))
-        case .twilight: return UnlitMaterial(color: UIColor(red: 0.32, green: 0.46, blue: 0.56, alpha: 1))
-        case .filament: return UnlitMaterial(color: UIColor(red: 1, green: 0.94, blue: 0.79, alpha: 1))
+        case .distant: return distantMetal([0.29, 0.285, 0.26], haze: 0.105)
+        case .recess: return distantMetal([0.12, 0.155, 0.18], haze: 0.15)
+        case .patina: return distantMetal([0.66, 0.48, 0.28], haze: 0.08)
+        case .twilight: return distantMetal([0.36, 0.47, 0.51], haze: 0.13)
+        case .filament: return UnlitMaterial(color: UIColor(red: 0.94, green: 0.86, blue: 0.70, alpha: 1))
         case .ice: return UnlitMaterial(color: UIColor(red: 0.35, green: 0.61, blue: 0.76, alpha: 1))
         case .amber: return UnlitMaterial(color: UIColor(red: 0.94, green: 0.64, blue: 0.32, alpha: 1))
         default: break

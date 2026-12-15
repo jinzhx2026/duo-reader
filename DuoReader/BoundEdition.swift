@@ -13,6 +13,13 @@ enum BoundEdition {
                                                           options: .init(semantic: .normal))
     private static var boards: [String: UIImage] = [:]
 
+    #if targetEnvironment(simulator)
+    static var materialReport: String {
+        let edges = UIImage(named: "book_pattern_page.jpg") != nil
+        return "cloth=\(cloth != nil) normal=\(normal != nil) roughness=\(roughness != nil) edges=\(edges) plates=\(plates != nil)"
+    }
+    #endif
+
     static func linen(_ material: inout PhysicallyBasedMaterial) {
         if let normal { material.normal = .init(texture: .init(normal)) }
         if let roughness { material.roughness = .init(scale: 0.91, texture: .init(roughness)) }

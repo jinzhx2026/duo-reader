@@ -1,5 +1,6 @@
 import SwiftUI
 import RealityKit
+import ImageIO
 
 /// The camera floats at the centre. Every printed book and all six directions
 /// of the archive rotate together. Lights stay in the observer's frame.
@@ -24,14 +25,14 @@ struct Shelf3DView: View {
                 cam.camera.fieldOfViewInDegrees = 64
                 root.addChild(cam)
                 let light = DirectionalLight()
-                light.light.intensity = 520
+                light.light.intensity = 425
                 light.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 light.orientation = simd_quatf(angle: -0.7, axis: [1, 0.3, 0])
                 root.addChild(light)
                 // Spotlight 锥光：中心样本书最亮，边缘自然衰减
                 let spot = SpotLight()
-                spot.light.color = UIColor(red: 1.0, green: 0.88, blue: 0.70, alpha: 1)
-                spot.light.intensity = 10500
+                spot.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
+                spot.light.intensity = 9000
                 spot.shadow = SpotLightComponent.Shadow()
                 spot.light.innerAngleInDegrees = 17
                 spot.light.outerAngleInDegrees = 42
@@ -41,13 +42,13 @@ struct Shelf3DView: View {
                 spot.look(at: [0, -0.56, -4.4], from: spot.position, relativeTo: nil)
                 // 青色侧光与背景科幻光带呼应，给书脊轮廓光
                 let rim = PointLight()
-                rim.light.color = UIColor(red: 0.35, green: 0.85, blue: 1.0, alpha: 1)
-                rim.light.intensity = 690
+                rim.light.color = UIColor(red: 0.67, green: 0.83, blue: 1.0, alpha: 1)
+                rim.light.intensity = 510
                 rim.light.attenuationRadius = 6
                 rim.position = [-1.45, 0.8, -1.52]
                 root.addChild(rim)
                 let fill = PointLight()
-                fill.light.intensity = 570
+                fill.light.intensity = 285
                 fill.light.attenuationRadius = 7
                 fill.position = [1.44, -0.7, -0.63]
                 root.addChild(fill)
@@ -57,6 +58,7 @@ struct Shelf3DView: View {
                 let bindings = ArchiveBinding.materials()
                 LibraryHall.install(in: archive, bindings: bindings)
                 buildGalleries(root: archive, bindings: bindings)
+                await lightArchive(archive, in: root)
                 // Let RealityKit commit the camera and complete assembly before
                 // starting the door clock. Slow simulator startup must not eat
                 // the entire entrance or expose a tappable, empty library.
@@ -103,6 +105,35 @@ struct Shelf3DView: View {
         .ignoresSafeArea()
     }
 
+    /// A static off-camera source for specular reflections and diffuse bounce.
+    /// No environment image is drawn into the camera background.
+    private func lightArchive(_ archive: Entity, in root: Entity) async {
+        let options = [kCGImageSourceShouldAllowFloat: true] as CFDictionary
+        guard let url = Bundle.main.url(forResource: "Studio", withExtension: "exr"),
+              let input = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let pixels = CGImageSourceCreateImageAtIndex(input, 0, options),
+              let light = try? await EnvironmentResource(equirectangular: pixels, withName: "Archive studio") else {
+            #if targetEnvironment(simulator)
+            recordLighting("direct lights only")
+            #endif
+            return
+        }
+        let emitter = Entity()
+        root.addChild(emitter)
+        emitter.components.set(ImageBasedLightComponent(source: .single(light), intensityExponent: -0.75))
+        archive.components.set(ImageBasedLightReceiverComponent(imageBasedLight: emitter))
+        #if targetEnvironment(simulator)
+        recordLighting("studio \(pixels.width)x\(pixels.height) bpc=\(pixels.bitsPerComponent)")
+        #endif
+    }
+
+    #if targetEnvironment(simulator)
+    private func recordLighting(_ message: String) {
+        let state = FileManager.default.temporaryDirectory.appendingPathComponent("archive-light")
+        try? (message + " " + BoundEdition.materialReport).write(to: state, atomically: true, encoding: .utf8)
+    }
+    #endif
+
     func buildGalleries(root: Entity, bindings: [ArchiveBinding.Style]) {
         // The lip and printed volumes sit directly on the lattice crosspieces.
         let radius = ArchiveLattice.pitch
@@ -110,7 +141,7 @@ struct Shelf3DView: View {
             [x, y, -r]
         }
         let frame = SimpleMaterial(color: UIColor(red: 0.19, green: 0.22, blue: 0.26, alpha: 1), roughness: 0.37, isMetallic: true)
-        let trim = UnlitMaterial(color: UIColor(red: 0.52, green: 0.79, blue: 0.89, alpha: 1))
+        let trim = SimpleMaterial(color: UIColor(red: 0.58, green: 0.48, blue: 0.34, alpha: 1), roughness: 0.32, isMetallic: true)
         let pages = BoundEdition.leaves()
 
         // No cabinet, solid back or floor. Split rails let light from the

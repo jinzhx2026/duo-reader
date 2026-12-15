@@ -11,6 +11,10 @@
 | book_pattern_Rough.jpg | 表面粗糙度 | e73a3decc3fc793db0dbe9671fa434f3 |
 | book_pattern_page.jpg | 书口的纸层 | c64eef38d6aa652f69fa764679264680 |
 
+## 环境光
+
+Studio.exr 为 Sergej Majboroda 拍摄的 [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) 的 1K OpenEXR 原件，同为 CC0。发布方 MD5 为 fb8ceb57f57abfb12175e6a1c326ac53。仅在运行时提供环境反射与间接光，未用于显示天空或背景。
+
 ## 封面
 
 EditionPlates.png 是为本工程生成的四幅原创摄影风图版。它们是生成图，未使用电影剧照或现成书封。按左上、右上、左下、右下分别印在《雾港来信》《长河落日》《夜行手记》《纸上山河》封面。书库、陈列、取还和地标使用实体几何。这些图版不充当场景背景。

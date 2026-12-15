@@ -114,7 +114,8 @@ def capture(udid, name, flags, times):
     request, ready = tmp / "sample-time", tmp / "sample-ready"
     state = tmp / "leaf-state"
     installed = tmp / "archive-ready"
-    for item in (request, ready, state, installed):
+    light = tmp / "archive-light"
+    for item in (request, ready, state, installed, light):
         item.unlink(missing_ok=True)
     args = flags + (["-sampleClock"] if times else [])
     paths = []
@@ -128,6 +129,9 @@ def capture(udid, name, flags, times):
                 time.sleep(.1)
             if not installed.exists():
                 raise TimeoutError(f"{name}: library not assembled")
+            report = light.read_text() if light.exists() else "missing lighting report"
+            print("Library lighting:", report, flush=True)
+            (SHOTS / f"{name}-light.txt").write_text(report)
             # The assembly event precedes the first GPU render transaction.
             time.sleep(1.5)
         if name == "flip":

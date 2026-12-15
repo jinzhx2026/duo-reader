@@ -74,6 +74,17 @@ struct ArchiveLattice {
     // with successively dimmer parallel light rails. The six directions meet
     // at the same intersections. There are no image planes between the bays.
     private mutating func continuation(_ axis: Int) {
+        // Beyond the last crosspiece the light well ends in a recessed
+        // louvred baffle rather than exposing the black camera clear colour.
+        for sign: Float in [-1, 1] {
+            let terminus = Self.pitch * 13 * sign
+            add(coordinates(axis, terminus, 0, 0), coordinates(axis, 0.24, 5.4, 5.4), .recess)
+            for i in -8...8 {
+                let f: Surface = i == 0 ? .twilight : .distant
+                add(coordinates(axis, terminus - 0.24 * sign, Float(i) * 0.29, 0),
+                    coordinates(axis, 0.16, 0.20, 4.8), f)
+            }
+        }
         for level in 3...12 {
             let depth = (Float(level) + 0.5) * Self.pitch
             for sign: Float in [-1, 1] {
@@ -147,8 +158,8 @@ struct ArchiveLattice {
                 let p = coordinates(axis, 0, swap ? along : outer, swap ? outer : along)
                 let s = coordinates(axis, length, swap ? width : depth, swap ? depth : width)
                 var finish = rib(i + Int(unit() * 11))
-                if near && i == 6 { finish = .filament }
-                if near && i == 17 { finish = face == 0 ? .ice : .amber }
+                if near && i == 6 { finish = face == 0 ? .filament : .steel }
+                if near && i == 17 { finish = face == 1 ? (axis == 1 ? .ice : .twilight) : .bronze }
                 add(origin + p, s, finish)
             }
             // Pair short task lights with a dark recess at the intersections.
