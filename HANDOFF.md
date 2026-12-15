@@ -6,7 +6,7 @@
 
 - 工作分支为 [codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)。主分支 main 仍在 c2138c0（第 38 轮）。新工作区只拉取 main 会看不到后续实现。保留用户改动，不强推、不擅自合并。
 - 最近已在云端编译的应用提交为 [01fb316](https://github.com/jinzhx2026/duo-reader/commit/01fb3166230761bca8714db02b4188e178816622)。[Snapshot #111](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057) 已结束，阅读成功，手势和分段取帧失败。文档更新不改变已验证的代码版本。
-- 下一步先复核 #111 的两个失败任务与原始附件，定位书库加载或返回时丢失前台的原因。同时保留独立阅读测试，不让书库问题阻塞铰链验收。真实展开、半折及手感仍欠证据。
+- 已核对 #111 两份崩溃报告。下一步将书库启动与书签跳转放在干净的独立模拟器中分别复现，检查资源峰值和 GPU 服务状态。同时保留独立阅读测试，不让书库问题阻塞铰链验收。真实展开、半折及手感仍欠证据。
 
 ## 产品与限制
 
@@ -29,7 +29,7 @@
 
 [阅读测试](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/job/152400440267) 3 项通过，1 项自动开合跳过。hinge-feedback 内有 12 组记录。唯一来自系统的读数为模拟器外屏闭合 0°、466 × 678 pt、单页第 1 页。11 组 fixture 验证布局和点击，不能作为内屏开合实测。模拟从第 2 页合上仍停在第 2 页，重开显示第 1、2 页。笔记测试使用预置引文。当前云端 SDK 的 XCUIDevice 缺少 hinge 成员，自动开合能力与应用接收系统回调是两件事。
 
-[手势测试](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/job/152400440700) 外屏上下角往返翻页、选书归架通过。搜索无结果和控件返回书库时失去连接，入场和独立星图测试超时。[分段帧](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/job/152400440859) 入场获得 10 个不同样本，取还书光照对比失败，后续开书、翻页、书馆运动取帧缺失。静态图、脚本页面布局或单个成功任务均不能判定 10/10。
+[手势测试](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/job/152400440700) 外屏上下角往返翻页、选书归架通过。搜索无结果测试在等搜索框出现时断开，控件测试在点书签后等第 3 页时断开，尚未执行返回书架。入场和独立星图测试超时。[分段帧](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/job/152400440859) 入场获得 10 个不同样本，取还书光照对比失败，后续开书、翻页、书馆运动取帧缺失。静态图、脚本页面布局或单个成功任务均不能判定 10/10。
 
 ## 验收与后续顺序
 
@@ -39,3 +39,11 @@
 2. 在支持自动开合的 Duo 模拟器上关联目标角度、实测角度、系统回调、活动屏幕、页码和边缘。缺少接口就标记跳过。真机验证连续开合和触摸后再验收。
 3. 用同一书、同一机位逐段检验写实材质与取还书光影。再查翻页背面文字、扭转、阴影、取消与落页。第 2、3、4、7 项必须有脚本演示或 UI 手势分段帧。最后复核十项并记录 SHA。未通过禁止触发 build.yml。
 4. 每次代码改动和取证结束都在这里写下提交、运行链接、通过及失败、证据来源、下一步。不要依赖前一位智能体的私有目录或聊天记忆。
+
+## #111 故障定位与证据索引
+
+- 两份 Apple 崩溃报告均来自 [active-displays](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16861524341)。均以 METAL 102 / SIGABRT 终止，原因是与 SimMetalHost 的 XPC 连接中断。尚不清楚是渲染负载还是宿主服务不稳定，不能推断真机也会崩溃。
+- 搜索用例在 [LookupTests.swift 第 70 行](https://github.com/jinzhx2026/duo-reader/blob/01fb316/DuoReaderUITests/LookupTests.swift#L70) 等待 book-query，尚未输入搜索词。进程 8227 的故障线程位于 Metal 渲染管线编译。另一次手动旋转和选书归还通过。
+- 控件用例在 [ReaderControlsTests.swift 第 41 行](https://github.com/jinzhx2026/duo-reader/blob/01fb316/DuoReaderUITests/ReaderControlsTests.swift#L41) 点击 saved-3 后等待 page-3。进程 13589 的调用链为 SpreadReader.renderLeaf → PaperRenderer.texture → newTextureWithDescriptor。前面目录、字号、纸色、亮度、书签与进度操作已执行。优先单独复现这条路径，比较每次排版变化的纹理数量、尺寸和峰值。不能据此认定书签逻辑错误。
+- [snapshots](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16863631450) 中 retrieve 第一帧馆内空白，control 首帧无前台回复，innerprobeflat-shelf 未装配，orbit、flip、open、shelfdemo 未完成。手势外屏翻页测试通过只证明落页和往返，不能替代翻页过程取帧。
+- [hinge-feedback](https://github.com/jinzhx2026/duo-reader/actions/runs/49503735057/artifacts/16862837396) 与代码 01fb316 对应。归档 SHA-256 为 03d02899e50ec93245fab05c4e544c38c10e03ac6085889e882b5d0714a44a13。解压后先看 feedback.json，再按 file 查找原始 PNG，manifest.json 对应 XCResult 附件。仅 fixture 可按 viewport 裁去测试框，原生屏幕必须保留全图。Actions 附件有保留期，过期可按相同提交、同一启动参数重跑并单独标记。
