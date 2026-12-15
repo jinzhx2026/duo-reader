@@ -26,6 +26,25 @@ private struct ArchiveMesh {
         face(center: c - offset, u: -u, v: v, normal: -n)
     }
 
+    /// Sweep a square section along a line in world space. Tiny overlaps
+    /// close the seam between adjacent facets of a curved rail.
+    mutating func append(_ rod: GalleryLandmark.Rod) {
+        let center = (rod.a + rod.b) * 0.5
+        let d = simd_normalize(rod.b - rod.a)
+        let axis: SIMD3<Float> = abs(d.y) < 0.88 ? [0, 1, 0] : [1, 0, 0]
+        let i = simd_normalize(simd_cross(axis, d))
+        let j = simd_cross(d, i)
+        let u = i * (rod.width * 0.5)
+        let v = j * (rod.width * 0.5)
+        let w = (rod.b - rod.a) * 0.5 + d * (rod.width * 0.08)
+        face(center: center + w, u: u, v: v, normal: d)
+        face(center: center - w, u: -u, v: v, normal: -d)
+        face(center: center + u, u: v, v: w, normal: i)
+        face(center: center - u, u: -v, v: w, normal: -i)
+        face(center: center + v, u: w, v: u, normal: j)
+        face(center: center - v, u: -w, v: u, normal: -j)
+    }
+
     private mutating func face(center c: SIMD3<Float>, u: SIMD3<Float>, v: SIMD3<Float>,
                                normal: SIMD3<Float>) {
         let i = UInt32(positions.count)
@@ -74,6 +93,13 @@ enum LibraryHall {
                     }
                 }
                 batches[batch].append(solid, faceAxis: axis)
+            }
+        }
+        // Reuse material batches, with no per-frame rebuild or independent
+        // overlay. Real bindings in front can occlude the distant exhibits.
+        for section in LibrarySection.allCases {
+            for rod in GalleryLandmark(section).rods {
+                batches[rod.finish.rawValue].append(rod)
             }
         }
         for index in batches.indices {

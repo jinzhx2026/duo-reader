@@ -20,6 +20,25 @@ func testArchive() {
         precondition(LibrarySection.find(section.name + "馆") == section)
         let a = ArchiveCourse.bearing(section.rawValue)
         precondition(LibrarySection.nearest(x: sin(a), z: -cos(a)) == section)
+        // Check every facet before mesh construction. The instrument
+        // remains behind the extraction path, never in the camera bay.
+        let rods = GalleryLandmark(section).rods
+        precondition(!rods.isEmpty && rods.count < 2000)
+        var heights = [Float](), depths = [Float]()
+        for rod in rods {
+            let delta = rod.b - rod.a
+            precondition(rod.width > 0 && abs(delta.x) + abs(delta.y) + abs(delta.z) > 0.0001)
+            for point in [rod.a, rod.b] {
+                precondition(point.x.isFinite && point.y.isFinite && point.z.isFinite)
+                precondition(LibrarySection.nearest(x: point.x, z: point.z) == section)
+                let depth = max(abs(point.x), abs(point.z))
+                precondition(depth - rod.width > ArchiveLattice.pitch + 1.25)
+                depths.append(depth)
+                if abs(point.y) < 1.4 { heights.append(point.y) }
+            }
+        }
+        precondition(depths.max()! - depths.min()! > 0.65 && heights.max()! - heights.min()! > 0.95)
+        print("Gallery", section.code, section.title, rods.count, "facets clear of shelf")
         for i in 0..<51 {
             precondition(section.neighbors.contains(LibrarySection.bindings[section.binding(i)]))
         }
