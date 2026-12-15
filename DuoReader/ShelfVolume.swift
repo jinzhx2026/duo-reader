@@ -71,18 +71,22 @@ enum ShelfVolume {
         let length = channel.upperBound - channel.lowerBound
         let center = channel.lowerBound + length / 2
         let bottom = -size.y / 2
-        let bronze = SimpleMaterial(color: UIColor(red: 0.59, green: 0.39, blue: 0.18, alpha: 1),
-                                    roughness: 0.37, isMetallic: true)
-        let porcelain = UnlitMaterial(color: UIColor(red: 1, green: 0.83, blue: 0.52, alpha: 1))
-        let rim = ModelEntity(mesh: .generateBox(size: [size.x * 0.72, 0.002, length], cornerRadius: 0.0008),
-                              materials: [bronze])
-        rim.position = [0, bottom + 0.001, center]
-        slot.addChild(rim)
-        // Inside the overhang of the boards. The paper block sits 7 mm up.
+        var bronze = PhysicallyBasedMaterial()
+        bronze.baseColor = .init(tint: UIColor(red: 0.34, green: 0.21, blue: 0.076, alpha: 1))
+        bronze.roughness = .init(floatLiteral: 0.42)
+        bronze.metallic = .init(floatLiteral: 0.71)
+        let porcelain = UnlitMaterial(color: UIColor(red: 1, green: 0.88, blue: 0.64, alpha: 1))
+        // Separate slim channels. Keep the actual shelf visible between
+        // them and the lenses below the 7 mm overhang of the page block.
         for side: Float in [-1, 1] {
-            let lens = ModelEntity(mesh: .generateBox(size: [0.009, 0.001, length - 0.012]), materials: [porcelain])
-            lens.position = [side * size.x * 0.21, bottom + 0.0025, center]
-            slot.addChild(lens)
+            let rim = ModelEntity(mesh: .generateBox(size: [0.014, 0.002, length], cornerRadius: 0.0009),
+                                  materials: [bronze])
+            rim.position = [side * size.x * 0.27, bottom + 0.001, center]
+            slot.addChild(rim)
+            let lens = ModelEntity(mesh: .generateBox(size: [0.0045, 0.001, length - 0.012]),
+                                   materials: [porcelain])
+            lens.position = [0, 0.0015, 0]
+            rim.addChild(lens)
         }
         #if targetEnvironment(simulator)
         // The control uses the same camera, light well and flight path.
@@ -94,14 +98,14 @@ enum ShelfVolume {
         bounce.light.color = UIColor(red: 1, green: 0.73, blue: 0.43, alpha: 1)
         bounce.light.attenuationRadius = 0.29
         bounce.light.intensity = 0
-        bounce.position = [0, bottom + 0.046, size.z * 0.5]
+        bounce.position = [0, bottom + 0.063, size.z * 0.5 + 0.024]
         bounce.isEnabled = false
         slot.addChild(bounce)
     }
 
     private static func illuminate(_ slot: Entity, aperture: Float) {
         guard let bounce = slot.findEntity(named: "ledge-bounce") as? PointLight else { return }
-        let power = 68 * aperture
+        let power = 188 * aperture
         if bounce.light.intensity != power { bounce.light.intensity = power }
         if bounce.isEnabled != (power > 0) { bounce.isEnabled = power > 0 }
     }

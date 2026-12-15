@@ -32,6 +32,42 @@ struct GalleryPacking {
         }
     }
 
+    /// The plank top is mapped back to front. Compute a finite contact
+    /// footprint at the actual base of each tilted binding. Pixels beneath
+    /// the movable volume remain clear once the book leaves the shelf.
+    struct Ledge {
+        static let width = 1024, height = 96
+        static let depth: Float = 0.36
+        let visibility: [UInt8]
+
+        init(row: GalleryPacking) {
+            let width = Self.width, height = Self.height
+            let dx = ArchiveLattice.pitch / Float(width)
+            let dz = Self.depth / Float(height)
+            let reach: Float = 0.052
+            var values = [UInt8](repeating: 255, count: width * height)
+            for book in row.books where !row.removable.contains(book.slot) {
+                let center = book.x + book.height * sin(book.tilt) / 2
+                let half = book.width * cos(book.tilt) / 2
+                let first = max(0, Int((center - half - reach) / dx) + width / 2 - 1)
+                let last = min(width - 1, Int((center + half + reach) / dx) + width / 2 + 1)
+                for col in first...last {
+                    let x = (Float(col - width / 2) + 0.5) * dx
+                    let u = max(0, abs(x - center) - half)
+                    for line in 0..<height {
+                        let z = (Float(line - height / 2) + 0.5) * dz
+                        let v = max(0, abs(z + book.setback) - book.depth / 2)
+                        let r = min(1, sqrt(u * u + v * v) / reach)
+                        let sky = 0.10 + 0.90 * r * (2 - r)
+                        let i = line * width + col
+                        values[i] = min(values[i], UInt8((sky * 255).rounded()))
+                    }
+                }
+            }
+            visibility = values
+        }
+    }
+
     static let editionDepth: Float = 0.293
     let books: [Binding]
     private let removable: Set<Int>

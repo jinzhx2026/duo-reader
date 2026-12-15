@@ -144,7 +144,6 @@ struct Shelf3DView: View {
         func position(_ x: Float, _ r: Float, _ y: Float) -> SIMD3<Float> {
             [x, y, -r]
         }
-        let frame = SimpleMaterial(color: UIColor(red: 0.19, green: 0.22, blue: 0.26, alpha: 1), roughness: 0.37, isMetallic: true)
         let trim = SimpleMaterial(color: UIColor(red: 0.58, green: 0.48, blue: 0.34, alpha: 1), roughness: 0.32, isMetallic: true)
         let pages = BoundEdition.leaves()
 
@@ -153,7 +152,7 @@ struct Shelf3DView: View {
         let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
         let spineMesh = BoundEdition.roundBack()
         let cube = MeshResource.generateBox(size: 1)
-        let rail = MeshResource.generateBox(size: [4.4, 0.037, 0.36])
+        let rail = LibraryHall.Ledge()
         let guide = MeshResource.generateBox(size: [4.4, 0.005, 0.012])
         for section in LibrarySection.allCases {
             let row = section.rawValue
@@ -165,8 +164,9 @@ struct Shelf3DView: View {
             root.addChild(gallery)
             let y = ArchiveLattice.ledge
             let plankTop = y + 0.0185
-            let plank = ModelEntity(mesh: rail, materials: [frame])
-            plank.position = position(0, radius, y)
+            let rowLayout = GalleryPacking(section, slots: Array(slots.keys))
+            let plank = rail.make(row: rowLayout)
+            plank.position = position(0, radius, y - 0.002)
             gallery.addChild(plank)
             let strip = ModelEntity(mesh: guide, materials: [trim])
             strip.position = position(0, radius - 0.18, y + 0.012)
@@ -175,7 +175,6 @@ struct Shelf3DView: View {
             sign.scale = [0.396, 0.396, 1]
             sign.position = position(0, radius - 0.19, y - 0.069)
             gallery.addChild(sign)
-            let rowLayout = GalleryPacking(section, slots: Array(slots.keys))
             for binding in rowLayout.books {
                 let i = binding.slot
                 let w = binding.width, h = binding.height, depth = binding.depth, lean = binding.tilt

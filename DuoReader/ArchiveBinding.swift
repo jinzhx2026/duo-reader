@@ -14,6 +14,17 @@ enum ArchiveBinding {
     /// foreground spines. This leaves the dyes and the key light untouched.
     private static var occlusion = [GalleryPacking.Contact: TextureResource]()
 
+    static func scalar(_ bytes: [UInt8], width: Int, height: Int) -> TextureResource? {
+        guard bytes.count == width * height,
+              let source = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8,
+                                  bitsPerPixel: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                                  provider: source, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return try? TextureResource.generate(from: image, options: .init(semantic: .scalar))
+    }
+
     static func placed(_ style: Style, contact: GalleryPacking.Contact) -> PhysicallyBasedMaterial {
         var ink = style.print
         if occlusion[contact] == nil {
@@ -27,13 +38,7 @@ enum ArchiveBinding {
                     bytes.append(UInt8((255 * contact.exposure(u: u, height: v)).rounded()))
                 }
             }
-            guard let source = CGDataProvider(data: Data(bytes) as CFData),
-                  let image = CGImage(width: width, height: height, bitsPerComponent: 8,
-                                      bitsPerPixel: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-                                      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-                                      provider: source, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-            else { return ink }
-            occlusion[contact] = try? TextureResource.generate(from: image, options: .init(semantic: .scalar))
+            occlusion[contact] = scalar(bytes, width: width, height: height)
         }
         if let map = occlusion[contact] {
             ink.ambientOcclusion = .init(texture: .init(map))

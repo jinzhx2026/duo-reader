@@ -53,6 +53,23 @@ func testArchive() {
                 precondition(row.contact(at: slot - 1).right == 0)
                 precondition(row.contact(at: slot + 1).left == 0)
             }
+            if reserved == [25] {
+                typealias Mask = GalleryPacking.Ledge
+                let field = Mask(row: row).visibility
+                let middle = Mask.height / 2 * Mask.width
+                precondition(field.count == Mask.height * Mask.width)
+                // No baked shadow is left in the extraction slot.
+                precondition(field[middle + Mask.width / 2] == 255)
+                for i in [24, 26] {
+                    let b = row.books[i]
+                    let x = b.x + b.height * sin(b.tilt) / 2
+                    let sample = Int((x / ArchiveLattice.pitch + 0.5) * Float(Mask.width))
+                    precondition(field[middle + sample] < 35)
+                }
+                for offset in 1...12 {
+                    precondition(field[middle + Mask.width / 2 + offset] <= field[middle + Mask.width / 2 + offset - 1])
+                }
+            }
             var end: Float = -2.2
             for book in row.books {
                 let span = book.width * cos(book.tilt) + book.height * abs(sin(book.tilt))

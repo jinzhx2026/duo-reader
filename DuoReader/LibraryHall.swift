@@ -66,6 +66,83 @@ private struct ArchiveMesh {
 
 @MainActor
 enum LibraryHall {
+    /// A continuous rolled cap carries one contact map in real shelf
+    /// coordinates. All four galleries share the profile and brushed finish.
+    struct Ledge {
+        private let cap: MeshResource
+        private let core: MeshResource
+        private let metal: PhysicallyBasedMaterial
+
+        @MainActor init() {
+            let w = ArchiveLattice.pitch
+            let d = GalleryPacking.Ledge.depth
+            core = .generateBox(size: [w, 0.033, d], cornerRadius: 0.001)
+            // Roll both outer edges down onto the core. Leave the middle
+            // flat and flush with the feet of the books and the lamp.
+            let half = d * 0.5
+            let edge: Float = 0.004
+            let profile: [(Float, Float)] = [
+                (half, 0), (half - 0.0012, 0.0028), (half - edge, edge),
+                (-half + edge, edge), (-half + 0.0012, 0.0028), (-half, 0)
+            ]
+            var points = [SIMD3<Float>](), normals = [SIMD3<Float>]()
+            var uv = [SIMD2<Float>](), indices = [UInt32]()
+            for i in profile.indices.dropFirst() {
+                let (z0, h0) = profile[i-1], (z1, h1) = profile[i]
+                let n = simd_normalize(SIMD3<Float>(0, z0 - z1, h1 - h0))
+                let base = UInt32(points.count)
+                for (z, h) in [profile[i-1], profile[i]] {
+                    for side: Float in [-1, 1] {
+                        points.append([side * w / 2, h, z])
+                        uv.append([(side + 1) / 2, 0.5 - z / d])
+                        normals.append(n)
+                    }
+                }
+                indices += [base,base+1,base+2,base+2,base+1,base+3]
+            }
+            var mesh = MeshDescriptor(name: "Rolled ledge")
+            mesh.positions = .init(points)
+            mesh.normals = .init(normals)
+            mesh.textureCoordinates = .init(uv)
+            mesh.primitives = .triangles(indices)
+            cap = (try? MeshResource.generate(from: [mesh])) ?? .generateBox(size: [w, edge, d])
+            var finish = PhysicallyBasedMaterial()
+            finish.baseColor = .init(tint: UIColor(red: 0.145, green: 0.12, blue: 0.096, alpha: 1))
+            finish.metallic = .init(floatLiteral: 0.38)
+            finish.specular = .init(floatLiteral: 0.19)
+            finish.roughness = .init(floatLiteral: 0.64)
+            // Irregular longitudinal grinding marks modulate the breadth of
+            // the reflection. The metal has no painted specular highlight.
+            var state: UInt32 = 1731
+            var grain = [UInt8]()
+            for _ in 0..<512 {
+                state = state &* 1664525 &+ 1013904223
+                let line = 134 + Int(state >> 27)
+                for _ in 0..<64 {
+                    state = state &* 1664525 &+ 1013904223
+                    grain.append(UInt8(line + Int(state >> 28)))
+                }
+            }
+            if let texture = ArchiveBinding.scalar(grain, width: 64, height: 512) {
+                finish.roughness = .init(scale: 1, texture: .init(texture))
+            }
+            metal = finish
+        }
+
+        @MainActor func make(row: GalleryPacking) -> Entity {
+            let body = ModelEntity(mesh: core, materials: [metal])
+            typealias Map = GalleryPacking.Ledge
+            var top = metal
+            if let map = ArchiveBinding.scalar(Map(row: row).visibility, width: Map.width, height: Map.height) {
+                top.ambientOcclusion = .init(texture: .init(map))
+            }
+            let lip = ModelEntity(mesh: cap, materials: [top])
+            lip.position.y = 0.0165
+            body.addChild(lip)
+            return body
+        }
+    }
+
     static func install(in root: Entity, bindings: [ArchiveBinding.Style]) {
         let hall = Entity()
         hall.name = "atrium"
