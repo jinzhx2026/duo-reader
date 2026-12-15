@@ -87,6 +87,7 @@ struct ReaderScreen: View {
             .frame(width: pages.size.width, height: pages.size.height)
             .background(paper.color)
             .clipped()
+            if compare { companion(layout, insets: insets) }
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
@@ -108,6 +109,31 @@ struct ReaderScreen: View {
             if trace { print("Reader hinge \(feedback)") }
             #endif
         }
+    }
+
+    private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
+        let other = layout.leafSize(second: true)
+        let companion = StarAtlas.Companion(source: source, mode: $mode) {
+            writingPage = PageAddress(book: book.storageKey, page: record.page)
+        } close: {
+            mode = .book
+            controlsVisible = false
+        }
+        return StarAtlas(sources: [source], graph: graph, companion: companion) { address, annotation in
+            record.annotate(address.page, annotation)
+        } open: { destination in
+            // Keep the evidence on the opposite side when following a citation.
+            citation = destination
+            record.page = destination.address.page
+            controlsVisible = false
+        }
+        .padding(.leading, layout.stacked ? insets.leading : layout.foldInset)
+        .padding(.top, layout.stacked ? layout.foldInset : insets.top)
+        .padding(.trailing, insets.trailing)
+        .padding(.bottom, insets.bottom)
+        .frame(width: other.width, height: other.height)
+        .background(AtlasInk.night)
+        .clipped()
     }
 
     private var trace: Bool {
@@ -276,7 +302,19 @@ struct ReaderScreen: View {
             dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
                 .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
             dockItem("chart.bar", "进度") { panel = .progress }
-            dockItem("sparkles", "星图") { showAtlas = true }
+            if window.spread {
+                dockItem("note.text", "笔记") { mode = .notes; controlsVisible = false }
+                    .accessibilityLabel("对照笔记")
+                    .accessibilityIdentifier("compare-notes")
+                dockItem("sparkles", "星图") { mode = .atlas; controlsVisible = false }
+                    .accessibilityLabel("对照星图")
+                    .accessibilityIdentifier("compare-atlas")
+            } else if mode == .book {
+                dockItem("sparkles", "星图") { showAtlas = true }
+            } else {
+                dockItem("book", "双页") { mode = .book; controlsVisible = false }
+                    .accessibilityIdentifier("resume-spread")
+            }
         }
         .padding(.horizontal, 10).padding(.vertical, 6).glassPill(radius: 24)
     }

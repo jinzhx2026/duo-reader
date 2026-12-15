@@ -6,6 +6,14 @@ struct ReadingDestination: Equatable {
 }
 
 struct StarAtlas: View {
+    struct Companion {
+        let source: ReadingSource
+        let mode: Binding<ReadingMode>
+        let compose: () -> Void
+        let close: () -> Void
+    }
+
+    private let companion: Companion?
     private enum Tab: String, CaseIterable {
         case sky = "星图", excerpts = "要点", notes = "我的笔记"
     }
@@ -27,13 +35,19 @@ struct StarAtlas: View {
     private let save: (PageAddress, ReadingAnnotation) -> Void
     private let open: (ReadingDestination) -> Void
 
-    init(sources: [ReadingSource], graph: KnowledgeMap,
+    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil,
          save: @escaping (PageAddress, ReadingAnnotation) -> Void,
          open: @escaping (ReadingDestination) -> Void) {
+        self.companion = companion
+        _tab = State(initialValue: companion?.mode.wrappedValue == .notes ? .notes : .sky)
         _sources = State(initialValue: sources)
         _graph = State(initialValue: graph)
         self.save = save
         self.open = open
+    }
+
+    private func close() {
+        if let companion { companion.close() } else { dismiss() }
     }
 
     private var individual: Bool { sources.count == 1 }
@@ -66,7 +80,17 @@ struct StarAtlas: View {
         }
         .background(AtlasInk.night.ignoresSafeArea())
         .foregroundStyle(.white)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(companion == nil ? .dark : nil)
+        .onChange(of: tab) {
+            companion?.mode.wrappedValue = tab == .notes ? .notes : .atlas
+        }
+        .onChange(of: companion?.source.record) {
+            guard let companion else { return }
+            let name = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil
+            sources = [companion.source]
+            let address = PageAddress(book: companion.source.key, page: companion.source.record.page)
+            refresh(all: whole, term: name, address: address)
+        }
         .statusBarHidden(true)
         .alert("查看全书内容？", isPresented: $confirmScope) {
             Button("仅看已翻页", role: .cancel) {}
@@ -102,7 +126,7 @@ struct StarAtlas: View {
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
                     .accessibilityIdentifier("atlas-title")
                 Text("\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页")
                     .foregroundStyle(AtlasInk.silver).font(.caption).lineLimit(1)
@@ -113,10 +137,10 @@ struct StarAtlas: View {
                     if whole { refresh(all: false) } else { confirmScope = true }
                 }.font(.subheadline).foregroundStyle(AtlasInk.ice).frame(minHeight: 44)
             }
-            Button { dismiss() } label: {
+            Button { close() } label: {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
                     .background(.white.opacity(0.08), in: Circle())
-            }.accessibilityLabel("关闭星图").accessibilityIdentifier("atlas-close")
+            }.accessibilityLabel(companion == nil ? "关闭星图" : "恢复全屏双页").accessibilityIdentifier("atlas-close")
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
     }
@@ -147,7 +171,7 @@ struct StarAtlas: View {
             Text("从第一颗星开始").font(.title2)
             Text("翻开一本书，读过的主题会在这里相遇。")
                 .foregroundStyle(AtlasInk.silver).multilineTextAlignment(.center)
-            Button("返回选书") { dismiss() }.buttonStyle(.bordered)
+            Button("返回选书") { close() }.buttonStyle(.bordered)
         }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -264,9 +288,23 @@ struct StarAtlas: View {
     private var notes: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if let companion {
+                    let page = companion.source.record.page
+                    let existing = companion.source.record.notes[page]
+                    Button(action: companion.compose) {
+                        HStack {
+                            Label(existing == nil ? "记下想法" : "编辑本页笔记", systemImage: "square.and.pencil")
+                            Spacer()
+                            Text("第 \(page + 1) 页")
+                        }
+                        .foregroundStyle(AtlasInk.gold).padding(.horizontal, 16).frame(height: 46)
+                        .background(AtlasInk.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .accessibilityIdentifier("paired-note")
+                }
                 Text("共 \(graph.notes.count) 条  ·  重点置顶").font(.caption).foregroundStyle(AtlasInk.gold)
                 if graph.notes.isEmpty {
-                    Text("在阅读页点圆点，再点笔尖，记下自己的想法。")
+                    Text(companion == nil ? "在阅读页点圆点，再点笔尖，记下自己的想法。" : "翻动书页，随时记录。点原文可以回到笔记所在页。")
                         .foregroundStyle(AtlasInk.silver)
                 }
                 ForEach(graph.notes) { hit in
