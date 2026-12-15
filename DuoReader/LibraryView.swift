@@ -85,11 +85,13 @@ struct LibraryView: View {
         }
     }
 
-    private func scene(_ size: CGSize, from view: ArchiveCourse, transit: BookTransit) -> some View {
+    private func scene(_ size: CGSize, from view: ArchiveCourse, transit: BookTransit,
+                       checkpoint: TimeInterval? = nil) -> some View {
         let index = selected?.address.section.rawValue ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
         return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
-                           flight: transit.progress, resting: reading || showAtlas, marks: records.mapValues(\.shelfMark))
+                           flight: transit.progress, resting: reading || showAtlas, marks: records.mapValues(\.shelfMark),
+                           checkpoint: checkpoint)
             .frame(width: size.width, height: size.height)
     }
 
@@ -143,7 +145,7 @@ struct LibraryView: View {
                         let view: ArchiveCourse = shelfDemo ? .demonstration(t)
                             : (entranceDemo ? .entrance(t) : ArchiveCourse())
                         let transit = BookTransit.demonstration(retrieveDemo ? t : 0)
-                        scene(geo.size, from: view, transit: transit)
+                        scene(geo.size, from: view, transit: transit, checkpoint: (retrieveDemo || shelfDemo) ? t : nil)
                     }
                 } else {
                     liveScene(geo.size)

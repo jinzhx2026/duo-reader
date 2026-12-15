@@ -112,13 +112,26 @@ def screenshot(udid, path):
             time.sleep(1)
 
 
+def sample_confirmed(clock, scene, t):
+    if not clock.exists() or clock.read_text() != str(t):
+        return False
+    if scene is None:
+        return True
+    try:
+        return float(scene.read_text()) == t
+    except (FileNotFoundError, ValueError):
+        return False
+
+
 def capture(udid, name, flags, times):
     tmp = Path(sim("get_app_container", udid, APP, "data")) / "tmp"
     request, ready = tmp / "sample-time", tmp / "sample-ready"
+    marker = tmp / "scene-ready"
+    scene = marker if name in ("retrieve", "control", "shelfdemo") else None
     state = tmp / "leaf-state"
     installed = tmp / "archive-ready"
     light = tmp / "archive-light"
-    for item in (request, ready, state, installed, light):
+    for item in (request, ready, marker, state, installed, light):
         item.unlink(missing_ok=True)
     args = flags + (["-sampleClock"] if times else [])
     paths = []
@@ -150,17 +163,24 @@ def capture(udid, name, flags, times):
                 stage.write_text(str(t))
                 stage.replace(request)
                 deadline = time.monotonic() + 45
-                while not ready.exists() or ready.read_text() != str(t):
+                while not sample_confirmed(ready, scene, t):
                     if time.monotonic() >= deadline:
-                        raise TimeoutError(f"{name}: no acknowledgement at {t}s")
+                        seen = ready.read_text() if ready.exists() else "pending"
+                        view = marker.read_text() if marker.exists() else "pending"
+                        raise TimeoutError(f"{name}: {t}s not ready (clock={seen}, scene={view})")
                     time.sleep(.1)
             path = SHOTS / (f"{name}-{i}.png" if times else f"{name}.png")
             screenshot(udid, path)
             paths.append(path)
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
-                                          display=1, args=args, seconds=t)) + "\n")
-        if name in ("shelfdemo", "retrieve", "control", "shelf-outer"):
+                                          display=1, args=args, seconds=t,
+                                      scene_tick=float(marker.read_text()) if scene is not None else None)) + "\n")
+            if scene is not None:
+                # Keep the first captured image even on failure. Never
+                # advance the script to replace a bad pose or a black frame.
+                verify_library(path)
+        if name == "shelf-outer":
             for path in paths:
                 verify_library(path)
         if times:

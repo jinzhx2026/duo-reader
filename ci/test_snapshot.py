@@ -63,6 +63,21 @@ class CaptureChecks(unittest.TestCase):
         log = (self.directory / "entrance.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line)["seconds"] for line in log], SCENES["entrance"][1])
 
+    def test_pose_requires_both_scene_and_host_acknowledgement(self):
+        clock, scene = self.directory / "clock", self.directory / "scene"
+        clock.write_text("0")
+        self.assertFalse(snapshot.sample_confirmed(clock, scene, 0))
+        self.assertTrue(snapshot.sample_confirmed(clock, None, 0))
+        scene.write_text("0.0")
+        self.assertTrue(snapshot.sample_confirmed(clock, scene, 0))
+        clock.write_text("1.97")
+        for stale in ["0.0", "1.8", "", "nan"]:
+            scene.write_text(stale)
+            self.assertFalse(snapshot.sample_confirmed(clock, scene, 1.97))
+        scene.write_text("1.97")
+        self.assertTrue(snapshot.sample_confirmed(clock, scene, 1.97))
+        self.assertFalse(snapshot.sample_confirmed(clock, scene, 3.49))
+
     def test_library_needs_geometry(self):
         path = self.frame(0)
         image = Image.new("L", (400, 640), 0)

@@ -2,6 +2,32 @@ import SwiftUI
 import RealityKit
 import ImageIO
 
+#if targetEnvironment(simulator)
+/// Sample clocks live on SwiftUI's side of the bridge. Additionally require
+/// the scene to advance twice after applying the matching camera and book
+/// transforms. This is a timing fence only. CI still inspects the pixels.
+@MainActor
+private final class ArchiveCheckpoint {
+    var subscription: EventSubscription?
+    private var requested: TimeInterval?
+    private var remaining = 0
+
+    func applied(_ time: TimeInterval) {
+        guard requested != time else { return }
+        requested = time
+        remaining = 2
+    }
+
+    func sceneAdvanced() {
+        guard let requested, remaining > 0 else { return }
+        remaining -= 1
+        guard remaining == 0 else { return }
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("scene-ready")
+        try? String(requested).write(to: marker, atomically: true, encoding: .utf8)
+    }
+}
+#endif
+
 /// The camera floats at the centre. Every printed book and all six directions
 /// of the archive rotate together. Lights stay in the observer's frame.
 struct Shelf3DView: View {
@@ -12,6 +38,10 @@ struct Shelf3DView: View {
     var flight: Float
     var resting: Bool
     var marks: [String: ReadingRecord.ShelfMark]
+    var checkpoint: TimeInterval?
+    #if targetEnvironment(simulator)
+    @State private var recorder = ArchiveCheckpoint()
+    #endif
 
     var body: some View {
         ZStack {
@@ -65,6 +95,14 @@ struct Shelf3DView: View {
                 LibraryHall.install(in: archive, bindings: bindings)
                 buildGalleries(root: archive, bindings: bindings)
                 await lightArchive(archive, in: root)
+                #if targetEnvironment(simulator)
+                if checkpoint != nil, ProcessInfo.processInfo.arguments.contains("-sampleClock") {
+                    let observer = recorder
+                    observer.subscription = content.subscribe(to: SceneEvents.Update.self, on: nil) { [weak observer] _ in
+                        Task { @MainActor in observer?.sceneAdvanced() }
+                    }
+                }
+                #endif
                 // Let RealityKit commit the camera and complete assembly before
                 // starting the door clock. Slow simulator startup must not eat
                 // the entire entrance or expose a tappable, empty library.
@@ -98,6 +136,9 @@ struct Shelf3DView: View {
                 } else {
                     ShelfVolume.reshelve(in: archive, marks: marks)
                 }
+                #if targetEnvironment(simulator)
+                if let checkpoint { recorder.applied(checkpoint) }
+                #endif
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
                 guard let book = sampleBooks.first(where: { $0.storageKey == hit.entity.name }) else { return }
