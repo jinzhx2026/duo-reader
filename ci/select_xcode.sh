@@ -33,4 +33,4 @@ export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
 echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
 xcodebuild -version
 echo "::warning::XCUIHinge not available. Active inner screen and half-open tests remain unverified."
-echo "⚠️ 当前 SDK 缺少铰链自动化接口。仅执行外屏实测，内屏和半折未验收。" >> "$GITHUB_STEP_SUMMARY"
+echo "⚠️ 当前 SDK 缺少铰链自动化接口。外屏会记录应用收到的姿态，模拟布局独立核验，实际展开和半折未验收。" >> "$GITHUB_STEP_SUMMARY"

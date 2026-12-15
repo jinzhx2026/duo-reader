@@ -49,7 +49,13 @@ struct ReaderScreen: View {
             _citation = State(initialValue: destination)
         }
         #if targetEnvironment(simulator)
-        if snapshot && args.contains("-folioLab") { saved.page = 1 }
+        if snapshot && args.contains("-folioLab") {
+            saved.page = 1
+            if args.contains("-studySample") {
+                saved.annotate(0, ReadingAnnotation(text: "灯塔已经停用，信为什么还会寄到那里？",
+                    important: true, quote: "收信的地址却是一座早已停用的灯塔。", subject: "灯塔"))
+            }
+        }
         if snapshot && args.contains("-penultimate") {
             saved.page = max(0, book.pages.count - 2)
             for index in 0...saved.page {

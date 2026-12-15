@@ -75,6 +75,11 @@ struct HingeBookWindow<Content: View>: View {
 
     private func viewport(in proxy: GeometryProxy) -> BookViewport {
         let force = ProcessInfo.processInfo.arguments.contains("-spread")
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-innerprobe") {
+            return BookViewport(layout: ReaderLayout(size: proxy.size), hinge: .unavailable, source: "fixture")
+        }
+        #endif
         var division: CGRect?
         var active = false
         if #available(iOS 27.1, *),

@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [frames, gestures]
+        suite: [reading, frames, gestures]
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -50,6 +50,33 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoReader.app
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      - name: Drive the reader and correlate hinge callbacks with screenshots
+        if: matrix.suite == 'reading'
+        timeout-minutes: 22
+        run: |
+          xcrun simctl help | grep -Ei 'fold|hinge|display' || true
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" \
+            -parallel-testing-enabled NO -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 360 \
+            -only-testing:DuoReaderUITests/DuoPoseTests \
+            -only-testing:DuoReaderUITests/FolioTests \
+            -resultBundlePath Hinge.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Check paper coverage, fold contrast and right-page continuity
+        if: ${{ !cancelled() && matrix.suite == 'reading' && steps.boot.outcome == 'success' }}
+        run: |
+          xcrun xcresulttool export attachments --path Hinge.xcresult --output-path hinge-feedback
+          cp shots/displays.txt hinge-feedback/displays.txt
+          if [[ "$DUO_HINGE_FLAG" == HAS_XCUI_HINGE ]]; then
+            python ci/verify_poses.py hinge-feedback
+          fi
+          python ci/hinge_feedback.py hinge-feedback "$GITHUB_STEP_SUMMARY"
+      - if: always() && matrix.suite == 'reading' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hinge-feedback
+          path: hinge-feedback
+          if-no-files-found: error
       - name: Sample entrance before longer scenes
         if: matrix.suite == 'frames'
         run: python ci/snapshot.py entrance
@@ -94,6 +121,8 @@ jobs:
             -destination "platform=iOS Simulator,id=$DUO_UDID" \
             -parallel-testing-enabled NO -derivedDataPath build \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            -skip-testing:DuoReaderUITests/FolioTests \
+            -skip-testing:DuoReaderUITests/DuoPoseTests \
             -skip-testing:DuoReaderUITests/EntranceTests \
             -skip-testing:DuoReaderUITests/AtlasTests \
             -resultBundlePath DuoTests.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
@@ -101,9 +130,6 @@ jobs:
         if: ${{ !cancelled() && matrix.suite == 'gestures' && steps.boot.outcome == 'success' }}
         run: |
           xcrun xcresulttool export attachments --path DuoTests.xcresult --output-path active-displays
-          if [[ "$DUO_HINGE_FLAG" == HAS_XCUI_HINGE ]]; then
-            python ci/verify_poses.py active-displays
-          fi
       - if: always() && matrix.suite == 'gestures' && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:

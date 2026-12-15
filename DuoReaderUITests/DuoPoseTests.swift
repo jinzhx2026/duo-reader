@@ -16,7 +16,7 @@ final class DuoPoseTests: XCTestCase {
         defer { hinge.angle = original }
         hinge.angle = 0
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-reader"]
+        app.launchArguments = ["-nosplash", "-reader", "-hingeFeedback"]
         app.launch()
         let left = app.staticTexts["page-1"]
         let right = app.staticTexts["page-2"]
@@ -25,9 +25,12 @@ final class DuoPoseTests: XCTestCase {
                               ("03-open", .pi), ("04-half", .pi / 2), ("05-closed", 0)] {
             hinge.angle = angle
             let spread = angle > 0
+            let expected = spread ? (angle == .pi ? "open" : "partial") : "closed"
+            let dot = app.buttons["controls"]
             let deadline = Date().addingTimeInterval(12)
             repeat {
-                if left.exists && right.exists == spread && abs(hinge.angle - angle) < 0.05 {
+                if left.exists && right.exists == spread && abs(hinge.angle - angle) < 0.05,
+                   dot.exists, let value = dot.value as? String, value.contains("status=\(expected)") {
                     break
                 }
                 Thread.sleep(forTimeInterval: 0.2)
@@ -39,6 +42,16 @@ final class DuoPoseTests: XCTestCase {
             attachment.name = "pose-\(name).png"
             attachment.lifetime = .keepAlways
             add(attachment)
+            let reply = try XCTUnwrap(dot.value as? String)
+            let feedback = XCTAttachment(string: reply + " requested=\(angle) measured=\(hinge.angle)")
+            feedback.name = "sensor-\(name)"
+            feedback.lifetime = .keepAlways
+            add(feedback)
+            XCTAssertTrue(reply.contains("source=api") && reply.contains("status=\(expected)"), reply)
+            XCTAssertTrue(reply.contains("anchor=1") && reply.contains("mode=book"), reply)
+            let token = try XCTUnwrap(reply.split(separator: " ").first { $0.hasPrefix("deg=") })
+            let degrees = try XCTUnwrap(Double(token.dropFirst(4)))
+            XCTAssertEqual(degrees, Double(hinge.angle) * 180 / .pi, accuracy: 5, name)
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05, name)
             XCTAssertTrue(left.exists, name)
             XCTAssertEqual(right.exists, spread, name)
