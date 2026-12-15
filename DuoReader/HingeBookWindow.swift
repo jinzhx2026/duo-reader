@@ -1,0 +1,128 @@
+import SwiftUI
+
+/// A sensor update only changes the light. Page geometry comes from the
+/// reserved region in the same edge-to-edge coordinate space as the book.
+struct BookViewport: Equatable {
+    let layout: ReaderLayout
+    let hinge: ReaderHinge
+    let source: String
+
+    func feedback(window: ReadingWindow, mode: ReadingMode) -> String {
+        let axis = layout.spread ? (layout.stacked ? "horizontal" : "vertical") : "none"
+        let angle = hinge.degrees.map { String(Int($0.rounded())) } ?? "nil"
+        let pages = (window.base..<min(window.count, window.base + window.step)).map { String($0+1) }
+        return [
+            "source=\(source)", "status=\(hinge.status.rawValue)", "deg=\(angle)",
+            "size=\(Int(layout.size.width))x\(Int(layout.size.height))",
+            "axis=\(axis)", "seam=\(layout.spine)", "inset=\(layout.foldInset)",
+            "mode=\(mode.rawValue)", "anchor=\(window.anchor+1)", "pages=\(pages.joined(separator: ","))"
+        ].joined(separator: " ")
+    }
+}
+
+struct HingeBookWindow<Content: View>: View {
+    @ViewBuilder var content: (BookViewport, EdgeInsets) -> Content
+    @State private var hinge = ReaderHinge.unavailable
+    @State private var received = false
+    #if targetEnvironment(simulator)
+    @State private var step = 0
+    #endif
+
+    var body: some View {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-folioLab") {
+            laboratory
+        } else {
+            observed
+        }
+        #else
+        observed
+        #endif
+    }
+
+    @ViewBuilder private var observed: some View {
+        if #available(iOS 27.1, *) {
+            surface.onHingeChange { _, context in
+                received = true
+                guard let value = context.hinge else {
+                    hinge = .unavailable
+                    return
+                }
+                let status: ReaderHinge.Status
+                switch value.status {
+                case .closed: status = .closed
+                case .partiallyOpen: status = .partial
+                case .fullyOpen: status = .open
+                default: status = .unknown
+                }
+                hinge = ReaderHinge(status, degrees: value.angle.degrees)
+            }
+        } else {
+            surface
+        }
+    }
+
+    private var surface: some View {
+        GeometryReader { window in
+            GeometryReader { proxy in
+                let viewport = viewport(in: proxy)
+                content(viewport, window.safeAreaInsets)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .ignoresSafeArea(.container)
+        }
+    }
+
+    private func viewport(in proxy: GeometryProxy) -> BookViewport {
+        let force = ProcessInfo.processInfo.arguments.contains("-spread")
+        var division: CGRect?
+        var active = false
+        if #available(iOS 27.1, *),
+           let region = proxy.reservedRegions(kind: .division, options: .includeInactive,
+                                              layoutDirectionBehavior: .fixed).first {
+            division = region.frame
+            active = region.isActive
+        }
+        let layout = ReaderLayout(size: proxy.size, division: division, active: active,
+                                  forceSpread: force, posture: hinge.status)
+        let source = hinge.status != .unavailable ? "api" : (received ? "nil" : "geometry")
+        return BookViewport(layout: layout, hinge: hinge, source: source)
+    }
+
+    #if targetEnvironment(simulator)
+    // Explicitly labelled, scaled test viewport. Never reports sensor evidence.
+    private var laboratory: some View {
+        GeometryReader { host in
+            let sample = Self.sample(step)
+            let size = sample.layout.size
+            let scale = min(host.size.width / size.width, (host.size.height - 52) / size.height)
+            VStack(spacing: 0) {
+                content(sample, EdgeInsets())
+                    .frame(width: size.width, height: size.height)
+                    .scaleEffect(scale)
+                    .frame(width: size.width * scale, height: size.height * scale)
+                Button("模拟布局 · 切换姿态") { step = (step + 1) % 5 }
+                    .accessibilityIdentifier("next-pose")
+                    .font(.caption).foregroundStyle(.white)
+                    .frame(width: 192, height: 50)
+            }
+            .frame(width: host.size.width, height: host.size.height)
+            .background(Color(white: 0.12))
+        }.ignoresSafeArea()
+    }
+
+    private static func sample(_ index: Int) -> BookViewport {
+        let horizontal = index == 3
+        let closed = index == 4
+        let half = index == 1 || horizontal
+        let size = closed ? CGSize(width: 466, height: 678)
+            : (horizontal ? CGSize(width: 669, height: 951) : CGSize(width: 951, height: 669))
+        let div = horizontal ? CGRect(x: 0, y: 450, width: 669, height: 51)
+                             : CGRect(x: 450, y: 0, width: 51, height: 669)
+        let state = ReaderHinge(closed ? .closed : (half ? .partial : .open),
+                                degrees: closed ? 0 : (half ? 90 : 180))
+        return BookViewport(layout: ReaderLayout(size: size, division: closed ? nil : div,
+                            active: half, posture: state.status), hinge: state, source: "fixture")
+    }
+    #endif
+}

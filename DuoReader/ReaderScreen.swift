@@ -22,6 +22,7 @@ struct ReaderScreen: View {
     @State private var dimming = 0.0
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
+    @State private var mode: ReadingMode = .book
     @State private var writingPage: PageAddress?
     @State private var choosePage = false
     @State private var citation: ReadingDestination?
@@ -48,6 +49,7 @@ struct ReaderScreen: View {
             _citation = State(initialValue: destination)
         }
         #if targetEnvironment(simulator)
+        if snapshot && args.contains("-folioLab") { saved.page = 1 }
         if snapshot && args.contains("-penultimate") {
             saved.page = max(0, book.pages.count - 2)
             for index in 0...saved.page {
@@ -63,85 +65,108 @@ struct ReaderScreen: View {
         ReadingSource(key: book.storageKey, title: book.title, text: book.text, record: record)
     }
 
-    private func readingLayout(_ proxy: GeometryProxy) -> ReaderLayout {
-        let force = ProcessInfo.processInfo.arguments.contains("-spread")
-        if #available(iOS 27.1, *),
-           let region = proxy.reservedRegions(kind: .division, options: .includeInactive).first {
-            return ReaderLayout(size: proxy.size, division: region.frame, active: region.isActive,
-                                forceSpread: force)
-        }
-        return ReaderLayout(size: proxy.size, forceSpread: force)
-    }
-
-    private func readingArea(insets: EdgeInsets) -> some View {
-        GeometryReader { proxy in
-            let layout = readingLayout(proxy)
-            let window = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
+    private func readingArea(_ viewport: BookViewport, insets: EdgeInsets) -> some View {
+        let layout = viewport.layout
+        let compare = layout.comparison(mode)
+        let pages = layout.pages(for: mode)
+        let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
+        let padding = EdgeInsets(top: insets.top, leading: insets.leading,
+                                 bottom: compare && layout.stacked ? layout.foldInset : insets.bottom,
+                                 trailing: compare && !layout.stacked ? layout.foldInset : insets.trailing)
+        let slots = layout.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book)
+        return slots {
             ZStack {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                             format: layout, controlsVisible: controlsVisible,
-                             topInset: insets.top, bottomInset: insets.bottom, citation: citation, annotations: record.notes)
-                    .background(paper.color.ignoresSafeArea())
-                    .overlay(Color.black.opacity(dimming).ignoresSafeArea().allowsHitTesting(false))
-                VStack(spacing: 2) {
-                    if controlsVisible {
-                        header(showTitle: layout.controlsOffset == 0, window: window)
-                            .padding(.leading, insets.leading)
-                            .padding(.trailing, insets.trailing)
-                            .padding(.top, insets.top)
-                            .transition(.opacity)
-                    }
-                    Spacer().allowsHitTesting(false)
-                    if controlsVisible {
-                        dock.offset(x: layout.controlsOffset)
-                            .transition(.opacity)
-                    }
-                    Button {
-                        // Keep hit targets fixed throughout the reveal, including
-                        // when preparing new page textures takes several frames.
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            controlsVisible.toggle()
-                        }
-                    } label: {
-                        Circle().fill(Color.cyan)
-                            .frame(width: 9, height: 9)
-                            .shadow(color: .cyan.opacity(0.9), radius: 6)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(DockPressStyle())
-                    .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
-                    .accessibilityIdentifier("controls")
-                    .overlay(alignment: .trailing) {
-                        if window.next == nil && !controlsVisible && !graph.passages.isEmpty {
-                            Button { showAtlas = true } label: {
-                                Label("卷末星图", systemImage: "sparkles")
-                                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
-                                    .frame(width: 90, height: 44).contentShape(Rectangle())
-                            }
-                            .accessibilityIdentifier("atlas-end")
-                            .offset(x: 95)
-                        }
-                    }
-                    .offset(x: layout.controlsOffset)
-                }
-                .padding(.bottom, insets.bottom)
+                             format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
+                             topInset: padding.top, bottomInset: padding.bottom,
+                             leadingInset: padding.leading, trailingInset: padding.trailing,
+                             citation: citation, annotations: record.notes)
+                chrome(layout: pages, insets: padding, window: window, feedback: feedback)
             }
-            .onChange(of: window, initial: true) {
-                record.visit(window)
-                if citation?.address.page != record.page { citation = nil }
-            }
+            .frame(width: pages.size.width, height: pages.size.height)
+            .background(paper.color)
+            .clipped()
         }
+        .frame(width: layout.size.width, height: layout.size.height)
+        .background(paper.color)
+        .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
+        .onChange(of: window, initial: true) {
+            record.visit(window)
+            if citation?.address.page != record.page { citation = nil }
+        }
+        .onChange(of: layout.spread) {
+            // Reopening is always immersive. Never reopen a side panel merely
+            // because the previous session closed while taking notes.
+            mode = .book
+            controlsVisible = false
+            choosePage = false
+            showAtlas = false
+        }
+        .onChange(of: feedback, initial: true) {
+            #if targetEnvironment(simulator)
+            if trace { print("Reader hinge \(feedback)") }
+            #endif
+        }
+    }
+
+    private var trace: Bool {
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments.contains("-hingeFeedback")
+        #else
+        return false
+        #endif
+    }
+
+    private func chrome(layout: ReaderLayout, insets: EdgeInsets,
+                        window: ReadingWindow, feedback: String) -> some View {
+        VStack(spacing: 2) {
+            if controlsVisible {
+                header(showTitle: !layout.spread, window: window)
+                    .padding(.leading, insets.leading)
+                    .padding(.trailing, insets.trailing)
+                    .padding(.top, insets.top)
+                    .transition(.opacity)
+            }
+            Spacer().allowsHitTesting(false)
+            if controlsVisible {
+                dock(window: window).offset(x: layout.controlsOffset).transition(.opacity)
+            }
+            Button {
+                withAnimation(.easeOut(duration: 0.16)) { controlsVisible.toggle() }
+            } label: {
+                Circle().fill(Color(red: 0.16, green: 0.54, blue: 0.59))
+                    .frame(width: 8, height: 8)
+                    .shadow(color: .cyan.opacity(0.42), radius: 4)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(DockPressStyle())
+            .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
+            .accessibilityIdentifier("controls")
+            .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
+            .overlay(alignment: .trailing) {
+                if !window.spread && mode == .book && window.next == nil &&
+                    !controlsVisible && !graph.passages.isEmpty {
+                    Button { showAtlas = true } label: {
+                        Label("卷末星图", systemImage: "sparkles")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
+                            .frame(width: 90, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("atlas-end")
+                    .offset(x: 95)
+                }
+            }
+            .offset(x: layout.controlsOffset)
+        }
+        .padding(.bottom, insets.bottom)
     }
 
     var body: some View {
-        GeometryReader { window in
-            // The Duo camera can reserve a whole strip at the trailing edge.
-            // The paper, its Metal drawable and gesture surface must all share
-            // the full viewport. Only the chrome needs the original safe area.
-            readingArea(insets: window.safeAreaInsets)
-                .ignoresSafeArea(.container)
+        HingeBookWindow { viewport, insets in
+            readingArea(viewport, insets: insets)
         }
+        .persistentSystemOverlays(.hidden)
         .onChange(of: record, initial: true) {
             graph = KnowledgeMap([source])
             if let store { record.save(key: book.storageKey, store: store) }
@@ -235,7 +260,7 @@ struct ReaderScreen: View {
         .padding(.horizontal).padding(.top, 6)
     }
 
-    private var dock: some View {
+    private func dock(window: ReadingWindow) -> some View {
         HStack(spacing: 4) {
             dockItem("list.bullet", "目录") { panel = .contents }
             dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }

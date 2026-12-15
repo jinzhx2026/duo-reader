@@ -9,9 +9,12 @@ struct SpreadReader: View {
     @Binding var page: Int
     let paper: PaperTone
     let format: ReaderLayout
+    let hinge: ReaderHinge
     let controlsVisible: Bool
     let topInset: CGFloat
     let bottomInset: CGFloat
+    let leadingInset: CGFloat
+    let trailingInset: CGFloat
     let citation: ReadingDestination?
     let annotations: [Int: ReadingAnnotation]
     @State private var drag: CGFloat = 0
@@ -30,6 +33,8 @@ struct SpreadReader: View {
         let controlsVisible: Bool
         let top: CGFloat
         let bottom: CGFloat
+        let leading: CGFloat
+        let trailing: CGFloat
         let scale: CGFloat
         let fontSize: CGFloat
         let paper: PaperTone
@@ -41,7 +46,7 @@ struct SpreadReader: View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                top: topInset, bottom: bottomInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations)
+                                top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations)
         ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -124,6 +129,7 @@ struct SpreadReader: View {
         let reverse = leaf.back.flatMap { leafImages[$0] } ?? (spread ? nil : paperStock)
         let active = (back || p > 0) && leafImages[leaf.front] != nil && reverse != nil
         return ZStack {
+            let second = format.leafSize(second: true)
             let slots = format.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
             slots {
                 if spread {
@@ -131,20 +137,13 @@ struct SpreadReader: View {
                         .frame(width: format.pageSize.width, height: format.pageSize.height)
                 }
                 pageSlot(active ? leaf.underRight : (spread ? base + 1 : base))
-                    .frame(width: format.pageSize.width, height: format.pageSize.height)
+                    .frame(width: second.width, height: second.height)
             }
             if active, let f = leafImages[leaf.front], let b = reverse {
                 curlLeaf(front: f, back: b, p: p, backward: back)
             }
             if spread {
-                let band = Gradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.28),
-                                             .black.opacity(0.14), .clear])
-                Rectangle()
-                    .fill(LinearGradient(gradient: band, startPoint: format.stacked ? .top : .leading,
-                                         endPoint: format.stacked ? .bottom : .trailing))
-                    .frame(width: format.stacked ? format.size.width : 28,
-                           height: format.stacked ? 28 : format.size.height)
-                    .allowsHitTesting(false)
+                OpenBinding(layout: format, hinge: hinge, first: base, count: book.pages.count)
             }
         }
     }
@@ -192,6 +191,7 @@ struct SpreadReader: View {
         }
         var textures: [Int: MTLTexture] = [:]
         for i in layout.window.texturePages {
+            let size = layout.format.leafSize(second: !i.isMultiple(of: 2))
             let image = ImageRenderer(content: pageView(i).frame(width: size.width, height: size.height))
             image.isOpaque = true
             image.scale = displayScale
@@ -227,10 +227,10 @@ struct SpreadReader: View {
 
     private var paperColor: Color { paper.color }
 
-    private func printedText(_ i: Int) -> Text {
+    private func printedText(_ i: Int, body text: String) -> Text {
         let here = citation?.address == PageAddress(book: book.storageKey, page: i)
-        guard annotations[i] != nil || here else { return Text(book.pages[i]) }
-        var body = AttributedString(book.pages[i])
+        guard annotations[i] != nil || here else { return Text(text) }
+        var body = AttributedString(text)
         if here, let citation, let range = body.range(of: citation.quote) {
             body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
         }
@@ -244,16 +244,47 @@ struct SpreadReader: View {
     }
 
     func pageView(_ i: Int) -> some View {
-        let vertical = format.stacked ? format.foldInset + 10 : 0
-        let horizontal = format.stacked ? 22 : max(22, format.foldInset + 10)
-        let compact = format.pageSize.height < 540
-        return VStack(alignment: .leading, spacing: compact ? 5 : 10) {
-            Text("《\(book.title)》·\(book.author)").font(.caption).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
-            printedText(i).font(.system(size: fontSize, design: .serif)).lineSpacing(compact ? 3 : 6)
-                .minimumScaleFactor(0.75)
-            Spacer()
-            HStack(spacing: 10) {
-                Text("\(i + 1) / \(book.pages.count)").font(.caption).foregroundColor(.secondary)
+        let second = !i.isMultiple(of: 2)
+        let size = format.leafSize(second: second)
+        let compact = size.height < 540
+        let open = format.spread
+        let text = book.pages[i].components(separatedBy: "\n\n")
+        let heading = text.count > 1 ? text[0] : ""
+        let paragraphs = heading.isEmpty ? book.pages[i] : text.dropFirst().joined(separator: compact ? "\n" : "\n\n")
+        let scale = open && !compact && size.width >= 400 ? 1.15 : 1.0
+        let margin = min(36, max(18, size.width * 0.068))
+        let gutter = max(margin + 5, format.foldInset + 14)
+        let sideBySide = open && !format.stacked
+        let inside = format.foldInset + 15
+        let above = format.stacked && second ? inside : topInset + (controlsVisible ? 58 : 17)
+        let below = format.stacked && !second ? inside : bottomInset + (controlsVisible ? 110 : 14)
+        let accent = Color(red: 0.37, green: 0.28, blue: 0.16)
+        return VStack(alignment: .leading, spacing: compact ? 7 : 13) {
+            HStack {
+                if sideBySide && second { Spacer(minLength: 0) }
+                Text("《\(book.title)》·\(book.author)")
+                    .font(.system(size: 12, design: .serif)).tracking(1)
+                    .foregroundStyle(accent)
+                if !sideBySide || !second { Spacer(minLength: 0) }
+            }
+            if !heading.isEmpty {
+                if !compact {
+                    Rectangle().fill(accent.opacity(0.35)).frame(height: 0.6)
+                        .padding(.bottom, open ? 11 : 4)
+                }
+                Text(heading).font(.system(size: compact ? fontSize : fontSize * 1.28,
+                                           weight: .medium, design: .serif))
+                    .tracking(2).lineLimit(1).minimumScaleFactor(0.76)
+            }
+            printedText(i, body: paragraphs)
+                .font(.system(size: fontSize * scale, design: .serif))
+                .lineSpacing(compact ? 3 : 7)
+                .minimumScaleFactor(0.66)
+            Spacer(minLength: 0)
+            HStack(spacing: 9) {
+                if sideBySide && second { Spacer(minLength: 0) }
+                Text("\(i + 1) / \(book.pages.count)").font(.system(size: 13, design: .serif))
+                    .foregroundColor(accent).monospacedDigit()
                     .accessibilityIdentifier("page-\(i + 1)")
                 if let annotation = annotations[i] {
                     Image(systemName: annotation.important ? "star.fill" : "pencil")
@@ -262,11 +293,12 @@ struct SpreadReader: View {
                 }
             }
         }
-        .padding(.horizontal, horizontal)
-        .padding(.top, max(vertical, topInset + (controlsVisible ? 60 : 14)))
-        .padding(.bottom, max(vertical, bottomInset + (controlsVisible ? 110 : 14)))
+        .foregroundStyle(Color(red: 0.135, green: 0.12, blue: 0.099))
+        .padding(.leading, sideBySide && second ? gutter : max(margin, leadingInset + 6))
+        .padding(.trailing, sideBySide && !second ? gutter : max(margin, trailingInset + 6))
+        .padding(.top, above).padding(.bottom, below)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(paperColor)
+        .background { BookPaper(tone: paper) }
         .environment(\.colorScheme, .light)
     }
 }
