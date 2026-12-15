@@ -43,6 +43,11 @@ struct ArchiveLattice {
             }
         }
         for axis in 0..<3 { continuation(axis) }
+        for axis in [0,2] {
+            for direction: Float in [-1,1] {
+                stacks(axis: axis, direction: direction)
+            }
+        }
         // Crosspieces suspend the four searchable galleries between the main
         // shafts. They are in the same coordinate system as the printed spines.
         for axis in [0, 2] {
@@ -64,6 +69,42 @@ struct ArchiveLattice {
                         let s: SIMD3<Float> = axis == 0 ? [0.018, 0.042, Self.pitch] : [Self.pitch, 0.042, 0.018]
                         add(p, s, i == 3 ? .filament : rib(i))
                     }
+                }
+            }
+        }
+    }
+
+    /// A second pair of full-height book bays sits beyond each exhibit.
+    /// Leave the centre and overhead routes open to the deeper lattice.
+    private mutating func stacks(axis: Int, direction: Float) {
+        func whereAt(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> {
+            axis == 0 ? [direction * z, y, x] : [x, y, direction * z]
+        }
+        func extent(_ w: Float, _ h: Float, _ d: Float) -> SIMD3<Float> {
+            axis == 0 ? [d,h,w] : [w,h,d]
+        }
+        for side: Float in [-1,1] {
+            let z = Self.pitch * 2 + 0.37 * side * direction
+            let x = side * 1.28
+            add(whereAt(x,0,z+0.19), extent(1.25,3.6,0.05), .coal)
+            for post: Float in [-0.638,0.638] {
+                add(whereAt(x + post,0,z), extent(0.072,3.66,0.40), .steel)
+                add(whereAt(x + post,0,z-0.205), extent(0.025,3.66,0.034), .patina)
+            }
+            for level in 0...8 {
+                let base = -1.78 + Float(level) * 0.445
+                add(whereAt(x,base,z), extent(1.25,0.042,0.376), .bronze)
+                add(whereAt(x,base,z-0.191), extent(1.25,0.009,0.012), .patina)
+                if level == 8 { break }
+                let count = 14 + Int(unit() * 5)
+                let step = 1.196 / Float(count)
+                for j in 0..<count {
+                    let h = 0.248 + unit() * 0.144
+                    let width = step * (0.91 + 0.07 * unit())
+                    let u = x - 0.598 + (Float(j) + 0.5) * step
+                    let v = base + 0.021 + h / 2
+                    let depth = z - 0.04 * unit()
+                    add(whereAt(u,v,depth), extent(width,h,0.29), rib(Int(12 * unit())), book: true)
                 }
             }
         }

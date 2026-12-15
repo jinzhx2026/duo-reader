@@ -107,6 +107,15 @@ func testArchive() {
     print("Archive: four bearings, shortest turn, full circuit and vertical views")
     let hall = ArchiveLattice()
     let books = hall.solids.filter { $0.isBook }
+    for section in LibrarySection.allCases {
+        let cases = books.filter { book in
+            let c = book.center
+            return LibrarySection.nearest(x: c.x, z: c.z) == section &&
+                max(abs(c.x),abs(c.z)) > 8.3 && max(abs(c.x),abs(c.z)) < 9.3 &&
+                min(abs(c.x),abs(c.z)) < 1.9 && abs(c.y) < 1.8
+        }
+        precondition(cases.count >= 2 * 8 * 14)
+    }
     let finishes = Set(hall.solids.map { $0.surface.rawValue })
     precondition(books.count > 1000)
     precondition(finishes.count == ArchiveLattice.Surface.allCases.count)
