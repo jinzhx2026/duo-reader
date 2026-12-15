@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from PIL import ImageChops, ImageStat
+from hinge_feedback import active_paper, read_feedback
 from snapshot import image_info, verify_library
 
 STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
@@ -39,6 +40,9 @@ def verify(folder, mode):
         raise ValueError("studio lighting unavailable")
     root = folder / "attachments"
     manifest = json.loads((root / "manifest.json").read_text())
+    required = {"library-ready", "reading-after-flight", "reading-confirmed", "shelf-after-return", "feedback-flight"}
+    if mode == "rotated":
+        required.add("library-turned")
     shots = {}
     captured = {}
     device = set()
@@ -48,15 +52,12 @@ def verify(folder, mode):
             key = a["suggestedHumanReadableName"].split("_")[0]
             if key in shots:
                 raise ValueError(f"duplicate screenshot {key}")
-            if key in ("library-ready", "library-turned", "reading-after-flight", "shelf-after-return"):
+            if key in required or key == "library-turned":
                 if entry["testIdentifier"].removesuffix("()") != "LookupTests/" + method or a["deviceName"] != "iPhone Duo":
                     raise ValueError("unexpected test or device")
                 device.add(a["deviceId"])
                 captured[key] = float(a["timestamp"])
                 shots[key] = root / a["exportedFileName"]
-    required = {"library-ready", "reading-after-flight", "shelf-after-return"}
-    if mode == "rotated":
-        required.add("library-turned")
     if set(shots) != required:
         raise ValueError(f"missing or incorrect screenshots: {set(shots)}")
     # xcresulttool exports in reverse order. Use capture dates and the app's
@@ -66,18 +67,22 @@ def verify(folder, mode):
     turned = captured.get("library-turned", ready)
     if (len(device) != 1 or not all(map(math.isfinite, captured.values()))
             or not (start <= ready <= turned < dates["picked"]
-                    and dates["reading"] <= captured["reading-after-flight"] < dates["returning"]
+                    and dates["reading"] <= captured["reading-after-flight"] <= captured["feedback-flight"]
+                    <= captured["reading-confirmed"] < dates["returning"]
                     and dates["returned"] <= captured["shelf-after-return"])):
         raise ValueError("screenshots outside app stages or mixed devices")
+    feedback = read_feedback(shots.pop("feedback-flight").read_text())
+    coverage = {}
     if len({image_info(path)[0] for path in shots.values()}) != 1:
         raise ValueError("display size changed during selection")
     for name, path in shots.items():
-        if name == "reading-after-flight":
+        if name.startswith("reading-"):
             sheet = image_info(path)[1]
             if ImageStat.Stat(sheet).mean[0] < 150:
                 raise ValueError("missing paper")
             if ImageStat.Stat(sheet.crop((12, 24, 116, 82))).stddev[0] < 3:
                 raise ValueError("blank paper behind controls")
+            coverage[name] = active_paper(path, feedback)
         else:
             verify_library(path)
     if mode == "rotated":
@@ -86,6 +91,8 @@ def verify(folder, mode):
         if rotation < 2:
             raise ValueError("no visible rotation")
     result = dict(mode=mode, lighting=report, elapsed=times, frames={k: p.name for k, p in shots.items()})
+    result["hinge"] = feedback
+    result["coverage"] = coverage
     result["captureSeconds"] = {k: round(t - dates["assembling"], 3) for k, t in captured.items()}
     if mode == "rotated":
         result["rotationDifference"] = round(rotation, 3)

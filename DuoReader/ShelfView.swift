@@ -60,15 +60,15 @@ struct ContentView: View {
                 }
                 if let book = opened {
                     ReaderScreen(book: book, destination: destination) {
-                        withAnimation(.easeInOut(duration: 0.24)) {
-                            returning = book
-                            opened = nil
-                        }
+                        // BookTransit owns the return animation. Never shrink
+                        // the actual reading window or animate its safe area.
+                        returning = book
+                        opened = nil
                     }
                     .id(book.id)
-                    // Paper is opaque. Superimposing the title leaf and the
-                    // reading page in a crossfade prints two sets of text.
-                    .transition(.scale(scale: 0.78))
+                    // Only the jacket animates. The first interactive paper
+                    // has the same geometry as a direct reader launch.
+                    .transition(.identity)
                 }
             }
         }
@@ -76,7 +76,12 @@ struct ContentView: View {
         .overlay {
             if let book = opening {
                 OpenBookView(book: book, previewPage: destination?.address.page ?? 0, looping: openDemo) {
-                    withAnimation(.easeOut(duration: 0.28)) { opened = book; opening = nil }
+                    var handoff = Transaction(animation: nil)
+                    handoff.disablesAnimations = true
+                    withTransaction(handoff) {
+                        opened = book
+                        opening = nil
+                    }
                 }
                 .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }

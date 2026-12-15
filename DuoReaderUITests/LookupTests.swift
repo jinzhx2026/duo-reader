@@ -37,7 +37,7 @@ final class LookupTests: XCTestCase {
 
     private func selectAndReturn(rotatingFirst: Bool) {
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-shelfAudit"]
+        app.launchArguments = ["-nosplash", "-shelfAudit", "-hingeFeedback"]
         app.launch()
         func capture(_ name: String) {
             let photo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -71,7 +71,17 @@ final class LookupTests: XCTestCase {
         XCTAssertFalse(app.buttons["返回书架"].exists)
         XCTAssertFalse(app.buttons["目录"].exists)
         XCTAssertTrue(app.staticTexts["《夜行手记》·苏蔓青"].exists)
+        // Preserve the earliest sample even if a later one covers the display.
         capture("reading-after-flight")
+        let feedback = dot.value as? String ?? ""
+        let hinge = XCTAttachment(string: feedback)
+        hinge.name = "feedback-flight"
+        hinge.lifetime = .keepAlways
+        add(hinge)
+        print("SHELF feedback \(feedback)")
+        XCTAssertTrue(feedback.contains("source=api"))
+        XCTAssertTrue(feedback.contains("mode=book"))
+        capture("reading-confirmed")
         dot.tap()
         app.buttons["返回书架"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 18))

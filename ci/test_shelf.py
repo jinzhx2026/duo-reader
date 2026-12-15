@@ -44,13 +44,18 @@ class ShelfSessionTests(unittest.TestCase):
         (self.folder / "archive-light").write_text("studio test")
         self.frames = {}
         for name, t in [("library-ready", 4.1), ("library-turned", 4.5),
-                        ("reading-after-flight", 7.1), ("shelf-after-return", 9.1)]:
+                        ("reading-after-flight", 7.1), ("reading-confirmed", 7.4),
+                        ("shelf-after-return", 9.1)]:
             self.frames[name] = dict(timestamp=1000+t, deviceId="one", deviceName="iPhone Duo",
                                      suggestedHumanReadableName=name+"_0.png", exportedFileName=name+".png")
             self.draw(name)
+        self.frames["feedback-flight"] = dict(timestamp=1007.2, deviceId="one", deviceName="iPhone Duo",
+            suggestedHumanReadableName="feedback-flight_0.txt", exportedFileName="state.txt")
+        (self.root / "state.txt").write_text(
+            "source=api status=closed deg=0 size=400x600 axis=none seam=0 inset=0 mode=book anchor=1 pages=1")
 
     def draw(self, name, empty=False, width=400):
-        page = name == "reading-after-flight"
+        page = name.startswith("reading-")
         im = Image.new("L", (width, 600), 230 if page else 8)
         draw = ImageDraw.Draw(im)
         draw.rectangle((30, 54, 100, 84), fill=90)
@@ -74,6 +79,23 @@ class ShelfSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside app stages"):
             self.check()
         self.assertFalse((self.folder / "result.json").exists())
+
+    def test_first_readable_frame_must_fill_the_active_display(self):
+        first = self.root / "reading-after-flight.png"
+        with Image.open(first) as im:
+            inset = Image.new("L", im.size, 36)
+            inset.paste(im.resize((312, 542)), (8, 15))
+        inset.save(first)
+        with self.assertRaisesRegex(ValueError, "dark border"):
+            self.check()
+        self.draw("reading-after-flight")
+        state = self.root / "state.txt"
+        state.write_text(state.read_text().replace("400x600", "320x580"))
+        with self.assertRaisesRegex(ValueError, "window does not fill"):
+            self.check()
+        state.write_text(state.read_text().replace("source=api", "source=fixture"))
+        with self.assertRaisesRegex(ValueError, "missing system hinge"):
+            self.check()
 
     def test_wrong_return_or_device(self):
         self.frames["shelf-after-return"]["timestamp"] = 1007
