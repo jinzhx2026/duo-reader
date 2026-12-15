@@ -1,8 +1,10 @@
 from pathlib import Path
+import json
 import tempfile
 import unittest
 
-from verify_shelf import events, STAGES
+from PIL import Image, ImageDraw
+from verify_shelf import timeline, verify, STAGES
 
 
 class ShelfTraceTests(unittest.TestCase):
@@ -12,7 +14,7 @@ class ShelfTraceTests(unittest.TestCase):
             def trace(names, restart=False):
                 path.write_text("\n".join(f"{2 if restart and i > 3 else 1}\t{i}\t{1000+i}\t{n}"
                                            for i, n in enumerate(names)))
-                return events(path)
+                return timeline(path)[0]
 
             regular = list(STAGES)
             regular.insert(3, "first-update")
@@ -26,3 +28,71 @@ class ShelfTraceTests(unittest.TestCase):
                 trace(regular, restart=True)
             with self.assertRaises(ValueError):
                 trace(regular + ["picked"])
+
+
+class ShelfSessionTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.root = self.folder / "attachments"
+        self.root.mkdir()
+        stages = list(STAGES)
+        stages.insert(3, "first-update")
+        (self.folder / "shelf-events.tsv").write_text("\n".join(
+            f"123\t{i}\t{1000+i}\t{name}" for i, name in enumerate(stages)))
+        (self.folder / "archive-light").write_text("studio test")
+        self.frames = {}
+        for name, t in [("library-ready", 4.1), ("library-turned", 4.5),
+                        ("reading-after-flight", 7.1), ("shelf-after-return", 9.1)]:
+            self.frames[name] = dict(timestamp=1000+t, deviceId="one", deviceName="iPhone Duo",
+                                     suggestedHumanReadableName=name+"_0.png", exportedFileName=name+".png")
+            self.draw(name)
+
+    def draw(self, name, empty=False, width=400):
+        page = name == "reading-after-flight"
+        im = Image.new("L", (width, 600), 230 if page else 8)
+        draw = ImageDraw.Draw(im)
+        draw.rectangle((30, 54, 100, 84), fill=90)
+        if not empty:
+            x = 205 if name == "library-turned" else 90
+            draw.rectangle((x, 165, x + 75, 368), fill=12 if page else 130)
+        im.save(self.root / (name + ".png"))
+
+    def check(self, mode="rotated"):
+        method = "testSelectAfterRotation" if mode == "rotated" else "testSelectedBookReturnsToShelf"
+        attachments = [a for k, a in reversed(self.frames.items()) if mode == "rotated" or k != "library-turned"]
+        (self.root / "manifest.json").write_text(json.dumps([{
+            "testIdentifier": f"LookupTests/{method}()", "attachments": attachments}]))
+        verify(self.folder, mode)
+        return json.loads((self.folder / "result.json").read_text())
+
+    def test_same_session(self):
+        self.assertEqual(self.check("direct")["captureSeconds"]["reading-after-flight"], 7.1)
+        self.assertGreater(self.check()["rotationDifference"], 2)
+        self.frames["library-ready"]["timestamp"] = 1006
+        with self.assertRaisesRegex(ValueError, "outside app stages"):
+            self.check()
+        self.assertFalse((self.folder / "result.json").exists())
+
+    def test_wrong_return_or_device(self):
+        self.frames["shelf-after-return"]["timestamp"] = 1007
+        with self.assertRaisesRegex(ValueError, "outside app stages"):
+            self.check()
+        self.frames["shelf-after-return"].update(timestamp=1009.1, deviceId="two")
+        with self.assertRaisesRegex(ValueError, "mixed devices"):
+            self.check()
+
+    def test_reject_unrendered_and_static(self):
+        for name, error in (("library-ready", "empty archive"), ("shelf-after-return", "empty archive"),
+                            ("reading-after-flight", "blank paper")):
+            self.draw(name, empty=True)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, error):
+                self.check()
+            self.draw(name)
+        self.draw("library-turned", width=500)
+        with self.assertRaisesRegex(ValueError, "display size"):
+            self.check()
+        self.frames["library-turned"]["exportedFileName"] = "library-ready.png"
+        with self.assertRaisesRegex(ValueError, "no visible rotation"):
+            self.check()
