@@ -13,6 +13,16 @@ struct BookTransit {
     struct Extraction {
         let pull, turn, side, lift: Float
 
+        // The recessed light is uncovered by the trailing paper edge.
+        // No independent animation clock, including during reshelving.
+        static let channel: ClosedRange<Float> = -0.082...0.102
+
+        func aperture(depth: Float) -> Float {
+            let slot = Self.channel
+            let uncovered = pull - depth * 0.5 - slot.lowerBound
+            return min(1, max(0, uncovered / (slot.upperBound - slot.lowerBound)))
+        }
+
         init(_ progress: Float) {
             func ease(_ x: Float) -> Float {
                 let u = min(1, max(0, x))

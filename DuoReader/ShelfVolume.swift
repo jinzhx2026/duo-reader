@@ -63,58 +63,49 @@ enum ShelfVolume {
         }
     }
 
-    static func installTracks(in slot: Entity) {
-        let tracks = Entity()
-        tracks.name = "page-tracks"
-        tracks.isEnabled = false
-        let beam = MeshResource.generateBox(size: 1)
-        let ivory = UnlitMaterial(color: UIColor(red: 1, green: 0.9, blue: 0.71, alpha: 1))
-        let ice = UnlitMaterial(color: UIColor(red: 0.5, green: 0.83, blue: 0.94, alpha: 1))
-        let bronze = SimpleMaterial(color: UIColor(red: 0.57, green: 0.38, blue: 0.18, alpha: 1),
-                                    roughness: 0.31, isMetallic: true)
-        for i in 0..<14 {
-            let finish: RealityKit.Material
-            switch i % 7 {
-            case 0, 5: finish = ivory
-            case 2: finish = ice
-            default: finish = bronze
-            }
-            tracks.addChild(ModelEntity(mesh: beam, materials: [finish]))
+    /// A brass light well is recessed between the projecting boards. The
+    /// emitter never follows the flying volume. A single short-range point
+    /// models the indirect light spilling over the lip onto adjacent spines.
+    static func installLightWell(in slot: Entity, size: SIMD3<Float>) {
+        let channel = BookTransit.Extraction.channel
+        let length = channel.upperBound - channel.lowerBound
+        let center = channel.lowerBound + length / 2
+        let bottom = -size.y / 2
+        let bronze = SimpleMaterial(color: UIColor(red: 0.59, green: 0.39, blue: 0.18, alpha: 1),
+                                    roughness: 0.37, isMetallic: true)
+        let porcelain = UnlitMaterial(color: UIColor(red: 1, green: 0.83, blue: 0.52, alpha: 1))
+        let rim = ModelEntity(mesh: .generateBox(size: [size.x * 0.72, 0.002, length], cornerRadius: 0.0008),
+                              materials: [bronze])
+        rim.position = [0, bottom + 0.001, center]
+        slot.addChild(rim)
+        // Inside the overhang of the boards. The paper block sits 7 mm up.
+        for side: Float in [-1, 1] {
+            let lens = ModelEntity(mesh: .generateBox(size: [0.009, 0.001, length - 0.012]), materials: [porcelain])
+            lens.position = [side * size.x * 0.21, bottom + 0.0025, center]
+            slot.addChild(lens)
         }
-        slot.addChild(tracks)
+        let bounce = PointLight()
+        bounce.name = "ledge-bounce"
+        bounce.light.color = UIColor(red: 1, green: 0.73, blue: 0.43, alpha: 1)
+        bounce.light.attenuationRadius = 0.29
+        bounce.light.intensity = 0
+        bounce.position = [0, bottom + 0.046, size.z * 0.5]
+        bounce.isEnabled = false
+        slot.addChild(bounce)
     }
 
-    // Endpoints use the moving board's own transform. The gap remains tied
-    // to the book's slot when the user changes zoom or orbits the archive.
-    private static func alignTracks(from slot: Entity, to volume: Entity, progress: Float) {
-        guard let tracks = slot.findEntity(named: "page-tracks") else { return }
-        let intensity = max(0, sin(progress * Float.pi))
-        tracks.isEnabled = intensity > 0.045
-        guard tracks.isEnabled else { return }
-        for (i, ray) in tracks.children.enumerated() {
-            let side: Float = i < 7 ? -1 : 1
-            let ordinal = Float(i % 7) - 3
-            let u = ordinal * 0.012
-            let from: SIMD3<Float> = [u, side * 0.218, 0.138]
-            let point: SIMD3<Float> = [u, side * 0.216, -0.114]
-            let to = volume.convert(position: point, to: slot)
-            let route = to - from
-            let length = simd_length(route)
-            guard length > 0.0001 else { ray.isEnabled = false; continue }
-            ray.isEnabled = true
-            let stretch = min(1, intensity * 2.4)
-            let width: Float = i.isMultiple(of: 3) ? 0.0052 : 0.0028
-            ray.scale = [width * intensity, width * intensity, length * stretch]
-            ray.orientation = simd_quatf(from: SIMD3<Float>(0, 0, 1), to: route / length)
-            ray.position = from + route * (stretch * 0.5)
-        }
+    private static func illuminate(_ slot: Entity, aperture: Float) {
+        guard let bounce = slot.findEntity(named: "ledge-bounce") as? PointLight else { return }
+        let power = 68 * aperture
+        if bounce.light.intensity != power { bounce.light.intensity = power }
+        if bounce.isEnabled != (power > 0) { bounce.isEnabled = power > 0 }
     }
 
     static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfMark]) {
         // Reset exactly even when a suspended app misses the last display tick.
         for gallery in archive.children where gallery.name == "gallery" {
             for slot in gallery.children where slot.name == "book-slot" {
-                slot.findEntity(named: "page-tracks")?.isEnabled = false
+                illuminate(slot, aperture: 0)
                 if let book = slot.children.first {
                     let level = (marks[book.name] ?? .unopened).rawValue
                     if let tabs = book.findEntity(named: "ribbons") {
@@ -129,7 +120,7 @@ enum ShelfVolume {
         }
     }
 
-    static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float) {
+    static func position(_ volume: Entity, in root: Entity, camera: Entity, progress: Float, depth: Float) {
         guard let slot = volume.parent else { return }
         let pose = BookTransit.Extraction(progress)
         let start = slot.convert(position: [0, 0, pose.pull], to: root)
@@ -139,6 +130,6 @@ enum ShelfVolume {
         let face = camera.orientation * simd_quatf(angle: -1.41, axis: [0, 1, 0])
         let orientation = simd_slerp(slot.orientation(relativeTo: root), face, pose.turn)
         volume.setOrientation(orientation, relativeTo: root)
-        alignTracks(from: slot, to: volume, progress: progress)
+        illuminate(slot, aperture: pose.aperture(depth: depth))
     }
 }

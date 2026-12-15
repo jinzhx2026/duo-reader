@@ -32,6 +32,7 @@ struct GalleryPacking {
         }
     }
 
+    static let editionDepth: Float = 0.293
     let books: [Binding]
     private let removable: Set<Int>
 
@@ -74,7 +75,7 @@ struct GalleryPacking {
             }
             if last != 51 {
                 volumes.append(Binding(slot: last, x: x, width: 0.104, height: 0.44,
-                                       depth: 0.293, setback: -0.052, tilt: 0))
+                                       depth: Self.editionDepth, setback: -0.052, tilt: 0))
                 left = x + 0.058
                 first = last + 1
             }

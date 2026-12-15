@@ -33,7 +33,13 @@ struct Shelf3DView: View {
                 let spot = SpotLight()
                 spot.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 spot.light.intensity = 13900
-                spot.shadow = SpotLightComponent.Shadow()
+                var shadow = SpotLightComponent.Shadow()
+                // Reserve soft penumbrae for the key light on supported devices.
+                if #available(iOS 27.0, *) {
+                    shadow.quality = .medium
+                    shadow.lightSize = 0.19
+                }
+                spot.shadow = shadow
                 spot.light.innerAngleInDegrees = 13
                 spot.light.outerAngleInDegrees = 42
                 spot.light.attenuationRadius = 9
@@ -87,7 +93,8 @@ struct Shelf3DView: View {
                 }
                 cam.position = view.position
                 if let selected, let volume = archive.findEntity(named: selected.storageKey) {
-                    ShelfVolume.position(volume, in: root, camera: cam, progress: flight)
+                    ShelfVolume.position(volume, in: root, camera: cam, progress: flight,
+                                         depth: GalleryPacking.editionDepth)
                 } else {
                     ShelfVolume.reshelve(in: archive, marks: marks)
                 }
@@ -180,7 +187,7 @@ struct Shelf3DView: View {
                     slot.position = pos
                     slot.addChild(ShelfVolume.make(book: sampleBooks[index], size: [w, h, depth],
                                                    back: spineMesh, pages: pages))
-                    ShelfVolume.installTracks(in: slot)
+                    ShelfVolume.installLightWell(in: slot, size: [w, h, depth])
                     gallery.addChild(slot)
                     continue
                 }

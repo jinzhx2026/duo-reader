@@ -25,3 +25,11 @@ EditionPlates.png 是为本工程生成的四幅原创摄影风图版。它们�
 - [电影视效访谈](https://www.fxguide.com/fxfeatured/interstellar-inside-the-black-art/)用于研究实体空间、沿时间轴延伸的物件和遮挡。
 - [Filament 材质与照明](https://google.github.io/filament/main/filament.html)和 [RealityKit 材质](https://developer.apple.com/documentation/realitykit/physicallybasedmaterial)用于研究物理材质属性。
 - [灯塔透镜](https://www.nps.gov/caha/learn/historyculture/fresnellens.htm)与[馆藏浑天仪](https://collection.sciencemuseumgroup.org.uk/search/objects?q=armillary%20sphere)用于研究分馆展品结构。
+
+## 书缝与架位光照
+
+近景书脊的遮蔽图在本机根据相邻书的进深与弧面法线计算，只影响环境光。抽书时，书口后缘露出的灯槽长度决定局部反光强度。灯槽和反射光固定在层板上。此处是局部间接光近似，尚未模拟多次反射。
+
+- [RealityKit 环境遮蔽](https://developer.apple.com/documentation/realitykit/physicallybasedmaterial/ambientocclusion-swift.property)和[实体材质](https://developer.apple.com/documentation/realitykit/applying-realistic-material-and-lighting-effects-to-entities)用于核对线性贴图语义。
+- [聚光灯阴影](https://developer.apple.com/documentation/realitykit/spotlightcomponent/shadow/quality)与[光源半径](https://developer.apple.com/documentation/realitykit/spotlightcomponent/shadow/lightsize)用于核对半影支持。只有主光采用中档软阴影。
+- [Filament 间接光](https://github.com/google/filament/blob/main/shaders/src/surface_light_indirect.fs)采用 [Apache 2.0](https://github.com/google/filament/blob/main/LICENSE)。仅参考环境光和直接光分别处理的思路，没有引入着色器源码。

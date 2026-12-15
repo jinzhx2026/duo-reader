@@ -88,9 +88,15 @@ func testArchive() {
     print("Catalog: four text-based sectors, mixed headings, ties, shuffled input and shared slots")
     // Keep a clear slot for the entire turn, including taller neighbouring
     // bindings. The camera and the shelf are aligned throughout extraction.
+    var lastExposure: Float = 0
     for i in 0...1000 {
         let f = Float(i) / 1000
         let pose = BookTransit.Extraction(f)
+        let exposure = pose.aperture(depth: GalleryPacking.editionDepth)
+        precondition(exposure >= lastExposure && exposure <= 1)
+        if i == 0 { precondition(exposure == 0) }
+        if pose.side > 0 { precondition(exposure == 1) }
+        lastExposure = exposure
         let angle = 1.41 * pose.turn
         let halfDepth = 0.1465 * cos(angle) + 0.052 * sin(angle)
         let halfWidth = 0.052 * cos(angle) + 0.1465 * sin(angle)
@@ -111,6 +117,9 @@ func testArchive() {
         precondition(abs(outward.focus - back.focus) < 0.00001)
         precondition(abs(outward.progress - back.progress) < 0.00001)
         precondition(outward.progress == 0 || outward.focus == 1)
+        let lit = BookTransit.Extraction(outward.progress).aperture(depth: GalleryPacking.editionDepth)
+        let dim = BookTransit.Extraction(back.progress).aperture(depth: GalleryPacking.editionDepth)
+        precondition(abs(lit - dim) < 0.0001)
         let source = ArchiveCourse().rotating(for: t * 97)
         for index in 0..<4 {
             let zone = LibrarySection.allCases[index]
