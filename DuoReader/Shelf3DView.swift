@@ -25,30 +25,30 @@ struct Shelf3DView: View {
                 cam.camera.fieldOfViewInDegrees = 64
                 root.addChild(cam)
                 let light = DirectionalLight()
-                light.light.intensity = 425
+                light.light.intensity = 580
                 light.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
                 light.orientation = simd_quatf(angle: -0.7, axis: [1, 0.3, 0])
                 root.addChild(light)
                 // Spotlight 锥光：中心样本书最亮，边缘自然衰减
                 let spot = SpotLight()
                 spot.light.color = UIColor(red: 1.0, green: 0.92, blue: 0.80, alpha: 1)
-                spot.light.intensity = 9000
+                spot.light.intensity = 13900
                 spot.shadow = SpotLightComponent.Shadow()
-                spot.light.innerAngleInDegrees = 17
+                spot.light.innerAngleInDegrees = 13
                 spot.light.outerAngleInDegrees = 42
                 spot.light.attenuationRadius = 9
-                spot.position = [-0.56, 1.44, 0.30]
+                spot.position = [-1.75, 0.96, -1.52]
                 root.addChild(spot)
-                spot.look(at: [0, -0.56, -4.4], from: spot.position, relativeTo: nil)
+                spot.look(at: [0.32, -0.54, -4.15], from: spot.position, relativeTo: nil)
                 // 青色侧光与背景科幻光带呼应，给书脊轮廓光
                 let rim = PointLight()
                 rim.light.color = UIColor(red: 0.67, green: 0.83, blue: 1.0, alpha: 1)
-                rim.light.intensity = 510
+                rim.light.intensity = 840
                 rim.light.attenuationRadius = 6
-                rim.position = [-1.45, 0.8, -1.52]
+                rim.position = [1.72, 0.62, -4.86]
                 root.addChild(rim)
                 let fill = PointLight()
-                fill.light.intensity = 285
+                fill.light.intensity = 460
                 fill.light.attenuationRadius = 7
                 fill.position = [1.44, -0.7, -0.63]
                 root.addChild(fill)
@@ -115,7 +115,7 @@ struct Shelf3DView: View {
         }
         let emitter = Entity()
         root.addChild(emitter)
-        emitter.components.set(ImageBasedLightComponent(source: .single(light), intensityExponent: -0.75))
+        emitter.components.set(ImageBasedLightComponent(source: .single(light), intensityExponent: 0.55))
         archive.components.set(ImageBasedLightReceiverComponent(imageBasedLight: emitter))
         #if targetEnvironment(simulator)
         recordLighting("studio \(pixels.width)x\(pixels.height) bpc=\(pixels.bitsPerComponent)")

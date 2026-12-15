@@ -126,20 +126,20 @@ struct GalleryLandmark {
         let north = Point(0.27,0.56,0.12)
         rod(-north * 1.33, north * 1.33, 0.022, .patina)
         rim(.zero, [0.67,0,0], [0,0.67,0], 0.033, .bronze, steps: 80)
-        rim(.zero, [0.642,0,0], [0,0.642,0], 0.011, .amber, steps: 80)
+        rim(.zero, [0.642,0,0], [0,0.642,0], 0.011, .patina, steps: 80)
         for i in 0..<72 {
             let t = Float(i) * .pi / 36
             let p = Point(cos(t),sin(t),0)
             let major = i.isMultiple(of: 6)
-            rod(p * (major ? 0.56 : 0.615), p * 0.64, major ? 0.015 : 0.009, major ? .filament : .patina)
+            rod(p * (major ? 0.56 : 0.615), p * 0.64, major ? 0.015 : 0.009, major ? .amber : .patina)
         }
         rim(.zero, [0.55,-0.26,0], [0.05,0.10,-0.59], 0.024, .patina, steps: 64)
-        rim(.zero, [0.55,0.16,0], [-0.07,0.24,0.51], 0.018, .ice, steps: 64)
+        rim(.zero, [0.55,0.16,0], [-0.07,0.24,0.51], 0.018, .twilight, steps: 64)
         rim(.zero, north * 0.96, [-0.36,0.07,0.45], 0.023, .bronze, steps: 64)
         rim(.zero, north * 0.87, [0.41,-0.22,0.11], 0.014, .patina, steps: 64)
         for i in -4...4 {
             let r = sqrt(0.0144 - Float(i * i) * 0.00081)
-            rim([0, Float(i) * 0.027,0], [r,0,0], [0,0,r], 0.03, i == 0 ? .filament : .amber, steps: 20)
+            rim([0, Float(i) * 0.027,0], [r,0,0], [0,0,r], 0.03, i == 0 ? .patina : .bronze, steps: 20)
         }
         for x: Float in [-0.51, 0.51] {
             rod([x,0.446,0], [x,1.9,0], 0.013, .steel)
@@ -176,7 +176,7 @@ struct GalleryLandmark {
                 points.append(chart(x,z,h * 0.91))
             }
             let major = i.isMultiple(of: 4)
-            path(points, major ? 0.021 : 0.012, major ? .filament : .ice)
+            path(points, major ? 0.021 : 0.012, major ? .ice : .twilight)
         }
     }
 }
