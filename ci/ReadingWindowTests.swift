@@ -6,6 +6,7 @@ import CoreGraphics
 @main struct ReadingWindowTests {
     static func main() {
         testCurl()
+        testHingeLayout()
         testArchive()
         testKnowledgeMap()
         for count in 0...100 {

@@ -3,47 +3,99 @@ import Foundation
 import CoreGraphics
 #endif
 
+/// The OS determines posture. Degrees are continuous lighting input, never a
+/// threshold for flipping between the inner and outer displays.
+struct ReaderHinge: Equatable {
+    enum Status: String { case unavailable, unknown, closed, partial, open }
+    let status: Status
+    let degrees: Double?
+    static let unavailable = ReaderHinge(.unavailable, degrees: nil)
+
+    init(_ status: Status, degrees: Double?) {
+        self.status = status
+        self.degrees = degrees.flatMap { $0.isFinite ? min(180, max(0, $0)) : nil }
+    }
+
+    func shadow(active: Bool) -> Double {
+        if status == .closed { return 0 }
+        if let degrees { return max(0, cos(degrees * .pi / 360)) }
+        return active ? 0.7 : 0
+    }
+}
+
+enum ReadingMode: String { case book, notes, atlas }
+
 struct ReaderLayout: Equatable {
     let size: CGSize
     let spread: Bool
     let stacked: Bool
     let fold: CGRect?
+    let spine: CGFloat
 
-    init(size: CGSize, division: CGRect? = nil, active: Bool = false, forceSpread: Bool = false) {
+    init(size: CGSize, division: CGRect? = nil, active: Bool = false,
+         forceSpread: Bool = false, posture: ReaderHinge.Status = .unavailable) {
         self.size = size
-        let region = active ? division : nil
-        fold = region
-        stacked = region.map { $0.width > $0.height } ?? false
-        // A rotated cover display is wide but still has a short compact edge.
-        spread = forceSpread || division != nil || min(size.width, size.height) >= 600
+        // .includeInactive keeps the physical axis when the device lies flat.
+        // A stale division must never imprint a seam on the closed cover.
+        let region = posture == .closed ? nil : division.flatMap { frame -> CGRect? in
+            let clipped = frame.intersection(CGRect(origin: .zero, size: size))
+            guard !clipped.isNull else { return nil }
+            let horizontal = clipped.width > clipped.height
+            let length = horizontal ? size.height : size.width
+            let center = horizontal ? clipped.midY : clipped.midX
+            return center > 0 && center < length ? clipped : nil
+        }
+        let inner = posture == .open || posture == .partial
+        spread = forceSpread || (posture != .closed &&
+            (region != nil || inner || min(size.width, size.height) >= 600))
+        stacked = spread && (region.map { $0.width > $0.height } ?? (inner && size.height > size.width))
+        fold = active ? region : nil
+        let length = stacked ? size.height : size.width
+        spine = spread ? (stacked ? region?.midY : region?.midX) ?? length / 2 : 0
     }
 
-    var pageSize: CGSize {
-        if stacked { return CGSize(width: size.width, height: size.height / 2) }
-        return CGSize(width: spread ? size.width / 2 : size.width, height: size.height)
+    /// A comparison pane turns as a single page even if it is iPad-sized.
+    private init(single size: CGSize) {
+        self.size = size
+        spread = false
+        stacked = false
+        fold = nil
+        spine = 0
+    }
+
+    var extent: CGFloat { stacked ? size.height : size.width }
+    var pageSize: CGSize { leafSize(second: false) }
+
+    func leafSize(second: Bool) -> CGSize {
+        guard spread else { return size }
+        let length = second ? extent - spine : spine
+        return stacked ? CGSize(width: size.width, height: length)
+                       : CGSize(width: length, height: size.height)
+    }
+
+    func comparison(_ mode: ReadingMode) -> Bool { spread && mode != .book }
+
+    func pages(for mode: ReadingMode) -> Self {
+        comparison(mode) ? ReaderLayout(single: pageSize) : self
     }
 
     func dragProgress(_ translation: CGSize) -> CGFloat {
-        // A reflected tip travels twice the distance of the curl axis. On
-        // the cover the second half of that travel happens after release.
         let distance = stacked ? translation.height : translation.width
         return -distance / max(2 * turnLength, 1)
     }
 
-    var turnLength: CGFloat { stacked ? pageSize.height : pageSize.width }
-    var crossLength: CGFloat { stacked ? pageSize.width : pageSize.height }
+    var turnLength: CGFloat { spread ? extent / 2 : extent }
+    var crossLength: CGFloat { stacked ? size.width : size.height }
 
-    // The reserved region includes system margins. Use symmetric text insets
-    // so a face can move between sides without being re-typeset on landing.
     var foldInset: CGFloat {
         guard let fold else { return 0 }
-        let range = stacked ? (fold.minY, fold.maxY) : (fold.minX, fold.maxX)
-        return max(turnLength - range.0, range.1 - turnLength, 0)
+        return (stacked ? fold.height : fold.width) / 2
     }
 
     var controlsOffset: CGFloat {
-        guard let fold, !stacked else { return 0 }
-        let right = size.width - fold.maxX
-        return right >= fold.minX ? fold.maxX / 2 : (fold.minX - size.width) / 2
+        guard spread, !stacked else { return 0 }
+        let right = fold?.maxX ?? spine
+        let left = fold?.minX ?? spine
+        return size.width - right >= left ? right / 2 : (left - size.width) / 2
     }
 }

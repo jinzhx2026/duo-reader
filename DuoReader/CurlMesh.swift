@@ -41,8 +41,11 @@ struct CurlMesh {
         points.reserveCapacity(Self.vertexCount)
         var left = [CGPoint](), right = [CGPoint]()
 
+        let axis = Float(layout.spine / max(1, layout.extent))
         func screen(_ x: Float, _ v: Float) -> SIMD2<Float> {
-            let u = layout.spread ? (1 + x) / 2 : (mirrored ? 1 - x : x)
+            // Both endpoints follow the actual division, even in a window
+            // whose fold isn't exactly at the geometric midpoint.
+            let u = layout.spread ? axis + x * (x < 0 ? axis : (1 - axis)) : (mirrored ? 1 - x : x)
             return stacked ? SIMD2(v, u) : SIMD2(u, v)
         }
         func point(_ x: Float, _ v: Float) -> CGPoint {

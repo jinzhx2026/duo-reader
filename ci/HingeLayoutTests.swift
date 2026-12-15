@@ -1,0 +1,55 @@
+import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+
+func testHingeLayout() {
+    let wide = CGSize(width: 951, height: 669)
+    let div = CGRect(x: 448, y: 0, width: 44, height: 669)
+    let closed = ReaderLayout(size: wide, division: div, active: true, posture: .closed)
+    precondition(!closed.spread && closed.fold == nil && closed.controlsOffset == 0)
+    let half = ReaderLayout(size: wide, division: div, active: true, posture: .partial)
+    let open = ReaderLayout(size: wide, division: div, posture: .open)
+    let rotated = ReaderLayout(size: CGSize(width: 669, height: 951),
+        division: CGRect(x: 0, y: 448, width: 669, height: 44), active: true, posture: .partial)
+    precondition(!open.stacked && !half.stacked && rotated.stacked)
+    precondition(open.foldInset == 0 && half.foldInset == 22 && rotated.foldInset == 22)
+    for layout in [half, open, rotated] {
+        let a = layout.leafSize(second: false), b = layout.leafSize(second: true)
+        precondition(layout.spine == 470)
+        precondition(layout.stacked ? a.height + b.height == 951 : a.width + b.width == 951)
+        for n in 0...16 {
+            let mesh = CurlMesh(progress: CGFloat(n)/16, grab: 0.82, layout: layout)
+            let axis = layout.stacked ? 1 : 0
+            for row in 0...CurlMesh.rows {
+                let i = row * (CurlMesh.columns+1)
+                precondition(abs(mesh.vertices[i].position[axis] * 951 - 470) < 0.001)
+                let edge = mesh.vertices[i + CurlMesh.columns].position[axis]
+                if n == 0 { precondition(abs(edge - 1) < 0.00001) }
+                if n == 16 { precondition(abs(edge) < 0.00001) }
+            }
+        }
+    }
+    for anchor in 0..<12 {
+        for layout in [closed, half, open, rotated, closed] {
+            for mode in [ReadingMode.book, .notes, .atlas] {
+                let pages = layout.pages(for: mode)
+                precondition(pages.spread == (layout.spread && mode == .book))
+                let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)
+                precondition(w.anchor == anchor && (w.base..<(w.base+w.step)).contains(anchor))
+                if layout.comparison(mode) {
+                    precondition(pages.size == layout.pageSize && !pages.spread && w.base == anchor)
+                    var entry = ReadingRecord(page: anchor)
+                    entry.visit(w)
+                    precondition(entry.seen == [anchor])
+                }
+            }
+        }
+    }
+    let folded = ReaderHinge(.partial, degrees: 70)
+    let flat = ReaderHinge(.open, degrees: 180)
+    precondition(folded.shadow(active: true) > flat.shadow(active: false))
+    precondition(ReaderHinge(.unknown, degrees: .nan).degrees == nil)
+    precondition(ReaderHinge(.closed, degrees: 0).shadow(active: true) == 0)
+    print("Hinge: inactive and active axes, off-centre seam, 51 curl poses, 180 reading states passed")
+}
