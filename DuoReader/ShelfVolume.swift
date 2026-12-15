@@ -4,34 +4,42 @@ import UIKit
 /// Local +Z points out of the shelf, +X is the front cover.
 @MainActor
 enum ShelfVolume {
-    static func make(book: Book, size: SIMD3<Float>, spine: RealityKit.Material,
+    static func make(book: Book, size: SIMD3<Float>, back: MeshResource,
                      pages: RealityKit.Material) -> Entity {
         let volume = Entity()
         volume.name = book.storageKey
         volume.components.set(InputTargetComponent())
         volume.components.set(CollisionComponent(shapes: [.generateBox(size: size)]))
         let w = size.x, h = size.y, d = size.z
-        let cloth = SimpleMaterial(color: UIColor(book.color), roughness: 0.56, isMetallic: false)
+        var cloth = PhysicallyBasedMaterial()
+        cloth.baseColor = .init(tint: UIColor(book.color))
+        BoundEdition.linen(&cloth)
         func part(_ dims: SIMD3<Float>, _ center: SIMD3<Float>, _ material: RealityKit.Material) {
             let piece = ModelEntity(mesh: .generateBox(size: dims, cornerRadius: 0.003), materials: [material])
             piece.position = center
             volume.addChild(piece)
         }
-        part([w - 0.016, h - 0.016, d - 0.024], [0, 0, 0], pages)
-        part([w, h, 0.018], [0, 0, d/2 - 0.009], spine)
+        let joint = d / 2 - 0.18 * w
+        let extent = joint + d / 2
+        let center = joint - extent * 0.5
+        part([w - 0.017, h - 0.014, extent - 0.009], [0, 0, center + 0.0045], pages)
+        part([w - 0.001, h - 0.001, 0.008], [0, 0, joint - 0.004], cloth)
+        let backPiece = ModelEntity(mesh: back, materials: [BoundEdition.spine(book)])
+        backPiece.scale = [w,h,w]
+        backPiece.position.z = joint
+        volume.addChild(backPiece)
+        let thread = SimpleMaterial(color: UIColor(red: 0.61, green: 0.43, blue: 0.22, alpha: 1),
+                                    roughness: 0.83, isMetallic: false)
         for side: Float in [-1, 1] {
-            part([0.008, h, d - 0.012], [side * (w/2 - 0.004), 0, -0.006], cloth)
+            part([0.007, h, extent], [side * (w/2 - 0.0035), 0, center], cloth)
+            part([w - 0.017, 0.006, 0.01], [0, side * (h/2 - 0.0055), joint - 0.013], thread)
         }
-        if let texture = coverTexture(book) {
-            var material = PhysicallyBasedMaterial()
-            material.baseColor = .init(texture: .init(texture))
-            material.roughness = .init(floatLiteral: 0.52)
-            let cover = ModelEntity(mesh: .generatePlane(width: d - 0.014, height: h - 0.004),
-                                    materials: [material])
-            cover.orientation = simd_quatf(angle: .pi/2, axis: [0, 1, 0])
-            cover.position = [w/2 + 0.0006, 0, -0.006]
-            volume.addChild(cover)
-        }
+        let material = BoundEdition.bind(BoundEdition.jacket(book), fallback: UIColor(book.color))
+        let cover = ModelEntity(mesh: .generatePlane(width: extent - 0.003, height: h - 0.003),
+                                materials: [material])
+        cover.orientation = simd_quatf(angle: .pi/2, axis: [0, 1, 0])
+        cover.position = [w/2 + 0.0005, 0, center]
+        volume.addChild(cover)
         installRibbons(volume, size: size)
         return volume
     }
@@ -45,49 +53,13 @@ enum ShelfVolume {
         let ice = UnlitMaterial(color: UIColor(red: 0.34, green: 0.83, blue: 0.93, alpha: 1))
         let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.76, blue: 0.31, alpha: 1))
         for index in 0...2 {
-            let x = -size.x * 0.32 + Float(index) * 0.044
+            let x = (Float(index) - 1) * size.x * 0.283
             let height: Float = index == 0 ? 0.016 : 0.052
-            let tab = ModelEntity(mesh: .generateBox(size: [0.031, height, 0.005], cornerRadius: 0.002),
+            let tab = ModelEntity(mesh: .generateBox(size: [size.x * 0.22, height, 0.004], cornerRadius: 0.002),
                                   materials: [index == 0 ? ice : gold])
             tab.position = [x, size.y / 2 + height / 2 - 0.002, size.z / 2 - 0.022]
             tab.isEnabled = false
             tabs.addChild(tab)
-        }
-    }
-
-    private static func coverTexture(_ book: Book) -> TextureResource? {
-        guard let cg = coverArt(book).cgImage else { return nil }
-        return try? TextureResource.generate(from: cg, options: .init(semantic: .color))
-    }
-
-    static func coverArt(_ book: Book) -> UIImage {
-        let bounds = CGRect(x: 0, y: 0, width: 512, height: 820)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
-            let ctx = output.cgContext
-            ctx.setFillColor(UIColor(book.color).cgColor)
-            ctx.fill(bounds)
-            let foil = UIColor(red: 0.96, green: 0.83, blue: 0.58, alpha: 1)
-            ctx.setStrokeColor(foil.cgColor)
-            ctx.setLineWidth(2)
-            ctx.stroke(bounds.insetBy(dx: 25, dy: 25))
-            ctx.setLineWidth(1)
-            for i in 0..<11 {
-                let inset = CGFloat(i) * 9
-                ctx.strokeEllipse(in: CGRect(x: 106 + inset, y: 110, width: 300 - 2 * inset, height: 300))
-            }
-            let centered = NSMutableParagraphStyle()
-            centered.alignment = .center
-            for (line, y, size) in [(book.title, 482, 76), (book.author, 646, 34)] {
-                let attributes: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.systemFont(ofSize: CGFloat(size), weight: .medium),
-                    .foregroundColor: foil, .paragraphStyle: centered
-                ]
-                (line as NSString).draw(in: CGRect(x: 0, y: CGFloat(y), width: 512, height: 102),
-                                        withAttributes: attributes)
-            }
         }
     }
 
@@ -122,7 +94,7 @@ enum ShelfVolume {
         for (i, ray) in tracks.children.enumerated() {
             let side: Float = i < 7 ? -1 : 1
             let ordinal = Float(i % 7) - 3
-            let u = ordinal * 0.018
+            let u = ordinal * 0.012
             let from: SIMD3<Float> = [u, side * 0.218, 0.138]
             let point: SIMD3<Float> = [u, side * 0.216, -0.114]
             let to = volume.convert(position: point, to: slot)

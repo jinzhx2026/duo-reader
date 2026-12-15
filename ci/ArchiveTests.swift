@@ -1,6 +1,16 @@
 import Foundation
 
 func testArchive() {
+    var priorX: Float = -1
+    for i in 0...100 {
+        let p = SpineProfile(Float(i) / 100)
+        precondition(p.x > priorX && abs(p.x) <= 0.50001)
+        precondition(p.nz > 0 && abs(p.nx*p.nx + p.nz*p.nz - 1) < 0.00001)
+        precondition(p.z >= 0 && p.z <= 0.18001)
+        if i == 0 || i == 100 { precondition(p.z == 0) }
+        if i == 50 { precondition(abs(p.z - 0.18) < 0.00001) }
+        priorX = p.x
+    }
     let booksByKey: [(String, LibraryText)] = [("z", .harbor), ("b", .maps), ("f", .river),
                                                ("w", .night), ("c", .harbor), ("x", .harbor)]
     let library = LibraryCatalog(booksByKey)

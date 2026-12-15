@@ -247,7 +247,7 @@ struct OpenBookView: View {
             .ignoresSafeArea()
         }
         .onAppear {
-            coverImage = ShelfVolume.coverArt(book)
+            coverImage = BoundEdition.jacket(book)
             if !looping {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.78) { onDone() }
             }

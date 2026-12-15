@@ -103,29 +103,6 @@ struct Shelf3DView: View {
         .ignoresSafeArea()
     }
 
-    func pbr(_ color: UIColor, roughness: Float, clearcoat: Float = 0) -> PhysicallyBasedMaterial {
-        var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(tint: color)
-        m.roughness = .init(floatLiteral: roughness)
-        m.metallic = .init(floatLiteral: 0)
-        if clearcoat > 0 {
-            m.clearcoat = .init(floatLiteral: clearcoat)
-            m.clearcoatRoughness = .init(floatLiteral: 0.35)
-        }
-        return m
-    }
-
-    private func featuredSpine(row: Int) -> RealityKit.Material {
-        var cloth = PhysicallyBasedMaterial()
-        if let tex = try? TextureResource.load(named: "spine\(row).png") {
-            cloth.baseColor = .init(texture: .init(tex))
-        } else {
-            cloth.baseColor = .init(tint: UIColor(sampleBooks[row].color))
-        }
-        cloth.roughness = .init(floatLiteral: 0.54)
-        return cloth
-    }
-
     func buildGalleries(root: Entity, bindings: [ArchiveBinding.Style]) {
         // The lip and printed volumes sit directly on the lattice crosspieces.
         let radius = ArchiveLattice.pitch
@@ -134,12 +111,12 @@ struct Shelf3DView: View {
         }
         let frame = SimpleMaterial(color: UIColor(red: 0.19, green: 0.22, blue: 0.26, alpha: 1), roughness: 0.37, isMetallic: true)
         let trim = UnlitMaterial(color: UIColor(red: 0.52, green: 0.79, blue: 0.89, alpha: 1))
-        let pages = pbr(UIColor(red: 0.82, green: 0.76, blue: 0.63, alpha: 1), roughness: 0.9)
+        let pages = BoundEdition.leaves()
 
         // No cabinet, solid back or floor. Split rails let light from the
         // perpendicular book galleries pass through the foreground.
         let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
-        let spineMesh = MeshResource.generatePlane(width: 1, height: 1)
+        let spineMesh = BoundEdition.roundBack()
         let cube = MeshResource.generateBox(size: 1)
         let rail = MeshResource.generateBox(size: [4.4, 0.037, 0.36])
         let guide = MeshResource.generateBox(size: [4.4, 0.005, 0.012])
@@ -170,8 +147,8 @@ struct Shelf3DView: View {
                 let peripheral = abs(i - 25) > 3
                 if !isSample && peripheral && seed % 17 == 8 { continue }
                 let h = isSample ? Float(0.44) : 0.32 + Float((seed * 13) % 7) * 0.016
-                let w = isSample ? Float(0.143) : 0.062 + Float((seed * 7) % 4) * 0.006
-                let depth: Float = isSample ? 0.28 : 0.24 + Float((seed * 5) % 3) * 0.012
+                let w = isSample ? Float(0.104) : 0.062 + Float((seed * 7) % 4) * 0.006
+                let depth: Float = isSample ? 0.293 : 0.24 + Float((seed * 5) % 3) * 0.012
                 var jitter = Float((seed * 11) % 5 - 2) * 0.004
                 if isSample { jitter -= 0.045 }
                 if !isSample && seed % 9 == 4 { jitter -= 0.038 } // 抽出半截
@@ -182,9 +159,8 @@ struct Shelf3DView: View {
                     let slot = Entity()
                     slot.name = "book-slot"
                     slot.position = pos
-                    let spine = featuredSpine(row: index)
                     slot.addChild(ShelfVolume.make(book: sampleBooks[index], size: [w, h, depth],
-                                                   spine: spine, pages: pages))
+                                                   back: spineMesh, pages: pages))
                     ShelfVolume.installTracks(in: slot)
                     gallery.addChild(slot)
                     continue
@@ -200,8 +176,8 @@ struct Shelf3DView: View {
                 volume.scale = [w, h, depth]
                 book.addChild(volume)
                 let print = ModelEntity(mesh: spineMesh, materials: [style.print])
-                print.scale = [w * 0.97, h * 0.987, 1]
-                print.position.z = depth / 2 + 0.0008
+                print.scale = [w * 0.985, h * 0.995, w]
+                print.position.z = depth / 2 + 0.0001
                 book.addChild(print)
                 // The head of the inset page block sits between two projecting boards.
                 let head = ModelEntity(mesh: cube, materials: [pages])
