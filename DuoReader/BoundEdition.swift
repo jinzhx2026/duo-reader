@@ -153,6 +153,9 @@ enum BoundEdition {
             c.fill(bounds)
             weave(bounds)
             let foil = UIColor(red: 0.99, green: 0.92, blue: 0.76, alpha: 1)
+            c.translateBy(x: 128, y: 0)
+            c.scaleBy(x: 0.84, y: 1)
+            c.translateBy(x: -128, y: 0)
             for (i, ch) in book.title.enumerated() {
                 type(String(ch), center: 128, top: 116 + 107 * CGFloat(i), size: 91, ink: foil, title: true)
             }

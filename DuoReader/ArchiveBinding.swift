@@ -18,6 +18,19 @@ enum ArchiveBinding {
             0x3d5261, 0x26323d, 0x453b36, 0x9e8a68, 0x394650,
             0x183839, 0x172c44, 0xc9bd9f, 0x523933, 0x242a32
         ]
+        // Account for the wider projected middle of a curved back. When a
+        // binding is reused, fit the impression nearest the reading position.
+        var aspect = [Int: CGFloat]()
+        for section in LibrarySection.allCases {
+            let reserved = sampleBooks.filter { $0.address.section == section }.map { $0.address.slot }
+            let row = GalleryPacking(section, slots: reserved)
+            let outerFirst = row.books.sorted { abs($0.x) > abs($1.x) }
+            for book in outerFirst where !reserved.contains(book.slot) {
+                let id = section.binding(7 * book.slot + section.rawValue)
+                let squeeze = (144.0 / 840.0) * 0.79 * CGFloat(book.height / book.width)
+                aspect[id] = min(1.09, max(0.45, squeeze))
+            }
+        }
         return LibrarySection.bindings.enumerated().map { index, title in
             let rgb = dyes[(index * 37 + index / 6 + index * index / 17) % dyes.count]
             let base = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
@@ -28,7 +41,7 @@ enum ArchiveBinding {
                 : UIColor(red: 0.96, green: 0.87, blue: 0.69, alpha: 1)
             var material = PhysicallyBasedMaterial()
             material.roughness = .init(floatLiteral: 0.56)
-            if let image = binding(title, index: index, dye: base, ink: ink),
+            if let image = binding(title, index: index, dye: base, ink: ink, fit: aspect[index] ?? 0.80),
                let texture = try? TextureResource.generate(from: image, options: .init(semantic: .color)) {
                 material.baseColor = .init(texture: .init(texture))
             } else {
@@ -120,7 +133,7 @@ enum ArchiveBinding {
         return material
     }
 
-    private static func binding(_ title: String, index: Int, dye: UIColor, ink: UIColor) -> CGImage? {
+    private static func binding(_ title: String, index: Int, dye: UIColor, ink: UIColor, fit: CGFloat) -> CGImage? {
         let bounds = CGRect(x: 0, y: 0, width: 144, height: 840)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 0.66
@@ -139,7 +152,11 @@ enum ArchiveBinding {
                 let s = value as NSString
                 let a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
                 let width = s.size(withAttributes: a).width
-                s.draw(at: CGPoint(x: 72 - width / 2, y: y), withAttributes: a)
+                c.saveGState()
+                c.translateBy(x: 72, y: y)
+                c.scaleBy(x: fit, y: 1)
+                s.draw(at: CGPoint(x: -width / 2, y: 0), withAttributes: a)
+                c.restoreGState()
             }
             let pointSize: CGFloat = [47,60,51,55,45,52,56,48,57][style]
             let font = (index.isMultiple(of: 2) ? UIFont(name: "STSongti-SC-Bold", size: pointSize) : nil)
