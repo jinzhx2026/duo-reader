@@ -1,0 +1,167 @@
+[
+  {
+    "file": "flip-1.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 0,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "e8ba3b83cb7c16d7862db09ec753c41ef82f2fc856c54c17da7a03a1487e7088"
+  },
+  {
+    "file": "flip-2.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 0.25,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "d38d4e678f4742b1332621223ab2fa95e28a93e85396584a0e6345a5a29d4377"
+  },
+  {
+    "file": "flip-3.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 0.55,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "2d70632419b4724c424b41c338432ad18c8e25d9e0be827c799c90c4b49feec4"
+  },
+  {
+    "file": "flip-4.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 0.8,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "9732587c08d0288ae215e7965ec2cf9a5891cd9a8c96b941e5c3775d0b29a7a3"
+  },
+  {
+    "file": "flip-5.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 1.05,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "264710e258f7f4a6d2a7266a21616fc56b55a9589977615ce2fda78ebf89f25f"
+  },
+  {
+    "file": "flip-6.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 1.4,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "f21fe5b31d6960aab32e91fe7d2a26977a090f98786d852432880ade678a1589"
+  },
+  {
+    "file": "flip-7.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 1.7,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "8c98092d065d1fce7e9152cbd14c8861cf661281ae3ff595ffffd06d46eb865d"
+  },
+  {
+    "file": "flip-8.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 2.3,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "5c6dee199bb781db003fdb94b8e25bf28e83fc14e304fbb532a99b024ac9b16d"
+  },
+  {
+    "file": "flip-9.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 2.8,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "123d71a3d2ea3e9ec2e1df159ce81513c7e01a805a71aed400050ce9a8e172d6"
+  },
+  {
+    "file": "flip-10.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 3.35,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "282e39358d930a1acf9f20398c2af633c31f600d32fda60055ec7777157fdbf0"
+  },
+  {
+    "file": "flip-11.png",
+    "sha": "9eea042d5a0f0cd273fff39da254543dee180f56",
+    "display": 1,
+    "args": [
+      "-nosplash",
+      "-reader",
+      "-flip",
+      "-sampleClock"
+    ],
+    "seconds": 3.7,
+    "foreground": true,
+    "scene_tick": null,
+    "pngSHA256": "e8ba3b83cb7c16d7862db09ec753c41ef82f2fc856c54c17da7a03a1487e7088"
+  }
+]
