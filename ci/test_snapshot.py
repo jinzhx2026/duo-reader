@@ -130,6 +130,48 @@ class CaptureChecks(unittest.TestCase):
             snapshot.verify_library(path)
         snapshot.verify_library(self.frame(135))
 
+    def test_shelf_probes_reject_controls_over_empty_background(self):
+        # Sample in the real 128 x 128 normalized coordinate space.
+        for name, boxes in [
+            ("innerprobe-shelf", [(4, 10, 26, 112), (101, 24, 116, 101)]),
+            ("innerprobeflat-shelf", [(18, 34, 110, 42), (14, 74, 114, 91)]),
+            ("wideprobe-shelf", [(1, 34, 126, 42), (1, 62, 126, 85)]),
+        ]:
+            with self.subTest(name=name):
+                path = self.directory / (name + ".png")
+                image = Image.new("L", (512, 512), 2)
+                draw = ImageDraw.Draw(image)
+                for box in boxes:
+                    draw.rectangle(tuple(4 * xy for xy in box), fill=155)
+                image.save(path)
+                image_info(path)
+                with self.assertRaisesRegex(ValueError, "empty archive"):
+                    snapshot.verify_library(path, name)
+                draw.rectangle((218, 180, 234, 334), fill=114)
+                image.save(path)
+                snapshot.verify_library(path, name)
+
+    def test_empty_baseline_is_not_listed_in_manifest(self):
+        tmp = self.directory / "tmp"
+        tmp.mkdir()
+        name = "wideprobe-shelf"
+
+        def sim(command, *args, **kwargs):
+            if command == "get_app_container":
+                return str(self.directory)
+            if command == "launch":
+                (tmp / "archive-ready").touch()
+            if command == "io":
+                image = Image.new("L", (512, 512), 2)
+                ImageDraw.Draw(image).rectangle((0, 260, 510, 314), fill=170)
+                image.save(args[-1])
+        with patch.object(snapshot, "SHOTS", self.directory), patch.object(snapshot, "sim", sim), \
+                patch.object(snapshot.time, "sleep"), patch("builtins.print"), \
+                self.assertRaisesRegex(ValueError, "empty archive"):
+            snapshot.capture("dummy", name, BASELINES[name], [])
+        self.assertTrue((self.directory / (name + ".png")).is_file())
+        self.assertFalse((self.directory / (name + ".jsonl")).exists())
+
     def test_motion(self):
         a, b, c = map(self.frame, [50, 150, 250])
         self.assertEqual(verify_sequence([a, b, c, b, a]), 3)

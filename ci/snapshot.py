@@ -56,11 +56,20 @@ def image_info(path):
         return im.size, small
 
 
-def verify_library(path):
+def verify_library(path, name=None):
     # A floating search bar and cards can mask a wholly unrendered RealityView.
     # Ignore them and require actual content in the middle of every frame.
     _, small = image_info(path)
-    stats = ImageStat.Stat(small.crop((8, 32, 120, 91)))
+    # The inner geometry probe is rotated 90 degrees. Both flat probes
+    # occupy a centred 466 x 328 pt window on the cover, with the search
+    # field and category bar inside the normal portrait sampling area.
+    if name == "innerprobe-shelf":
+        area = (44, 12, 84, 116)
+    elif name in ("innerprobeflat-shelf", "wideprobe-shelf"):
+        area = (12, 48, 116, 57)
+    else:
+        area = (8, 32, 120, 91)
+    stats = ImageStat.Stat(small.crop(area))
     if stats.mean[0] < 3 or stats.stddev[0] < 3:
         raise ValueError(f"{path}: empty archive behind controls")
 
@@ -172,6 +181,7 @@ def capture(udid, name, flags, times):
     request, ready = tmp / "sample-time", tmp / "sample-ready"
     marker = tmp / "scene-ready"
     scene = marker if name in ("retrieve", "control", "shelfdemo") else None
+    library = scene is not None or name == "shelf-outer" or name.endswith("-shelf")
     state = tmp / "leaf-state"
     installed = tmp / "archive-ready"
     light = tmp / "archive-light"
@@ -183,7 +193,7 @@ def capture(udid, name, flags, times):
     sim("launch", "--terminate-running-process", udid, APP, *args)
     try:
         time.sleep(6 if times else 9)
-        if name in ("shelfdemo", "retrieve", "control", "shelf-outer") or name.endswith("-shelf"):
+        if library:
             deadline = time.monotonic() + 45
             while not installed.exists() and time.monotonic() < deadline:
                 time.sleep(.1)
@@ -219,17 +229,14 @@ def capture(udid, name, flags, times):
             screenshot(udid, path)
             if t is not None:
                 require_foreground(request, ready, t, path)
-            if scene is not None:
-                verify_library(path)
+            if library:
+                verify_library(path, name)
             paths.append(path)
             with (SHOTS / f"{name}.jsonl").open("a") as log:
                 log.write(json.dumps(dict(file=path.name, sha=os.getenv("GITHUB_SHA"),
                                           display=1, args=args, seconds=t,
                                           foreground=True if t is not None else None,
                                           scene_tick=float(marker.read_text()) if scene is not None else None)) + "\n")
-        if name == "shelf-outer":
-            for path in paths:
-                verify_library(path)
         if times:
             verify = {"orbit": verify_instruments, "flip": verify_flip}.get(name, verify_sequence)
             print(f"{name}: {verify(paths)} visually distinct samples")
