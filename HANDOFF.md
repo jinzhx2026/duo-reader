@@ -1,15 +1,66 @@
 # 知树阅读 DuoReader · 开发交接
 
-更新于 2026-12-15，覆盖第 134 轮。后续开发请继续维护本文件，先读本页，再看对应任务日志和源代码。**历史验收 4/10，当前禁止打包、提交或分发 IPA。**
+**交接于 2026-12-16 北京时间，第 134 轮结束。开发已暂停。** 本次只同步交接说明和已有证据。历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
-[从哪里接手](#从哪里接手) · [操作命令](#接手操作) · [源码导航](#源码导航) · [后续计划](#下一轮从哪里开始) · [十项验收](#十项逐项复核) · [进度台账](#以后怎样续写本页)
+## 新智能体先从这里进入
 
-## 从哪里接手
+| 要找什么 | 已核实的入口 |
+| --- | --- |
+| GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本次交接时 GitHub 连接与 GitHub CLI 都返回这个登录名 |
+| 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
+| 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
+| 最新应用代码 | [5819add](https://github.com/jinzhx2026/duo-reader/commit/5819addce5d361eded3a2d13ede3e8ee39a58443)，第 134 轮。后续文档提交不改变应用版本 |
+| 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
+| 最近一次实测 | [Snapshot #116](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378)。外屏旋转取书通过，直接取书没分配到机器。没有正在运行的本轮任务 |
+| 接手第一步 | 先确认身份、分支和远端是否有更新，再读[文末交接快照](#本次收尾和下一位的第一步)。先补直接选书，随后只处理归架后控件显示时序 |
 
-- 工作分支为 [codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)。主分支 main 仍在 c2138c0（第 38 轮）。新工作区只拉取 main 会看不到后续实现。保留用户改动，不强推、不擅自合并。
-- 最新应用为 [5819add](https://github.com/jinzhx2026/duo-reader/commit/5819addce5d361eded3a2d13ede3e8ee39a58443)。[取书后全屏复测 #116](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378) 已发起，核对首次阅读截图和系统铰链回调。
-- 检查 #113 选书时的 SimMetalHost 中断。[基线 #114 · 410cc10](https://github.com/jinzhx2026/duo-reader/actions/runs/49565087892) 转动书库，[候选版 #115 · ad81fc5](https://github.com/jinzhx2026/duo-reader/actions/runs/49565704997) 转动相机与灯光。每版各用两台独立 Duo 模拟器跑直接取书、手势旋转后取书。#114 直接选书完成，正文未铺满，见第 134 轮。其余路径在核对中。
-- 最近的完整工作流 [#113](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836) 为 [9eea042](https://github.com/jinzhx2026/duo-reader/commit/9eea042d5a0f0cd273fff39da254543dee180f56)。独立阅读补跑与控件通过，手势和书库取帧失败。活动内屏展开、半折、触摸手感仍欠证据。后续仅改文档或离线校验的推送跳过云端构建。
+[项目要求](#产品与限制) · [获取代码和本地检查](#接手操作) · [源码导航](#源码导航) · [后续计划](#下一轮从哪里开始) · [十项验收](#十项逐项复核) · [进度台账](#以后怎样续写本页)
+
+### 登录 GitHub 与获得仓库授权
+
+1. **先复用已有连接。** 在接手环境用 GitHub 连接查询当前用户，再指定仓库、工作分支读取 HANDOFF.md，并查询 #116 的两个任务。原环境授权成功不保证新会话也有权限。公开仓库可以匿名读取，只读成功不能证明可以推送。
+2. **如果连接缺失或仓库不在列表中**，由账号持有人进入 ChatGPT 设置中的「应用」或当前 Codex 环境的 GitHub 连接设置，选择连接或管理 GitHub。通过 [GitHub 官方登录页](https://github.com/login) 确认使用 `jinzhx2026`，在 GitHub 页面完成登录、双重验证和授权。已有安装可在 [GitHub Applications](https://github.com/settings/installations) 中找到对应应用，点 Configure，在 Repository access 中选 Only select repositories，加入 `duo-reader` 并保存。保留原先已授权的仓库。返回智能体刷新连接，选择该仓库和工作分支。
+3. **按任务检查权限。** 读代码需要 Contents 读权限，更新文件和推送分支需要写权限。看日志和下载附件需要 Actions 读权限，手动运行或重跑需要 Actions 写权限。若确实要修改工作流文件，还需检查对应的 Workflows 权限。使用协作者账户时，由仓库所有者给该账户授予所需权限。无需共享所有者的登录凭据。
+4. **单独检查命令行。** 浏览器登录、应用连接和终端 Git 凭据可能彼此独立。已有连接能完成工作时直接用它。需要终端且尚未登录时，仅在可信环境执行下面的网页登录命令，由本人在 GitHub 页面确认。不要向智能体发送密码、验证码、访问令牌或 SSH 私钥，也不要把凭据放进仓库、远程 URL 或日志。
+
+已登录时直接进行以下只读检查。确认第一行是预期账户，第二条返回正确仓库及可用权限，第三条返回工作分支的完整 SHA。
+
+```bash
+gh api user --jq .login
+gh repo view jinzhx2026/duo-reader --json nameWithOwner,visibility,defaultBranchRef,viewerPermission
+git ls-remote --heads https://github.com/jinzhx2026/duo-reader.git refs/heads/codex/duoreader-verification
+gh run view 49569222378 --repo jinzhx2026/duo-reader --json headSha,conclusion,jobs --jq '{sha:.headSha,result:.conclusion,jobs:[.jobs[]|{name,databaseId,conclusion}]}'
+```
+
+仅当需要新登录 GitHub CLI 时执行。第二条把 HTTPS Git 操作交给已登录的 CLI 管理。完成后再跑上面的只读检查。
+
+```bash
+gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git --hostname github.com
+```
+
+如果出现 403 或 404，先核对账号、安装范围、仓库名、分支和所需权限。仅能读取时可继续审阅和本地验证，交接时明确说明哪些提交还没同步。禁止用测试推送、强推、改仓库可见性来试探权限。
+
+### 打开工程
+
+空目录首次接手可直接执行下列命令。已有工作区时先查看 `git status --short --branch`，保留其他人的改动。不要用旧副本覆盖远端内容。
+
+```bash
+git clone --branch codex/duoreader-verification https://github.com/jinzhx2026/duo-reader.git
+cd duo-reader
+git status --short --branch
+git log -6 --oneline
+git log -1 --oneline -- DuoReader DuoReaderUITests ci .github/workflows
+```
+
+如果只拉到了 main，先获取远端分支，在干净工作区切换。已存在同名本地分支时直接用 `git switch codex/duoreader-verification`，再执行 `git pull --ff-only origin codex/duoreader-verification`。出现分叉先比较差异，保留双方提交。
+
+```bash
+git fetch origin
+git switch --track origin/codex/duoreader-verification
+```
+
+本次工作区是 `/workspace/duo-reader`，新环境目录可能不同。以同时包含 `HANDOFF.md`、`project.yml`、`DuoReader/` 和 `ci/` 的仓库根目录为准。没有 Mac 也可通过工作分支的 [Snapshot test](https://github.com/jinzhx2026/duo-reader/actions/workflows/snapshot.yml) 验证。不要启动 Build unsigned IPA。
 
 ## 产品与限制
 
@@ -47,10 +98,16 @@
 
 | 运行与原图 | 动作 | 结论及原始记录 |
 | --- | --- | --- |
-| [#114 直接](https://github.com/jinzhx2026/duo-reader/actions/runs/49565087892/artifacts/16894146036) | 从书卡取《夜行手记》 | UI 用例通过。[事件和像素](docs/evidence/114/direct.json) 核实[首次正文露底](docs/evidence/114/reading-after-flight.png)，不可据此认可全屏 |
-| [#115 旋转](https://github.com/jinzhx2026/duo-reader/actions/runs/49565704997/artifacts/16895142286) | 同进程手势拖动后取同一本书 | UI 用例通过。转动前后中部灰度平均绝对差 30.81。正文满屏。按第 133 轮复核[归架截图](docs/evidence/115/rotated.json) 比归架完成记录早 27 毫秒，无控件，不计作已恢复 |
+| [#114 直接](https://github.com/jinzhx2026/duo-reader/actions/runs/49565087892/artifacts/16894146036) | 从书卡取《夜行手记》 | UI 用例通过。[事件和像素](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/114/direct.json) 核实[首次正文露底](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/114/reading-after-flight.png)，不可据此认可全屏 |
+| [#115 旋转](https://github.com/jinzhx2026/duo-reader/actions/runs/49565704997/artifacts/16895142286) | 同进程手势拖动后取同一本书 | UI 用例通过。转动前后中部灰度平均绝对差 30.81。正文满屏。按第 133 轮复核[归架截图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/115/rotated.json) 比归架完成记录早 27 毫秒，无控件，不计作已恢复 |
+| [#114 旋转](https://github.com/jinzhx2026/duo-reader/actions/runs/49565087892/artifacts/16897185192) | 补跑后完成旋转、选书和归架 | [旧版 UI 与验图通过](https://github.com/jinzhx2026/duo-reader/actions/runs/49565087892/job/152627522257)。仅核对日志，未按第 134 轮新规则重判 |
+| [#115 直接](https://github.com/jinzhx2026/duo-reader/actions/runs/49565704997/job/152631871666) | 未执行 | 托管机器未分配，重试仍取消。没有直接取书的新帧 |
+| [#116 旋转](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378/artifacts/16896022694) | 旋转后取书、外屏正文、归架及空查询 | [该任务通过](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378/job/152629836621)。[铰链与两次采样](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/116/rotated.json)、[正文原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/116/reading-after-flight.png)、[归架原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/116/shelf-after-return.png)。正文两张 SHA-256 相同，仓库保留一份。归架图没有控件，随后空查询成功 |
+| [#116 直接](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378/job/152629837344) | 未执行 | 托管机器未分配而取消。**这是下一位接手者要补的任务** |
 
-两次均运行于独立 Duo 模拟器，使用 1024 × 512 的实拍光源、32 位通道、布面、法线、粗糙度、纸边、封面与 16 张接触贴图。#115 的 1936 组变换检查在 Apple simd 下通过。没有复现 #113 的 SimMetalHost 中断，不能据此认定已根治。第 131 轮的 UI 测试首图只在控件可以访问后采样，无法证明启动时完全没有空馆。#114 直接路径的 controls-ready 比首次场景更新早了 4.066 秒。需复查门开启前第一帧真实画面。
+GitHub 对 #114 的最终结论为成功，#115 和 #116 的整体结论均为失败。两次失败各有一路取消，需区分未分配运行器、应用断言失败和肉眼复核不通过。最近一次四组完整工作流 [#113](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836) 对应 9eea042，独立阅读补跑与控件通过，手势与分段帧失败。#114 至 #116 只跑两条取书诊断路径。
+
+已完成的取书测试在独立 Duo 模拟器中运行，使用 1024 × 512 的实拍光源、32 位通道、布面、法线、粗糙度、纸边、封面与 16 张接触贴图。#115 的 1936 组变换检查在 Apple simd 下通过。没有复现 #113 的 SimMetalHost 中断，不能据此认定已根治。第 131 轮的 UI 测试首图只在控件可以访问后采样，无法证明启动时完全没有空馆。#114 直接路径的 controls-ready 比首次场景更新早了 4.066 秒。需复查门开启前第一帧真实画面。
 
 原图保留在 Actions 附件，关键取证索引持久保存在 docs/evidence 内。eventsSeconds 使用应用单调时间，capturedSeconds 用附件时间减应用开始装配时的 Unix 时间。edgesLRTB 为最外单像素左、右、上、下灰度均值，corners 为四角约 3% 采样。majorityBrightX 和 Y 取一行或一列中至少半数像素灰度达到 170 的起止范围，右界不计入。该范围只帮助定位浅色纸面，不替代系统窗口和边缘检查。
 
@@ -60,7 +117,7 @@
 
 ShelfView 保留原有取送书轨迹和开书仪式。移除 ReaderScreen 的二次缩放，使用无动画的交接事务一次切换到阅读布局。参考 [SwiftUI identity](https://developer.apple.com/documentation/swiftui/anytransition/identity)、[事务控制](https://developer.apple.com/documentation/swiftui/transaction/disablesanimations) 和 [Pow Iris](https://github.com/EmergeTools/Pow/blob/main/Sources/Pow/Transitions/Iris.swift)（MIT）中将效果限定在过场层的做法。五站既有调研见下方。未移植第三方代码。
 
-取书路径新增 -hingeFeedback，保留最早的正文截图，在读取系统回调之后再采一张。两张都必须通过 ci/hinge_feedback.py 的 active_paper，核对角度、模式、页码、窗口与截屏尺寸、四角、最外一行和一列、外屏无书沟。禁止用后图覆盖失败的前图。模拟器正常默认闭合。未上报 API、仅有模拟姿态、空白纸面、缩小或露底均失败。31 项离线测试通过，包含模拟同类露底的反例。原始 UI 结果待核对。
+取书路径新增 -hingeFeedback，保留最早的正文截图，在读取系统回调之后再采一张。两张都必须通过 ci/hinge_feedback.py 的 active_paper，核对角度、模式、页码、窗口与截屏尺寸、四角、最外一行和一列、外屏无书沟。禁止用后图覆盖失败的前图。模拟器正常默认闭合。未上报 API、仅有模拟姿态、空白纸面、缩小或露底均失败。31 项离线测试通过，包含模拟同类露底的反例。#116 旋转取书路径通过上述校验，直接路径因缺少托管机器仍待补测。
 
 ## 第 133 轮 · 核对截图和应用实际所处阶段
 
@@ -81,7 +138,7 @@ python ci/verify_shelf.py /tmp/shelf-rotated rotated
 
 ## 第 131 轮 · 单独复测两条选书路径
 
-[Snapshot 工作流](.github/workflows/snapshot.yml) 在手动选择 shelf_pair 或提交信息指定 `[shelf-pair]` 时，只运行两台独立 Duo 诊断机器。常规推送仍走四项完整任务。诊断运行不作整版验收。direct 直接选《夜行手记》，rotated 在同一进程中先拖动旋转，再选同一本书。两者均保留实拍环境光。#113 的旋转和选书在两个进程，不能视作同一会话。
+[Snapshot 工作流](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/.github/workflows/snapshot.yml) 在手动选择 shelf_pair 或提交信息指定 `[shelf-pair]` 时，只运行两台独立 Duo 诊断机器。常规推送仍走四项完整任务。诊断运行不作整版验收。direct 直接选《夜行手记》，rotated 在同一进程中先拖动旋转，再选同一本书。两者均保留实拍环境光。#113 的旋转和选书在两个进程，不能视作同一会话。
 
 下载 shelf-direct 和 shelf-rotated，先读 shelf-events.tsv（进程、单调时间、Unix 时间、阶段），再对照 attachments、archive-light 和 result.json。首次场景更新只表明 CPU 逻辑在推进，实际可见内容单独查截图。若选择中断，看 picked 有无写入，区分测试点击尝试与应用已开始取书。诊断埋点只在模拟器带 -shelfAudit 时写文件。
 
@@ -89,9 +146,9 @@ python ci/verify_shelf.py /tmp/shelf-rotated rotated
 
 [阅读测试第 2 次尝试](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/job/152595418432) 在 9eea042 上重跑成功。3 项 UI 测试通过，自动开合 1 项跳过。控件与阅读任务通过，整个 Snapshot 仍然失败。不要把日志中 Python 单元测试的模拟数值当成后续实测。
 
-- [翻页原图包](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16892876480) 共 11 帧，全部匹配同一 SHA 与前台回复。[逐帧时刻和 PNG 校验值](docs/evidence/113/flip-frames.json) 对应 [分步回放](docs/evidence/113/flip-samples.mp4)。视频按每秒 2 张等时展示，未插入中间动作。真实采样时刻不等间隔，不能用该回放判断帧率、连续拖动或触感。
+- [翻页原图包](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16892876480) 共 11 帧，全部匹配同一 SHA 与前台回复。[逐帧时刻和 PNG 校验值](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/flip-frames.json) 对应 [分步回放](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/flip-samples.mp4)。视频按每秒 2 张等时展示，未插入中间动作。真实采样时刻不等间隔，不能用该回放判断帧率、连续拖动或触感。
 - 模拟器外屏 466 × 678 pt，脚本准备两张正文纹理。0 秒为第 3 页《水线》，1.70 秒为第 4 页《缺口》，3.70 秒回到第 3 页。前翻 6 个不同画面，回翻 4 个，合计去重 8 个。正文区域换文灰度差 12.15，回到原页残差 0，首尾整屏 RGB 逐像素相同。纸面中段仍需真机慢拖和对照 FarView 复核。
-- [铰链与布局原始附件](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16891761543) 及[重算结果](docs/evidence/113/hinge-feedback.json) 均已核对。唯一系统样本仍是闭合外屏 0°。11 组模拟布局与点击检查通过。#111、#113 的默认双页、横竖半折、合盖与重开原图一致。星图相较 #111 有局部动态差异。云端仍缺 XCUIDevice.shared.hinge。
+- [铰链与布局原始附件](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16891761543) 及[重算结果](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/hinge-feedback.json) 均已核对。唯一系统样本仍是闭合外屏 0°。11 组模拟布局与点击检查通过。#111、#113 的默认双页、横竖半折、合盖与重开原图一致。星图相较 #111 有局部动态差异。云端仍缺 XCUIDevice.shared.hinge。
 - 下载的 turn-frames 压缩包 SHA-256 为 `908b2e8f901c3b1d34c3a76f47f4e9654dd150ac6408a6ea112e7befd444388d`，hinge-feedback 为 `5f77951ec35a6ad41e771050b579c45e15a9185d7a43f2691a5f46bb49b9794b`。如 GitHub 重新打包，单张图以清单中的校验值为准。
 
 ## #113 手势测试与故障边界
@@ -101,7 +158,7 @@ python ci/verify_shelf.py /tmp/shelf-rotated rotated
 - [星图实测原图](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16888865425) 含四馆定位和星图共 12 张截图。测试实点 A 文学、B 地理、D 地图、C 天文，逐一核对馆藏。跨书测试没有预置阅读记录，打开两册书、键入重点笔记后，通过“灯塔”切换出处并跳到《夜行手记》原句。卷末测试预置已翻阅前 11 页，最后一翻、输入笔记、标重点和回查均由 UI 测试驱动。
 - [入场首次交互](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16887817031) 可见书库和首次点击反馈。[连续手势附件](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/artifacts/16887328370) 含旋转及俯仰两帧、上下角翻页落页两帧与两份崩溃报告。点击选书时 App 终止，METAL 102，主线程为 RealityKit 的 ImageBasedLightReceiverManager.updateIBLData → MTLSimDevice.newBuffer。该栈仅指示发现服务中断时的位置，不能判定环境光是根因。
 - 翻页用例有两张落页图，但 UI 测试运行器在 XCTCrashLogTracker.waitForPendingCrashlogs 处 SIGNAL 5，未得到完整成功结果。不能将两帧当作跟手与往返通过。应使用干净会话复测选书和手势，配合 reading 的独立脚本。
-- 下轮优先在同一构建用可重复路径记录首次真实出图和服务中断的时刻。分清书馆装配完成、帧已呈现和 App 仍在前台。拍到空帧时保留失败，不默认删掉实拍光照或降低书名清晰度。
+- 当时建议在同一构建用可重复路径记录首次真实出图和服务中断的时刻。分清书馆装配完成、帧已呈现和 App 仍在前台。拍到空帧时保留失败，不默认删掉实拍光照或降低书名清晰度。
 
 ## 第 130 轮 · 拦截空书库误判
 
@@ -113,9 +170,9 @@ python ci/verify_shelf.py /tmp/shelf-rotated rotated
 
 ## #112 与 #113 书签复测结果
 
-[基线控件任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49548769777/job/152557015590) 与 [优化版控件任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/job/152559379297) 在各自全新的 Duo 模拟器上都通过。实测目录、字号、纸色、亮度、进度、书签跳转和返回书架。两次都收到系统闭合 0°、466 × 678 pt。点击前为[第 1 页](docs/evidence/113/bookmark-before.png)，点击后为[第 3 页](docs/evidence/113/bookmark-after.png)，黄色书签仍在。基线与优化版两个对应时刻 1398 × 2034 的 RGB 像素分别完全相同。
+[基线控件任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49548769777/job/152557015590) 与 [优化版控件任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49549438836/job/152559379297) 在各自全新的 Duo 模拟器上都通过。实测目录、字号、纸色、亮度、进度、书签跳转和返回书架。两次都收到系统闭合 0°、466 × 678 pt。点击前为[第 1 页](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/bookmark-before.png)，点击后为[第 3 页](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/bookmark-after.png)，黄色书签仍在。基线与优化版两个对应时刻 1398 × 2034 的 RGB 像素分别完全相同。
 
-| 同一操作 | [#112 纹理记录](docs/evidence/113/s112-paper-audit.jsonl) | [#113 纹理记录](docs/evidence/113/s113-paper-audit.jsonl) |
+| 同一操作 | [#112 纹理记录](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/s112-paper-audit.jsonl) | [#113 纹理记录](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/113/s113-paper-audit.jsonl) |
 | --- | --- | --- |
 | 进度回到第 1 页 | 上传 1、2 页 | 仅上传第 1 页 |
 | 书签跳回第 3 页 | 上传 2、3、4 页 | 仅上传第 3 页 |
@@ -146,11 +203,11 @@ controls 任务首先单独执行书签跳转，gestures 任务在另一台模�
 
 | 来源与样本 | 窗口和状态 | 核对结果 |
 | --- | --- | --- |
-| [native 原图](docs/evidence/111/native.png) | 466 × 678 pt，1398 × 2034 px，系统回调 closed，0° | 第 1 页。最外圈左、右、上、下平均灰度分别为 246.12、246.04、246.43、246.26，中央灰度差 0.02 |
-| [01-open 原图](docs/evidence/111/01-open.png)、02-half、03-flat | 指定 951 × 669 pt，竖轴 x = 475.5，180° → 90° → 180° | 第 1、2 页。书沟与纸面灰度差 68.88 → 95.39 → 68.88。模拟半折两侧各预留 25.5 pt |
+| [native 原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/111/native.png) | 466 × 678 pt，1398 × 2034 px，系统回调 closed，0° | 第 1 页。最外圈左、右、上、下平均灰度分别为 246.12、246.04、246.43、246.26，中央灰度差 0.02 |
+| [01-open 原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/111/01-open.png)、02-half、03-flat | 指定 951 × 669 pt，竖轴 x = 475.5，180° → 90° → 180° | 第 1、2 页。书沟与纸面灰度差 68.88 → 95.39 → 68.88。模拟半折两侧各预留 25.5 pt |
 | 04-table、05-cover、06-reopen | 指定横轴半折、闭合、重开 | 上下排页，合上停在第 2 页，展开后重新显示第 1、2 页 |
-| [notes 原图](docs/evidence/111/notes.png)、citation、resume | 指定内屏，UI 测试依次点击 | 第 2 页打开笔记，点击引文转到第 1 页，关闭后回到双页 |
-| [atlas 原图](docs/evidence/111/atlas.png)、restored | 指定内屏，UI 测试依次点击 | 星图保留当前页与重点引文，关闭后恢复第 1、2 页 |
+| [notes 原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/111/notes.png)、citation、resume | 指定内屏，UI 测试依次点击 | 第 2 页打开笔记，点击引文转到第 1 页，关闭后回到双页 |
+| [atlas 原图](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/docs/evidence/111/atlas.png)、restored | 指定内屏，UI 测试依次点击 | 星图保留当前页与重点引文，关闭后恢复第 1、2 页 |
 
 仓库中的四张 PNG 均为原始模拟器截图，保留测试框。带“模拟布局”按钮的灰色区域属于外屏测试容器。未裁切的 native 才用于检测实际屏幕边缘。灰度按 0 至 255 计，边缘平均值用于筛查整条黑边，仍需人工看四角与局部缺口。脚本不判断动画连续性。
 
@@ -168,15 +225,7 @@ controls 任务首先单独执行书签跳转，gestures 任务在另一台模�
 
 ## 接手操作
 
-干净目录可以直接克隆工作分支。有未提交工作的目录先看 git status 和分支，不要覆盖、重置或强制切换。
-
-```bash
-git clone --branch codex/duoreader-verification https://github.com/jinzhx2026/duo-reader.git
-cd duo-reader
-git status --short --branch
-git log -8 --oneline
-git diff --stat 01fb316..HEAD
-```
+首次登录、授权、克隆和切换分支见[开头](#新智能体先从这里进入)。以下命令在仓库根目录执行。
 
 装有 Swift 编译器和 Python 3 的环境可跑以下检查。Swift 核心测试覆盖布局、卷曲数学、阅读记录、分类、星图和馆内几何。Linux 无法替代 Xcode 编译 SwiftUI、RealityKit、Metal 或执行 Duo UI 测试。
 
@@ -201,7 +250,7 @@ cat "$evidence/report.md"
 
 ### iOS 实测
 
-- 看 [.github/workflows/snapshot.yml](.github/workflows/snapshot.yml)。正常推送会启动 Snapshot test，也可以在 Actions 选择工作分支手动启动。四项任务独立运行，最长各 40 分钟。新环境不能假设有写权限，按需验证当前 GitHub 连接，不在文档、仓库或日志里保存访问凭据。
+- 看 [.github/workflows/snapshot.yml](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/.github/workflows/snapshot.yml)。正常推送会启动 Snapshot test，也可以在 Actions 选择工作分支手动启动。四项任务独立运行，最长各 40 分钟。新环境不能假设有写权限，按需验证当前 GitHub 连接，不在文档、仓库或日志里保存访问凭据。
 - Mac 使用 XcodeGen 运行 `xcodegen generate`，选择 DuoReader scheme 和 iPhone Duo 模拟器。已有构建可用下列命令单独复现失败，先后在独立的模拟器会话执行，分别保留 xcresult。若仅用命令行，示例先构建再运行一个测试。将测试名换成下表中的目标即可。自动开合需按工作流探测并传入 DUO_HINGE_FLAG，下面普通手势示例无需该标志。
 
 ```bash
@@ -228,7 +277,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 
 ### 源码导航
 
-所有应用源文件在 [DuoReader/](DuoReader/)。先从实际调用链读起，仓库仍有旧视图。
+所有应用源文件在 [DuoReader/](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification/DuoReader/)。先从实际调用链读起，仓库仍有旧视图。
 
 | 问题 | 归属模块和注意事项 |
 | --- | --- |
@@ -240,7 +289,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 
 ### 下一轮从哪里开始
 
-1. **先核对 #116 两张阅读截图和铰链读数，再对照 #114 与 #115。** 对照首次可见书库、点击前后、归架、首个未到达阶段和崩溃栈。先记录真实失败，避免误判 Simulator 的首帧启动或 GPU 服务故障。保留环境光和书墙细节。两条独立用例都通过也不能证明长会话稳定性。
+1. **先补 #116 直接取书，再处理归架控件。** 详见[文末交接快照](#本次收尾和下一位的第一步)。 对照首次可见书库、点击前后、归架、首个未到达阶段和崩溃栈。先记录真实失败，避免误判 Simulator 的首帧启动或 GPU 服务故障。保留环境光和书墙细节。两条独立用例都通过也不能证明长会话稳定性。
 2. **分段验图。** 外屏翻页 11 帧已独立通过。将 PageTurnTests 和馆内操作分开，补齐上下角实际拖动、取消、反向过程。再恢复同一 C01 架位 retrieve 20 帧与 control 5 帧的对比，复查首帧空馆、邻书受光和归架残光。避免长录屏。若另录视频，先启动录制再启动应用，保存录制进程 PID，以 SIGINT 正常收尾并 wait，小于 20 KB 判失败，同时检查解码，不能仅凭文件存在宣称成功。
 3. **阅读体验。** 先实测开合过程与半折轴，手动对照与恢复后复核页码，加入对照打开时合盖重开的 UI 回归。用长段正文检查字号、断行、底部溢出与中缝留白。现有短样本不能证明长文排版。之后做可重排分页，给笔记和书签增加稳定文本位置，再接 EPUB/TXT。
 4. **写实度。** 单独比较书沟形态、纸纹与翻页高光连续性，再推进书库近景、镜位和取送光照。未来可让星图按时间回放阅读路径，允许笔记导出并复习重点。均为候选方案，未实现。
@@ -251,10 +300,10 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | --- | --- | --- |
 | 1 | 入场 | 待验。无参数冷启动，点标题，按段看装置旋转、书龙横飞、门开、进入馆内并首次响应。#111 有 10 个不同样本，不能证明整条链 |
 | 2 | 真实 3D 馆 | 待验。手动旋转、俯仰、缩放、按馆定位，检查多轴透视、遮挡、实体厚度、书名清晰度与真实光照。#111 手动旋转成功，仍有空馆故障 |
-| 3 | 找书 | 历史已证。#113 独立空查询和无结果通过，跨书跳转通过，连续选书用例中断，仍需复测飞出与归位 |
+| 3 | 找书 | 历史已证。#113 独立空查询和无结果通过，跨书跳转通过，连续选书用例中断。#116 旋转取书和空查询通过，归架控件可见性仍需复核 |
 | 4 | 开书 | 待验。核对抽离、封面转动、书口、投影、接入阅读页全过程，避免画面跳变或正文叠印。open 序列需重取 |
 | 5 | 内屏双页 | 历史布局已证。活动内屏必须同时显示相邻的两个正文和各自页码，装订线贴合系统分界，工具栏默认收起 |
-| 6 | 外屏单页 | 历史已证，#111 收到真实模拟器闭合回调。再查折回时保留右页、无压痕和两种方向 |
+| 6 | 外屏单页 | 历史已证。#116 旋转后打开正文，两次采样均满屏，外屏系统回调为闭合 0°。再查折回时保留右页、无压痕和两种方向 |
 | 7 | 软纸翻页 | 待验。#113 外屏 11 帧已证换文和复原。上下角、前后翻、拖停、回抓、取消、落地逐段看弧起、对角扭转、文字贴纸，无灰带、重影、撕裂、空白。真机记录跟手延迟、帧时间，目标 120 Hz，同条件与 FarView 对照 |
 | 8 | 控件 | 历史在位。逐个点击回退、目录、字号、纸色、亮度、书签、进度，复查小圆点与笔记、星图对照。#111 失败，#112、#113 独立控件流程通过 |
 | 9 | 三态全屏 | 待验。活动外屏、半折、展开、回折同时核对系统读数、画面四边、四角、书脊、横竖轴和阅读位置。模拟布局不得计作实际开合 |
@@ -263,7 +312,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 ## 研究与发布纪律
 
 - 每轮选定一个效果，先查 [MotionSites](https://motionsites.ai/)、[React Bits](https://reactbits.dev/)、[Uiverse](https://uiverse.io/)、[Anime.js](https://animejs.com/)、[Aceternity UI](https://ui.aceternity.com/) 与对应 GitHub 实现。记录来源、许可证和借鉴原理。MotionSites 只取灵感，React Bits、Aceternity 的受限移植源码不得公开再分发。用户给的电影画面仅供研究空间感，不入库。
-- 粒子和开书时序可参考 [Vortex](https://github.com/twostraws/Vortex)、[Pow](https://github.com/EmergeTools/Pow) 的原理。卷曲可参考 [android-pagecurl](https://github.com/harism/android-pagecurl) 的圆柱模型，落地用原生 Metal。实物织纹、书口和环境光的来源、许可和摘要见 [MATERIALS.md](MATERIALS.md)。引入任何新资源前重新核对具体版本许可。
+- 粒子和开书时序可参考 [Vortex](https://github.com/twostraws/Vortex)、[Pow](https://github.com/EmergeTools/Pow) 的原理。卷曲可参考 [android-pagecurl](https://github.com/harism/android-pagecurl) 的圆柱模型，落地用原生 Metal。实物织纹、书口和环境光的来源、许可和摘要见 [MATERIALS.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/MATERIALS.md)。引入任何新资源前重新核对具体版本许可。
 - 十项未全过，只运行 Snapshot test。build.yml 是手动工作流，要求完整 accepted_sha 与当次 github.sha 一致，且明确批准。不要绕过检查、自动签名、提交 App Store、擅自修改仓库可见性或重开旧循环。仅在定稿后按要求转回私有。免费侧载是后续交付选项，切勿在仓库保存 Apple ID、签名信息、访问密钥或读者真实笔记。
 
 ## 以后怎样续写本页
@@ -278,7 +327,25 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-15 | 128 · bd69e8c | 按实际卷起的纸面决定纹理，保留脚本回翻，Swift 核心检查通过 | 已对比单次正文上传 3 张降至 1 张，保留双页正反面 |
 | 2026-12-15 | 129 · 9eea042 | 独立取外屏翻页 11 帧，检查两段动作及换文、复原 | 补跑通过，11 帧首尾 RGB 相同，真机手感待测 |
 | 2026-12-15 | 130 · 0eb8474 | 空馆探针按各自视口检查，24 张历史图片回放、26 项离线测试通过 | 下一轮隔离选书时的 GPU 中断，空馆渲染原因未明 |
-| 2026-12-15 | 131 · 410cc10 | 直接取书与同一会话旋转后取书分别留图、记录阶段 | 核对两种路径首次显示和回到原位 |
-| 2026-12-15 | 132 · ad81fc5 | 固定书库与环境光接收节点，改为反向转动观察者 | 与 410cc10 同一取书测试对照，检查运行日志及画面 |
+| 2026-12-15 | 131 · 410cc10 | 直接取书与同一会话旋转后取书分别留图、记录阶段 | #114 两项通过，人工检查发现直接选书后正文露底 |
+| 2026-12-15 | 132 · ad81fc5 | 固定书库与环境光接收节点，改为反向转动观察者 | #115 旋转通过，直接任务取消。未证明 GPU 故障根因 |
 | 2026-12-15 | 133 · f93f469 | 用 XCTest 附件时刻复核场景与选书阶段，增加空馆、空纸、静态与错序反例 | 复查发现 #115 旋转路径的归架截图提前 |
-| 2026-12-15 | 134 · 5819add | 修正真实取书后正文露底，将开书后的连续两张图与铰链读数关联 | 同步复核直接和旋转后取书 |
+| 2026-12-15 | 134 · 5819add | 修正真实取书后正文露底，将开书后的连续两张图与铰链读数关联 | 旋转路径已证两帧满屏。直接路径未分配到运行器，归架按钮未入镜 |
+
+## 本次收尾和下一位的第一步
+
+**交接状态 · 2026-12-16 北京时间**　应用代码止于第 134 轮 `5819add`。本次只整理文档和存档证据，没有新建第 135 轮，没有重跑任务、合并 main、恢复旧定时任务或生成 IPA。#114、#115、#116 均已结束。后续由下一位开发者接手，不自动恢复开发。
+
+### 现有成果和证据边界
+
+- **书库**　四本书已按正文分馆。第 132 轮固定整座三维书库，由相机、主光和环境光反向环游，取还书使用同一坐标系。1936 个姿态的几何检查通过。独立路径未再现 #113 选书时的 SimMetalHost 中断，长期稳定性、首次进馆是否空场和电影级真实感仍须复核。
+- **取书和阅读**　#114 直接选书暴露正文缩小问题。第 134 轮保留开书仪式并移除整个阅读器的二次缩放。#116 旋转后取《夜行手记》时，外屏第一张与第二张正文相隔 306 毫秒，RGB 一致，四边四角满屏，仅留控件圆点。模拟器系统回报闭合 0°，466 × 678 pt，单页第 1 页，无中缝。这里只验证两次采样，未覆盖开书的每一帧。直接选书同版未测。
+- **归架**　#116 在记录归架完成约 484 毫秒后仍只拍到书墙，随后点“飞出”能收到“请输入书名或作者”。可操作和控件已经画出来要分别举证。#115 更早的一张归架截图还提前了约 27 毫秒。不要用等待更长时间后重截来替换这些原图。
+- **内屏、翻页和知识功能**　默认双页、笔记与星图可选对照、合盖恢复阅读位置已有模拟布局证据。当前云端缺少自动开合所需的 XCUIDevice.hinge，实际展开和半折未证。#113 有外屏翻回共 11 张分段帧，仍需慢拖、取消、反向、落页与真机手感验证。知识图谱目前取自样本词表、浏览和批注，通用 EPUB/TXT 导入与可重排长文待做。
+
+### 恢复开发时按这个顺序
+
+1. **确认有没有后来者更新。** 先取最新 HANDOFF.md 和工作分支日志，核对 `gh run list --repo jinzhx2026/duo-reader --branch codex/duoreader-verification --limit 6`。若已有更新，优先使用新记录，避免重复修改或重复占用云端机器。
+2. **只补缺失的直接选书。** 若 #116 仍是最新实测，且用户已要求恢复测试，在 [#116 直接选书任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378/job/152629837344) 选择重新运行这个任务。CLI 可用 `gh run rerun 49569222378 --job 152629837344 --repo jinzhx2026/duo-reader`。先用上方只读命令确认最新尝试中的任务 ID。若旧任务不能重跑，手动选择 Snapshot test、工作分支、勾选 shelf_pair，记下实际 SHA。不要把其他提交的结果拼成一次通过。
+3. **第 135 轮建议只处理归架控件。** 读 `DuoReader/LibraryView.swift` 的 returning、selected、console 透明度及交互状态，核对 `BookTransit.swift` 的归架时钟。对照 `DuoReaderUITests/LookupTests.swift` 和 `ci/verify_shelf.py`。保留归架时的最早画面，再记录按钮首次可见、实际点击与结果出现。要求同一进程、同一机位可见书架、可见检索控件、可操作。两条路径分别验证。此项仅为接手建议，尚未实施。
+4. **随后**按[后续计划](#下一轮从哪里开始)补足取送光照、开书、软纸和实际铰链开合。每轮先调研和核许可，再修改归属模块，记录 SHA、运行链接、成功与失败、证据适用范围，并同步本文件。**历史验收仍为 4/10，未达 10/10 不提交 IPA。**
