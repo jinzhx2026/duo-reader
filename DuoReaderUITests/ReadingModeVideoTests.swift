@@ -102,7 +102,15 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["完成"].tap()
         XCTAssertTrue(slider.waitForNonExistence(timeout: 10))
         verify("open", "vertical", "book", 12, "11,12")
-        for _ in 0..<4 { next.tap() }
+        // The fixture control moves when the axis changes. Wait for each
+        // layout to settle before sending the next physical tap.
+        next.tap()
+        verify("partial", "vertical", "book", 12, "11,12")
+        next.tap()
+        verify("open", "vertical", "book", 12, "11,12")
+        next.tap()
+        verify("partial", "horizontal", "book", 12, "11,12")
+        next.tap()
         verify("closed", "none", "book", 12, "12")
         next.tap()
         verify("open", "vertical", "book", 12, "11,12")
