@@ -84,7 +84,7 @@ jobs:
           fi
           PYTHONPATH=ci python -c 'from pathlib import Path; from verify_shelf import timeline; print(timeline(Path("shelf/shelf-events.tsv"), recording=True))'
       - name: Record simulated inner layout and comparison modes
-        if: matrix.suite == 'direct'
+        if: ${{ !cancelled() && matrix.suite == 'direct' && steps.boot.outcome == 'success' }}
         timeout-minutes: 8
         env:
           RECORD_MODES: "1"

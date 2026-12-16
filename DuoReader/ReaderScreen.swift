@@ -14,6 +14,8 @@ enum PaperTone: String, CaseIterable {
 
 struct ReaderScreen: View {
     let book: Book
+    let viewport: BookViewport
+    let insets: EdgeInsets
     let onClose: () -> Void
     private let store: UserDefaults?
     @State private var record: ReadingRecord
@@ -35,8 +37,11 @@ struct ReaderScreen: View {
         var id: String { rawValue }
     }
 
-    init(book: Book, destination: ReadingDestination? = nil, onClose: @escaping () -> Void) {
+    init(book: Book, destination: ReadingDestination? = nil,
+         viewport: BookViewport, insets: EdgeInsets, onClose: @escaping () -> Void) {
         self.book = book
+        self.viewport = viewport
+        self.insets = insets
         self.onClose = onClose
         let args = ProcessInfo.processInfo.arguments
         let snapshot = args.contains("-reader")
@@ -202,9 +207,7 @@ struct ReaderScreen: View {
     }
 
     var body: some View {
-        HingeBookWindow { viewport, insets in
-            readingArea(viewport, insets: insets)
-        }
+        readingArea(viewport, insets: insets)
         .persistentSystemOverlays(.hidden)
         .onChange(of: record, initial: true) {
             graph = KnowledgeMap([source])

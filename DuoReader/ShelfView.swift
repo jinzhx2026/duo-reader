@@ -67,18 +67,34 @@ struct ContentView: View {
                     .accessibilityHidden(splash || opened != nil || opening != nil || closing != nil)
                     .allowsHitTesting(!splash && opened == nil && opening == nil && closing == nil)
                 }
-                if let book = opened {
-                    ReaderScreen(book: book, destination: destination) {
-                        guard closing == nil else { return }
-                        ArchiveAudit.record("closing")
-                        closing = book
+                // Preserve the sensor subscription when the preview becomes interactive.
+                if let book = opening ?? opened {
+                    HingeBookWindow { viewport, insets in
+                        if opening != nil {
+                            OpenBookView(book: book, destination: destination,
+                                         viewport: viewport, insets: insets, looping: openDemo) {
+                                var handoff = Transaction(animation: nil)
+                                handoff.disablesAnimations = true
+                                withTransaction(handoff) {
+                                    opened = book
+                                    opening = nil
+                                }
+                            }
+                            .transition(.identity)
+                        } else {
+                            ReaderScreen(book: book, destination: destination,
+                                         viewport: viewport, insets: insets) {
+                                guard closing == nil else { return }
+                                ArchiveAudit.record("closing")
+                                closing = book
+                            }
+                            .allowsHitTesting(closing == nil)
+                            .accessibilityHidden(closing != nil)
+                            .transition(.identity)
+                        }
                     }
-                    .allowsHitTesting(closing == nil)
-                    .accessibilityHidden(closing != nil)
                     .id(book.id)
-                    // Only the jacket animates. The first interactive paper
-                    // has the same geometry as a direct reader launch.
-                    .transition(.identity)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
             }
         }
@@ -94,16 +110,6 @@ struct ContentView: View {
                     closing = nil
                 }
                 .transition(.identity)
-            } else if let book = opening {
-                OpenBookView(book: book, destination: destination, looping: openDemo) {
-                    var handoff = Transaction(animation: nil)
-                    handoff.disablesAnimations = true
-                    withTransaction(handoff) {
-                        opened = book
-                        opening = nil
-                    }
-                }
-                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
         }
         .overlay {
@@ -138,6 +144,8 @@ struct ContentView: View {
 struct OpenBookView: View {
     let book: Book
     let destination: ReadingDestination?
+    let viewport: BookViewport
+    let insets: EdgeInsets
     @State private var record = ReadingRecord()
     @State private var folding = false
     @State private var expanded = false
@@ -154,9 +162,7 @@ struct OpenBookView: View {
     }
 
     var body: some View {
-        HingeBookWindow { viewport, insets in
-            ceremony(viewport, insets)
-        }
+        ceremony(viewport, insets)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .onAppear {
