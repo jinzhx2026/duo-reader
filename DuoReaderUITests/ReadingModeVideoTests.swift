@@ -206,8 +206,9 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertGreaterThan(advanced["offset"] ?? 0, saved)
         app.terminate()
         app.launch()
-        check(["offset=\(advanced["offset"]!)", pin, "spread=false", "font=20"])
+        check(["offset=\(advanced["offset"]!)", "cue=\(advanced["offset"]!)", pin, "spread=false", "font=20"])
         app.buttons["回到书签"].tap()
-        check([here, pin, "page=2"])
+        check([here, pin, "page=2", "cue=\(saved)"])
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
     }
 }

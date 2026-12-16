@@ -1,5 +1,6 @@
 #if targetEnvironment(simulator)
 import SwiftUI
+import CoreText
 
 /// A separate edition keeps the original shelf and page-indexed notes intact.
 struct ChapterLab: View {
@@ -7,6 +8,7 @@ struct ChapterLab: View {
     private static let text = ReflowLab.text
     @AppStorage("simulator.sea.resume") private var resume = Data()
     @AppStorage("simulator.sea.ribbon") private var ribbon = Data()
+    @State private var cue: Int?
     @State private var points = 20
     @State private var spread = false
     @State private var inserting = false
@@ -45,6 +47,35 @@ struct ChapterLab: View {
         }.preferredColorScheme(.light).background(Color(white: 0.12))
     }
 
+    // Read the actual line coordinates. The cue never changes line breaking
+    // or becomes part of a printed texture when the next sheet is lifted.
+    private func cueView(_ chapter: ChapterPagination, _ page: Int, _ offset: Int, _ layout: ReaderLayout) -> some View {
+        let second = layout.spread && !page.isMultiple(of: 2)
+        let leaf = layout.leafSize(second: second)
+        let left = (second ? layout.spine : 0) + (leaf.width - chapter.size.width) / 2
+        let top = (leaf.height - chapter.size.height) / 2
+        return Canvas { context, _ in
+            let frame = chapter.frame(page)
+            let lines = CTFrameGetLines(frame) as! [CTLine]
+            var origins = [CGPoint](repeating: .zero, count: lines.count)
+            guard !origins.isEmpty else { return }
+            CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+            for (i, line) in lines.enumerated() {
+                let range = CTLineGetStringRange(line)
+                guard offset >= range.location && offset < range.location + range.length else { continue }
+                let x = left + CTLineGetOffsetForStringIndex(line, offset, nil)
+                let end = min(range.location + range.length, offset + 12)
+                let width = max(5, left + CTLineGetOffsetForStringIndex(line, end, nil) - x)
+                let y = top + chapter.size.height - origins[i].y
+                let rect = CGRect(x: x, y: y - CGFloat(points) * 0.85, width: width, height: CGFloat(points) * 1.1)
+                context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(.orange.opacity(0.29)))
+                context.fill(Path(CGRect(x: x, y: y + 4, width: width, height: 2)), with: .color(.brown))
+                break
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
     private func reader(_ chapter: ChapterPagination, _ page: Int, _ offset: Int, _ available: CGSize) -> some View {
         let size = spread ? CGSize(width: 951, height: 669) : CGSize(width: 446, height: 548)
         let layout = ReaderLayout(size: size, forceSpread: spread)
@@ -55,10 +86,11 @@ struct ChapterLab: View {
         let pin = place(ribbon)
         let binding = Binding<Int>(get: { page }, set: { index in
             if chapter.pages.indices.contains(index), let position = mark(chapter.pages[index].location) {
+                cue = nil
                 resume = position
             }
         })
-        let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread)"
+        let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread) cue=\(cue ?? -1)"
         return VStack(spacing: 14) {
             SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                          format: layout, hinge: .unavailable, controlsVisible: false,
@@ -66,6 +98,9 @@ struct ChapterLab: View {
                          citation: nil, annotations: [:], chapter: chapter)
                 .frame(width: size.width, height: size.height)
                 .overlay {
+                    if let cue, cue == offset {
+                        cueView(chapter, page, offset, layout)
+                    }
                     ReadingRibbon(layout: layout, second: spread && !page.isMultiple(of: 2),
                                   progress: inserting ? 1 : 0, reduced: reduced)
                 }
@@ -82,11 +117,17 @@ struct ChapterLab: View {
                         withAnimation(.easeInOut(duration: 0.46)) { inserting = true }
                     }
                 }
-                Button("回到书签") { resume = ribbon }.disabled(pin == nil)
+                Button("回到书签") { resume = ribbon; cue = pin }.disabled(pin == nil)
             }.buttonStyle(.bordered).tint(.cyan)
         }
         .frame(width: available.width, height: available.height)
         .allowsHitTesting(!inserting)
+        .onAppear { if !resume.isEmpty { cue = offset } }
+        .task(id: cue) {
+            guard cue != nil else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            withAnimation(.easeOut(duration: 0.32)) { cue = nil }
+        }
         .task(id: inserting) {
             guard inserting else { return }
             do { try await Task.sleep(for: .milliseconds(940)) } catch { return }
