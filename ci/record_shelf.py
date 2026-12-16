@@ -14,10 +14,12 @@ def run(command):
     with VIDEO.with_suffix(".log").open("w") as log:
         recorder = subprocess.Popen(
             ["xcrun", "simctl", "io", os.environ["DUO_UDID"], "recordVideo",
-             "--codec=h264", str(VIDEO)], stdout=log, stderr=subprocess.STDOUT)
+             "--display=1", "--codec=h264", str(VIDEO)], stdout=log, stderr=subprocess.STDOUT)
         try:
             print(f"Recording pid={recorder.pid} start={time.time()}", flush=True)
             time.sleep(1)
+            if recorder.poll() is not None:
+                print(VIDEO.with_suffix(".log").read_text(), flush=True)
             # Even a broken recorder must not suppress the original UI test.
             return subprocess.run(command).returncode
         finally:
