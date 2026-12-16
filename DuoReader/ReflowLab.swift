@@ -73,6 +73,15 @@ struct ReflowLab: View {
             } else { Text("无法唯一定位原句") }
         }
     }
-    var body: some View { layout.preferredColorScheme(.light) }
+    var body: some View {
+        GeometryReader { proxy in
+            // Duo reserves a side strip for status items. Fit the complete
+            // proof sheet inside the remaining safe area without repaginating.
+            let scale = min(1, min(proxy.size.width / 454, proxy.size.height / 656))
+            layout.frame(width: 430, height: 632)
+                .scaleEffect(scale)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }.preferredColorScheme(.light)
+    }
 }
 #endif
