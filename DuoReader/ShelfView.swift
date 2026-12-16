@@ -342,7 +342,7 @@ struct OpenBookView: View {
                                  citation: destination, annotations: record.notes, previewOnly: true)
         return ZStack {
             if !spread && !reduceMotion {
-                FoldingLeaves(progress: folding ? 1 : 0)
+                FoldingLeaves(progress: folding ? 1 : 0) { EmptyView() }
                     .frame(width: w, height: h).offset(x: -w)
                     .opacity(open >= 0.999 ? 1 : 0)
             }

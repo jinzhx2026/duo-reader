@@ -134,11 +134,12 @@ struct ChapterLab: View {
         let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread) lastCue=\(lastCue ?? -1)"
         return VStack(spacing: 14) {
             ZStack {
-                SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
+                let resting = SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                              format: layout, hinge: .unavailable, controlsVisible: false,
                              topInset: 0, bottomInset: 0, leadingInset: 0, trailingInset: 0,
                              citation: nil, annotations: [:], previewOnly: inline != nil,
                              chapter: chapter, bindingLayout: inline == nil ? nil : layout)
+                resting
                     .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
                 ComparisonLeaves(showing: inline != nil, closing: exitTicket != nil, layout: layout, paper: .cream,
                                  destinationSecond: !page.isMultiple(of: 2), reduced: reduced) {
@@ -159,6 +160,8 @@ struct ChapterLab: View {
                     if let inline {
                         map(inline, embedded: true)
                     }
+                } printed: {
+                    resting.pageSlot(page - page % 2 + (layout.stacked ? 1 : 0))
                 }
             }
             .frame(width: size.width, height: size.height)
