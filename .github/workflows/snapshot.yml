@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON((inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -56,6 +56,31 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoReader.app
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      - name: Record live page turns
+        if: matrix.suite == 'cover' || matrix.suite == 'spread'
+        timeout-minutes: 12
+        env:
+          METHOD: ${{ matrix.suite == 'cover' && 'testCoverTurns' || 'testSpreadTurns' }}
+        run: |
+          python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:"DuoReaderUITests/TurnVideoTests/$METHOD" -resultBundlePath Turns.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Validate actual turn releases
+        if: ${{ !cancelled() && (matrix.suite == 'cover' || matrix.suite == 'spread') && steps.boot.outcome == 'success' }}
+        run: |
+          container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+          cp "$container/tmp/turns.jsonl" shelf/
+          cat shelf/turns.jsonl
+          python ci/verify_turns.py "${{ matrix.suite }}"
+          python -m pip install 'imageio-ffmpeg==0.6.0'
+          python ci/record_shelf.py --verify
+      - if: always() && (matrix.suite == 'cover' || matrix.suite == 'spread') && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: turns-${{ matrix.suite }}
+          path: shelf
+          if-no-files-found: error
       - name: Exercise one shelf path in a fresh simulator
         if: matrix.suite == 'direct' || matrix.suite == 'rotated'
         timeout-minutes: 12

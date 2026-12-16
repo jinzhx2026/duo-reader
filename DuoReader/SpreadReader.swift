@@ -122,9 +122,36 @@ struct SpreadReader: View {
                 resumed = 0
                 guard window.target(for: end) != nil else { drag = 0; return }
                 drag = end
-                landing = PageLanding(start: Date(), from: end, projected: projected, window: window)
+                let release = PageLanding(start: Date(), from: end, projected: projected, window: window)
+                landing = release
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-turnAudit") {
+                    logTurn(window, release)
+                }
+                #endif
             }
     }
+
+    #if targetEnvironment(simulator)
+    private func logTurn(_ window: ReadingWindow, _ release: PageLanding) {
+        let leaf = TurningLeaf(base: window.base, spread: window.spread, backward: release.from < 0)
+        let reverse = leaf.back.flatMap { leafImages[$0] } ?? (window.spread ? nil : paperStock)
+        let row: [String: Any] = [
+            "base": window.base, "spread": window.spread, "drag": Double(release.from),
+            "target": release.target.map { $0 as Any } ?? NSNull(), "grab": Double(grabYNorm),
+            "printed": leafImages[leaf.front] != nil && reverse != nil,
+            "time": Date().timeIntervalSince1970
+        ]
+        guard var data = try? JSONSerialization.data(withJSONObject: row) else { return }
+        data.append(10)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("turns.jsonl")
+        if let handle = try? FileHandle(forWritingTo: file) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+        } else { try? data.write(to: file, options: .atomic) }
+    }
+    #endif
 
     // 脚本化演示：4 秒循环，前翻（抓右下角）→ 停留 → 后翻回 → 复位，供 CI 分段取帧
     func demoState(at elapsed: TimeInterval, spread: Bool) -> (base: Int, p: CGFloat, back: Bool) {

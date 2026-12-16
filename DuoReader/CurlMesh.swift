@@ -65,7 +65,9 @@ struct CurlMesh {
             func angle(_ s: Float) -> Float {
                 if p == 0 { return 0 }
                 if p == 1 { return .pi }
-                let t = max(0, min(1, (s - start) / arc))
+                if s <= start { return 0 }
+                if s >= start + arc { return .pi }
+                let t = (s - start) / arc
                 return .pi * t * t * (3 - 2 * t)
             }
             var x: Float = 0, z: Float = 0, maxX: Float = 0
@@ -73,12 +75,20 @@ struct CurlMesh {
                 let s = Float(c) * ds
                 if c > 0 {
                     let theta = angle(s - ds / 2)
-                    x += cos(theta) * ds
-                    z += max(0, sin(theta)) * ds
+                    // Only the curved band needs trigonometry. The flat
+                    // lengths on either side run parallel to the paper.
+                    if theta == 0 { x += ds }
+                    else if theta == .pi { x -= ds }
+                    else {
+                        x += cos(theta) * ds
+                        z += sin(theta) * ds
+                    }
                     maxX = max(maxX, x)
                 }
                 let xy = screen(x, v)
-                let pos = SIMD4(xy.x, xy.y, z, cos(angle(s)))
+                let normal = angle(s)
+                let facing: Float = normal == 0 ? 1 : (normal == .pi ? -1 : cos(normal))
+                let pos = SIMD4(xy.x, xy.y, z, facing)
                 let printX = mirrored ? 1 - s : s
                 let uv = stacked ? SIMD4(v, s, v, 1 - s) : SIMD4(printX, v, 1 - printX, v)
                 points.append(Vertex(position: pos, uv: uv))
