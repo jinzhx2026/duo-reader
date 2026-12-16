@@ -60,7 +60,7 @@ struct SpreadReader: View {
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
                                 top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations)
-        ZStack {
+        return ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
                     let d = demoState(at: elapsed, spread: spread)

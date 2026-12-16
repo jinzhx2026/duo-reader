@@ -38,7 +38,7 @@ func testHingeLayout() {
                 let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)
                 precondition(w.anchor == anchor && (w.base..<(w.base+w.step)).contains(anchor))
                 if layout.comparison(mode) {
-                    precondition(pages.size == layout.pageSize && !pages.spread && w.base == anchor)
+                    precondition(pages.size == layout.leafSize(second: true) && !pages.spread && w.base == anchor)
                     var entry = ReadingRecord(page: anchor)
                     entry.visit(w)
                     precondition(entry.seen == [anchor])

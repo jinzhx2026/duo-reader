@@ -50,13 +50,33 @@ enum ShelfVolume {
         let tabs = Entity()
         tabs.name = "ribbons"
         volume.addChild(tabs)
-        let ice = UnlitMaterial(color: UIColor(red: 0.34, green: 0.83, blue: 0.93, alpha: 1))
+        // One continuous bookmark exits the page block, crosses the head
+        // and hangs down the spine. Keep the gold note markers separate.
+        let ribbon = Entity()
+        ribbon.name = "reading-ribbon"
+        let silk = SimpleMaterial(color: UIColor(red: 0.90, green: 0.12, blue: 0.11, alpha: 1),
+                                  roughness: 0.48, isMetallic: false)
+        let thread = SimpleMaterial(color: .systemYellow, roughness: 0.65, isMetallic: false)
+        let x = -size.x * 0.235, y = size.y / 2, z = size.z / 2
+        let width = size.x * 0.29
+        func strip(_ dimensions: SIMD3<Float>, _ center: SIMD3<Float>, _ material: SimpleMaterial) {
+            let piece = ModelEntity(mesh: .generateBox(size: dimensions, cornerRadius: 0.0006),
+                                    materials: [material])
+            piece.position = center
+            ribbon.addChild(piece)
+        }
+        strip([width, 0.032, 0.002], [x, y - 0.010, z - 0.043], silk)
+        strip([width, 0.002, 0.049], [x, y + 0.005, z - 0.019], silk)
+        strip([width, 0.061, 0.002], [x, y - 0.025, z + 0.004], silk)
+        strip([width, 0.003, 0.001], [x, y - 0.047, z + 0.0053], thread)
+        ribbon.isEnabled = false
+        tabs.addChild(ribbon)
         let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.76, blue: 0.31, alpha: 1))
-        for index in 0...2 {
+        for index in 1...2 {
             let x = (Float(index) - 1) * size.x * 0.283
-            let height: Float = index == 0 ? 0.016 : 0.052
+            let height: Float = 0.052
             let tab = ModelEntity(mesh: .generateBox(size: [size.x * 0.22, height, 0.004], cornerRadius: 0.002),
-                                  materials: [index == 0 ? ice : gold])
+                                  materials: [gold])
             tab.position = [x, size.y / 2 + height / 2 - 0.002, size.z / 2 - 0.022]
             tab.isEnabled = false
             tabs.addChild(tab)
@@ -110,18 +130,20 @@ enum ShelfVolume {
         if bounce.isEnabled != (power > 0) { bounce.isEnabled = power > 0 }
     }
 
+    static func updateRibbons(_ book: Entity, mark: ReadingRecord.ShelfMark) {
+        guard let tabs = book.findEntity(named: "ribbons") else { return }
+        for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < mark.rawValue) {
+            tab.isEnabled = i < mark.rawValue
+        }
+    }
+
     static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfMark]) {
         // Reset exactly even when a suspended app misses the last display tick.
         for gallery in archive.children where gallery.name == "gallery" {
             for slot in gallery.children where slot.name == "book-slot" {
                 illuminate(slot, aperture: 0)
                 if let book = slot.children.first {
-                    let level = (marks[book.name] ?? .unopened).rawValue
-                    if let tabs = book.findEntity(named: "ribbons") {
-                        for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < level) {
-                            tab.isEnabled = i < level
-                        }
-                    }
+                    updateRibbons(book, mark: marks[book.name] ?? .unopened)
                     if book.position != .zero { book.position = .zero }
                     if book.orientation.imag != .zero {
                         book.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])

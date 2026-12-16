@@ -1,7 +1,14 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    private static var openingLab: Bool {
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments.contains("-openingLab")
+        #else
+        return false
+        #endif
+    }
+    @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") && !ContentView.openingLab ? sampleBooks[0] : nil
     @State private var closing: Book?
     @State private var returning: Book?
     @State private var destination: ReadingDestination?
@@ -11,7 +18,7 @@ struct ContentView: View {
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
     // -openbook 为脚本化演示模式（循环播放，供 CI 分段取帧验证动态）
-    @State private var opening: Book? = ProcessInfo.processInfo.arguments.contains("-openbook") ? sampleBooks[0] : nil
+    @State private var opening: Book? = ContentView.openingLab || ProcessInfo.processInfo.arguments.contains("-openbook") ? sampleBooks[0] : nil
     private var openDemo: Bool { ProcessInfo.processInfo.arguments.contains("-openbook") }
     // 内屏取证探针（验收第9/10项）：CI 无头模拟器默认闭合、内屏未激活，
     // simctl 无折叠命令（Xcode 27.1），display=3 只回黑帧。-innerprobe 把
@@ -50,7 +57,8 @@ struct ContentView: View {
                 // Build the physical library only after the title screen is tapped.
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else {
-                if shelfMounted || opened == nil {
+                if ContentView.openingLab { Color.black.ignoresSafeArea() }
+                if !ContentView.openingLab && (shelfMounted || opened == nil) {
                     LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil, returning: $returning) { book, target in
                         destination = target
                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
@@ -158,6 +166,9 @@ struct OpenBookView: View {
                book.pages.indices.contains(destination.address.page) {
                 saved.page = destination.address.page
             }
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-openingLab") { saved = ReadingRecord(page: 1) }
+            #endif
             record = saved
         }
     }

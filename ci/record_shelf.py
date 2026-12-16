@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-VIDEO = Path("shelf/selection.mp4")
+VIDEO = Path("shelf/modes.mp4" if os.environ.get("RECORD_MODES") == "1" else "shelf/selection.mp4")
 
 
 def run(command):

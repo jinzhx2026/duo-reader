@@ -49,11 +49,10 @@ def paper_check(im, axis, mode, center=0.5):
         return ImageStat.Stat(im.crop(box)).mean[0]
 
     corners = [light(x, y, .03, .03) for y in (.02, .95) for x in (.02, .95)]
-    if min(corners[::2]) < 165:
-        raise ValueError("missing left paper corners")
     if mode != "book":
-        if max(corners[1::2]) > 140:
-            raise ValueError("no dark companion on the right")
+        companion, paper = (corners[:2], corners[2:]) if axis == "horizontal" else (corners[::2], corners[1::2])
+        if max(companion) > 140 or min(paper) < 165:
+            raise ValueError("expected companion first and reading page second")
         return {}
     if min(corners) < 165:
         raise ValueError("missing paper corners")

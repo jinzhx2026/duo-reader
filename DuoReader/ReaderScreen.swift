@@ -27,6 +27,8 @@ struct ReaderScreen: View {
     @State private var choosePage = false
     @State private var citation: ReadingDestination?
     @State private var panel: Panel?
+    @State private var inserting = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
         case contents = "目录", progress = "进度"
@@ -76,12 +78,13 @@ struct ReaderScreen: View {
         let compare = layout.comparison(mode)
         let pages = layout.pages(for: mode)
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
-        let padding = EdgeInsets(top: insets.top, leading: insets.leading,
-                                 bottom: compare && layout.stacked ? layout.foldInset : insets.bottom,
-                                 trailing: compare && !layout.stacked ? layout.foldInset : insets.trailing)
+        let padding = EdgeInsets(top: compare && layout.stacked ? layout.foldInset : insets.top,
+                                 leading: compare && !layout.stacked ? layout.foldInset : insets.leading,
+                                 bottom: insets.bottom, trailing: insets.trailing)
         let slots = layout.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         let feedback = viewport.feedback(window: window, mode: compare ? mode : .book)
         return slots {
+            if compare { companion(layout, insets: insets) }
             ZStack {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
@@ -92,11 +95,15 @@ struct ReaderScreen: View {
             }
             .frame(width: pages.size.width, height: pages.size.height)
             .background(paper.color)
+            .overlay {
+                ReadingRibbon(layout: pages, second: window.anchor != window.base,
+                              inserted: inserting, reduced: reduceMotion)
+            }
             .clipped()
-            if compare { companion(layout, insets: insets) }
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
+        .allowsHitTesting(!inserting)
         .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
         .onChange(of: window, initial: true) {
             record.visit(window)
@@ -118,7 +125,7 @@ struct ReaderScreen: View {
     }
 
     private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
-        let other = layout.leafSize(second: true)
+        let other = layout.pageSize
         let companion = StarAtlas.Companion(source: source, mode: $mode) {
             writingPage = PageAddress(book: book.storageKey, page: record.page)
         } close: {
@@ -133,10 +140,10 @@ struct ReaderScreen: View {
             record.page = destination.address.page
             controlsVisible = false
         }
-        .padding(.leading, layout.stacked ? insets.leading : layout.foldInset)
-        .padding(.top, layout.stacked ? layout.foldInset : insets.top)
-        .padding(.trailing, insets.trailing)
-        .padding(.bottom, insets.bottom)
+        .padding(.leading, insets.leading)
+        .padding(.top, insets.top)
+        .padding(.trailing, layout.stacked ? insets.trailing : layout.foldInset)
+        .padding(.bottom, layout.stacked ? layout.foldInset : insets.bottom)
         .frame(width: other.width, height: other.height)
         .background(AtlasInk.night)
         .clipped()
@@ -249,8 +256,17 @@ struct ReaderScreen: View {
         let marked = record.bookmarks.contains(record.page)
         return HStack {
             Button {
+                guard !inserting else { return }
+                // The movable ribbon follows the reading anchor, independent
+                // of the user's collection of pinned passages.
+                if let store { record.save(key: book.storageKey, store: store) }
+                ArchiveAudit.record("ribbon")
                 withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
-                onClose()
+                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.62), completionCriteria: .removed) {
+                    inserting = true
+                } completion: {
+                    onClose()
+                }
             } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
             }

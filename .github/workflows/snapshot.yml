@@ -83,6 +83,17 @@ jobs:
             done
           fi
           PYTHONPATH=ci python -c 'from pathlib import Path; from verify_shelf import timeline; print(timeline(Path("shelf/shelf-events.tsv"), recording=True))'
+      - name: Record simulated inner layout and comparison modes
+        if: matrix.suite == 'direct'
+        timeout-minutes: 8
+        env:
+          RECORD_MODES: "1"
+        run: |
+          python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testOpenCompareAndResume -resultBundlePath Modes.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          python ci/record_shelf.py --verify
       - if: always() && (matrix.suite == 'direct' || matrix.suite == 'rotated') && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:

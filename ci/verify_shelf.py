@@ -13,7 +13,7 @@ STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
 
 
 COVER_OPEN = ("picked", "opening", "fold-back", "expanding", "reading")
-RECORDING = STAGES[:4] + COVER_OPEN + ("closing", "covered") + STAGES[7:] + COVER_OPEN
+RECORDING = STAGES[:4] + COVER_OPEN + ("ribbon", "closing", "covered") + STAGES[7:] + COVER_OPEN
 
 
 def timeline(path, *, recording=False):
@@ -36,7 +36,7 @@ def timeline(path, *, recording=False):
             start, finish = names.index(begin), names.index(end)
             if not ticks[start] < ticks[start + 1] < ticks[finish]:
                 raise ValueError("expected fold before expansion")
-        if not ticks[names.index("closing")] < ticks[names.index("covered")] < ticks[names.index("returning")]:
+        if not ticks[names.index("ribbon")] < ticks[names.index("closing")] < ticks[names.index("covered")] < ticks[names.index("returning")]:
             raise ValueError("missing cover handoff interval")
     elapsed = {name: round(tick - ticks[0], 3) for name, tick in zip(names, ticks)}
     return elapsed, dict(zip(names, dates))

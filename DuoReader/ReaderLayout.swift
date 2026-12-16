@@ -76,7 +76,7 @@ struct ReaderLayout: Equatable {
     func comparison(_ mode: ReadingMode) -> Bool { spread && mode != .book }
 
     func pages(for mode: ReadingMode) -> Self {
-        comparison(mode) ? ReaderLayout(single: pageSize) : self
+        comparison(mode) ? ReaderLayout(single: leafSize(second: true)) : self
     }
 
     func dragProgress(_ translation: CGSize) -> CGFloat {

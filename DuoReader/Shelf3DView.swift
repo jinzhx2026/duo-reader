@@ -144,6 +144,7 @@ struct Shelf3DView: View {
                 }
                 if cam.position != view.position { cam.position = view.position }
                 if let selected, let volume = archive.findEntity(named: selected.storageKey) {
+                    ShelfVolume.updateRibbons(volume, mark: marks[selected.storageKey] ?? .unopened)
                     ShelfVolume.position(volume, in: observer, camera: cam, progress: flight,
                                          depth: GalleryPacking.editionDepth)
                 } else {
