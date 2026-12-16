@@ -1,0 +1,371 @@
+import SwiftUI
+import CoreText
+
+/// Paginate the selected edition, retaining the existing renderer and gestures.
+/// The page index is always derived from the passage, never the other way round
+/// during a change of font, safe area, or display posture.
+struct ContinuousReader: View {
+    let source: Book
+    let viewport: BookViewport
+    let insets: EdgeInsets
+    let paper: PaperTone
+    @Binding var record: ReadingRecord
+    let trace: Bool
+    let inserting: Bool
+    let reduced: Bool
+    let returnToShelf: () -> Void
+
+    struct Metrics: Equatable {
+        let extent: CGSize
+        let points: Int
+    }
+
+    struct Edition {
+        let metrics: Metrics
+        let body: ContinuousText
+        let chapter: ChapterPagination
+        let book: Book
+
+        init?(_ source: Book, _ metrics: Metrics) {
+            let body = ContinuousText(source.pages)
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineSpacing = CGFloat(metrics.points) * 0.32
+            paragraph.paragraphSpacing = 2
+            let text = NSAttributedString(string: body.text, attributes: [
+                .font: UIFont.systemFont(ofSize: CGFloat(metrics.points)),
+                .foregroundColor: UIColor(white: 0.15, alpha: 1),
+                .paragraphStyle: paragraph
+            ])
+            guard let chapter = ChapterPagination(text, size: metrics.extent) else { return nil }
+            let original = body.text as NSString
+            let leaves = chapter.pages.map { original.substring(with: $0) }
+            self.metrics = metrics
+            self.body = body
+            self.chapter = chapter
+            book = Book(storageKey: source.storageKey, title: source.title, author: source.author,
+                        color: source.color, text: LibraryText(subjects: source.text.subjects, pages: leaves))
+        }
+
+        func offset(for record: ReadingRecord) -> Int {
+            if let data = record.flowPosition,
+               let mark = try? JSONDecoder().decode(PassageLocation.self, from: data),
+               let match = body.locate(mark, edition: book.storageKey),
+               body.sourcePage(at: match) == record.page {
+                return match
+            }
+            return body.starts.indices.contains(record.page) ? body.starts[record.page] : 0
+        }
+
+        func start(of page: Int) -> Int {
+            let range = chapter.pages[page]
+            return body.firstPrintedOffset(in: range) ?? range.location
+        }
+
+        func save(_ offset: Int, into record: inout ReadingRecord) {
+            body.resume(at: offset, edition: book.storageKey, into: &record)
+        }
+    }
+
+    #if targetEnvironment(simulator)
+    // In-memory only. A fresh test launch must observe the opening itself.
+    static var openingEvidence = ""
+    #endif
+
+    struct Position {
+        let edition: Edition
+        let page: Int
+        let offset: Int
+    }
+
+    /// The opening timeline can request the same preview on every display tick.
+    /// Cache only one edition, with no observable state updates while drawing.
+    @MainActor final class Cache {
+        private var cached: Edition?
+        private var lastRecord: ReadingRecord?
+        private var position: Position?
+
+        func resolve(_ source: Book, record: ReadingRecord, layout: ReaderLayout,
+                     insets: EdgeInsets) -> Position? {
+            guard record.continuous == true else { return nil }
+            let metrics = ContinuousReader.metrics(layout, insets: insets, record: record)
+            if cached?.metrics != metrics || cached?.book.storageKey != source.storageKey {
+                cached = Edition(source, metrics)
+                position = nil
+            }
+            guard let edition = cached else { return nil }
+            if let position, lastRecord == record { return position }
+            let offset = edition.offset(for: record)
+            guard let page = edition.chapter.page(at: offset) else { return nil }
+            let result = Position(edition: edition, page: page, offset: offset)
+            lastRecord = record
+            position = result
+            return result
+        }
+    }
+
+    @State private var cache = Cache()
+    @State private var cueOffset: Int?
+    @State private var showingPins = false
+    @State private var pendingPin: Int?
+    @State private var cueID = UUID()
+    private static func metrics(_ layout: ReaderLayout, insets: EdgeInsets, record: ReadingRecord) -> Metrics {
+        let a = layout.leafSize(second: false)
+        let b = layout.leafSize(second: true)
+        let horizontal = max(24, insets.leading, insets.trailing, layout.stacked ? 0 : layout.foldInset + 14)
+        let vertical = max(16, insets.top, insets.bottom + 52, layout.stacked ? layout.foldInset + 10 : 0)
+        let width = floor(min(a.width, b.width) - 2 * horizontal)
+        let height = floor(min(a.height, b.height) - 2 * vertical - 72)
+        let points = min(28, max(16, record.flowPoints ?? 20))
+        return Metrics(extent: CGSize(width: width, height: height), points: points)
+    }
+
+    var body: some View {
+        ZStack {
+            paper.color
+            if let current = cache.resolve(source, record: record, layout: viewport.layout, insets: insets) {
+                reader(current.edition, page: current.page, offset: current.offset)
+            } else {
+                fallback
+            }
+        }
+    }
+
+    private var fallback: some View {
+        VStack(spacing: 18) {
+            Text("当前空间不足，已保留阅读位置。")
+            Button("回到原版") { record.continuous = nil }
+        }
+    }
+
+    // Draw the cue outside the paper renderer so a temporary highlight is
+    // never baked into a texture used by the next turn.
+    private func cue(_ edition: Edition, page: Int, offset: Int) -> some View {
+        let layout = viewport.layout
+        let second = layout.spread && !page.isMultiple(of: 2)
+        let leaf = layout.leafSize(second: second)
+        let dx = second && !layout.stacked ? layout.spine : 0
+        let dy = second && layout.stacked ? layout.spine : 0
+        let chapter = edition.chapter
+        return Canvas { context, _ in
+            let frame = chapter.frame(page)
+            let lines = CTFrameGetLines(frame) as! [CTLine]
+            guard !lines.isEmpty else { return }
+            var origins = [CGPoint](repeating: .zero, count: lines.count)
+            CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+            for (i, line) in lines.enumerated() {
+                let range = CTLineGetStringRange(line)
+                let first = max(offset, range.location)
+                let end = min(range.location + range.length, first + 12)
+                guard first < end else { continue }
+                let from = CTLineGetOffsetForStringIndex(line, first, nil)
+                let to = CTLineGetOffsetForStringIndex(line, end, nil)
+                guard to > from else { continue }
+                let x = dx + (leaf.width - chapter.size.width) / 2 + origins[i].x + from
+                let y = dy + (leaf.height + chapter.size.height) / 2 - origins[i].y
+                let stroke = CGRect(x: x, y: y + 3, width: to - from, height: 2)
+                context.fill(Path(stroke), with: .color(.teal.opacity(0.85)))
+                break
+            }
+        }.allowsHitTesting(false)
+    }
+
+    private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
+        let layout = viewport.layout
+        let points = edition.metrics.points
+        let pages = edition.chapter.pages
+        let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
+        let selection = Binding<Int>(get: { page }, set: { target in
+            guard pages.indices.contains(target) else { return }
+            var updated = record
+            edition.save(edition.start(of: target), into: &updated)
+            record = updated
+        })
+        var info = "pins=\(record.passageBookmarks.count) offset=\(offset) font=\(points) page=\(page + 1) total=\(pages.count) spread=\(layout.spread) original=\(record.page + 1)"
+        #if targetEnvironment(simulator)
+        if trace && ProcessInfo.processInfo.arguments.contains("-flowTest") {
+            info += Self.openingEvidence
+        }
+        #endif
+        return SpreadReader(book: edition.book, fontSize: CGFloat(points), page: selection,
+                            paper: paper, format: layout, hinge: viewport.hinge, controlsVisible: false,
+                            topInset: insets.top, bottomInset: insets.bottom,
+                            leadingInset: insets.leading, trailingInset: insets.trailing,
+                            citation: nil, annotations: [:], chapter: edition.chapter)
+            .frame(width: layout.size.width, height: layout.size.height)
+            .overlay {
+                if cueOffset == offset { cue(edition, page: page, offset: offset) }
+            }
+            .onChange(of: edition.metrics, initial: true) {
+                cueOffset = offset > 0 ? offset : nil
+                cueID = UUID()
+            }
+            .task(id: cueID) {
+                guard cueOffset != nil else { return }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                guard !Task.isCancelled else { return }
+                cueOffset = nil
+            }
+            .onChange(of: offset) {
+                if cueOffset != offset { cueOffset = nil }
+            }
+            .overlay(alignment: .topTrailing) {
+                pinButton(edition, window: window, offset: offset)
+            }
+            .overlay(alignment: .topLeading) {
+                Button(action: returnToShelf) {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 44, height: 44).glassOrb()
+                }
+                .buttonStyle(DockPressStyle())
+                .accessibilityLabel("返回书架")
+                .accessibilityIdentifier("flow-shelf")
+                .padding(.leading, insets.leading + 8)
+                .padding(.top, insets.top + 4)
+                .opacity(inserting ? 0 : 1)
+            }
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 6) {
+                    Button("原版") { record.continuous = nil }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("flow-original")
+                    Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                    }
+                    .disabled(window.previous == nil)
+                    .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
+                    Text("\(page + 1) / \(pages.count)")
+                        .monospacedDigit().accessibilityIdentifier("flow-position")
+                        .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+                    Button { if let next = window.next { selection.wrappedValue = next } } label: {
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                    }
+                    .disabled(window.next == nil)
+                    .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
+                    Button("字号") { record.flowPoints = points >= 28 ? 16 : points + 2 }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+                }
+                .font(.system(size: 14, weight: .medium))
+                .buttonStyle(.plain).foregroundStyle(.white)
+                .padding(.horizontal, 10).glassPill(radius: 22)
+                .padding(.bottom, insets.bottom + 4)
+                .offset(x: layout.controlsOffset)
+                .opacity(inserting ? 0 : 1)
+            }
+            .overlay {
+                ReadingRibbon(layout: layout, second: window.anchor != window.base,
+                              progress: inserting ? 1 : 0, reduced: reduced)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+private extension ContinuousReader {
+    func pinButton(_ edition: Edition, window: ReadingWindow, offset: Int) -> some View {
+        let pins = record.passageBookmarks
+        let here = pins.contains { edition.body.locate($0, edition: source.storageKey) == offset }
+        return Button { showingPins = true } label: {
+            Image(systemName: here ? "bookmark.fill" : "bookmark")
+                .frame(width: 44, height: 44).glassOrb()
+        }
+        .buttonStyle(DockPressStyle())
+        .accessibilityLabel("正文书签")
+        .accessibilityValue("共 \(pins.count) 枚")
+        .accessibilityIdentifier("flow-pins")
+        .padding(.trailing, insets.trailing + 8)
+        .padding(.top, insets.top + 4)
+        .opacity(inserting ? 0 : 1)
+        .sheet(isPresented: $showingPins, onDismiss: {
+            guard let target = pendingPin else { return }
+            pendingPin = nil
+            var updated = record
+            guard edition.body.resume(at: target, edition: source.storageKey, into: &updated) else { return }
+            record = updated
+            cueOffset = target
+            cueID = UUID()
+        }) {
+            NavigationStack {
+                List {
+                    Section("当前正文") {
+                        ForEach(window.base..<min(window.count, window.base + window.step), id: \.self) { index in
+                            let start = index == window.anchor ? offset : edition.start(of: index)
+                            if let mark = edition.body.mark(at: start, edition: source.storageKey) {
+                                pinChoice(mark, start: start, page: index, edition: edition)
+                            }
+                        }
+                    }
+                    if !record.passageBookmarks.isEmpty {
+                        Section("已夹签") {
+                            ForEach(record.passageBookmarks, id: \.self) { mark in
+                                savedPin(mark, edition: edition)
+                            }
+                        }
+                    }
+                    if !record.bookmarks.isEmpty {
+                        Section("原版书签") {
+                            ForEach(record.bookmarks.sorted(), id: \.self) { index in
+                                if edition.body.starts.indices.contains(index) {
+                                    Button("原版第 \(index + 1) 页") {
+                                        pendingPin = edition.body.starts[index]
+                                        showingPins = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .navigationTitle("正文书签")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { showingPins = false }.accessibilityIdentifier("flow-pins-done")
+                    }
+                }
+            }
+        }
+    }
+
+    func pinChoice(_ mark: PassageLocation, start: Int, page: Int, edition: Edition) -> some View {
+        let existing = record.passageBookmarks.first {
+            edition.body.locate($0, edition: source.storageKey) == start
+        }
+        return Button {
+            if let existing { record.removePassage(existing) }
+            else { record.addPassage(mark) }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(existing == nil ? "第 \(page + 1) 页夹签" : "移除第 \(page + 1) 页书签",
+                      systemImage: existing == nil ? "bookmark" : "bookmark.fill")
+                Text(mark.quote.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .foregroundStyle(.secondary).font(.subheadline).lineLimit(2)
+            }
+        }
+        .accessibilityIdentifier("flow-pin-\(page + 1)")
+    }
+
+    func savedPin(_ mark: PassageLocation, edition: Edition) -> some View {
+        let location = edition.body.locate(mark, edition: source.storageKey)
+        return Button {
+            guard let location else { return }
+            pendingPin = location
+            showingPins = false
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(mark.quote.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .foregroundStyle(.primary).lineLimit(3)
+                if let location, let page = edition.chapter.page(at: location),
+                   let original = edition.body.sourcePage(at: location) {
+                    Text("重排第 \(page + 1) 页 · 原版第 \(original + 1) 页")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("无法唯一定位，已保留摘录").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("flow-jump-\(mark.offset)")
+        .disabled(location == nil)
+        .swipeActions(allowsFullSwipe: false) {
+            Button("移除", role: .destructive) { record.removePassage(mark) }
+        }
+    }
+}

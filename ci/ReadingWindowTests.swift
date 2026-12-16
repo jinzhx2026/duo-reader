@@ -100,7 +100,49 @@ import CoreGraphics
         let suite = "test.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
+        let body = ContinuousText(["雾🌊", "e\u{301}", "回信"])
+        precondition(body.starts == [0, 5, 9])
+        precondition(body.sourcePage(at: -1) == nil && body.sourcePage(at: 11) == nil)
+        precondition(body.sourcePage(at: 4) == 0 && body.sourcePage(at: 5) == 1)
+        precondition(body.sourcePage(at: 8) == 1 && body.sourcePage(at: 9) == 2)
+        let legacy = Data(#"{"page":2,"bookmarks":[2,5]}"#.utf8)
+        let old = try! JSONDecoder().decode(ReadingRecord.self, from: legacy)
+        precondition(old.continuous == nil && old.flowPosition == nil && old.bookmarks == [2, 5])
+        precondition(old.passageBookmarks.isEmpty)
+        precondition(body.firstPrintedOffset(in: NSRange(location: 3, length: 2)) == nil)
+        precondition(body.firstPrintedOffset(in: NSRange(location: 3, length: 4)) == 5)
+        precondition(body.firstPrintedOffset(in: NSRange(location: 7, length: 4)) == 9)
+        let wave = body.mark(at: 1, edition: "a")!
+        let accent = body.mark(at: 5, edition: "a")!
+        precondition(body.mark(at: 2, edition: "a") == nil)
+        precondition(body.mark(at: 6, edition: "a") == nil)
+        precondition(body.locate(wave, edition: "b") == nil)
+        let shifted = ContinuousText(["序", "雾🌊", "e\u{301}", "回信"])
+        precondition(shifted.locate(wave, edition: "a") == 4)
+        let repeated = ContinuousText(["序", body.text, body.text])
+        precondition(repeated.locate(wave, edition: "a") == nil)
+        var marked = old
+        marked.addPassage(wave)
+        marked.addPassage(accent)
+        marked.addPassage(wave)
+        precondition(marked.passageBookmarks == [accent, wave])
+        marked.save(key: "pins", store: defaults)
+        var restored = ReadingRecord.load(key: "pins", count: 12, store: defaults)
+        precondition(restored == marked)
+        let returned = restored.passageBookmarks.last!
+        let target = body.locate(returned, edition: "a")!
+        precondition(body.resume(at: target, edition: "a", into: &restored))
+        precondition(restored.page == 0 && restored.bookmarks == old.bookmarks)
+        let previous = restored
+        precondition(!body.resume(at: -1, edition: "a", into: &restored))
+        precondition(restored == previous)
+        restored.removePassage(wave)
+        precondition(restored.passageBookmarks == [accent] && restored.bookmarks == old.bookmarks)
+        print("Passage bookmarks: Unicode, relocation, ambiguity, restart and independent deletion passed")
         var saved = ReadingRecord(page: 5)
+        saved.continuous = true
+        saved.flowPoints = 22
+        saved.flowPosition = Data("passage".utf8)
         saved.toggleBookmark()
         saved.page = 2
         saved.toggleBookmark()

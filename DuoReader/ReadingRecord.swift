@@ -12,6 +12,24 @@ struct ReadingAnnotation: Codable, Equatable {
 /// Sample books currently have fixed page breaks. Keep the selected page and
 /// bookmarks separate from the first page of a spread.
 struct ReadingRecord: Codable, Equatable {
+    // Keep the original page namespace for notes, atlas and bookmarks.
+    // Missing keys decode as nil for records saved before continuous layout.
+    var continuous: Bool?
+    var flowPosition: Data?
+    var flowPoints: Int?
+    private var savedPassages: [PassageLocation]?
+    var passageBookmarks: [PassageLocation] { savedPassages ?? [] }
+
+    mutating func addPassage(_ mark: PassageLocation) {
+        guard !passageBookmarks.contains(mark) else { return }
+        savedPassages = [mark] + passageBookmarks
+    }
+
+    mutating func removePassage(_ mark: PassageLocation) {
+        let kept = passageBookmarks.filter { $0 != mark }
+        savedPassages = kept.isEmpty ? nil : kept
+    }
+
     var page = 0
     var bookmarks: Set<Int> = []
 
@@ -41,7 +59,7 @@ struct ReadingRecord: Codable, Equatable {
     var shelfMark: ShelfMark {
         if !importantNotes.isEmpty { return .starred }
         if !notes.isEmpty { return .annotated }
-        if !seen.isEmpty || !bookmarks.isEmpty { return .visited }
+        if !seen.isEmpty || !bookmarks.isEmpty || !passageBookmarks.isEmpty { return .visited }
         return .unopened
     }
 
@@ -78,5 +96,99 @@ struct ReadingRecord: Codable, Equatable {
 
     func save(key: String, store: UserDefaults) {
         if let data = try? JSONEncoder().encode(self) { store.set(data, forKey: key) }
+    }
+}
+
+/// Offsets use Core Text's UTF-16 units. A changed revision must match a
+/// unique passage with context before a saved note can be moved.
+struct PassageLocation: Codable, Hashable {
+    let edition: String
+    let chapter: String
+    let revision: String
+    let offset: Int
+    let quote: String
+    let before: String
+    let after: String
+
+    init?(edition: String, chapter: String, revision: String, text: String, selection: NSRange) {
+        guard selection.length > 0, let range = Range(selection, in: text) else { return nil }
+        self.edition = edition
+        self.chapter = chapter
+        self.revision = revision
+        offset = selection.location
+        quote = String(text[range])
+        before = String(text[..<range.lowerBound].suffix(16))
+        after = String(text[range.upperBound...].prefix(16))
+    }
+
+    func resolve(edition: String, chapter: String, revision: String, text: String) -> NSRange? {
+        guard self.edition == edition, self.chapter == chapter, !quote.isEmpty else { return nil }
+        let needle = before + quote + after
+        let span = needle.utf16.count
+        let prefix = before.utf16.count
+        func selection(_ start: Int) -> NSRange? {
+            let result = NSRange(location: start + prefix, length: quote.utf16.count)
+            return Range(result, in: text) == nil ? nil : result
+        }
+        if revision == self.revision, offset >= prefix, offset - prefix <= text.utf16.count - span,
+           let match = Range(NSRange(location: offset - prefix, length: span), in: text),
+           text[match].utf16.elementsEqual(needle.utf16) {
+            return selection(offset - prefix)
+        }
+        guard let first = text.range(of: needle, options: .literal),
+              text.range(of: needle, options: [.literal, .backwards]) == first else { return nil }
+        return selection(first.lowerBound.utf16Offset(in: text))
+    }
+}
+
+/// The two paragraph breaks belong to the preceding source page. All offsets
+/// are UTF-16 offsets, matching the Core Text ranges consumed by the reader.
+struct ContinuousText {
+    let text: String
+    let starts: [Int]
+
+    init(_ pages: [String]) {
+        var offsets: [Int] = []
+        var total = 0
+        for page in pages {
+            offsets.append(total)
+            total += page.utf16.count + 2
+        }
+        starts = offsets
+        text = pages.joined(separator: "\n\n")
+    }
+
+    func sourcePage(at offset: Int) -> Int? {
+        guard offset >= 0, offset < text.utf16.count else { return nil }
+        return starts.lastIndex(where: { $0 <= offset })
+    }
+
+    /// A page can start on the separator between two original leaves.
+    /// Never move forward across the current rendered page when skipping it.
+    func firstPrintedOffset(in leaf: NSRange) -> Int? {
+        guard let range = Range(leaf, in: text),
+              let start = text[range].firstIndex(where: { !$0.isWhitespace }) else { return nil }
+        return start.utf16Offset(in: text)
+    }
+
+    func mark(at offset: Int, edition: String) -> PassageLocation? {
+        guard sourcePage(at: offset) != nil,
+              let start = Range(NSRange(location: offset, length: 0), in: text)?.lowerBound else { return nil }
+        let length = text[start...].prefix(24).utf16.count
+        return PassageLocation(edition: edition, chapter: "continuous", revision: "1",
+                               text: text, selection: NSRange(location: offset, length: length))
+    }
+
+    func locate(_ mark: PassageLocation, edition: String) -> Int? {
+        mark.resolve(edition: edition, chapter: "continuous", revision: "1", text: text)?.location
+    }
+
+    @discardableResult
+    func resume(at offset: Int, edition: String, into record: inout ReadingRecord) -> Bool {
+        guard let original = sourcePage(at: offset), let mark = mark(at: offset, edition: edition),
+              let data = try? JSONEncoder().encode(mark) else { return false }
+        record.page = original
+        record.flowPosition = data
+        return true
     }
 }

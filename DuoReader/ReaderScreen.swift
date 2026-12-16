@@ -37,6 +37,9 @@ struct ReaderScreen: View {
     // A scrub is a preview, not a visit. Only Done changes the reader,
     // so intermediate pages cannot enter the personal atlas or saved place.
     #if targetEnvironment(simulator)
+    private static let resetFlowSuite: Void = {
+        UserDefaults(suiteName: "DuoReader.FlowUITest")?.removePersistentDomain(forName: "DuoReader.FlowUITest")
+    }()
     @Environment(\.labStep) private var labStep
     #endif
     @State private var pendingPage = 0
@@ -63,18 +66,25 @@ struct ReaderScreen: View {
         self.onClose = onClose
         let args = ProcessInfo.processInfo.arguments
         let snapshot = args.contains("-reader")
-        let defaults: UserDefaults? = snapshot ? nil : .standard
+        var defaults: UserDefaults? = snapshot ? nil : .standard
+        #if targetEnvironment(simulator)
+        if snapshot, args.contains("-flowTest") {
+            defaults = UserDefaults(suiteName: "DuoReader.FlowUITest")
+            if args.contains("-resetFlow") { _ = Self.resetFlowSuite }
+        }
+        #endif
         store = defaults
         var saved = defaults.map {
             ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: $0)
         } ?? ReadingRecord(page: args.contains("-flip") ? 2 : 0)
         if let destination, destination.address.book == book.storageKey,
            book.pages.indices.contains(destination.address.page) {
+            saved.continuous = nil
             saved.page = destination.address.page
             _citation = State(initialValue: destination)
         }
         #if targetEnvironment(simulator)
-        if snapshot && args.contains("-folioLab") {
+        if snapshot && args.contains("-folioLab") && !args.contains("-flowTest") {
             saved.page = args.contains("-leftAnchor") ? 0 : 1
             if args.contains("-studySample") {
                 saved.annotate(0, ReadingAnnotation(text: "灯塔已经停用，信为什么还会寄到那里？",
@@ -295,7 +305,17 @@ struct ReaderScreen: View {
     }
 
     var body: some View {
-        readingArea(viewport, insets: insets)
+        Group {
+            if record.continuous == true {
+                ContinuousReader(source: book, viewport: viewport, insets: insets,
+                                 paper: paper, record: $record, trace: trace,
+                                 inserting: inserting, reduced: reduceMotion, returnToShelf: returnToShelf)
+                    .allowsHitTesting(!inserting)
+                    .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
+            } else {
+                readingArea(viewport, insets: insets)
+            }
+        }
         .persistentSystemOverlays(.hidden)
         .onChange(of: record, initial: true) {
             graph = KnowledgeMap([source])
@@ -351,21 +371,25 @@ struct ReaderScreen: View {
         }
     }
 
+    private func returnToShelf() {
+        guard !inserting else { return }
+        // The movable ribbon follows the reading anchor, independent
+        // of the user's collection of pinned passages.
+        if let store { record.save(key: book.storageKey, store: store) }
+        ArchiveAudit.record("ribbon")
+        withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
+        withAnimation(.timingCurve(0.23, 0.12, 0.26, 1, duration: reduceMotion ? 0.2 : 1.05), completionCriteria: .removed) {
+            inserting = true
+        } completion: {
+            onClose()
+        }
+    }
+
     private func header(showTitle: Bool, window: ReadingWindow) -> some View {
         let marked = record.bookmarks.contains(record.page)
         return HStack {
             Button {
-                guard !inserting else { return }
-                // The movable ribbon follows the reading anchor, independent
-                // of the user's collection of pinned passages.
-                if let store { record.save(key: book.storageKey, store: store) }
-                ArchiveAudit.record("ribbon")
-                withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
-                withAnimation(.timingCurve(0.23, 0.12, 0.26, 1, duration: reduceMotion ? 0.2 : 1.05), completionCriteria: .removed) {
-                    inserting = true
-                } completion: {
-                    onClose()
-                }
+                returnToShelf()
             } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
             }
@@ -470,6 +494,24 @@ struct ReaderScreen: View {
 
     private var contents: some View {
         List {
+            Section {
+                Button {
+                    panel = nil
+                    mode = .book
+                    citation = nil
+                    controlsVisible = false
+                    if record.flowPoints == nil { record.flowPoints = Int(fontSize) }
+                    record.continuous = true
+                } label: {
+                    Label("连续排版", systemImage: "text.alignleft")
+                }
+                .accessibilityIdentifier("flow-start")
+            } footer: {
+                Text("正文随字号和屏幕重新分页。切回原版可查看原页书签、笔记和星图。")
+            }
+            if !record.passageBookmarks.isEmpty {
+                passageIndex
+            }
             if !record.bookmarks.isEmpty {
                 Section("书签") {
                     ForEach(record.bookmarks.sorted(), id: \.self) { i in
@@ -481,6 +523,37 @@ struct ReaderScreen: View {
                 ForEach(book.pages.indices, id: \.self) { i in
                     jumpButton(i, marked: false)
                 }
+            }
+        }
+    }
+
+    private var passageIndex: some View {
+        let text = ContinuousText(book.pages)
+        return Section("正文书签") {
+            ForEach(record.passageBookmarks, id: \.self) { mark in
+                let offset = text.locate(mark, edition: book.storageKey)
+                Button {
+                    guard let offset else { return }
+                    var updated = record
+                    guard text.resume(at: offset, edition: book.storageKey, into: &updated) else { return }
+                    updated.continuous = true
+                    panel = nil
+                    mode = .book
+                    citation = nil
+                    controlsVisible = false
+                    record = updated
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(mark.quote.trimmingCharacters(in: .whitespacesAndNewlines)).lineLimit(2)
+                        if let offset, let original = text.sourcePage(at: offset) {
+                            Text("原版第 \(original + 1) 页 · 连续排版").font(.caption)
+                        } else {
+                            Text("无法唯一定位，已保留摘录").font(.caption)
+                        }
+                    }
+                }
+                .disabled(offset == nil)
+                .accessibilityIdentifier("contents-passage-\(mark.offset)")
             }
         }
     }

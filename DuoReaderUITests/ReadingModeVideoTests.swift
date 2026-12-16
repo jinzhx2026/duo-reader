@@ -137,6 +137,7 @@ final class ReadingModeVideoTests: XCTestCase {
 
     func testReflow() {
         continueAfterFailure = false
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-reflowLab"]
         app.launch()
@@ -172,6 +173,109 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertEqual(check(20), initial)
         XCTAssertTrue(status.label.contains("已存"))
         for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
+        app.terminate()
+        verifyContinuousEdition()
+    }
+
+    private func verifyContinuousEdition() {
+        let app = XCUIApplication()
+        let flags = ["-reader", "-nosplash", "-folioLab", "-hingeFeedback", "-flowTest"]
+        app.launchArguments = flags + ["-resetFlow", "-showcontrols"]
+        app.launch()
+        let position = app.staticTexts["flow-position"]
+        @discardableResult func check(_ tokens: [String]) -> [String:String] {
+            XCTAssertTrue(position.waitForExistence(timeout: 40))
+            let until = Date().addingTimeInterval(10)
+            var state = ""
+            repeat {
+                state = position.value as? String ?? ""
+                if Set(state.components(separatedBy: " ")).isSuperset(of: tokens) { break }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            } while Date() < until
+            print("CONTINUOUS VIDEO " + state)
+            XCTAssertTrue(Set(state.components(separatedBy: " ")).isSuperset(of: tokens), state)
+            var result: [String:String] = [:]
+            for token in state.split(separator: " ") {
+                let pair = token.split(separator: "=")
+                if pair.count == 2 { result[String(pair[0])] = String(pair[1]) }
+            }
+            return result
+        }
+
+        XCTAssertTrue(app.buttons["目录"].waitForExistence(timeout: 45))
+        app.buttons["目录"].tap()
+        XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
+        app.buttons["flow-start"].tap()
+        check(["page=1", "offset=0", "spread=true", "font=20"])
+        app.buttons["flow-next"].tap()
+        let turned = check(["page=3"])
+        guard let anchor = turned["offset"], let original = turned["original"] else {
+            XCTFail("Missing passage anchor"); return
+        }
+        XCTAssertGreaterThan(Int(anchor) ?? 0, 0)
+        let pins = app.buttons["flow-pins"]
+        pins.tap()
+        let pin = app.buttons["flow-pin-3"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 10))
+        pin.tap()
+        let jump = app.buttons["flow-jump-" + anchor]
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        app.buttons["flow-pins-done"].tap()
+        check(["pins=1", "offset=" + anchor])
+        app.buttons["flow-font"].tap()
+        let same = ["offset=" + anchor, "original=" + original, "font=22"]
+        let turnedAfterResize = check(same + ["spread=true"])
+        for _ in 0..<4 { app.buttons["next-pose"].tap() }
+        let single = check(same + ["spread=false", "pins=1"])
+        let currentPage = Int(single["page"] ?? "") ?? 0
+        XCTAssertGreaterThan(currentPage, 1)
+        app.buttons["flow-previous"].tap()
+        let changed = check(["spread=false", "pins=1", "page=" + String(currentPage - 1)])
+        XCTAssertNotEqual(changed["offset"], anchor)
+        pins.tap()
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        jump.tap()
+        check(same + ["spread=false", "pins=1"])
+        app.buttons["next-pose"].tap()
+        check(same + ["spread=true"])
+        app.terminate()
+        app.launchArguments = flags
+        app.launch()
+        check(same + ["spread=true"])
+        let back = app.buttons["flow-shelf"]
+        XCTAssertTrue(back.isHittable)
+        back.tap()
+        XCTAssertTrue(position.waitForNonExistence(timeout: 15))
+        XCTAssertEqual(app.state, .runningForeground)
+        app.terminate()
+        // Reopen through the cover animation, using the same isolated record.
+        app.launchArguments = flags + ["-openingLab"]
+        app.launch()
+        let reopened = check(same + ["spread=true", "pins=1"])
+        XCTAssertEqual(reopened["previewOffset"], anchor)
+        XCTAssertEqual(reopened["previewPage"], reopened["page"])
+        XCTAssertEqual(reopened["previewTotal"], reopened["total"])
+        XCTAssertEqual(reopened["page"], turnedAfterResize["page"])
+        XCTAssertEqual(reopened["total"], turnedAfterResize["total"])
+        app.buttons["flow-original"].tap()
+        let dot = app.buttons["controls"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 15))
+        let state = dot.value as? String ?? ""
+        XCTAssertTrue(state.split(separator: " ").map(String.init).contains("anchor=" + original), state)
+        dot.tap()
+        app.buttons["目录"].tap()
+        let saved = app.buttons["contents-passage-" + anchor]
+        XCTAssertTrue(saved.waitForExistence(timeout: 12))
+        saved.tap()
+        let returned = check(same + ["pins=1"])
+        pins.tap()
+        let remove = app.buttons["flow-pin-" + (returned["page"] ?? "")]
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        remove.tap()
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 10))
+        app.buttons["flow-pins-done"].tap()
+        check(same + ["pins=0"])
+        app.terminate()
     }
 
     func testChapter() {

@@ -163,6 +163,7 @@ struct OpenBookView: View {
     let viewport: BookViewport
     let insets: EdgeInsets
     @State private var record = ReadingRecord()
+    @State private var flowCache = ContinuousReader.Cache()
     @State private var withdrawing = false
     @State private var markedPage: Int?
     @State private var folding = false
@@ -185,14 +186,22 @@ struct OpenBookView: View {
         .allowsHitTesting(false)
         .onAppear {
             coverImage = BoundEdition.jacket(book)
-            var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard)
+            var defaults = UserDefaults.standard
+            #if targetEnvironment(simulator)
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("-flowTest"), let suite = UserDefaults(suiteName: "DuoReader.FlowUITest") {
+                defaults = suite
+            }
+            #endif
+            var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: defaults)
             if saved.shelfMark != .unopened { markedPage = saved.page }
             if let destination, destination.address.book == book.storageKey,
                book.pages.indices.contains(destination.address.page) {
+                saved.continuous = nil
                 saved.page = destination.address.page
             }
             #if targetEnvironment(simulator)
-            if ProcessInfo.processInfo.arguments.contains("-openingLab") { saved = ReadingRecord(page: 1) }
+            if args.contains("-openingLab") && !args.contains("-flowTest") { saved = ReadingRecord(page: 1) }
             #endif
             record = saved
         }
@@ -334,12 +343,17 @@ struct OpenBookView: View {
         let fullWidth = spread ? 2 * w : w
         let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
         let origin = spread ? -w * (1 - open) * 0.5 : (folding ? 0 : w * 0.5 * open)
-        let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: record.page)
-        let paper = SpreadReader(book: book, page: .constant(record.page), paper: .white,
+        let flow = flowCache.resolve(book, record: record, layout: layout, insets: insets)
+        let printedBook = flow?.edition.book ?? book
+        let anchor = flow?.page ?? record.page
+        let window = ReadingWindow(count: printedBook.pages.count, spread: spread, anchor: anchor)
+        let paper = SpreadReader(book: printedBook, fontSize: CGFloat(flow?.edition.metrics.points ?? 20),
+                                 page: .constant(anchor), paper: .white,
                                  format: layout, hinge: viewport.hinge, controlsVisible: false,
                                  topInset: insets.top, bottomInset: insets.bottom,
                                  leadingInset: insets.leading, trailingInset: insets.trailing,
-                                 citation: destination, annotations: record.notes, previewOnly: true)
+                                 citation: destination, annotations: flow == nil ? record.notes : [:],
+                                 previewOnly: true, chapter: flow?.edition.chapter)
         return ZStack {
             if !spread && !reduceMotion {
                 FoldingLeaves(progress: folding ? 1 : 0) { EmptyView() }
@@ -348,6 +362,13 @@ struct OpenBookView: View {
             }
             paper
                 .frame(width: size.width, height: size.height)
+                #if targetEnvironment(simulator)
+                .onChange(of: expanded) {
+                    if expanded, ProcessInfo.processInfo.arguments.contains("-flowTest"), let flow {
+                        ContinuousReader.openingEvidence = " previewOffset=\(flow.offset) previewPage=\(anchor + 1) previewTotal=\(window.count)"
+                    }
+                }
+                #endif
                 .overlay {
                     if hasRibbon {
                         ReadingRibbon(layout: layout, second: window.anchor != window.base,
