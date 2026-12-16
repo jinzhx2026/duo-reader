@@ -29,6 +29,8 @@ struct CurlMesh {
 
     let vertices: [Vertex]
     let silhouette: [CGPoint]
+    let shadow: [CGPoint]
+    let lift: CGFloat
 
     init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout, backward: Bool = false) {
         let mirrored = backward && !layout.spread
@@ -41,6 +43,8 @@ struct CurlMesh {
         points.reserveCapacity(Self.vertexCount)
         var left = [CGPoint](), right = [CGPoint]()
 
+        var near = [CGPoint](), far = [CGPoint]()
+        var peak: Float = 0
         let axis = Float(layout.spine / max(1, layout.extent))
         func screen(_ x: Float, _ v: Float) -> SIMD2<Float> {
             // Both endpoints follow the actual division, even in a window
@@ -57,10 +61,16 @@ struct CurlMesh {
             let v = Float(r) / Float(Self.rows)
             // Delay rows away from the fingertip on either corner. Reverse the
             // delay on a back turn so the grabbed row leads in both directions.
-            let distance = abs(Float(grab) - v)
-            let delay = 0.20 * wave * distance * distance
+            let finger = min(1, max(0, Float(grab)))
+            let distance = abs(finger - v)
+            let corner = abs(2 * finger - 1)
+            // A corner pull gradually engages neighbouring rows. The far
+            // corner lags most at lift-off, then catches up before landing.
+            let local = distance * (2 - distance)
+            let delay = wave * (0.19 * distance * distance + 0.105 * corner * local)
+            let radiusScale = 1 - 0.25 * corner * wave * (1 - local)
             let center = 1 - p + (backward && !mirrored ? -delay : delay)
-            let arc = max(0.0001, min(curlLength, 2 * min(center, 1 - center)))
+            let arc = max(0.0001, min(curlLength * radiusScale, 2 * min(center, 1 - center)))
             let start = center - arc / 2
             func angle(_ s: Float) -> Float {
                 if p == 0 { return 0 }
@@ -71,6 +81,7 @@ struct CurlMesh {
                 return .pi * t * t * (3 - 2 * t)
             }
             var x: Float = 0, z: Float = 0, maxX: Float = 0
+            var low: Float = 0, high: Float = 0
             for c in 0...Self.columns {
                 let s = Float(c) * ds
                 if c > 0 {
@@ -84,6 +95,11 @@ struct CurlMesh {
                         z += sin(theta) * ds
                     }
                     maxX = max(maxX, x)
+                    // Project the raised arc onto the stationary paper. The
+                    // bound edge stays in contact and casts no displaced shade.
+                    let projected = x + z * (mirrored ? -0.32 : 0.32)
+                    low = min(low, projected)
+                    high = max(high, projected)
                 }
                 let xy = screen(x, v)
                 let normal = angle(s)
@@ -93,9 +109,14 @@ struct CurlMesh {
                 let uv = stacked ? SIMD4(v, s, v, 1 - s) : SIMD4(printX, v, 1 - printX, v)
                 points.append(Vertex(position: pos, uv: uv))
             }
+            peak = max(peak, z)
+            near.append(point(low, v))
+            far.append(point(high, v))
             left.append(point(min(0, x), v))
             right.append(point(maxX, v))
         }
+        shadow = near + far.reversed()
+        lift = CGFloat(peak)
         vertices = points
         silhouette = left + right.reversed()
     }

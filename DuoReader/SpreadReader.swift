@@ -113,11 +113,11 @@ struct SpreadReader: View {
                 }
                 let cross = format.stacked ? value.location.x : value.location.y
                 grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
-                let amount = min(1, max(-1, resumed + format.dragProgress(value.translation)))
+                let amount = PageLanding.combined(resumed: resumed, translation: format.dragProgress(value.translation))
                 drag = window.target(for: amount) == nil ? 0 : amount
             }
             .onEnded { value in
-                let end = min(1, max(-1, resumed + format.dragProgress(value.translation)))
+                let end = PageLanding.combined(resumed: resumed, translation: format.dragProgress(value.translation))
                 let projected = resumed + format.dragProgress(value.predictedEndTranslation)
                 resumed = 0
                 guard window.target(for: end) != nil else { drag = 0; return }
@@ -193,13 +193,21 @@ struct SpreadReader: View {
     @ViewBuilder private func curlLeaf(front: MTLTexture, back: MTLTexture, p: CGFloat, backward: Bool) -> some View {
         if let renderer {
             let mesh = CurlMesh(progress: p, grab: flipDemo ? 0.88 : grabYNorm, layout: format, backward: backward)
+            let raised = min(1, mesh.lift * 4)
+            let penumbra = min(14, format.turnLength * mesh.lift * 0.095)
             ZStack {
+                Path { path in
+                    path.addLines(mesh.shadow)
+                    path.closeSubpath()
+                }
+                .fill(.black.opacity(Double(raised) * 0.22))
+                .blur(radius: 1 + penumbra)
                 Path { path in
                     path.addLines(mesh.silhouette)
                     path.closeSubpath()
                 }
-                .fill(.black.opacity(0.30 * sin(Double.pi * Double(p))))
-                .blur(radius: 16).offset(y: 10)
+                .fill(.black.opacity(Double(raised) * 0.28))
+                .blur(radius: 2.5)
                 PaperSurface(renderer: renderer, mesh: mesh, front: front, back: back)
             }
             .frame(width: format.size.width, height: format.size.height)

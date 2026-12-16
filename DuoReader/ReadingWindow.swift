@@ -98,6 +98,12 @@ struct PageLanding {
         duration = 0.12 + 0.24 * Double(abs(to - from))
     }
 
+    // A new drag takes over at the interpolated position, even when
+    // reversing a landing between display ticks.
+    static func combined(resumed: CGFloat, translation: CGFloat) -> CGFloat {
+        min(1, max(-1, resumed + translation))
+    }
+
     func progress(at date: Date) -> CGFloat {
         let t = CGFloat(max(0, min(1, date.timeIntervalSince(start) / duration)))
         return from + (to - from) * (t * t * (3 - 2 * t))

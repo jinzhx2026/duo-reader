@@ -22,6 +22,11 @@ func testCurl() {
             for grab: CGFloat in [0.05, 0.5, 0.95] {
                 let mesh = CurlMesh(progress: CGFloat(step) / 40, grab: grab, layout: layout)
                 precondition(mesh.vertices.count == CurlMesh.vertexCount)
+                precondition(mesh.shadow.count == 2 * (CurlMesh.rows + 1))
+                precondition(mesh.shadow.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+                if step == 0 || step == 40 {
+                    precondition(mesh.lift < 0.00001)
+                } else { precondition(mesh.lift > 0) }
                 for row in 0...CurlMesh.rows {
                     let base = row * (cols + 1)
                     let root = mesh.vertices[base].position

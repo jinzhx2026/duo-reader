@@ -70,6 +70,22 @@ func testHingeLayout() {
         }
     }
     print("Paper: forward and reverse thickness continuity passed")
+    for spread in [false, true] {
+        let w = ReadingWindow(count: 12, spread: spread, anchor: 4)
+        let now = Date()
+        for sign: CGFloat in [-1, 1] {
+            let flight = PageLanding(start: now, from: sign * 0.25, projected: sign * 0.8, window: w)
+            let at = now.addingTimeInterval(flight.duration / 2)
+            let held = flight.progress(at: at)
+            precondition(abs(held - 0.625 * sign) < 0.001)
+            let pulled = PageLanding.combined(resumed: held, translation: -0.85 * sign)
+            let reverse = PageLanding(start: at, from: pulled, projected: -0.8 * sign, window: w)
+            precondition(reverse.target == (sign > 0 ? w.previous : w.next))
+            let cancel = PageLanding(start: at, from: held, projected: -sign * 0.1, window: w)
+            precondition(cancel.target == nil && cancel.progress(at: at.addingTimeInterval(1)) == 0)
+        }
+    }
+    print("Reversal: four midpoint reversals and cancelled landings passed")
     let folded = ReaderHinge(.partial, degrees: 70)
     let flat = ReaderHinge(.open, degrees: 180)
     precondition(folded.shadow(active: true) > flat.shadow(active: false))
