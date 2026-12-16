@@ -137,6 +137,7 @@ final class ReadingModeVideoTests: XCTestCase {
 
     func testReflow() {
         continueAfterFailure = false
+        verifyShelfContinuity()
         let app = XCUIApplication()
         app.launchArguments = ["-reflowLab"]
         app.launch()
@@ -174,17 +175,37 @@ final class ReadingModeVideoTests: XCTestCase {
         for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
         app.terminate()
         verifyContinuousEdition()
-        verifyShelfContinuity()
     }
 
     // Real shelf, standard persistence and OS viewport on a fresh CI simulator.
     private func verifyShelfContinuity() {
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-hingeFeedback", "-shelfFlow"]
+        app.launchArguments = ["-nosplash", "-hingeFeedback", "-shelfFlow", "-shelfAudit"]
         let position = app.staticTexts["flow-position"]
         func tap(_ name: String) {
             let button = app.buttons[name]
             XCTAssertTrue(button.waitForExistence(timeout: 55), name)
+            if name.hasPrefix("volume-") {
+                let deadline = Date().addingTimeInterval(60)
+                while Date() < deadline {
+                    guard app.state == .runningForeground else {
+                        XCTFail("Library left foreground before selecting " + name)
+                        return
+                    }
+                    let window = app.frame
+                    let frame = button.frame
+                    if !frame.isEmpty && frame.midX.isFinite && frame.midY.isFinite &&
+                        window.contains(frame) {
+                        print("SHELF TOUCH " + name + " " + String(describing: frame))
+                        let center = CGVector(dx: frame.midX - window.minX, dy: frame.midY - window.minY)
+                        app.coordinate(withNormalizedOffset: .zero).withOffset(center).tap()
+                        return
+                    }
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+                }
+                XCTFail("No visible shelf frame for " + name)
+                return
+            }
             button.tap()
         }
         func start(_ index: Int) {
@@ -227,6 +248,8 @@ final class ReadingModeVideoTests: XCTestCase {
         let river = ["book=reader.sample.river"]
         let fresh = ["offset=0","font=20","pins=0","page=1"]
         app.launch()
+        XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 75))
+        RunLoop.current.run(until: Date().addingTimeInterval(8))
         start(0)
         verify(mist + fresh)
         tap("flow-next")
