@@ -57,8 +57,16 @@ enum ShelfVolume {
         let silk = SimpleMaterial(color: UIColor(red: 0.90, green: 0.12, blue: 0.11, alpha: 1),
                                   roughness: 0.48, isMetallic: false)
         let thread = SimpleMaterial(color: .systemYellow, roughness: 0.65, isMetallic: false)
-        let x = -size.x * 0.235, y = size.y / 2, z = size.z / 2
+        let x: Float = 0, y = size.y / 2, z = size.z / 2
         let width = size.x * 0.29
+        // Scale only the travel axis. Keep the ribbon inside the paper block
+        // with a margin at both boards, even on the first and last pages.
+        let travel = max(0.0001, (size.x - 0.017 - width) * 0.5 - 0.002)
+        let track = Entity()
+        track.name = "bookmark-track"
+        track.scale.x = travel
+        ribbon.scale.x = 1 / travel
+        track.addChild(ribbon)
         func strip(_ dimensions: SIMD3<Float>, _ center: SIMD3<Float>, _ material: SimpleMaterial) {
             let piece = ModelEntity(mesh: .generateBox(size: dimensions, cornerRadius: 0.0006),
                                     materials: [material])
@@ -69,8 +77,8 @@ enum ShelfVolume {
         strip([width, 0.002, 0.049], [x, y + 0.005, z - 0.019], silk)
         strip([width, 0.061, 0.002], [x, y - 0.025, z + 0.004], silk)
         strip([width, 0.003, 0.001], [x, y - 0.047, z + 0.0053], thread)
-        ribbon.isEnabled = false
-        tabs.addChild(ribbon)
+        track.isEnabled = false
+        tabs.addChild(track)
         let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.76, blue: 0.31, alpha: 1))
         for index in 1...2 {
             let x = (Float(index) - 1) * size.x * 0.283
@@ -130,14 +138,18 @@ enum ShelfVolume {
         if bounce.isEnabled != (power > 0) { bounce.isEnabled = power > 0 }
     }
 
-    static func updateRibbons(_ book: Entity, mark: ReadingRecord.ShelfMark) {
+    static func updateRibbons(_ book: Entity, mark: ReadingRecord.ShelfBookmark) {
         guard let tabs = book.findEntity(named: "ribbons") else { return }
-        for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < mark.rawValue) {
-            tab.isEnabled = i < mark.rawValue
+        if let ribbon = tabs.children.first?.children.first, ribbon.position.x != mark.position {
+            ribbon.position.x = mark.position
+        }
+        let count = mark.mark.rawValue
+        for (i, tab) in tabs.children.enumerated() where tab.isEnabled != (i < count) {
+            tab.isEnabled = i < count
         }
     }
 
-    static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfMark]) {
+    static func reshelve(in archive: Entity, marks: [String: ReadingRecord.ShelfBookmark]) {
         // Reset exactly even when a suspended app misses the last display tick.
         for gallery in archive.children where gallery.name == "gallery" {
             for slot in gallery.children where slot.name == "book-slot" {

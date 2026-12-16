@@ -23,6 +23,21 @@ struct ReadingRecord: Codable, Equatable {
 
     enum ShelfMark: Int { case unopened, visited, annotated, starred }
 
+    struct ShelfBookmark: Equatable {
+        let mark: ShelfMark
+        // Fraction of usable travel from the centre towards the front (+X).
+        let position: Float
+        static let unopened = ShelfBookmark(mark: .unopened, position: 0)
+    }
+
+    func shelfBookmark(count: Int) -> ShelfBookmark {
+        let mark = shelfMark
+        guard count > 0, mark != .unopened else { return .unopened }
+        let index = min(max(0, page), count - 1)
+        let fraction = count == 1 ? 0.5 : Float(index) / Float(count - 1)
+        return ShelfBookmark(mark: mark, position: 1 - 2 * fraction)
+    }
+
     var shelfMark: ShelfMark {
         if !importantNotes.isEmpty { return .starred }
         if !notes.isEmpty { return .annotated }

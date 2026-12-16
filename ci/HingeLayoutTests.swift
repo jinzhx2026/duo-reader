@@ -46,6 +46,17 @@ func testHingeLayout() {
             }
         }
     }
+    func ribbon(_ page: Int, _ count: Int) -> Float {
+        var record = ReadingRecord(page: page)
+        record.toggleBookmark()
+        return record.shelfBookmark(count: count).position
+    }
+    precondition(ReadingRecord().shelfBookmark(count: 12) == .unopened)
+    precondition(ribbon(0, 1) == 0 && ribbon(0, 0) == 0)
+    precondition(ribbon(-1, 12) == 1 && ribbon(15, 12) == -1)
+    precondition(ribbon(3, 7) == 0)
+    for i in 1..<12 { precondition(ribbon(i-1, 12) > ribbon(i, 12)) }
+    print("Ribbon: endpoints, midpoint, clamping and travel passed")
     let folded = ReaderHinge(.partial, degrees: 70)
     let flat = ReaderHinge(.open, degrees: 180)
     precondition(folded.shadow(active: true) > flat.shadow(active: false))

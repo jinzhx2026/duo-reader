@@ -46,7 +46,7 @@ struct Shelf3DView: View {
     var selected: Book?
     var flight: Float
     var resting: Bool
-    var marks: [String: ReadingRecord.ShelfMark]
+    var marks: [String: ReadingRecord.ShelfBookmark]
     var checkpoint: TimeInterval?
     #if targetEnvironment(simulator)
     @State private var recorder = ArchiveCheckpoint()

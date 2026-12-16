@@ -75,6 +75,25 @@ final class LookupTests: XCTestCase {
         XCTAssertTrue(feedback.contains("mode=book"))
         mark("reading-confirmed")
         dot.tap()
+        // Compare a mid-book return with the rotated path at page one.
+        if !rotatingFirst {
+            app.buttons["目录"].tap()
+            let target = app.buttons["jump-7"]
+            let row = app.buttons["jump-3"]
+            XCTAssertTrue(row.waitForExistence(timeout: 6))
+            if !target.isHittable { row.swipeUp() }
+            guard target.waitForExistence(timeout: 6) else {
+                XCTFail("Page 7 missing from contents")
+                return
+            }
+            target.tap()
+            XCTAssertTrue(target.waitForNonExistence(timeout: 6))
+            if !app.buttons["返回书架"].exists { dot.tap() }
+        }
+        let beforeClose = dot.value as? String ?? ""
+        print("SHELF before-close \(beforeClose)")
+        XCTAssertTrue(beforeClose.contains(rotatingFirst ? "anchor=1 pages=1" : "anchor=7 pages=7"))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
         app.buttons["返回书架"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 18))
         XCTAssertTrue(dot.waitForNonExistence(timeout: 6))
@@ -97,7 +116,7 @@ final class LookupTests: XCTestCase {
             return
         }
         XCTAssertTrue(app.staticTexts["《夜行手记》·苏蔓青"].exists)
-        let anchor = feedback.split(separator: " ").first { $0.hasPrefix("anchor=") }
+        let anchor = beforeClose.split(separator: " ").first { $0.hasPrefix("anchor=") }
         XCTAssertNotNil(anchor)
         let resumed = dot.value as? String ?? ""
         XCTAssertEqual(resumed.split(separator: " ").first { $0.hasPrefix("anchor=") }, anchor)
