@@ -185,6 +185,9 @@ struct OpenBookView: View {
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .onAppear {
+            #if targetEnvironment(simulator)
+            ContinuousReader.openingEvidence = ""
+            #endif
             coverImage = BoundEdition.jacket(book)
             var defaults = UserDefaults.standard
             #if targetEnvironment(simulator)
@@ -364,7 +367,7 @@ struct OpenBookView: View {
                 .frame(width: size.width, height: size.height)
                 #if targetEnvironment(simulator)
                 .onChange(of: expanded) {
-                    if expanded, ProcessInfo.processInfo.arguments.contains("-flowTest"), let flow {
+                    if expanded, ProcessInfo.processInfo.arguments.contains(where: { $0 == "-flowTest" || $0 == "-shelfFlow" }), let flow {
                         ContinuousReader.openingEvidence = " previewOffset=\(flow.offset) previewPage=\(anchor + 1) previewTotal=\(window.count)"
                     }
                 }

@@ -174,7 +174,99 @@ final class ReadingModeVideoTests: XCTestCase {
         for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
         app.terminate()
         verifyContinuousEdition()
+        verifyShelfContinuity()
     }
+
+    // Real shelf, standard persistence and OS viewport on a fresh CI simulator.
+    private func verifyShelfContinuity() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash", "-hingeFeedback", "-shelfFlow"]
+        let position = app.staticTexts["flow-position"]
+        func tap(_ name: String) {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.waitForExistence(timeout: 55), name)
+            button.tap()
+        }
+        func start(_ index: Int) {
+            tap("volume-\(index)")
+            let dot = app.buttons["controls"]
+            XCTAssertTrue(dot.waitForExistence(timeout: 45))
+            let state = dot.value as? String ?? ""
+            print("SHELF SOURCE " + state)
+            XCTAssertTrue(state.contains("source=api") && state.contains("status=closed"), state)
+            dot.tap()
+            tap("目录")
+            tap("flow-start")
+        }
+        @discardableResult func verify(_ expected: [String]) -> [String:String] {
+            XCTAssertTrue(position.waitForExistence(timeout: 45))
+            let limit = Date().addingTimeInterval(10)
+            var fields = [String:String]()
+            repeat {
+                fields.removeAll()
+                let state = position.value as? String ?? ""
+                for token in state.split(separator: " ") {
+                    let pair = token.split(separator: "=", maxSplits: 1)
+                    if pair.count == 2 { fields[String(pair[0])] = String(pair[1]) }
+                }
+                if Set(state.components(separatedBy: " ")).isSuperset(of: expected + ["spread=false", "posture=closed"]) {
+                    print("SHELF FLOW " + state)
+                    return fields
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            } while Date() < limit
+            XCTFail("Expected \(expected), observed \(fields)")
+            return fields
+        }
+        func shelve() {
+            tap("flow-shelf")
+            XCTAssertTrue(position.waitForNonExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 45))
+        }
+        let mist = ["book=reader.sample.mist"]
+        let river = ["book=reader.sample.river"]
+        let fresh = ["offset=0","font=20","pins=0","page=1"]
+        app.launch()
+        start(0)
+        verify(mist + fresh)
+        tap("flow-next")
+        let turned = verify(mist + ["page=2"])
+        guard let anchor = turned["offset"], let original = turned["original"] else {
+            XCTFail("Missing first book location"); return
+        }
+        XCTAssertGreaterThan(Int(anchor) ?? 0, 0)
+        tap("flow-pins")
+        tap("flow-pin-2")
+        XCTAssertTrue(app.buttons["flow-jump-" + anchor].waitForExistence(timeout: 10))
+        tap("flow-pins-done")
+        tap("flow-font")
+        let saved = mist + ["offset=" + anchor, "original=" + original, "font=22", "pins=1"]
+        let resized = verify(saved)
+        guard let page = resized["page"], let total = resized["total"] else {
+            XCTFail("Missing pagination"); return
+        }
+        shelve()
+        start(1)
+        verify(river + fresh)
+        tap("flow-next")
+        let other = verify(river + ["page=2","font=20","pins=0"])
+        XCTAssertGreaterThan(Int(other["offset"] ?? "") ?? 0, 0)
+        shelve()
+        let restored = saved + ["page=" + page, "total=" + total, "previewOffset=" + anchor,
+                                "previewPage=" + page, "previewTotal=" + total]
+        tap("volume-0")
+        verify(restored)
+        shelve()
+        app.terminate()
+        app.launch()
+        tap("volume-0")
+        verify(restored)
+        tap("flow-pins")
+        XCTAssertTrue(app.buttons["flow-jump-" + anchor].waitForExistence(timeout: 10))
+        tap("flow-pins-done")
+        app.terminate()
+    }
+
 
     private func verifyContinuousEdition() {
         let app = XCUIApplication()

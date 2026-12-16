@@ -183,7 +183,8 @@ struct ContinuousReader: View {
         })
         var info = "pins=\(record.passageBookmarks.count) offset=\(offset) font=\(points) page=\(page + 1) total=\(pages.count) spread=\(layout.spread) original=\(record.page + 1)"
         #if targetEnvironment(simulator)
-        if trace && ProcessInfo.processInfo.arguments.contains("-flowTest") {
+        if trace && (ProcessInfo.processInfo.arguments.contains("-flowTest") || ProcessInfo.processInfo.arguments.contains("-shelfFlow")) {
+            info += " book=\(source.storageKey)"
             info += " posture=\(viewport.hinge.status.rawValue) stacked=\(layout.stacked)"
             info += Self.openingEvidence
         }
