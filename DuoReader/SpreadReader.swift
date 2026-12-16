@@ -326,7 +326,7 @@ struct SpreadReader: View {
         #endif
     }
 
-    @ViewBuilder private func pageSlot(_ index: Int) -> some View {
+    @ViewBuilder func pageSlot(_ index: Int) -> some View {
         if book.pages.indices.contains(index) {
             pageView(index)
         } else {
@@ -446,4 +446,3 @@ struct SpreadReader: View {
         .environment(\.colorScheme, .light)
     }
 }
-

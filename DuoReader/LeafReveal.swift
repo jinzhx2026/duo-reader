@@ -16,7 +16,7 @@ func closeLeaves(_ ticket: Binding<UUID?>, reduced: Bool, finish: @escaping () -
 
 /// Both directions use the same path. The book and the floating instrument
 /// have separate clipping, shadows and touch regions.
-struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
+struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
     let showing: Bool
     let closing: Bool
     let layout: ReaderLayout
@@ -25,6 +25,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
     let reduced: Bool
     @ViewBuilder var reading: () -> TextLeaf
     @ViewBuilder var partner: () -> Partner
+    @ViewBuilder var printed: () -> Ink
     @State private var deployed = false
 
     var body: some View {
@@ -33,7 +34,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
             if showing {
                 StudyStage(progress: deployed && !closing ? 1 : 0,
                            layout: layout, paper: paper, destinationSecond: destinationSecond,
-                           reduced: reduced, reading: reading(), partner: partner())
+                           reduced: reduced, reading: reading(), partner: partner(), printed: printed())
                     .transition(.identity)
             }
         }
@@ -45,7 +46,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
     }
 }
 
-private struct StudyStage<Leaf: View, Card: View>: View, Animatable {
+private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
     var progress: CGFloat
     let layout: ReaderLayout
     let paper: PaperTone
@@ -53,6 +54,7 @@ private struct StudyStage<Leaf: View, Card: View>: View, Animatable {
     let reduced: Bool
     let reading: Leaf
     let partner: Card
+    let printed: Ink
     var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
@@ -82,7 +84,18 @@ private struct StudyStage<Leaf: View, Card: View>: View, Animatable {
                                           center: .center, startRadius: 2, endRadius: 550) }
                 .allowsHitTesting(false)
             if !reduced && fold < 1 {
-                FoldingLeaves(progress: fold)
+                // When the active page travels across the spine its ink
+                // already moves with reading. Never print it a second time.
+                FoldingLeaves(progress: fold) {
+                    if destinationSecond != stacked {
+                        printed
+                            .frame(width: other.width, height: other.height)
+                            .clipped()
+                            .rotationEffect(.degrees(stacked ? 90 : 0))
+                            .frame(width: stacked ? other.height : other.width,
+                                   height: stacked ? other.width : other.height)
+                    }
+                }
                     .frame(width: stacked ? other.height : other.width,
                            height: stacked ? other.width : other.height)
                     .rotationEffect(.degrees(stacked ? -90 : 0))

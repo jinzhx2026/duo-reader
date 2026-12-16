@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Unprinted flyleaves behind the right page. Integrate unit-length tangents
+/// Flyleaves behind the right page. Integrate unit-length tangents
 /// from the binding, then project the visible contour. Paper that has rolled
 /// under the stack is occluded by the page in front of it.
-struct FoldingLeaves: View, Animatable {
+struct FoldingLeaves<Ink: View>: View, Animatable {
     var progress: CGFloat
+    @ViewBuilder var printed: () -> Ink
     var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
@@ -52,8 +53,22 @@ struct FoldingLeaves: View, Animatable {
                                       Color(red: 0.97, green: 0.94, blue: 0.86),
                                       Color(red: 0.68, green: 0.60, blue: 0.50)]),
                     startPoint: CGPoint(x: w - edge * 1.14, y: 0), endPoint: CGPoint(x: w, y: 0)))
+                // The visible sheet uses the same page layout as the spread.
+                // Shade out the ink as the free edge turns away from the eye.
+                if layer == 3, t < 0.6, let face = context.resolveSymbol(id: 0) {
+                    var surface = context
+                    surface.clip(to: paper)
+                    let fade = min(1, max(0, (t - 0.12) / 0.48))
+                    surface.opacity = Double(1 - fade * fade * (3 - 2 * fade))
+                    let width = max(1, w - (contour(0.5).last?.x ?? w))
+                    surface.translateBy(x: w - width, y: 0)
+                    surface.scaleBy(x: width / max(1, w), y: 1)
+                    surface.draw(face, at: .zero, anchor: .topLeading)
+                }
                 context.stroke(paper, with: .color(.brown.opacity(0.4)), lineWidth: 0.7)
             }
+        } symbols: {
+            printed().tag(0)
         }
     }
 }

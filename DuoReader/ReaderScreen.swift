@@ -109,12 +109,13 @@ struct ReaderScreen: View {
         return ZStack {
             // Keep the original ink under the reveal. The resting backing
             // has no gestures, visit side effects, or second Metal renderer.
-            SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
+            let resting = SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                          format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible,
                          topInset: insets.top, bottomInset: insets.bottom,
                          leadingInset: insets.leading, trailingInset: insets.trailing,
                          citation: citation, annotations: record.notes, previewOnly: compare,
                          bindingLayout: compare ? layout : nil)
+            resting
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
@@ -140,6 +141,8 @@ struct ReaderScreen: View {
                     })
             } partner: {
                 companion(layout, insets: insets)
+            } printed: {
+                resting.pageSlot(full.base + (layout.stacked ? 1 : 0))
             }
             .frame(width: layout.size.width, height: layout.size.height)
             chrome(layout: pages, insets: padding, window: window, feedback: feedback)
