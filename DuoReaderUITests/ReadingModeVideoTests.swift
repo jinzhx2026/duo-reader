@@ -281,7 +281,13 @@ final class ReadingModeVideoTests: XCTestCase {
         verify(restored)
         shelve()
         app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 30))
+        // Launch through the normal title screen so RealityKit is assembled
+        // after the application is active and automation has attached.
+        app.launchArguments = ["-hingeFeedback", "-shelfFlow", "-shelfAudit"]
         app.launch()
+        tap("enter-library")
+        XCTAssertTrue(app.buttons["enter-library"].waitForNonExistence(timeout: 75))
         tap("volume-0")
         verify(restored)
         tap("flow-pins")
