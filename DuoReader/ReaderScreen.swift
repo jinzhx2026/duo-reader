@@ -26,6 +26,7 @@ struct ReaderScreen: View {
     @State private var showAtlas = false
     // Latch the selected leaf on entry. Following links or turning a
     // single leaf must never send the chart to the other side.
+    @State private var exitTicket: UUID?
     @State private var textSecond = false
     @State private var mode: ReadingMode = .book
     @State private var writingPage: PageAddress?
@@ -108,7 +109,7 @@ struct ReaderScreen: View {
                          bindingLayout: compare ? layout : nil)
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
-            ComparisonLeaves(showing: compare, stacked: layout.stacked, textSecond: textSecond,
+            ComparisonLeaves(showing: compare, closing: exitTicket != nil, stacked: layout.stacked, textSecond: textSecond,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
@@ -136,7 +137,7 @@ struct ReaderScreen: View {
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
-        .allowsHitTesting(!inserting && !pinPreview)
+        .allowsHitTesting(!inserting && !pinPreview && exitTicket == nil)
         .task(id: pinPreview) {
             guard pinPreview else { return }
             do { try await Task.sleep(for: .milliseconds(950)) } catch { return }
@@ -150,6 +151,7 @@ struct ReaderScreen: View {
         .onChange(of: layout.spread) {
             // Reopening is always immersive. Never reopen a side panel merely
             // because the previous session closed while taking notes.
+            exitTicket = nil
             mode = .book
             controlsVisible = false
             choosePage = false
@@ -174,14 +176,16 @@ struct ReaderScreen: View {
                           trailing: !layout.stacked && !second ? gap : outer.trailing)
     }
 
+    private func restoreSpread() {
+        controlsVisible = false
+        closeLeaves($exitTicket, reduced: reduceMotion) { mode = .book }
+    }
+
     private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
         let other = layout.leafSize(second: !textSecond)
         let companion = StarAtlas.Companion(source: source, mode: $mode) {
             writingPage = PageAddress(book: book.storageKey, page: record.page)
-        } close: {
-            mode = .book
-            controlsVisible = false
-        }
+        } close: { restoreSpread() }
         return StarAtlas(sources: [source], graph: graph, companion: companion, paper: paper) { address, annotation in
             record.annotate(address.page, annotation)
         } open: { destination in
@@ -404,7 +408,7 @@ struct ReaderScreen: View {
             } else if mode == .book {
                 dockItem("sparkles", "星图") { showAtlas = true }
             } else {
-                dockItem("book", "双页") { mode = .book; controlsVisible = false }
+                dockItem("book", "双页") { restoreSpread() }
                     .accessibilityIdentifier("resume-spread")
             }
         }

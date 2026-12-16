@@ -11,6 +11,7 @@ struct ChapterLab: View {
     @AppStorage("simulator.sea.shown.1") private var shownData = Data()
     @State private var atlas: ChapterEvidence?
     @State private var inline: ChapterEvidence?
+    @State private var exitTicket: UUID?
     @State private var textSecond = false
     @State private var quotation: NSRange?
     @State private var cue: Int?
@@ -91,9 +92,13 @@ struct ChapterLab: View {
         .allowsHitTesting(false)
     }
 
+    private func restoreSpread() {
+        closeLeaves($exitTicket, reduced: reduced) { inline = nil }
+    }
+
     private func map(_ index: ChapterEvidence, embedded: Bool) -> some View {
         var close: (() -> Void)?
-        if embedded { close = { self.inline = nil } }
+        if embedded { close = { restoreSpread() } }
         return StarAtlas(sources: [index.source], graph: index.graph, evidence: index,
                          paper: .cream, closeLeaf: close, save: { _, _ in }) { destination in
             guard let location = index.location(for: destination),
@@ -136,7 +141,7 @@ struct ChapterLab: View {
                              citation: nil, annotations: [:], previewOnly: inline != nil,
                              chapter: chapter, bindingLayout: inline == nil ? nil : layout)
                     .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
-                ComparisonLeaves(showing: inline != nil, stacked: false, textSecond: textSecond,
+                ComparisonLeaves(showing: inline != nil, closing: exitTicket != nil, stacked: false, textSecond: textSecond,
                                  destinationSecond: !page.isMultiple(of: 2), reduced: reduced) {
                     SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                                  format: layout.pages(for: .atlas, textSecond: textSecond),
@@ -183,7 +188,7 @@ struct ChapterLab: View {
                 }
                 Button("回到书签") { quotation = nil; resume = ribbon; cue = pin }.disabled(pin == nil)
                 Button(inline == nil ? "星图" : "收起") {
-                    if inline != nil { inline = nil; return }
+                    if inline != nil { restoreSpread(); return }
                     let index = ChapterEvidence(key: Self.key, title: book.title, text: Self.text,
                                                 subjects: book.text.subjects, pages: chapter.pages, shown: shown)
                     if spread { textSecond = page != window.base; inline = index }
@@ -192,6 +197,7 @@ struct ChapterLab: View {
             }.font(.subheadline).controlSize(.small).buttonStyle(.bordered).tint(.cyan)
         }
         .frame(width: available.width, height: available.height)
+        .allowsHitTesting(exitTicket == nil)
         .onChange(of: visible, initial: true) {
             var ranges = shown
             for range in visible { ranges.insert(integersIn: range.location..<NSMaxRange(range)) }

@@ -62,10 +62,39 @@ extension AnyTransition {
     }
 }
 
-/// Both leaves retire in the same transaction. Keep the reading leaf still
-/// unless turning in comparison has put its page on the opposite side.
+/// Keep both source leaves mounted until the mask reaches the binding.
+/// A layout change can invalidate this exit before animation completion.
+@MainActor
+func closeLeaves(_ ticket: Binding<UUID?>, reduced: Bool, finish: @escaping () -> Void) {
+    guard ticket.wrappedValue == nil else { return }
+    let token = UUID()
+    withAnimation(.easeInOut(duration: reduced ? 0.18 : 1.05), completionCriteria: .removed) {
+        ticket.wrappedValue = token
+    } completion: {
+        guard ticket.wrappedValue == token else { return }
+        finish()
+        ticket.wrappedValue = nil
+    }
+}
+
+private struct ClosingLeaf: ViewModifier {
+    let closing: Bool
+    let stacked: Bool
+    let second: Bool
+    let reduced: Bool
+
+    func body(content: Content) -> some View {
+        if reduced {
+            content.opacity(closing ? 0 : 1)
+        } else {
+            content.modifier(LeafReveal(progress: closing ? 0 : 1, stacked: stacked, second: second))
+        }
+    }
+}
+
 struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
     let showing: Bool
+    let closing: Bool
     let stacked: Bool
     let textSecond: Bool
     let destinationSecond: Bool
@@ -83,19 +112,22 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
                 Color.clear.allowsHitTesting(false)
                 if showing {
                     reading()
-                        .transition(.asymmetric(insertion: .identity,
-                            removal: destinationSecond == textSecond ? .identity :
-                                .facingPage(stacked: stacked, second: textSecond, reduced: reduced)))
+                        .modifier(ClosingLeaf(closing: closing && destinationSecond != textSecond,
+                                              stacked: stacked, second: textSecond, reduced: reduced))
+                        .transition(.identity)
                 }
             }
             ZStack(alignment: side(!textSecond)) {
                 Color.clear.allowsHitTesting(false)
                 if showing {
                     partner()
-                        .transition(.facingPage(stacked: stacked, second: !textSecond, reduced: reduced))
+                        .modifier(ClosingLeaf(closing: closing, stacked: stacked,
+                                              second: !textSecond, reduced: reduced))
+                        .transition(.asymmetric(insertion: .facingPage(stacked: stacked,
+                            second: !textSecond, reduced: reduced), removal: .identity))
                 }
             }
         }
-        .animation(.easeInOut(duration: reduced ? 0.18 : 1.05), value: showing)
+        .animation(showing ? .easeInOut(duration: reduced ? 0.18 : 1.05) : nil, value: showing)
     }
 }
