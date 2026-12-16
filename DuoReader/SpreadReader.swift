@@ -41,12 +41,16 @@ struct SpreadReader: View {
         let paper: PaperTone
         let citation: ReadingDestination?
         let annotations: [Int: ReadingAnnotation]
+        let bindingLayout: ReaderLayout?
+        let boundSecond: Bool
     }
 
     // The opening ceremony prints the same resting page but never allocates
     // a second set of Metal textures, installs gestures or starts a turn.
     var previewOnly = false
     var chapter: ChapterPagination? = nil
+    var bindingLayout: ReaderLayout? = nil
+    var boundSecond = false
 
     var body: some View {
         if previewOnly {
@@ -61,7 +65,7 @@ struct SpreadReader: View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations)
+                                top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations, bindingLayout: bindingLayout, boundSecond: boundSecond)
         return ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -185,7 +189,9 @@ struct SpreadReader: View {
             // it when crossing the spine, including during a cancelled turn.
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: base)
             let turn: CGFloat = active ? (back ? p - 1 : p) : 0
-            OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn))
+            if bindingLayout == nil {
+                OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn))
+            }
             if active, let f = leafImages[leaf.front], let b = reverse {
                 curlLeaf(front: f, back: b, p: p, backward: back)
             }
@@ -353,7 +359,8 @@ struct SpreadReader: View {
     }
 
     private func fixedPage(_ i: Int) -> some View {
-        let second = !i.isMultiple(of: 2)
+        let format = bindingLayout ?? self.format
+        let second = (bindingLayout == nil || self.format.spread) ? !i.isMultiple(of: 2) : boundSecond
         let size = format.leafSize(second: second)
         let compact = size.height < 540
         let open = format.spread
@@ -411,3 +418,4 @@ struct SpreadReader: View {
         .environment(\.colorScheme, .light)
     }
 }
+

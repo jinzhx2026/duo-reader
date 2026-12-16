@@ -283,4 +283,38 @@ final class ReadingModeVideoTests: XCTestCase {
         dot.tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
     }
+
+    func testFacingLeaf() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-reader", "-nosplash", "-folioLab", "-leftAnchor", "-hingeFeedback"]
+        app.launch()
+        let dot = app.buttons["controls"]
+        let close = app.buttons["atlas-close"]
+        let first = app.staticTexts["page-1"]
+        let second = app.staticTexts["page-2"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 40))
+        let original = first.frame
+        dot.tap()
+        app.buttons["compare-atlas"].tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 12))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
+        XCTAssertLessThan(first.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
+        XCTAssertEqual(first.frame.midX, original.midX, accuracy: 2)
+        XCTAssertFalse(second.exists)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.47))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.47))
+        from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertTrue(second.waitForExistence(timeout: 8))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.3))
+        XCTAssertLessThan(second.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
+        print("FACING VIDEO \(dot.value ?? "")")
+        close.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
+        XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
+        XCTAssertTrue((dot.value as? String ?? "").contains("anchor=2 pages=1,2"))
+    }
 }

@@ -33,12 +33,13 @@ func testHingeLayout() {
     for anchor in 0..<12 {
         for layout in [closed, half, open, rotated, closed] {
             for mode in [ReadingMode.book, .notes, .atlas] {
-                let pages = layout.pages(for: mode)
+                let second = !anchor.isMultiple(of: 2)
+                let pages = layout.pages(for: mode, textSecond: second)
                 precondition(pages.spread == (layout.spread && mode == .book))
                 let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)
                 precondition(w.anchor == anchor && (w.base..<(w.base+w.step)).contains(anchor))
                 if layout.comparison(mode) {
-                    precondition(pages.size == layout.leafSize(second: true) && !pages.spread && w.base == anchor)
+                    precondition(pages.size == layout.leafSize(second: second) && !pages.spread && w.base == anchor)
                     var entry = ReadingRecord(page: anchor)
                     entry.visit(w)
                     precondition(entry.seen == [anchor])

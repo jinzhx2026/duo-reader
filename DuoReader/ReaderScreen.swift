@@ -24,6 +24,9 @@ struct ReaderScreen: View {
     @State private var dimming = 0.0
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
+    // Latch the selected leaf on entry. Following links or turning a
+    // single leaf must never send the chart to the other side.
+    @State private var textSecond = false
     @State private var mode: ReadingMode = .book
     @State private var writingPage: PageAddress?
     @State private var choosePage = false
@@ -64,7 +67,7 @@ struct ReaderScreen: View {
         }
         #if targetEnvironment(simulator)
         if snapshot && args.contains("-folioLab") {
-            saved.page = 1
+            saved.page = args.contains("-leftAnchor") ? 0 : 1
             if args.contains("-studySample") {
                 saved.annotate(0, ReadingAnnotation(text: "灯塔已经停用，信为什么还会寄到那里？",
                     important: true, quote: "收信的地址却是一座早已停用的灯塔。", subject: "灯塔"))
@@ -88,30 +91,54 @@ struct ReaderScreen: View {
     private func readingArea(_ viewport: BookViewport, insets: EdgeInsets) -> some View {
         let layout = viewport.layout
         let compare = layout.comparison(mode)
-        let pages = layout.pages(for: mode)
+        let pages = layout.pages(for: mode, textSecond: textSecond)
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
-        let padding = EdgeInsets(top: compare && layout.stacked ? layout.foldInset : insets.top,
-                                 leading: compare && !layout.stacked ? layout.foldInset : insets.leading,
-                                 bottom: insets.bottom, trailing: insets.trailing)
-        let slots = layout.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
+        let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
         let feedback = viewport.feedback(window: window, mode: compare ? mode : .book)
-        return slots {
-            if compare { companion(layout, insets: insets) }
-            ZStack {
+        let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
+        let mapAlignment: Alignment = layout.stacked ? (textSecond ? .top : .bottom) : (textSecond ? .leading : .trailing)
+        return ZStack {
+            // Keep the original ink under the reveal. The resting backing
+            // has no gestures, visit side effects, or second Metal renderer.
+            SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
+                         format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible,
+                         topInset: insets.top, bottomInset: insets.bottom,
+                         leadingInset: insets.leading, trailingInset: insets.trailing,
+                         citation: citation, annotations: record.notes, previewOnly: compare,
+                         bindingLayout: compare ? layout : nil)
+                .accessibilityHidden(compare)
+                .allowsHitTesting(!compare)
+            if compare {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
-                             topInset: padding.top, bottomInset: padding.bottom,
-                             leadingInset: padding.leading, trailingInset: padding.trailing,
-                             citation: citation, annotations: record.notes)
-                chrome(layout: pages, insets: padding, window: window, feedback: feedback)
+                             topInset: insets.top, bottomInset: insets.bottom,
+                             leadingInset: insets.leading, trailingInset: insets.trailing,
+                             citation: citation, annotations: record.notes,
+                             bindingLayout: layout, boundSecond: textSecond)
+                    .frame(width: pages.size.width, height: pages.size.height)
+                    .clipped()
+                    .frame(width: layout.size.width, height: layout.size.height, alignment: textAlignment)
             }
-            .frame(width: pages.size.width, height: pages.size.height)
-            .background(paper.color)
-            .overlay {
-                ReadingRibbon(layout: pages, second: window.anchor != window.base,
-                              progress: (inserting || pinPreview) ? 1 : 0, reduced: reduceMotion)
+            ZStack(alignment: mapAlignment) {
+                if compare {
+                    companion(layout, insets: insets)
+                        .transition(.facingPage(stacked: layout.stacked, second: !textSecond, reduced: reduceMotion))
+                }
             }
-            .clipped()
+            .frame(width: layout.size.width, height: layout.size.height, alignment: mapAlignment)
+            .animation(.easeInOut(duration: reduceMotion ? 0.18 : 1.05), value: compare)
+            if compare {
+                OpenBinding(layout: layout, hinge: viewport.hinge, depth: full.leftFraction(turn: 0))
+            }
+            chrome(layout: pages, insets: padding, window: window, feedback: feedback)
+                .frame(width: pages.size.width, height: pages.size.height)
+                .overlay {
+                    ReadingRibbon(layout: pages, second: window.anchor != window.base,
+                                  progress: (inserting || pinPreview) ? 1 : 0, reduced: reduceMotion)
+                }
+                .frame(width: layout.size.width, height: layout.size.height,
+                       alignment: compare ? textAlignment : .center)
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
@@ -145,8 +172,16 @@ struct ReaderScreen: View {
         }
     }
 
+    private func leafInsets(_ layout: ReaderLayout, second: Bool, outer: EdgeInsets) -> EdgeInsets {
+        let gap = layout.foldInset + 12
+        return EdgeInsets(top: layout.stacked && second ? gap : outer.top,
+                          leading: !layout.stacked && second ? gap : outer.leading,
+                          bottom: layout.stacked && !second ? gap : outer.bottom,
+                          trailing: !layout.stacked && !second ? gap : outer.trailing)
+    }
+
     private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
-        let other = layout.pageSize
+        let other = layout.leafSize(second: !textSecond)
         let companion = StarAtlas.Companion(source: source, mode: $mode) {
             writingPage = PageAddress(book: book.storageKey, page: record.page)
         } close: {
@@ -161,12 +196,9 @@ struct ReaderScreen: View {
             record.page = destination.address.page
             controlsVisible = false
         }
-        .padding(.leading, insets.leading)
-        .padding(.top, insets.top)
-        .padding(.trailing, layout.stacked ? insets.trailing : layout.foldInset)
-        .padding(.bottom, layout.stacked ? layout.foldInset : insets.bottom)
+        .padding(leafInsets(layout, second: !textSecond, outer: insets))
         .frame(width: other.width, height: other.height)
-        .background(paper.color)
+        .background { BookPaper(tone: paper) }
         .clipped()
     }
 
@@ -343,6 +375,12 @@ struct ReaderScreen: View {
         .padding(.horizontal).padding(.top, 6)
     }
 
+    private func enter(_ requested: ReadingMode, _ window: ReadingWindow) {
+        textSecond = window.anchor != window.base
+        controlsVisible = false
+        mode = requested
+    }
+
     private func dock(window: ReadingWindow) -> some View {
         HStack(spacing: 4) {
             dockItem("list.bullet", "目录") { panel = .contents }
@@ -363,10 +401,10 @@ struct ReaderScreen: View {
                 panel = .progress
             }
             if window.spread {
-                dockItem("note.text", "笔记") { mode = .notes; controlsVisible = false }
+                dockItem("note.text", "笔记") { enter(.notes, window) }
                     .accessibilityLabel("对照笔记")
                     .accessibilityIdentifier("compare-notes")
-                dockItem("sparkles", "星图") { mode = .atlas; controlsVisible = false }
+                dockItem("sparkles", "星图") { enter(.atlas, window) }
                     .accessibilityLabel("对照星图")
                     .accessibilityIdentifier("compare-atlas")
             } else if mode == .book {
