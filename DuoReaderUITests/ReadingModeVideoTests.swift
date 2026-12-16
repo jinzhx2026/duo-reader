@@ -35,10 +35,23 @@ final class ReadingModeVideoTests: XCTestCase {
             let close = app.buttons["atlas-close"]
             guard close.waitForExistence(timeout: 8) else { XCTFail("Missing partner pane"); return }
             verify(mode, "2")
+            if mode == "atlas" { RunLoop.current.run(until: Date().addingTimeInterval(4)) }
             close.tap()
             XCTAssertTrue(first.waitForExistence(timeout: 8))
             verify("book", "1,2")
         }
+        dot.tap()
+        let tone = app.buttons["纸色"]
+        tone.tap()
+        tone.tap()
+        XCTAssertEqual(tone.value as? String, "薄荷")
+        app.buttons["compare-atlas"].tap()
+        XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 10))
+        verify("atlas", "2")
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        app.buttons["atlas-close"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 8))
+        verify("book", "1,2")
     }
     func testSwitchDuringComparisonAndScrub() {
         continueAfterFailure = false
@@ -222,6 +235,7 @@ final class ReadingModeVideoTests: XCTestCase {
         atlas.tap()
         XCTAssertTrue(crossing.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["船夫把缆绳从木桩上解下来，隔着水面向我招了招手。"].exists)
+        RunLoop.current.run(until: Date().addingTimeInterval(4.5))
         crossing.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10))
         check(["offset=213", pin, "page=1", "lastCue=213"])
