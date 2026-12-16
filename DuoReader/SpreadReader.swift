@@ -179,12 +179,14 @@ struct SpreadReader: View {
                 pageSlot(active ? leaf.underRight : (spread ? base + 1 : base))
                     .frame(width: second.width, height: second.height)
             }
-            if active, let f = leafImages[leaf.front], let b = reverse {
-                curlLeaf(front: f, back: b, p: p, backward: back)
-            }
+            // The gutter lies on the resting paper. A raised sheet occludes
+            // it when crossing the spine, including during a cancelled turn.
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: base)
             let turn: CGFloat = active ? (back ? p - 1 : p) : 0
             OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn))
+            if active, let f = leafImages[leaf.front], let b = reverse {
+                curlLeaf(front: f, back: b, p: p, backward: back)
+            }
         }
     }
 
