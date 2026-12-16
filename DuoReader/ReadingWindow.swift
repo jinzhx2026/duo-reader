@@ -91,10 +91,10 @@ struct PageLanding {
     init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow) {
         self.start = start
         self.from = from
-        let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread ? 1 : 2)
+        let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread || from < 0 ? 1 : 2)
         let advance = projectedScreenTravel > 0.35
         target = advance ? window.target(for: from) : nil
-        to = target == nil ? 0 : (from > 0 ? 1 : (window.spread ? -1 : -0.5))
+        to = target == nil ? 0 : (from > 0 ? 1 : -1)
         duration = 0.12 + 0.24 * Double(abs(to - from))
     }
 

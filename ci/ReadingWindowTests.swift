@@ -45,7 +45,7 @@ import CoreGraphics
                             precondition(leaf.underRight == (backwards ? w.base : target) && leaf.back == nil)
                         }
                         let sign: CGFloat = backwards ? -1 : 1
-                        let travel = sign / (spread ? 1 : 2)
+                        let travel = sign / (spread || backwards ? 1 : 2)
                         let advance = PageLanding(start: Date(), from: travel * 0.1,
                                                   projected: travel * 0.36, window: w)
                         let cancel = PageLanding(start: Date(), from: travel * 0.1,

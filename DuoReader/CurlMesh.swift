@@ -34,9 +34,8 @@ struct CurlMesh {
 
     init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout, backward: Bool = false) {
         let pull = backward && !layout.spread
-        // Single-page drag distances are measured in half units. The
-        // previous leaf reaches its full width after one screen of travel.
-        let p = Float(max(0, min(1, pull ? 2 * (1 - progress) : progress)))
+        // A return spans one width from the stack to the fore-edge.
+        let p = Float(max(0, min(1, pull ? 1 - progress : progress)))
         let wave = max(0, sin(Float.pi * p))
         let curlLength = Float.pi * 0.17 * pow(wave, 0.7)
         let ds = 1 / Float(Self.columns)

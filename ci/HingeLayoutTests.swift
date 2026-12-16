@@ -33,8 +33,8 @@ func testHingeLayout() {
     for anchor in 0..<12 {
         for layout in [closed, half, open, rotated, closed] {
             for mode in [ReadingMode.book, .notes, .atlas] {
-                let second = !anchor.isMultiple(of: 2)
-                let pages = layout.pages(for: mode, textSecond: second)
+                let second = !layout.stacked
+                let pages = layout.pages(for: mode)
                 precondition(pages.spread == (layout.spread && mode == .book))
                 let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)
                 precondition(w.anchor == anchor && (w.base..<(w.base+w.step)).contains(anchor))
@@ -87,6 +87,9 @@ func testHingeLayout() {
         }
     }
     print("Reversal: four midpoint reversals and cancelled landings passed")
+    let reversal = closed.dragProgress(CGSize(width: -0.8 * wide.width, height: 0), resuming: -0.6)
+    precondition(abs(reversal - 0.1) < 0.0001)
+    precondition(abs(closed.dragProgress(CGSize(width: 0.8 * wide.width, height: 0), resuming: reversal) + 0.6) < 0.0001)
     let folded = ReaderHinge(.partial, degrees: 70)
     let flat = ReaderHinge(.open, degrees: 180)
     precondition(folded.shadow(active: true) > flat.shadow(active: false))

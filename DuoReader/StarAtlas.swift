@@ -99,7 +99,8 @@ struct StarAtlas: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background {
-            if let paper = palette.paper { BookPaper(tone: paper).ignoresSafeArea() }
+            if companion != nil || closeLeaf != nil { Color.clear }
+            else if let paper = palette.paper { BookPaper(tone: paper).ignoresSafeArea() }
             else { AtlasInk.night.ignoresSafeArea() }
         }
         .foregroundStyle(palette.text)

@@ -132,13 +132,13 @@ struct SpreadReader: View {
                 }
                 let cross = format.stacked ? value.location.x : value.location.y
                 grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
-                let amount = PageLanding.combined(resumed: resumed, translation: format.dragProgress(value.translation))
+                let amount = min(1, max(-1, format.dragProgress(value.translation, resuming: resumed)))
                 drag = window.target(for: amount) == nil ? 0 : amount
             }
             .onEnded { value in
                 guard canStartTurn(value) else { drag = 0; return }
-                let end = PageLanding.combined(resumed: resumed, translation: format.dragProgress(value.translation))
-                let projected = resumed + format.dragProgress(value.predictedEndTranslation)
+                let end = min(1, max(-1, format.dragProgress(value.translation, resuming: resumed)))
+                let projected = format.dragProgress(value.predictedEndTranslation, resuming: resumed)
                 resumed = 0
                 guard window.target(for: end) != nil else { drag = 0; return }
                 drag = end

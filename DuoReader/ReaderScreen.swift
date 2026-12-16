@@ -27,7 +27,6 @@ struct ReaderScreen: View {
     // Latch the selected leaf on entry. Following links or turning a
     // single leaf must never send the chart to the other side.
     @State private var exitTicket: UUID?
-    @State private var textSecond = false
     @State private var mode: ReadingMode = .book
     @State private var writingPage: PageAddress?
     @State private var choosePage = false
@@ -41,7 +40,13 @@ struct ReaderScreen: View {
     @State private var pendingPage = 0
     @State private var inserting = false
     @State private var pinPreview = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
+    private var reduceMotion: Bool {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-stillLab") { return true }
+        #endif
+        return systemReducedMotion
+    }
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
         case contents = "目录", progress = "进度"
@@ -92,7 +97,8 @@ struct ReaderScreen: View {
     private func readingArea(_ viewport: BookViewport, insets: EdgeInsets) -> some View {
         let layout = viewport.layout
         let compare = layout.comparison(mode)
-        let pages = layout.pages(for: mode, textSecond: textSecond)
+        let textSecond = layout.readingSecond
+        let pages = layout.pages(for: mode)
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
@@ -109,7 +115,7 @@ struct ReaderScreen: View {
                          bindingLayout: compare ? layout : nil)
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
-            ComparisonLeaves(showing: compare, closing: exitTicket != nil, stacked: layout.stacked, textSecond: textSecond,
+            ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
@@ -123,9 +129,6 @@ struct ReaderScreen: View {
                 companion(layout, insets: insets)
             }
             .frame(width: layout.size.width, height: layout.size.height)
-            if compare {
-                OpenBinding(layout: layout, hinge: viewport.hinge, depth: full.leftFraction(turn: 0))
-            }
             chrome(layout: pages, insets: padding, window: window, feedback: feedback)
                 .frame(width: pages.size.width, height: pages.size.height)
                 .overlay {
@@ -161,6 +164,15 @@ struct ReaderScreen: View {
             pendingPage = record.page
             showAtlas = false
         }
+        #if targetEnvironment(simulator)
+        .task(id: exitTicket) {
+            guard let labStep, exitTicket != nil,
+                  ProcessInfo.processInfo.arguments.contains("-foldDuringExit") else { return }
+            do { try await Task.sleep(for: .milliseconds(490)) } catch { return }
+            guard !Task.isCancelled, exitTicket != nil else { return }
+            labStep.wrappedValue = 4
+        }
+        #endif
         .onChange(of: feedback, initial: true) {
             #if targetEnvironment(simulator)
             if trace { print("Reader hinge \(feedback)") }
@@ -182,7 +194,6 @@ struct ReaderScreen: View {
     }
 
     private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
-        let other = layout.leafSize(second: !textSecond)
         let companion = StarAtlas.Companion(source: source, mode: $mode) {
             writingPage = PageAddress(book: book.storageKey, page: record.page)
         } close: { restoreSpread() }
@@ -194,9 +205,9 @@ struct ReaderScreen: View {
             record.page = destination.address.page
             controlsVisible = false
         }
-        .padding(leafInsets(layout, second: !textSecond, outer: insets))
-        .frame(width: other.width, height: other.height)
-        .background { BookPaper(tone: paper) }
+        .padding(.leading, max(0, insets.leading - 18))
+        .padding(.top, layout.stacked ? 0 : max(0, insets.top - 20))
+        .padding(.bottom, max(0, insets.bottom - 20))
         .clipped()
     }
 
@@ -373,8 +384,7 @@ struct ReaderScreen: View {
         .padding(.horizontal).padding(.top, 6)
     }
 
-    private func enter(_ requested: ReadingMode, _ window: ReadingWindow) {
-        textSecond = window.anchor != window.base
+    private func enter(_ requested: ReadingMode) {
         controlsVisible = false
         mode = requested
     }
@@ -399,10 +409,10 @@ struct ReaderScreen: View {
                 panel = .progress
             }
             if window.spread {
-                dockItem("note.text", "笔记") { enter(.notes, window) }
+                dockItem("note.text", "笔记") { enter(.notes) }
                     .accessibilityLabel("对照笔记")
                     .accessibilityIdentifier("compare-notes")
-                dockItem("sparkles", "星图") { enter(.atlas, window) }
+                dockItem("sparkles", "星图") { enter(.atlas) }
                     .accessibilityLabel("对照星图")
                     .accessibilityIdentifier("compare-atlas")
             } else if mode == .book {

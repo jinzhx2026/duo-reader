@@ -75,13 +75,20 @@ struct ReaderLayout: Equatable {
 
     func comparison(_ mode: ReadingMode) -> Bool { spread && mode != .book }
 
-    func pages(for mode: ReadingMode, textSecond: Bool) -> Self {
-        comparison(mode) ? ReaderLayout(single: leafSize(second: textSecond)) : self
+    // The binding belongs to the book, not the display divider.
+    var readingSecond: Bool { !stacked }
+
+    func pages(for mode: ReadingMode) -> Self {
+        comparison(mode) ? ReaderLayout(single: leafSize(second: readingSecond)) : self
     }
 
-    func dragProgress(_ translation: CGSize) -> CGFloat {
+    func dragProgress(_ translation: CGSize, resuming held: CGFloat = 0) -> CGFloat {
         let distance = stacked ? translation.height : translation.width
-        return -distance / max(2 * turnLength, 1)
+        // A forward curl doubles back on itself. When pulling from the
+        // stack the free edge travels directly with the finger.
+        let start = held * (!spread && held < 0 ? 1 : 2)
+        let travel = start - distance / max(turnLength, 1)
+        return travel / (!spread && travel < 0 ? 1 : 2)
     }
 
     var turnLength: CGFloat { spread ? extent / 2 : extent }

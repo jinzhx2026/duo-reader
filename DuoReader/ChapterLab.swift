@@ -12,7 +12,6 @@ struct ChapterLab: View {
     @State private var atlas: ChapterEvidence?
     @State private var inline: ChapterEvidence?
     @State private var exitTicket: UUID?
-    @State private var textSecond = false
     @State private var quotation: NSRange?
     @State private var cue: Int?
     // Launch synchronization can outlast the visible cue. Observe the
@@ -64,7 +63,7 @@ struct ChapterLab: View {
     // Read the actual line coordinates. The cue never changes line breaking
     // or becomes part of a printed texture when the next sheet is lifted.
     private func cueView(_ chapter: ChapterPagination, _ page: Int, _ offset: Int, _ layout: ReaderLayout) -> some View {
-        let second = inline != nil ? textSecond : layout.spread && !page.isMultiple(of: 2)
+        let second = inline != nil ? layout.readingSecond : layout.spread && !page.isMultiple(of: 2)
         let leaf = layout.leafSize(second: second)
         let left = (second ? layout.spine : 0) + (leaf.width - chapter.size.width) / 2
         let top = (leaf.height - chapter.size.height) / 2
@@ -141,28 +140,30 @@ struct ChapterLab: View {
                              citation: nil, annotations: [:], previewOnly: inline != nil,
                              chapter: chapter, bindingLayout: inline == nil ? nil : layout)
                     .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
-                ComparisonLeaves(showing: inline != nil, closing: exitTicket != nil, stacked: false, textSecond: textSecond,
+                ComparisonLeaves(showing: inline != nil, closing: exitTicket != nil, layout: layout, paper: .cream,
                                  destinationSecond: !page.isMultiple(of: 2), reduced: reduced) {
                     SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
-                                 format: layout.pages(for: .atlas, textSecond: textSecond),
+                                 format: layout.pages(for: .atlas),
                                  hinge: .unavailable, controlsVisible: false,
                                  topInset: 0, bottomInset: 0, leadingInset: 0, trailingInset: 0,
                                  citation: nil, annotations: [:], chapter: chapter,
-                                 bindingLayout: layout, boundSecond: textSecond)
+                                 bindingLayout: layout, boundSecond: layout.readingSecond)
                         .frame(width: size.width / 2, height: size.height).clipped()
+                        .overlay {
+                            if let cue, cue == offset {
+                                cueView(chapter, page, offset, layout.pages(for: .atlas))
+                                    .onChange(of: cue, initial: true) { lastCue = cue }
+                            }
+                        }
                 } partner: {
                     if let inline {
                         map(inline, embedded: true)
-                            .frame(width: size.width / 2, height: size.height).clipped()
                     }
-                }
-                if inline != nil {
-                    OpenBinding(layout: layout, hinge: .unavailable, depth: window.leftFraction(turn: 0))
                 }
             }
             .frame(width: size.width, height: size.height)
                 .overlay {
-                    if let cue, cue == offset {
+                    if inline == nil, let cue, cue == offset {
                         cueView(chapter, page, offset, layout)
                             .onChange(of: cue, initial: true) { lastCue = cue }
                         if let quotation, window.spread, page == window.base, page + 1 < strings.count,
@@ -170,7 +171,7 @@ struct ChapterLab: View {
                             cueView(chapter, page + 1, offset, layout)
                         }
                     }
-                    ReadingRibbon(layout: layout, second: inline != nil ? textSecond : spread && !page.isMultiple(of: 2),
+                    ReadingRibbon(layout: layout, second: inline != nil ? layout.readingSecond : spread && !page.isMultiple(of: 2),
                                   progress: (inserting || (!resumed && !resume.isEmpty)) ? 1 : 0, reduced: reduced)
                 }
                 .scaleEffect(scale).frame(width: size.width * scale, height: size.height * scale)
@@ -191,7 +192,7 @@ struct ChapterLab: View {
                     if inline != nil { restoreSpread(); return }
                     let index = ChapterEvidence(key: Self.key, title: book.title, text: Self.text,
                                                 subjects: book.text.subjects, pages: chapter.pages, shown: shown)
-                    if spread { textSecond = page != window.base; inline = index }
+                    if spread { inline = index }
                     else { atlas = index }
                 }.accessibilityIdentifier("chapter-atlas")
             }.font(.subheadline).controlSize(.small).buttonStyle(.bordered).tint(.cyan)
