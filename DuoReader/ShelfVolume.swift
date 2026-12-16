@@ -54,9 +54,10 @@ enum ShelfVolume {
         // and hangs down the spine. Keep the gold note markers separate.
         let ribbon = Entity()
         ribbon.name = "reading-ribbon"
-        let silk = SimpleMaterial(color: UIColor(red: 0.90, green: 0.12, blue: 0.11, alpha: 1),
+        let silk = SimpleMaterial(color: UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1),
                                   roughness: 0.48, isMetallic: false)
-        let thread = SimpleMaterial(color: .systemYellow, roughness: 0.65, isMetallic: false)
+        let brass = SimpleMaterial(color: UIColor(red: 0.91, green: 0.63, blue: 0.28, alpha: 1),
+                                   roughness: 0.31, isMetallic: true)
         let x: Float = 0, y = size.y / 2, z = size.z / 2
         let width = size.x * 0.29
         // Scale only the travel axis. Keep the ribbon inside the paper block
@@ -76,7 +77,14 @@ enum ShelfVolume {
         strip([width, 0.032, 0.002], [x, y - 0.010, z - 0.043], silk)
         strip([width, 0.002, 0.049], [x, y + 0.005, z - 0.019], silk)
         strip([width, 0.061, 0.002], [x, y - 0.025, z + 0.004], silk)
-        strip([width, 0.003, 0.001], [x, y - 0.047, z + 0.0053], thread)
+        let tip = y - 0.055 + width * 0.45
+        strip([width, width * 0.92, 0.0036], [x, tip, z + 0.005], brass)
+        let jade = SimpleMaterial(color: UIColor(red: 0.04, green: 0.48, blue: 0.46, alpha: 1),
+                                  roughness: 0.18, isMetallic: false)
+        let stone = ModelEntity(mesh: .generateSphere(radius: width * 0.25), materials: [jade])
+        stone.scale.z = 0.48
+        stone.position = [x, tip, z + 0.0068]
+        ribbon.addChild(stone)
         track.isEnabled = false
         tabs.addChild(track)
         let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.76, blue: 0.31, alpha: 1))

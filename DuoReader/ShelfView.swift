@@ -304,7 +304,7 @@ struct OpenBookView: View {
     private func beginReading(spread: Bool) {
         guard hasRibbon else { focus(spread: spread); return }
         ArchiveAudit.record("withdraw")
-        withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.92), completionCriteria: .removed) {
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.88).delay(reduceMotion ? 0 : 0.32), completionCriteria: .removed) {
             withdrawing = true
         } completion: {
             focus(spread: viewport.layout.spread)

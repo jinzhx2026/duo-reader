@@ -15,6 +15,7 @@ struct ChapterLab: View {
     @State private var points = 20
     @State private var spread = false
     @State private var inserting = false
+    @State private var resumed = false
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     private func place(_ data: Data) -> Int? {
@@ -106,7 +107,7 @@ struct ChapterLab: View {
                             .onChange(of: cue, initial: true) { lastCue = cue }
                     }
                     ReadingRibbon(layout: layout, second: spread && !page.isMultiple(of: 2),
-                                  progress: inserting ? 1 : 0, reduced: reduced)
+                                  progress: (inserting || (!resumed && !resume.isEmpty)) ? 1 : 0, reduced: reduced)
                 }
                 .scaleEffect(scale).frame(width: size.width * scale, height: size.height * scale)
             Text("第 \(page+1) / \(strings.count) 页  ·  \(points) 号字" + (pin == offset ? "  ·  已夹签" : ""))
@@ -125,8 +126,15 @@ struct ChapterLab: View {
             }.buttonStyle(.bordered).tint(.cyan)
         }
         .frame(width: available.width, height: available.height)
-        .allowsHitTesting(!inserting)
-        .onAppear { if !resume.isEmpty { cue = offset } }
+        .allowsHitTesting(!inserting && resumed)
+        .task {
+            guard !resumed else { return }
+            guard !resume.isEmpty else { resumed = true; return }
+            do { try await Task.sleep(for: .milliseconds(reduced ? 50 : 450)) } catch { return }
+            withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.85), completionCriteria: .removed) {
+                resumed = true
+            } completion: { cue = offset }
+        }
         .task(id: cue) {
             guard cue != nil else { return }
             do { try await Task.sleep(for: .seconds(4)) } catch { return }

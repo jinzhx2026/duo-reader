@@ -211,4 +211,41 @@ final class ReadingModeVideoTests: XCTestCase {
         check([here, pin, "page=2", "lastCue=\(saved)"])
         RunLoop.current.run(until: Date().addingTimeInterval(1.6))
     }
+
+    func testLeather() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash", "-hingeFeedback", "-shelfAudit"]
+        app.launch()
+        let book = app.buttons["volume-2"]
+        let dot = app.buttons["controls"]
+        let pin = app.buttons["bookmark"]
+        func take() {
+            XCTAssertTrue(book.waitForExistence(timeout: 55))
+            book.tap()
+            XCTAssertTrue(dot.waitForExistence(timeout: 45))
+            print("LEATHER VIDEO \(dot.value ?? "")")
+        }
+        take()
+        dot.tap()
+        app.buttons["目录"].tap()
+        let target = app.buttons["jump-7"]
+        XCTAssertTrue(target.waitForExistence(timeout: 8))
+        target.tap()
+        XCTAssertTrue(target.waitForNonExistence(timeout: 8))
+        if !pin.exists { dot.tap() }
+        pin.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        XCTAssertEqual(pin.label, "移除书签")
+        app.buttons["返回书架"].tap()
+        XCTAssertTrue(book.waitForExistence(timeout: 35))
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        take()
+        XCTAssertTrue((dot.value as? String ?? "").contains("anchor=7 pages=7"))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        dot.tap()
+        XCTAssertEqual(pin.label, "移除书签")
+        dot.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+    }
 }

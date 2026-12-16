@@ -36,6 +36,7 @@ struct ReaderScreen: View {
     #endif
     @State private var pendingPage = 0
     @State private var inserting = false
+    @State private var pinPreview = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
@@ -108,13 +109,18 @@ struct ReaderScreen: View {
             .background(paper.color)
             .overlay {
                 ReadingRibbon(layout: pages, second: window.anchor != window.base,
-                              progress: inserting ? 1 : 0, reduced: reduceMotion)
+                              progress: (inserting || pinPreview) ? 1 : 0, reduced: reduceMotion)
             }
             .clipped()
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
-        .allowsHitTesting(!inserting)
+        .allowsHitTesting(!inserting && !pinPreview)
+        .task(id: pinPreview) {
+            guard pinPreview else { return }
+            do { try await Task.sleep(for: .milliseconds(950)) } catch { return }
+            withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : 0.48)) { pinPreview = false }
+        }
         .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
         .onChange(of: window, initial: true) {
             record.visit(window)
@@ -320,9 +326,14 @@ struct ReaderScreen: View {
                     }
                 }
             }
-            Button { record.toggleBookmark() } label: {
-                Image(systemName: marked ? "bookmark.fill" : "bookmark")
-                    .foregroundColor(marked ? .yellow : .white)
+            Button {
+                record.toggleBookmark()
+                if !marked {
+                    withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : 0.52)) { pinPreview = true }
+                }
+            } label: {
+                Text(marked ? "移除" : "夹签").font(.subheadline.weight(.medium))
+                    .foregroundColor(marked ? AtlasInk.gold : .white)
                     .frame(width: 44, height: 44).glassOrb()
             }
             .accessibilityLabel(marked ? "移除书签" : "添加书签")
