@@ -61,3 +61,41 @@ extension AnyTransition {
                          identity: LeafReveal(progress: 1, stacked: stacked, second: second))
     }
 }
+
+/// Both leaves retire in the same transaction. Keep the reading leaf still
+/// unless turning in comparison has put its page on the opposite side.
+struct ComparisonLeaves<TextLeaf: View, Partner: View>: View {
+    let showing: Bool
+    let stacked: Bool
+    let textSecond: Bool
+    let destinationSecond: Bool
+    let reduced: Bool
+    @ViewBuilder var reading: () -> TextLeaf
+    @ViewBuilder var partner: () -> Partner
+
+    private func side(_ second: Bool) -> Alignment {
+        stacked ? (second ? .bottom : .top) : (second ? .trailing : .leading)
+    }
+
+    var body: some View {
+        ZStack {
+            ZStack(alignment: side(textSecond)) {
+                Color.clear.allowsHitTesting(false)
+                if showing {
+                    reading()
+                        .transition(.asymmetric(insertion: .identity,
+                            removal: destinationSecond == textSecond ? .identity :
+                                .facingPage(stacked: stacked, second: textSecond, reduced: reduced)))
+                }
+            }
+            ZStack(alignment: side(!textSecond)) {
+                Color.clear.allowsHitTesting(false)
+                if showing {
+                    partner()
+                        .transition(.facingPage(stacked: stacked, second: !textSecond, reduced: reduced))
+                }
+            }
+        }
+        .animation(.easeInOut(duration: reduced ? 0.18 : 1.05), value: showing)
+    }
+}

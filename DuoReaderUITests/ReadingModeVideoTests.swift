@@ -340,5 +340,30 @@ final class ReadingModeVideoTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1.6))
         XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
         XCTAssertTrue((dot.value as? String ?? "").contains("anchor=2 pages=1,2"))
+
+        // Re-enter on the right, turn to an odd page and restore the next spread.
+        let third = app.staticTexts["page-3"]
+        let fourth = app.staticTexts["page-4"]
+        dot.tap()
+        app.buttons["compare-atlas"].tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 12))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
+        XCTAssertLessThan(close.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
+        let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.47))
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.47))
+        right.press(forDuration: 0.15, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertTrue(third.waitForExistence(timeout: 8))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.3))
+        XCTAssertGreaterThan(third.frame.midX, app.frame.midX)
+        XCTAssertLessThan(close.frame.midX, app.frame.midX)
+        XCTAssertFalse(fourth.exists)
+        print("MIRROR VIDEO \(dot.value ?? "")")
+        close.tap()
+        XCTAssertTrue(fourth.waitForExistence(timeout: 10))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
+        XCTAssertLessThan(third.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(fourth.frame.midX, app.frame.midX)
+        XCTAssertTrue((dot.value as? String ?? "").contains("anchor=3 pages=3,4"))
     }
 }

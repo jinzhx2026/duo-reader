@@ -97,7 +97,6 @@ struct ReaderScreen: View {
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
         let feedback = viewport.feedback(window: window, mode: compare ? mode : .book)
         let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
-        let mapAlignment: Alignment = layout.stacked ? (textSecond ? .top : .bottom) : (textSecond ? .leading : .trailing)
         return ZStack {
             // Keep the original ink under the reveal. The resting backing
             // has no gestures, visit side effects, or second Metal renderer.
@@ -109,7 +108,8 @@ struct ReaderScreen: View {
                          bindingLayout: compare ? layout : nil)
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
-            if compare {
+            ComparisonLeaves(showing: compare, stacked: layout.stacked, textSecond: textSecond,
+                             destinationSecond: full.anchor != full.base, reduced: reduceMotion) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
                              topInset: insets.top, bottomInset: insets.bottom,
@@ -118,17 +118,10 @@ struct ReaderScreen: View {
                              bindingLayout: layout, boundSecond: textSecond)
                     .frame(width: pages.size.width, height: pages.size.height)
                     .clipped()
-                    .frame(width: layout.size.width, height: layout.size.height, alignment: textAlignment)
+            } partner: {
+                companion(layout, insets: insets)
             }
-            ZStack(alignment: mapAlignment) {
-                Color.clear.allowsHitTesting(false)
-                if compare {
-                    companion(layout, insets: insets)
-                        .transition(.facingPage(stacked: layout.stacked, second: !textSecond, reduced: reduceMotion))
-                }
-            }
-            .frame(width: layout.size.width, height: layout.size.height, alignment: mapAlignment)
-            .animation(.easeInOut(duration: reduceMotion ? 0.18 : 1.05), value: compare)
+            .frame(width: layout.size.width, height: layout.size.height)
             if compare {
                 OpenBinding(layout: layout, hinge: viewport.hinge, depth: full.leftFraction(turn: 0))
             }

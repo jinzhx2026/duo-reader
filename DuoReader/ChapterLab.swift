@@ -136,7 +136,8 @@ struct ChapterLab: View {
                              citation: nil, annotations: [:], previewOnly: inline != nil,
                              chapter: chapter, bindingLayout: inline == nil ? nil : layout)
                     .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
-                if inline != nil {
+                ComparisonLeaves(showing: inline != nil, stacked: false, textSecond: textSecond,
+                                 destinationSecond: !page.isMultiple(of: 2), reduced: reduced) {
                     SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                                  format: layout.pages(for: .atlas, textSecond: textSecond),
                                  hinge: .unavailable, controlsVisible: false,
@@ -144,16 +145,12 @@ struct ChapterLab: View {
                                  citation: nil, annotations: [:], chapter: chapter,
                                  bindingLayout: layout, boundSecond: textSecond)
                         .frame(width: size.width / 2, height: size.height).clipped()
-                        .frame(width: size.width, alignment: textSecond ? .trailing : .leading)
-                }
-                ZStack(alignment: textSecond ? .leading : .trailing) {
-                    Color.clear.allowsHitTesting(false)
+                } partner: {
                     if let inline {
                         map(inline, embedded: true)
                             .frame(width: size.width / 2, height: size.height).clipped()
-                            .transition(.facingPage(stacked: false, second: !textSecond, reduced: reduced))
                     }
-                }.animation(.easeInOut(duration: reduced ? 0.18 : 1.05), value: inline != nil)
+                }
                 if inline != nil {
                     OpenBinding(layout: layout, hinge: .unavailable, depth: window.leftFraction(turn: 0))
                 }
