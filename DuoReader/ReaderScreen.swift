@@ -102,7 +102,7 @@ struct ReaderScreen: View {
             .background(paper.color)
             .overlay {
                 ReadingRibbon(layout: pages, second: window.anchor != window.base,
-                              inserted: inserting, reduced: reduceMotion)
+                              progress: inserting ? 1 : 0, reduced: reduceMotion)
             }
             .clipped()
         }
@@ -265,7 +265,7 @@ struct ReaderScreen: View {
                 if let store { record.save(key: book.storageKey, store: store) }
                 ArchiveAudit.record("ribbon")
                 withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
-                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.62), completionCriteria: .removed) {
+                withAnimation(.timingCurve(0.23, 0.12, 0.26, 1, duration: reduceMotion ? 0.2 : 1.05), completionCriteria: .removed) {
                     inserting = true
                 } completion: {
                     onClose()

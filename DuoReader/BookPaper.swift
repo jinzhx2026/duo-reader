@@ -39,12 +39,11 @@ struct BookPaper: View {
 struct OpenBinding: View {
     let layout: ReaderLayout
     let hinge: ReaderHinge
-    let first: Int
-    let count: Int
+    let depth: CGFloat
 
     var body: some View {
         let bend = hinge.shadow(active: layout.fold != nil)
-        let depth = min(1, CGFloat(first + 1) / CGFloat(max(count, 1)))
+        let stock = min(11, layout.extent * 0.021)
         let length = layout.extent
         let breadth = min(length * 0.16, 100 + 46 * CGFloat(bend))
         let shade = Color(red: 0.18, green: 0.105, blue: 0.047)
@@ -61,17 +60,21 @@ struct OpenBinding: View {
             .init(color: .clear, location: 1)
         ])
         ZStack(alignment: .leading) {
-            LinearGradient(colors: [.black.opacity(0.045), .clear,
+            if layout.spread {
+                LinearGradient(colors: [.black.opacity(0.045), .clear,
                                     .white.opacity(0.12), .black.opacity(0.025)],
                            startPoint: .leading, endPoint: .trailing)
-            edge(width: 2.5 + depth * 4)
-            LinearGradient(gradient: binding, startPoint: .leading, endPoint: .trailing)
-                .frame(width: breadth)
-                .offset(x: layout.spine - breadth / 2)
-            let right = 2.5 + (1 - depth) * 4
+            }
+            edge(width: 1.5 + depth * stock)
+            if layout.spread {
+                LinearGradient(gradient: binding, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: breadth)
+                    .offset(x: layout.spine - breadth / 2)
+            }
+            let right = 1.5 + (1 - depth) * stock
             edge(width: right).scaleEffect(x: -1).offset(x: length - right)
         }
-        .frame(width: length, height: layout.crossLength)
+        .frame(width: length, height: layout.crossLength, alignment: .leading)
         .rotationEffect(.degrees(layout.stacked ? 90 : 0))
         .frame(width: layout.size.width, height: layout.size.height)
         .allowsHitTesting(false)

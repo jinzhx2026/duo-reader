@@ -147,6 +147,8 @@ struct OpenBookView: View {
     let viewport: BookViewport
     let insets: EdgeInsets
     @State private var record = ReadingRecord()
+    @State private var withdrawing = false
+    @State private var markedPage: Int?
     @State private var folding = false
     @State private var expanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -168,6 +170,7 @@ struct OpenBookView: View {
         .onAppear {
             coverImage = BoundEdition.jacket(book)
             var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard)
+            if saved.shelfMark != .unopened { markedPage = saved.page }
             if let destination, destination.address.book == book.storageKey,
                book.pages.indices.contains(destination.address.page) {
                 saved.page = destination.address.page
@@ -249,7 +252,9 @@ struct OpenBookView: View {
                            open: openP, shine: shineP, appear: appear)
                         .opacity(1 - fade)
                         .onChange(of: t >= 1.45, initial: true) {
-                            if t >= 1.45 && !looping && !folding { focus(spread: layout.spread) }
+                            if t >= 1.45 && !looping && !folding && !withdrawing {
+                                beginReading(spread: layout.spread)
+                            }
                         }
                     // 书脊金粉 burst：放射 + 黄光 ramp 渐隐（Vortex 参数原理）
                     Canvas { ctx, size in
@@ -277,6 +282,19 @@ struct OpenBookView: View {
         }
     }
 
+    // A link to another page must not inherit the previous page's marker.
+    private var hasRibbon: Bool { markedPage == record.page && !looping }
+
+    private func beginReading(spread: Bool) {
+        guard hasRibbon else { focus(spread: spread); return }
+        ArchiveAudit.record("withdraw")
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.92), completionCriteria: .removed) {
+            withdrawing = true
+        } completion: {
+            focus(spread: viewport.layout.spread)
+        }
+    }
+
     private func focus(spread: Bool) {
         ArchiveAudit.record(spread ? "spread-fit" : "fold-back")
         withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : (spread ? 0.32 : 0.84)),
@@ -300,6 +318,7 @@ struct OpenBookView: View {
         let fullWidth = spread ? 2 * w : w
         let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
         let origin = spread ? -w * (1 - open) * 0.5 : (folding ? 0 : w * 0.5 * open)
+        let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: record.page)
         let paper = SpreadReader(book: book, page: .constant(record.page), paper: .white,
                                  format: layout, hinge: viewport.hinge, controlsVisible: false,
                                  topInset: insets.top, bottomInset: insets.bottom,
@@ -313,18 +332,24 @@ struct OpenBookView: View {
             }
             paper
                 .frame(width: size.width, height: size.height)
+                .overlay {
+                    if hasRibbon {
+                        ReadingRibbon(layout: layout, second: window.anchor != window.base,
+                                      progress: withdrawing ? 0 : 1, reduced: reduceMotion)
+                    }
+                }
                 .clipped()
                 .scaleEffect(x: fullWidth / max(1, size.width), y: h / max(1, size.height))
                 .frame(width: fullWidth, height: h)
                 .mask(alignment: .trailing) {
-                    Rectangle().frame(width: spread && !folding ? w : fullWidth)
+                    Rectangle().frame(width: spread && !folding && !withdrawing ? w : fullWidth)
                 }
             cover(bookW: w, bookH: h, shineP: shine, openP: open)
                 .rotation3DEffect(.degrees(-180 * open), axis: (x: 0, y: 1, z: 0),
                                   anchor: .leading, perspective: 0.42)
                 .shadow(color: .black.opacity(0.38), radius: 16, x: 7, y: 6)
                 .offset(x: spread ? w * 0.5 : 0)
-                .opacity(!spread && !reduceMotion && open >= 0.999 ? 0 : (folding ? 0 : 1))
+                .opacity(!spread && !reduceMotion && open >= 0.999 ? 0 : (folding || (spread && withdrawing) ? 0 : 1))
         }
         .frame(width: fullWidth, height: h)
         .scaleEffect(x: expanded ? size.width / fullWidth : rest,

@@ -12,7 +12,7 @@ class ShelfTraceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "events.tsv"
             opening = ["picked", "opening", "fold-back", "expanding", "reading"]
-            names = ["first-update", *STAGES[:4], *opening, "ribbon", "closing", "covered", *STAGES[7:], *opening]
+            names = ["first-update", *STAGES[:4], *opening, "ribbon", "closing", "covered", *STAGES[7:], *opening[:2], "withdraw", *opening[2:]]
             def trace(events, skip_time=False):
                 path.write_text("\n".join(
                     f"1\t{i - int(skip_time and name == 'covered')}\t{1000+i}\t{name}"
@@ -25,7 +25,7 @@ class ShelfTraceTests(unittest.TestCase):
             self.assertLess(times["refold"], times["reexpanding"])
             with self.assertRaises(ValueError):
                 trace(["spread-fit" if n == "fold-back" else n for n in names])
-            for missing in ("fold-back", "expanding", "ribbon", "closing", "covered", "returned"):
+            for missing in ("withdraw", "fold-back", "expanding", "ribbon", "closing", "covered", "returned"):
                 with self.assertRaises(ValueError):
                     trace([n for n in names if n != missing])
             with self.assertRaises(ValueError):

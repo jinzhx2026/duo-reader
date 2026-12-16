@@ -57,6 +57,19 @@ func testHingeLayout() {
     precondition(ribbon(3, 7) == 0)
     for i in 1..<12 { precondition(ribbon(i-1, 12) > ribbon(i, 12)) }
     print("Ribbon: endpoints, midpoint, clamping and travel passed")
+    for spread in [true, false] {
+        for count in 1...13 {
+            for page in 0..<count {
+                let a = ReadingWindow(count: count, spread: spread, anchor: page)
+                guard let next = a.next else { continue }
+                let b = ReadingWindow(count: count, spread: spread, anchor: next)
+                precondition(a.leftFraction(turn: 1) == b.leftFraction(turn: 0))
+                precondition(a.leftFraction(turn: 0.5) == b.leftFraction(turn: -0.5))
+                precondition(a.leftFraction(turn: 0) == b.leftFraction(turn: -1))
+            }
+        }
+    }
+    print("Paper: forward and reverse thickness continuity passed")
     let folded = ReaderHinge(.partial, degrees: 70)
     let flat = ReaderHinge(.open, degrees: 180)
     precondition(folded.shadow(active: true) > flat.shadow(active: false))

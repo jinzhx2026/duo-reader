@@ -21,6 +21,15 @@ struct ReadingWindow: Equatable {
     var previous: Int? { base >= step ? base - step : nil }
     var next: Int? { base + step < count ? base + step : nil }
 
+    // A forward turn transfers one leaf to the left. Keep the total
+    // thickness fixed even during a reversal or an interrupted gesture.
+    func leftFraction(turn: CGFloat) -> CGFloat {
+        guard count > 1 else { return 0.5 }
+        let resting = CGFloat(base) + (spread ? 1 : 0.5)
+        let leaves = resting + CGFloat(step) * min(1, max(-1, turn))
+        return min(1, max(0, leaves / CGFloat(count)))
+    }
+
     // Only moving faces need Metal prints. The stationary page underneath
     // is already laid out by SwiftUI. A scripted return starts from the
     // destination without committing a new anchor, so plan both legs here.

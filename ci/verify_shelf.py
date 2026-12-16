@@ -13,7 +13,7 @@ STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
 
 
 COVER_OPEN = ("picked", "opening", "fold-back", "expanding", "reading")
-RECORDING = STAGES[:4] + COVER_OPEN + ("ribbon", "closing", "covered") + STAGES[7:] + COVER_OPEN
+RECORDING = STAGES[:4] + COVER_OPEN + ("ribbon", "closing", "covered") + STAGES[7:] + COVER_OPEN[:2] + ("withdraw",) + COVER_OPEN[2:]
 
 
 def timeline(path, *, recording=False):
@@ -31,7 +31,9 @@ def timeline(path, *, recording=False):
     if tuple(n for n in names if n != "first-update") != expected or names.index("first-update") > names.index("picked"):
         raise ValueError(f"incomplete selection or no scene update before pick: {names}")
     if recording:
-        names[-5:] = ["repicked", "reopening", "refold", "reexpanding", "reopened"]
+        names[-6:] = ["repicked", "reopening", "withdraw", "refold", "reexpanding", "reopened"]
+        if not ticks[names.index("reopening")] < ticks[names.index("withdraw")] < ticks[names.index("refold")]:
+            raise ValueError("expected ribbon withdrawal before folding")
         for begin, end in (("fold-back", "reading"), ("refold", "reopened")):
             start, finish = names.index(begin), names.index(end)
             if not ticks[start] < ticks[start + 1] < ticks[finish]:
