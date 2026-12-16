@@ -55,7 +55,11 @@ struct SpreadReader: View {
     var body: some View {
         if previewOnly {
             let window = ReadingWindow(count: book.pages.count, spread: format.spread, anchor: page)
+            // The resting spread underneath an atlas is decorative. Collapse
+            // both children here, before SwiftUI flattens the two page slots.
             reader(spread: format.spread, base: window.base, p: 0, back: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityHidden(true)
         } else {
             interactive
         }
@@ -348,7 +352,8 @@ struct SpreadReader: View {
                     }
                 }.frame(width: chapter.size.width, height: chapter.size.height)
                 Text("\(i+1) / \(book.pages.count)").font(.footnote.monospacedDigit())
-                    .accessibilityIdentifier("page-\(i+1)")
+                    .accessibilityIdentifier(previewOnly ? "" : "page-\(i+1)")
+                    .accessibilityHidden(previewOnly)
             }
             .foregroundStyle(Color.brown)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -401,7 +406,8 @@ struct SpreadReader: View {
                 if sideBySide && second { Spacer(minLength: 0) }
                 Text("\(i + 1) / \(book.pages.count)").font(.system(size: 13, design: .serif))
                     .foregroundColor(accent).monospacedDigit()
-                    .accessibilityIdentifier("page-\(i + 1)")
+                    .accessibilityIdentifier(previewOnly ? "" : "page-\(i + 1)")
+                    .accessibilityHidden(previewOnly)
                 if let annotation = annotations[i] {
                     Image(systemName: annotation.important ? "star.fill" : "pencil")
                         .font(.caption).foregroundStyle(Color(red: 0.56, green: 0.34, blue: 0.08))
