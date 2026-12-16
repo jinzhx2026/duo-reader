@@ -87,7 +87,7 @@ struct ContentView: View {
                 }
                 .transition(.identity)
             } else if let book = opening {
-                OpenBookView(book: book, previewPage: destination?.address.page ?? 0, looping: openDemo) {
+                OpenBookView(book: book, destination: destination, looping: openDemo) {
                     var handoff = Transaction(animation: nil)
                     handoff.disablesAnimations = true
                     withTransaction(handoff) {
@@ -129,7 +129,11 @@ struct ContentView: View {
 // → SwiftUI TimelineView/Canvas/rotation3DEffect 原生落地，不引外部依赖。
 struct OpenBookView: View {
     let book: Book
-    let previewPage: Int
+    let destination: ReadingDestination?
+    @State private var record = ReadingRecord()
+    @State private var folding = false
+    @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var looping: Bool = false
     var onDone: () -> Void
     @State private var coverImage: UIImage?
@@ -142,7 +146,25 @@ struct OpenBookView: View {
     }
 
     var body: some View {
-        DemoTimeline { raw in
+        HingeBookWindow { viewport, insets in
+            ceremony(viewport, insets)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .onAppear {
+            coverImage = BoundEdition.jacket(book)
+            var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard)
+            if let destination, destination.address.book == book.storageKey,
+               book.pages.indices.contains(destination.address.page) {
+                saved.page = destination.address.page
+            }
+            record = saved
+        }
+    }
+
+    private func ceremony(_ viewport: BookViewport, _ insets: EdgeInsets) -> some View {
+        let layout = viewport.layout
+        return DemoTimeline { raw in
             let t = looping ? raw.truncatingRemainder(dividingBy: 3.4) : raw
             let appear = ease(t / 0.45)
             let shineP = clamp01((t - 0.15) / 0.9)
@@ -206,39 +228,12 @@ struct OpenBookView: View {
                         }
                     }
                     .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
-                    ZStack {
-                        // 内页：封面翻开后露出，带正文与中缝阴影
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(LinearGradient(colors: [Color(red: 0.985, green: 0.975, blue: 0.95),
-                                                          Color(red: 0.94, green: 0.92, blue: 0.88)],
-                                                 startPoint: .leading, endPoint: .trailing))
-                            .overlay(alignment: .leading) {
-                                LinearGradient(colors: [.black.opacity(0.28), .clear],
-                                               startPoint: .leading, endPoint: .trailing)
-                                    .frame(width: 34)
-                            }
-                            .overlay {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text(book.title).font(.title3.bold()).foregroundColor(.black.opacity(0.82))
-                                    Text(book.author).font(.caption).foregroundColor(.secondary)
-                                    Text(book.pages[previewPage]).font(.system(size: 13, design: .serif))
-                                        .lineSpacing(6).foregroundColor(.black.opacity(0.75))
-                                        .lineLimit(9)
-                                    Spacer()
-                                }.padding(22)
-                            }
-                            .frame(width: bookW, height: bookH)
-                            .scaleEffect(0.94 + 0.06 * openP)
-                        // 封面：绕书脊（左缘）3D 翻开，过半切换为封二内衬防镜像
-                        cover(bookW: bookW, bookH: bookH, shineP: shineP, openP: openP)
-                            .rotation3DEffect(.degrees(-158 * openP), axis: (x: 0, y: 1, z: 0),
-                                              anchor: .leading, perspective: 0.55)
-                            .shadow(color: .black.opacity(0.55), radius: 26, x: 14, y: 10)
-                    }
-                    .scaleEffect((0.82 + 0.18 * appear) * (1 + 0.05 * openP))
-                    // 翻开时整体右移 0.42 书宽：158° 封二左伸≈0.93 书宽、内页右伸 1 书宽，取此值使双页整体居中
-                    .offset(x: bookW * 0.42 * openP, y: 34 * (1 - appear))
-                    .opacity(1 - fade)
+                    leaves(viewport, insets, width: bookW, height: bookH,
+                           open: openP, shine: shineP, appear: appear)
+                        .opacity(1 - fade)
+                        .onChange(of: t >= 1.45, initial: true) {
+                            if t >= 1.45 && !looping && !folding { focus(spread: layout.spread) }
+                        }
                     // 书脊金粉 burst：放射 + 黄光 ramp 渐隐（Vortex 参数原理）
                     Canvas { ctx, size in
                         guard burstP > 0, burstP < 1 else { return }
@@ -263,12 +258,61 @@ struct OpenBookView: View {
             }
             .ignoresSafeArea()
         }
-        .onAppear {
-            coverImage = BoundEdition.jacket(book)
-            if !looping {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.78) { onDone() }
+    }
+
+    private func focus(spread: Bool) {
+        ArchiveAudit.record(spread ? "spread-fit" : "fold-back")
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : (spread ? 0.32 : 0.84)),
+                      completionCriteria: .removed) {
+            folding = true
+        } completion: {
+            ArchiveAudit.record("expanding")
+            withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.78), completionCriteria: .removed) {
+                expanded = true
+            } completion: {
+                onDone()
             }
         }
+    }
+
+    private func leaves(_ viewport: BookViewport, _ insets: EdgeInsets, width w: CGFloat, height h: CGFloat,
+                        open: Double, shine: Double, appear: Double) -> some View {
+        let layout = viewport.layout
+        let size = layout.size
+        let spread = layout.spread
+        let fullWidth = spread ? 2 * w : w
+        let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
+        let origin = spread ? -w * (1 - open) * 0.5 : (folding ? 0 : w * 0.5 * open)
+        let paper = SpreadReader(book: book, page: .constant(record.page), paper: .white,
+                                 format: layout, hinge: viewport.hinge, controlsVisible: false,
+                                 topInset: insets.top, bottomInset: insets.bottom,
+                                 leadingInset: insets.leading, trailingInset: insets.trailing,
+                                 citation: destination, annotations: record.notes, previewOnly: true)
+        return ZStack {
+            if !spread && !reduceMotion {
+                FoldingLeaves(progress: folding ? 1 : 0)
+                    .frame(width: w, height: h).offset(x: -w)
+                    .opacity(open >= 0.999 ? 1 : 0)
+            }
+            paper
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .scaleEffect(x: fullWidth / max(1, size.width), y: h / max(1, size.height))
+                .frame(width: fullWidth, height: h)
+                .mask(alignment: .trailing) {
+                    Rectangle().frame(width: spread && !folding ? w : fullWidth)
+                }
+            cover(bookW: w, bookH: h, shineP: shine, openP: open)
+                .rotation3DEffect(.degrees(-180 * open), axis: (x: 0, y: 1, z: 0),
+                                  anchor: .leading, perspective: 0.42)
+                .shadow(color: .black.opacity(0.38), radius: 16, x: 7, y: 6)
+                .offset(x: spread ? w * 0.5 : 0)
+                .opacity(!spread && !reduceMotion && open >= 0.999 ? 0 : (folding ? 0 : 1))
+        }
+        .frame(width: fullWidth, height: h)
+        .scaleEffect(x: expanded ? size.width / fullWidth : rest,
+                     y: expanded ? size.height / h : rest)
+        .offset(x: origin, y: 34 * (1 - appear))
     }
 
     private func cover(bookW: CGFloat, bookH: CGFloat, shineP: Double, openP: Double) -> some View {

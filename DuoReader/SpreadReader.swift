@@ -42,7 +42,20 @@ struct SpreadReader: View {
         let annotations: [Int: ReadingAnnotation]
     }
 
+    // The opening ceremony prints the same resting page but never allocates
+    // a second set of Metal textures, installs gestures or starts a turn.
+    var previewOnly = false
+
     var body: some View {
+        if previewOnly {
+            let window = ReadingWindow(count: book.pages.count, spread: format.spread, anchor: page)
+            reader(spread: format.spread, base: window.base, p: 0, back: false)
+        } else {
+            interactive
+        }
+    }
+
+    private var interactive: some View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,

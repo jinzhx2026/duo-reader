@@ -12,7 +12,8 @@ STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
           "picked", "opening", "reading", "returning", "returned", "empty-search")
 
 
-RECORDING = STAGES[:7] + ("closing", "covered") + STAGES[7:] + ("picked", "opening", "reading")
+COVER_OPEN = ("picked", "opening", "fold-back", "expanding", "reading")
+RECORDING = STAGES[:4] + COVER_OPEN + ("closing", "covered") + STAGES[7:] + COVER_OPEN
 
 
 def timeline(path, *, recording=False):
@@ -30,7 +31,11 @@ def timeline(path, *, recording=False):
     if tuple(n for n in names if n != "first-update") != expected or names.index("first-update") > names.index("picked"):
         raise ValueError(f"incomplete selection or no scene update before pick: {names}")
     if recording:
-        names[-3:] = ["repicked", "reopening", "reopened"]
+        names[-5:] = ["repicked", "reopening", "refold", "reexpanding", "reopened"]
+        for begin, end in (("fold-back", "reading"), ("refold", "reopened")):
+            start, finish = names.index(begin), names.index(end)
+            if not ticks[start] < ticks[start + 1] < ticks[finish]:
+                raise ValueError("expected fold before expansion")
         if not ticks[names.index("closing")] < ticks[names.index("covered")] < ticks[names.index("returning")]:
             raise ValueError("missing cover handoff interval")
     elapsed = {name: round(tick - ticks[0], 3) for name, tick in zip(names, ticks)}
