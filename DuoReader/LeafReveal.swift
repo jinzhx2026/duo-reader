@@ -163,3 +163,61 @@ private struct GatheringLight: View {
         }
     }
 }
+
+struct StudyPulse {
+    let term: String
+    let id = UUID()
+}
+
+struct TopicLocations: PreferenceKey {
+    static let defaultValue: [String: Anchor<CGPoint>] = [:]
+    static func reduce(value: inout [String: Anchor<CGPoint>], nextValue: () -> [String: Anchor<CGPoint>]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+struct TopicFlight: View {
+    let from: CGPoint
+    let to: CGPoint
+    @State private var travel: CGFloat = 0
+
+    var body: some View {
+        FlightMarks(from: from, to: to, progress: travel)
+            .onAppear { withAnimation(.easeInOut(duration: 0.87)) { travel = 1 } }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct FlightMarks: View, Animatable {
+    let from: CGPoint
+    let to: CGPoint
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { context, _ in
+            guard progress < 1 else { return }
+            for n in 0..<19 {
+                let u = (progress - CGFloat(n) * 0.013) / 0.76
+                guard u > 0, u < 1 else { continue }
+                let arc = sin(.pi * u)
+                let x = from.x + (to.x - from.x) * u + arc * CGFloat(n % 3 - 1) * 5
+                let y = from.y + (to.y - from.y) * u - arc * CGFloat(38 + n % 4 * 5)
+                let color: Color = n.isMultiple(of: 3) ? .orange : .teal
+                let r: CGFloat = n == 0 ? 4 : 2
+                let path = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2*r, height: 2*r))
+                context.fill(path, with: .color(color.opacity(0.92)))
+            }
+            let end = progress > 0.7
+            let p = end ? to : from
+            let radius = 9 + (end ? (progress - 0.7) : progress) * 63
+            if end || progress < 0.28 {
+                let circle = Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: 2*radius, height: 2*radius))
+                context.stroke(circle, with: .color(.orange.opacity(0.58)), lineWidth: 2)
+            }
+        }
+    }
+}

@@ -314,6 +314,34 @@ final class ReadingModeVideoTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
     }
 
+    func testTopicFlight() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash", "-reader", "-folioLab", "-hingeFeedback", "-leftAnchor"]
+        app.launch()
+        let dot = app.buttons["controls"]
+        guard dot.waitForExistence(timeout: 40) else { XCTFail("Reader missing"); return }
+        dot.tap()
+        app.buttons["compare-atlas"].tap()
+        XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 12))
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        // The first line of the 951 x 669 edition contains the lighthouse.
+        // Some runtimes expose the paragraph as a single accessibility node.
+        let link = app.links["灯塔"].firstMatch
+        if link.exists && link.frame.midX > app.frame.midX {
+            link.tap()
+        } else {
+            let scale = min(app.frame.width / 951, (app.frame.height - 52) / 669)
+            let y = (app.frame.height - 52) / 2 - 202 * scale
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.834, dy: y / app.frame.height)).tap()
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        let state = dot.value as? String ?? ""
+        print("TOPIC VIDEO \(state)")
+        XCTAssertTrue(state.contains("topic=灯塔"))
+        XCTAssertTrue(state.contains("anchor=1 pages=1"))
+        XCTAssertEqual(app.staticTexts["selected-topic"].firstMatch.label, "灯塔")
+    }
+
     func testStudyInterruption() {
         continueAfterFailure = false
         for flag in ["-foldDuringExit", "-stillLab"] {

@@ -43,6 +43,7 @@ struct SpreadReader: View {
         let annotations: [Int: ReadingAnnotation]
         let bindingLayout: ReaderLayout?
         let boundSecond: Bool
+        let studyTerms: [String]
     }
 
     // The opening ceremony prints the same resting page but never allocates
@@ -51,6 +52,7 @@ struct SpreadReader: View {
     var chapter: ChapterPagination? = nil
     var bindingLayout: ReaderLayout? = nil
     var boundSecond = false
+    var studyTerms: [String] = []
 
     var body: some View {
         if previewOnly {
@@ -69,7 +71,7 @@ struct SpreadReader: View {
         let spread = format.spread
         let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: page)
         let layout = LeafLayout(window: window, format: format, controlsVisible: controlsVisible,
-                                top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations, bindingLayout: bindingLayout, boundSecond: boundSecond)
+                                top: topInset, bottom: bottomInset, leading: leadingInset, trailing: trailingInset, scale: displayScale, fontSize: fontSize, paper: paper, citation: citation, annotations: annotations, bindingLayout: bindingLayout, boundSecond: boundSecond, studyTerms: studyTerms)
         return ZStack {
             if flipDemo {
                 DemoTimeline { elapsed in
@@ -86,12 +88,14 @@ struct SpreadReader: View {
             }
         }
         .overlay {
-            if !flipDemo {
+            if !flipDemo && studyTerms.isEmpty {
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(turnGesture(window))
             }
         }
+        .contentShape(Rectangle())
+        .simultaneousGesture(turnGesture(window), including: studyTerms.isEmpty ? .subviews : .all)
         // Committing a turn must not depend on a particular display tick.
         // A re-grab or layout change cancels this exact landing.
         .task(id: landing?.start) { @MainActor in
@@ -335,8 +339,16 @@ struct SpreadReader: View {
 
     private func printedText(_ i: Int, body text: String) -> Text {
         let here = citation?.address == PageAddress(book: book.storageKey, page: i)
-        guard annotations[i] != nil || here else { return Text(text) }
+        guard annotations[i] != nil || here || !studyTerms.isEmpty else { return Text(text) }
         var body = AttributedString(text)
+        for (index, term) in studyTerms.enumerated() where !term.isEmpty {
+            var rest = body.startIndex..<body.endIndex
+            while let range = body[rest].range(of: term) {
+                body[range].link = URL(string: "duoreader-topic://select/\(index)")
+                body[range].foregroundColor = Color(red: 0.08, green: 0.34, blue: 0.34)
+                rest = range.upperBound..<body.endIndex
+            }
+        }
         if here, let citation, let range = body.range(of: citation.quote) {
             body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
         }

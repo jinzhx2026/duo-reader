@@ -26,6 +26,8 @@ struct ReaderScreen: View {
     @State private var showAtlas = false
     // Latch the selected leaf on entry. Following links or turning a
     // single leaf must never send the chart to the other side.
+    @State private var pulse: StudyPulse?
+    @State private var touch: CGPoint?
     @State private var exitTicket: UUID?
     @State private var mode: ReadingMode = .book
     @State private var writingPage: PageAddress?
@@ -102,7 +104,7 @@ struct ReaderScreen: View {
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
-        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book)
+        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + (pulse.map { " topic=" + $0.term } ?? "")
         let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
         return ZStack {
             // Keep the original ink under the reveal. The resting backing
@@ -122,9 +124,20 @@ struct ReaderScreen: View {
                              topInset: insets.top, bottomInset: insets.bottom,
                              leadingInset: insets.leading, trailingInset: insets.trailing,
                              citation: citation, annotations: record.notes,
-                             bindingLayout: layout, boundSecond: textSecond)
+                             bindingLayout: layout, boundSecond: textSecond,
+                             studyTerms: mode == .atlas ? graph.topics.map(\.name) : [])
                     .frame(width: pages.size.width, height: pages.size.height)
                     .clipped()
+                    .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("study-area"))
+                        .onEnded { touch = $0.location })
+                    .environment(\.openURL, OpenURLAction { url in
+                        guard url.scheme == "duoreader-topic", url.host == "select",
+                              let i = Int(url.lastPathComponent), graph.topics.indices.contains(i),
+                              mode == .atlas, exitTicket == nil else { return .discarded }
+                        let term = graph.topics[i].name
+                        pulse = StudyPulse(term: term)
+                        return .handled
+                    })
             } partner: {
                 companion(layout, insets: insets)
             }
@@ -140,6 +153,21 @@ struct ReaderScreen: View {
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
+        .coordinateSpace(name: "study-area")
+        .overlayPreferenceValue(TopicLocations.self) { locations in
+            if compare, mode == .atlas, let pulse, let target = locations[pulse.term],
+               !reduceMotion, exitTicket == nil {
+                GeometryReader { proxy in
+                    if let touch {
+                        TopicFlight(from: touch, to: proxy[target]).id(pulse.id)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: record.page) { pulse = nil; touch = nil }
+        .onChange(of: layout) { pulse = nil; touch = nil }
+        .onChange(of: mode) { pulse = nil; touch = nil }
         .allowsHitTesting(!inserting && !pinPreview && exitTicket == nil)
         .task(id: pinPreview) {
             guard pinPreview else { return }
@@ -194,7 +222,7 @@ struct ReaderScreen: View {
     }
 
     private func companion(_ layout: ReaderLayout, insets: EdgeInsets) -> some View {
-        let companion = StarAtlas.Companion(source: source, mode: $mode) {
+        let companion = StarAtlas.Companion(source: source, mode: $mode, pulse: pulse) {
             writingPage = PageAddress(book: book.storageKey, page: record.page)
         } close: { restoreSpread() }
         return StarAtlas(sources: [source], graph: graph, companion: companion, paper: paper) { address, annotation in

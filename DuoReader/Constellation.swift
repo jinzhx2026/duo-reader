@@ -38,6 +38,7 @@ struct Constellation: View {
     let active: Int
     var palette = AtlasPalette(paper: nil)
     var sentenceCount = false
+    var currentPage: Int? = nil
     let select: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -87,6 +88,7 @@ struct Constellation: View {
         let topic = graph.topics[index]
         let priority = topic.priority
         let chosen = active == index
+        let nearby = topic.sources.contains { $0.address.page == currentPage }
         let ink = priority >= 2 ? palette.gold : palette.ice
         return Button {
             select(index)
@@ -104,6 +106,14 @@ struct Constellation: View {
                         .opacity(palette.printed && priority == 0 ? 0 : 1)
                         .offset(x: palette.printed ? 14 : 0, y: palette.printed ? -9 : 0)
                 }.frame(height: 32)
+                    .overlay {
+                        if nearby {
+                            Circle().stroke(ink.opacity(0.56), lineWidth: 1.3)
+                                .frame(width: 32, height: 32).shadow(color: ink.opacity(0.4), radius: 3)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .anchorPreference(key: TopicLocations.self, value: .center) { [topic.name: $0] }
                 Text(topic.name)
                     .font(.system(size: chosen ? 16 : 14, weight: chosen ? .semibold : .medium, design: palette.printed ? .serif : .default))
                     .lineLimit(1).minimumScaleFactor(0.76)

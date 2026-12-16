@@ -9,6 +9,7 @@ struct StarAtlas: View {
     struct Companion {
         let source: ReadingSource
         let mode: Binding<ReadingMode>
+        let pulse: StudyPulse?
         let compose: () -> Void
         let close: () -> Void
     }
@@ -109,6 +110,15 @@ struct StarAtlas: View {
             partnerIndex = nil
             companion?.mode.wrappedValue = tab == .notes ? .notes : .atlas
         }
+        .onChange(of: companion?.pulse?.id) {
+            guard let companion, let pulse = companion.pulse,
+                  let topic = graph.topics.firstIndex(where: { $0.name == pulse.term }) else { return }
+            partnerIndex = nil
+            selection = topic
+            offset = graph.topics[topic].sources.firstIndex {
+                $0.address.page == companion.source.record.page
+            } ?? 0
+        }
         .onChange(of: companion?.source.record) {
             guard let companion else { return }
             let name = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil
@@ -208,7 +218,7 @@ struct StarAtlas: View {
             let h = max(230, size.height - 332)
             let content = layout {
                 VStack(spacing: 0) {
-                    Constellation(graph: graph, active: selection, palette: palette, sentenceCount: evidence != nil) { i in
+                    Constellation(graph: graph, active: selection, palette: palette, sentenceCount: evidence != nil, currentPage: companion?.source.record.page) { i in
                         selection = i
                         offset = 0
                     }
@@ -252,7 +262,7 @@ struct StarAtlas: View {
         let quote = hit.quote(for: topic.name)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(topic.name).font(.title3.bold())
+                Text(topic.name).font(.title3.bold()).accessibilityIdentifier("selected-topic")
                 if topic.crossesBooks {
                     Text("跨书").font(.caption).foregroundStyle(palette.gold)
                 }
