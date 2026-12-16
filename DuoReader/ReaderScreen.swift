@@ -251,7 +251,7 @@ struct ReaderScreen: View {
                     }
                 }
             }
-            .presentationDetents([.medium, .large])
+            .presentationDetents(panel == .contents ? [.large] : [.medium, .large])
         }
     }
 

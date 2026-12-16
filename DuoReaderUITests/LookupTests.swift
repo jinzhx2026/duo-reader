@@ -79,9 +79,6 @@ final class LookupTests: XCTestCase {
         if !rotatingFirst {
             app.buttons["目录"].tap()
             let target = app.buttons["jump-7"]
-            let row = app.buttons["jump-3"]
-            XCTAssertTrue(row.waitForExistence(timeout: 6))
-            if !target.isHittable { row.swipeUp() }
             guard target.waitForExistence(timeout: 6) else {
                 XCTFail("Page 7 missing from contents")
                 return
