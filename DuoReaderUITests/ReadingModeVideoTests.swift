@@ -137,7 +137,6 @@ final class ReadingModeVideoTests: XCTestCase {
 
     func testReflow() {
         continueAfterFailure = false
-        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-reflowLab"]
         app.launch()
@@ -225,8 +224,19 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["flow-font"].tap()
         let same = ["offset=" + anchor, "original=" + original, "font=22"]
         let turnedAfterResize = check(same + ["spread=true"])
-        for _ in 0..<4 { app.buttons["next-pose"].tap() }
-        let single = check(same + ["spread=false", "pins=1"])
+        func advance(_ posture: String, stacked: Bool = false) -> [String:String] {
+            let next = app.buttons["next-pose"]
+            XCTAssertTrue(next.isHittable)
+            next.tap()
+            let result = check(same + ["posture=" + posture, "stacked=\(stacked)",
+                                       "spread=\(posture != "closed")", "pins=1"])
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            return result
+        }
+        _ = advance("partial")
+        _ = advance("open")
+        _ = advance("partial", stacked: true)
+        let single = advance("closed")
         let currentPage = Int(single["page"] ?? "") ?? 0
         XCTAssertGreaterThan(currentPage, 1)
         app.buttons["flow-previous"].tap()
@@ -236,8 +246,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         jump.tap()
         check(same + ["spread=false", "pins=1"])
-        app.buttons["next-pose"].tap()
-        check(same + ["spread=true"])
+        _ = advance("open")
         app.terminate()
         app.launchArguments = flags
         app.launch()

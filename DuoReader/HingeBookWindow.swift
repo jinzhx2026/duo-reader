@@ -106,17 +106,20 @@ struct HingeBookWindow<Content: View>: View {
         GeometryReader { host in
             let sample = Self.sample(step)
             let size = sample.layout.size
-            let scale = min(host.size.width / size.width, (host.size.height - 52) / size.height)
+            let scale = min(host.size.width / size.width, (host.size.height - 100) / size.height)
             VStack(spacing: 0) {
+                Spacer(minLength: 0)
                 content(sample, EdgeInsets())
                     .environment(\.labStep, $step)
                     .frame(width: size.width, height: size.height)
                     .scaleEffect(scale)
                     .frame(width: size.width * scale, height: size.height * scale)
+                Spacer(minLength: 0)
                 Button("模拟布局 · 切换姿态") { step = (step + 1) % 5 }
                     .accessibilityIdentifier("next-pose")
                     .font(.caption).foregroundStyle(.white)
                     .frame(width: 192, height: 50)
+                    .padding(.bottom, 44)
             }
             .frame(width: host.size.width, height: host.size.height)
             .background(Color(white: 0.12))
