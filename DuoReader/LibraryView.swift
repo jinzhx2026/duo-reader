@@ -42,6 +42,7 @@ struct LibraryView: View {
     private var retrieveDemo: Bool { ProcessInfo.processInfo.arguments.contains("-retrievedemo") }
     private var entranceDemo: Bool { ProcessInfo.processInfo.arguments.contains("-entrance") }
     private var selected: Book? { returning ?? flying }
+    private var controlsReady: Bool { !arriving && hallReady != nil && selected == nil }
     private var inMotion: Bool { returning != nil || (flying != nil && !held) }
 
     @State private var course = ArchiveCourse()
@@ -176,7 +177,7 @@ struct LibraryView: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
                 console(wide: geo.size.width > geo.size.height)
-                    .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo) ? 1 : 0)
+                    .opacity(controlsReady || (retrieveDemo && !arriving && hallReady != nil) ? 1 : 0)
             }
             .onChange(of: reading, initial: true) {
                 if reading { ArchiveAudit.record("reading") }
@@ -194,8 +195,8 @@ struct LibraryView: View {
                     retrieve()
                 }
             }
-            .allowsHitTesting(hallReady != nil && selected == nil)
-            .accessibilityHidden(hallReady == nil || selected != nil)
+            .allowsHitTesting(controlsReady)
+            .accessibilityHidden(!controlsReady)
             .task(id: steering) {
                 guard let steering, let section else { return }
                 do { try await Task.sleep(for: .seconds(turnDuration)) } catch { return }
@@ -211,10 +212,16 @@ struct LibraryView: View {
                 do {
                     try await Task.sleep(for: .seconds(BookTransit.duration + BookTransit.handoff))
                 } catch { return }
-                returningSince = nil
-                held = false
-                flying = nil
-                withAnimation(.easeOut(duration: 0.22)) { returning = nil }
+                // BookTransit has finished. Restore the console and its hit targets
+                // in one transaction without starting a second opacity animation.
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    returningSince = nil
+                    held = false
+                    flying = nil
+                    returning = nil
+                }
                 ArchiveAudit.record("returned")
             }
             .task(id: flying?.id) {
@@ -382,7 +389,11 @@ struct LibraryView: View {
 
     private func retrieve() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { searchMessage = "请输入书名或作者"; return }
+        guard !q.isEmpty else {
+            searchMessage = "请输入书名或作者"
+            ArchiveAudit.record("empty-search")
+            return
+        }
         if let zone = LibrarySection.find(q) {
             visit(zone)
             return

@@ -4,12 +4,12 @@ import math
 from pathlib import Path
 import sys
 
-from PIL import ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageStat
 from hinge_feedback import active_paper, read_feedback
 from snapshot import image_info, verify_library
 
 STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
-          "picked", "opening", "reading", "returning", "returned")
+          "picked", "opening", "reading", "returning", "returned", "empty-search")
 
 
 def timeline(path):
@@ -29,6 +29,37 @@ def timeline(path):
     return elapsed, dict(zip(names, dates))
 
 
+def check_console(shots, feedback, dates, captured):
+    # Portrait cover only. Compare the cyan glyphs against the same device's
+    # pre-selection console, independently of the moving background.
+    w, h = map(int, feedback["size"].split("x"))
+    if w >= h or feedback["status"] != "closed":
+        raise ValueError("expected portrait cover")
+    def region(name, box):
+        with Image.open(shots[name]) as im:
+            return im.convert("RGB").resize((w, h)).crop(box)
+
+    def glyphs(name):
+        button = region(name, (w-90, 72, w-38, 116))
+        return {i for i, (r, g, b) in enumerate(zip(*(band.tobytes() for band in button.split())))
+                if g > 125 and b > 165 and min(g, b) - r > 45}
+
+    reference = glyphs("library-ready")
+    if len(reference) < 30:
+        raise ValueError("missing reference button")
+    samples = ("shelf-after-return", "shelf-before-tap")
+    scores = {k: round(len(reference & glyphs(k)) / len(reference), 3) for k in samples}
+    if scores["shelf-before-tap"] < 0.7:
+        raise ValueError(f"button not visible before tap: {scores}")
+    box = (w//2-80, 120, w//2+80, 170)
+    before, after = [region(k, box).convert("L") for k in ("shelf-before-tap", "shelf-search-result")]
+    if sum(a > 180 and a-b > 70 for b, a in zip(before.tobytes(), after.tobytes())) < 60:
+        raise ValueError("no visible search response")
+    first = next(k for k in samples if scores[k] >= 0.7)
+    return dict(buttonOverlap=scores, firstVisibleSample=first,
+                secondsAfterReturn=round(captured[first] - dates["returned"], 3))
+
+
 def verify(folder, mode):
     if mode not in ("direct", "rotated"):
         raise ValueError(mode)
@@ -40,7 +71,8 @@ def verify(folder, mode):
         raise ValueError("studio lighting unavailable")
     root = folder / "attachments"
     manifest = json.loads((root / "manifest.json").read_text())
-    required = {"library-ready", "reading-after-flight", "reading-confirmed", "shelf-after-return", "feedback-flight"}
+    required = {"library-ready", "reading-after-flight", "reading-confirmed", "shelf-after-return", "shelf-before-tap",
+                "shelf-search-result", "feedback-flight"}
     if mode == "rotated":
         required.add("library-turned")
     shots = {}
@@ -69,7 +101,8 @@ def verify(folder, mode):
             or not (start <= ready <= turned < dates["picked"]
                     and dates["reading"] <= captured["reading-after-flight"] <= captured["feedback-flight"]
                     <= captured["reading-confirmed"] < dates["returning"]
-                    and dates["returned"] <= captured["shelf-after-return"])):
+                    and dates["returned"] <= captured["shelf-after-return"] < captured["shelf-before-tap"]
+                    < dates["empty-search"] < captured["shelf-search-result"])):
         raise ValueError("screenshots outside app stages or mixed devices")
     feedback = read_feedback(shots.pop("feedback-flight").read_text())
     coverage = {}
@@ -91,6 +124,7 @@ def verify(folder, mode):
         if rotation < 2:
             raise ValueError("no visible rotation")
     result = dict(mode=mode, lighting=report, elapsed=times, frames={k: p.name for k, p in shots.items()})
+    result["console"] = check_console(shots, feedback, dates, captured)
     result["hinge"] = feedback
     result["coverage"] = coverage
     result["captureSeconds"] = {k: round(t - dates["assembling"], 3) for k, t in captured.items()}

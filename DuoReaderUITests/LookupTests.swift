@@ -87,8 +87,16 @@ final class LookupTests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 18))
         XCTAssertTrue(dot.waitForNonExistence(timeout: 6))
         capture("shelf-after-return")
-        app.buttons["飞出"].tap()
-        XCTAssertEqual(app.staticTexts["search-result"].label, "请输入书名或作者")
+        let submit = app.buttons["飞出"]
+        let result = app.staticTexts["search-result"]
+        XCTAssertTrue(app.textFields["book-query"].isHittable)
+        XCTAssertTrue(submit.isHittable)
+        XCTAssertFalse(result.exists)
+        capture("shelf-before-tap")
+        submit.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "请输入书名或作者")
+        capture("shelf-search-result")
     }
 
     func testSearchMissStaysOnShelf() {

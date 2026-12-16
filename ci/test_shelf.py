@@ -45,7 +45,8 @@ class ShelfSessionTests(unittest.TestCase):
         self.frames = {}
         for name, t in [("library-ready", 4.1), ("library-turned", 4.5),
                         ("reading-after-flight", 7.1), ("reading-confirmed", 7.4),
-                        ("shelf-after-return", 9.1)]:
+                        ("shelf-after-return", 9.1), ("shelf-before-tap", 9.5),
+                        ("shelf-search-result", 10.3)]:
             self.frames[name] = dict(timestamp=1000+t, deviceId="one", deviceName="iPhone Duo",
                                      suggestedHumanReadableName=name+"_0.png", exportedFileName=name+".png")
             self.draw(name)
@@ -62,6 +63,12 @@ class ShelfSessionTests(unittest.TestCase):
         if not empty:
             x = 205 if name == "library-turned" else 90
             draw.rectangle((x, 165, x + 75, 368), fill=12 if page else 130)
+        if not page:
+            im = im.convert("RGB")
+            draw = ImageDraw.Draw(im)
+            draw.rectangle((325, 85, 345, 99), fill="cyan")
+            if name == "shelf-search-result":
+                draw.rectangle((155, 130, 245, 140), fill="white")
         im.save(self.root / (name + ".png"))
 
     def check(self, mode="rotated"):
@@ -71,6 +78,26 @@ class ShelfSessionTests(unittest.TestCase):
             "testIdentifier": f"LookupTests/{method}()", "attachments": attachments}]))
         verify(self.folder, mode)
         return json.loads((self.folder / "result.json").read_text())
+
+    def test_early_frame_preserved_and_tap_requires_visible_button(self):
+        for name in ("shelf-after-return", "shelf-before-tap"):
+            path = self.root / (name + ".png")
+            with Image.open(path) as im:
+                im.convert("L").save(path)
+            if name == "shelf-after-return":
+                self.assertEqual(self.check()["console"]["firstVisibleSample"], "shelf-before-tap")
+            else:
+                with self.assertRaisesRegex(ValueError, "button not visible"):
+                    self.check()
+
+    def test_result_must_follow_action_and_change_pixels(self):
+        result = self.frames["shelf-search-result"]
+        result["timestamp"] = 1009.8
+        with self.assertRaisesRegex(ValueError, "outside app stages"):
+            self.check()
+        result.update(timestamp=1010.3, exportedFileName="shelf-before-tap.png")
+        with self.assertRaisesRegex(ValueError, "no visible search response"):
+            self.check()
 
     def test_same_session(self):
         self.assertEqual(self.check("direct")["captureSeconds"]["reading-after-flight"], 7.1)
