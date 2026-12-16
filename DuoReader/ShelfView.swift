@@ -36,6 +36,20 @@ struct ContentView: View {
 
     var body: some View {
         Group {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-reflowLab") {
+                ReflowLab()
+            } else {
+                standardSurface
+            }
+            #else
+            standardSurface
+            #endif
+        }
+    }
+
+    private var standardSurface: some View {
+        Group {
             if innerProbe {
                 main.frame(width: 951, height: 669)
                     .rotationEffect(.degrees(90))

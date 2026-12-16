@@ -107,4 +107,43 @@ final class ReadingModeVideoTests: XCTestCase {
         next.tap()
         verify("open", "vertical", "book", 12, "11,12")
     }
+
+    func testReflow() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-reflowLab"]
+        app.launch()
+        let status = app.staticTexts["reflow-status"]
+        func check(_ size: Int) -> [Int] {
+            XCTAssertTrue(status.waitForExistence(timeout: 40))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.85))
+            let label = status.label
+            print("REFLOW VIDEO " + label)
+            let fields = label.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            XCTAssertEqual(fields.count, 4)
+            XCTAssertEqual(fields[0], size)
+            XCTAssertGreaterThan(fields[1], 1)
+            XCTAssertLessThan(fields[1], fields[2])
+            XCTAssertGreaterThan(fields[3], 2000)
+            return fields
+        }
+        let initial = check(20)
+        app.buttons["保存原句"].tap()
+        XCTAssertTrue(status.label.contains("已存"))
+        app.buttons["字号"].tap()
+        let large = check(24)
+        XCTAssertGreaterThan(large[2], initial[2])
+        app.buttons["双页"].tap()
+        let pair = check(24)
+        app.buttons["字号"].tap()
+        let small = check(16)
+        XCTAssertLessThan(small[2], pair[2])
+        app.buttons["单页"].tap()
+        let single = check(16)
+        app.terminate()
+        app.launch()
+        XCTAssertEqual(check(20), initial)
+        XCTAssertTrue(status.label.contains("已存"))
+        for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
+    }
 }
