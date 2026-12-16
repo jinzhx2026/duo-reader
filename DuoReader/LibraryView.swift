@@ -26,6 +26,7 @@ struct LibraryView: View {
     var reading: Bool
     @Binding var returning: Book?
     @State private var returningSince: Date?
+    @State private var bookSeated = false
     @State private var held = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onPick: (Book, ReadingDestination?) -> Void
@@ -177,7 +178,7 @@ struct LibraryView: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
                 console(wide: geo.size.width > geo.size.height)
-                    .opacity(controlsReady || (retrieveDemo && !arriving && hallReady != nil) ? 1 : 0)
+                    .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
             }
             .onChange(of: reading, initial: true) {
                 if reading { ArchiveAudit.record("reading") }
@@ -208,12 +209,18 @@ struct LibraryView: View {
                 guard returning != nil else { return }
                 cruiseStart = nil
                 ArchiveAudit.record("returning")
+                let clock = ContinuousClock()
+                let start = clock.now
                 returningSince = Date()
+                defer { bookSeated = false }
                 do {
-                    try await Task.sleep(for: .seconds(BookTransit.duration + BookTransit.handoff))
+                    // The spine is back in its slot. Draw the console while the
+                    // camera returns, keeping taps disabled until navigation ends.
+                    try await clock.sleep(until: start + .seconds(BookTransit.handoff + BookTransit.extraction))
+                    bookSeated = true
+                    try await clock.sleep(until: start + .seconds(BookTransit.handoff + BookTransit.duration))
                 } catch { return }
-                // BookTransit has finished. Restore the console and its hit targets
-                // in one transaction without starting a second opacity animation.
+                // Release hit targets without a second opacity animation.
                 var transaction = Transaction(animation: nil)
                 transaction.disablesAnimations = true
                 withTransaction(transaction) {

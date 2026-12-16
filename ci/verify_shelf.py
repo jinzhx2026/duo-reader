@@ -51,12 +51,21 @@ def check_console(shots, feedback, dates, captured):
     scores = {k: round(len(reference & glyphs(k)) / len(reference), 3) for k in samples}
     if scores["shelf-before-tap"] < 0.7:
         raise ValueError(f"button not visible before tap: {scores}")
+    if scores["shelf-after-return"] < 0.7:
+        raise ValueError(f"button missing in earliest return sample: {scores}")
+    # Camera motion may finish after the first sample. Once the button is
+    # actionable, the book wall must stay put through the search response.
+    wall = (30, 190, w-30, int(h * 0.63))
+    views = [region(k, wall).convert("L") for k in ("shelf-before-tap", "shelf-search-result")]
+    drift = ImageStat.Stat(ImageChops.difference(*views)).mean[0]
+    if drift > 2:
+        raise ValueError(f"camera moved during search: {drift}")
     box = (w//2-80, 120, w//2+80, 170)
     before, after = [region(k, box).convert("L") for k in ("shelf-before-tap", "shelf-search-result")]
     if sum(a > 180 and a-b > 70 for b, a in zip(before.tobytes(), after.tobytes())) < 60:
         raise ValueError("no visible search response")
-    first = next(k for k in samples if scores[k] >= 0.7)
-    return dict(buttonOverlap=scores, firstVisibleSample=first,
+    first = samples[0]
+    return dict(buttonOverlap=scores, cameraDifference=round(drift, 3), firstVisibleSample=first,
                 secondsAfterReturn=round(captured[first] - dates["returned"], 3))
 
 

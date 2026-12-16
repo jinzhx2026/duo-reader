@@ -85,10 +85,20 @@ class ShelfSessionTests(unittest.TestCase):
             with Image.open(path) as im:
                 im.convert("L").save(path)
             if name == "shelf-after-return":
-                self.assertEqual(self.check()["console"]["firstVisibleSample"], "shelf-before-tap")
+                with self.assertRaisesRegex(ValueError, "earliest return sample"):
+                    self.check()
+                self.draw(name)
             else:
                 with self.assertRaisesRegex(ValueError, "button not visible"):
                     self.check()
+
+    def test_camera_must_stay_put_during_search(self):
+        path = self.root / "shelf-search-result.png"
+        with Image.open(path) as im:
+            ImageDraw.Draw(im).rectangle((150, 210, 270, 350), fill="white")
+            im.save(path)
+        with self.assertRaisesRegex(ValueError, "camera moved"):
+            self.check()
 
     def test_result_must_follow_action_and_change_pixels(self):
         result = self.frames["shelf-search-result"]
