@@ -359,6 +359,9 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(close.waitForExistence(timeout: 12))
             RunLoop.current.run(until: Date().addingTimeInterval(1.8))
             XCTAssertLessThan(close.frame.maxX, app.staticTexts["page-2"].frame.minX)
+            let before = dot.value as? String ?? ""
+            XCTAssertTrue(before.contains("mode=atlas anchor=2 pages=2"), before)
+            XCTAssertFalse(app.staticTexts["page-1"].exists)
             close.tap()
             XCTAssertTrue(close.waitForNonExistence(timeout: 10))
             RunLoop.current.run(until: Date().addingTimeInterval(1.8))
@@ -366,6 +369,8 @@ final class ReadingModeVideoTests: XCTestCase {
             print("STUDY VIDEO \(flag) \(state)")
             XCTAssertTrue(state.contains("mode=book anchor=2"))
             XCTAssertTrue(app.staticTexts["page-2"].exists)
+            let expected = flag == "-foldDuringExit" ? "pages=2" : "pages=1,2"
+            XCTAssertTrue(state.split(separator: " ").map(String.init).contains(expected), state)
             if flag == "-foldDuringExit" {
                 XCTAssertTrue(state.contains("status=closed"))
                 XCTAssertFalse(app.staticTexts["page-1"].exists)

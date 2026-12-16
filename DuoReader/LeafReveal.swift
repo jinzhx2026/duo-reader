@@ -4,8 +4,16 @@ import SwiftUI
 @MainActor
 func closeLeaves(_ ticket: Binding<UUID?>, reduced: Bool, finish: @escaping () -> Void) {
     guard ticket.wrappedValue == nil else { return }
+    // A crossfade shows two differently scaled copies of the same text.
+    // Swap the entire layout at once when motion is reduced.
+    if reduced {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { finish() }
+        return
+    }
     let token = UUID()
-    withAnimation(.easeInOut(duration: reduced ? 0.20 : 1.46), completionCriteria: .removed) {
+    withAnimation(.easeInOut(duration: 1.46), completionCriteria: .removed) {
         ticket.wrappedValue = token
     } completion: {
         guard ticket.wrappedValue == token else { return }
@@ -39,9 +47,9 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
             }
         }
         .onChange(of: showing, initial: true) {
-            if showing {
-                withAnimation(.easeInOut(duration: reduced ? 0.20 : 1.46)) { deployed = true }
-            } else { deployed = false }
+            if showing && !reduced {
+                withAnimation(.easeInOut(duration: 1.46)) { deployed = true }
+            } else { deployed = showing }
         }
     }
 }
@@ -60,18 +68,13 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
         set { progress = newValue }
     }
 
-    private func interval(_ start: CGFloat, _ end: CGFloat) -> CGFloat {
-        let x = min(1, max(0, (progress - start) / (end - start)))
-        return x * x * (3 - 2 * x)
-    }
-
     var body: some View {
         let stacked = layout.stacked
         let other = layout.leafSize(second: stacked)
-        let fold = reduced ? 1 : interval(0.05, 0.68)
-        let reveal = reduced ? progress : interval(0.47, 1)
-        let take = reduced ? progress : interval(0, 0.16)
-        let cross = destinationSecond == stacked && !reduced ? 1 - interval(0.06, 0.61) : 0
+        let phase = ComparisonPhase(progress: progress, reduced: reduced)
+        let fold = phase.fold
+        let reveal = phase.cardOpacity
+        let cross = destinationSecond == stacked && !reduced ? 1 - phase.interval(0.06, 0.61) : 0
         let gap = layout.foldInset
         let w = other.width - 36 - (stacked ? 0 : gap)
         let h = other.height - 40 - (stacked ? gap : 0)
@@ -141,12 +144,12 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                 .frame(width: other.width, height: other.height)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
             if !reduced && progress > 0.30 && progress < 1 {
-                GatheringLight(t: interval(0.30, 1), stacked: stacked, spine: layout.spine)
+                GatheringLight(t: phase.interval(0.30, 1), stacked: stacked, spine: layout.spine)
                     .allowsHitTesting(false)
             }
         }
-        .opacity(Double(take))
-        .allowsHitTesting(progress >= 0.99)
+        .opacity(Double(phase.stageOpacity))
+        .allowsHitTesting(reduced || progress >= 0.99)
         .clipped()
     }
 }

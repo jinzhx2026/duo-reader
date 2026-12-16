@@ -106,3 +106,19 @@ struct ReaderLayout: Equatable {
         return size.width - right >= left ? right / 2 : (left - size.width) / 2
     }
 }
+
+/// In reduced motion the entire comparison is either mounted, fully opaque,
+/// or absent. The spread underneath has a different text layout.
+struct ComparisonPhase {
+    let progress: CGFloat
+    let reduced: Bool
+
+    var stageOpacity: CGFloat { reduced ? 1 : interval(0, 0.16) }
+    var cardOpacity: CGFloat { reduced ? 1 : interval(0.47, 1) }
+    var fold: CGFloat { reduced ? 1 : interval(0.05, 0.68) }
+
+    func interval(_ start: CGFloat, _ end: CGFloat) -> CGFloat {
+        let x = min(1, max(0, (progress - start) / (end - start)))
+        return x * x * (3 - 2 * x)
+    }
+}

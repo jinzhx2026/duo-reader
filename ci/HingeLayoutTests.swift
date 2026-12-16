@@ -4,6 +4,16 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    // Exercise both ends and intermediate frames, not just the final page.
+    for step in 0...100 {
+        let phase = ComparisonPhase(progress: CGFloat(step) / 100, reduced: true)
+        precondition(phase.stageOpacity == 1 && phase.cardOpacity == 1 && phase.fold == 1)
+    }
+    let early = ComparisonPhase(progress: 0.08, reduced: false)
+    precondition(abs(early.stageOpacity - 0.5) < 0.0001 && early.cardOpacity == 0)
+    let late = ComparisonPhase(progress: 0.75, reduced: false)
+    precondition(late.fold == 1 && late.cardOpacity > 0 && late.cardOpacity < 1)
+
     let wide = CGSize(width: 951, height: 669)
     let div = CGRect(x: 448, y: 0, width: 44, height: 669)
     let closed = ReaderLayout(size: wide, division: div, active: true, posture: .closed)
