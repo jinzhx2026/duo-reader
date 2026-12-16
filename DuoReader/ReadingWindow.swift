@@ -55,8 +55,8 @@ struct ReadingWindow: Equatable {
     }
 }
 
-/// A spread turns around the spine. A single page peels away from the
-/// touched edge so both directions start with the current page visible.
+/// A spread turns around the spine. On a folded book, the previous leaf
+/// feeds out of the left stack, over the stationary current page.
 struct TurningLeaf {
     let front: Int
     // In single-page mode the destination is already on the stationary
@@ -72,9 +72,9 @@ struct TurningLeaf {
             underLeft = backward ? base - 2 : base
             underRight = backward ? base + 1 : base + 3
         } else {
-            front = base
+            front = backward ? base - 1 : base
             underLeft = base
-            underRight = backward ? base - 1 : base + 1
+            underRight = backward ? base : base + 1
             back = nil
         }
     }
@@ -94,7 +94,7 @@ struct PageLanding {
         let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread ? 1 : 2)
         let advance = projectedScreenTravel > 0.35
         target = advance ? window.target(for: from) : nil
-        to = target == nil ? 0 : (from > 0 ? 1 : -1)
+        to = target == nil ? 0 : (from > 0 ? 1 : (window.spread ? -1 : -0.5))
         duration = 0.12 + 0.24 * Double(abs(to - from))
     }
 

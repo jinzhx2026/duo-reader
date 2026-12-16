@@ -77,7 +77,17 @@ func testCurl() {
             }
         }
     }
-    let previous = CurlMesh(progress: 1, grab: 0, layout: layouts[0], backward: true)
+    for step in 0...40 {
+        let q = Float(step) / 40
+        let sheet = CurlMesh(progress: CGFloat(1 - q / 2), grab: 0, layout: layouts[0], backward: true)
+        precondition(abs(sheet.vertices[cols].position.x - q) < 0.0001)
+        for i in 1...cols {
+            let delta = sheet.vertices[i].position - sheet.vertices[i - 1].position
+            precondition(abs(hypot(delta.x, delta.z) - 1 / Float(cols)) < 0.00001)
+        }
+        if step == 0 { precondition(sheet.vertices.allSatisfy { $0.position.x <= 0 }) }
+    }
+    let previous = CurlMesh(progress: 0.5, grab: 0, layout: layouts[0], backward: true)
     for v in previous.vertices {
         precondition(abs(v.position.x - v.uv.x) < 0.00001 && v.position.w > 0.99)
     }

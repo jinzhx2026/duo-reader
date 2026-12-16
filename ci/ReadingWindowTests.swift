@@ -18,7 +18,7 @@ import CoreGraphics
                     let replay = w.texturePages(replayingReturn: true)
                     precondition(printed.union(replay).allSatisfy { (0..<count).contains($0) })
                     if !spread {
-                        precondition(printed == (count < 2 ? [] : [w.base]))
+                        precondition(printed == Set([w.previous, w.next == nil ? nil : w.base].compactMap { $0 }))
                     }
                     if let next = w.next {
                         let first = TurningLeaf(base: w.base, spread: spread, backward: false)
@@ -41,7 +41,8 @@ import CoreGraphics
                             precondition(leaf.underLeft == (backwards ? target : w.base))
                             precondition(leaf.underRight == (backwards ? w.base : target) + 1)
                         } else {
-                            precondition(leaf.front == w.base && leaf.underRight == target && leaf.back == nil)
+                            precondition(leaf.front == (backwards ? target : w.base))
+                            precondition(leaf.underRight == (backwards ? w.base : target) && leaf.back == nil)
                         }
                         let sign: CGFloat = backwards ? -1 : 1
                         let travel = sign / (spread ? 1 : 2)
@@ -64,8 +65,8 @@ import CoreGraphics
             }
         }
         let bookmark = ReadingWindow(count: 12, spread: false, anchor: 2)
-        precondition(bookmark.texturePages() == [2])
-        precondition(bookmark.texturePages(replayingReturn: true) == [2, 3])
+        precondition(bookmark.texturePages() == [1, 2])
+        precondition(bookmark.texturePages(replayingReturn: true) == [2])
         print("Paper: live and scripted forward/return prints cover exactly the moving faces for 0...100 pages")
         for size in [CGSize(width: 466, height: 875), CGSize(width: 875, height: 466)] {
             let cover = ReaderLayout(size: size)

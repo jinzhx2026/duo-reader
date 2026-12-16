@@ -114,9 +114,18 @@ struct SpreadReader: View {
         }
     }
 
+    private func canStartTurn(_ value: DragGesture.Value) -> Bool {
+        if landing != nil || resumed != 0 { return true }
+        let start = format.stacked ? value.startLocation.y : value.startLocation.x
+        let amount = format.dragProgress(value.translation)
+        let edge = format.extent * 0.33
+        return amount > 0 ? start >= format.extent - edge : start <= edge
+    }
+
     private func turnGesture(_ window: ReadingWindow) -> some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
+                guard canStartTurn(value) else { drag = 0; return }
                 if let current = landing {
                     resumed = current.progress(at: Date())
                     landing = nil
@@ -127,6 +136,7 @@ struct SpreadReader: View {
                 drag = window.target(for: amount) == nil ? 0 : amount
             }
             .onEnded { value in
+                guard canStartTurn(value) else { drag = 0; return }
                 let end = PageLanding.combined(resumed: resumed, translation: format.dragProgress(value.translation))
                 let projected = resumed + format.dragProgress(value.predictedEndTranslation)
                 resumed = 0
@@ -193,7 +203,7 @@ struct SpreadReader: View {
             // it when crossing the spine, including during a cancelled turn.
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: base)
             let turn: CGFloat = active ? (back ? p - 1 : p) : 0
-            if bindingLayout == nil {
+            if bindingLayout == nil || !spread {
                 OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn))
             }
             if active, let f = leafImages[leaf.front], let b = reverse {

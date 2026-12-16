@@ -33,8 +33,10 @@ struct CurlMesh {
     let lift: CGFloat
 
     init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout, backward: Bool = false) {
-        let mirrored = backward && !layout.spread
-        let p = Float(max(0, min(1, mirrored ? 1 - progress : progress)))
+        let pull = backward && !layout.spread
+        // Single-page drag distances are measured in half units. The
+        // previous leaf reaches its full width after one screen of travel.
+        let p = Float(max(0, min(1, pull ? 2 * (1 - progress) : progress)))
         let wave = max(0, sin(Float.pi * p))
         let curlLength = Float.pi * 0.17 * pow(wave, 0.7)
         let ds = 1 / Float(Self.columns)
@@ -49,7 +51,7 @@ struct CurlMesh {
         func screen(_ x: Float, _ v: Float) -> SIMD2<Float> {
             // Both endpoints follow the actual division, even in a window
             // whose fold isn't exactly at the geometric midpoint.
-            let u = layout.spread ? axis + x * (x < 0 ? axis : (1 - axis)) : (mirrored ? 1 - x : x)
+            let u = layout.spread ? axis + x * (x < 0 ? axis : (1 - axis)) : x
             return stacked ? SIMD2(v, u) : SIMD2(u, v)
         }
         func point(_ x: Float, _ v: Float) -> CGPoint {
@@ -68,8 +70,35 @@ struct CurlMesh {
             // corner lags most at lift-off, then catches up before landing.
             let local = distance * (2 - distance)
             let delay = wave * (0.19 * distance * distance + 0.105 * corner * local)
+            if pull {
+                // Integrate from the held fore-edge back toward the stack.
+                // The unexposed length stays left of the book clip. Keep
+                // every segment inextensible, including during a reversal.
+                let tip = max(0, p - delay)
+                let height = max(0, sin(.pi * tip)) * (0.13 + 0.04 * corner)
+                let start = points.count
+                var x = tip, z: Float = 0
+                var projected = tip
+                for c in 0...Self.columns {
+                    let u = Float(c) * ds
+                    let nextZ: Float = c == Self.columns ? 0 : height * sin(.pi * u)
+                    let dz = nextZ - z
+                    let dx = sqrt(max(0, ds * ds - dz * dz))
+                    if c > 0 { x -= dx }
+                    z = nextZ
+                    projected = max(projected, x + 0.32 * z)
+                    points.append(Vertex(position: SIMD4(x, v, z, dx / ds), uv: SIMD4(1-u, v, u, v)))
+                }
+                points[start...].reverse()
+                peak = max(peak, height)
+                near.append(point(0, v))
+                far.append(point(projected, v))
+                left.append(point(0, v))
+                right.append(point(tip, v))
+                continue
+            }
             let radiusScale = 1 - 0.25 * corner * wave * (1 - local)
-            let center = 1 - p + (backward && !mirrored ? -delay : delay)
+            let center = 1 - p + (backward ? -delay : delay)
             let arc = max(0.0001, min(curlLength * radiusScale, 2 * min(center, 1 - center)))
             let start = center - arc / 2
             func angle(_ s: Float) -> Float {
@@ -97,7 +126,7 @@ struct CurlMesh {
                     maxX = max(maxX, x)
                     // Project the raised arc onto the stationary paper. The
                     // bound edge stays in contact and casts no displaced shade.
-                    let projected = x + z * (mirrored ? -0.32 : 0.32)
+                    let projected = x + z * 0.32
                     low = min(low, projected)
                     high = max(high, projected)
                 }
@@ -105,7 +134,7 @@ struct CurlMesh {
                 let normal = angle(s)
                 let facing: Float = normal == 0 ? 1 : (normal == .pi ? -1 : cos(normal))
                 let pos = SIMD4(xy.x, xy.y, z, facing)
-                let printX = mirrored ? 1 - s : s
+                let printX = s
                 let uv = stacked ? SIMD4(v, s, v, 1 - s) : SIMD4(printX, v, 1 - printX, v)
                 points.append(Vertex(position: pos, uv: uv))
             }
