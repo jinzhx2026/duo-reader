@@ -1,0 +1,47 @@
+"""Record only the isolated simulator test. Keep partial evidence on failure."""
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+VIDEO = Path("shelf/selection.mp4")
+
+
+def run(command):
+    VIDEO.parent.mkdir(exist_ok=True)
+    with VIDEO.with_suffix(".log").open("w") as log:
+        recorder = subprocess.Popen(
+            ["xcrun", "simctl", "io", os.environ["DUO_UDID"], "recordVideo",
+             "--codec=h264", str(VIDEO)], stdout=log, stderr=subprocess.STDOUT)
+        try:
+            print(f"Recording pid={recorder.pid} start={time.time()}", flush=True)
+            time.sleep(1)
+            # Even a broken recorder must not suppress the original UI test.
+            return subprocess.run(command).returncode
+        finally:
+            if recorder.poll() is None:
+                recorder.send_signal(signal.SIGINT)
+            try:
+                recorder.wait(timeout=40)
+            except subprocess.TimeoutExpired:
+                recorder.kill()
+                recorder.wait()
+                raise
+            print(f"Recording exit={recorder.returncode} end={time.time()}", flush=True)
+
+
+def verify():
+    import imageio_ffmpeg
+    if VIDEO.stat().st_size < 20 * 1024:
+        raise ValueError("missing or tiny simulator recording")
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-xerror",
+                    "-i", str(VIDEO), "-map", "0:v:0", "-f", "null", "-"], check=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--verify"]:
+        verify()
+    else:
+        sys.exit(run(sys.argv[1:]))
