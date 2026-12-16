@@ -327,12 +327,15 @@ final class ReadingModeVideoTests: XCTestCase {
         // The first line of the 951 x 669 edition contains the lighthouse.
         // Some runtimes expose the paragraph as a single accessibility node.
         let link = app.links["灯塔"].firstMatch
-        if link.exists && link.frame.midX > app.frame.midX {
+        if link.exists && !link.frame.isEmpty && link.frame.midX > app.frame.midX && link.isHittable {
             link.tap()
         } else {
             let scale = min(app.frame.width / 951, (app.frame.height - 52) / 669)
+            // A zero-sized AX link reports the paragraph's origin. Use
+            // the center of the first occurrence on the printed line.
+            let x = app.frame.midX + 317 * scale
             let y = (app.frame.height - 52) / 2 - 202 * scale
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.834, dy: y / app.frame.height)).tap()
+            app.coordinate(withNormalizedOffset: CGVector(dx: x / app.frame.width, dy: y / app.frame.height)).tap()
         }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         let state = dot.value as? String ?? ""
