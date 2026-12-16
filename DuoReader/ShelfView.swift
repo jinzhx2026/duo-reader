@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var opened: Book? = ProcessInfo.processInfo.arguments.contains("-reader") ? sampleBooks[0] : nil
+    @State private var closing: Book?
     @State private var returning: Book?
     @State private var destination: ReadingDestination?
     @State private var shelfMounted = !ProcessInfo.processInfo.arguments.contains("-reader")
@@ -55,16 +56,17 @@ struct ContentView: View {
                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
                     }
                     .onAppear { shelfMounted = true }
-                    .accessibilityHidden(splash || opened != nil || opening != nil)
-                    .allowsHitTesting(!splash && opened == nil && opening == nil)
+                    .accessibilityHidden(splash || opened != nil || opening != nil || closing != nil)
+                    .allowsHitTesting(!splash && opened == nil && opening == nil && closing == nil)
                 }
                 if let book = opened {
                     ReaderScreen(book: book, destination: destination) {
-                        // BookTransit owns the return animation. Never shrink
-                        // the actual reading window or animate its safe area.
-                        returning = book
-                        opened = nil
+                        guard closing == nil else { return }
+                        ArchiveAudit.record("closing")
+                        closing = book
                     }
+                    .allowsHitTesting(closing == nil)
+                    .accessibilityHidden(closing != nil)
                     .id(book.id)
                     // Only the jacket animates. The first interactive paper
                     // has the same geometry as a direct reader launch.
@@ -74,7 +76,17 @@ struct ContentView: View {
         }
         .statusBarHidden(true)
         .overlay {
-            if let book = opening {
+            if let book = closing {
+                ClosingJacket(book: book) {
+                    // Reveal the held volume only behind a fully opaque board.
+                    ArchiveAudit.record("covered")
+                    opened = nil
+                } onSeated: {
+                    returning = book
+                    closing = nil
+                }
+                .transition(.identity)
+            } else if let book = opening {
                 OpenBookView(book: book, previewPage: destination?.address.page ?? 0, looping: openDemo) {
                     var handoff = Transaction(animation: nil)
                     handoff.disablesAnimations = true

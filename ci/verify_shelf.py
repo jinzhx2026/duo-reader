@@ -12,7 +12,10 @@ STAGES = ("assembling", "studio-installed", "assembled", "controls-ready",
           "picked", "opening", "reading", "returning", "returned", "empty-search")
 
 
-def timeline(path):
+RECORDING = STAGES[:7] + ("closing", "covered") + STAGES[7:] + ("picked", "opening", "reading")
+
+
+def timeline(path, *, recording=False):
     rows = [line.split("\t") for line in path.read_text().splitlines()]
     if not rows or any(len(row) != 4 for row in rows) or len({r[0] for r in rows}) != 1:
         raise ValueError("incomplete trace or multiple app processes")
@@ -23,8 +26,13 @@ def timeline(path):
     names = [r[3] for r in rows]
     if ticks != sorted(ticks) or names.count("first-update") != 1:
         raise ValueError(f"invalid scene timeline: {names}")
-    if tuple(n for n in names if n != "first-update") != STAGES or names.index("first-update") > names.index("picked"):
+    expected = RECORDING if recording else STAGES
+    if tuple(n for n in names if n != "first-update") != expected or names.index("first-update") > names.index("picked"):
         raise ValueError(f"incomplete selection or no scene update before pick: {names}")
+    if recording:
+        names[-3:] = ["repicked", "reopening", "reopened"]
+        if not ticks[names.index("closing")] < ticks[names.index("covered")] < ticks[names.index("returning")]:
+            raise ValueError("missing cover handoff interval")
     elapsed = {name: round(tick - ticks[0], 3) for name, tick in zip(names, ticks)}
     return elapsed, dict(zip(names, dates))
 

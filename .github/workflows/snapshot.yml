@@ -82,7 +82,7 @@ jobs:
               if [[ -s "$container/tmp/$file" ]]; then cp "$container/tmp/$file" shelf/; fi
             done
           fi
-          PYTHONPATH=ci python -c 'from pathlib import Path; from verify_shelf import timeline; print(timeline(Path("shelf/shelf-events.tsv")))'
+          PYTHONPATH=ci python -c 'from pathlib import Path; from verify_shelf import timeline; print(timeline(Path("shelf/shelf-events.tsv"), recording=True))'
       - if: always() && (matrix.suite == 'direct' || matrix.suite == 'rotated') && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:

@@ -89,7 +89,19 @@ final class LookupTests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.label, "请输入书名或作者")
         mark("shelf-search-result")
-        // Keep the response on screen through the tail of the recording.
+        // Re-select without relaunching. Check the same title and reading anchor.
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        book.tap()
+        guard dot.waitForExistence(timeout: 20) else {
+            XCTFail("Could not reopen after returning the book")
+            return
+        }
+        XCTAssertTrue(app.staticTexts["《夜行手记》·苏蔓青"].exists)
+        let anchor = feedback.split(separator: " ").first { $0.hasPrefix("anchor=") }
+        XCTAssertNotNil(anchor)
+        let resumed = dot.value as? String ?? ""
+        XCTAssertEqual(resumed.split(separator: " ").first { $0.hasPrefix("anchor=") }, anchor)
+        print("SHELF reopened \(resumed)")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
     }
 

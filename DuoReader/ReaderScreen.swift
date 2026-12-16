@@ -248,7 +248,10 @@ struct ReaderScreen: View {
     private func header(showTitle: Bool, window: ReadingWindow) -> some View {
         let marked = record.bookmarks.contains(record.page)
         return HStack {
-            Button(action: onClose) {
+            Button {
+                withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
+                onClose()
+            } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
             }
             .accessibilityLabel("返回书架")
