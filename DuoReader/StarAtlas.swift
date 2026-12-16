@@ -24,6 +24,8 @@ struct StarAtlas: View {
     @State private var tab: Tab = .sky
     @State private var selection = 0
     @State private var offset = 0
+    @State private var partnerIndex: Int?
+    private let closeLeaf: (() -> Void)?
     @State private var whole = false
     @State private var confirmScope = false
     private struct Draft: Identifiable {
@@ -37,10 +39,11 @@ struct StarAtlas: View {
     private let save: (PageAddress, ReadingAnnotation) -> Void
     private let open: (ReadingDestination) -> Void
 
-    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil, evidence: ChapterEvidence? = nil, paper: PaperTone? = nil,
+    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil, evidence: ChapterEvidence? = nil, paper: PaperTone? = nil, closeLeaf: (() -> Void)? = nil,
          save: @escaping (PageAddress, ReadingAnnotation) -> Void,
          open: @escaping (ReadingDestination) -> Void) {
         self.companion = companion
+        self.closeLeaf = closeLeaf
         self.evidence = evidence
         self.palette = AtlasPalette(paper: paper)
         if let evidence, let i = evidence.entries.firstIndex(where: { $0.first != $0.last }),
@@ -57,7 +60,8 @@ struct StarAtlas: View {
     }
 
     private func close() {
-        if let companion { companion.close() } else { dismiss() }
+        if let closeLeaf { closeLeaf() }
+        else if let companion { companion.close() } else { dismiss() }
     }
 
     private var individual: Bool { sources.count == 1 }
@@ -80,7 +84,13 @@ struct StarAtlas: View {
                     emptyLibrary
                 } else {
                     switch tab {
-                    case .sky: chart(size: geo.size, wide: wide)
+                    case .sky:
+                        if let partnerIndex, graph.topics.indices.contains(selection),
+                           graph.topics[selection].sources.count > 1 {
+                            pairedSources(graph.topics[selection], other: partnerIndex, wide: wide)
+                        } else {
+                            chart(size: geo.size, wide: wide)
+                        }
                     case .excerpts: excerpts
                     case .notes: notes
                     }
@@ -95,6 +105,7 @@ struct StarAtlas: View {
         .foregroundStyle(palette.text)
         .preferredColorScheme(companion == nil ? (palette.printed ? .light : .dark) : nil)
         .onChange(of: tab) {
+            partnerIndex = nil
             companion?.mode.wrappedValue = tab == .notes ? .notes : .atlas
         }
         .onChange(of: companion?.source.record) {
@@ -126,6 +137,7 @@ struct StarAtlas: View {
     }
 
     private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {
+        partnerIndex = nil
         let new = KnowledgeMap(sources, includeUnseen: all)
         let index = new.topics.firstIndex { $0.name == term } ?? 0
         selection = index
@@ -245,6 +257,10 @@ struct StarAtlas: View {
                 }
                 Spacer(minLength: 0)
                 if count > 1 {
+                    Button("对照") { partnerIndex = (i + 1) % count }
+                        .font(.subheadline.weight(.medium)).foregroundStyle(palette.ice)
+                        .frame(minWidth: 40, minHeight: 40)
+                        .accessibilityIdentifier("pair-sources")
                     Button { offset = (i + count - 1) % count } label: {
                         Image(systemName: "chevron.left").frame(width: 36, height: 38)
                     }.accessibilityLabel("上一处")
@@ -264,6 +280,46 @@ struct StarAtlas: View {
         .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(palette.ice.opacity(0.16)))
         .padding(.horizontal, 14).padding(.vertical, 5)
+    }
+
+    private func pairedSources(_ topic: KnowledgeMap.Topic, other: Int, wide: Bool) -> some View {
+        let count = topic.sources.count
+        let first = min(offset, count - 1)
+        let second = other < count && other != first ? other : (first + 1) % count
+        let slots = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+                         : AnyLayout(VStackLayout(spacing: 12))
+        return ScrollView {
+            VStack(spacing: 12) {
+                HStack {
+                    Button("返回星图") { partnerIndex = nil }
+                        .accessibilityIdentifier("end-pair")
+                    Spacer()
+                    Text(topic.name).font(.system(.headline, design: .serif))
+                    Spacer()
+                    if count > 2 {
+                        Button("换一处") {
+                            let next = (second + 1) % count
+                            partnerIndex = next == first ? (next + 1) % count : next
+                        }.accessibilityIdentifier("change-source")
+                    }
+                }.foregroundStyle(palette.ice).frame(minHeight: 44)
+                slots {
+                    ForEach([first, second], id: \.self) { index in
+                        let hit = topic.sources[index]
+                        let quote = hit.quote(for: topic.name)
+                        VStack(alignment: .leading, spacing: 12) {
+                            sourceTitle(hit)
+                            Text(quote).font(.system(.body, design: .serif))
+                                .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+                            actions(hit, quote, subject: topic.name)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(palette.ice.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+            }.padding(.horizontal, 16).padding(.bottom, 12)
+        }
     }
 
     private func actions(_ hit: KnowledgeMap.Passage, _ quote: String, subject: String? = nil) -> some View {

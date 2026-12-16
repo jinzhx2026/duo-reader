@@ -69,10 +69,11 @@ jobs:
         timeout-minutes: 15
         run: |
           extra=()
-          if [[ "$READER_CASE" == testSwitchDuringComparisonAndScrub ]]; then
-            extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testFacingLeaf)
+          if [[ "$READER_CASE" == testChapter ]]; then
+            extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testSwitchDuringComparisonAndScrub)
           fi
           if [[ "$READER_CASE" == testChapter || "$READER_CASE" == testSwitchDuringComparisonAndScrub ]]; then
+            extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testFacingLeaf)
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testOpenCompareAndResume)
           fi
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \

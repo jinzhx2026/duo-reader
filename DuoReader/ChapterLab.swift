@@ -10,6 +10,8 @@ struct ChapterLab: View {
     @AppStorage("simulator.sea.ribbon") private var ribbon = Data()
     @AppStorage("simulator.sea.shown.1") private var shownData = Data()
     @State private var atlas: ChapterEvidence?
+    @State private var inline: ChapterEvidence?
+    @State private var textSecond = false
     @State private var quotation: NSRange?
     @State private var cue: Int?
     // Launch synchronization can outlast the visible cue. Observe the
@@ -61,7 +63,7 @@ struct ChapterLab: View {
     // Read the actual line coordinates. The cue never changes line breaking
     // or becomes part of a printed texture when the next sheet is lifted.
     private func cueView(_ chapter: ChapterPagination, _ page: Int, _ offset: Int, _ layout: ReaderLayout) -> some View {
-        let second = layout.spread && !page.isMultiple(of: 2)
+        let second = inline != nil ? textSecond : layout.spread && !page.isMultiple(of: 2)
         let leaf = layout.leafSize(second: second)
         let left = (second ? layout.spine : 0) + (leaf.width - chapter.size.width) / 2
         let top = (leaf.height - chapter.size.height) / 2
@@ -89,6 +91,21 @@ struct ChapterLab: View {
         .allowsHitTesting(false)
     }
 
+    private func map(_ index: ChapterEvidence, embedded: Bool) -> some View {
+        var close: (() -> Void)?
+        if embedded { close = { self.inline = nil } }
+        return StarAtlas(sources: [index.source], graph: index.graph, evidence: index,
+                         paper: .cream, closeLeaf: close, save: { _, _ in }) { destination in
+            guard let location = index.location(for: destination),
+                  let range = location.resolve(edition: Self.key, chapter: "sea", revision: "1", text: Self.text),
+                  let data = try? JSONEncoder().encode(location) else { return }
+            quotation = range
+            resume = data
+            cue = range.location
+            if !embedded { atlas = nil }
+        }
+    }
+
     private func reader(_ chapter: ChapterPagination, _ page: Int, _ offset: Int, _ available: CGSize) -> some View {
         let size = spread ? CGSize(width: 951, height: 669) : CGSize(width: 446, height: 548)
         let layout = ReaderLayout(size: size, forceSpread: spread)
@@ -97,32 +114,61 @@ struct ChapterLab: View {
         let book = Book(storageKey: Self.key, title: "海岸航记", author: "样书", color: .blue,
                         text: LibraryText(subjects: ["潮水", "地图", "灯塔", "缆绳", "邮戳", "邮局", "木桩", "海堤"], pages: strings))
         let pin = place(ribbon)
-        let window = ReadingWindow(count: strings.count, spread: spread, anchor: page)
+        let window = ReadingWindow(count: strings.count, spread: spread && inline == nil, anchor: page)
         let visible = Array(chapter.pages[window.base..<min(window.base + window.step, strings.count)])
         let binding = Binding<Int>(get: { page }, set: { index in
-            if chapter.pages.indices.contains(index), let position = mark(chapter.pages[index].location) {
-                cue = nil
-                quotation = nil
-                resume = position
-            }
+            guard chapter.pages.indices.contains(index) else { return }
+            let target = chapter.pages[index]
+            let section = quotation.map { NSIntersectionRange($0, target) }
+            let continues = (section?.length ?? 0) > 0
+            let start = continues ? (section?.location ?? target.location) : target.location
+            guard let position = mark(start) else { return }
+            if !continues { quotation = nil }
+            cue = continues ? start : nil
+            resume = position
         })
         let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread) lastCue=\(lastCue ?? -1)"
         return VStack(spacing: 14) {
-            SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
-                         format: layout, hinge: .unavailable, controlsVisible: false,
-                         topInset: 0, bottomInset: 0, leadingInset: 0, trailingInset: 0,
-                         citation: nil, annotations: [:], chapter: chapter)
-                .frame(width: size.width, height: size.height)
+            ZStack {
+                SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
+                             format: layout, hinge: .unavailable, controlsVisible: false,
+                             topInset: 0, bottomInset: 0, leadingInset: 0, trailingInset: 0,
+                             citation: nil, annotations: [:], previewOnly: inline != nil,
+                             chapter: chapter, bindingLayout: inline == nil ? nil : layout)
+                    .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
+                if inline != nil {
+                    SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
+                                 format: layout.pages(for: .atlas, textSecond: textSecond),
+                                 hinge: .unavailable, controlsVisible: false,
+                                 topInset: 0, bottomInset: 0, leadingInset: 0, trailingInset: 0,
+                                 citation: nil, annotations: [:], chapter: chapter,
+                                 bindingLayout: layout, boundSecond: textSecond)
+                        .frame(width: size.width / 2, height: size.height).clipped()
+                        .frame(width: size.width, alignment: textSecond ? .trailing : .leading)
+                }
+                ZStack(alignment: textSecond ? .leading : .trailing) {
+                    Color.clear.allowsHitTesting(false)
+                    if let inline {
+                        map(inline, embedded: true)
+                            .frame(width: size.width / 2, height: size.height).clipped()
+                            .transition(.facingPage(stacked: false, second: !textSecond, reduced: reduced))
+                    }
+                }.animation(.easeInOut(duration: reduced ? 0.18 : 1.05), value: inline != nil)
+                if inline != nil {
+                    OpenBinding(layout: layout, hinge: .unavailable, depth: window.leftFraction(turn: 0))
+                }
+            }
+            .frame(width: size.width, height: size.height)
                 .overlay {
                     if let cue, cue == offset {
                         cueView(chapter, page, offset, layout)
                             .onChange(of: cue, initial: true) { lastCue = cue }
-                        if let quotation, spread, page == window.base, page + 1 < strings.count,
+                        if let quotation, window.spread, page == window.base, page + 1 < strings.count,
                            NSMaxRange(quotation) > NSMaxRange(chapter.pages[page]) {
                             cueView(chapter, page + 1, offset, layout)
                         }
                     }
-                    ReadingRibbon(layout: layout, second: spread && !page.isMultiple(of: 2),
+                    ReadingRibbon(layout: layout, second: inline != nil ? textSecond : spread && !page.isMultiple(of: 2),
                                   progress: (inserting || (!resumed && !resume.isEmpty)) ? 1 : 0, reduced: reduced)
                 }
                 .scaleEffect(scale).frame(width: size.width * scale, height: size.height * scale)
@@ -130,8 +176,8 @@ struct ChapterLab: View {
                 .foregroundStyle(.white).font(.footnote.monospacedDigit())
                 .accessibilityIdentifier("chapter-status").accessibilityValue(info)
             HStack {
-                Button("字号") { points = points == 24 ? 16 : points + 4 }
-                Button(spread ? "单页" : "双页") { spread.toggle() }
+                Button("字号") { inline = nil; points = points == 24 ? 16 : points + 4 }
+                Button(spread ? "单页" : "双页") { inline = nil; spread.toggle() }
                 Button("夹签") {
                     if let position = mark(offset) {
                         ribbon = position
@@ -139,9 +185,12 @@ struct ChapterLab: View {
                     }
                 }
                 Button("回到书签") { quotation = nil; resume = ribbon; cue = pin }.disabled(pin == nil)
-                Button("星图") {
-                    atlas = ChapterEvidence(key: Self.key, title: book.title, text: Self.text,
-                                            subjects: book.text.subjects, pages: chapter.pages, shown: shown)
+                Button(inline == nil ? "星图" : "收起") {
+                    if inline != nil { inline = nil; return }
+                    let index = ChapterEvidence(key: Self.key, title: book.title, text: Self.text,
+                                                subjects: book.text.subjects, pages: chapter.pages, shown: shown)
+                    if spread { textSecond = page != window.base; inline = index }
+                    else { atlas = index }
                 }.accessibilityIdentifier("chapter-atlas")
             }.font(.subheadline).controlSize(.small).buttonStyle(.bordered).tint(.cyan)
         }
@@ -151,17 +200,7 @@ struct ChapterLab: View {
             for range in visible { ranges.insert(integersIn: range.location..<NSMaxRange(range)) }
             if ranges != shown, let data = try? JSONEncoder().encode(ranges) { shownData = data }
         }
-        .fullScreenCover(item: $atlas) { index in
-            StarAtlas(sources: [index.source], graph: index.graph, evidence: index, paper: .cream, save: { _, _ in }) { destination in
-                guard let location = index.location(for: destination),
-                      let range = location.resolve(edition: Self.key, chapter: "sea", revision: "1", text: Self.text),
-                      let data = try? JSONEncoder().encode(location) else { return }
-                quotation = range
-                resume = data
-                cue = range.location
-                atlas = nil
-            }
-        }
+        .fullScreenCover(item: $atlas) { index in map(index, embedded: false) }
         .allowsHitTesting(!inserting && resumed)
         .task {
             guard !resumed else { return }

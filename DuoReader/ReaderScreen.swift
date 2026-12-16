@@ -121,6 +121,7 @@ struct ReaderScreen: View {
                     .frame(width: layout.size.width, height: layout.size.height, alignment: textAlignment)
             }
             ZStack(alignment: mapAlignment) {
+                Color.clear.allowsHitTesting(false)
                 if compare {
                     companion(layout, insets: insets)
                         .transition(.facingPage(stacked: layout.stacked, second: !textSecond, reduced: reduceMotion))
