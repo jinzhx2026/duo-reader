@@ -37,7 +37,9 @@ struct ContentView: View {
     var body: some View {
         Group {
             #if targetEnvironment(simulator)
-            if ProcessInfo.processInfo.arguments.contains("-reflowLab") {
+            if ProcessInfo.processInfo.arguments.contains("-chapterLab") {
+                ChapterLab()
+            } else if ProcessInfo.processInfo.arguments.contains("-reflowLab") {
                 ReflowLab()
             } else {
                 standardSurface

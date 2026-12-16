@@ -154,4 +154,60 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(status.label.contains("已存"))
         for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
     }
+
+    func testChapter() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-chapterLab"]
+        app.launch()
+        let status = app.staticTexts["chapter-status"]
+        @discardableResult func check(_ expected: [String]) -> [String: Int] {
+            XCTAssertTrue(status.waitForExistence(timeout: 45))
+            let limit = Date().addingTimeInterval(8)
+            var value = ""
+            repeat {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+                value = status.value as? String ?? ""
+                if Set(value.components(separatedBy: " ")).isSuperset(of: expected) { break }
+            } while Date() < limit
+            print("CHAPTER VIDEO " + value)
+            XCTAssertTrue(Set(value.components(separatedBy: " ")).isSuperset(of: expected), value)
+            var fields: [String: Int] = [:]
+            for field in value.split(separator: " ") {
+                let pair = field.split(separator: "=")
+                if pair.count == 2 { fields[String(pair[0])] = Int(pair[1]) }
+            }
+            XCTAssertTrue(app.staticTexts["page-\(fields["page"] ?? 0)"].exists)
+            return fields
+        }
+        func turn() {
+            let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.81, dy: 0.46))
+            let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.46))
+            a.press(forDuration: 0.15, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.48)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.85))
+        }
+        check(["offset=0", "page=1"])
+        turn()
+        let first = check(["page=2"])
+        let saved = first["offset"] ?? 0
+        XCTAssertGreaterThan(saved, 0)
+        let here = "offset=\(saved)"
+        let pin = "pin=\(saved)"
+        app.buttons["夹签"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.65))
+        check([here, pin])
+        app.buttons["字号"].tap()
+        check([here, pin, "font=24"])
+        app.buttons["双页"].tap()
+        let pair = check([here, pin, "spread=true"])
+        turn()
+        let next = ((pair["page"]! - 1) / 2) * 2 + 3
+        let advanced = check(["page=\(next)", pin])
+        XCTAssertGreaterThan(advanced["offset"] ?? 0, saved)
+        app.terminate()
+        app.launch()
+        check(["offset=\(advanced["offset"]!)", pin, "spread=false", "font=20"])
+        app.buttons["回到书签"].tap()
+        check([here, pin, "page=2"])
+    }
 }

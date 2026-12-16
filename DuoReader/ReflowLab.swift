@@ -8,7 +8,7 @@ struct ReflowLab: View {
     @State private var spread = false
     @AppStorage("simulator.reflow.location") private var stored = Data()
     private static let sentence = "潮水退去以后，石阶上的字才显出来。"
-    private static let text = (1...64).map { n in
+    static let text = (1...64).map { n in
         let body = [
             "清早，雾罩着码头。船夫把缆绳从木桩上解下来，隔着水面向我招了招手。岸边那条石路一年只有几天露出水面，路的尽头是旧邮局。",
             "渡船靠岸的时候，邮差正把木箱一个个搬到廊下。他说最后一封信落了水，收信人的名字已经看不清了，只有邮戳上的月份依然清楚。",

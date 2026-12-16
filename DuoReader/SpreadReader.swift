@@ -1,5 +1,6 @@
 import SwiftUI
 import MetalKit
+import CoreText
 
 // 圆柱卷曲与抓角倾斜参考 harism/android-pagecurl 的公开原理，
 // 共享顶点、双面打印和深度遮挡用原生 Metal 实现。
@@ -45,6 +46,7 @@ struct SpreadReader: View {
     // The opening ceremony prints the same resting page but never allocates
     // a second set of Metal textures, installs gestures or starts a turn.
     var previewOnly = false
+    var chapter: ChapterPagination? = nil
 
     var body: some View {
         if previewOnly {
@@ -327,7 +329,30 @@ struct SpreadReader: View {
         return Text(body)
     }
 
-    func pageView(_ i: Int) -> some View {
+    @ViewBuilder func pageView(_ i: Int) -> some View {
+        if let chapter {
+            VStack(spacing: 12) {
+                Text(book.title).font(.caption).tracking(3)
+                Canvas { context, _ in
+                    context.withCGContext { cg in
+                        cg.textMatrix = .identity
+                        cg.translateBy(x: 0, y: chapter.size.height)
+                        cg.scaleBy(x: 1, y: -1)
+                        CTFrameDraw(chapter.frame(i), cg)
+                    }
+                }.frame(width: chapter.size.width, height: chapter.size.height)
+                Text("\(i+1) / \(book.pages.count)").font(.footnote.monospacedDigit())
+                    .accessibilityIdentifier("page-\(i+1)")
+            }
+            .foregroundStyle(Color.brown)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { BookPaper(tone: paper) }
+        } else {
+            fixedPage(i)
+        }
+    }
+
+    private func fixedPage(_ i: Int) -> some View {
         let second = !i.isMultiple(of: 2)
         let size = format.leafSize(second: second)
         let compact = size.height < 540
