@@ -130,6 +130,7 @@ struct StarAtlas: View {
                     .accessibilityIdentifier("atlas-title")
                 Text("\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页")
                     .foregroundStyle(AtlasInk.silver).font(.caption).lineLimit(1)
+                    .accessibilityIdentifier("atlas-scope")
             }
             Spacer(minLength: 0)
             if hasUnseen {

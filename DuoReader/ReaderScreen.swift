@@ -29,6 +29,9 @@ struct ReaderScreen: View {
     @State private var choosePage = false
     @State private var citation: ReadingDestination?
     @State private var panel: Panel?
+    // A scrub is a preview, not a visit. Only Done changes the reader,
+    // so intermediate pages cannot enter the personal atlas or saved place.
+    @State private var pendingPage = 0
     @State private var inserting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var controlsVisible: Bool
@@ -247,7 +250,15 @@ struct ReaderScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("完成") { self.panel = nil }
+                        Button("完成") {
+                            if panel == .progress { record.page = pendingPage }
+                            self.panel = nil
+                        }
+                    }
+                    if panel == .progress {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") { self.panel = nil }
+                        }
                     }
                 }
             }
@@ -329,7 +340,10 @@ struct ReaderScreen: View {
             .accessibilityValue(paper.rawValue)
             dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
                 .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
-            dockItem("chart.bar", "进度") { panel = .progress }
+            dockItem("chart.bar", "进度") {
+                pendingPage = record.page
+                panel = .progress
+            }
             if window.spread {
                 dockItem("note.text", "笔记") { mode = .notes; controlsVisible = false }
                     .accessibilityLabel("对照笔记")
@@ -398,10 +412,12 @@ struct ReaderScreen: View {
     private var progress: some View {
         VStack(spacing: 22) {
             Text(book.title).font(.headline)
-            Text("第 \(record.page + 1) / \(book.pages.count) 页").monospacedDigit()
+            Text("第 \(pendingPage + 1) / \(book.pages.count) 页").monospacedDigit()
+            Text("点“完成”跳到所选页。途经的页面不计入已翻阅。")
+                .font(.footnote).foregroundStyle(.secondary)
             if book.pages.count > 1 {
-                Slider(value: Binding(get: { Double(record.page) },
-                                      set: { record.page = Int($0.rounded()) }),
+                Slider(value: Binding(get: { Double(pendingPage) },
+                                      set: { pendingPage = Int($0.rounded()) }),
                        in: 0...Double(book.pages.count - 1), step: 1)
                     .accessibilityLabel("阅读进度")
             }
