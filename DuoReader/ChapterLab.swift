@@ -9,6 +9,9 @@ struct ChapterLab: View {
     @AppStorage("simulator.sea.resume") private var resume = Data()
     @AppStorage("simulator.sea.ribbon") private var ribbon = Data()
     @State private var cue: Int?
+    // Launch synchronization can outlast the visible cue. Observe the
+    // mounted overlay without extending its lifetime for automation.
+    @State private var lastCue: Int?
     @State private var points = 20
     @State private var spread = false
     @State private var inserting = false
@@ -90,7 +93,7 @@ struct ChapterLab: View {
                 resume = position
             }
         })
-        let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread) cue=\(cue ?? -1)"
+        let info = "page=\(page+1) total=\(strings.count) offset=\(offset) pin=\(pin ?? -1) font=\(points) spread=\(spread) lastCue=\(lastCue ?? -1)"
         return VStack(spacing: 14) {
             SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                          format: layout, hinge: .unavailable, controlsVisible: false,
@@ -100,6 +103,7 @@ struct ChapterLab: View {
                 .overlay {
                     if let cue, cue == offset {
                         cueView(chapter, page, offset, layout)
+                            .onChange(of: cue, initial: true) { lastCue = cue }
                     }
                     ReadingRibbon(layout: layout, second: spread && !page.isMultiple(of: 2),
                                   progress: inserting ? 1 : 0, reduced: reduced)
