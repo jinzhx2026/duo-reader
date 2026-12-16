@@ -20,6 +20,12 @@ struct BookViewport: Equatable {
     }
 }
 
+#if targetEnvironment(simulator)
+extension EnvironmentValues {
+    @Entry var labStep: Binding<Int>? = nil
+}
+#endif
+
 struct HingeBookWindow<Content: View>: View {
     @ViewBuilder var content: (BookViewport, EdgeInsets) -> Content
     @State private var hinge = ReaderHinge.unavailable
@@ -103,6 +109,7 @@ struct HingeBookWindow<Content: View>: View {
             let scale = min(host.size.width / size.width, (host.size.height - 52) / size.height)
             VStack(spacing: 0) {
                 content(sample, EdgeInsets())
+                    .environment(\.labStep, $step)
                     .frame(width: size.width, height: size.height)
                     .scaleEffect(scale)
                     .frame(width: size.width * scale, height: size.height * scale)

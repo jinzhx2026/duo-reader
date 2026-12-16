@@ -31,6 +31,9 @@ struct ReaderScreen: View {
     @State private var panel: Panel?
     // A scrub is a preview, not a visit. Only Done changes the reader,
     // so intermediate pages cannot enter the personal atlas or saved place.
+    #if targetEnvironment(simulator)
+    @Environment(\.labStep) private var labStep
+    #endif
     @State private var pendingPage = 0
     @State private var inserting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -123,6 +126,10 @@ struct ReaderScreen: View {
             mode = .book
             controlsVisible = false
             choosePage = false
+            // A changed display invalidates the unconfirmed selection.
+            // Leave the separate note editor and its draft alone.
+            panel = nil
+            pendingPage = record.page
             showAtlas = false
         }
         .onChange(of: feedback, initial: true) {
@@ -251,7 +258,7 @@ struct ReaderScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("完成") {
-                            if panel == .progress { record.page = pendingPage }
+                            if panel == .progress && self.panel == .progress { record.page = pendingPage }
                             self.panel = nil
                         }
                     }
@@ -420,6 +427,13 @@ struct ReaderScreen: View {
                                       set: { pendingPage = Int($0.rounded()) }),
                        in: 0...Double(book.pages.count - 1), step: 1)
                     .accessibilityLabel("阅读进度")
+                #if targetEnvironment(simulator)
+                if let labStep, ProcessInfo.processInfo.arguments.contains("-switchLab") {
+                    // The modal sheet covers the fixture's regular pose button.
+                    Button("模拟切屏") { labStep.wrappedValue = labStep.wrappedValue == 4 ? 0 : 4 }
+                        .accessibilityIdentifier("switch-sheet")
+                }
+                #endif
             }
         }
         .tint(.teal).padding(24)

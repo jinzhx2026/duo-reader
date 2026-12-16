@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -62,6 +62,22 @@ jobs:
           xcrun simctl getenv "$UDID" SIMULATOR_MODEL_IDENTIFIER || true
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      - name: Record layout changes during comparison and progress scrubbing
+        if: matrix.suite == 'switch'
+        timeout-minutes: 15
+        run: |
+          python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testSwitchDuringComparisonAndScrub -resultBundlePath Switch.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          python -m pip install 'imageio-ffmpeg==0.6.0'
+          python ci/record_shelf.py --verify
+      - if: always() && matrix.suite == 'switch' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: switch
+          path: shelf
+          if-no-files-found: error
       - name: Record a real shelf launch, progress change and cold resume
         if: matrix.suite == 'progress'
         timeout-minutes: 15
