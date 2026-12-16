@@ -108,12 +108,7 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                     .allowsHitTesting(false)
             }
             reading
-                .overlay(alignment: .leading) {
-                    LinearGradient(colors: [.black.opacity(0.25), .white.opacity(0.45),
-                                            .brown.opacity(0.19), .clear],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 14).allowsHitTesting(false)
-                }
+                .environment(\.bindingFold, fold)
                 .shadow(color: .black.opacity(0.31 * Double(fold)), radius: 11, x: -4, y: 7)
                 .scaleEffect(1 - 0.028 * fold, anchor: stacked ? .top : .trailing)
                 .rotation3DEffect(.degrees(reduced ? 0 : -6 * sin(Double.pi * Double(fold))),

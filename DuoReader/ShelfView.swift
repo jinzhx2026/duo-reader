@@ -364,6 +364,7 @@ struct OpenBookView: View {
                     .opacity(open >= 0.999 ? 1 : 0)
             }
             paper
+                .environment(\.bindingFold, folding || reduceMotion ? 1 : 0)
                 .frame(width: size.width, height: size.height)
                 #if targetEnvironment(simulator)
                 .onChange(of: expanded) {

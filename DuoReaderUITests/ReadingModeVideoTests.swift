@@ -121,8 +121,14 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["完成"].tap()
         XCTAssertTrue(slider.waitForNonExistence(timeout: 10))
         verify("open", "vertical", "book", 12, "11,12")
-        // The fixture control moves when the axis changes. Wait for each
-        // layout to settle before sending the next physical tap.
+        // Compare the almost-full folded stack with the early atlas entry.
+        if !app.buttons["compare-atlas"].exists { dot.tap() }
+        app.buttons["compare-atlas"].tap()
+        verify("open", "vertical", "atlas", 12, "12")
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        partner.tap()
+        verify("open", "vertical", "book", 12, "11,12")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
         next.tap()
         verify("partial", "vertical", "book", 12, "11,12")
         next.tap()
@@ -131,6 +137,7 @@ final class ReadingModeVideoTests: XCTestCase {
         verify("partial", "horizontal", "book", 12, "11,12")
         next.tap()
         verify("closed", "none", "book", 12, "12")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.6))
         next.tap()
         verify("open", "vertical", "book", 12, "11,12")
     }

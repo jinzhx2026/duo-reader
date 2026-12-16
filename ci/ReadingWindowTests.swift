@@ -5,6 +5,23 @@ import CoreGraphics
 
 @main struct ReadingWindowTests {
     static func main() {
+        for width: CGFloat in [280, 375, 466, 669, 951] {
+            var prior = ReturnBend(width: width, depth: 0, fold: 1)
+            for i in 1...100 {
+                let d = CGFloat(i) / 100
+                let bend = ReturnBend(width: width, depth: d, fold: 1)
+                precondition(bend.radius > prior.radius && bend.bow > prior.bow)
+                precondition(bend.stack > prior.stack && bend.remaining < prior.remaining)
+                precondition(bend.radius <= min(22, width * 0.049) + 0.00001)
+                precondition(bend.stack + bend.bow < bend.radius)
+                precondition(bend.setback(0) > bend.setback(bend.stack))
+                precondition(bend.setback(bend.radius) == 0)
+                let lifted = ReturnBend(width: width, depth: d, fold: 0.5)
+                precondition(lifted.radius < bend.radius && lifted.stack < bend.stack)
+                prior = bend
+            }
+        }
+        print("Folded margin: 500 depth and width cases passed")
         testCurl()
         testHingeLayout()
         testArchive()

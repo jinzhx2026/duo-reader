@@ -17,3 +17,27 @@ struct SpineProfile {
         nz = dx / length
     }
 }
+
+/// Projected section of a flexible book folded back onto itself.
+/// Radius is an optical measurement in points, bounded by the type margin.
+struct ReturnBend {
+    let radius, stack, bow, remaining: CGFloat
+    init(width: CGFloat, depth: CGFloat, fold: CGFloat) {
+        let d = min(1, max(0, depth))
+        let f = min(1, max(0, fold))
+        let budget = min(22, max(0, width) * 0.049)
+        let thickness = d * f
+        radius = budget * (0.11 + f * 0.17 + thickness * 0.72)
+        stack = budget * (0.035 + 0.34 * thickness)
+        bow = radius * (0.075 + 0.095 * thickness)
+        remaining = budget * (0.055 + 0.40 * (1 - d))
+    }
+
+    // Orthographic projection of a quarter cylinder. The crown meets
+    // the flat sheet tangentially. Both ends recede from the viewer.
+    func setback(_ x: CGFloat) -> CGFloat {
+        guard radius > 0 else { return 0 }
+        let u = min(1, max(0, x / radius))
+        return radius * 0.76 * (1 - sqrt(max(0, u * (2 - u))))
+    }
+}

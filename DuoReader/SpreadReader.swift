@@ -18,6 +18,7 @@ struct SpreadReader: View {
     let trailingInset: CGFloat
     let citation: ReadingDestination?
     let annotations: [Int: ReadingAnnotation]
+    @Environment(\.bindingFold) private var bindingFold
     @State private var drag: CGFloat = 0
     @State private var resumed: CGFloat = 0
     @State private var landing: PageLanding?
@@ -208,7 +209,7 @@ struct SpreadReader: View {
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: base)
             let turn: CGFloat = active ? (back ? p - 1 : p) : 0
             if bindingLayout == nil || !spread {
-                OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn))
+                OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn), fold: bindingFold)
             }
             if active, let f = leafImages[leaf.front], let b = reverse {
                 curlLeaf(front: f, back: b, p: p, backward: back)

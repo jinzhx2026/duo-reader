@@ -40,6 +40,7 @@ struct OpenBinding: View {
     let layout: ReaderLayout
     let hinge: ReaderHinge
     let depth: CGFloat
+    var fold: CGFloat = 1
 
     var body: some View {
         let bend = hinge.shadow(active: layout.fold != nil)
@@ -65,13 +66,19 @@ struct OpenBinding: View {
                                     .white.opacity(0.12), .black.opacity(0.025)],
                            startPoint: .leading, endPoint: .trailing)
             }
-            edge(width: 1.5 + depth * stock)
+            if layout.spread {
+                edge(width: 1.5 + depth * stock)
+            } else {
+                FoldedMargin(depth: depth, fold: fold)
+                    .frame(width: length, height: layout.crossLength)
+            }
             if layout.spread {
                 LinearGradient(gradient: binding, startPoint: .leading, endPoint: .trailing)
                     .frame(width: breadth)
                     .offset(x: layout.spine - breadth / 2)
             }
-            let right = 1.5 + (1 - depth) * stock
+            let right = layout.spread ? 1.5 + (1 - depth) * stock
+                : ReturnBend(width: length, depth: depth, fold: fold).remaining
             edge(width: right).scaleEffect(x: -1).offset(x: length - right)
         }
         .frame(width: length, height: layout.crossLength, alignment: .leading)
@@ -87,5 +94,80 @@ struct OpenBinding: View {
                                 .black.opacity(0.20), .white.opacity(0.32),
                                 .black.opacity(0.10), .clear],
                        startPoint: .leading, endPoint: .trailing).frame(width: width)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var bindingFold: CGFloat = 1
+}
+
+/// Project nested sheet edges into the existing margin. The paper, its
+/// printed texture, gestures and accessibility frames remain unscaled.
+private struct FoldedMargin: View, Animatable {
+    var depth: CGFloat
+    var fold: CGFloat
+    var animatableData: CGFloat {
+        get { fold }
+        set { fold = newValue }
+    }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let section = ReturnBend(width: size.width, depth: depth, fold: fold)
+            let r = section.radius, h = size.height
+            guard r > 0, h > 2 * r else { return }
+            let umber = Color(red: 0.19, green: 0.115, blue: 0.065)
+            // Offset is largest at the head and tail. The middle of the
+            // back projects toward the viewer, with no sharp inflection.
+            func rib(_ x: CGFloat) -> Path {
+                let rise = section.setback(x)
+                let bow = section.bow * max(0, 1 - x / r)
+                var path = Path()
+                path.move(to: CGPoint(x: x + bow, y: rise))
+                path.addCurve(to: CGPoint(x: x + bow, y: h - rise),
+                              control1: CGPoint(x: x - bow / 3, y: h * 0.28),
+                              control2: CGPoint(x: x - bow / 3, y: h * 0.72))
+                return path
+            }
+            // Cover in the two exposed crescents, with the paper edge
+            // drawn along the projected arc rather than a straight bevel.
+            var cover = rib(0)
+            for i in 1...24 {
+                let x = r * CGFloat(i) / 24
+                let offset = section.bow * (1 - x / r)
+                cover.addLine(to: CGPoint(x: x + offset, y: h - section.setback(x)))
+            }
+            cover.addLine(to: CGPoint(x: 0, y: h))
+            cover.addLine(to: .zero)
+            cover.addLine(to: CGPoint(x: r, y: 0))
+            for i in (0..<24).reversed() {
+                let x = r * CGFloat(i) / 24
+                let offset = section.bow * (1 - x / r)
+                cover.addLine(to: CGPoint(x: x + offset, y: section.setback(x)))
+            }
+            cover.closeSubpath()
+            ctx.fill(cover, with: .color(umber.opacity(0.82)))
+            let light = Gradient(stops: [
+                .init(color: umber.opacity(0.73), location: 0),
+                .init(color: umber.opacity(0.36), location: 0.16),
+                .init(color: umber.opacity(0.11), location: 0.36),
+                .init(color: .white.opacity(0.54), location: 0.54),
+                .init(color: .white.opacity(0.15), location: 0.72),
+                .init(color: umber.opacity(0.054), location: 0.87),
+                .init(color: .clear, location: 1)
+            ])
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: r, height: h)),
+                     with: .linearGradient(light, startPoint: .zero, endPoint: CGPoint(x: r, y: 0)))
+            // Fade in a new visible seam instead of changing the spacing
+            // of every older one as a sheet lands or reverses.
+            for i in 0..<10 {
+                let x = 0.45 + CGFloat(i) * 0.87
+                let alpha = Double(min(1, max(0, (section.stack - x) / 0.86)))
+                guard alpha > 0 else { break }
+                ctx.stroke(rib(x), with: .color(umber.opacity(0.41 * alpha)), lineWidth: 0.38)
+                ctx.stroke(rib(x + 0.38), with: .color(.white.opacity(0.52 * alpha)), lineWidth: 0.34)
+            }
+            ctx.stroke(rib(section.stack), with: .color(umber.opacity(0.29)), lineWidth: 0.55)
+        }
     }
 }
