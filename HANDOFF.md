@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-16 北京时间，第 138 轮。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-16 北京时间，第 142 轮。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,16 +9,16 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [7adf170](https://github.com/jinzhx2026/duo-reader/commit/7adf1701d7455f61e91e1c26bd93963249409449)，第 136 轮。录屏测试 [b1bea78](https://github.com/jinzhx2026/duo-reader/commit/b1bea7824c0f6d3f95f3e59cd71380ab496217e6)，第 138 轮 |
+| 最新应用代码 | [837adeb](https://github.com/jinzhx2026/duo-reader/commit/837adeb118112ae76dc9c683ea3e924a29692790)，第 142 轮 |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
-| 最近一次实测 | [Snapshot #120](https://github.com/jinzhx2026/duo-reader/actions/runs/49702736292) · [录屏实测](#第-138-轮连续录屏) |
-| 接手第一步 | 先核对分支与 #120 两个任务，按下文录屏结论推进。 |
+| 最近一次实测 | [Snapshot #124](https://github.com/jinzhx2026/duo-reader/actions/runs/49713029657) · [阅读模式与实物书签](#第-142-轮阅读模式与实物书签) |
+| 接手第一步 | 先核对分支与 #124 两个任务，按下文录屏结论推进。 |
 
 [项目要求](#产品与限制) · [获取代码和本地检查](#接手操作) · [源码导航](#源码导航) · [后续计划](#下一轮从哪里开始) · [十项验收](#十项逐项复核) · [进度台账](#以后怎样续写本页)
 
 ### 登录 GitHub 与获得仓库授权
 
-1. **先复用已有连接。** 在接手环境用 GitHub 连接查询当前用户，再指定仓库、工作分支读取 HANDOFF.md，并查询 #120 的两个任务。原环境授权成功不保证新会话也有权限。公开仓库可以匿名读取，只读成功不能证明可以推送。
+1. **先复用已有连接。** 在接手环境用 GitHub 连接查询当前用户，再指定仓库、工作分支读取 HANDOFF.md，并查询 #124 的两个任务。原环境授权成功不保证新会话也有权限。公开仓库可以匿名读取，只读成功不能证明可以推送。
 2. **如果连接缺失或仓库不在列表中**，由账号持有人进入 ChatGPT 设置中的「应用」或当前 Codex 环境的 GitHub 连接设置，选择连接或管理 GitHub。通过 [GitHub 官方登录页](https://github.com/login) 确认使用 `jinzhx2026`，在 GitHub 页面完成登录、双重验证和授权。已有安装可在 [GitHub Applications](https://github.com/settings/installations) 中找到对应应用，点 Configure，在 Repository access 中选 Only select repositories，加入 `duo-reader` 并保存。保留原先已授权的仓库。返回智能体刷新连接，选择该仓库和工作分支。
 3. **按任务检查权限。** 读代码需要 Contents 读权限，更新文件和推送分支需要写权限。看日志和下载附件需要 Actions 读权限，手动运行或重跑需要 Actions 写权限。若确实要修改工作流文件，还需检查对应的 Workflows 权限。使用协作者账户时，由仓库所有者给该账户授予所需权限。无需共享所有者的登录凭据。
 4. **单独检查命令行。** 浏览器登录、应用连接和终端 Git 凭据可能彼此独立。已有连接能完成工作时直接用它。需要终端且尚未登录时，仅在可信环境执行下面的网页登录命令，由本人在 GitHub 页面确认。不要向智能体发送密码、验证码、访问令牌或 SSH 私钥，也不要把凭据放进仓库、远程 URL 或日志。
@@ -29,7 +29,7 @@
 gh api user --jq .login
 gh repo view jinzhx2026/duo-reader --json nameWithOwner,visibility,defaultBranchRef,viewerPermission
 git ls-remote --heads https://github.com/jinzhx2026/duo-reader.git refs/heads/codex/duoreader-verification
-gh run view 49702736292 --repo jinzhx2026/duo-reader --json headSha,conclusion,jobs --jq '{sha:.headSha,result:.conclusion,jobs:[.jobs[]|{name,databaseId,conclusion}]}'
+gh run view 49713029657 --repo jinzhx2026/duo-reader --json headSha,conclusion,jobs --jq '{sha:.headSha,result:.conclusion,jobs:[.jobs[]|{name,databaseId,conclusion}]}'
 ```
 
 仅当需要新登录 GitHub CLI 时执行。第二条把 HTTPS Git 操作交给已登录的 CLI 管理。完成后再跑上面的只读检查。
@@ -94,6 +94,20 @@ git switch --track origin/codex/duoreader-verification
 3. 用同一书、同一机位逐段检验写实材质与取还书光影。再查翻页背面文字、扭转、阴影、取消与落页。第 2、3、4、7 项必须有脚本演示或 UI 手势分段帧。最后复核十项并记录 SHA。未通过禁止触发 build.yml。
 4. 每次代码改动和取证结束都在这里写下提交、运行链接、通过及失败、证据来源、下一步。不要依赖前一位智能体的私有目录或聊天记忆。
 
+## 第 142 轮阅读模式与实物书签
+
+用户要求此后用连续录屏找问题，不再截图。外屏开书先见左侧空白衬页，左侧纸叠向背面卷，右侧正文移至中央，卷完再推近至单页满屏。内屏默认两页正文一起展开。对照时左侧是星图或笔记，右侧单页正文，不额外浪费半屏画空白纸。横向折线时上方对照、下方正文。外屏和对照单页的翻页背面不印重复文字。均保留阅读锚点，样本仍按固定页码，不是长文动态分页。
+
+合书前在当前锚点所在页插入红色缎带。ReadingRecord.page 负责续读，手动收藏列表独立。RealityKit 书模的红缎带从书芯越过书顶垂到书脊，替代原先的蓝色已读标识，批注与重点的金色标签保留。已读的旧书也会带红缎带。书架上的带子是书模的一部分，未按进度在书芯厚度方向挪动。
+
+**实测**　[第 141 轮](https://github.com/jinzhx2026/duo-reader/commit/61307cd1ea12170bdd3fe6d53feea6043fffb711) 的 [#123](https://github.com/jinzhx2026/duo-reader/actions/runs/49710498821) 两条录屏均能解码，动作时序通过，UI 测试均失败。开书和阅读分别挂载 HingeBookWindow，在切换视图后拿不到系统首次回调，两次打开均为 source=geometry。第 142 轮将监听器放到同一本书的两个阶段之外，保留 API 来源断言，并独立运行内屏布局录屏。
+
+[Snapshot #124](https://github.com/jinzhx2026/duo-reader/actions/runs/49713029657) 两项成功。[直接取书](https://github.com/jinzhx2026/duo-reader/actions/runs/49713029657/artifacts/16960372889)和[旋转书架后取书](https://github.com/jinzhx2026/duo-reader/actions/runs/49713029657/artifacts/16961470286)首次开书与再开均为 source=api、closed、0°、anchor=1、pages=1。直接取书原片 selection.mp4 约 117–121 秒左侧留白、回卷、右页移中放大，122–125 秒红带滑入、封面合拢、回到书脊视角，约 134 秒再次取书。直接路径另附 modes.mp4，约 36–50 秒依次为双页、笔记、双页、星图、双页，页组依次为 1+2、2、1+2、2、1+2，五个状态均锚定第 2 页。两条路径均通过录屏解码和时序检查。未验证任意章节中途合书、真实展开屏和跨设备续读。
+
+原片是模拟器可变帧率录屏。核对 PTS 与解码器的 best_effort_timestamp 是否一致。部分视频误用 DTS 会丢掉整段动作。可按原始显示时间顺序恢复播放节奏后检查，不能把转码输出帧率当设备性能。两条书架路径用真实模拟器闭合外屏；modes.mp4 使用 -openingLab 和 -folioLab 在外屏内模拟内屏布局，不能当作已展开实机。
+
+**实现与来源**　[第 139 轮](https://github.com/jinzhx2026/duo-reader/commit/0d160f8a9152569021b10d8bda689d44bec7d88b) 增加独立 ClosingJacket，封面遮住正文后才释放阅读窗口。[#121](https://github.com/jinzhx2026/duo-reader/actions/runs/49708689110) 两条路径都通过，旋转原片约 68–70 秒可见合书缩回书架。[第 140 轮](https://github.com/jinzhx2026/duo-reader/commit/bc6b9bc271a2a547bd0a66e1c4cf3fe12b0fa9e0) 增加 FoldingLeaves 和只排版、不上传翻页纹理的预览。[#122](https://github.com/jinzhx2026/duo-reader/actions/runs/49709667657) 的编译错误是 SpreadReader.interactive 缺显式 return，第 141 轮修正。复核下方五站、[SwiftUI 旋转锚点](https://developer.apple.com/documentation/swiftui/view/rotation3deffect(_:axis:anchor:anchorz:perspective:)) 和 [Pow](https://github.com/EmergeTools/Pow)（MIT）的独立过场思路。纸叠用曲线积分和轮廓投影，自行编写，未移植第三方素材或代码。
+
 ## 第 138 轮连续录屏
 
 **用户最新决定：后续用连续录屏发现问题，不再采用截图。** 下方旧轮次的截图步骤仅用于记录历史。当前每条用例由 ci/record_shelf.py 在启动应用前启动 simctl 录制 H.264，结束时用 SIGINT 和 wait 收尾，校验文件至少 20 KB，再全片解码。保留 UI 断言、铰链读数、原始事件和录制日志。视频可解码和 UI 断言通过不能代替实际观片。不要把模拟器录制帧率等同于真机刷新率。
@@ -104,7 +118,7 @@ git switch --track origin/codex/duoreader-verification
 
 **旋转取书**　[初次任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49702736292/job/153103793630) 未启动 UI 测试运行器，虽有可解码录像却无应用事件，不能视为旋转取书证据。[同一提交单独补跑](https://github.com/jinzhx2026/duo-reader/actions/runs/49702736292/job/153111270859) 通过。[原始录屏与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/49702736292/artifacts/16957731104) 中约 68–76 秒可见书墙转动，随后取出《夜行手记》，约 81 秒进入正文，85 秒切回封面，87 秒已恢复控件，91 秒可见空搜索提示。归架事件间隔 2.918 秒。
 
-**下一轮只处理合书衔接。** ShelfView 中 ReaderScreen 的返回回调同时设置 returning 和清空 opened，阅读层立即移除。保留阅读器全屏几何，用独立过场衔接正文和同一机位的封面，检查返回时原书名、阅读页、书脊方向、控制台恢复和再次取书。仍用两条独立录屏观片，检查取书前场景和整个归架过程。
+**第 138 轮的下一步计划，见上方后续进度。** ShelfView 中 ReaderScreen 的返回回调同时设置 returning 和清空 opened，阅读层立即移除。保留阅读器全屏几何，用独立过场衔接正文和同一机位的封面，检查返回时原书名、阅读页、书脊方向、控制台恢复和再次取书。仍用两条独立录屏观片，检查取书前场景和整个归架过程。
 
 ## 第 136 轮书脊入槽时显示控件
 
@@ -319,7 +333,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 
 ### 下一轮从哪里开始
 
-1. **按录屏流程定位问题。** 先看第 138 轮记录，在原速录屏中核对出现问题的阶段，再按视频时间戳缩小范围。不要用截图、拼帧或补帧替代连续录屏。
+1. **按录屏流程定位问题。** 先看第 142 轮记录，在原速录屏中核对出现问题的阶段，再按视频时间戳缩小范围。不要用截图、拼帧或补帧替代连续录屏。
 2. **取送和翻页。** 用同一 C01 架位的连续录屏对照空馆、取书时邻书受光、归架残光。翻页单独录制，检查上下角实际拖动、取消、反向与落页。
 3. **阅读体验。** 先实测开合过程与半折轴，手动对照与恢复后复核页码，加入对照打开时合盖重开的 UI 回归。用长段正文检查字号、断行、底部溢出与中缝留白。现有短样本不能证明长文排版。之后做可重排分页，给笔记和书签增加稳定文本位置，再接 EPUB/TXT。
 4. **写实度。** 单独比较书沟形态、纸纹与翻页高光连续性，再推进书库近景、镜位和取送光照。未来可让星图按时间回放阅读路径，允许笔记导出并复习重点。均为候选方案，未实现。
@@ -337,7 +351,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 7 | 软纸翻页 | 待验。#113 外屏 11 帧已证换文和复原。上下角、前后翻、拖停、回抓、取消、落地逐段看弧起、对角扭转、文字贴纸，无灰带、重影、撕裂、空白。真机记录跟手延迟、帧时间，目标 120 Hz，同条件与 FarView 对照 |
 | 8 | 控件 | 历史在位。逐个点击回退、目录、字号、纸色、亮度、书签、进度，复查小圆点与笔记、星图对照。#111 失败，#112、#113 独立控件流程通过 |
 | 9 | 三态全屏 | 待验。活动外屏、半折、展开、回折同时核对系统读数、画面四边、四角、书脊、横竖轴和阅读位置。模拟布局不得计作实际开合 |
-| 10 | 验证闭环 | 待验。同一个待发布提交保留内外屏截图、分段动态帧、UI 测试和真机记录，逐条复核。硬件缺失就标记待验，绝不以 IPA 代替验证 |
+| 10 | 验证闭环 | 待验。同一个待发布提交保留内外屏连续录屏、事件时间线、UI 测试和真机记录，逐条复核。硬件缺失就标记待验，绝不以 IPA 代替验证 |
 
 ## 研究与发布纪律
 
@@ -365,10 +379,14 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-16 | 136 · 7adf170 | 控件提前显示，归架完成后允许交互 | 用连续录屏复核 |
 | 2026-12-16 | 137 · d462ea2 | 两条选书路径改为录屏。#119 因多屏未指明录制对象而失败 | 明确外屏 |
 | 2026-12-16 | 138 · b1bea78 | #120 外屏录屏，直接选书已见检索栏随镜头回程恢复 | 解决返回时正文到封面的硬切 |
+| 2026-12-16 | 139 · 0d160f8 | #121 合书缩回、重新取书 | 解决开书硬切 |
+| 2026-12-16 | 140 · bc6b9bc | #122 增加外屏卷纸、内屏双页预览，编译失败 | 修复返回值 |
+| 2026-12-16 | 141 · 61307cd | #123 左侧对照、右侧正文、合书缎带与书模。两条路径丢失铰链状态 | 共享监听器 |
+| 2026-12-16 | 142 · 837adeb | #124 开书到阅读共享铰链回调，独立录制对照路径 | 复核折叠、翻页和长文 |
 
 ## 第 134 轮历史交接快照
 
-> 下文保留原始交接记录，当前状态及操作顺序以上方第 138 轮为准。
+> 下文保留原始交接记录，当前状态及操作顺序以上方第 142 轮为准。
 
 **交接状态 · 2026-12-16 北京时间**　应用代码止于第 134 轮 `5819add`。本次只整理文档和存档证据，没有新建第 135 轮，没有重跑任务、合并 main、恢复旧定时任务或生成 IPA。#114、#115、#116 均已结束。后续由下一位开发者接手，不自动恢复开发。
 
