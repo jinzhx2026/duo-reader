@@ -153,7 +153,7 @@ struct ReaderScreen: View {
             mode = .book
             controlsVisible = false
         }
-        return StarAtlas(sources: [source], graph: graph, companion: companion) { address, annotation in
+        return StarAtlas(sources: [source], graph: graph, companion: companion, paper: paper) { address, annotation in
             record.annotate(address.page, annotation)
         } open: { destination in
             // Keep the evidence on the opposite side when following a citation.
@@ -166,7 +166,7 @@ struct ReaderScreen: View {
         .padding(.trailing, layout.stacked ? insets.trailing : layout.foldInset)
         .padding(.bottom, layout.stacked ? layout.foldInset : insets.bottom)
         .frame(width: other.width, height: other.height)
-        .background(AtlasInk.night)
+        .background(paper.color)
         .clipped()
     }
 
@@ -230,7 +230,7 @@ struct ReaderScreen: View {
             if let store { record.save(key: book.storageKey, store: store) }
         }
         .fullScreenCover(isPresented: $showAtlas) {
-            StarAtlas(sources: [source], graph: graph) { address, annotation in
+            StarAtlas(sources: [source], graph: graph, paper: paper) { address, annotation in
                 record.annotate(address.page, annotation)
             } open: { destination in
                 citation = destination

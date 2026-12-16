@@ -186,7 +186,16 @@ final class ReadingModeVideoTests: XCTestCase {
             a.press(forDuration: 0.15, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.48)
             RunLoop.current.run(until: Date().addingTimeInterval(0.85))
         }
+        let atlas = app.buttons["chapter-atlas"]
+        let close = app.buttons["atlas-close"]
+        let crossing = app.buttons["citation-213"]
         check(["offset=0", "page=1"])
+        atlas.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertFalse(crossing.exists)
+        XCTAssertFalse(app.staticTexts["船夫把缆绳从木桩上解下来，隔着水面向我招了招手。"].exists)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
         turn()
         let first = check(["page=2"])
         let saved = first["offset"] ?? 0
@@ -210,6 +219,18 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["回到书签"].tap()
         check([here, pin, "page=2", "lastCue=\(saved)"])
         RunLoop.current.run(until: Date().addingTimeInterval(1.6))
+        atlas.tap()
+        XCTAssertTrue(crossing.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["船夫把缆绳从木桩上解下来，隔着水面向我招了招手。"].exists)
+        crossing.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        check(["offset=213", pin, "page=1", "lastCue=213"])
+        app.buttons["字号"].tap()
+        check(["offset=213", pin, "font=24", "page=2"])
+        app.buttons["双页"].tap()
+        check(["offset=213", pin, "spread=true"])
+        app.buttons["回到书签"].tap()
+        check([here, pin, "lastCue=\(saved)"])
     }
 
     func testLeather() {

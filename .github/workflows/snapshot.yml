@@ -68,9 +68,13 @@ jobs:
           READER_CASE: ${{ matrix.suite == 'leather' && 'testLeather' || matrix.suite == 'chapter' && 'testChapter' || matrix.suite == 'switch' && 'testSwitchDuringComparisonAndScrub' || 'testReflow' }}
         timeout-minutes: 15
         run: |
+          extra=()
+          if [[ "$READER_CASE" == testChapter ]]; then
+            extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testOpenCompareAndResume)
+          fi
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
-            -only-testing:DuoReaderUITests/ReadingModeVideoTests/$READER_CASE -resultBundlePath Switch.xcresult \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/$READER_CASE "${extra[@]}" -resultBundlePath Switch.xcresult \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
           python -m pip install 'imageio-ffmpeg==0.6.0'
           python ci/record_shelf.py --verify

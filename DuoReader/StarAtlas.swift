@@ -14,6 +14,8 @@ struct StarAtlas: View {
     }
 
     private let companion: Companion?
+    private let evidence: ChapterEvidence?
+    private let palette: AtlasPalette
     private enum Tab: String, CaseIterable {
         case sky = "星图", excerpts = "要点", notes = "我的笔记"
     }
@@ -35,10 +37,18 @@ struct StarAtlas: View {
     private let save: (PageAddress, ReadingAnnotation) -> Void
     private let open: (ReadingDestination) -> Void
 
-    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil,
+    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil, evidence: ChapterEvidence? = nil, paper: PaperTone? = nil,
          save: @escaping (PageAddress, ReadingAnnotation) -> Void,
          open: @escaping (ReadingDestination) -> Void) {
         self.companion = companion
+        self.evidence = evidence
+        self.palette = AtlasPalette(paper: paper)
+        if let evidence, let i = evidence.entries.firstIndex(where: { $0.first != $0.last }),
+           let topic = graph.topics.firstIndex(where: { $0.sources.contains { $0.address.page == i } }),
+           let item = graph.topics[topic].sources.firstIndex(where: { $0.address.page == i }) {
+            _selection = State(initialValue: topic)
+            _offset = State(initialValue: item)
+        }
         _tab = State(initialValue: companion?.mode.wrappedValue == .notes ? .notes : .sky)
         _sources = State(initialValue: sources)
         _graph = State(initialValue: graph)
@@ -78,9 +88,12 @@ struct StarAtlas: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .background(AtlasInk.night.ignoresSafeArea())
-        .foregroundStyle(.white)
-        .preferredColorScheme(companion == nil ? .dark : nil)
+        .background {
+            if let paper = palette.paper { BookPaper(tone: paper).ignoresSafeArea() }
+            else { AtlasInk.night.ignoresSafeArea() }
+        }
+        .foregroundStyle(palette.text)
+        .preferredColorScheme(companion == nil ? (palette.printed ? .light : .dark) : nil)
         .onChange(of: tab) {
             companion?.mode.wrappedValue = tab == .notes ? .notes : .atlas
         }
@@ -128,19 +141,19 @@ struct StarAtlas: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
                     .accessibilityIdentifier("atlas-title")
-                Text("\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页")
-                    .foregroundStyle(AtlasInk.silver).font(.caption).lineLimit(1)
+                Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
+                    .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
                     .accessibilityIdentifier("atlas-scope")
             }
             Spacer(minLength: 0)
             if hasUnseen {
                 Button(whole ? "仅已翻页" : "全书") {
                     if whole { refresh(all: false) } else { confirmScope = true }
-                }.font(.subheadline).foregroundStyle(AtlasInk.ice).frame(minHeight: 44)
+                }.font(.subheadline).foregroundStyle(palette.ice).frame(minHeight: 44)
             }
             Button { close() } label: {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
-                    .background(.white.opacity(0.08), in: Circle())
+                    .background(palette.text.opacity(0.08), in: Circle())
             }.accessibilityLabel(companion == nil ? "关闭星图" : "恢复全屏双页").accessibilityIdentifier("atlas-close")
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
@@ -148,12 +161,12 @@ struct StarAtlas: View {
 
     private var tabs: some View {
         HStack(spacing: 4) {
-            ForEach(Tab.allCases, id: \.self) { item in
+            ForEach(Tab.allCases.filter { evidence == nil || $0 != .notes }, id: \.self) { item in
                 Button { tab = item } label: {
-                    let ink = item == .notes ? AtlasInk.gold : AtlasInk.ice
+                    let ink = item == .notes ? palette.gold : palette.ice
                     Text(item.rawValue)
                         .font(.system(size: 15, weight: tab == item ? .semibold : .regular))
-                        .foregroundStyle(tab == item ? ink : AtlasInk.silver)
+                        .foregroundStyle(tab == item ? ink : palette.silver)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background(tab == item ? ink.opacity(0.12) : .clear, in: Capsule())
                         .contentShape(Rectangle())
@@ -162,17 +175,17 @@ struct StarAtlas: View {
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        .padding(3).background(.white.opacity(0.045), in: Capsule())
+        .padding(3).background(palette.text.opacity(0.045), in: Capsule())
         .padding(.horizontal, 16)
     }
 
     private var emptyLibrary: some View {
         VStack(spacing: 16) {
-            Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(AtlasInk.gold)
+            Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(palette.gold)
             Text("从第一颗星开始").font(.title2)
             Text("翻开一本书，读过的主题会在这里相遇。")
-                .foregroundStyle(AtlasInk.silver).multilineTextAlignment(.center)
-            Button("返回选书") { close() }.buttonStyle(.bordered)
+                .foregroundStyle(palette.silver).multilineTextAlignment(.center)
+            Button(evidence == nil ? "返回选书" : "继续阅读") { close() }.buttonStyle(.bordered)
         }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -182,7 +195,7 @@ struct StarAtlas: View {
             let h = max(230, size.height - 332)
             let content = layout {
                 VStack(spacing: 0) {
-                    Constellation(graph: graph, active: selection) { i in
+                    Constellation(graph: graph, active: selection, palette: palette, sentenceCount: evidence != nil) { i in
                         selection = i
                         offset = 0
                     }
@@ -190,14 +203,14 @@ struct StarAtlas: View {
                     HStack(spacing: 13) {
                         ForEach([0, 2, 3], id: \.self) { p in
                             Label(AtlasInk.label(p), systemImage: AtlasInk.symbol(p))
-                                .foregroundStyle(p >= 2 ? AtlasInk.gold : AtlasInk.ice)
+                                .foregroundStyle(p >= 2 ? palette.gold : palette.ice)
                         }
-                        Text("连线 · 同页").foregroundStyle(AtlasInk.silver)
+                        Text(evidence == nil ? "连线 · 同页" : "连线 · 同句").foregroundStyle(palette.silver)
                     }.font(.caption2).padding(.vertical, 6)
                 }
                 .frame(height: wide ? nil : h)
                 .frame(maxWidth: .infinity)
-                evidence(graph.topics[selection])
+                topicEvidence(graph.topics[selection])
                     .frame(width: wide ? min(390, size.width * 0.43) : nil)
             }
             if wide {
@@ -212,13 +225,14 @@ struct StarAtlas: View {
 
     private func sourceTitle(_ hit: KnowledgeMap.Passage) -> some View {
         HStack(spacing: 6) {
-            Text("《\(hit.book)》 · 第 \(hit.address.page + 1) 页")
+            let label = evidence?.entries[hit.address.page].label ?? "第 \(hit.address.page + 1) 页"
+            Text("《\(hit.book)》 · \(label)")
             if hit.bookmarked { Image(systemName: "bookmark.fill") }
         }
-        .font(.caption).foregroundStyle(AtlasInk.ice).lineLimit(1)
+        .font(.caption).foregroundStyle(palette.ice).lineLimit(1)
     }
 
-    @ViewBuilder private func evidence(_ topic: KnowledgeMap.Topic) -> some View {
+    @ViewBuilder private func topicEvidence(_ topic: KnowledgeMap.Topic) -> some View {
         let count = topic.sources.count
         let i = min(offset, count - 1)
         let hit = topic.sources[i]
@@ -227,7 +241,7 @@ struct StarAtlas: View {
             HStack(spacing: 6) {
                 Text(topic.name).font(.title3.bold())
                 if topic.crossesBooks {
-                    Text("跨书").font(.caption).foregroundStyle(AtlasInk.gold)
+                    Text("跨书").font(.caption).foregroundStyle(palette.gold)
                 }
                 Spacer(minLength: 0)
                 if count > 1 {
@@ -243,47 +257,49 @@ struct StarAtlas: View {
             if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
             sourceTitle(hit)
             Text(quote).font(.system(size: 15, design: .serif))
-                .lineSpacing(3).foregroundStyle(AtlasInk.silver).lineLimit(3)
+                .lineSpacing(3).foregroundStyle(palette.printed ? palette.text : palette.silver).lineLimit(3)
             actions(hit, quote, subject: topic.name)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(AtlasInk.ice.opacity(0.16)))
+        .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(palette.ice.opacity(0.16)))
         .padding(.horizontal, 14).padding(.vertical, 5)
     }
 
     private func actions(_ hit: KnowledgeMap.Passage, _ quote: String, subject: String? = nil) -> some View {
         HStack {
-            Button {
-                let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first
-                editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,
-                                subject: hit.annotation?.subject ?? term)
-            } label: {
-                Label(hit.note.isEmpty ? "写笔记" : "编辑笔记", systemImage: "square.and.pencil")
-                    .foregroundStyle(AtlasInk.gold).frame(minHeight: 44)
+            if evidence == nil {
+                Button {
+                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first
+                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,
+                                    subject: hit.annotation?.subject ?? term)
+                } label: {
+                    Label(hit.note.isEmpty ? "写笔记" : "编辑笔记", systemImage: "square.and.pencil")
+                        .foregroundStyle(palette.gold).frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("write-\(hit.address.page + 1)")
             }
-            .accessibilityIdentifier("write-\(hit.address.page + 1)")
             Spacer()
             Button { open(ReadingDestination(address: hit.address, quote: quote)) } label: {
                 Label("回到原文", systemImage: "book")
-                    .foregroundStyle(AtlasInk.ice).padding(.horizontal, 13)
-                    .frame(height: 42).background(AtlasInk.ice.opacity(0.12), in: Capsule())
+                    .foregroundStyle(palette.ice).padding(.horizontal, 13)
+                    .frame(height: 42).background(palette.ice.opacity(0.12), in: Capsule())
             }
-            .accessibilityLabel("回到第 \(hit.address.page + 1) 页")
-            .accessibilityIdentifier("source-\(hit.address.page + 1)")
+            .accessibilityLabel(evidence == nil ? "回到第 \(hit.address.page + 1) 页" : "回到原文")
+            .accessibilityIdentifier(evidence.map { "citation-\($0.entries[hit.address.page].location.offset)" } ?? "source-\(hit.address.page + 1)")
         }.font(.subheadline)
     }
 
     private func personal(_ hit: KnowledgeMap.Passage, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(hit.important ? "重点笔记" : "我的笔记", systemImage: hit.important ? "star.fill" : "pencil")
-                .font(.caption.bold()).foregroundStyle(AtlasInk.gold)
-            Text(hit.note).font(.body).foregroundStyle(.white)
+                .font(.caption.bold()).foregroundStyle(palette.gold)
+            Text(hit.note).font(.body).foregroundStyle(palette.text)
                 .lineLimit(compact ? 2 : nil).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 12)
-        .overlay(alignment: .leading) { Capsule().fill(AtlasInk.gold).frame(width: hit.important ? 4 : 2) }
+        .overlay(alignment: .leading) { Capsule().fill(palette.gold).frame(width: hit.important ? 4 : 2) }
     }
 
     private var notes: some View {
@@ -298,15 +314,15 @@ struct StarAtlas: View {
                             Spacer()
                             Text("第 \(page + 1) 页")
                         }
-                        .foregroundStyle(AtlasInk.gold).padding(.horizontal, 16).frame(height: 46)
-                        .background(AtlasInk.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(palette.gold).padding(.horizontal, 16).frame(height: 46)
+                        .background(palette.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
                     }
                     .accessibilityIdentifier("paired-note")
                 }
-                Text("共 \(graph.notes.count) 条  ·  重点置顶").font(.caption).foregroundStyle(AtlasInk.gold)
+                Text("共 \(graph.notes.count) 条  ·  重点置顶").font(.caption).foregroundStyle(palette.gold)
                 if graph.notes.isEmpty {
                     Text(companion == nil ? "在阅读页点圆点，再点笔尖，记下自己的想法。" : "翻动书页，随时记录。点原文可以回到笔记所在页。")
-                        .foregroundStyle(AtlasInk.silver)
+                        .foregroundStyle(palette.silver)
                 }
                 ForEach(graph.notes) { hit in
                     let quote = hit.original
@@ -314,14 +330,14 @@ struct StarAtlas: View {
                         personal(hit, compact: false)
                         Divider()
                         sourceTitle(hit)
-                        Text(quote).font(.callout).foregroundStyle(AtlasInk.silver).lineLimit(3)
+                        Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
                         actions(hit, quote)
                     }
                     .padding(16)
-                    .background(AtlasInk.gold.opacity(hit.important ? 0.13 : 0.045),
+                    .background(palette.gold.opacity(hit.important ? 0.13 : 0.045),
                                 in: RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18)
-                        .stroke(AtlasInk.gold.opacity(hit.important ? 0.64 : 0.20)))
+                        .stroke(palette.gold.opacity(hit.important ? 0.64 : 0.20)))
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
         }
@@ -331,13 +347,13 @@ struct StarAtlas: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("原文摘选  ·  按主题关联度挑选，依页序排列")
-                    .font(.caption).foregroundStyle(AtlasInk.silver)
+                    .font(.caption).foregroundStyle(palette.silver)
                 ForEach(graph.takeaways) { item in
                     VStack(alignment: .leading, spacing: 10) {
                         sourceTitle(item.source)
                         Text(item.quote).font(.system(.body, design: .serif)).lineSpacing(5)
                         actions(item.source, item.quote)
-                    }.padding(16).background(AtlasInk.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+                    }.padding(16).background(palette.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
                 }
             }.padding(18)
         }

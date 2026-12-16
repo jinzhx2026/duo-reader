@@ -8,6 +8,9 @@ struct ChapterLab: View {
     private static let text = ReflowLab.text
     @AppStorage("simulator.sea.resume") private var resume = Data()
     @AppStorage("simulator.sea.ribbon") private var ribbon = Data()
+    @AppStorage("simulator.sea.shown.1") private var shownData = Data()
+    @State private var atlas: ChapterEvidence?
+    @State private var quotation: NSRange?
     @State private var cue: Int?
     // Launch synchronization can outlast the visible cue. Observe the
     // mounted overlay without extending its lifetime for automation.
@@ -17,6 +20,10 @@ struct ChapterLab: View {
     @State private var inserting = false
     @State private var resumed = false
     @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private var shown: IndexSet {
+        (try? JSONDecoder().decode(IndexSet.self, from: shownData)) ?? IndexSet()
+    }
 
     private func place(_ data: Data) -> Int? {
         let saved = try? JSONDecoder().decode(PassageLocation.self, from: data)
@@ -66,15 +73,17 @@ struct ChapterLab: View {
             CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
             for (i, line) in lines.enumerated() {
                 let range = CTLineGetStringRange(line)
-                guard offset >= range.location && offset < range.location + range.length else { continue }
-                let x = left + CTLineGetOffsetForStringIndex(line, offset, nil)
-                let end = min(range.location + range.length, offset + 12)
+                let begin = max(offset, range.location)
+                let limit = quotation.map { NSMaxRange($0) } ?? offset + 12
+                let end = min(range.location + range.length, limit)
+                guard begin < end else { continue }
+                let x = left + CTLineGetOffsetForStringIndex(line, begin, nil)
                 let width = max(5, left + CTLineGetOffsetForStringIndex(line, end, nil) - x)
                 let y = top + chapter.size.height - origins[i].y
                 let rect = CGRect(x: x, y: y - CGFloat(points) * 0.85, width: width, height: CGFloat(points) * 1.1)
                 context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(.orange.opacity(0.29)))
                 context.fill(Path(CGRect(x: x, y: y + 4, width: width, height: 2)), with: .color(.brown))
-                break
+                if quotation == nil { break }
             }
         }
         .allowsHitTesting(false)
@@ -86,11 +95,14 @@ struct ChapterLab: View {
         let scale = min(1, min((available.width - 12) / size.width, (available.height - 104) / size.height))
         let strings = chapter.pages.map { (Self.text as NSString).substring(with: $0) }
         let book = Book(storageKey: Self.key, title: "海岸航记", author: "样书", color: .blue,
-                        text: LibraryText(subjects: ["潮水", "地图", "灯塔"], pages: strings))
+                        text: LibraryText(subjects: ["潮水", "地图", "灯塔", "缆绳", "邮戳", "邮局", "木桩", "海堤"], pages: strings))
         let pin = place(ribbon)
+        let window = ReadingWindow(count: strings.count, spread: spread, anchor: page)
+        let visible = Array(chapter.pages[window.base..<min(window.base + window.step, strings.count)])
         let binding = Binding<Int>(get: { page }, set: { index in
             if chapter.pages.indices.contains(index), let position = mark(chapter.pages[index].location) {
                 cue = nil
+                quotation = nil
                 resume = position
             }
         })
@@ -105,6 +117,10 @@ struct ChapterLab: View {
                     if let cue, cue == offset {
                         cueView(chapter, page, offset, layout)
                             .onChange(of: cue, initial: true) { lastCue = cue }
+                        if let quotation, spread, page == window.base, page + 1 < strings.count,
+                           NSMaxRange(quotation) > NSMaxRange(chapter.pages[page]) {
+                            cueView(chapter, page + 1, offset, layout)
+                        }
                     }
                     ReadingRibbon(layout: layout, second: spread && !page.isMultiple(of: 2),
                                   progress: (inserting || (!resumed && !resume.isEmpty)) ? 1 : 0, reduced: reduced)
@@ -122,10 +138,30 @@ struct ChapterLab: View {
                         withAnimation(.easeInOut(duration: 0.46)) { inserting = true }
                     }
                 }
-                Button("回到书签") { resume = ribbon; cue = pin }.disabled(pin == nil)
-            }.buttonStyle(.bordered).tint(.cyan)
+                Button("回到书签") { quotation = nil; resume = ribbon; cue = pin }.disabled(pin == nil)
+                Button("星图") {
+                    atlas = ChapterEvidence(key: Self.key, title: book.title, text: Self.text,
+                                            subjects: book.text.subjects, pages: chapter.pages, shown: shown)
+                }.accessibilityIdentifier("chapter-atlas")
+            }.font(.subheadline).controlSize(.small).buttonStyle(.bordered).tint(.cyan)
         }
         .frame(width: available.width, height: available.height)
+        .onChange(of: visible, initial: true) {
+            var ranges = shown
+            for range in visible { ranges.insert(integersIn: range.location..<NSMaxRange(range)) }
+            if ranges != shown, let data = try? JSONEncoder().encode(ranges) { shownData = data }
+        }
+        .fullScreenCover(item: $atlas) { index in
+            StarAtlas(sources: [index.source], graph: index.graph, evidence: index, paper: .cream, save: { _, _ in }) { destination in
+                guard let location = index.location(for: destination),
+                      let range = location.resolve(edition: Self.key, chapter: "sea", revision: "1", text: Self.text),
+                      let data = try? JSONEncoder().encode(location) else { return }
+                quotation = range
+                resume = data
+                cue = range.location
+                atlas = nil
+            }
+        }
         .allowsHitTesting(!inserting && resumed)
         .task {
             guard !resumed else { return }
