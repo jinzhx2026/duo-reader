@@ -24,7 +24,10 @@ jobs:
         run: bash ci/select_xcode.sh
       - name: Select Duo simulator
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(max((tuple(map(int,r.split(".iOS-")[1].split("-"))),d["udid"]) for r,ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in ds if d["name"] == "iPhone Duo")[1])')
+          # Duo has a device-specific build, distinct from the ordinary iOS runtime.
+          export DUO_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"].get(os.environ["DUO_RUNTIME"], []) if d["name"] == "iPhone Duo"))')
+          echo "Duo runtime: $DUO_RUNTIME"
           xcrun simctl list devices available | awk -v id="$UDID" '/^--/{runtime=$0} index($0,id){print runtime, $0}'
           echo "DUO_UDID=$UDID" >> "$GITHUB_ENV"
       - name: Generate project before simulator boot
