@@ -174,6 +174,7 @@ struct ContinuousReader: View {
         let points = edition.metrics.points
         let pages = edition.chapter.pages
         let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
+        let visible = Array(pages[window.base..<min(window.base + window.step, pages.count)])
         let selection = Binding<Int>(get: { page }, set: { target in
             guard pages.indices.contains(target) else { return }
             var updated = record
@@ -194,6 +195,11 @@ struct ContinuousReader: View {
             .frame(width: layout.size.width, height: layout.size.height)
             .overlay {
                 if cueOffset == offset { cue(edition, page: page, offset: offset) }
+            }
+            .onChange(of: visible, initial: true) {
+                var updated = record
+                updated.visitPrinted(visible, in: edition.body)
+                if updated.seen != record.seen { record = updated }
             }
             .onChange(of: edition.metrics, initial: true) {
                 cueOffset = offset > 0 ? offset : nil

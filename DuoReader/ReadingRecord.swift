@@ -71,6 +71,25 @@ struct ReadingRecord: Codable, Equatable {
         if pages != seen { visited = pages }
     }
 
+    // Only committed reader leaves count. A Core Text page can straddle
+    // several original pages, or begin with the preceding page's separator.
+    mutating func visitPrinted(_ leaves: [NSRange], in body: ContinuousText) {
+        var pages = seen
+        for leaf in leaves {
+            guard leaf.length > 0, Range(leaf, in: body.text) != nil,
+                  let first = body.sourcePage(at: leaf.location),
+                  let last = body.sourcePage(at: NSMaxRange(leaf) - 1) else { continue }
+            for index in first...last where !pages.contains(index) {
+                let lower = max(leaf.location, body.starts[index])
+                let upper = index < last ? body.starts[index + 1] : NSMaxRange(leaf)
+                if body.firstPrintedOffset(in: NSRange(location: lower, length: upper - lower)) != nil {
+                    pages.insert(index)
+                }
+            }
+        }
+        if pages != seen { visited = pages }
+    }
+
     mutating func annotate(_ page: Int, _ annotation: ReadingAnnotation) {
         var values = notes
         var value = annotation
@@ -99,6 +118,15 @@ struct ReadingRecord: Codable, Equatable {
     }
 }
 
+// Foundation can bridge a UTF-16 range that splits a combining sequence.
+// The stored quote and its context must both start and end on Characters.
+private func passageRange(_ selection: NSRange, in text: String) -> Range<String.Index>? {
+    guard let range = Range(selection, in: text),
+          (range.lowerBound == text.endIndex || text.indices.contains(where: { $0 == range.lowerBound })),
+          (range.upperBound == text.endIndex || range.upperBound == range.lowerBound || text.indices.contains(where: { $0 == range.upperBound })) else { return nil }
+    return range
+}
+
 /// Offsets use Core Text's UTF-16 units. A changed revision must match a
 /// unique passage with context before a saved note can be moved.
 struct PassageLocation: Codable, Hashable {
@@ -111,7 +139,7 @@ struct PassageLocation: Codable, Hashable {
     let after: String
 
     init?(edition: String, chapter: String, revision: String, text: String, selection: NSRange) {
-        guard selection.length > 0, let range = Range(selection, in: text) else { return nil }
+        guard selection.length > 0, let range = passageRange(selection, in: text) else { return nil }
         self.edition = edition
         self.chapter = chapter
         self.revision = revision
@@ -128,7 +156,7 @@ struct PassageLocation: Codable, Hashable {
         let prefix = before.utf16.count
         func selection(_ start: Int) -> NSRange? {
             let result = NSRange(location: start + prefix, length: quote.utf16.count)
-            return Range(result, in: text) == nil ? nil : result
+            return passageRange(result, in: text) == nil ? nil : result
         }
         if revision == self.revision, offset >= prefix, offset - prefix <= text.utf16.count - span,
            let match = Range(NSRange(location: offset - prefix, length: span), in: text),
@@ -173,7 +201,7 @@ struct ContinuousText {
 
     func mark(at offset: Int, edition: String) -> PassageLocation? {
         guard sourcePage(at: offset) != nil,
-              let start = Range(NSRange(location: offset, length: 0), in: text)?.lowerBound else { return nil }
+              let start = passageRange(NSRange(location: offset, length: 0), in: text)?.lowerBound else { return nil }
         let length = text[start...].prefix(24).utf16.count
         return PassageLocation(edition: edition, chapter: "continuous", revision: "1",
                                text: text, selection: NSRange(location: offset, length: length))
