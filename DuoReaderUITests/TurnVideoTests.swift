@@ -200,8 +200,20 @@ final class TurnVideoTests: XCTestCase {
         }
         print("LAMP speech status: " + position.label + " " + (position.value as? String ?? ""))
         XCTAssertTrue((position.value as? String)?.contains("已跟读") == true, "No speech range callback")
-        if play.label == "暂停" { play.tap() }
-        XCTAssertEqual(play.label, "朗读")
+        // A delayed tap on a finished page restarts it. When already on
+        // the final sentence, require a natural finish instead.
+        if !app.buttons["lamp-next"].isEnabled || play.label == "重读本页" {
+            let finished = NSPredicate(format: "label == %@", "重读本页")
+            let done = XCTNSPredicateExpectation(predicate: finished, object: play)
+            XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 35), .completed)
+            XCTAssertEqual(position.label, "本页已读完")
+            print("LAMP reached end", position.value ?? "")
+        } else {
+            XCTAssertEqual(play.label, "暂停")
+            play.tap()
+            XCTAssertEqual(play.label, "朗读")
+            print("LAMP paused", position.value ?? "")
+        }
         app.buttons["lamp-close"].tap()
     }
 }

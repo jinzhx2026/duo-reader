@@ -335,9 +335,9 @@ struct ReadingLamp: View {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index == 0).accessibilityLabel("上一句")
                 Button { voice.toggle(text.lines, profile: profile.wrappedValue) } label: {
-                    Image(systemName: voice.playing ? "pause.fill" : "play.fill")
+                    Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
                         .frame(width: 56, height: 56).background(gold, in: Circle()).foregroundStyle(.black)
-                }.accessibilityLabel(voice.playing ? "暂停" : "朗读").accessibilityIdentifier("lamp-play")
+                }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
                 Button { voice.move(to: voice.index + 1) } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index + 1 >= text.lines.count).accessibilityLabel("下一句")

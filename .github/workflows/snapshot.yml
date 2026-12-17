@@ -168,7 +168,7 @@ jobs:
           if-no-files-found: error
       - name: Record live page turns
         if: matrix.suite == 'cover' || matrix.suite == 'spread'
-        timeout-minutes: 12
+        timeout-minutes: 18
         env:
           METHOD: ${{ matrix.suite == 'cover' && 'testCoverTurns' || 'testSpreadTurns' }}
         run: |
