@@ -83,18 +83,40 @@ struct LampAisle: View, Animatable {
                     }
                 }
             }
+            // Recessed pin lights pick out the junctions along the brass rails.
+            for lane: CGFloat in [-1,1] {
+                for level: CGFloat in [-2,0,2] {
+                    for i in 0..<7 {
+                        let z = 1.04 + CGFloat(i) * 0.17
+                        let c = project(0.94 * lane, level / 3, z)
+                        let r = 12 / z
+                        let tint = level == 0 ? brass : ice
+                        let bloom = Gradient(colors: [tint.opacity(0.49), tint.opacity(0.12), .clear])
+                        context.fill(Path(ellipseIn: CGRect(x: c.x-r, y: c.y-r, width: 2*r, height: 2*r)),
+                                     with: .radialGradient(bloom, center: c, startRadius: 0, endRadius: r))
+                        stroke(c, CGPoint(x: c.x, y: c.y + 5/z), tint, 1.6/z)
+                    }
+                }
+            }
             // A dark elliptical reading area suppresses detail behind the type.
             context.translateBy(x: center.x, y: center.y)
             context.scaleBy(x: w, y: h)
             let haze = Gradient(stops: [
                 .init(color: Color(red: 0.018, green: 0.065, blue: 0.11), location: 0),
                 .init(color: night.opacity(0.98), location: 0.48),
-                .init(color: night.opacity(0.8), location: 0.68),
-                .init(color: night.opacity(0.16), location: 0.89),
+                .init(color: night.opacity(0.63), location: 0.68),
+                .init(color: night.opacity(0.11), location: 0.89),
                 .init(color: night.opacity(0.82), location: 1)
             ])
             context.fill(Path(CGRect(x: -1, y: -1, width: 2, height: 2)),
                          with: .radialGradient(haze, center: .zero, startRadius: 0, endRadius: 0.69))
+        }
+        .overlay {
+            LinearGradient(stops: [.init(color: night.opacity(0.95), location: 0),
+                                   .init(color: .clear, location: 0.16),
+                                   .init(color: .clear, location: 0.84),
+                                   .init(color: night.opacity(0.72), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
         }
         .overlay(night.opacity(contrast == .increased ? 0.77 : 0))
         .allowsHitTesting(false).accessibilityHidden(true)
@@ -116,6 +138,20 @@ struct LampExhibit: View, Equatable {
             let glow = Gradient(colors: [gold.opacity(0.34), blue.opacity(0.08), .clear])
             context.fill(Path(CGRect(origin: .zero, size: size)),
                          with: .radialGradient(glow, center: center, startRadius: 0, endRadius: s * 0.54))
+            // Interrupted azimuth scale. The marks stay outside the artifact.
+            for i in 0..<60 {
+                if abs(i % 15 - 7) <= 1 { continue }
+                let theta = CGFloat(i) * .pi / 30
+                let radius = s * 0.47
+                let length: CGFloat = i.isMultiple(of: 5) ? 4 : 1.8
+                func dial(_ r: CGFloat) -> CGPoint {
+                    CGPoint(x: center.x + cos(theta) * r, y: center.y + sin(theta) * r)
+                }
+                var tick = Path()
+                tick.move(to: dial(radius - length))
+                tick.addLine(to: dial(radius))
+                context.stroke(tick, with: .color(i.isMultiple(of: 5) ? gold : blue.opacity(0.55)), lineWidth: 0.8)
+            }
             func local(_ p: SIMD3<Float>) -> SIMD3<Float> {
                 let q: SIMD3<Float>
                 switch section {

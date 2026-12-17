@@ -253,8 +253,11 @@ struct ReadingLamp: View {
                 let travel = CGFloat(voice.index) / CGFloat(max(1, text.lines.count - 1))
                 LampAisle(advance: reduced ? 0 : travel)
                     .animation(reduced ? nil : .easeInOut(duration: 0.65), value: travel)
+                let centered = !wide && layout.size.width >= 390
                 VStack(spacing: 6) {
                     heading
+                        .padding(.leading, centered ? insets.leading : 0)
+                        .padding(.trailing, centered ? insets.trailing : 0)
                     if wide {
                         HStack(spacing: 14) {
                             exhibit.frame(width: min(145, layout.size.width * 0.2))
@@ -264,13 +267,16 @@ struct ReadingLamp: View {
                         if layout.size.height > 490 {
                             exhibit.frame(height: min(162, layout.size.height * 0.24))
                         }
-                        verse.padding(.horizontal, layout.size.width * 0.05)
+                        verse.padding(.horizontal, layout.size.width * 0.075)
                     }
                     controls
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 22)
-                .padding(insets)
+                .padding(.top, insets.top)
+                .padding(.bottom, insets.bottom)
+                .padding(.leading, centered ? 0 : insets.leading)
+                .padding(.trailing, centered ? 0 : insets.trailing)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height)
@@ -313,6 +319,11 @@ struct ReadingLamp: View {
         VStack(spacing: 4) {
             LampExhibit(section: section)
                 .equatable()
+                .background {
+                    RadialGradient(colors: [gold.opacity(voice.highlight == nil ? 0.08 : 0.24), .clear],
+                                   center: .center, startRadius: 2, endRadius: 66)
+                        .animation(reduced ? nil : .easeOut(duration: 0.35), value: voice.highlight != nil)
+                }
                 .frame(maxHeight: 120)
             Text(section.name + "馆 · " + text.title)
                 .font(.caption.weight(.medium))

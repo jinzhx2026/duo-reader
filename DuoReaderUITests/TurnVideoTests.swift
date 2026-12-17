@@ -174,7 +174,13 @@ final class TurnVideoTests: XCTestCase {
             XCTAssertTrue(exhibit.waitForExistence(timeout: 6))
             XCTAssertTrue(exhibit.label.contains("文学馆"))
             XCTAssertLessThan(exhibit.frame.maxY, app.staticTexts["lamp-line"].frame.minY)
-            print("LAMP exhibit", exhibit.label, exhibit.frame)
+            let screen = app.frame
+            if screen.width >= 390 && screen.height > screen.width {
+                for element in [exhibit, app.staticTexts["lamp-line"], play] {
+                    XCTAssertEqual(element.frame.midX, screen.midX, accuracy: 2)
+                }
+            }
+            print("LAMP exhibit", exhibit.label, exhibit.frame, screen)
         }
         print("LAMP retained " + expected)
         app.buttons["lamp-settings"].tap()
