@@ -274,6 +274,10 @@ final class HandoverTests: XCTestCase {
             app.buttons["lamp-done"].tap()
             XCTAssertTrue(play.waitForExistence(timeout: 10))
             dwell(1)
+            // Begin at the first sentence to leave time for a real pause
+            // even when a simulator is slow to deliver accessibility actions.
+            app.buttons["上一句"].tap()
+            XCTAssertEqual(position.value as? String, "第 1 页，第 1 句")
             mark("play")
             play.tap()
             let deadline = Date().addingTimeInterval(45)
@@ -285,8 +289,7 @@ final class HandoverTests: XCTestCase {
                 return
             }
             mark("speaking")
-            dwell(1.2)
-            XCTAssertEqual(play.label, "暂停")
+            guard play.label == "暂停" else { XCTFail("No pause window"); return }
             play.tap()
             dwell(0.6)
             pausedPosition = position.value as? String
@@ -304,13 +307,28 @@ final class HandoverTests: XCTestCase {
             let limit = Date().addingTimeInterval(20)
             while Date() < limit && (play.value as? String) == frozen { dwell(0.2) }
             XCTAssertNotEqual(play.value as? String, frozen)
-            XCTAssertEqual(play.label, "暂停")
             mark("advanced")
             print("LAMP resumed", position.value ?? "", play.value ?? "")
+            // The last range may already have finished. Never blindly tap
+            // the control: its action changes to replay on completion.
+            let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "重读本页"), object: play)
+            guard XCTWaiter.wait(for: [done], timeout: 50) == .completed else {
+                XCTFail("No natural completion: " + position.label)
+                return
+            }
+            XCTAssertEqual(position.label, "本页已读完")
+            XCTAssertEqual(play.value as? String, "本页 100%")
+            mark("finished")
             dwell(1)
             play.tap()
+            let replayLimit = Date().addingTimeInterval(12)
+            while Date() < replayLimit && play.label == "重读本页" { dwell(0.15) }
+            XCTAssertEqual(play.label, "暂停")
+            XCTAssertNotEqual(play.value as? String, "本页 100%")
+            mark("replay")
             dwell(1)
-            XCTAssertEqual(play.label, "朗读")
+            app.buttons["lamp-close"].tap()
+            XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 12))
             mark("stopped")
         }
         mark("done")

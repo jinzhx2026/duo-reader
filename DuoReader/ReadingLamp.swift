@@ -538,7 +538,7 @@ struct ReadingLamp: View {
                                 .animation(reduced ? nil : .linear(duration: 0.14), value: progress)
                         }
                 }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
-                    .accessibilityValue("本页 " + String(Int(progress * 100)) + "%")
+                    .accessibilityValue("本页 " + String(voice.notice == "本页已读完" ? 100 : min(99, Int(progress * 100))) + "%")
                 Button { voice.move(to: voice.index + 1) } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index + 1 >= text.lines.count).accessibilityLabel("下一句")
