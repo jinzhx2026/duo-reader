@@ -253,10 +253,18 @@ final class ReadingModeVideoTests: XCTestCase {
             print("LIBRARY window=\(window) query=\(field) first=\(cards) row=\(row) atlas=\(atlas)")
             XCTAssertTrue(window.contains(cards) && window.contains(field))
             XCTAssertLessThan(field.maxY, row.minY)
-            XCTAssertLessThan(atlas.maxY, cards.minY)
+            if !side && window.width > window.height {
+                XCTAssertLessThan(atlas.maxX, cards.minX)
+            } else {
+                XCTAssertLessThan(atlas.maxY, cards.minY)
+            }
             let focus = app.buttons["library-focus"].frame
             XCTAssertTrue(window.contains(focus) && !focus.intersects(field))
             XCTAssertLessThan(focus.maxY, cards.minY)
+            if side {
+                XCTAssertLessThan(focus.maxY, window.height * 0.65)
+                XCTAssertGreaterThan(app.buttons["archive-rotation"].frame.minY, field.maxY)
+            }
         }
         func touch(_ id: String) {
             let rect = app.buttons[id].frame
@@ -271,6 +279,11 @@ final class ReadingModeVideoTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(1.2))
             XCTAssertGreaterThan(app.frame.width, app.frame.height)
             validate()
+            touch("zone-1")
+            XCTAssertTrue(app.buttons["volume-0"].waitForNonExistence(timeout: 15))
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            touch("zone-1")
+            XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 15))
             device.orientation = .portrait
             RunLoop.current.run(until: Date().addingTimeInterval(1.2))
         }

@@ -387,8 +387,17 @@ struct LibraryView: View {
                     }
                     Spacer(minLength: 0).allowsHitTesting(false)
                     if !editing || height >= 350 {
-                        if !side { directory(side: false, compact: compact) }
-                        volumes
+                        if short && width >= 540 && !side {
+                            // Keep the central shelf inscription above a single bottom row.
+                            HStack(spacing: 0) {
+                                directory(side: false, compact: false)
+                                    .fixedSize().padding(.leading, 12)
+                                volumes
+                            }
+                        } else {
+                            if !side { directory(side: false, compact: compact) }
+                            volumes
+                        }
                         if !short {
                             Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书")
                                 .font(.caption).foregroundColor(.white.opacity(0.85))
@@ -409,6 +418,8 @@ struct LibraryView: View {
                         focusButton.glassOrb()
                     }
                     .padding(.trailing, 10)
+                    // End above the nameplate while keeping clear of search.
+                    .offset(y: max(244 - height * 0.5, -height * 0.105))
                 }
             }
         }
