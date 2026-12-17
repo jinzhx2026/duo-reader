@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，已在 Duo 模拟器用官方 API 驱动开合，新增灯下听读和声音设置。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，第 201 轮已通过官方铰链、外屏书廊居中与中文跟读联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,12 +9,19 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [f9d5ffd](https://github.com/jinzhx2026/duo-reader/commit/f9d5ffdf2a545046584c06f11f5116e7e979fd7d)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [8ac2d07](https://github.com/jinzhx2026/duo-reader/commit/8ac2d07bf71fe9fcca4a440461fb3f650efa0f62)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
 | 接手第一步 | 按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+[#201](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174) · 8ac2d07 · [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174/job/154305529182) · [外屏视频与翻页数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174/artifacts/17117302173)。iOS 27.3 Duo 模拟器通过，Swift 核心、35 项 Python、8 次松手和 UI 测试均成功。
+
+- 书页与灯下听读各用 XCUIHinge 驱动 90° → 180° → 90° → 0°。书页实际回调 93°、180°、87°、0°。半折回程 inset 瞬时为 0，仍要查书脊过渡。听读保留第 2 页第 2 句，未自动发声。
+- 466×678 外屏实测「文学馆 · 回信地址」标题中心 x=233，句子 x=233，播放键 x=233.25。保留顶栏安全区，宽度至少 390 点的竖屏单页让展品、正文和控制回到中轴。新增冰蓝与铜色轨道灯、展品刻度和跟读光晕。
+- 选中 Tingting 标准普通话，收到范围回调，第 3 句暂停，回到第 2 页。已从连续录屏按解码帧序抽查，零起算 1670 帧「信封」与 1750 帧「邮戳」金线可见。记录存在时间戳回退，不能用帧号推算播放耗时。打开设置至识别音色约 199 秒，真机启动时间、听感、倒扣横屏和其他三馆视觉待验证。
+- [#200](https://github.com/jinzhx2026/duo-reader/actions/runs/50047299019) · 0d23e0f · [录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50047299019/artifacts/17114544186)。LampAisle.swift 增加透视书墙，复用 GalleryLandmark，ReaderScreen 传入分馆，ReadingLamp 用系统范围带动进度弧。开合保句成功，音色等待超时，整轮失败。录屏显示侧栏让标题偏左约 42 点，已在 #201 修正。
 
 [#199](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740) · f9d5ffd。保留已选系统语音对象，减少逐句查询。播放后首个范围超过 10 秒会提示可以取消，40 秒仍无回调则停止。UI 测试拿不到范围时直接报错退出，不再误点播放。首台机器没有 Xcode 27.3。重跑 [iOS 27.3 Duo 通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740/job/154263646914)，[下载录屏及翻页数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740/artifacts/17110866635)。Swift 核心、35 项 Python、外屏 8 次松手与 UI 测试通过。
 
@@ -671,6 +678,8 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-17 | #197 · b331030 | 优先获取系统普通话音色 | 详见顶部结果 |
 | 2026-12-17 | #198 · c1ced6b | 区分页末重读与暂停 | 详见顶部结果 |
 | 2026-12-17 | #199 · f9d5ffd | 复用语音对象，慢启动可取消 | 详见顶部结果 |
+| 2026-12-17 | #200 · 0d23e0f | 听读书廊与四馆展品，音色超时 | 修复居中并重测 |
+| 2026-12-17 | #201 · 8ac2d07 | 官方铰链、外屏居中、真实跟读和暂停通过 | 真机横屏与其余三馆 |
 
 ## 第 134 轮历史交接快照
 
