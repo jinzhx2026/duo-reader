@@ -152,12 +152,14 @@ def verify():
     for key in CASES.values():
         if key not in kept:
             evidence["cover-" + key] = dict(issues=["No XCTest video"])
-    expected = "enter portrait rotate landscape restore upright fold half next previous unfold open close closed leave back".split()
+    expected = "enter portrait rotate landscape restore upright fold folded half next previous unfold unfolded open hold close returned closed leave back".split()
     for book in ("mist", "night", "river", "hills"):
         run = [e for e in events if e["book"] == book]
         if [e["action"] for e in run] != expected or any(
                 b["utc"] < a["utc"] for a, b in zip(run, run[1:])):
             evidence[book] = dict(issues=["missing or unordered operation markers"])
+        elif run[expected.index("close")]["utc"] - run[expected.index("hold")]["utc"] < 3:
+            evidence[book] = dict(issues=["insufficient open dwell"])
     write("audit.json", evidence)
     print("DUO COVERAGE", str(evidence)[:1200])
     if any(item["issues"] for item in evidence.values()):

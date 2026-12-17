@@ -27,7 +27,7 @@ final class AisleTests: XCTestCase {
         }
         hinge.angle = 0
         device.orientation = .portrait
-        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample." + key, "-hingeFeedback"]
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample." + key, "-hingeFeedback", "-duoVideoClock"]
         app.launch()
         let dot = app.buttons["controls"]
         guard dot.waitForExistence(timeout: 35) else { XCTFail("Reader missing"); return }
@@ -77,7 +77,7 @@ final class AisleTests: XCTestCase {
             XCTAssertEqual(play.label, "朗读")
             XCTAssertTrue(play.isHittable)
             XCTAssertFalse(line.frame.intersects(play.frame))
-            print("AISLE", key, name, line.frame, play.frame, position.value ?? "")
+            print("AISLE", key, name, app.frame, hinge.angle, line.frame, play.frame, position.value ?? "")
         }
         func cover(_ wide: Bool, _ name: String) {
             let deadline = Date().addingTimeInterval(15)
@@ -105,6 +105,7 @@ final class AisleTests: XCTestCase {
         for angle in [CGFloat.pi / 2, .pi] {
             mark(angle == .pi ? "unfold" : "fold")
             hinge.angle = angle
+            mark(angle == .pi ? "unfolded" : "folded")
             XCTAssertTrue(heading.waitForNonExistence(timeout: 12))
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
             XCTAssertLessThan(play.frame.maxX, line.frame.minX)
@@ -119,8 +120,19 @@ final class AisleTests: XCTestCase {
                 XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
             }
         }
+        // Separate app layout settling from the system's display handover.
+        mark("hold")
+        for _ in 0..<6 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            XCTAssertTrue(play.isHittable)
+            XCTAssertLessThan(play.frame.maxX, line.frame.minX)
+            XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+        }
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        print("AISLE preclose", key, app.frame, play.frame, line.frame)
         mark("close")
         hinge.angle = 0
+        mark("returned")
         cover(false, "closed")
         mark("leave")
         app.buttons["lamp-close"].tap()

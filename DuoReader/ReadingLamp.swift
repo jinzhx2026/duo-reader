@@ -315,6 +315,15 @@ struct ReadingLamp: View {
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .foregroundStyle(.white)
+        #if targetEnvironment(simulator)
+        .overlay(alignment: .topTrailing) {
+            if ProcessInfo.processInfo.arguments.contains("-duoVideoClock") {
+                LampVideoClock()
+                    .padding(.top, 8).padding(.trailing, 24)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        #endif
         .onAppear { voice.prepare() }
         .sheet(isPresented: $settings) {
             LampSettings(reader: voice, profile: profile)
@@ -449,3 +458,27 @@ struct ReadingLamp: View {
         }
     }
 }
+
+#if targetEnvironment(simulator)
+// Shared clock for two independent recordings. Timestamp is the render request,
+// not a guarantee of display latency. Keep the timer isolated from lamp state.
+private struct LampVideoClock: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            let tick = Int(Date().timeIntervalSince1970 * 10) & 65535
+            HStack(spacing: 0) {
+                Color(red: 1, green: 0, blue: 1).frame(width: 8)
+                ForEach(0..<16, id: \.self) { i in
+                    Rectangle().fill((tick & (1 << (15 - i))) == 0 ? Color.black : Color.white)
+                        .frame(width: 5)
+                }
+                Color.cyan.frame(width: 8)
+                Text(String(tick)).font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(.white).frame(width: 32)
+            }
+            .frame(width: 128, height: 12)
+            .background(Color.black)
+        }
+    }
+}
+#endif
