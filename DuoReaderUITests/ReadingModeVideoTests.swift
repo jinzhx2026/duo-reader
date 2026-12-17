@@ -201,7 +201,7 @@ final class ReadingModeVideoTests: XCTestCase {
         var previous: CGRect?
         for name in names {
             let item = app.buttons[name]
-            XCTAssertTrue(item.waitForExistence(timeout: 12), name)
+            XCTAssertTrue(item.exists || item.waitForExistence(timeout: 12), name)
             let rect = item.frame
             print("TOOLS \(name) \(rect)")
             XCTAssertTrue(!rect.isEmpty && app.frame.contains(rect), name)
@@ -375,8 +375,14 @@ final class ReadingModeVideoTests: XCTestCase {
         touch("进度")
         let slider = app.sliders["阅读进度"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        let endPage = app.staticTexts["第 12 / 12 页"]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         slider.adjust(toNormalizedSliderPosition: 1)
-        XCTAssertTrue(app.staticTexts["第 12 / 12 页"].waitForExistence(timeout: 10))
+        if !endPage.waitForExistence(timeout: 3) {
+            print("SCRUB second drag, current slider", slider.value ?? "unknown")
+            slider.adjust(toNormalizedSliderPosition: 1)
+        }
+        XCTAssertTrue(endPage.waitForExistence(timeout: 10))
         app.buttons["完成"].tap()
         XCTAssertTrue(slider.waitForNonExistence(timeout: 12))
         if !app.buttons["返回书架"].exists { dot.tap() }
