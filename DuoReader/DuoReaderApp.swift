@@ -3,7 +3,17 @@ import SwiftUI
 @main
 struct DuoReaderApp: App {
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-staticFacingPages") {
+                StaticFacingPages()
+            } else {
+                ContentView()
+            }
+            #else
+            ContentView()
+            #endif
+        }
     }
 }
 
@@ -31,3 +41,26 @@ let sampleBooks: [Book] = [
 ]
 
 private let catalog = LibraryCatalog(sampleBooks.map { ($0.storageKey, $0.text) })
+
+
+#if targetEnvironment(simulator)
+// Independent of reader state, timers, hinge events and display selection.
+private struct StaticFacingPages: View {
+    var body: some View {
+        HStack(spacing: 1) {
+            ForEach(0..<2, id: \.self) { index in
+                VStack(spacing: 20) {
+                    Text("纸上山河").font(.title2)
+                        .accessibilityIdentifier("static-page-" + String(index))
+                    Text("父亲用铅笔圈出我们的起点").font(.body)
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(red: 0.12, green: 0.21, blue: 0.28))
+            }
+        }
+        .background(Color.black)
+        .ignoresSafeArea()
+    }
+}
+#endif

@@ -148,4 +148,98 @@ final class AisleTests: XCTestCase {
         mark("back")
     }
 }
+
+@MainActor
+final class HandoverTests: XCTestCase {
+    func testStaticPages() { cycle(staticPages: true) }
+    func testCleanLamp() { cycle(staticPages: false) }
+
+    private func cycle(staticPages: Bool) {
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
+        let oldAngle = hinge.angle
+        let oldOrientation = device.orientation
+        let app = XCUIApplication()
+        defer {
+            app.terminate()
+            device.orientation = oldOrientation
+            hinge.angle = oldAngle
+        }
+        hinge.angle = 0
+        device.orientation = .portrait
+        app.launchArguments = staticPages ? ["-staticFacingPages"] :
+            ["-nosplash", "-reader", "-edition=reader.sample.hills"]
+        app.launch()
+        let key = staticPages ? "static" : "clean"
+        func mark(_ action: String) {
+            print("DUO_EVENT", key, action, Date().timeIntervalSince1970)
+        }
+        func dwell(_ seconds: Double) {
+            RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+        }
+        let play = app.buttons["lamp-play"]
+        let line = app.staticTexts["lamp-line"]
+        let position = app.staticTexts["lamp-position"]
+        let heading = app.staticTexts["lamp-exhibit"]
+        let left = app.staticTexts["static-page-0"]
+        let right = app.staticTexts["static-page-1"]
+        if staticPages {
+            guard left.waitForExistence(timeout: 35) else { XCTFail("Static page missing"); return }
+        } else {
+            let dot = app.buttons["controls"]
+            guard dot.waitForExistence(timeout: 35) else { XCTFail("Reader missing"); return }
+            if !app.buttons["目录"].exists { dot.tap() }
+            app.buttons["目录"].tap()
+            let entry = app.buttons["lamp-open"]
+            guard entry.waitForExistence(timeout: 12) else { XCTFail("Lamp entry missing"); return }
+            entry.tap()
+            guard play.waitForExistence(timeout: 12) else { XCTFail("Lamp missing"); return }
+            app.buttons["lamp-next"].tap()
+        }
+        func check(_ angle: CGFloat) {
+            dwell(1.5)
+            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+            if staticPages {
+                XCTAssertTrue(right.waitForExistence(timeout: 12))
+                XCTAssertLessThan(left.frame.maxX, right.frame.minX)
+            } else {
+                if angle == 0 { XCTAssertTrue(heading.waitForExistence(timeout: 12)) }
+                else { XCTAssertTrue(heading.waitForNonExistence(timeout: 12)) }
+                XCTAssertTrue(play.isHittable)
+                XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+                XCTAssertTrue(line.label.contains("父亲用铅笔圈出我们的起点"))
+                if angle != 0 { XCTAssertLessThan(play.frame.maxX, line.frame.minX) }
+            }
+            print("PAIR", key, angle, app.frame)
+        }
+        check(0)
+        mark("ready")
+        for _ in 0..<3 {
+            mark("fold")
+            hinge.angle = .pi / 2
+            check(.pi / 2)
+            mark("half")
+            mark("unfold")
+            hinge.angle = .pi
+            check(.pi)
+            mark("hold")
+            dwell(3.1)
+            mark("close")
+            hinge.angle = 0
+            mark("returned")
+            check(0)
+            mark("closed")
+            dwell(2)
+        }
+        if !staticPages {
+            app.buttons["lamp-next"].tap()
+            XCTAssertEqual(position.value as? String, "第 1 页，第 3 句")
+            dwell(1)
+            app.buttons["上一句"].tap()
+            XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+            dwell(1)
+        }
+        mark("done")
+    }
+}
 #endif

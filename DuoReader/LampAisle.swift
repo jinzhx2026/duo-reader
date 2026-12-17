@@ -98,6 +98,35 @@ struct LampAisle: View, Animatable {
                     }
                 }
             }
+            // Five recessed archways share the stacks' perspective. The pair of
+            // reading lights travels along the near rails as the sentence changes.
+            for index in (0..<5).reversed() {
+                let depth = 1.10 + CGFloat(index) * 0.31
+                let proximity = max(0, 1 - abs(Double(index) - 4 * Double(advance)))
+                for side: CGFloat in [-1, 1] {
+                    for end: CGFloat in [-1, 1] {
+                        let outer = project(0.92 * side, 0.68 * end, depth)
+                        let bend = project(0.92 * side, 0.86 * end, depth)
+                        let inner = project(0.72 * side, 0.96 * end, depth)
+                        let rim = project(0.72 * side, 0.96 * end, depth + 0.12)
+                        face(outer, bend, inner, rim, ice.opacity(0.08 + 0.12 * proximity))
+                        stroke(outer, bend, ice.opacity(0.38), 1.3 / depth)
+                        stroke(bend, inner, brass.opacity(0.25 + 0.72 * proximity), 2 / depth)
+                        stroke(inner, rim, ice.opacity(0.56), 1.2 / depth)
+                    }
+                }
+            }
+            for side: CGFloat in [-1, 1] {
+                let depth = 1.10 + 1.24 * advance
+                let point = project(side * 0.92, -0.86, depth)
+                let radius = 25 / depth
+                let halo = Gradient(colors: [brass.opacity(0.83), brass.opacity(0.18), .clear])
+                let disk = CGRect(x: point.x - radius, y: point.y - radius,
+                                  width: radius * 2, height: radius * 2)
+                context.fill(Path(ellipseIn: disk),
+                             with: .radialGradient(halo, center: point, startRadius: 0, endRadius: radius))
+                stroke(point, project(side * 0.72, -0.96, depth), brass, 2 / depth)
+            }
             // A dark elliptical reading area suppresses detail behind the type.
             context.translateBy(x: center.x, y: center.y)
             context.scaleBy(x: w, y: h)

@@ -17,6 +17,9 @@ OUT = Path("shelf")
 DISPLAYS = {"inner": "3"}
 CASES = {"testBaseline": "baseline", "testUnclocked": "unclocked",
          "testLiterature": "mist", "testNight": "night", "testRelief": "hills", "testRiver": "river"}
+PAIR = os.getenv("AISLE_PAIR") == "1"
+if PAIR:
+    CASES = {"testStaticPages": "static", "testCleanLamp": "clean"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -190,15 +193,20 @@ def verify():
         if key not in kept:
             evidence["cover-" + key] = dict(issues=["No XCTest video"])
     expected = "enter portrait rotate landscape restore upright fold folded half next previous unfold unfolded open hold close returned closed leave back".split()
+    if PAIR:
+        expected = ["ready"] + "fold half unfold hold close returned closed".split() * 3 + ["done"]
     for book in CASES.values():
         run = [e for e in events if e["book"] == book]
         if [e["action"] for e in run] != expected or any(
                 b["utc"] < a["utc"] for a, b in zip(run, run[1:])):
             evidence[book] = dict(issues=["missing or unordered operation markers"])
-        elif run[expected.index("close")]["utc"] - run[expected.index("hold")]["utc"] < 3:
+        elif any(run[i + 1]["utc"] - run[i]["utc"] < 3
+                 for i, action in enumerate(expected) if action == "hold"):
             evidence[book] = dict(issues=["insufficient open dwell"])
     trace_file = OUT / "lamp-trace.tsv"
-    if trace_file.exists():
+    if PAIR:
+        print("Uninstrumented pair: use original recordings and action order")
+    elif trace_file.exists():
         with trace_file.open() as stream:
             trace = [row for row in csv.reader(stream, delimiter="\t") if len(row) == 8]
         handover = verify_handover(trace, events, CASES.values())

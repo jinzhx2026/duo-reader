@@ -16,6 +16,8 @@ jobs:
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
         suite: ${{ fromJSON(contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+    env:
+      AISLE_PAIR: ${{ contains(github.event.head_commit.message, '[pair-control]') && '1' || '0' }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -170,10 +172,12 @@ jobs:
         if: matrix.suite == 'aisle'
         timeout-minutes: 16
         run: |
+          group=AisleTests
+          if [[ "$AISLE_PAIR" == 1 ]]; then group=HandoverTests; fi
           python ci/record_duo.py --prepare
           python ci/record_duo.py xcodebuild test-without-building -xctestrun build/Build/Products/*.xctestrun \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO \
-            -only-testing:DuoReaderUITests/AisleTests -resultBundlePath Aisle.xcresult
+            -only-testing:DuoReaderUITests/"$group" -resultBundlePath Aisle.xcresult
       - name: Audit both continuous screen recordings and operation markers
         if: always() && matrix.suite == 'aisle' && steps.boot.outcome == 'success'
         run: |

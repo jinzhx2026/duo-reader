@@ -176,7 +176,7 @@ def main():
     refs.update({"cover-" + k: v for k, v in references.items()})
     events = json.loads((root / "events.json").read_text())
     required = {"mist", "night", "hills", "river"}
-    if set(references) not in (required, required | {"baseline", "unclocked"}):
+    if set(references) not in (required, required | {"baseline", "unclocked"}, {"static", "clean"}):
         raise ValueError("Missing gallery or incomplete control pair")
     # Decode the independent recordings concurrently for real-time review.
     with ThreadPoolExecutor(max_workers=len(refs) if args.realtime else 1) as pool:
