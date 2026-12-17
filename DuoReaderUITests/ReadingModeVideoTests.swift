@@ -283,7 +283,9 @@ final class ReadingModeVideoTests: XCTestCase {
         if side { XCTAssertTrue(state.contains("source=api status=closed"), state) }
         dot.tap()
         checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: side)
-        app.buttons["返回书架"].tap()
+        touch("返回书架")
+        XCTAssertTrue(dot.waitForNonExistence(timeout: 15), "Reader stayed open")
+        XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 50))
         validate()
         app.terminate()

@@ -322,6 +322,15 @@ struct ReaderScreen: View {
             }
         }
         .persistentSystemOverlays(.hidden)
+        // Own the handoff on the reader, not the disappearing toolbar.
+        // Finishing a press animation must not gate navigation.
+        .task(id: inserting) {
+            guard inserting else { return }
+            do { try await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 1050)) }
+            catch { return }
+            guard !Task.isCancelled, inserting else { return }
+            onClose()
+        }
         .onChange(of: record, initial: true) {
             graph = KnowledgeMap([source])
             if let store { record.save(key: book.storageKey, store: store) }
@@ -383,10 +392,8 @@ struct ReaderScreen: View {
         if let store { record.save(key: book.storageKey, store: store) }
         ArchiveAudit.record("ribbon")
         withAnimation(.easeOut(duration: 0.12)) { controlsVisible = false }
-        withAnimation(.timingCurve(0.23, 0.12, 0.26, 1, duration: reduceMotion ? 0.2 : 1.05), completionCriteria: .removed) {
+        withAnimation(.timingCurve(0.23, 0.12, 0.26, 1, duration: reduceMotion ? 0.2 : 1.05)) {
             inserting = true
-        } completion: {
-            onClose()
         }
     }
 
@@ -398,6 +405,7 @@ struct ReaderScreen: View {
                 returnToShelf()
             } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("返回书架")
             if !side { Spacer() }
