@@ -182,6 +182,7 @@ final class TurnVideoTests: XCTestCase {
         print("LAMP voice", voice.label)
         voice.tap()
         XCTAssertTrue(voice.isSelected)
+        XCTAssertTrue(app.staticTexts["lamp-warming"].waitForNonExistence(timeout: 220))
         app.buttons["lamp-done"].tap()
         XCTAssertTrue(play.waitForExistence(timeout: 8))
         XCTAssertEqual(position.value as? String, expected)

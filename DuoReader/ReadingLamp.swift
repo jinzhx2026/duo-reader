@@ -24,13 +24,17 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         }
     }
 
-    private var choices: [LampChoice]?
-    func prepare(_ completion: @escaping ([LampChoice]) -> Void) {
+    private let catalogLock = NSLock()
+    private var choices: [LampChoice] = []
+    func prepare(loaded: @escaping ([LampChoice]) -> Void, ready: @escaping () -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            let list = LampChoice.installed()
+            catalogLock.withLock { choices = list }
+            loaded(list)
+        }
         queue.async { [self] in
             if synth == nil { synth = AVSpeechSynthesizer() }
-            let list = LampChoice.installed()
-            choices = list
-            completion(list)
+            ready()
         }
     }
 
@@ -42,8 +46,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             synth = speaker
             speaker.delegate = self
             guard request.valid else { return }
-            let list = choices ?? LampChoice.installed()
-            choices = list
+            let list = catalogLock.withLock { choices }
             let selected = list.first { $0.id == profile.identifier } ?? list.first { $0.mainland }
             let preferred = selected.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
             guard let voice = preferred ?? AVSpeechSynthesisVoice(language: "zh-CN") else {
@@ -95,9 +98,20 @@ final class LampVoice: ObservableObject {
     private var profile = LampProfile()
     @Published var choices: [LampChoice]?
 
+    @Published var slow = false
+    @Published var ready = false
+    private var started = false
+
     func prepare() {
-        speaker.prepare { [weak self] list in
+        guard !started else { return }
+        started = true
+        speaker.prepare(loaded: { [weak self] list in
             DispatchQueue.main.async { self?.choices = list }
+        }, ready: { [weak self] in
+            DispatchQueue.main.async { self?.ready = true }
+        })
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            self?.slow = true
         }
     }
 

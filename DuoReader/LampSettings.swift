@@ -58,6 +58,10 @@ struct LampSettings: View {
                         else { sample.move(to: 0); sample.toggle(passage, profile: profile) }
                     }.accessibilityIdentifier("lamp-preview")
                     if !sample.notice.isEmpty { Text(sample.notice).font(.caption) }
+                    if !reader.ready {
+                        Text(reader.slow ? "系统语音启动较慢，可先调整参数或返回阅读。" : "正在准备朗读…")
+                            .font(.caption).accessibilityIdentifier("lamp-warming")
+                    }
                 }
                 Section {
                     option("自动 · 优先高质量普通话", id: "")
@@ -68,7 +72,10 @@ struct LampSettings: View {
                         ForEach(choices) { item in
                             option(item.label, id: item.id).accessibilityIdentifier("lamp-voice-" + item.id)
                         }
-                    } else { Text("正在查找本机中文音色…") }
+                        if choices.isEmpty { Text("未找到其他中文音色，可使用系统默认语音。") }
+                    } else {
+                        Text(reader.slow ? "本机音色列表响应较慢，可先用自动模式或稍后再试。" : "正在查找本机中文音色…")
+                    }
                 } header: { Text("音色") } footer: {
                     Text("可在系统设置的辅助功能中下载更多中文语音，再重新打开听读。")
                 }
