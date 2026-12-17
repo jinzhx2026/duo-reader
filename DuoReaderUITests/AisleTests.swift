@@ -486,7 +486,25 @@ final class DeskTests: XCTestCase {
         tap("desk-lights")
         XCTAssertEqual(lights.isSelected, before)
         mark("lightsRestored")
+        tap("desk-阅读")
+        func changeLayout(to enabled: Bool) {
+            let current = app.buttons["desk-current-flow"]
+            if !current.waitForExistence(timeout: 2) || !current.isHittable {
+                app.swipeUp()
+            }
+            tap("desk-current-flow")
+            XCTAssertEqual(current.isSelected, enabled)
+        }
+        changeLayout(to: true)
         tap("appearance-done")
+        mark("flow")
+        tap("flow-settings")
+        checkDesk()
+        XCTAssertEqual(font.value as? String, saved)
+        changeLayout(to: false)
+        tap("appearance-done")
+        XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 15))
+        mark("original")
         if !app.buttons["目录"].exists { tap("controls") }
         tap("目录")
         tap("lamp-open")
