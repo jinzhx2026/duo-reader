@@ -7,6 +7,11 @@ struct BookViewport: Equatable {
     let hinge: ReaderHinge
     let source: String
 
+    func sideTools(_ insets: EdgeInsets) -> Bool {
+        layout.sideTools(hinge.status, safeHeight: layout.size.height - insets.top - insets.bottom,
+                         trailing: insets.trailing)
+    }
+
     func feedback(window: ReadingWindow, mode: ReadingMode) -> String {
         let axis = layout.spread ? (layout.stacked ? "horizontal" : "vertical") : "none"
         let angle = hinge.degrees.map { String(Int($0.rounded())) } ?? "nil"
@@ -115,7 +120,8 @@ struct HingeBookWindow<Content: View>: View {
                     .scaleEffect(scale)
                     .frame(width: size.width * scale, height: size.height * scale)
                 Spacer(minLength: 0)
-                Button("模拟布局 · 切换姿态") { step = (step + 1) % 5 }
+                Button(sample.source == "phoneFixture" ? "模拟布局 · 375 × 667" : "模拟布局 · 切换姿态") { step = (step + 1) % 5 }
+                    .disabled(sample.source == "phoneFixture")
                     .accessibilityIdentifier("next-pose")
                     .font(.caption).foregroundStyle(.white)
                     .frame(width: 192, height: 50)
@@ -127,6 +133,10 @@ struct HingeBookWindow<Content: View>: View {
     }
 
     private static func sample(_ index: Int) -> BookViewport {
+        if ProcessInfo.processInfo.arguments.contains("-phoneLayout") {
+            let layout = ReaderLayout(size: CGSize(width: 375, height: 667))
+            return BookViewport(layout: layout, hinge: .unavailable, source: "phoneFixture")
+        }
         let horizontal = index == 3
         let closed = index == 4
         let half = index == 1 || horizontal

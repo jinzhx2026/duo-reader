@@ -346,7 +346,7 @@ struct OpenBookView: View {
         let fullWidth = spread ? 2 * w : w
         let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
         let origin = spread ? -w * (1 - open) * 0.5 : (folding ? 0 : w * 0.5 * open)
-        let flow = flowCache.resolve(book, record: record, layout: layout, insets: insets)
+        let flow = flowCache.resolve(book, record: record, viewport: viewport, insets: insets)
         let printedBook = flow?.edition.book ?? book
         let anchor = flow?.page ?? record.page
         let window = ReadingWindow(count: printedBook.pages.count, spread: spread, anchor: anchor)

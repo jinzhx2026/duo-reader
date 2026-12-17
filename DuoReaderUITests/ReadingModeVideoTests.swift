@@ -182,6 +182,49 @@ final class ReadingModeVideoTests: XCTestCase {
         for result in [large, pair, small, single] { XCTAssertEqual(result[3], initial[3]) }
         app.terminate()
         verifyContinuousEdition()
+        verifyPhoneControls()
+    }
+
+    private func checkTools(_ app: XCUIApplication, names: [String], side: Bool) {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.45))
+        var previous: CGRect?
+        for name in names {
+            let item = app.buttons[name]
+            XCTAssertTrue(item.waitForExistence(timeout: 12), name)
+            let rect = item.frame
+            print("TOOLS \(name) \(rect)")
+            XCTAssertTrue(!rect.isEmpty && app.frame.contains(rect), name)
+            if side { XCTAssertGreaterThan(rect.midX, app.frame.midX) }
+            if let prior = previous {
+                if side {
+                    XCTAssertEqual(prior.midX, rect.midX, accuracy: 3)
+                    XCTAssertLessThanOrEqual(prior.maxY, rect.minY + 1)
+                } else {
+                    XCTAssertEqual(prior.midY, rect.midY, accuracy: 3)
+                    XCTAssertLessThanOrEqual(prior.maxX, rect.minX + 1)
+                }
+            }
+            previous = rect
+        }
+    }
+
+    private func verifyPhoneControls() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reader","-nosplash","-folioLab","-phoneLayout","-hingeFeedback","-showcontrols","-leftAnchor"]
+        app.launch()
+        let dot = app.buttons["controls"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 45))
+        let state = dot.value as? String ?? ""
+        print("PHONE LAYOUT " + state)
+        XCTAssertTrue(state.contains("source=phoneFixture") && state.contains("tools=horizontal"))
+        checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+        app.buttons["目录"].tap()
+        XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
+        app.buttons["flow-start"].tap()
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        app.buttons["flow-next"].tap()
+        XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
+        app.terminate()
     }
 
     // Real shelf, standard persistence and OS viewport on a fresh CI simulator.
@@ -223,6 +266,8 @@ final class ReadingModeVideoTests: XCTestCase {
             print("SHELF SOURCE " + state)
             XCTAssertTrue(state.contains("source=api") && state.contains("status=closed"), state)
             dot.tap()
+            XCTAssertTrue(state.contains("tools=side"))
+            checkTools(app, names: ["page-note","bookmark","目录","字号","纸色","亮度","进度","星图"], side: true)
             tap("目录")
             tap("flow-start")
         }
@@ -258,7 +303,8 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 75))
         RunLoop.current.run(until: Date().addingTimeInterval(8))
         start(0)
-        verify(mist + fresh)
+        verify(mist + fresh + ["tools=side"])
+        checkTools(app, names: ["flow-shelf","flow-pins","flow-original","flow-previous","flow-next","flow-font"], side: true)
         tap("flow-next")
         let turned = verify(mist + ["page=2"])
         guard let anchor = turned["offset"], let original = turned["original"] else {
@@ -333,7 +379,8 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["目录"].tap()
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
         app.buttons["flow-start"].tap()
-        check(["page=1", "offset=0", "spread=true", "font=20"])
+        check(["page=1", "offset=0", "spread=true", "font=20", "tools=side"])
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: true)
         app.buttons["flow-next"].tap()
         let turned = check(["page=3"])
         guard let anchor = turned["offset"], let original = turned["original"] else {
@@ -359,6 +406,8 @@ final class ReadingModeVideoTests: XCTestCase {
             let result = check(same + ["posture=" + posture, "stacked=\(stacked)",
                                        "spread=\(posture != "closed")", "pins=1"])
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            XCTAssertEqual(result["tools"], stacked ? "horizontal" : "side")
+            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: !stacked)
             return result
         }
         _ = advance("partial")

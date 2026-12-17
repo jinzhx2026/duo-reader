@@ -190,7 +190,7 @@ struct StarAtlas: View {
                     Text(item.rawValue)
                         .font(.system(size: 15, weight: tab == item ? .semibold : .regular))
                         .foregroundStyle(tab == item ? ink : palette.silver)
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(tab == item ? ink.opacity(0.12) : .clear, in: Capsule())
                         .contentShape(Rectangle())
                 }
@@ -270,14 +270,14 @@ struct StarAtlas: View {
                 if count > 1 {
                     Button("对照") { partnerIndex = (i + 1) % count }
                         .font(.subheadline.weight(.medium)).foregroundStyle(palette.ice)
-                        .frame(minWidth: 40, minHeight: 40)
+                        .frame(minWidth: 44, minHeight: 44)
                         .accessibilityIdentifier("pair-sources")
                     Button { offset = (i + count - 1) % count } label: {
-                        Image(systemName: "chevron.left").frame(width: 36, height: 38)
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
                     }.accessibilityLabel("上一处")
                     Text("\(i+1) / \(count)").font(.caption).monospacedDigit()
                     Button { offset = (i + 1) % count } label: {
-                        Image(systemName: "chevron.right").frame(width: 36, height: 38)
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44)
                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
                 }
             }

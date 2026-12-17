@@ -84,10 +84,10 @@ struct ContinuousReader: View {
         private var lastRecord: ReadingRecord?
         private var position: Position?
 
-        func resolve(_ source: Book, record: ReadingRecord, layout: ReaderLayout,
+        func resolve(_ source: Book, record: ReadingRecord, viewport: BookViewport,
                      insets: EdgeInsets) -> Position? {
             guard record.continuous == true else { return nil }
-            let metrics = ContinuousReader.metrics(layout, insets: insets, record: record)
+            let metrics = ContinuousReader.metrics(viewport, insets: insets, record: record)
             if cached?.metrics != metrics || cached?.book.storageKey != source.storageKey {
                 cached = Edition(source, metrics)
                 position = nil
@@ -108,11 +108,13 @@ struct ContinuousReader: View {
     @State private var showingPins = false
     @State private var pendingPin: Int?
     @State private var cueID = UUID()
-    private static func metrics(_ layout: ReaderLayout, insets: EdgeInsets, record: ReadingRecord) -> Metrics {
+    private static func metrics(_ viewport: BookViewport, insets: EdgeInsets, record: ReadingRecord) -> Metrics {
+        let layout = viewport.layout
+        let side = viewport.sideTools(insets)
         let a = layout.leafSize(second: false)
         let b = layout.leafSize(second: true)
-        let horizontal = max(24, insets.leading, insets.trailing, layout.stacked ? 0 : layout.foldInset + 14)
-        let vertical = max(16, insets.top, insets.bottom + 52, layout.stacked ? layout.foldInset + 10 : 0)
+        let horizontal = max(24, insets.leading, insets.trailing + (side ? 64 : 0), layout.stacked ? 0 : layout.foldInset + 14)
+        let vertical = max(16, insets.top, insets.bottom + (side ? 14 : 52), layout.stacked ? layout.foldInset + 10 : 0)
         let width = floor(min(a.width, b.width) - 2 * horizontal)
         let height = floor(min(a.height, b.height) - 2 * vertical - 72)
         let points = min(28, max(16, record.flowPoints ?? 20))
@@ -122,7 +124,7 @@ struct ContinuousReader: View {
     var body: some View {
         ZStack {
             paper.color
-            if let current = cache.resolve(source, record: record, layout: viewport.layout, insets: insets) {
+            if let current = cache.resolve(source, record: record, viewport: viewport, insets: insets) {
                 reader(current.edition, page: current.page, offset: current.offset)
             } else {
                 fallback
@@ -171,6 +173,8 @@ struct ContinuousReader: View {
 
     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
         let layout = viewport.layout
+        let side = viewport.sideTools(insets)
+        let tools = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         let points = edition.metrics.points
         let pages = edition.chapter.pages
         let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
@@ -184,6 +188,7 @@ struct ContinuousReader: View {
         var info = "pins=\(record.passageBookmarks.count) offset=\(offset) font=\(points) page=\(page + 1) total=\(pages.count) spread=\(layout.spread) original=\(record.page + 1)"
         #if targetEnvironment(simulator)
         if trace && (ProcessInfo.processInfo.arguments.contains("-flowTest") || ProcessInfo.processInfo.arguments.contains("-shelfFlow")) {
+            info += side ? " tools=side" : " tools=horizontal"
             info += " book=\(source.storageKey)"
             info += " posture=\(viewport.hinge.status.rawValue) stacked=\(layout.stacked)"
             info += Self.openingEvidence
@@ -218,8 +223,9 @@ struct ContinuousReader: View {
             }
             .overlay(alignment: .topTrailing) {
                 pinButton(edition, window: window, offset: offset)
+                    .padding(.top, side ? 52 : 0)
             }
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: side ? .topTrailing : .topLeading) {
                 Button(action: returnToShelf) {
                     Image(systemName: "chevron.left")
                         .frame(width: 44, height: 44).glassOrb()
@@ -227,12 +233,12 @@ struct ContinuousReader: View {
                 .buttonStyle(DockPressStyle())
                 .accessibilityLabel("返回书架")
                 .accessibilityIdentifier("flow-shelf")
-                .padding(.leading, insets.leading + 8)
+                .padding(side ? .trailing : .leading, (side ? insets.trailing : insets.leading) + 8)
                 .padding(.top, insets.top + 4)
                 .opacity(inserting ? 0 : 1)
             }
-            .overlay(alignment: .bottom) {
-                HStack(spacing: 6) {
+            .overlay(alignment: side ? .bottomTrailing : .bottom) {
+                tools {
                     Button("原版") { record.continuous = nil }
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityIdentifier("flow-original")
@@ -242,7 +248,8 @@ struct ContinuousReader: View {
                     .disabled(window.previous == nil)
                     .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
                     Text("\(page + 1) / \(pages.count)")
-                        .monospacedDigit().accessibilityIdentifier("flow-position")
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
                         .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
                     Button { if let next = window.next { selection.wrappedValue = next } } label: {
                         Image(systemName: "chevron.right").frame(width: 44, height: 44)
@@ -255,9 +262,11 @@ struct ContinuousReader: View {
                 }
                 .font(.system(size: 14, weight: .medium))
                 .buttonStyle(.plain).foregroundStyle(.white)
-                .padding(.horizontal, 10).glassPill(radius: 22)
+                .padding(.horizontal, side ? 4 : 10).padding(.vertical, side ? 6 : 0)
+                .glassPill(radius: 22)
+                .padding(.trailing, side ? insets.trailing + 4 : 0)
                 .padding(.bottom, insets.bottom + 4)
-                .offset(x: layout.controlsOffset)
+                .offset(x: side ? 0 : layout.controlsOffset)
                 .opacity(inserting ? 0 : 1)
             }
             .overlay {

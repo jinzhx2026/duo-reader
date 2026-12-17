@@ -4,6 +4,24 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    for size in [CGSize(width: 320, height: 568), CGSize(width: 375, height: 667),
+                 CGSize(width: 393, height: 852), CGSize(width: 430, height: 932),
+                 CGSize(width: 466, height: 678), CGSize(width: 951, height: 669)] {
+        for box in [size, CGSize(width: size.height, height: size.width)] {
+            let normal = ReaderLayout(size: box)
+            for status in [ReaderHinge.Status.unavailable, .unknown] {
+                precondition(!normal.sideTools(status, safeHeight: box.height, trailing: 0))
+            }
+        }
+    }
+    let outerTools = ReaderLayout(size: CGSize(width: 466, height: 678), posture: .closed)
+    precondition(outerTools.sideTools(.closed, safeHeight: 610, trailing: 64))
+    precondition(!outerTools.sideTools(.closed, safeHeight: 500, trailing: 64))
+    let innerTools = ReaderLayout(size: CGSize(width: 951, height: 669), posture: .open)
+    precondition(innerTools.sideTools(.open, safeHeight: 610, trailing: 64))
+    let tallTools = ReaderLayout(size: CGSize(width: 669, height: 951), posture: .partial)
+    precondition(!tallTools.sideTools(.partial, safeHeight: 900, trailing: 0))
+    print("Control placement: 24 non-hinge and 4 Duo cases passed")
     // Exercise both ends and intermediate frames, not just the final page.
     for step in 0...100 {
         let phase = ComparisonPhase(progress: CGFloat(step) / 100, reduced: true)

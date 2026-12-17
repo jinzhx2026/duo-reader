@@ -99,6 +99,15 @@ struct ReaderLayout: Equatable {
         return (stacked ? fold.height : fold.width) / 2
     }
 
+    // Only a known hinge can opt in. A wide phone in landscape is
+    // still a phone. The entire column must fit on one side of the fold.
+    func sideTools(_ status: ReaderHinge.Status, safeHeight: CGFloat, trailing: CGFloat) -> Bool {
+        guard status == .closed || status == .open || status == .partial else { return false }
+        guard !stacked, safeHeight >= 560 else { return false }
+        let start = spread ? (fold?.maxX ?? spine) : 0
+        return size.width - start - trailing >= 320
+    }
+
     var controlsOffset: CGFloat {
         guard spread, !stacked else { return 0 }
         let right = fold?.maxX ?? spine

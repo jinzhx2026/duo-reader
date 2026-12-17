@@ -114,15 +114,17 @@ struct ReaderScreen: View {
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
-        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + (pulse.map { " topic=" + $0.term } ?? "")
+        let side = viewport.sideTools(insets)
+        let reserve: CGFloat = side && controlsVisible ? 62 : 0
+        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + (side ? " tools=side" : " tools=horizontal") + (pulse.map { " topic=" + $0.term } ?? "")
         let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
         return ZStack {
             // Keep the original ink under the reveal. The resting backing
             // has no gestures, visit side effects, or second Metal renderer.
             let resting = SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                         format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible,
+                         format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
                          topInset: insets.top, bottomInset: insets.bottom,
-                         leadingInset: insets.leading, trailingInset: insets.trailing,
+                         leadingInset: insets.leading, trailingInset: insets.trailing + reserve,
                          citation: citation, annotations: record.notes, previewOnly: compare,
                          bindingLayout: compare ? layout : nil)
             resting
@@ -131,9 +133,9 @@ struct ReaderScreen: View {
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                             format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible,
+                             format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
                              topInset: insets.top, bottomInset: insets.bottom,
-                             leadingInset: insets.leading, trailingInset: insets.trailing,
+                             leadingInset: insets.leading, trailingInset: insets.trailing + reserve,
                              citation: citation, annotations: record.notes,
                              bindingLayout: layout, boundSecond: textSecond,
                              studyTerms: mode == .atlas ? graph.topics.map(\.name) : [])
@@ -155,7 +157,7 @@ struct ReaderScreen: View {
                 resting.pageSlot(full.base + (layout.stacked ? 1 : 0))
             }
             .frame(width: layout.size.width, height: layout.size.height)
-            chrome(layout: pages, insets: padding, window: window, feedback: feedback)
+            chrome(layout: pages, insets: padding, window: window, feedback: feedback, side: side)
                 .frame(width: pages.size.width, height: pages.size.height)
                 .overlay {
                     ReadingRibbon(layout: pages, second: window.anchor != window.base,
@@ -261,18 +263,18 @@ struct ReaderScreen: View {
     }
 
     private func chrome(layout: ReaderLayout, insets: EdgeInsets,
-                        window: ReadingWindow, feedback: String) -> some View {
+                        window: ReadingWindow, feedback: String, side: Bool) -> some View {
         VStack(spacing: 2) {
             if controlsVisible {
-                header(showTitle: !layout.spread, window: window)
-                    .padding(.leading, insets.leading)
-                    .padding(.trailing, insets.trailing)
+                header(showTitle: !layout.spread && !side, window: window, side: side)
+                    .padding(.leading, side ? 0 : insets.leading)
+                    .padding(.trailing, side ? 0 : insets.trailing)
                     .padding(.top, insets.top)
                     .transition(.opacity)
             }
-            Spacer().allowsHitTesting(false)
+            Spacer(minLength: 0).allowsHitTesting(false)
             if controlsVisible {
-                dock(window: window).offset(x: layout.controlsOffset).transition(.opacity)
+                dock(window: window, side: side).offset(x: side ? 0 : layout.controlsOffset).transition(.opacity)
             }
             Button {
                 withAnimation(.easeOut(duration: 0.16)) { controlsVisible.toggle() }
@@ -296,12 +298,15 @@ struct ReaderScreen: View {
                             .frame(width: 90, height: 44).contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("atlas-end")
-                    .offset(x: 95)
+                    .offset(x: side ? -50 : 95)
                 }
             }
-            .offset(x: layout.controlsOffset)
+            .offset(x: side ? 0 : layout.controlsOffset)
         }
-        .padding(.bottom, insets.bottom)
+        .frame(width: side ? 52 : nil)
+        .padding(.trailing, side ? insets.trailing + 8 : 0)
+        .frame(maxWidth: .infinity, alignment: side ? .trailing : .center)
+        .padding(.bottom, insets.bottom + (side ? 6 : 0))
     }
 
     var body: some View {
@@ -385,16 +390,17 @@ struct ReaderScreen: View {
         }
     }
 
-    private func header(showTitle: Bool, window: ReadingWindow) -> some View {
+    private func header(showTitle: Bool, window: ReadingWindow, side: Bool) -> some View {
         let marked = record.bookmarks.contains(record.page)
-        return HStack {
+        let group = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout())
+        return group {
             Button {
                 returnToShelf()
             } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
             }
             .accessibilityLabel("返回书架")
-            Spacer()
+            if !side { Spacer() }
             if showTitle {
                 Text(book.title).font(.subheadline.bold()).lineLimit(1)
                     .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
@@ -436,7 +442,7 @@ struct ReaderScreen: View {
             .accessibilityIdentifier("bookmark")
         }
         .foregroundColor(.white).buttonStyle(DockPressStyle())
-        .padding(.horizontal).padding(.top, 6)
+        .padding(.horizontal, side ? 0 : 16).padding(.top, 6)
     }
 
     private func enter(_ requested: ReadingMode) {
@@ -444,8 +450,9 @@ struct ReaderScreen: View {
         mode = requested
     }
 
-    private func dock(window: ReadingWindow) -> some View {
-        HStack(spacing: 4) {
+    private func dock(window: ReadingWindow, side: Bool) -> some View {
+        let group = side ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return group {
             dockItem("list.bullet", "目录") { panel = .contents }
             dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
                 .accessibilityValue("\(Int(fontSize))")
@@ -477,7 +484,7 @@ struct ReaderScreen: View {
                     .accessibilityIdentifier("resume-spread")
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 6).glassPill(radius: 24)
+        .padding(.horizontal, side ? 4 : 10).padding(.vertical, 6).glassPill(radius: 24)
     }
 
     private func dockItem(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
