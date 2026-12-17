@@ -1,0 +1,141 @@
+"""Review Duo aisle recordings in presentation order. Requires ffmpeg and numpy.
+
+Run python ci/review_aisle.py <extracted artifact dir> [--realtime].
+Clock calibration measures rendered timestamps, not physical screen latency.
+A missing color or a dark frame is a review candidate, never a UI assertion.
+"""
+import argparse
+import csv
+import itertools
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import statistics
+import subprocess
+import time
+
+import numpy as np
+
+
+def read_tick(im):
+    # LampVideoClock is 128 x 12 pt, trailing inset 24 pt, top inset 8 pt.
+    # The outer landscape pass can be rotated and is not used for calibration.
+    crop = im[:50, -174:]
+    red, green, blue = crop.transpose(2, 0, 1)
+    y, x = np.where((red > 180) & (green < 65) & (blue > 180))
+    if len(x) < 24:
+        return None
+    x, y = int(np.median(x)), int(np.median(y))
+    if x + 94 >= crop.shape[1] or y < 1:
+        return None
+    row = crop[y - 1:y + 2].mean(axis=0)
+    r, g, b = row[x + 88]
+    if r > 90 or g < 130 or b < 160:
+        return None
+    tick = 0
+    for i in range(16):
+        value = row[x + 7 + i * 5].mean()
+        if 70 < value < 185:
+            return None
+        tick = tick * 2 + int(value >= 185)
+    return tick
+
+
+def clock_origin(rows, reference):
+    # Unwrap modulo 6553.6 s near this recording, including a wrap mid-case.
+    samples = []
+    for pts, _, tick in rows:
+        if tick is not None:
+            epoch = round(((reference + pts) * 10 - tick) / 65536)
+            samples.append((tick + 65536 * epoch) / 10 - pts)
+    if len(samples) < 8:
+        return None
+    center = statistics.median(samples)
+    if abs(center - reference) > 30:
+        return None
+    errors = sorted(abs(t - center) for t in samples)
+    return center, errors[int(0.95 * len(errors))], len(samples)
+
+
+def classify(im, inner):
+    sample = im[::3, ::3]
+    if sample.mean() < 2:
+        return "dark"
+    if sample.mean() > 120:
+        return "paper"
+    r, g, b = sample.transpose(2, 0, 1)
+    gold = (r > 184) & (g > 117) & (b < 172) & (r > g)
+    ink = (r > 145) & (g > 145) & (b > 145)
+    if inner:
+        # Ignore the clock and require controls in the left leaf.
+        gold, ink = gold[153:, 11:152], ink[20:, 159:]
+    else:
+        ink = ink[20:]
+    if ink.sum() > 22:
+        return "both" if gold.sum() > 38 else "text"
+    return "other"
+
+
+def review(path, realtime):
+    inner = path.stem == "inner"
+    w, h = (951, 669) if inner else (466, 678)
+    filters = ("transpose=1," if inner else "") + f"scale={w}:{h},format=rgb24,setpts=N/TB"
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-fflags", "+igndts",
+               "-copyts", "-threads", "2", "-noautorotate", "-i", str(path), "-filter_threads", "1",
+               "-vf", filters, "-fps_mode", "passthrough", "-f", "rawvideo", "-"]
+    with path.with_suffix(".csv").open() as f:
+        times = [float(r["seconds"]) for r in csv.DictReader(f)]
+    if not times or times != sorted(times):
+        raise ValueError(f"Invalid timing for {path}")
+    rows = []
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
+        start = time.monotonic()
+        for pts in times:
+            data = proc.stdout.read(w * h * 3)
+            if len(data) != w * h * 3:
+                raise ValueError(f"Missing frame at {pts} in {path}")
+            if realtime:
+                time.sleep(max(0, start + pts - time.monotonic()))
+            im = np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3)
+            rows.append((pts, classify(im, inner), read_tick(im)))
+        if proc.stdout.read(1) or proc.wait():
+            raise ValueError(f"Decode mismatch for {path}")
+    with path.with_suffix(".review.csv").open("w") as f:
+        out = csv.writer(f)
+        out.writerow(("seconds", "appearance", "render_tick"))
+        out.writerows(rows)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--realtime", action="store_true")
+    args = parser.parse_args()
+    root = args.folder
+    references = json.loads((root / "cover-starts.json").read_text())
+    refs = {"inner": json.loads((root / "clocks.json").read_text())["inner"]["launch"]}
+    refs.update({"cover-" + k: v for k, v in references.items()})
+    events = json.loads((root / "events.json").read_text())
+    if set(references) != {"mist", "night", "hills", "river"}:
+        raise ValueError("Expected four cover recordings")
+    # Decode the independent recordings concurrently for real-time review.
+    with ThreadPoolExecutor(max_workers=5 if args.realtime else 1) as pool:
+        tasks = {stem: pool.submit(review, root / (stem + ".mp4"), args.realtime)
+                 for stem in refs}
+    for stem, ref in refs.items():
+        rows = tasks[stem].result()
+        origin = clock_origin(rows, ref)
+        print(stem, len(rows), "clock (offset UTC, p95 deviation, n)", origin, flush=True)
+        if origin:
+            for e in events:
+                if (stem == "inner" or stem == "cover-" + e["book"]) and e["action"] in (
+                        "fold", "hold", "close", "returned", "closed"):
+                    print(e["book"], e["action"], round(e["utc"] - origin[0], 3))
+        for state, group in itertools.groupby(rows, key=lambda r: r[1]):
+            frames = list(group)
+            print(state, frames[0][0], frames[-1][0], len(frames), flush=True)
+
+
+if __name__ == "__main__":
+    main()

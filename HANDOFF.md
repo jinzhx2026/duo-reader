@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 205 轮四馆自动测试通过，双屏原片已核查。两处内屏左页短暂消失，连续过渡待验。第 201 轮另有语音联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，第 206 轮已加入双屏时间码，等待新录屏。第 205 轮四馆自动测试通过。两处内屏左页短暂消失，连续过渡待验。第 201 轮另有语音联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -18,12 +18,22 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [b11c4b3](https://github.com/jinzhx2026/duo-reader/commit/b11c4b3695691fe3d5b36847086ff2bb9c59582a)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [9abf2f5](https://github.com/jinzhx2026/duo-reader/commit/9abf2f5989d079652717f1b7f6d90116d1463dfd)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先复查下方 #205 的两处左页消失，分开记录展开稳定期与闭合瞬间。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先核对 [#206 录屏任务](https://github.com/jinzhx2026/duo-reader/actions/runs/50076944587) 的最新尝试，复查 #205 的两处左页消失。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 206 轮 · 对齐两路录屏与铰链动作
+
+[代码](https://github.com/jinzhx2026/duo-reader/commit/9abf2f5989d079652717f1b7f6d90116d1463dfd) · [四馆录屏任务](https://github.com/jinzhx2026/duo-reader/actions/runs/50076944587)。首次排队后取消，无构建步骤，已单独重试。尚无新动态验收结论。
+
+- 测试参数 `-duoVideoClock` 仅在模拟器上启用右上角的共享时间码，真机不包含该视图。时间码为 UTC 的十分之一秒计数低 16 位。每馆增加 fold/unfold/close 的调用返回标记和展开停留起点 hold。展开停留至少 3 秒，期间 6 次检查播放键、正文位置与第 2 句，另记录窗口和控件坐标。每馆应有 20 个操作标记。
+- 下载并解压原片与 JSON、CSV 到同一目录，安装 FFmpeg 和 NumPy 后运行 `python3 ci/review_aisle.py 解压目录 --realtime`。保留原片，输出逐帧 .review.csv 与各段时间。已用 #205 的 2807 帧回归，复现两段 6 帧和 4 帧异常。旧片没有时间码，返回 None。
+- 以 hold 到 close 作为停留期，逐段对照 close 到 returned 以及 closed。脚本只识别固定 Duo 尺寸下的色块、亮度和渲染时间，横屏外屏转向期间不参与校时。误差较大、时间码不足或事件靠近边界时保留待验。程序识别不代替观看，不能据此单独证明硬件切屏时延。
+
+
 
 ### 第 205 轮 · 半折切句通过，切屏仍待验
 
@@ -723,6 +733,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-17 | #203 · edc3ed7 | 平衡断行、等候亮屏、半折切句，4/4 通过 | 真机倒扣、大字号 |
 | 2026-12-17 | #204 · 45cea82 | 外屏录制失败，内屏复现半折空页 | 双路录制、控件定位 |
 | 2026-12-17 | #205 · b11c4b3 | 四馆通过，五段原片完整解码 | 关屏前左页消失、双屏对时 |
+| 2026-12-17 | #206 · 9abf2f5 | 增加双屏计时和展开停留检查 | 等待重试录屏 |
 
 ## 第 134 轮历史交接快照
 
