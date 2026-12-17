@@ -19,11 +19,20 @@ func testHingeLayout() {
     }
     for status in [ReaderHinge.Status.open, .partial] {
         let split = ReaderLayout(size: CGSize(width: 466, height: 669),
-                                 posture: status, compactPane: true)
+                                 division: CGRect(x: 225, y: 0, width: 16, height: 669),
+                                 active: true, posture: status, compactPane: true)
         precondition(!split.spread && !split.stacked && split.fold == nil)
         for left in [true, false] {
             let leading: CGFloat = left ? 84 : 0
             let trailing: CGFloat = left ? 0 : 84
+            let back: CGFloat = leading + 110
+            let next: CGFloat = 466 - trailing - 110
+            precondition(split.acceptsTurn(start: back, forward: false, before: leading, after: trailing))
+            precondition(split.acceptsTurn(start: next, forward: true, before: leading, after: trailing))
+            for forward in [false, true] {
+                precondition(!split.acceptsTurn(start: leading + 191, forward: forward,
+                                                before: leading, after: trailing))
+            }
             precondition(split.shelfWidth(leading: leading, trailing: trailing) == 382)
         }
     }
@@ -149,6 +158,23 @@ func testHingeLayout() {
         let now = Date()
         for sign: CGFloat in [-1, 1] {
             let flight = PageLanding(start: now, from: sign * 0.25, projected: sign * 0.8, window: w)
+            for advance in [true, false] {
+                for v: CGFloat in [0, 0.5, 2, 100] {
+                    let release = PageLanding(start: now, from: sign * 0.25,
+                        projected: sign * (advance ? 0.8 : 0.08), window: w,
+                        speed: sign * (advance ? v : -v))
+                    precondition(release.target == (advance ? flight.target : nil))
+                    if v > 0 && advance { precondition(release.duration < flight.duration) }
+                    var last = release.from
+                    for frame in 1...120 {
+                        let point = release.progress(at: now.addingTimeInterval(release.duration * Double(frame) / 120))
+                        precondition(abs(point - release.to) <= abs(last - release.to) + 1e-8)
+                        precondition(abs(point) <= 1 && point * sign >= 0)
+                        last = point
+                    }
+                    precondition(abs(last - release.to) < 1e-6)
+                }
+            }
             let at = now.addingTimeInterval(flight.duration / 2)
             let held = flight.progress(at: at)
             precondition(abs(held - 0.625 * sign) < 0.001)

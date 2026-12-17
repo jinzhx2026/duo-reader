@@ -37,9 +37,11 @@ final class TurnVideoTests: XCTestCase {
         let lower: CGFloat = spread ? 0.61 : 0.84
         check(spread ? "1,2" : "1")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        drag(0.92, 0.12, lower, spread ? "3,4" : "2")
-        drag(0.92, 0.81, upper, spread ? "3,4" : "2")
-        drag(0.92, 0.12, upper, spread ? "5,6" : "3")
+        // Start on visible paper, clear of the Duo system toolbar.
+        let right: CGFloat = spread ? 0.92 : 0.76
+        drag(right, 0.12, lower, spread ? "3,4" : "2")
+        drag(right, right - 0.11, upper, spread ? "3,4" : "2")
+        drag(right, 0.12, upper, spread ? "5,6" : "3")
         drag(0.08, 0.88, lower, spread ? "3,4" : "2")
         drag(0.08, 0.88, upper, spread ? "1,2" : "1")
         // Release immediately at speed. No hold and no post-drag sleep
@@ -49,8 +51,8 @@ final class TurnVideoTests: XCTestCase {
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: b, dy: lower))
             from.press(forDuration: 0.06, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
         }
-        flick(0.92, 0.20)
-        flick(0.92, 0.20)
+        flick(right, 0.20)
+        flick(right, 0.20)
         check(spread ? "5,6" : "3")
         flick(0.08, 0.80)
         check(spread ? "3,4" : "2")

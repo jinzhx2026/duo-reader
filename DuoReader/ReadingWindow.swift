@@ -96,14 +96,22 @@ struct PageLanding {
     let target: Int?
     let duration: TimeInterval
 
-    init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow) {
+    let initialSlope: CGFloat
+
+    init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow, speed: CGFloat = 0) {
         self.start = start
         self.from = from
         let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread || from < 0 ? 1 : 2)
         let advance = projectedScreenTravel > 0.35
         target = advance ? window.target(for: from) : nil
         to = target == nil ? 0 : (from > 0 ? 1 : -1)
-        duration = 0.12 + 0.24 * Double(abs(to - from))
+        let distance = abs(to - from)
+        let along = speed.isFinite ? max(0, to > from ? speed : -speed) : 0
+        let resting = 0.12 + 0.24 * Double(distance)
+        duration = max(0.12, resting / (1 + 0.12 * Double(min(along, 5))))
+        // Cubic Hermite with zero terminal velocity. Limit the starting
+        // tangent so a fast flick can never overshoot or turn a second leaf.
+        initialSlope = distance > 0 ? min(3, along * CGFloat(duration) / distance) : 0
     }
 
     // A new drag takes over at the interpolated position, even when
@@ -114,6 +122,8 @@ struct PageLanding {
 
     func progress(at date: Date) -> CGFloat {
         let t = CGFloat(max(0, min(1, date.timeIntervalSince(start) / duration)))
-        return from + (to - from) * (t * t * (3 - 2 * t))
+        if t == 1 { return to }
+        let u = t * t * (3 - 2 * t) + initialSlope * t * (1 - t) * (1 - t)
+        return from + (to - from) * min(1, max(0, u))
     }
 }

@@ -50,7 +50,7 @@ struct ReaderLayout: Equatable {
         spread = forceSpread || (!compactPane && posture != .closed &&
             (region != nil || inner || min(size.width, size.height) >= 600))
         stacked = spread && (region.map { $0.width > $0.height } ?? (inner && size.height > size.width))
-        fold = active ? region : nil
+        fold = spread && active ? region : nil
         let length = stacked ? size.height : size.width
         spine = spread ? (stacked ? region?.midY : region?.midX) ?? length / 2 : 0
     }
@@ -81,6 +81,22 @@ struct ReaderLayout: Equatable {
 
     func pages(for mode: ReadingMode) -> Self {
         comparison(mode) ? ReaderLayout(single: leafSize(second: readingSecond)) : self
+    }
+
+    // Measure the outer thirds on visible paper, including when a split
+    // window moves to the other side without changing its width.
+    func acceptsTurn(start: CGFloat, forward: Bool, before: CGFloat, after: CGFloat) -> Bool {
+        let length = extent - before - after
+        guard length > 0 else { return false }
+        let edge = length * 0.33
+        return forward ? start >= extent - after - edge : start <= before + edge
+    }
+
+    // Transform a velocity locally, without crossing the single-page
+    // forward/backward breakpoint as a one-second translation would.
+    func turnSpeed(_ velocity: CGSize, at amount: CGFloat) -> CGFloat {
+        let axis = stacked ? velocity.height : velocity.width
+        return -axis / max(turnLength, 1) / (!spread && amount < 0 ? 1 : 2)
     }
 
     func dragProgress(_ translation: CGSize, resuming held: CGFloat = 0) -> CGFloat {

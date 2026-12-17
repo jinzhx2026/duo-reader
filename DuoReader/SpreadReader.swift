@@ -124,8 +124,9 @@ struct SpreadReader: View {
         if landing != nil || resumed != 0 { return true }
         let start = format.stacked ? value.startLocation.y : value.startLocation.x
         let amount = format.dragProgress(value.translation)
-        let edge = format.extent * 0.33
-        return amount > 0 ? start >= format.extent - edge : start <= edge
+        return format.acceptsTurn(start: start, forward: amount > 0,
+                                  before: format.stacked ? topInset : leadingInset,
+                                  after: format.stacked ? bottomInset : trailingInset)
     }
 
     private func turnGesture(_ window: ReadingWindow) -> some Gesture {
@@ -148,7 +149,8 @@ struct SpreadReader: View {
                 resumed = 0
                 guard window.target(for: end) != nil else { drag = 0; return }
                 drag = end
-                let release = PageLanding(start: Date(), from: end, projected: projected, window: window)
+                let release = PageLanding(start: Date(), from: end, projected: projected, window: window,
+                                          speed: format.turnSpeed(value.velocity, at: end))
                 landing = release
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains("-turnAudit") {
@@ -166,6 +168,7 @@ struct SpreadReader: View {
             "base": window.base, "spread": window.spread, "drag": Double(release.from),
             "target": release.target.map { $0 as Any } ?? NSNull(), "grab": Double(grabYNorm),
             "printed": leafImages[leaf.front] != nil && reverse != nil,
+            "duration": release.duration, "initialSlope": Double(release.initialSlope),
             "time": Date().timeIntervalSince1970
         ]
         guard var data = try? JSONSerialization.data(withJSONObject: row) else { return }

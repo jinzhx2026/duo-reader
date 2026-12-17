@@ -14,6 +14,10 @@
 | 最近通过 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
 | 接手第一步 | 先按下表复查 Duo 真机左、右分屏与全屏来回切换，再做翻页惯性和对照动画。切勿把模拟布局算作系统真实分屏。 |
 
+## 进行中的翻页验证
+
+起拖区随左右安全区移动，紧凑分屏丢弃残留的铰链区域。落页沿用原目标判定，按松手速度调整时长和初速。待复核单页、双页的慢拖、取消、连续快翻和回翻。左右分屏仍需真机复测。
+
 ## 最新验证记录
 
 第 182 轮连续录屏已保存在用户文件库，文件名为 `DuoReader-Duo-182.mp4` 和 `DuoReader-iPhone17-182.mp4`。Duo 录屏约 01:33 可看地图分类，02:15 可看阅读工具栏和设置，03:10 可看归架重开结果。
