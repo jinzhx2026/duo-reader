@@ -169,6 +169,13 @@ final class TurnVideoTests: XCTestCase {
             }
         }
         #endif
+        if !spread {
+            let exhibit = app.staticTexts["lamp-exhibit"]
+            XCTAssertTrue(exhibit.waitForExistence(timeout: 6))
+            XCTAssertTrue(exhibit.label.contains("文学馆"))
+            XCTAssertLessThan(exhibit.frame.maxY, app.staticTexts["lamp-line"].frame.minY)
+            print("LAMP exhibit", exhibit.label, exhibit.frame)
+        }
         print("LAMP retained " + expected)
         app.buttons["lamp-settings"].tap()
         let preview = app.buttons["lamp-preview"]

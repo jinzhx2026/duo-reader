@@ -208,6 +208,7 @@ final class LampVoice: ObservableObject {
 }
 
 struct ReadingLamp: View {
+    let section: LibrarySection
     let text: LampText
     let page: Int
     let viewport: BookViewport
@@ -230,6 +231,7 @@ struct ReadingLamp: View {
         })
     }
     @State private var heard = false
+    @State private var lastEnd = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
     private let gold = Color(red: 1, green: 0.81, blue: 0.49)
@@ -247,9 +249,23 @@ struct ReadingLamp: View {
                     pane(first: false, sentence: !layout.stacked)
                 }
             } else {
+                let wide = layout.size.width > layout.size.height
+                let travel = CGFloat(voice.index) / CGFloat(max(1, text.lines.count - 1))
+                LampAisle(advance: reduced ? 0 : travel)
+                    .animation(reduced ? nil : .easeInOut(duration: 0.65), value: travel)
                 VStack(spacing: 6) {
                     heading
-                    verse
+                    if wide {
+                        HStack(spacing: 14) {
+                            exhibit.frame(width: min(145, layout.size.width * 0.2))
+                            verse
+                        }
+                    } else {
+                        if layout.size.height > 490 {
+                            exhibit.frame(height: min(162, layout.size.height * 0.24))
+                        }
+                        verse.padding(.horizontal, layout.size.width * 0.05)
+                    }
                     controls
                 }
                 .padding(.vertical, 10)
@@ -267,8 +283,9 @@ struct ReadingLamp: View {
             if phase == .background { voice.stop() }
         }
         .onDisappear { voice.stop() }
+        .onChange(of: voice.index) { lastEnd = 0 }
         .onChange(of: voice.highlight) {
-            if voice.highlight != nil { heard = true }
+            if let range = voice.highlight { heard = true; lastEnd = NSMaxRange(range) }
         }
     }
 
@@ -290,6 +307,27 @@ struct ReadingLamp: View {
         .padding(layout.stacked ? .vertical : .horizontal, layout.foldInset)
         .padding(insets)
         .frame(width: size.width, height: size.height)
+    }
+
+    private var exhibit: some View {
+        VStack(spacing: 4) {
+            LampExhibit(section: section)
+                .equatable()
+                .frame(maxHeight: 120)
+            Text(section.name + "馆 · " + text.title)
+                .font(.caption.weight(.medium))
+                .tracking(1.6)
+                .lineLimit(1)
+                .foregroundStyle(Color(red: 0.66, green: 0.88, blue: 1))
+                .accessibilityIdentifier("lamp-exhibit")
+        }
+    }
+
+    private var progress: CGFloat {
+        let length = max(1, text.lines[voice.index].utf16.count)
+        let end = voice.highlight.map { NSMaxRange($0) } ?? lastEnd
+        if voice.notice == "本页已读完" { return 1 }
+        return (CGFloat(voice.index) + CGFloat(min(length, end)) / CGFloat(length)) / CGFloat(text.lines.count)
     }
 
     private var heading: some View {
@@ -320,6 +358,7 @@ struct ReadingLamp: View {
                 .font(.system(size: viewport.layout.size.width > 560 ? 33 : 28, weight: .medium, design: .serif))
                 .lineSpacing(10).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
+                .shadow(color: .black.opacity(0.95), radius: 5, y: 2)
                 .accessibilityIdentifier("lamp-line")
         }
         .defaultScrollAnchor(.center, for: .alignment)
@@ -341,7 +380,15 @@ struct ReadingLamp: View {
                 }.disabled(voice.index == 0).accessibilityLabel("上一句")
                 Button { voice.toggle(text.lines, profile: profile.wrappedValue) } label: {
                     Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
-                        .frame(width: 56, height: 56).background(gold, in: Circle()).foregroundStyle(.black)
+                        .frame(width: 48, height: 48).background(gold, in: Circle()).foregroundStyle(.black)
+                        .frame(width: 56, height: 56)
+                        .overlay {
+                            Circle().stroke(.white.opacity(0.2), lineWidth: 1)
+                            Circle().trim(from: 0, to: progress)
+                                .stroke(gold, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(reduced ? nil : .linear(duration: 0.14), value: progress)
+                        }
                 }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
                 Button { voice.move(to: voice.index + 1) } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
