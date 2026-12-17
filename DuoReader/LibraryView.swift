@@ -192,16 +192,16 @@ struct LibraryView: View {
             .toolbar(shown ? .visible : .hidden, for: .navigationBar, .bottomBar)
             .toolbar {
                 if shown {
-                    ToolbarItem(placement: .topBarLeading) { focusButton }
+                    DuoBarItem(placement: .topBarLeading) { focusButton }
                     if !browsingOnly {
-                        ToolbarItem(placement: .topBarTrailing) { rotationButton }
+                        DuoBarItem(placement: .topBarTrailing) { rotationButton }
                         if #available(iOS 27.1, *) {
                             verticalZone(.literature)
                             verticalZone(.geography)
                             verticalZone(.astronomy)
                             verticalZone(.cartography)
                         }
-                        ToolbarItem(placement: .bottomBar) {
+                        DuoBarItem(placement: .bottomBar) {
                             Button(action: visitAtlas) {
                                 Image(systemName: "sparkles").frame(width: 44, height: 44)
                             }

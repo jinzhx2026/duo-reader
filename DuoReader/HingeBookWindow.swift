@@ -175,3 +175,23 @@ struct HingeBookWindow<Content: View>: View {
     }
     #endif
 }
+
+
+/// The platform infers a horizontal axis for some groups of text or custom
+/// buttons. Give each action an independent, tappable slot on the system bar.
+struct DuoBarItem<Content: View>: ToolbarContent {
+    let placement: ToolbarItemPlacement
+    @ViewBuilder var content: () -> Content
+
+    var body: some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            ToolbarItem(placement: placement) {
+                ZStack { content().buttonStyle(.plain) }
+                    .frame(width: 44, height: 44)
+            }
+            .axisBehavior(.verticalPreferred)
+        } else {
+            ToolbarItem(placement: placement) { content() }
+        }
+    }
+}

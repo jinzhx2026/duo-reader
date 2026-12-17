@@ -287,7 +287,7 @@ struct ContinuousReader: View {
             }
             .toolbar {
                 if viewport.systemTools && !inserting {
-                    ToolbarItem(placement: .topBarLeading) {
+                    DuoBarItem(placement: .topBarLeading) {
                         Button { focusReading.toggle() } label: {
                             Image(systemName: focusReading ? "ellipsis" : "viewfinder")
                                 .frame(width: 44, height: 44)
@@ -296,41 +296,41 @@ struct ContinuousReader: View {
                         .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
                     }
                     if !focusReading {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        DuoBarItem(placement: .topBarTrailing) {
                             Button(action: returnToShelf) {
                                 Image(systemName: "chevron.backward").frame(width: 44, height: 44)
                             }.accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
                         }
-                        ToolbarItem(placement: .topBarTrailing) {
+                        DuoBarItem(placement: .topBarTrailing) {
                             pinButton(edition, window: window, offset: offset)
                         }
                         if #available(iOS 27.1, *) {
-                            ToolbarItem(placement: .bottomBar) {
+                            DuoBarItem(placement: .bottomBar) {
                                 Button { record.continuous = nil } label: {
                                     Image(systemName: "book").frame(width: 44, height: 44)
                                 }.accessibilityLabel("原版").accessibilityIdentifier("flow-original")
                             }
-                            ToolbarItem(placement: .bottomBar) {
+                            DuoBarItem(placement: .bottomBar) {
                                 Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
                                     Image(systemName: "chevron.left").frame(width: 44, height: 44)
                                 }
                                 .disabled(window.previous == nil)
                                 .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
                             }
-                            ToolbarItem(placement: .bottomBar) {
+                            DuoBarItem(placement: .bottomBar) {
                                 Text("\(page + 1) / \(pages.count)")
                                     .font(.caption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                                     .frame(width: 44, height: 36).accessibilityIdentifier("flow-position")
                                     .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
-                            }.axisBehavior(.verticalPreferred)
-                            ToolbarItem(placement: .bottomBar) {
+                            }
+                            DuoBarItem(placement: .bottomBar) {
                                 Button { if let next = window.next { selection.wrappedValue = next } } label: {
                                     Image(systemName: "chevron.right").frame(width: 44, height: 44)
                                 }
                                 .disabled(window.next == nil)
                                 .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
                             }
-                            ToolbarItem(placement: .bottomBar) {
+                            DuoBarItem(placement: .bottomBar) {
                                 Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
                                     Image(systemName: "textformat.size").frame(width: 44, height: 44)
                                 }.accessibilityLabel("字号").accessibilityIdentifier("flow-font").accessibilityValue("\(points)")

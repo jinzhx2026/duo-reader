@@ -369,8 +369,10 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["flow-start"].tap()
         let focus = app.buttons["flow-focus"]
         XCTAssertTrue(focus.waitForExistence(timeout: 30))
+        continueAfterFailure = true
         checkTools(app, names: side ? ["flow-focus","flow-shelf","flow-pins","flow-original","flow-previous","flow-next","flow-font"] : ["flow-original","flow-previous","flow-next","flow-font"], side: side)
         XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
+        continueAfterFailure = false
         let originalFrame = focus.frame
         touch("flow-focus")
         let restore = app.buttons["flow-restore"]

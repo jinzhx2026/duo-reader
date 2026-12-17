@@ -482,7 +482,7 @@ struct ReaderScreen: View {
 
     @ToolbarContentBuilder
     private func readerBar(_ window: ReadingWindow, feedback: String) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        DuoBarItem(placement: .topBarLeading) {
             Button { controlsVisible.toggle() } label: {
                 Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44)
             }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
@@ -490,10 +490,12 @@ struct ReaderScreen: View {
                 .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
         }
         if controlsVisible {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            DuoBarItem(placement: .topBarTrailing) {
                 Button(action: returnToShelf) {
                     Image(systemName: "chevron.backward").frame(width: 44, height: 44)
                 }.accessibilityLabel("返回书架")
+            }
+            DuoBarItem(placement: .topBarTrailing) {
                 Button {
                     if window.spread && window.base + 1 < window.count { choosePage = true }
                     else { writingPage = PageAddress(book: book.storageKey, page: record.page) }
@@ -510,6 +512,8 @@ struct ReaderScreen: View {
                         }
                     }
                 }
+            }
+            DuoBarItem(placement: .topBarTrailing) {
                 Button {
                     record.toggleBookmark()
                     if record.bookmarks.contains(record.page) {
@@ -521,11 +525,51 @@ struct ReaderScreen: View {
                 }.accessibilityLabel(record.bookmarks.contains(record.page) ? "移除书签" : "添加书签")
                     .accessibilityIdentifier("bookmark")
             }
-            ToolbarItemGroup(placement: .bottomBar) {
-                readingActions(window)
+            DuoBarItem(placement: .bottomBar) {
+                dockItem("list.bullet", "目录") { panel = .contents }
+            }
+            DuoBarItem(placement: .bottomBar) {
+                dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
+                    .accessibilityValue("\(Int(fontSize))")
+            }
+            DuoBarItem(placement: .bottomBar) {
+                dockItem("circle.lefthalf.filled", "纸色") {
+                    switch paper {
+                    case .white: paper = .cream
+                    case .cream: paper = .green
+                    case .green: paper = .white
+                    }
+                }
+                .accessibilityValue(paper.rawValue)
+            }
+            DuoBarItem(placement: .bottomBar) {
+                dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
+                    .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
+            }
+            DuoBarItem(placement: .bottomBar) {
+                dockItem("chart.bar", "进度") {
+                    pendingPage = record.page
+                    panel = .progress
+                }
+            }
+            if window.spread {
+                DuoBarItem(placement: .bottomBar) {
+                    dockItem("note.text", "笔记") { enter(.notes) }
+                        .accessibilityLabel("对照笔记").accessibilityIdentifier("compare-notes")
+                }
+                DuoBarItem(placement: .bottomBar) {
+                    dockItem("sparkles", "星图") { enter(.atlas) }
+                        .accessibilityLabel("对照星图").accessibilityIdentifier("compare-atlas")
+                }
+            } else if mode == .book {
+                DuoBarItem(placement: .bottomBar) { dockItem("sparkles", "星图") { showAtlas = true } }
+            } else {
+                DuoBarItem(placement: .bottomBar) {
+                    dockItem("book", "双页") { restoreSpread() }.accessibilityIdentifier("resume-spread")
+                }
             }
         } else if !window.spread && mode == .book && window.next == nil && !graph.passages.isEmpty {
-            ToolbarItem(placement: .bottomBar) {
+            DuoBarItem(placement: .bottomBar) {
                 Button { showAtlas = true } label: { Image(systemName: "sparkles").frame(width: 44, height: 44) }
                     .accessibilityLabel("卷末星图").accessibilityIdentifier("atlas-end")
             }

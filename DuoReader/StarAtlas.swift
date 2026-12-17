@@ -87,12 +87,12 @@ struct StarAtlas: View {
             NavigationStack {
                 atlasBody.navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
+                        DuoBarItem(placement: .topBarLeading) {
                             Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
                                 .accessibilityLabel("关闭星图").accessibilityIdentifier("atlas-close")
                         }
                         if hasUnseen {
-                            ToolbarItem(placement: .topBarTrailing) {
+                            DuoBarItem(placement: .topBarTrailing) {
                                 Button {
                                     if whole { refresh(all: false) } else { confirmScope = true }
                                 } label: {
@@ -100,11 +100,9 @@ struct StarAtlas: View {
                                 }.accessibilityLabel(whole ? "仅已翻页" : "全书")
                             }
                         }
-                        ToolbarItemGroup(placement: .bottomBar) {
-                            tabButton(.sky, "sparkles")
-                            tabButton(.excerpts, "text.quote")
-                            tabButton(.notes, "note.text")
-                        }
+                        DuoBarItem(placement: .bottomBar) { tabButton(.sky, "sparkles") }
+                        DuoBarItem(placement: .bottomBar) { tabButton(.excerpts, "text.quote") }
+                        DuoBarItem(placement: .bottomBar) { tabButton(.notes, "note.text") }
                     }
             }
         } else { atlasBody }
