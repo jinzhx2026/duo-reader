@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 186 轮 8/8 项界面测试、114 个反抓时点逻辑检查及 16 次翻页松手校验全部通过。真实分屏待复测。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，第 187 轮修复分屏换边后的翻页起点判断。外屏与模拟双页 2/2 通过，松手校验 16/16 通过。真实分屏待复测。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,12 +9,19 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [6a65ab2](https://github.com/jinzhx2026/duo-reader/commit/6a65ab2493a5457b7f01e1898b6d4f72e7a325eb) |
+| 最新应用代码 | [0aeae9f](https://github.com/jinzhx2026/duo-reader/commit/0aeae9f7a81401b98827a7de07f1b782ae5aa2a8) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
 | 接手第一步 | 按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+[第 187 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473) · [0aeae9f](https://github.com/jinzhx2026/duo-reader/commit/0aeae9f7a81401b98827a7de07f1b782ae5aa2a8)。外屏与模拟双页 2/2 通过，松手校验 16/16 通过。Swift 核心检查与 35 项 Python 测试通过。[Duo 模拟器外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473/artifacts/17094612488) 为 466×678、source=api、closed、bar=trailing，结束第 2 页。[模拟双页](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473/artifacts/17093887661) 为 951×669、source=fixture、bar=none，结束第 3、4 页。抽看原始连续录屏，下载两组 turns.jsonl 重新执行 verify_turns，正反面纹理、方向、抓角、取消与回翻均通过。两组各 8 次目标序列与 #186 一致。XCUIDevice.hinge 探针仍不可用，本轮未执行真实换边或低帧率中途反抓。
+
+- 代码复现：466 点窗口左侧保留 84 点时，旧判断允许从 x=42 回翻。右侧保留 84 点时，允许从 x=424 前翻。落页反抓原先直接跳过边界检查。以上为手势进入应用后的逻辑，尚未确认系统是否拦截这些触点。
+- ReaderLayout.acceptsTurn 先检查翻页轴上的可见区间。普通起拖沿用外侧 33%，反抓允许从可见纸面中部开始。SpreadReader 使用起点判断，手指移出边界后仍可松手。未改页码、惯性或工具栏侧别。参考 [android-pagecurl 的触点处理](https://github.com/harism/android-pagecurl/blob/master/src/fi/harism/curl/CurlView.java)（Apache-2.0），Swift 原生实现。
+- HingeLayoutTests 增加展开与半折下左右换边、边界内外、反抓和无可用宽度断言。本地 Python 对照模型覆盖 155876 组输入，另做左右镜像检查。真机需复核同宽换边前后，工具栏侧起拖不应翻页，纸面边缘应可翻页，落稳前从中央反抓应连续。记录 bar、原句与页码。保留第 186 轮其他场景结果。
+
 
 [第 186 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50000314355) · [7f3283f](https://github.com/jinzhx2026/duo-reader/commit/7f3283ff7c5f9fdacd461b49dae3038c4821b13e) 已通过。[原始连续录屏包](https://github.com/jinzhx2026/duo-reader/actions/runs/50000314355/artifacts/17093260661) 包含录屏和松手数据。日志复核如下。
 
@@ -609,6 +616,7 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-16 | 170 · badbe3a | #151 八项通过 | 新版录屏与辅助功能 |
 | 2026-12-17 | 171 · 514f2e1 | #151 复看发现提前褪字，#152 编译失败 | 补齐共用组件调用 |
 | 2026-12-17 | 172 · 39b530c | #153 四项通过 | 新版卷纸和文字复看 |
+| 2026-12-17 | #187 · 0aeae9f | 可见纸面起拖和反抓边界。外屏与模拟双页 2/2 通过，松手校验 16/16 通过 | Duo 真机双应用换边、低帧率反抓 |
 
 ## 第 134 轮历史交接快照
 
