@@ -36,17 +36,21 @@ final class TurnVideoTests: XCTestCase {
                 state = dot.value as? String ?? ""
                 let fields = Set(state.split(separator: " ").map(String.init))
                 let status = pose ?? (spread ? "open" : "closed")
-                let degrees = status == "closed" ? "0" : (status == "partial" ? "90" : "180")
+                let degrees = status == "closed" ? 0 : (status == "partial" ? 90 : 180)
+                // The Duo reports 93° opening and 87° closing at a 90° set point.
+                // Only real partial callbacks can drift. Keep fixture and stops exact.
+                let tolerance = !spread && status == "partial" ? 4 : 0
+                let angle = fields.first { $0.hasPrefix("deg=") }.flatMap { Int($0.dropFirst(4)) }
                 // The lab opens on the right leaf. Returning to this spread
                 // by turning back instead selects the left leaf.
                 let first = String(expected.prefix { $0 != "," })
                 let anchor = initial && spread ? "2" : (pose == nil ? first : (spread ? "3" : "2"))
                 let required: Set<String> = [
                     "pages=" + expected, "anchor=" + anchor, "mode=book",
-                    spread ? "source=fixture" : "source=api", "status=" + status, "deg=" + degrees
+                    spread ? "source=fixture" : "source=api", "status=" + status
                 ]
                 let axes: Set<String> = status == "closed" ? ["axis=none"] : ["axis=vertical", "axis=horizontal"]
-                if required.isSubset(of: fields), !axes.isDisjoint(with: fields),
+                if let angle, abs(angle - degrees) <= tolerance, required.isSubset(of: fields), !axes.isDisjoint(with: fields),
                    axis.map({ fields.contains("axis=" + $0) }) ?? true {
                     print("TURN VIDEO \(state)")
                     return
@@ -137,6 +141,34 @@ final class TurnVideoTests: XCTestCase {
                 XCTAssertEqual(play.label, "朗读")
             }
         }
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        if !spread, let hinge = XCUIDevice.shared.hinge {
+            let cover = app.frame.size
+            let line = app.staticTexts["lamp-line"]
+            for target in [CGFloat.pi / 2, .pi, .pi / 2, 0] {
+                hinge.angle = target
+                let deadline = Date().addingTimeInterval(10)
+                var matched = false
+                repeat {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+                    guard play.exists, line.exists, position.exists else { continue }
+                    let bounds = app.frame
+                    let button = play.frame
+                    let words = line.frame
+                    guard !button.isEmpty, !words.isEmpty, bounds.intersects(words),
+                          bounds.contains(button) else { continue }
+                    matched = target == 0
+                        ? bounds.size == cover && words.maxY <= button.minY
+                        : bounds.size != cover && button.maxX < bounds.midX && words.minX > bounds.midX
+                } while !matched && Date() < deadline
+                XCTAssertTrue(matched, "Lamp panes did not settle at " + String(Double(target)))
+                XCTAssertEqual(hinge.angle, target, accuracy: 0.05)
+                XCTAssertEqual(position.value as? String, expected)
+                XCTAssertEqual(play.label, "朗读")
+                print("LAMP hinge", target, app.frame, play.frame, line.frame, position.value ?? "")
+            }
+        }
+        #endif
         print("LAMP retained " + expected)
         play.tap()
         let deadline = Date().addingTimeInterval(12)
