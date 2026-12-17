@@ -146,11 +146,30 @@ struct ComparisonPhase {
     let reduced: Bool
 
     var stageOpacity: CGFloat { reduced ? 1 : interval(0, 0.16) }
-    var cardOpacity: CGFloat { reduced ? 1 : interval(0.47, 1) }
-    var fold: CGFloat { reduced ? 1 : interval(0.05, 0.68) }
+    var cardOpacity: CGFloat { reduced ? 1 : interval(0.64, 1) }
+    var fold: CGFloat { reduced ? 1 : interval(0.05, 0.62) }
 
     func interval(_ start: CGFloat, _ end: CGFloat) -> CGFloat {
         let x = min(1, max(0, (progress - start) / (end - start)))
         return x * x * (3 - 2 * x)
+    }
+}
+
+/// The drag recognizer already spent part of the motion reaching its threshold.
+/// On a moving leaf that distance is not a second displacement of the paper.
+struct TurnPickup {
+    let amount: CGFloat
+    let origin: CGSize
+    let corner: CGFloat
+
+    func progress(_ translation: CGSize, in layout: ReaderLayout) -> CGFloat {
+        let delta = CGSize(width: translation.width - origin.width, height: translation.height - origin.height)
+        return layout.dragProgress(delta, resuming: amount)
+    }
+
+    func grip(_ location: CGFloat, translation: CGSize) -> CGFloat {
+        let distance = hypot(translation.width - origin.width, translation.height - origin.height)
+        let u = min(1, distance / 42)
+        return corner + (location - corner) * u * u * (3 - 2 * u)
     }
 }

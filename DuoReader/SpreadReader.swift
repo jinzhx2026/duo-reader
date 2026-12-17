@@ -20,7 +20,7 @@ struct SpreadReader: View {
     let annotations: [Int: ReadingAnnotation]
     @Environment(\.bindingFold) private var bindingFold
     @State private var drag: CGFloat = 0
-    @State private var resumed: CGFloat = 0
+    @State private var pickup: TurnPickup?
     @State private var landing: PageLanding?
     @State private var grabYNorm: CGFloat = 0.85
     @Environment(\.displayScale) private var displayScale
@@ -111,7 +111,7 @@ struct SpreadReader: View {
         }
         .onChange(of: layout, initial: true) {
             drag = 0
-            resumed = 0
+            pickup = nil
             landing = nil
         }
         .task(id: layout) { @MainActor in
@@ -120,8 +120,12 @@ struct SpreadReader: View {
         }
     }
 
+    private func turnAmount(_ translation: CGSize) -> CGFloat {
+        pickup?.progress(translation, in: format) ?? format.dragProgress(translation)
+    }
+
     private func canStartTurn(_ value: DragGesture.Value) -> Bool {
-        if landing != nil || resumed != 0 { return true }
+        if landing != nil || pickup != nil { return true }
         let start = format.stacked ? value.startLocation.y : value.startLocation.x
         let amount = format.dragProgress(value.translation)
         return format.acceptsTurn(start: start, forward: amount > 0,
@@ -134,19 +138,21 @@ struct SpreadReader: View {
             .onChanged { value in
                 guard canStartTurn(value) else { drag = 0; return }
                 if let current = landing {
-                    resumed = current.progress(at: Date())
+                    pickup = TurnPickup(amount: current.progress(at: value.time),
+                                        origin: value.translation, corner: grabYNorm)
                     landing = nil
                 }
                 let cross = format.stacked ? value.location.x : value.location.y
-                grabYNorm = min(1, max(0, cross / max(format.crossLength, 1)))
-                let amount = min(1, max(-1, format.dragProgress(value.translation, resuming: resumed)))
+                let location = min(1, max(0, cross / max(format.crossLength, 1)))
+                grabYNorm = pickup?.grip(location, translation: value.translation) ?? location
+                let amount = min(1, max(-1, turnAmount(value.translation)))
                 drag = window.target(for: amount) == nil ? 0 : amount
             }
             .onEnded { value in
                 guard canStartTurn(value) else { drag = 0; return }
-                let end = min(1, max(-1, format.dragProgress(value.translation, resuming: resumed)))
-                let projected = format.dragProgress(value.predictedEndTranslation, resuming: resumed)
-                resumed = 0
+                let end = min(1, max(-1, turnAmount(value.translation)))
+                let projected = turnAmount(value.predictedEndTranslation)
+                pickup = nil
                 guard window.target(for: end) != nil else { drag = 0; return }
                 drag = end
                 let release = PageLanding(start: Date(), from: end, projected: projected, window: window,

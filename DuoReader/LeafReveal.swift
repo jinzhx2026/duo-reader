@@ -121,7 +121,7 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                 .shadow(color: .black.opacity(0.31 * Double(fold)), radius: 11, x: -4, y: 7)
                 .scaleEffect(1 - 0.028 * fold, anchor: stacked ? .top : .trailing)
                 .rotation3DEffect(.degrees(reduced ? 0 : -6 * sin(Double.pi * Double(fold))),
-                                  axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.35)
+                                  axis: (x: stacked ? 1 : 0, y: stacked ? 0 : 1, z: 0), anchor: stacked ? .bottom : .leading, perspective: 0.35)
                 .offset(x: stacked ? 0 : -cross * layout.spine,
                         y: stacked ? cross * layout.spine : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .top : .trailing)
@@ -147,8 +147,13 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                 .opacity(Double(reveal))
                 .frame(width: other.width, height: other.height)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
-            if !reduced && progress > 0.30 && progress < 1 {
-                GatheringLight(t: phase.interval(0.30, 1), stacked: stacked, spine: layout.spine)
+            if !reduced && reveal > 0 && reveal < 1 {
+                GatheringLight(t: reveal, stacked: stacked)
+                    .frame(width: max(1, w), height: max(1, h))
+                    .clipped()
+                    .offset(x: stacked ? 0 : -gap / 2, y: stacked ? gap / 2 : 0)
+                    .frame(width: other.width, height: other.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
                     .allowsHitTesting(false)
             }
         }
@@ -161,14 +166,12 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
 private struct GatheringLight: View {
     let t: CGFloat
     let stacked: Bool
-    let spine: CGFloat
 
     var body: some View {
         Canvas { context, size in
-            let center = CGPoint(x: stacked ? size.width / 2 : spine / 2,
-                                 y: stacked ? (spine + size.height) / 2 : size.height / 2)
-            let origin = CGPoint(x: stacked ? size.width / 2 : spine + 16,
-                                 y: stacked ? spine - 16 : size.height * 0.46)
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let origin = CGPoint(x: stacked ? center.x : size.width * 0.81,
+                                 y: stacked ? size.height * 0.19 : size.height * 0.46)
             for i in 0..<64 {
                 let u = min(1, max(0, (t - CGFloat(i % 11) * 0.024) / 0.75))
                 let wave = sin(.pi * u)

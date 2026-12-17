@@ -78,6 +78,8 @@ func testHingeLayout() {
     print("Control placement: 24 non-hinge and 4 Duo cases passed")
     // Exercise both ends and intermediate frames, not just the final page.
     for step in 0...100 {
+        let moving = ComparisonPhase(progress: CGFloat(step) / 100, reduced: false)
+        precondition(moving.cardOpacity == 0 || moving.fold == 1)
         let phase = ComparisonPhase(progress: CGFloat(step) / 100, reduced: true)
         precondition(phase.stageOpacity == 1 && phase.cardOpacity == 1 && phase.fold == 1)
     }
@@ -186,6 +188,31 @@ func testHingeLayout() {
         }
     }
     print("Reversal: four midpoint reversals and cancelled landings passed")
+    for layout in [closed, open, rotated] {
+        let w = ReadingWindow(count: 12, spread: layout.spread, anchor: 4)
+        func vector(_ axis: CGFloat) -> CGSize {
+            layout.stacked ? CGSize(width: 2, height: axis) : CGSize(width: axis, height: 2)
+        }
+        for sign: CGFloat in [-1, 1] {
+            let flight = PageLanding(start: Date(), from: sign * 0.18, projected: sign * 0.75,
+                                     window: w, speed: sign * 2)
+            for tick in 1..<20 {
+                let t = flight.start.addingTimeInterval(flight.duration * Double(tick) / 20)
+                let held = flight.progress(at: t)
+                let start = sign * 12
+                let catchPoint = TurnPickup(amount: held, origin: vector(start), corner: 0.85)
+                precondition(abs(catchPoint.progress(vector(start), in: layout) - held) < 1e-8)
+                precondition(catchPoint.grip(0.15, translation: vector(start)) == 0.85)
+                let factor: CGFloat = !layout.spread && held < 0 ? 1 : 2
+                let zero = start + held * factor * layout.turnLength
+                precondition(abs(catchPoint.progress(vector(zero), in: layout)) < 1e-8)
+                let pulled = catchPoint.progress(vector(zero + sign * 60), in: layout)
+                precondition(pulled * sign < 0)
+                precondition(w.target(for: pulled) == (sign > 0 ? w.previous : w.next))
+            }
+        }
+    }
+    print("Pickup: 114 timed catches on single, facing and stacked leaves passed")
     let reversal = closed.dragProgress(CGSize(width: -0.8 * wide.width, height: 0), resuming: -0.6)
     precondition(abs(reversal - 0.1) < 0.0001)
     precondition(abs(closed.dragProgress(CGSize(width: 0.8 * wide.width, height: 0), resuming: reversal) + 0.6) < 0.0001)
