@@ -128,6 +128,34 @@ def pair_intervals(levels, events):
     return dict(order_only=aligned, windows=windows, visual_acceptance="pending")
 
 
+def reading_lights(im):
+    """Locate both white lamp cores in the upright, full-size cover recording."""
+    h, w = im.shape[:2]
+    inset = round(min(16, w * 0.035))
+    low, high = int(h * 0.19), int(h * 0.79)
+    centers = []
+    for x in (inset, w - inset):
+        strip = im[low:high, x - 4:x + 4]
+        y, _ = np.where(strip.min(axis=2) >= 200)
+        if not 8 <= len(y) <= 48 or int(y.max()) - int(y.min()) > 8:
+            return None
+        centers.append(float(np.median(y)) + low + 0.5)
+    if abs(centers[0] - centers[1]) > 2:
+        return None
+    return round(100 * (sum(centers) / (2 * h) - 0.20) / 0.58, 2)
+
+
+def lamp_intervals(samples):
+    # Do not silently interpolate missed frames or assume the screens share a clock.
+    runs = []
+    for visible, group in itertools.groupby(samples, key=lambda item: item[1] is not None):
+        frames = list(group)
+        if visible:
+            runs.append(dict(first=frames[0][0], last=frames[-1][0], count=len(frames),
+                             start_percent=frames[0][1], end_percent=frames[-1][1]))
+    return runs
+
+
 def review(path, realtime):
     inner = path.stem == "inner"
     w, h = (951, 669) if inner else (466, 678)
@@ -139,7 +167,7 @@ def review(path, realtime):
         times = [float(r["seconds"]) for r in csv.DictReader(f)]
     if not times or times != sorted(times):
         raise ValueError(f"Invalid timing for {path}")
-    rows, markers, levels = [], [], []
+    rows, markers, levels, lights = [], [], [], []
     pair = (path.parent / "cover-static.mp4").exists()
     with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
         start = time.monotonic()
@@ -150,6 +178,8 @@ def review(path, realtime):
             if realtime:
                 time.sleep(max(0, start + pts - time.monotonic()))
             im = np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3)
+            if path.stem == 'cover-clean':
+                lights.append((pts, reading_lights(im)))
             if inner and pair:
                 levels.append((pts, *side_levels(im)))
             rows.append((pts, classify(im, inner),
@@ -158,6 +188,13 @@ def review(path, realtime):
                 markers.append((pts, rows[-1][1], *leaf_markers(im)))
         if proc.stdout.read(1) or proc.wait():
             raise ValueError(f"Decode mismatch for {path}")
+    if lights:
+        with path.with_suffix(".lights.csv").open("w") as f:
+            out = csv.writer(f)
+            out.writerow(("seconds", "estimated_percent"))
+            out.writerows(lights)
+        report = dict(intervals=lamp_intervals(lights), visual_acceptance="pending")
+        (path.parent / "reading-lights.json").write_text(json.dumps(report, indent=2) + "\n")
     if levels:
         with path.with_suffix(".levels.csv").open("w") as f:
             out = csv.writer(f)
