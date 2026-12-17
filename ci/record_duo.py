@@ -1,5 +1,6 @@
 """Two uninterrupted, independent simulator originals. Never synthesize missing frames."""
 import csv
+import itertools
 import json
 import os
 from pathlib import Path
@@ -123,6 +124,41 @@ def keep_recordings():
     plans[0].write_bytes(plistlib.dumps(plan))
 
 
+def verify_handover(trace, events, books):
+    """Check the layout actually shown between the API event and resize.
+
+    A missing intermediate sample can be a synchronous resize. Report it
+    without claiming the asynchronous path passed.
+    """
+    report = {}
+    for book in books:
+        result = report[book] = dict(issues=[], observed=False)
+        actions = {e["action"]: e["utc"] for e in events if e["book"] == book}
+        if "close" not in actions or "closed" not in actions:
+            result["issues"].append("missing closure markers")
+            continue
+        rows = [r for r in trace if r[1] == book and r[2] == "closed"
+                and actions["close"] <= float(r[0]) <= actions["closed"]]
+        # Use the measured fully open bounds, not hard-coded simulator sizes.
+        opened = [r for r in trace if r[1] == book and r[2] == "open"
+                  and r[6] == "true" and float(r[0]) < actions["close"]]
+        if not opened or not rows:
+            result["issues"].append("missing open or closed window samples")
+            continue
+        size = opened[-1][4]
+        prior = list(itertools.takewhile(lambda r: r[4] == size, rows))
+        result["observed"] = bool(prior)
+        if len(prior) == len(rows) or rows[-1][6] != "false":
+            result["issues"].append("missing return to single cover")
+            continue
+        if prior:
+            result["inner_after_close_seconds"] = round(float(rows[len(prior)][0]) - float(prior[0][0]), 4)
+            expected = "false" if book == "baseline" else "true"
+            if any(r[6] != expected for r in prior):
+                result["issues"].append("unexpected leaf layout before resize")
+    return report
+
+
 def verify():
     import imageio_ffmpeg
     clocks = json.loads((OUT / "clocks.json").read_text())
@@ -161,6 +197,19 @@ def verify():
             evidence[book] = dict(issues=["missing or unordered operation markers"])
         elif run[expected.index("close")]["utc"] - run[expected.index("hold")]["utc"] < 3:
             evidence[book] = dict(issues=["insufficient open dwell"])
+    trace_file = OUT / "lamp-trace.tsv"
+    if trace_file.exists():
+        with trace_file.open() as stream:
+            trace = [row for row in csv.reader(stream, delimiter="\t") if len(row) == 8]
+        handover = verify_handover(trace, events, CASES.values())
+        write("lamp-handover.json", handover)
+        for book, result in handover.items():
+            if not result["observed"]:
+                print("No asynchronous close interval observed:", book)
+            if result["issues"]:
+                evidence["window-" + book] = result
+    else:
+        evidence["windows"] = dict(issues=["missing lamp-trace.tsv"])
     write("audit.json", evidence)
     print("DUO COVERAGE", str(evidence)[:1200])
     if any(item["issues"] for item in evidence.values()):

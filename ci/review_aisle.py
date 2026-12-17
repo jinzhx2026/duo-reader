@@ -76,6 +76,22 @@ def classify(im, inner):
     return "other"
 
 
+def leaf_markers(im):
+    """Window references (red) and attached pane marks (green and blue).
+    Only meaningful for the instrumented landscape Duo inner recording.
+    """
+    def present(x, y, channel):
+        crop = im[y - 4:y + 4, x - 8:x + 8]
+        primary = crop[:, :, channel]
+        other = np.maximum(crop[:, :, (channel + 1) % 3], crop[:, :, (channel + 2) % 3])
+        # The recorded blue marker can have green=135. Detect dominance
+        # rather than fixed secondary-channel levels, including dim frames.
+        return int(np.count_nonzero((primary > 72) &
+                                    (primary.astype(int) - other > 40)) >= 36)
+    return (present(238, 30, 0), present(713, 30, 0),
+            present(238, 16, 1), present(713, 16, 2))
+
+
 def review(path, realtime):
     inner = path.stem == "inner"
     w, h = (951, 669) if inner else (466, 678)
@@ -87,7 +103,7 @@ def review(path, realtime):
         times = [float(r["seconds"]) for r in csv.DictReader(f)]
     if not times or times != sorted(times):
         raise ValueError(f"Invalid timing for {path}")
-    rows = []
+    rows, markers = [], []
     with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
         start = time.monotonic()
         for pts in times:
@@ -98,8 +114,15 @@ def review(path, realtime):
                 time.sleep(max(0, start + pts - time.monotonic()))
             im = np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3)
             rows.append((pts, classify(im, inner), read_tick(im)))
+            if inner:
+                markers.append((pts, rows[-1][1], *leaf_markers(im)))
         if proc.stdout.read(1) or proc.wait():
             raise ValueError(f"Decode mismatch for {path}")
+    if markers:
+        with path.with_suffix(".markers.csv").open("w") as f:
+            out = csv.writer(f)
+            out.writerow(("seconds", "appearance", "left_ref", "right_ref", "left_leaf", "right_leaf"))
+            out.writerows(markers)
     with path.with_suffix(".review.csv").open("w") as f:
         out = csv.writer(f)
         out.writerow(("seconds", "appearance", "render_tick"))
@@ -128,6 +151,20 @@ def handover_flags(rows, origin, events):
     return flags
 
 
+def asymmetric_intervals(path):
+    # Also include dimming frames that no longer meet text thresholds.
+    with path.open() as f:
+        rows = list(csv.DictReader(f))
+    out = []
+    for key, group in itertools.groupby(rows, key=lambda r: tuple(
+            r[name] for name in ("left_ref", "right_ref", "left_leaf", "right_leaf"))):
+        frames = list(group)
+        if key[0] != key[1] or key[2] != key[3]:
+            out.append(dict(first=float(frames[0]["seconds"]), last=float(frames[-1]["seconds"]),
+                            frames=len(frames), window="".join(key[:2]), leaves="".join(key[2:])))
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -152,6 +189,8 @@ def main():
         if stem == "inner":
             flags = handover_flags(rows, origin, events)
             report = dict(clock=origin, text_only=flags, visual_acceptance="pending")
+            if "baseline" in references:
+                report["asymmetric_markers"] = asymmetric_intervals(root / "inner.markers.csv")
             (root / "handover-review.json").write_text(json.dumps(report, indent=2) + "\n")
             if flags or not origin:
                 print("Review original video: text-only frames or unavailable clock", flags)
