@@ -6,9 +6,12 @@ struct BookViewport: Equatable {
     let layout: ReaderLayout
     let hinge: ReaderHinge
     let source: String
+    var barEdge: HorizontalEdge? = nil
+    var leadingTools: Bool { barEdge == .leading }
 
     func sideTools(_ insets: EdgeInsets) -> Bool {
-        layout.sideTools(hinge.status, safeHeight: layout.size.height - insets.top - insets.bottom,
+        if barEdge != nil { return !layout.stacked }
+        return layout.sideTools(hinge.status, safeHeight: layout.size.height - insets.top - insets.bottom,
                          trailing: insets.trailing)
     }
 
@@ -68,6 +71,7 @@ struct BookHingeObserver: ViewModifier {
 
 struct HingeBookWindow<Content: View>: View {
     @ViewBuilder var content: (BookViewport, EdgeInsets) -> Content
+    @Environment(\.self) private var system
     @Environment(\.bookHinge) private var hinge
     @Environment(\.bookHingeReceived) private var received
     #if targetEnvironment(simulator)
@@ -115,7 +119,9 @@ struct HingeBookWindow<Content: View>: View {
         let layout = ReaderLayout(size: proxy.size, division: division, active: active,
                                   forceSpread: force, posture: hinge.status)
         let source = hinge.status != .unavailable ? "api" : (received ? "nil" : "geometry")
-        return BookViewport(layout: layout, hinge: hinge, source: source)
+        var result = BookViewport(layout: layout, hinge: hinge, source: source)
+        if #available(iOS 27.1, *) { result.barEdge = system.toolbarVerticalEdge }
+        return result
     }
 
     #if targetEnvironment(simulator)

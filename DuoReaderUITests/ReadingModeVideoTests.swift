@@ -244,7 +244,12 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(query.waitForExistence(timeout: 40))
             let first = app.buttons["volume-0"]
             XCTAssertTrue(first.waitForExistence(timeout: 20))
-            checkTools(app, names: side ? ["archive-rotation"] + zones + ["library-focus"] : zones, side: side)
+            if side {
+                checkTools(app, names: zones, side: true)
+                for id in ["library-focus", "archive-rotation"] {
+                    checkTools(app, names: [id], side: true)
+                }
+            } else { checkTools(app, names: zones, side: false) }
             let window = app.frame
             let cards = first.frame
             let field = query.frame
@@ -252,18 +257,23 @@ final class ReadingModeVideoTests: XCTestCase {
             let atlas = app.buttons["library-atlas"].frame
             print("LIBRARY window=\(window) query=\(field) first=\(cards) row=\(row) atlas=\(atlas)")
             XCTAssertTrue(window.contains(cards) && window.contains(field))
-            XCTAssertLessThan(field.maxY, row.minY)
+            XCTAssertFalse(field.intersects(row))
             if !side && window.width > window.height {
                 XCTAssertLessThan(atlas.maxX, cards.minX)
-            } else {
+            } else if !side {
                 XCTAssertLessThan(atlas.maxY, cards.minY)
             }
             let focus = app.buttons["library-focus"].frame
             XCTAssertTrue(window.contains(focus) && !focus.intersects(field))
-            XCTAssertLessThan(focus.maxY, cards.minY)
+            XCTAssertFalse(focus.intersects(cards))
             if side {
-                XCTAssertLessThan(focus.maxY, window.height * 0.65)
-                XCTAssertGreaterThan(app.buttons["archive-rotation"].frame.minY, field.maxY)
+                let ids = zones + ["archive-rotation", "library-focus"]
+                let frames = ids.map { app.buttons[$0].frame }
+                for (index, rect) in frames.enumerated() {
+                    XCTAssertFalse(rect.intersects(field) || rect.intersects(cards))
+                    for other in frames.prefix(index) { XCTAssertFalse(rect.insetBy(dx: 1, dy: 1).intersects(other)) }
+                }
+                print("GALLERY EDGE", frames)
             }
         }
         func touch(_ id: String) {
@@ -306,6 +316,12 @@ final class ReadingModeVideoTests: XCTestCase {
         }
         touch("library-atlas")
         XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 20))
+        if side {
+            checkTools(app, names: ["atlas-星图","atlas-要点","atlas-我的笔记"], side: true)
+            touch("atlas-要点")
+            touch("atlas-我的笔记")
+            touch("atlas-星图")
+        }
         app.buttons["atlas-close"].tap()
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 25))
         RunLoop.current.run(until: Date().addingTimeInterval(1))

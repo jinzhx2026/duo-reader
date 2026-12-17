@@ -210,7 +210,7 @@ struct SpreadReader: View {
             let window = ReadingWindow(count: book.pages.count, spread: spread, anchor: base)
             let turn: CGFloat = active ? (back ? p - 1 : p) : 0
             if bindingLayout == nil || !spread {
-                OpenBinding(layout: format, hinge: hinge, depth: window.leftFraction(turn: turn), fold: bindingFold)
+                OpenBinding(layout: format, hinge: hinge, depth: format.spread ? window.leftFraction(turn: turn) : window.foldedDepth(turn: turn), fold: bindingFold)
             }
             if active, let f = leafImages[leaf.front], let b = reverse {
                 curlLeaf(front: f, back: b, p: p, backward: back)

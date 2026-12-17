@@ -362,7 +362,8 @@ struct OpenBookView: View {
                                  chapterShift: flow?.edition.metrics.shift ?? 0)
         return ZStack {
             if !spread && !reduceMotion {
-                FoldingLeaves(progress: folding ? 1 : 0) { EmptyView() }
+                FoldingLeaves(progress: folding ? 1 : 0, depth: window.foldedDepth(),
+                              stock: PaperTone.white.color, cover: book.color) { EmptyView() }
                     .frame(width: w, height: h).offset(x: -w)
                     .opacity(open >= 0.999 ? 1 : 0)
             }
@@ -391,7 +392,8 @@ struct OpenBookView: View {
                 .background(alignment: .leading) {
                     if !spread && !reduceMotion {
                         WrappedJoint(progress: folding ? 1 : 0,
-                                     depth: window.leftFraction(turn: 0), width: w)
+                                     depth: window.foldedDepth(), width: w,
+                                     stock: PaperTone.white.color, cover: book.color)
                             .shadow(color: .black.opacity(0.36), radius: 3, x: -1, y: 3)
                     }
                 }
@@ -414,8 +416,7 @@ struct OpenBookView: View {
             // 封面底色必须不透明：渐变压暗用黑叠加，避免 book.color.opacity 透出内页正文
             RoundedRectangle(cornerRadius: 10)
                 .fill(inside
-                      ? LinearGradient(colors: [Color(red: 0.93, green: 0.89, blue: 0.80),
-                                                Color(red: 0.86, green: 0.80, blue: 0.68)],
+                      ? LinearGradient(colors: [PaperTone.white.color, PaperTone.white.color],
                                        startPoint: .leading, endPoint: .trailing)
                       : LinearGradient(colors: [book.color, book.color],
                                        startPoint: .topLeading, endPoint: .bottomTrailing))

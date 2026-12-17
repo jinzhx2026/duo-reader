@@ -5,6 +5,8 @@ import SwiftUI
 /// under the stack is occluded by the page in front of it.
 struct FoldingLeaves<Ink: View>: View, Animatable {
     var progress: CGFloat
+    let depth: CGFloat
+    let stock, cover: Color
     @ViewBuilder var printed: () -> Ink
     var animatableData: CGFloat {
         get { progress }
@@ -14,9 +16,10 @@ struct FoldingLeaves<Ink: View>: View, Animatable {
     var body: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
-            for layer in 0...3 {
-                let delay = CGFloat(layer) * 0.052
-                let t = min(1, max(0, (progress - delay) / 0.844))
+            let last = min(3, Int(ceil(depth * 3)))
+            for layer in 0...last {
+                let delay = last == 0 ? 0 : CGFloat(layer) / CGFloat(last) * 0.156
+                let t = min(1, max(0, (progress - delay) / (last == 0 ? 1 : 0.844)))
                 guard t < 1 else { continue }
                 let wave = sin(.pi * t)
                 func contour(_ row: CGFloat) -> [CGPoint] {
@@ -46,16 +49,15 @@ struct FoldingLeaves<Ink: View>: View, Animatable {
                 }
                 for point in contour(1).reversed() { paper.addLine(to: point) }
                 paper.closeSubpath()
-                let tint = 0.97 - 0.055 * Double(layer)
+                let base = layer == 0 && last > 0 ? cover : stock
                 let edge = max(1, w - (top.last?.x ?? w))
+                context.fill(paper, with: .color(base))
                 context.fill(paper, with: .linearGradient(
-                    Gradient(colors: [.black.opacity(0.85), Color(white: tint),
-                                      Color(red: 0.97, green: 0.94, blue: 0.86),
-                                      Color(red: 0.68, green: 0.60, blue: 0.50)]),
-                    startPoint: CGPoint(x: w - edge * 1.14, y: 0), endPoint: CGPoint(x: w, y: 0)))
+                    Gradient(colors: [.black.opacity(0.23), .clear, .white.opacity(0.1), .black.opacity(0.13)]),
+                    startPoint: CGPoint(x: w - edge, y: 0), endPoint: CGPoint(x: w, y: 0)))
                 // The visible sheet uses the same page layout as the spread.
                 // Shade out the ink as the free edge turns away from the eye.
-                if layer == 3, t < 0.6, let face = context.resolveSymbol(id: 0) {
+                if layer == last, t < 0.6, let face = context.resolveSymbol(id: 0) {
                     var surface = context
                     surface.clip(to: paper)
                     let fade = min(1, max(0, (t - 0.12) / 0.48))
@@ -65,7 +67,7 @@ struct FoldingLeaves<Ink: View>: View, Animatable {
                     surface.scaleBy(x: width / max(1, w), y: 1)
                     surface.draw(face, at: .zero, anchor: .topLeading)
                 }
-                context.stroke(paper, with: .color(.brown.opacity(0.4)), lineWidth: 0.7)
+                context.stroke(paper, with: .color(cover.opacity(0.6)), lineWidth: 0.7)
             }
         } symbols: {
             printed().tag(0)
@@ -79,6 +81,7 @@ struct WrappedJoint: View, Animatable {
     var progress: CGFloat
     let depth: CGFloat
     let width: CGFloat
+    let stock, cover: Color
     var limit: CGFloat = 26
     var animatableData: CGFloat {
         get { progress }
@@ -90,11 +93,11 @@ struct WrappedJoint: View, Animatable {
             let section = WrappedSection(width: width, depth: depth, progress: progress, limit: limit)
             let r = section.radius, h = size.height, seam = size.width - 1
             guard r > 0.05, h > r * 3 else { return }
-            let ink = Color(red: 0.19, green: 0.12, blue: 0.068)
-            let page = Color(red: 0.99, green: 0.968, blue: 0.90)
+            let ink = Color.black
+            let page = depth <= 0 ? cover : stock
             func edge(_ a: CGFloat, _ layer: CGFloat, _ bottom: Bool) -> CGPoint {
                 let p = section.point(a, layer: layer)
-                let y = 0.68 * p.z
+                let y = 0.42 * p.z
                 return CGPoint(x: seam - p.x, y: bottom ? h - y : y)
             }
             func arc(_ layer: CGFloat, _ bottom: Bool) -> Path {
@@ -117,36 +120,38 @@ struct WrappedJoint: View, Animatable {
             for i in (0...16).reversed() { shell.addLine(to: edge(.pi * CGFloat(i) / 32, 1, true)) }
             shell.addLine(to: CGPoint(x: seam + 1, y: h))
             shell.closeSubpath()
+            ctx.fill(shell, with: .color(page))
             let light = Gradient(stops: [
-                .init(color: ink, location: 0),
-                .init(color: Color(red: 0.51, green: 0.41, blue: 0.30), location: 0.16),
-                .init(color: Color(red: 0.84, green: 0.78, blue: 0.67), location: 0.40),
-                .init(color: page, location: 0.73),
-                .init(color: Color(red: 0.78, green: 0.71, blue: 0.60), location: 0.95),
-                .init(color: ink, location: 1)
+                .init(color: ink.opacity(0.46), location: 0),
+                .init(color: ink.opacity(0.13), location: 0.24),
+                .init(color: .white.opacity(0.14), location: 0.60),
+                .init(color: .clear, location: 0.86),
+                .init(color: ink.opacity(0.13), location: 1)
             ])
             ctx.fill(shell, with: .linearGradient(light, startPoint: CGPoint(x: outer - r * 0.11, y: 0),
                                                 endPoint: CGPoint(x: seam + 1, y: 0)))
             ctx.clip(to: shell)
+            ctx.stroke(shell, with: .color(cover.opacity(0.72)), lineWidth: 0.85)
+            guard section.lines > 0 else { return }
             for bottom in [false, true] {
                 let cap = arc(1, bottom)
-                ctx.fill(cap, with: .color(ink.opacity(0.52)))
-                for i in 1...12 {
-                    let layer = 1 - CGFloat(i) * 0.065
+                ctx.fill(cap, with: .color(ink.opacity(0.12)))
+                for i in 1...section.lines {
+                    let layer = 1 - CGFloat(i) / CGFloat(section.lines + 1)
                     let alpha = min(1, max(0, r * (1 - layer) - 0.32))
                     ctx.stroke(arc(layer, bottom), with: .color(page.opacity(0.84 * Double(alpha))),
                                lineWidth: min(0.7, r * 0.035))
                 }
             }
-            for i in 1...10 {
-                let a = CGFloat(i) * .pi / 23
+            for i in 1...section.lines {
+                let a = CGFloat(i) * .pi / CGFloat(2 * section.lines + 2)
                 var rib = Path()
                 let x = seam - r * sin(a)
-                rib.move(to: CGPoint(x: x, y: r * 1.38))
-                rib.addCurve(to: CGPoint(x: x, y: h - r * 1.38),
+                rib.move(to: CGPoint(x: x, y: r * 0.84))
+                rib.addCurve(to: CGPoint(x: x, y: h - r * 0.84),
                              control1: CGPoint(x: x - r * 0.12 * sin(a), y: h * 0.28),
                              control2: CGPoint(x: x - r * 0.12 * sin(a), y: h * 0.72))
-                ctx.stroke(rib, with: .color(ink.opacity(0.19)), lineWidth: 0.33)
+                ctx.stroke(rib, with: .color(ink.opacity(0.09)), lineWidth: 0.33)
             }
         }
         .frame(width: 34)

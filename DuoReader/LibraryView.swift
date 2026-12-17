@@ -162,7 +162,13 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        NavigationStack { gallery }
+    }
+
+    private var gallery: some View {
         HingeBookWindow { viewport, insets in
+            let native = viewport.barEdge != nil && !viewport.layout.stacked
+            let shown = native && controlsReady && !reading
             let geo = viewport.layout
             ZStack {
                 Color(red: 0.004, green: 0.008, blue: 0.015)
@@ -181,6 +187,26 @@ struct LibraryView: View {
                     .ignoresSafeArea().allowsHitTesting(false)
                 console(viewport, insets: insets)
                     .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(shown ? .visible : .hidden, for: .navigationBar, .bottomBar)
+            .toolbar {
+                if shown {
+                    ToolbarItem(placement: .topBarLeading) { focusButton }
+                    if !browsingOnly {
+                        ToolbarItem(placement: .topBarTrailing) { rotationButton }
+                        ToolbarItemGroup(placement: .bottomBar) {
+                            zoneButton(.literature)
+                            zoneButton(.geography)
+                            zoneButton(.astronomy)
+                            zoneButton(.cartography)
+                            Button(action: visitAtlas) {
+                                Image(systemName: "sparkles").frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("知识星图").accessibilityIdentifier("library-atlas")
+                        }
+                    }
+                }
             }
             .onChange(of: reading, initial: true) {
                 if reading { ArchiveAudit.record("reading") }
@@ -370,10 +396,12 @@ struct LibraryView: View {
         let short = height < 440
         return ZStack(alignment: .trailing) {
             if browsingOnly {
+                if viewport.barEdge == nil {
                 focusButton.glassOrb()
                     .padding(.trailing, 10)
                     .padding(.bottom, 10)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
             } else {
                 VStack(spacing: 8) {
                     searchBar(side: side, compact: compact)
@@ -411,7 +439,7 @@ struct LibraryView: View {
                 .frame(width: width)
                 .padding(.bottom, short ? 4 : 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if side {
+                if side && viewport.barEdge == nil {
                     VStack(spacing: 10) {
                         if !reduceMotion { rotationButton.glassOrb() }
                         directory(side: true, compact: false)
@@ -430,26 +458,30 @@ struct LibraryView: View {
         sampleBooks.enumerated().filter { section == nil || $0.element.address.section == section }
     }
 
+    private func zoneButton(_ zone: LibrarySection) -> some View {
+        let current = section == zone
+        return Button {
+            if current { stopRotation() } else { visit(zone) }
+        } label: {
+            Text(zone.name).font(.system(size: 14, weight: .medium))
+                .foregroundStyle(current ? Color.black : AtlasInk.ice)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(current ? AtlasInk.ice : Color.clear, in: Circle())
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("zone-\(zone.rawValue)")
+        .accessibilityLabel(zone.title)
+        .accessibilityValue(current ? (steering == nil ? "已到馆" : "转向中") : "前往")
+        .accessibilityHint(current ? "再次轻点显示全馆书目" : "转到该馆并筛选书目")
+    }
+
     private func directory(side: Bool, compact: Bool) -> some View {
         let group = side ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
         let buttons = side ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 0))
         return group {
             buttons {
                 ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
-                    let current = section == zone
-                    Button {
-                        if current { stopRotation() } else { visit(zone) }
-                    } label: {
-                        Text(zone.name).font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(current ? Color.black : AtlasInk.ice)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(current ? AtlasInk.ice : Color.clear, in: Circle())
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("zone-\(zone.rawValue)")
-                    .accessibilityLabel(zone.title)
-                    .accessibilityValue(current ? (steering == nil ? "已到馆" : "转向中") : "前往")
-                    .accessibilityHint(current ? "再次轻点显示全馆书目" : "转到该馆并筛选书目")
+                    zoneButton(zone)
                 }
             }.glassPill(radius: 22)
             Button(action: visitAtlas) {

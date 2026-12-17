@@ -75,12 +75,56 @@ struct StarAtlas: View {
         return "我的藏书"
     }
 
+    @Environment(\.self) private var system
+    private var useBar: Bool {
+        guard companion == nil, closeLeaf == nil, evidence == nil else { return false }
+        if #available(iOS 27.1, *) { return system.toolbarVerticalEdge != nil }
+        return false
+    }
+
     var body: some View {
+        if useBar {
+            NavigationStack {
+                atlasBody.navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                                .accessibilityLabel("关闭星图").accessibilityIdentifier("atlas-close")
+                        }
+                        if hasUnseen {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    if whole { refresh(all: false) } else { confirmScope = true }
+                                } label: {
+                                    Image(systemName: whole ? "book.closed" : "book").frame(width: 44, height: 44)
+                                }.accessibilityLabel(whole ? "仅已翻页" : "全书")
+                            }
+                        }
+                        ToolbarItemGroup(placement: .bottomBar) {
+                            tabButton(.sky, "sparkles")
+                            tabButton(.excerpts, "text.quote")
+                            tabButton(.notes, "note.text")
+                        }
+                    }
+            }
+        } else { atlasBody }
+    }
+
+    private func tabButton(_ item: Tab, _ symbol: String) -> some View {
+        Button { tab = item } label: {
+            Image(systemName: symbol).frame(width: 44, height: 44)
+                .background(tab == item ? palette.ice.opacity(0.18) : .clear, in: Circle())
+        }
+        .accessibilityLabel(item.rawValue).accessibilityIdentifier("atlas-\(item.rawValue)")
+        .accessibilityAddTraits(tab == item ? .isSelected : [])
+    }
+
+    private var atlasBody: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height
             VStack(spacing: 0) {
                 header
-                tabs
+                if !useBar { tabs }
                 if graph.passages.isEmpty {
                     emptyLibrary
                 } else {
@@ -169,15 +213,15 @@ struct StarAtlas: View {
                     .accessibilityIdentifier("atlas-scope")
             }
             Spacer(minLength: 0)
-            if hasUnseen {
+            if !useBar && hasUnseen {
                 Button(whole ? "仅已翻页" : "全书") {
                     if whole { refresh(all: false) } else { confirmScope = true }
                 }.font(.subheadline).foregroundStyle(palette.ice).frame(minHeight: 44)
             }
-            Button { close() } label: {
+            if !useBar { Button { close() } label: {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
                     .background(palette.text.opacity(0.08), in: Circle())
-            }.accessibilityLabel(companion == nil ? "关闭星图" : "恢复全屏双页").accessibilityIdentifier("atlas-close")
+            }.accessibilityLabel(companion == nil ? "关闭星图" : "恢复全屏双页").accessibilityIdentifier("atlas-close") }
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
     }

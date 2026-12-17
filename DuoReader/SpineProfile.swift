@@ -27,7 +27,7 @@ struct ReturnBend {
         let f = min(1, max(0, fold))
         let budget = min(22, max(0, width) * 0.049)
         let thickness = d * f
-        radius = budget * (0.11 + f * 0.17 + thickness * 0.72)
+        radius = budget * (0.06 + f * 0.025 + thickness * 0.78)
         stack = budget * (0.035 + 0.34 * thickness)
         bow = radius * (0.075 + 0.095 * thickness)
         remaining = budget * (0.055 + 0.40 * (1 - d))
@@ -46,11 +46,15 @@ struct ReturnBend {
 /// x is distance left of the joint. z is distance behind the top sheet.
 struct WrappedSection {
     let radius: CGFloat
+    let lines: Int
     init(width: CGFloat, depth: CGFloat, progress: CGFloat, limit: CGFloat) {
         let d = min(1, max(0, depth))
         let t = min(1, max(0, (progress - 0.32) / 0.6))
         let wrap = t * t * (3 - 2 * t)
-        radius = min(limit, max(0, width) * (0.055 + 0.064 * d)) * wrap
+        let cap = max(0, min(limit, width * 0.069))
+        let board = min(cap, max(0, min(1.6, width * 0.007)))
+        radius = (board + (cap - board) * d) * wrap
+        lines = min(7, Int(max(0, radius - board) / 1.65))
     }
 
     func point(_ angle: CGFloat, layer: CGFloat = 1) -> (x: CGFloat, z: CGFloat) {

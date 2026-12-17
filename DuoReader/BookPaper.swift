@@ -116,7 +116,7 @@ private struct FoldedMargin: View, Animatable {
             let section = ReturnBend(width: size.width, depth: depth, fold: fold)
             let r = section.radius, h = size.height
             guard r > 0, h > 2 * r else { return }
-            let umber = Color(red: 0.19, green: 0.115, blue: 0.065)
+            let umber = Color.black
             // Offset is largest at the head and tail. The middle of the
             // back projects toward the viewer, with no sharp inflection.
             func rib(_ x: CGFloat) -> Path {

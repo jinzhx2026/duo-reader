@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 172 轮，对页带字收卷已接入，模拟器回归通过，新版视频待复核。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，反折纸层与 Duo 系统工具栏改造，正在验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,10 +9,17 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [39b530c](https://github.com/jinzhx2026/duo-reader/commit/39b530cd7a7f2dd86abc5bfcc469d70261e04b8f)，含卷纸、长文和书架调用修正 |
+| 最新应用代码 | 以本分支最新 Swift 提交为准，见下方复核记录 |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
-| 最近一次实测 | [#153](https://github.com/jinzhx2026/duo-reader/actions/runs/49863004750)，35 项 Python 测试和 4 项界面测试通过，模拟姿态 |
-| 接手第一步 | 复看 [#153 录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/49863004750/artifacts/17032332364) 约 01:33–01:44，对比 #151 约 03:25 的左页褪字。详见第 172 轮。 |
+| 最近通过 | [#174](https://github.com/jinzhx2026/duo-reader/actions/runs/49967511790) 重跑通过。Duo 外屏和 iPhone 17 均完成分馆、末页归架、重开及控件恢复 |
+| 接手第一步 | 核对新录屏的封面、正文纸色和工具栏实际坐标，分屏两侧都要验证 |
+
+## 2026-12-17 更新 · 工具栏边缘与反折
+
+- 以 SwiftUI toolbarVerticalEdge 为准。Duo 单应用通常靠右，左侧分屏时跟到左侧，右侧分屏时靠右。普通 iPhone 和内屏竖向保留水平布局。不要靠屏宽猜分屏侧。
+- 书馆轮转、全屏、四个分馆和星图交给系统工具栏。全屏星图的关闭、范围和三个分区同理。搜索框、书卡、节点、出处、对照和行内编辑属于内容。对照卡的关闭只作用于卡片。目录、进度、书签、笔记编辑沿用系统面板和局部确认。阅读栏与正文留白按系统边缘联动，后续核对系统实际占位。
+- 首张只留封皮，已翻厚度按当前索引除以总页数减一。单页书为零。对照页使用当前纸色，开书预览跟右页同为白纸。复核开头、中段、末页、回翻和薄荷色。
+- [#170](https://github.com/jinzhx2026/duo-reader/actions/runs/49958934462) 仅为模拟姿态。未完成真机分屏、动态岛变化、横向半折验证。后续继续纸张受力、翻页惯性、独立星图过渡和原句定位回归。
 
 [项目要求](#产品与限制) · [获取代码和本地检查](#接手操作) · [源码导航](#源码导航) · [后续计划](#下一轮从哪里开始) · [十项验收](#十项逐项复核) · [进度台账](#以后怎样续写本页)
 

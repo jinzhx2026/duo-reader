@@ -91,7 +91,7 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
             if !reduced && fold < 1 {
                 // When the active page travels across the spine its ink
                 // already moves with reading. Never print it a second time.
-                FoldingLeaves(progress: fold) {
+                FoldingLeaves(progress: fold, depth: depth, stock: paper.color, cover: paper.color) {
                     if destinationSecond != stacked {
                         printed
                             .frame(width: other.width, height: other.height)
@@ -113,7 +113,8 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                 .environment(\.bindingFold, fold)
                 .background(alignment: .leading) {
                     if !stacked {
-                        WrappedJoint(progress: fold, depth: depth, width: layout.pageSize.width * 0.19,
+                        WrappedJoint(progress: fold, depth: depth, width: layout.pageSize.width * 0.32,
+                                     stock: paper.color, cover: paper.color,
                                      limit: min(11, layout.pageSize.width * 0.023))
                     }
                 }

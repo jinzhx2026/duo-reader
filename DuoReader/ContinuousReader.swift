@@ -119,8 +119,8 @@ struct ContinuousReader: View {
         // Both leaves must still share one pagination grid.
         let gutter = max(24, layout.stacked ? 0 : layout.foldInset + 14)
         let horizontal = max(gutter, insets.leading, insets.trailing)
-        let left = side ? max(gutter, insets.leading, 26) : horizontal
-        let right = side ? max(gutter, insets.trailing + 64) : horizontal
+        let left = side ? max(gutter, insets.leading + (viewport.leadingTools ? 64 : 0), 26) : horizontal
+        let right = side ? max(gutter, insets.trailing + (viewport.leadingTools ? 0 : 64), 26) : horizontal
         let vertical = max(16, insets.top, insets.bottom + (side ? 14 : 52), layout.stacked ? layout.foldInset + 10 : 0)
         let width = floor(min(a.width, b.width) - left - right)
         let height = floor(min(a.height, b.height) - 2 * vertical - 72)
@@ -182,6 +182,10 @@ struct ContinuousReader: View {
     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
         let layout = viewport.layout
         let side = viewport.sideTools(insets)
+        let left = side && viewport.leadingTools
+        let topCorner: Alignment = left ? .topLeading : .topTrailing
+        let edge: Edge.Set = left ? .leading : .trailing
+        let inset = left ? insets.leading : insets.trailing
         let tools = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         let points = edition.metrics.points
         let pages = edition.chapter.pages
@@ -229,13 +233,13 @@ struct ContinuousReader: View {
             .onChange(of: offset) {
                 if cueOffset != offset { cueOffset = nil }
             }
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: topCorner) {
                 if !focusReading {
                     pinButton(edition, window: window, offset: offset)
                         .padding(.top, side ? 52 : 0)
                 }
             }
-            .overlay(alignment: side ? .topTrailing : .topLeading) {
+            .overlay(alignment: side ? topCorner : .topLeading) {
                 if !focusReading {
                     Button(action: returnToShelf) {
                         Image(systemName: "chevron.left")
@@ -244,12 +248,12 @@ struct ContinuousReader: View {
                     .buttonStyle(DockPressStyle())
                     .accessibilityLabel("返回书架")
                     .accessibilityIdentifier("flow-shelf")
-                    .padding(side ? .trailing : .leading, (side ? insets.trailing : insets.leading) + 8)
+                    .padding(side ? edge : .leading, (side ? inset : insets.leading) + 8)
                     .padding(.top, insets.top + 4)
                     .opacity(inserting ? 0 : 1)
                 }
             }
-            .overlay(alignment: side ? .bottomTrailing : .bottom) {
+            .overlay(alignment: side ? (left ? .bottomLeading : .bottomTrailing) : .bottom) {
                 if !focusReading {
                     tools {
                         Button { record.continuous = nil } label: {
@@ -279,13 +283,13 @@ struct ContinuousReader: View {
                     .buttonStyle(.plain).foregroundStyle(.white)
                     .padding(.horizontal, side ? 4 : 10).padding(.vertical, side ? 6 : 0)
                     .glassPill(radius: 22)
-                    .padding(.trailing, side ? insets.trailing + 4 : 0)
+                    .padding(edge, side ? inset + 4 : 0)
                     .padding(.bottom, insets.bottom + 4)
                     .offset(x: side ? 0 : layout.controlsOffset)
                     .opacity(inserting ? 0 : 1)
                 }
             }
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: topCorner) {
                 Button {
                     withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { focusReading.toggle() }
                 } label: {
@@ -297,7 +301,7 @@ struct ContinuousReader: View {
                 .buttonStyle(DockPressStyle())
                 .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
                 .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
-                .padding(.trailing, insets.trailing + (side ? 8 : 60))
+                .padding(edge, inset + (side ? 8 : 60))
                 .padding(.top, insets.top + (side ? 108 : 4))
                 .opacity(inserting ? 0 : 1)
             }
@@ -321,7 +325,8 @@ private extension ContinuousReader {
         .accessibilityLabel("正文书签")
         .accessibilityValue("共 \(pins.count) 枚")
         .accessibilityIdentifier("flow-pins")
-        .padding(.trailing, insets.trailing + 8)
+        .padding(viewport.leadingTools ? .leading : .trailing,
+                 (viewport.leadingTools ? insets.leading : insets.trailing) + 8)
         .padding(.top, insets.top + 4)
         .opacity(inserting ? 0 : 1)
         .sheet(isPresented: $showingPins, onDismiss: {

@@ -4,6 +4,19 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    for count in [0, 1, 2, 12, 201] {
+        for i in 0..<max(1, count) {
+            let window = ReadingWindow(count: count, spread: false, anchor: i)
+            let d = window.foldedDepth()
+            let joint = WrappedSection(width: 198, depth: d, progress: 1, limit: 26)
+            if i == 0 { precondition(d == 0 && joint.radius < 1.61 && joint.lines == 0) }
+            if count > 1 && i == count - 1 { precondition(d == 1 && joint.lines > 0) }
+            if i > 0 {
+                let prev = ReadingWindow(count: count, spread: false, anchor: i - 1)
+                precondition(prev.foldedDepth(turn: 0.5) == window.foldedDepth(turn: -0.5))
+            }
+        }
+    }
     var lastRadius: CGFloat = 0
     for i in 0...100 {
         let d = CGFloat(i) / 100

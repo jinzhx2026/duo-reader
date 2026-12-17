@@ -21,6 +21,14 @@ struct ReadingWindow: Equatable {
     var previous: Int? { base >= step ? base - step : nil }
     var next: Int? { base + step < count ? base + step : nil }
 
+    // Only sheets already behind the front page contribute to the fold.
+    // Unlike spread balance this excludes the sheet currently being read.
+    func foldedDepth(turn: CGFloat = 0) -> CGFloat {
+        guard count > 1 else { return 0 }
+        let behind = CGFloat(anchor) + min(1, max(-1, turn))
+        return min(1, max(0, behind / CGFloat(count - 1)))
+    }
+
     // A forward turn transfers one leaf to the left. Keep the total
     // thickness fixed even during a reversal or an interrupted gesture.
     func leftFraction(turn: CGFloat) -> CGFloat {

@@ -124,7 +124,8 @@ struct ReaderScreen: View {
             let resting = SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                          format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
                          topInset: insets.top, bottomInset: insets.bottom,
-                         leadingInset: insets.leading, trailingInset: insets.trailing + reserve,
+                         leadingInset: insets.leading + (viewport.leadingTools ? reserve : 0),
+                         trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
                          citation: citation, annotations: record.notes, previewOnly: compare,
                          bindingLayout: compare ? layout : nil)
             resting
@@ -132,11 +133,12 @@ struct ReaderScreen: View {
                 .allowsHitTesting(!compare)
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion,
-                             depth: window.leftFraction(turn: 0)) {
+                             depth: window.foldedDepth()) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
                              topInset: insets.top, bottomInset: insets.bottom,
-                             leadingInset: insets.leading, trailingInset: insets.trailing + reserve,
+                             leadingInset: insets.leading + (viewport.leadingTools ? reserve : 0),
+                         trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
                              citation: citation, annotations: record.notes,
                              bindingLayout: layout, boundSecond: textSecond,
                              studyTerms: mode == .atlas ? graph.topics.map(\.name) : [])
@@ -280,7 +282,7 @@ struct ReaderScreen: View {
             Button {
                 withAnimation(.easeOut(duration: 0.16)) { controlsVisible.toggle() }
             } label: {
-                Image(systemName: controlsVisible ? (side ? "chevron.right" : "chevron.down") : "ellipsis")
+                Image(systemName: controlsVisible ? (side ? (viewport.leadingTools ? "chevron.left" : "chevron.right") : "chevron.down") : "ellipsis")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color(red: 0.11, green: 0.36, blue: 0.40))
                     .frame(width: 26, height: 26)
@@ -301,14 +303,15 @@ struct ReaderScreen: View {
                             .frame(width: 90, height: 44).contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("atlas-end")
-                    .offset(x: side ? -50 : 95)
+                    .offset(x: side ? (viewport.leadingTools ? 96 : -50) : 95)
                 }
             }
             .offset(x: side ? 0 : layout.controlsOffset)
         }
         .frame(width: side ? 52 : nil)
-        .padding(.trailing, side ? insets.trailing + 8 : 0)
-        .frame(maxWidth: .infinity, alignment: side ? .trailing : .center)
+        .padding(viewport.leadingTools ? .leading : .trailing,
+                 side ? (viewport.leadingTools ? insets.leading : insets.trailing) + 8 : 0)
+        .frame(maxWidth: .infinity, alignment: side ? (viewport.leadingTools ? .leading : .trailing) : .center)
         .padding(.bottom, insets.bottom + (side ? 6 : 0))
     }
 
