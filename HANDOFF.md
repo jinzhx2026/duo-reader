@@ -9,7 +9,7 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | 以本分支最新 Swift 提交为准，见下方复核记录 |
+| 最新应用代码 | [cb8ac74](https://github.com/jinzhx2026/duo-reader/commit/cb8ac74cd05c3179706945a1ed18fd153a40e431) · [#180 书架与阅读回归](https://github.com/jinzhx2026/duo-reader/actions/runs/49985738981) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 最近通过 | [#174](https://github.com/jinzhx2026/duo-reader/actions/runs/49967511790) 重跑通过。Duo 外屏和 iPhone 17 均完成分馆、末页归架、重开及控件恢复 |
 | 接手第一步 | 核对新录屏的封面、正文纸色和工具栏实际坐标，分屏两侧都要验证 |
@@ -17,6 +17,9 @@
 首次接入见 [#175](https://github.com/jinzhx2026/duo-reader/actions/runs/49976668731)。系统会把纯文字组送回横栏，#175 的分类框高度只有 36 点。改为分开声明竖向优先项。连续阅读的原版和字号改用图标，页次为竖向优先项。[#177](https://github.com/jinzhx2026/duo-reader/actions/runs/49979590033) 四个分类已在 x=396 的系统侧栏，均为 44×44，iPhone 17 通过。其他图标的辅助功能框高 36，原版阅读组仍被送回底部。已改用独立竖向工具项。复看 #177 还发现 NavigationStack 在安全区内居中整窗纸面，导致首字被截。已将纸面原点绑定到阅读窗口并加入第 1、12 页页码边界断言。[#179](https://github.com/jinzhx2026/duo-reader/actions/runs/49982864166) 页码回到 x=31.69，首字完整，十个独立操作触发系统溢出。将字号、纸色、亮度合为阅读设置弹出面板，优先直接显示目录、进度和星图。逐个测试设置值变化。
 
 ## 2026-12-17 更新 · 工具栏边缘与反折
+
+- [#176](https://github.com/jinzhx2026/duo-reader/actions/runs/49977191763) 普通 iPhone 17 的首末页录屏已复核。第一页封皮薄边，末页为与右页同色的弯曲纸层。慢放片段为 DuoReader-Cover-176.mp4 与 DuoReader-LastPage-176.mp4。不要沿用 #169 的米黄色厚边。
+- 对照苹果 [Duo 分屏和控件位置](https://developer.apple.com/videos/play/tech-talks/111466/) 及 [系统工具栏定制](https://developer.apple.com/videos/play/tech-talks/111462/)。左右 84 点安全区的单页几何测试已通过，不能据此判定真实分屏换边通过。
 
 - 以 SwiftUI toolbarVerticalEdge 为准。Duo 单应用通常靠右，左侧分屏时跟到左侧，右侧分屏时靠右。普通 iPhone 和内屏竖向保留水平布局。不要靠屏宽猜分屏侧。
 - 书馆轮转、全屏、四个分馆和星图交给系统工具栏。全屏星图的关闭、范围和三个分区同理。搜索框、书卡、节点、出处、对照和行内编辑属于内容。对照卡的关闭只作用于卡片。目录、进度、书签、笔记编辑沿用系统面板和局部确认。原版的返回、笔记、夹签、目录、字号、纸色、亮度、进度、星图、恢复双页和卷末入口，以及连续阅读的原版、前后页、字号、书签和收起入口，都使用系统栏。紧凑分屏即使铰链展开也只呈现单页。记录 bar=leading/trailing/none，核对换边后页码、书签和原句。
@@ -495,9 +498,9 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 
 ### 下一轮从哪里开始
 
-1. **按录屏流程定位问题。** 先看第 172 轮录屏复看清单，在原速录屏中核对出现问题的阶段，再按视频时间戳缩小范围。不要用截图、拼帧或补帧替代连续录屏。
+1. **先验证分屏两侧。** Duo 展开后与另一应用分屏，依次占据左半、右半、全屏。每次打开书馆、原版、连续阅读和全屏星图，记录 bar、页码和正文起始句。iOS 通过 toolbarVerticalEdge 决定外缘，不能强制右侧。检查展开浮窗、动态岛和键盘后溢出菜单可用。先看本页顶部最新测试结果，在原速录屏中核对出现问题的阶段，再按视频时间戳缩小范围。不要用截图、拼帧或补帧替代连续录屏。
 2. **取送和翻页。** 用同一 C01 架位的连续录屏对照空馆、取书时邻书受光、归架残光。翻页单独录制，检查上下角实际拖动、取消、反向与落页。
-3. **阅读体验。** 先实测开合过程与半折轴，手动对照与恢复后复核页码，在真实屏幕上复测已有的模拟切屏回归。用长段正文检查字号、断行、底部溢出与中缝留白。现有短样本不能证明长文排版。将长文实验入口的可重排分页和文本定位接入正式阅读路径，再接 EPUB/TXT。
+3. **阅读体验。** 先实测开合过程与半折轴，手动对照与恢复后复核页码，在真实屏幕上复测已有的模拟切屏回归。用长段正文检查字号、断行、底部溢出与中缝留白。现有短样本不能证明长文排版。连续阅读已接入。补测真实长文的断行、原句与书签后再接 EPUB/TXT。
 4. **写实度。** 单独比较书沟形态、纸纹与翻页高光连续性，再推进书库近景、镜位和取送光照。未来可让星图按时间回放阅读路径，允许笔记导出并复习重点。均为候选方案，未实现。
 
 ## 十项逐项复核
