@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 187 轮修复分屏换边后的翻页起点判断。外屏与模拟双页 2/2 通过，松手校验 16/16 通过。真实分屏待复测。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，已在 Duo 模拟器用官方 API 驱动开合，新增灯下听读和声音设置。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,12 +9,54 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [0aeae9f](https://github.com/jinzhx2026/duo-reader/commit/0aeae9f7a81401b98827a7de07f1b782ae5aa2a8) |
+| 最新应用代码 | [f9d5ffd](https://github.com/jinzhx2026/duo-reader/commit/f9d5ffdf2a545046584c06f11f5116e7e979fd7d)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
 | 接手第一步 | 按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+[#199](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740) · f9d5ffd。保留已选系统语音对象，减少逐句查询。播放后首个范围超过 10 秒会提示可以取消，40 秒仍无回调则停止。UI 测试拿不到范围时直接报错退出，不再误点播放。首台机器没有 Xcode 27.3。重跑 [iOS 27.3 Duo 通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740/job/154263646914)，[下载录屏及翻页数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50041144740/artifacts/17110866635)。Swift 核心、35 项 Python、外屏 8 次松手与 UI 测试通过。
+
+- 书页与听读各执行一轮官方开合。书页 source=api 依次 93°、180°、87°、0°。窗口 951×669 恢复到 466×678，anchor=2。第二次半折抓到的 inset=0，首折为 20，待查系统保留区和角度更新先后，不算书脊过渡验收。
+- 听读四次开合未自动播放且保留第 2 页第 2 句。设置选中 Tingting · 中文（中国大陆） · 标准，退出设置仍是原句，11:40:11 UTC 收到已跟读，11:40:12 暂停并返回第 2 页。开设置至找到音色约 246 秒，不能视为启动速度达标。仅检查到试听入口，未实听、未自动调整滑块或覆盖自然结束分支。
+
+真机优先补测帐篷外屏、桌面横向半折与分屏反例。核对音色选择、试听和恢复默认，实听发音、暂停续读、耳机断开及首次启动延迟。模拟器日志不能证明音质。
+
+[#198](https://github.com/jinzhx2026/duo-reader/actions/runs/50036854045) · c1ced6b。页末改为重读图标和「重读本页」标签。最后一句检查自然结束，尚有后句则检查暂停，避免系统延迟把暂停按成重播。[日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50036854045/job/154248610040)与[录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50036854045/artifacts/17109375766)。官方铰链两组往返均保持页句，再次选中 Tingting。但播放时 10 秒无范围回调，后续又误触播放，整轮失败。
+
+[#197](https://github.com/jinzhx2026/duo-reader/actions/runs/50032636663) · b331030。先初始化语音合成器、查询默认普通话音色，再异步补齐全部可用声音。列表更新前优先按已保存的标识符查找。iOS 27.3 Duo 实际选择 Tingting 中文（中国大陆）标准，返回第 2 页第 2 句，收到真实回调并到达第 3 句。设置打开至找到声音约 323 秒。末尾检查暂停仍读到「暂停」，测试失败。XCTest 判断状态到实际触摸延迟约 8 秒，可能已播完重启，不能确认。对照[日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50032636663/job/154234070300)和[录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50032636663/artifacts/17105274910)。
+
+[#196](https://github.com/jinzhx2026/duo-reader/actions/runs/50026334397) · df81937。将查找音色与初始化播放器分开，任一等待超过 10 秒显示提示，仍可调整或离开。保留真实音色与范围断言。第一次未分配到 Mac，重跑时 iOS 27.3 Duo 通过编译和翻页；书页与听读两次官方开合保留锚点，设置中仍未等到具体音色，测试失败。见[日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50026334397/job/154222135383)和[录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50026334397/artifacts/17103798379)。
+
+[#195](https://github.com/jinzhx2026/duo-reader/actions/runs/50022865743) · c9d501d。原版阅读 → 目录 → 灯下听读 · 本页 → 朗读声音。后台枚举本机中文音色，自动优先优质普通话。可选音色、试听两句、调节语速、音高、额外停顿并保存。进入设置暂停正文。两台 iOS 27.2 Duo 都通过编译、35 项 Python 测试和各 8 次松手校验。外屏保留第 2 页第 2 句，模拟双页保留第 3 页第 2 句。两组均等待 245 秒仍未能选择具体音色，测试失败。[外屏录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50022865743/artifacts/17102691993)可见音色列表持续加载。此轮查询排在播放器初始化后。
+
+[#194](https://github.com/jinzhx2026/duo-reader/actions/runs/50020561275) · [d567588](https://github.com/jinzhx2026/duo-reader/commit/d567588f15a381fd7b203cd0eb10ed7da0f97105)。[实测日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50020561275/job/154192652013) · [录屏与翻页数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50020561275/artifacts/17100612957)。书页与听读各执行 90° → 180° → 90° → 0°。系统书页回调 93°、180°、87°、0°。仅对系统半折使用 ±4° 判定，固定姿态和两端严格相等。听读实测控件在左，正文在右，合上后正文在播放键上方，始终保留第 2 页第 2 句且未自动播放。XCUI 的 app.frame 报 669×951，SwiftUI 横向内容区为 951×669，不能直接混用坐标。翻页数据通过。唯一失败为播放 10 秒未收到范围，已显示语音暂不可用并能退出。
+
+[#193](https://github.com/jinzhx2026/duo-reader/actions/runs/50019017443) · [ab5ce1d](https://github.com/jinzhx2026/duo-reader/commit/ab5ce1d89a4380e08fe25c8df5e93016d9b87edc)。中文语音准备与播放移至串行队列。取消后忽略旧回调，首个范围等待超过 10 秒则停止并提示，可手动换句。暂停后从最后标记词重新开始。两项排队后取消。#194 使用相同应用代码。
+
+[#192](https://github.com/jinzhx2026/duo-reader/actions/runs/50015214874) · [9554406](https://github.com/jinzhx2026/duo-reader/commit/95544066237fc16f997a6efc9d620549056be367)。[iOS 27.3 Duo 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50015214874/job/154179445885)与[外屏录屏及松手数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50015214874/artifacts/17099667636)。本轮失败，两次半折回调与指定角度相差 3°。实际开合记录如下。
+
+| XCUIHinge 指令 | SwiftUI source=api | 窗口 | 页码 | 书脊留白 |
+| --- | --- | --- | --- | --- |
+| 起始 0°，完成 8 次松手 | closed 0° | 466×678 | 2 | 0 |
+| 打开到 90° | partial 93° | 951×669 | 1,2 | 20 |
+| 180° | open 180° | 951×669 | 1,2 | 0 |
+| 合至 90° | partial 87° | 951×669 | 1,2 | 20 |
+| 0° | closed 0° | 466×678 | 2 | 0 |
+
+全程 anchor=2，内屏 axis=vertical，seam=475.5。已重验 8 次松手。外屏视频在内屏接管时黑屏，窗口、页标签和回调以日志为准。旧版首次语音等待约 3 分钟，最终收到范围回调，录屏可见金色跟读字词。无音轨，不能验收声音。使用 [hinge-video] 在配有 Xcode 27.3 的机器上运行，缺 27.3 运行时时脚本会尝试下载安装。普通 [turn-video] 路径没有配套运行时只检查官方闭合回调和模拟姿态。
+
+- [#191](https://github.com/jinzhx2026/duo-reader/actions/runs/50014635349) · [136df70](https://github.com/jinzhx2026/duo-reader/commit/136df7012b08dfb65860836044ced04f0560edce)。新增 LampText、ReadingLamp 与目录入口。模拟双页切换五次保留第 3 页第 2 句，首次朗读超时。外屏旧运行时拒绝角度请求。
+- [#190](https://github.com/jinzhx2026/duo-reader/actions/runs/50012444710) · [92e9813](https://github.com/jinzhx2026/duo-reader/commit/92e98135add16cdfa94c08768106cf7cd6b2e27a)。Xcode 27.3 编译探针通过，iOS 27.2 Duo 读取角度提示 unsupported，因此必须单独核对运行时。依据 [Apple 发行说明](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes)、[系统铰链回调](https://developer.apple.com/documentation/swiftui/view/onhingechange(perform:))和 [AVSpeechSynthesizerDelegate](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizerdelegate)。无新增第三方运行库或音频素材。
+
+[第 189 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50009721868) · [68f4752](https://github.com/jinzhx2026/duo-reader/commit/68f4752e2a8f3d36f6fe98aa494cd967802f9854)。Swift 核心、35 项 Python 测试、两组翻页与 16 次松手校验通过。
+
+- [外屏连续录屏和数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50009721868/artifacts/17096207345)。source=api 系统闭合回调 0°，466×678、bar=trailing，8 次松手回到第 2 页。两组录屏均抽看并重验 turns.jsonl。此轮两组均为 Xcode 27.2。
+- [模拟姿态连续录屏和数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50009721868/artifacts/17095478082)。source=fixture 初始选中第 2 页。完成 8 次翻页松手后，从第 3、4 页经竖轴半折、展开、横轴半折、闭合单页、再展开，全程 anchor=3。约 84 秒为上下页，86 秒为第 3 页《水线》，约 87 秒恢复对页。此项不代表系统开合。
+- 仅模拟器测试参数 -slowTurnFrames 将落页时间线的最小更新间隔设为 1/12 秒，不代表实测帧率。原有 114 个反抓时点和新增 48 个 12/15/24 Hz 帧间接手测试均通过，覆盖两方向、落页与取消。未实测手指在落稳前重新接手。
+- [Apple Xcode 27.3 说明](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes)列出 XCUIHinge。ci/select_xcode.sh 优先选择装有配套 Duo 运行时的 27.3，保留 27.2 回调测试。用 [turn-video] 触发时，若编译探针和运行时支持，外屏翻页后从第 2 页自动驱动 90°、180°、90°、0°，同时核对角度、状态、窗口、实际页标签和锚点。下次检查日志是否出现 source=api 的 partial 和 open，不能只看任务成功。
+- [#188](https://github.com/jinzhx2026/duo-reader/actions/runs/50009539113) 首次双页检查把初始右页锚点当作左页，实际 anchor=2 pages=1,2。#189 分开断言初始第 2 页与回翻第 1 页。
 
 [第 187 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473) · [0aeae9f](https://github.com/jinzhx2026/duo-reader/commit/0aeae9f7a81401b98827a7de07f1b782ae5aa2a8)。外屏与模拟双页 2/2 通过，松手校验 16/16 通过。Swift 核心检查与 35 项 Python 测试通过。[Duo 模拟器外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473/artifacts/17094612488) 为 466×678、source=api、closed、bar=trailing，结束第 2 页。[模拟双页](https://github.com/jinzhx2026/duo-reader/actions/runs/50006373473/artifacts/17093887661) 为 951×669、source=fixture、bar=none，结束第 3、4 页。抽看原始连续录屏，下载两组 turns.jsonl 重新执行 verify_turns，正反面纹理、方向、抓角、取消与回翻均通过。两组各 8 次目标序列与 #186 一致。XCUIDevice.hinge 探针仍不可用，本轮未执行真实换边或低帧率中途反抓。
 
@@ -617,6 +659,18 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-17 | 171 · 514f2e1 | #151 复看发现提前褪字，#152 编译失败 | 补齐共用组件调用 |
 | 2026-12-17 | 172 · 39b530c | #153 四项通过 | 新版卷纸和文字复看 |
 | 2026-12-17 | #187 · 0aeae9f | 可见纸面起拖和反抓边界。外屏与模拟双页 2/2 通过，松手校验 16/16 通过 | Duo 真机双应用换边、低帧率反抓 |
+| 2026-12-17 | #188 · 363caaa | 新增帧间反抓与铰链测试，双页初始锚点断言错 | 保留首次失败日志 |
+| 2026-12-17 | #189 · 68f4752 | 区分初始右页与回翻左页，模拟双页和系统闭合通过 | 27.3 Duo 自动开合与真机复测 |
+| 2026-12-17 | #190 · 92e9813 | 27.2 运行时不能读取模拟角度 | 固定配套运行时 |
+| 2026-12-17 | #191 · 136df70 | 灯下听读保留模拟读句，语音等待超时 | 查启动延迟 |
+| 2026-12-17 | #192 · 9554406 | 官方开合保页，实际半折 93° 和 87°，断言失败 | 仅系统半折允许 4° 差值 |
+| 2026-12-17 | #193 · ab5ce1d | 异步语音与超时取消 | 详见顶部结果 |
+| 2026-12-17 | #194 · d567588 | 听读界面重复官方开合，核对正文和按钮位置 | 详见顶部结果 |
+| 2026-12-17 | #195 · c9d501d | 中文音色、试听与语速音高停顿控制 | 详见顶部结果 |
+| 2026-12-17 | #196 · df81937 | 并行准备音色和播放器，慢响应提示 | 详见顶部结果 |
+| 2026-12-17 | #197 · b331030 | 优先获取系统普通话音色 | 详见顶部结果 |
+| 2026-12-17 | #198 · c1ced6b | 区分页末重读与暂停 | 详见顶部结果 |
+| 2026-12-17 | #199 · f9d5ffd | 复用语音对象，慢启动可取消 | 详见顶部结果 |
 
 ## 第 134 轮历史交接快照
 
