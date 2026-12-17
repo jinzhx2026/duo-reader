@@ -8,6 +8,13 @@ struct BookViewport: Equatable {
     let source: String
     var barEdge: HorizontalEdge? = nil
     var systemTools: Bool { barEdge != nil && !layout.stacked }
+    // A suggestion on a folded, landscape single pane. We cannot infer
+    // table contact from an angle, and must never start audio on a fold.
+    var offersListening: Bool {
+        guard !layout.spread, layout.size.width > layout.size.height,
+              let angle = hinge.degrees else { return false }
+        return hinge.status != .unknown && hinge.status != .unavailable && (20...150).contains(angle)
+    }
     var leadingTools: Bool { barEdge == .leading }
 
     func sideTools(_ insets: EdgeInsets) -> Bool {

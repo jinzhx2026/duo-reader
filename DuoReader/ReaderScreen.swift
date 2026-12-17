@@ -24,6 +24,7 @@ struct ReaderScreen: View {
     @State private var dimming = 0.0
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
+    @State private var lamp: LampText?
     // Latch the selected leaf on entry. Following links or turning a
     // single leaf must never send the chart to the other side.
     @State private var pulse: StudyPulse?
@@ -324,6 +325,37 @@ struct ReaderScreen: View {
     }
 
     var body: some View {
+        ZStack {
+            bookSurface
+                .allowsHitTesting(lamp == nil)
+                .accessibilityHidden(lamp != nil)
+            if let lamp {
+                ReadingLamp(text: lamp, page: record.page + 1, viewport: viewport, insets: insets) {
+                    self.lamp = nil
+                }
+            } else if viewport.offersListening && record.continuous != true &&
+                      !controlsVisible && !inserting && mode == .book {
+                Button(action: openLamp) {
+                    Label("听本页", systemImage: "waveform")
+                        .padding(.horizontal, 16).frame(minHeight: 44)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, insets.bottom + 4)
+            }
+        }
+    }
+
+    private func openLamp() {
+        guard book.pages.indices.contains(record.page) else { return }
+        let text = LampText(book.pages[record.page])
+        guard !text.lines.isEmpty else { return }
+        panel = nil
+        controlsVisible = false
+        lamp = text
+    }
+
+    @ViewBuilder private var bookSurface: some View {
         if viewport.systemTools {
             NavigationStack {
                 // NavigationStack proposes the safe content rectangle. The book
@@ -678,6 +710,9 @@ struct ReaderScreen: View {
                     Label("连续排版", systemImage: "text.alignleft")
                 }
                 .accessibilityIdentifier("flow-start")
+                Button(action: openLamp) {
+                    Label("灯下听读 · 本页", systemImage: "waveform")
+                }.accessibilityIdentifier("lamp-open")
             } footer: {
                 Text("正文随字号和屏幕重新分页。切回原版可查看原页书签、笔记和星图。")
             }

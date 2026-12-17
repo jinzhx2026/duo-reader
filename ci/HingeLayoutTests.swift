@@ -4,6 +4,11 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    let lamp = LampText("灯塔\n\n他说：“看那束光！”海面亮了。\n\n🌊又暗下来")
+    precondition(lamp.title == "灯塔" && lamp.lines == ["他说：“看那束光！”", "海面亮了。", "🌊又暗下来"])
+    precondition(LampText("  \n").lines.isEmpty)
+    precondition(LampText("独句").lines == ["独句"])
+    print("Lamp: quoted Chinese, paragraphs, emoji and empty text passed")
     for count in [0, 1, 2, 12, 201] {
         for i in 0..<max(1, count) {
             let window = ReadingWindow(count: count, spread: false, anchor: i)

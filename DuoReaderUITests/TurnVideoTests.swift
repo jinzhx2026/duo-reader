@@ -112,6 +112,40 @@ final class TurnVideoTests: XCTestCase {
             print("HINGE closed callback only. Automated motion unavailable.")
             #endif
         }
+        checkLamp(app, spread: spread)
+        check(spread ? "3,4" : "2")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
+    }
+
+    private func checkLamp(_ app: XCUIApplication, spread: Bool) {
+        if !app.buttons["目录"].exists { app.buttons["controls"].tap() }
+        app.buttons["目录"].tap()
+        let entry = app.buttons["lamp-open"]
+        guard entry.waitForExistence(timeout: 10) else { XCTFail("Missing listening entry"); return }
+        entry.tap()
+        let position = app.staticTexts["lamp-position"]
+        let play = app.buttons["lamp-play"]
+        guard play.waitForExistence(timeout: 10) else { XCTFail("Missing reading lamp"); return }
+        XCTAssertEqual(play.label, "朗读")
+        app.buttons["lamp-next"].tap()
+        let expected = spread ? "第 3 页，第 2 句" : "第 2 页，第 2 句"
+        XCTAssertEqual(position.value as? String, expected)
+        if spread {
+            for _ in 0..<5 {
+                app.buttons["next-pose"].tap()
+                XCTAssertEqual(position.value as? String, expected)
+                XCTAssertEqual(play.label, "朗读")
+            }
+        }
+        print("LAMP retained " + expected)
+        play.tap()
+        let deadline = Date().addingTimeInterval(12)
+        while Date() < deadline && !((position.value as? String)?.contains("已跟读") ?? false) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+        }
+        XCTAssertTrue((position.value as? String)?.contains("已跟读") == true, "No speech range callback")
+        if play.label == "暂停" { play.tap() }
+        XCTAssertEqual(play.label, "朗读")
+        app.buttons["lamp-close"].tap()
     }
 }
