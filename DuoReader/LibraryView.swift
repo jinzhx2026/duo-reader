@@ -195,11 +195,13 @@ struct LibraryView: View {
                     ToolbarItem(placement: .topBarLeading) { focusButton }
                     if !browsingOnly {
                         ToolbarItem(placement: .topBarTrailing) { rotationButton }
-                        ToolbarItemGroup(placement: .bottomBar) {
-                            zoneButton(.literature)
-                            zoneButton(.geography)
-                            zoneButton(.astronomy)
-                            zoneButton(.cartography)
+                        if #available(iOS 27.1, *) {
+                            verticalZone(.literature)
+                            verticalZone(.geography)
+                            verticalZone(.astronomy)
+                            verticalZone(.cartography)
+                        }
+                        ToolbarItem(placement: .bottomBar) {
                             Button(action: visitAtlas) {
                                 Image(systemName: "sparkles").frame(width: 44, height: 44)
                             }
@@ -458,13 +460,22 @@ struct LibraryView: View {
         sampleBooks.enumerated().filter { section == nil || $0.element.address.section == section }
     }
 
+    @available(iOS 27.1, *)
+    private func verticalZone(_ zone: LibrarySection) -> some ToolbarContent {
+        ToolbarItem(placement: .bottomBar) {
+            ZStack { zoneButton(zone).buttonStyle(.plain) }
+                .frame(width: 44, height: 44)
+        }
+        .axisBehavior(.verticalPreferred)
+    }
+
     private func zoneButton(_ zone: LibrarySection) -> some View {
         let current = section == zone
         return Button {
             if current { stopRotation() } else { visit(zone) }
         } label: {
             Text(zone.name).font(.system(size: 14, weight: .medium))
-                .foregroundStyle(current ? Color.black : AtlasInk.ice)
+                .foregroundStyle(current ? Color.black : Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .background(current ? AtlasInk.ice : Color.clear, in: Circle())
                 .contentShape(Rectangle())
@@ -481,7 +492,7 @@ struct LibraryView: View {
         return group {
             buttons {
                 ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
-                    zoneButton(zone)
+                    zoneButton(zone).environment(\.colorScheme, .dark)
                 }
             }.glassPill(radius: 22)
             Button(action: visitAtlas) {

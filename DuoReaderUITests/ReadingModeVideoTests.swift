@@ -240,11 +240,15 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
         let zones = ["zone-0","zone-1","zone-2","zone-3","library-atlas"]
         func validate() {
+            // Collect every geometry violation in the same recording.
+            continueAfterFailure = true
+            defer { continueAfterFailure = false }
             let query = app.textFields["book-query"]
             XCTAssertTrue(query.waitForExistence(timeout: 40))
             let first = app.buttons["volume-0"]
             XCTAssertTrue(first.waitForExistence(timeout: 20))
             if side {
+                print("NATIVE BAR", (zones + ["archive-rotation", "library-focus"]).map { app.buttons[$0].frame })
                 checkTools(app, names: zones, side: true)
                 for id in ["library-focus", "archive-rotation"] {
                     checkTools(app, names: [id], side: true)
@@ -317,7 +321,9 @@ final class ReadingModeVideoTests: XCTestCase {
         touch("library-atlas")
         XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 20))
         if side {
+            continueAfterFailure = true
             checkTools(app, names: ["atlas-星图","atlas-要点","atlas-我的笔记"], side: true)
+            continueAfterFailure = false
             touch("atlas-要点")
             touch("atlas-我的笔记")
             touch("atlas-星图")
@@ -331,9 +337,14 @@ final class ReadingModeVideoTests: XCTestCase {
         let state = dot.value as? String ?? ""
         print("LIBRARY READ " + state)
         XCTAssertTrue(state.contains(side ? "tools=side" : "tools=horizontal"), state)
-        if side { XCTAssertTrue(state.contains("source=api status=closed"), state) }
+        if side {
+            XCTAssertTrue(state.contains("source=api status=closed"), state)
+            XCTAssertTrue(state.contains("bar=trailing"), state)
+        }
         dot.tap()
+        continueAfterFailure = true
         checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: side)
+        continueAfterFailure = false
         touch("进度")
         let slider = app.sliders["阅读进度"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))

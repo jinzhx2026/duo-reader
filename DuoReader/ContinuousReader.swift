@@ -304,8 +304,37 @@ struct ContinuousReader: View {
                         ToolbarItem(placement: .topBarTrailing) {
                             pinButton(edition, window: window, offset: offset)
                         }
-                        ToolbarItemGroup(placement: .bottomBar) {
-                            flowActions(window, selection, points, page, pages.count, info, side)
+                        if #available(iOS 27.1, *) {
+                            ToolbarItem(placement: .bottomBar) {
+                                Button { record.continuous = nil } label: {
+                                    Image(systemName: "book").frame(width: 44, height: 44)
+                                }.accessibilityLabel("原版").accessibilityIdentifier("flow-original")
+                            }
+                            ToolbarItem(placement: .bottomBar) {
+                                Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
+                                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                                }
+                                .disabled(window.previous == nil)
+                                .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
+                            }
+                            ToolbarItem(placement: .bottomBar) {
+                                Text("\(page + 1) / \(pages.count)")
+                                    .font(.caption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                                    .frame(width: 44, height: 36).accessibilityIdentifier("flow-position")
+                                    .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+                            }.axisBehavior(.verticalPreferred)
+                            ToolbarItem(placement: .bottomBar) {
+                                Button { if let next = window.next { selection.wrappedValue = next } } label: {
+                                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                                }
+                                .disabled(window.next == nil)
+                                .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
+                            }
+                            ToolbarItem(placement: .bottomBar) {
+                                Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
+                                    Image(systemName: "textformat.size").frame(width: 44, height: 44)
+                                }.accessibilityLabel("字号").accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+                            }
                         }
                     }
                 }
