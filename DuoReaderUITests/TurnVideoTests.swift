@@ -28,7 +28,7 @@ final class TurnVideoTests: XCTestCase {
         app.launch()
         let dot = app.buttons["controls"]
         guard dot.waitForExistence(timeout: 30) else { XCTFail("Reader missing"); return }
-        func check(_ expected: String, pose: String? = nil, axis: String? = nil) {
+        func check(_ expected: String, initial: Bool = false, pose: String? = nil, axis: String? = nil) {
             let deadline = Date().addingTimeInterval(8)
             var state = ""
             repeat {
@@ -37,7 +37,10 @@ final class TurnVideoTests: XCTestCase {
                 let fields = Set(state.split(separator: " ").map(String.init))
                 let status = pose ?? (spread ? "open" : "closed")
                 let degrees = status == "closed" ? "0" : (status == "partial" ? "90" : "180")
-                let anchor = pose == nil ? String(expected.prefix { $0 != "," }) : (spread ? "3" : "2")
+                // The lab opens on the right leaf. Returning to this spread
+                // by turning back instead selects the left leaf.
+                let first = String(expected.prefix { $0 != "," })
+                let anchor = initial && spread ? "2" : (pose == nil ? first : (spread ? "3" : "2"))
                 let required: Set<String> = [
                     "pages=" + expected, "anchor=" + anchor, "mode=book",
                     spread ? "source=fixture" : "source=api", "status=" + status, "deg=" + degrees
@@ -60,7 +63,7 @@ final class TurnVideoTests: XCTestCase {
         }
         let upper: CGFloat = spread ? 0.28 : 0.15
         let lower: CGFloat = spread ? 0.61 : 0.84
-        check(spread ? "1,2" : "1")
+        check(spread ? "1,2" : "1", initial: true)
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         // Start on visible paper, clear of the Duo system toolbar.
         let right: CGFloat = spread ? 0.92 : 0.76
