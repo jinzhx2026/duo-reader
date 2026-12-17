@@ -1,33 +1,93 @@
 import SwiftUI
 import AVFoundation
 
-// One utterance per sentence. Ignore callbacks from a stopped or skipped line.
+// A slow system voice lookup must never block page navigation. The serial
+// queue owns AVSpeechSynthesizer. An invalidated request cannot start late.
+private final class LampRequest: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    var valid: Bool { lock.withLock { !cancelled } }
+    func cancel() { lock.withLock { cancelled = true } }
+}
+
+private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.jin.duoreader.voice", qos: .userInitiated)
+    private var synth: AVSpeechSynthesizer?
+    private var current: AVSpeechUtterance?
+    private var reply: ((NSRange?, String?) -> Void)?
+
+    func stop() {
+        queue.async { [self] in
+            current = nil
+            reply = nil
+            synth?.stopSpeaking(at: .immediate)
+        }
+    }
+
+    func read(_ line: String, request: LampRequest,
+              update: @escaping (NSRange?, String?) -> Void) {
+        queue.async { [self] in
+            guard request.valid else { return }
+            let speaker = synth ?? AVSpeechSynthesizer()
+            synth = speaker
+            speaker.delegate = self
+            guard request.valid else { return }
+            guard let voice = AVSpeechSynthesisVoice(language: "zh-CN") else {
+                update(nil, "未找到中文语音，仍可逐句阅读")
+                return
+            }
+            let item = AVSpeechUtterance(string: line)
+            item.voice = voice
+            item.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
+            guard request.valid else { return }
+            current = item
+            reply = update
+            speaker.speak(item)
+        }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
+                           willSpeakRangeOfSpeechString range: NSRange, utterance: AVSpeechUtterance) {
+        queue.async { [weak self] in
+            guard let self, self.current === utterance else { return }
+            self.reply?(range, nil)
+        }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        queue.async { [weak self] in
+            guard let self, self.current === utterance else { return }
+            self.current = nil
+            self.reply?(nil, nil)
+            self.reply = nil
+        }
+    }
+}
+
 @MainActor
-private final class LampVoice: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+private final class LampVoice: ObservableObject {
     @Published var index = 0
     @Published var playing = false
     @Published var highlight: NSRange?
     @Published var notice = ""
-    private let synth = AVSpeechSynthesizer()
-    private var active: AVSpeechUtterance?
+    private let speaker = LampSpeaker()
+    private var active: LampRequest?
     private var lines: [String] = []
-
-    override init() {
-        super.init()
-        synth.delegate = self
-    }
+    private var offset = 0
 
     func stop() {
+        active?.cancel()
         active = nil
         playing = false
         highlight = nil
-        synth.stopSpeaking(at: .immediate)
+        speaker.stop()
     }
 
     func move(to next: Int) {
         let resume = playing
         stop()
         notice = ""
+        offset = 0
         index = next
         if resume { speak() }
     }
@@ -35,56 +95,50 @@ private final class LampVoice: NSObject, ObservableObject, AVSpeechSynthesizerDe
     func toggle(_ sentences: [String]) {
         lines = sentences
         if playing {
-            if !synth.pauseSpeaking(at: .immediate) { stop() }
-            playing = false
-        } else if active != nil && synth.continueSpeaking() {
-            playing = true
-        } else {
             stop()
+            notice = ""
+        } else {
+            if notice == "本页已读完" { index = 0; offset = 0 }
             speak()
         }
     }
 
     private func speak() {
         guard lines.indices.contains(index) else { return }
-        guard let voice = AVSpeechSynthesisVoice(language: "zh-CN") else {
-            notice = "未找到中文语音，可用上一句、下一句阅读"
-            return
-        }
-        let item = AVSpeechUtterance(string: lines[index])
-        item.voice = voice
-        item.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
-        active = item
-        notice = ""
+        let request = LampRequest()
+        let start = offset
+        let line = (lines[index] as NSString).substring(from: start)
+        active = request
+        notice = "正在准备中文语音"
         playing = true
-        synth.speak(item)
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
-                                       willSpeakRangeOfSpeechString range: NSRange,
-                                       utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor [weak self] in
-            guard let self, let current = self.active, ObjectIdentifier(current) == id else { return }
-            self.highlight = range
-        }
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
-                                       didFinish utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor [weak self] in
-            guard let self, let current = self.active, ObjectIdentifier(current) == id else { return }
-            self.active = nil
-            self.highlight = nil
-            guard self.playing else { return }
-            if self.index + 1 < self.lines.count {
-                self.index += 1
-                self.speak()
-            } else {
-                self.playing = false
-                self.notice = "本页已读完"
+        speaker.read(line, request: request) { [weak self] range, error in
+            DispatchQueue.main.async {
+                guard let self, self.active === request else { return }
+                if let range {
+                    self.notice = ""
+                    self.offset = start + range.location
+                    self.highlight = NSRange(location: self.offset, length: range.length)
+                } else if let error {
+                    self.stop()
+                    self.notice = error
+                } else {
+                    self.highlight = nil
+                    self.active = nil
+                    self.offset = 0
+                    if self.index + 1 < self.lines.count {
+                        self.index += 1
+                        self.speak()
+                    } else {
+                        self.playing = false
+                        self.notice = "本页已读完"
+                    }
+                }
             }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.active === request, self.highlight == nil else { return }
+            self.stop()
+            self.notice = "语音暂不可用，仍可逐句阅读"
         }
     }
 }

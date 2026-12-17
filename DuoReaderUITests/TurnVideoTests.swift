@@ -143,6 +143,7 @@ final class TurnVideoTests: XCTestCase {
         while Date() < deadline && !((position.value as? String)?.contains("已跟读") ?? false) {
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         }
+        print("LAMP speech status: " + position.label + " " + (position.value as? String ?? ""))
         XCTAssertTrue((position.value as? String)?.contains("已跟读") == true, "No speech range callback")
         if play.label == "暂停" { play.tap() }
         XCTAssertEqual(play.label, "朗读")
