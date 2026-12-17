@@ -39,6 +39,10 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         queue.async { [self] in
             if synth == nil { synth = AVSpeechSynthesizer() }
             ready()
+        }
+        // Voice services can cold-start independently. Do not queue discovery
+        // behind a slow synthesizer, or queue playback behind full enumeration.
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
             // Resolve the same Mandarin voice used by the system default path
             // before asking providers to enumerate every language.
             if let voice = AVSpeechSynthesisVoice(language: "zh-CN") {
@@ -48,14 +52,12 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
                     loaded(first)
                 }
             }
-            DispatchQueue.global(qos: .userInitiated).async { [self] in
-                let all = LampChoice.options(AVSpeechSynthesisVoice.speechVoices())
-                let list = catalogLock.withLock {
-                    if !all.isEmpty { choices = all }
-                    return choices
-                }
-                loaded(list)
+            let all = LampChoice.options(AVSpeechSynthesisVoice.speechVoices())
+            let list = catalogLock.withLock {
+                if !all.isEmpty { choices = all }
+                return choices
             }
+            loaded(list)
         }
     }
 

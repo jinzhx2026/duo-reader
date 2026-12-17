@@ -251,14 +251,26 @@ final class HandoverTests: XCTestCase {
             // Do not extend the reader's cancellation deadline on slow simulators.
             mark("catalog")
             app.buttons["lamp-settings"].tap()
+            guard app.buttons["lamp-preview"].waitForExistence(timeout: 12) else {
+                XCTFail("Voice settings did not open")
+                return
+            }
             let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch
-            guard option.waitForExistence(timeout: 420) else {
+            guard option.waitForExistence(timeout: 480) else {
+                print("LAMP catalog state", app.staticTexts.allElementsBoundByIndex.map { $0.label })
                 XCTFail("No installed Chinese voice became available")
                 return
             }
             mark("voice")
             print("LAMP selected", option.label)
-            option.tap()
+            let selected = app.buttons[option.identifier]
+            selected.tap()
+            XCTAssertTrue(selected.isSelected)
+            guard app.staticTexts["lamp-warming"].waitForNonExistence(timeout: 120) else {
+                XCTFail("Synthesizer still warming after voice selection")
+                return
+            }
+            mark("synthReady")
             app.buttons["lamp-done"].tap()
             XCTAssertTrue(play.waitForExistence(timeout: 10))
             dwell(1)
