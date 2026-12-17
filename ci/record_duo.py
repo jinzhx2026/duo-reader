@@ -199,7 +199,7 @@ def verify():
         if PAIR:
             expected = ["ready"] + cycle * 3
             if book == "clean":
-                expected += ["play", "speaking", "paused"] + cycle + ["resume", "advanced", "stopped"]
+                expected += ["catalog", "voice", "play", "speaking", "paused"] + cycle + ["resume", "advanced", "stopped"]
             expected += ["done"]
         run = [e for e in events if e["book"] == book]
         if [e["action"] for e in run] != expected or any(

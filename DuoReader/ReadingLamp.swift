@@ -6,6 +6,15 @@ import AVFoundation
 private final class LampRequest: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
+    private var submitted = false
+    var didSubmit: Bool { lock.withLock { submitted } }
+    func willSubmit() -> Bool {
+        lock.withLock {
+            guard !cancelled else { return false }
+            submitted = true
+            return true
+        }
+    }
     var valid: Bool { lock.withLock { !cancelled } }
     func cancel() { lock.withLock { cancelled = true } }
 }
@@ -70,7 +79,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             item.voice = voice
             item.rate = AVSpeechUtteranceDefaultSpeechRate * Float(profile.speed)
             item.pitchMultiplier = Float(profile.pitch)
-            guard request.valid else { return }
+            guard request.willSubmit() else { return }
             current = item
             reply = update
             speaker.speak(item)
@@ -122,7 +131,13 @@ final class LampVoice: ObservableObject {
         guard !started else { return }
         started = true
         speaker.prepare(loaded: { [weak self] list in
-            DispatchQueue.main.async { self?.choices = list }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.choices = list
+                if !list.isEmpty && !self.playing && self.notice == "音色尚未就绪，请稍后重新播放" {
+                    self.notice = "音色已就绪，点击播放"
+                }
+            }
         }, ready: { [weak self] in
             DispatchQueue.main.async { self?.ready = true }
         })
@@ -168,7 +183,7 @@ final class LampVoice: ObservableObject {
         let start = offset
         let line = (lines[index] as NSString).substring(from: start)
         active = request
-        notice = "正在准备中文语音"
+        notice = started && choices == nil ? "正在加载中文音色" : "正在准备中文语音"
         playing = true
         speaker.read(line, profile: profile, request: request) { [weak self] range, error in
             DispatchQueue.main.async {
@@ -208,12 +223,12 @@ final class LampVoice: ObservableObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
-            self.notice = "语音启动较慢，可点暂停取消"
+            self.notice = request.didSubmit ? "语音启动较慢，可点暂停取消" : "音色准备较慢，可点暂停取消"
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
             self.stop()
-            self.notice = "语音暂不可用，仍可逐句阅读"
+            self.notice = request.didSubmit ? "语音暂不可用，仍可逐句阅读" : "音色尚未就绪，请稍后重新播放"
         }
     }
 }

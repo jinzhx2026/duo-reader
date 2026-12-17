@@ -247,6 +247,21 @@ final class HandoverTests: XCTestCase {
             app.buttons["上一句"].tap()
             XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
             dwell(1)
+            // Measure provider discovery separately from the first range callback.
+            // Do not extend the reader's cancellation deadline on slow simulators.
+            mark("catalog")
+            app.buttons["lamp-settings"].tap()
+            let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch
+            guard option.waitForExistence(timeout: 420) else {
+                XCTFail("No installed Chinese voice became available")
+                return
+            }
+            mark("voice")
+            print("LAMP selected", option.label)
+            option.tap()
+            app.buttons["lamp-done"].tap()
+            XCTAssertTrue(play.waitForExistence(timeout: 10))
+            dwell(1)
             mark("play")
             play.tap()
             let deadline = Date().addingTimeInterval(45)
