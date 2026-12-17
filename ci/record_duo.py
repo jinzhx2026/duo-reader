@@ -11,7 +11,10 @@ import sys
 import time
 
 OUT = Path("shelf")
-DISPLAYS = {"cover": "1", "inner": "3"}
+# simctl permits one recorder per device. XCTest captures display 1 for
+# the entire lifetime of each case while simctl owns display 3.
+DISPLAYS = {"inner": "3"}
+CASES = {"testLiterature": "mist", "testNight": "night", "testRelief": "hills", "testRiver": "river"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -101,6 +104,24 @@ def inspect(ffmpeg, screen):
                 last=frames[-1][2] if frames else None, issues=problems)
 
 
+def keep_recordings():
+    import plistlib
+    plans = list(Path("build/Build/Products").glob("*.xctestrun"))
+    if len(plans) != 1:
+        raise RuntimeError("Expected one build-for-testing plan: " + str(plans))
+    plan = plistlib.loads(plans[0].read_bytes())
+    targets = [target for config in plan.get("TestConfigurations", [])
+               for target in config["TestTargets"]]
+    if not targets:
+        targets = [v for k, v in plan.items() if not k.startswith("__") and isinstance(v, dict)]
+    if not targets:
+        raise RuntimeError("No UI test target")
+    for target in targets:
+        target["SystemAttachmentLifetime"] = "keepAlways"
+        target["PreferredScreenCaptureFormat"] = "screenRecording"
+    plans[0].write_bytes(plistlib.dumps(plan))
+
+
 def verify():
     import imageio_ffmpeg
     clocks = json.loads((OUT / "clocks.json").read_text())
@@ -112,6 +133,25 @@ def verify():
         if clock["early"] or clock["exit"] != 0:
             result["issues"].append("recorder stopped abnormally")
         evidence[screen] = result
+    raw = Path("aisle-attachments")
+    manifest = raw / "manifest.json"
+    kept = {}
+    for case in json.loads(manifest.read_text()) if manifest.exists() else []:
+        test = case["testIdentifier"].split("/")[-1].split("(")[0]
+        if test not in CASES:
+            continue
+        for item in case["attachments"]:
+            if not item["exportedFileName"].endswith(".mp4"):
+                continue
+            key = CASES[test]
+            screen = "cover-" + key
+            shutil.copyfile(raw / item["exportedFileName"], OUT / (screen + ".mp4"))
+            kept[key] = item["timestamp"]
+            evidence[screen] = inspect(imageio_ffmpeg.get_ffmpeg_exe(), screen)
+    write("cover-starts.json", kept)
+    for key in CASES.values():
+        if key not in kept:
+            evidence["cover-" + key] = dict(issues=["No XCTest video"])
     expected = "enter portrait rotate landscape restore upright fold half next previous unfold open close closed leave back".split()
     for book in ("mist", "night", "river", "hills"):
         run = [e for e in events if e["book"] == book]
@@ -126,7 +166,9 @@ def verify():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--verify"]:
+    if sys.argv[1:] == ["--prepare"]:
+        keep_recordings()
+    elif sys.argv[1:] == ["--verify"]:
         verify()
     else:
         sys.exit(record(sys.argv[1:]))

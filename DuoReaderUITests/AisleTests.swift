@@ -110,6 +110,7 @@ final class AisleTests: XCTestCase {
             XCTAssertLessThan(play.frame.maxX, line.frame.minX)
             checkpoint(angle == .pi ? "open" : "half")
             if angle < .pi {
+                guard play.isHittable else { XCTFail("Half-fold controls unavailable"); return }
                 mark("next")
                 app.buttons["lamp-next"].tap()
                 XCTAssertEqual(position.value as? String, "第 1 页，第 3 句")

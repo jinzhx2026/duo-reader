@@ -170,14 +170,15 @@ jobs:
         if: matrix.suite == 'aisle'
         timeout-minutes: 16
         run: |
-          python ci/record_duo.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
-            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
-            -only-testing:DuoReaderUITests/AisleTests -resultBundlePath Aisle.xcresult \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          python ci/record_duo.py --prepare
+          python ci/record_duo.py xcodebuild test-without-building -xctestrun build/Build/Products/*.xctestrun \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO \
+            -only-testing:DuoReaderUITests/AisleTests -resultBundlePath Aisle.xcresult
       - name: Audit both continuous screen recordings and operation markers
         if: always() && matrix.suite == 'aisle' && steps.boot.outcome == 'success'
         run: |
           python -m pip install 'imageio-ffmpeg==0.6.0'
+          xcrun xcresulttool export attachments --path Aisle.xcresult --output-path aisle-attachments
           python ci/record_duo.py --verify
       - uses: actions/upload-artifact@v4
         if: always() && matrix.suite == 'aisle' && steps.boot.outcome == 'success'

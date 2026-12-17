@@ -269,11 +269,19 @@ struct ReadingLamp: View {
                                     Color(red: 0.035, green: 0.073, blue: 0.11)],
                            center: .top, startRadius: 0, endRadius: max(320, layout.size.height))
             if layout.spread {
-                let stack = layout.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-                stack {
+                // Anchor each leaf independently. Never let the previous
+                // single-screen layout negotiate the width of the controls.
+                let first = layout.leafSize(second: false)
+                let last = layout.leafSize(second: true)
+                ZStack(alignment: .topLeading) {
                     pane(first: true, sentence: layout.stacked)
+                        .position(x: first.width / 2, y: first.height / 2)
                     pane(first: false, sentence: !layout.stacked)
+                        .position(x: layout.size.width - last.width / 2,
+                                  y: layout.size.height - last.height / 2)
                 }
+                .frame(width: layout.size.width, height: layout.size.height)
+                .transition(.identity)
             } else {
                 let wide = layout.size.width > layout.size.height
                 let travel = CGFloat(voice.index) / CGFloat(max(1, text.lines.count - 1))
@@ -337,7 +345,10 @@ struct ReadingLamp: View {
         }
         .padding(20)
         .padding(layout.stacked ? .vertical : .horizontal, layout.foldInset)
-        .padding(insets)
+        .padding(.top, layout.stacked && !first ? 0 : min(insets.top, size.height / 4))
+        .padding(.bottom, layout.stacked && first ? 0 : min(insets.bottom, size.height / 4))
+        .padding(.leading, !layout.stacked && !first ? 0 : min(insets.leading, size.width / 4))
+        .padding(.trailing, !layout.stacked && first ? 0 : min(insets.trailing, size.width / 4))
         .frame(width: size.width, height: size.height)
     }
 
