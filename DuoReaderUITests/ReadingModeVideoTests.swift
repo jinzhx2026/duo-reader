@@ -33,6 +33,15 @@ final class ReadingModeVideoTests: XCTestCase {
         verify("book", "1,2")
         for mode in ["notes", "atlas"] {
             dot.tap()
+            if mode == "notes" {
+                let column = ["返回书架", "page-note", "bookmark", "目录", "字号", "纸色",
+                              "亮度", "进度", "compare-notes", "compare-atlas", "controls"]
+                checkTools(app, names: column, side: true)
+                let folio = second.frame
+                for id in column {
+                    XCTAssertFalse(app.buttons[id].frame.intersects(folio), id)
+                }
+            }
             app.buttons["compare-" + mode].tap()
             let close = app.buttons["atlas-close"]
             guard close.waitForExistence(timeout: 8) else { XCTFail("Missing partner pane"); return }
