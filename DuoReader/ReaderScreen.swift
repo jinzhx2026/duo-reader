@@ -324,10 +324,18 @@ struct ReaderScreen: View {
     var body: some View {
         if viewport.systemTools {
             NavigationStack {
-                readerBody.navigationBarTitleDisplayMode(.inline)
-                    .frame(width: viewport.layout.size.width, height: viewport.layout.size.height)
-                    .ignoresSafeArea(.container)
+                // NavigationStack proposes the safe content rectangle. The book
+                // already applies both outer insets when setting the type.
+                GeometryReader { host in
+                    let origin = host.frame(in: .named("reader-window")).origin
+                    readerBody
+                        .frame(width: viewport.layout.size.width, height: viewport.layout.size.height)
+                        .offset(x: -origin.x, y: -origin.y)
+                }
+                .navigationBarTitleDisplayMode(.inline)
+                .ignoresSafeArea(.container)
             }
+            .coordinateSpace(name: "reader-window")
         } else { readerBody }
     }
 

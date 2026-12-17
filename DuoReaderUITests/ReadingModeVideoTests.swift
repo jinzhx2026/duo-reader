@@ -336,6 +336,18 @@ final class ReadingModeVideoTests: XCTestCase {
         let dot = app.buttons["controls"]
         let state = dot.value as? String ?? ""
         print("LIBRARY READ " + state)
+        func verifyFolio(_ index: Int) {
+            let page = app.staticTexts["page-\(index)"]
+            XCTAssertTrue(page.waitForExistence(timeout: 10))
+            let bounds = page.frame
+            print("FOLIO BOUNDS", index, bounds)
+            XCTAssertGreaterThanOrEqual(bounds.minX, app.frame.minX + 8)
+            XCTAssertLessThanOrEqual(bounds.maxX, app.frame.maxX - 8)
+            XCTAssertFalse(bounds.intersects(dot.frame))
+        }
+        continueAfterFailure = true
+        verifyFolio(1)
+        continueAfterFailure = false
         XCTAssertTrue(state.contains(side ? "tools=side" : "tools=horizontal"), state)
         if side {
             XCTAssertTrue(state.contains("source=api status=closed"), state)
@@ -362,6 +374,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(dot.waitForExistence(timeout: 60))
         let reopened = dot.value as? String ?? ""
         print("LIBRARY REOPEN " + reopened)
+        verifyFolio(12)
         XCTAssertTrue(reopened.contains("anchor=12 "), reopened)
         if !app.buttons["目录"].exists { dot.tap() }
         app.buttons["目录"].tap()
@@ -370,7 +383,12 @@ final class ReadingModeVideoTests: XCTestCase {
         let focus = app.buttons["flow-focus"]
         XCTAssertTrue(focus.waitForExistence(timeout: 30))
         continueAfterFailure = true
-        checkTools(app, names: side ? ["flow-focus","flow-shelf","flow-pins","flow-original","flow-previous","flow-next","flow-font"] : ["flow-original","flow-previous","flow-next","flow-font"], side: side)
+        if side {
+            let top = ["flow-focus","flow-shelf","flow-pins"].sorted { app.buttons[$0].frame.minY < app.buttons[$1].frame.minY }
+            checkTools(app, names: top + ["flow-original","flow-previous","flow-next","flow-font"], side: true)
+        } else {
+            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        }
         XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
         continueAfterFailure = false
         let originalFrame = focus.frame
