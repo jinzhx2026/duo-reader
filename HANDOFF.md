@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 203 轮通过 24 个静态检查点及交互断言，尚未验收双屏连续过渡。第 201 轮另有语音联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，第 205 轮四馆自动测试通过，双屏原片已核查。两处内屏左页短暂消失，连续过渡待验。第 201 轮另有语音联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -18,12 +18,35 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [edc3ed7](https://github.com/jinzhx2026/duo-reader/commit/edc3ed784fb24b2be7cc686615e2f81a5b318b24)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [b11c4b3](https://github.com/jinzhx2026/duo-reader/commit/b11c4b3695691fe3d5b36847086ff2bb9c59582a)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先复查下方 #205 的两处左页消失，分开记录展开稳定期与闭合瞬间。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 205 轮 · 半折切句通过，切屏仍待验
+
+[应用及录制代码](https://github.com/jinzhx2026/duo-reader/commit/b11c4b3695691fe3d5b36847086ff2bb9c59582a) · [测试日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50068466051/job/154357350192) · [五段原片、事件和逐帧时间表](https://github.com/jinzhx2026/duo-reader/actions/runs/50068466051/artifacts/17126855483)
+
+- iOS 27.3 Duo 模拟器，官方 XCUIHinge 联动半折、展开、重闭。ReadingLamp 分别按左右页中心定位面板，限制过期安全区边距。保留播放键可点击断言和下一句、上一句实点。四馆 UI 4/4、Swift 核心和 35 项 Python 测试通过。地理馆半折从第 2 句到第 3 句再回到第 2 句，未复现 #204 的长时间空页。
+- XCTest 按用例保留外屏原片，simctl 对内屏 display=3 连续录制。五段共 2807 帧全部解码，显示时间无重复或回退，64 个操作标记齐全。按原速时间逐帧程序核查文字和控件区域，另查异常片段。尚未完成人工全程观看验收。无声录屏不验音质，未测真机倒扣。
+- 时间均从各自文件起点计算，单位为秒。内屏非活动期间有长黑场。两路同轮录制，时间原点有误差，不能断言切换中两屏从未同时黑屏。
+
+| 外屏文件 | 外屏听读可见区间（折前 / 重闭后） | inner.mp4 内屏亮屏区间 |
+| --- | --- | --- |
+| cover-mist.mp4 | 26.01–39.58 / 61.38–65.88 | 91.33–108.07 |
+| cover-night.mp4 | 18.84–29.45 / 39.85–42.77 | 153.14–161.28 |
+| cover-hills.mp4 | 17.88–30.17 / 42.04–45.12 | 209.52–217.68 |
+| cover-river.mp4 | 24.91–37.47 / 48.81–52.05 | 264.09–272.13 |
+
+**待复查**：内屏 night 在 02:40.48–02:41.28（6 帧）、river 在 04:31.95–04:32.13（4 帧）右页文字仍在，左页文字与金色按钮同时消失，随后内屏转黑。暂不能区分系统关屏和应用布局问题。下一轮在展开后延长停留，记录闭合调用前后时间和窗口尺寸，增加双屏共用的可见时间标记，重录并核对两屏接管顺序。保留原始 events.json、clocks.json、cover-starts.json 和 audit.json。
+
+### 第 204 轮 · 录制失败及半折故障证据
+
+[代码](https://github.com/jinzhx2026/duo-reader/commit/45cea82eb0ec200d1fe572a0ede81805d9f49c3f) · [失败日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50064599002) · [内屏原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50064599002/artifacts/17124165319)。同一模拟器并发两路 simctl 录制时外屏报资源忙（POSIX 16）。内屏 03:53.81–04:24.21 地理馆半折仅有正文，播放键不可点，下一句仍停在第 2 句，展开才恢复。双屏验收失败。第 205 轮已改用两种录制方式。
+
+### 第 203 轮 · 旧版检查记录
 
 [#203](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652) · edc3ed7 · [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652/job/154330452507) · [24 张截图、清单及连续录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652/artifacts/17120412323)。iOS 27.3 Duo 模拟器四项 UI 测试通过，Swift 核心和 35 项 Python 通过。
 
@@ -698,6 +721,8 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-17 | #201 · 8ac2d07 | 官方铰链、外屏居中、真实跟读和暂停通过 | 真机横屏与其余三馆 |
 | 2026-12-17 | #202 · c7fcddb | 四馆竖横屏、官方开合，3/4 通过 | 排查切屏黑帧 |
 | 2026-12-17 | #203 · edc3ed7 | 平衡断行、等候亮屏、半折切句，4/4 通过 | 真机倒扣、大字号 |
+| 2026-12-17 | #204 · 45cea82 | 外屏录制失败，内屏复现半折空页 | 双路录制、控件定位 |
+| 2026-12-17 | #205 · b11c4b3 | 四馆通过，五段原片完整解码 | 关屏前左页消失、双屏对时 |
 
 ## 第 134 轮历史交接快照
 
