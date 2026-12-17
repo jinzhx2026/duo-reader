@@ -125,12 +125,12 @@ struct SpreadReader: View {
     }
 
     private func canStartTurn(_ value: DragGesture.Value) -> Bool {
-        if landing != nil || pickup != nil { return true }
         let start = format.stacked ? value.startLocation.y : value.startLocation.x
         let amount = format.dragProgress(value.translation)
         return format.acceptsTurn(start: start, forward: amount > 0,
                                   before: format.stacked ? topInset : leadingInset,
-                                  after: format.stacked ? bottomInset : trailingInset)
+                                  after: format.stacked ? bottomInset : trailingInset,
+                                  resuming: landing != nil || pickup != nil)
     }
 
     private func turnGesture(_ window: ReadingWindow) -> some Gesture {

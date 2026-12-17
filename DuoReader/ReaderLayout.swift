@@ -85,11 +85,16 @@ struct ReaderLayout: Equatable {
 
     // Measure the outer thirds on visible paper, including when a split
     // window moves to the other side without changing its width.
-    func acceptsTurn(start: CGFloat, forward: Bool, before: CGFloat, after: CGFloat) -> Bool {
-        let length = extent - before - after
-        guard length > 0 else { return false }
+    func acceptsTurn(start: CGFloat, forward: Bool, before: CGFloat, after: CGFloat,
+                     resuming: Bool = false) -> Bool {
+        let first = max(0, before)
+        let last = extent - max(0, after)
+        guard first < last, start >= first, start <= last else { return false }
+        // A moving leaf can be caught in the middle, but never under the toolbar.
+        if resuming { return true }
+        let length = last - first
         let edge = length * 0.33
-        return forward ? start >= extent - after - edge : start <= before + edge
+        return forward ? start >= last - edge : start <= first + edge
     }
 
     // Transform a velocity locally, without crossing the single-page

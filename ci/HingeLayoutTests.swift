@@ -33,6 +33,24 @@ func testHingeLayout() {
                 precondition(!split.acceptsTurn(start: leading + 191, forward: forward,
                                                 before: leading, after: trailing))
             }
+            let last = split.extent - trailing
+            for resuming in [false, true] {
+                for forward in [false, true] {
+                    func allowed(_ x: CGFloat) -> Bool {
+                        split.acceptsTurn(start: x, forward: forward, before: leading,
+                                          after: trailing, resuming: resuming)
+                    }
+                    precondition(!allowed(leading - 0.5) && !allowed(last + 0.5))
+                    precondition(allowed(leading) == (!forward || resuming))
+                    precondition(allowed(last) == (forward || resuming))
+                    precondition(allowed(leading + 191) == resuming)
+                    // The same point moves under the toolbar when the pane swaps sides.
+                    precondition(allowed(42) == (!left && (!forward || resuming)))
+                    precondition(allowed(424) == (left && (forward || resuming)))
+                }
+                precondition(!split.acceptsTurn(start: 233, forward: true, before: 233,
+                                                after: 233, resuming: resuming))
+            }
             precondition(split.shelfWidth(leading: leading, trailing: trailing) == 382)
         }
     }
