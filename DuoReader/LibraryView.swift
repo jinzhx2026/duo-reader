@@ -203,7 +203,7 @@ struct LibraryView: View {
                         }
                         DuoBarItem(placement: .bottomBar) {
                             Button(action: visitAtlas) {
-                                Image(systemName: "sparkles").frame(width: 44, height: 44)
+                                Image(systemName: "sparkles").frame(width: 44, height: 44).contentShape(Rectangle())
                             }
                             .accessibilityLabel("知识星图").accessibilityIdentifier("library-atlas")
                         }
@@ -325,7 +325,7 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: cruising ? "pause.circle" : "rotate.3d")
                     .font(.title3).foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(cruising ? "暂停环游" : "旋转图书馆")
@@ -464,7 +464,7 @@ struct LibraryView: View {
     private func verticalZone(_ zone: LibrarySection) -> some ToolbarContent {
         ToolbarItem(placement: .bottomBar) {
             ZStack { zoneButton(zone).buttonStyle(.plain) }
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .axisBehavior(.verticalPreferred)
     }

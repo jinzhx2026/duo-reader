@@ -52,6 +52,7 @@ struct ReaderScreen: View {
         #endif
         return systemReducedMotion
     }
+    @State private var showAppearance = false
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
         case contents = "目录", progress = "进度"
@@ -204,6 +205,7 @@ struct ReaderScreen: View {
             if citation?.address.page != record.page { citation = nil }
         }
         .onChange(of: layout.spread) {
+            showAppearance = false
             // Reopening is always immersive. Never reopen a side panel merely
             // because the previous session closed while taking notes.
             exitTicket = nil
@@ -293,7 +295,7 @@ struct ReaderScreen: View {
                     .foregroundStyle(Color(red: 0.11, green: 0.36, blue: 0.40))
                     .frame(width: 26, height: 26)
                     .background(.teal.opacity(0.10), in: Circle())
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
                     .contentShape(Rectangle())
             }
             .buttonStyle(DockPressStyle())
@@ -434,7 +436,7 @@ struct ReaderScreen: View {
             Button {
                 returnToShelf()
             } label: {
-                Image(systemName: "chevron.left").frame(width: 44, height: 44).glassOrb()
+                Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("返回书架")
@@ -455,7 +457,7 @@ struct ReaderScreen: View {
                 let important = record.importantNotes.contains(record.page)
                 Image(systemName: important ? "star.fill" : "square.and.pencil")
                     .foregroundColor(noted ? AtlasInk.gold : .white)
-                    .frame(width: 44, height: 44).glassOrb()
+                    .frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
             }
             .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
             .accessibilityIdentifier("page-note")
@@ -474,7 +476,7 @@ struct ReaderScreen: View {
             } label: {
                 Text(marked ? "移除" : "夹签").font(.subheadline.weight(.medium))
                     .foregroundColor(marked ? AtlasInk.gold : .white)
-                    .frame(width: 44, height: 44).glassOrb()
+                    .frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
             }
             .accessibilityLabel(marked ? "移除书签" : "添加书签")
             .accessibilityIdentifier("bookmark")
@@ -492,7 +494,7 @@ struct ReaderScreen: View {
     private func readerBar(_ window: ReadingWindow, feedback: String) -> some ToolbarContent {
         DuoBarItem(placement: .topBarLeading) {
             Button { controlsVisible.toggle() } label: {
-                Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44)
+                Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
             }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
                 .accessibilityIdentifier("controls")
                 .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
@@ -500,7 +502,7 @@ struct ReaderScreen: View {
         if controlsVisible {
             DuoBarItem(placement: .topBarTrailing) {
                 Button(action: returnToShelf) {
-                    Image(systemName: "chevron.backward").frame(width: 44, height: 44)
+                    Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("返回书架")
             }
             DuoBarItem(placement: .topBarTrailing) {
@@ -509,7 +511,7 @@ struct ReaderScreen: View {
                     else { writingPage = PageAddress(book: book.storageKey, page: record.page) }
                 } label: {
                     Image(systemName: record.importantNotes.contains(record.page) ? "star.fill" : "square.and.pencil")
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
                 .accessibilityIdentifier("page-note")
@@ -529,7 +531,7 @@ struct ReaderScreen: View {
                     }
                 } label: {
                     Image(systemName: record.bookmarks.contains(record.page) ? "bookmark.fill" : "bookmark")
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel(record.bookmarks.contains(record.page) ? "移除书签" : "添加书签")
                     .accessibilityIdentifier("bookmark")
             }
@@ -537,22 +539,13 @@ struct ReaderScreen: View {
                 dockItem("list.bullet", "目录") { panel = .contents }
             }
             DuoBarItem(placement: .bottomBar) {
-                dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
-                    .accessibilityValue("\(Int(fontSize))")
-            }
-            DuoBarItem(placement: .bottomBar) {
-                dockItem("circle.lefthalf.filled", "纸色") {
-                    switch paper {
-                    case .white: paper = .cream
-                    case .cream: paper = .green
-                    case .green: paper = .white
-                    }
+                Button { showAppearance = true } label: {
+                    Image(systemName: "textformat.size").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .accessibilityValue(paper.rawValue)
-            }
-            DuoBarItem(placement: .bottomBar) {
-                dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
-                    .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
+                .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
+                .popover(isPresented: $showAppearance) {
+                    appearanceControls.presentationCompactAdaptation(.popover)
+                }
             }
             DuoBarItem(placement: .bottomBar) {
                 dockItem("chart.bar", "进度") {
@@ -578,25 +571,57 @@ struct ReaderScreen: View {
             }
         } else if !window.spread && mode == .book && window.next == nil && !graph.passages.isEmpty {
             DuoBarItem(placement: .bottomBar) {
-                Button { showAtlas = true } label: { Image(systemName: "sparkles").frame(width: 44, height: 44) }
+                Button { showAtlas = true } label: { Image(systemName: "sparkles").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("卷末星图").accessibilityIdentifier("atlas-end")
             }
         }
     }
 
+    private var appearanceControls: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("阅读设置").font(.headline)
+                Spacer()
+                Button("完成") { showAppearance = false }
+                    .frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("appearance-done")
+            }
+            Divider()
+            setting("字号", "textformat.size", "\(Int(fontSize))", increaseType)
+            setting("纸色", "circle.lefthalf.filled", paper.rawValue, cycleStock)
+            setting("亮度", "sun.max", "\(Int(((1 - dimming) * 100).rounded()))%", cycleLight)
+        }
+        .padding(16).frame(width: 236)
+    }
+
+    private func setting(_ title: String, _ icon: String, _ value: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(title, systemImage: icon)
+                Spacer()
+                Text(value).monospacedDigit()
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(title).accessibilityValue(value)
+    }
+
+    private func increaseType() { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
+    private func cycleLight() { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
+    private func cycleStock() {
+        switch paper {
+        case .white: paper = .cream
+        case .cream: paper = .green
+        case .green: paper = .white
+        }
+    }
+
     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
             dockItem("list.bullet", "目录") { panel = .contents }
-            dockItem("textformat.size", "字号") { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
+            dockItem("textformat.size", "字号", action: increaseType)
                 .accessibilityValue("\(Int(fontSize))")
-            dockItem("circle.lefthalf.filled", "纸色") {
-                switch paper {
-                case .white: paper = .cream
-                case .cream: paper = .green
-                case .green: paper = .white
-                }
-            }
+            dockItem("circle.lefthalf.filled", "纸色", action: cycleStock)
             .accessibilityValue(paper.rawValue)
-            dockItem("sun.max", "亮度") { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
+            dockItem("sun.max", "亮度", action: cycleLight)
                 .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
             dockItem("chart.bar", "进度") {
                 pendingPage = record.page
@@ -628,7 +653,7 @@ struct ReaderScreen: View {
     private func dockItem(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             if viewport.systemTools {
-                Image(systemName: icon).frame(width: 44, height: 44)
+                Image(systemName: icon).frame(width: 44, height: 44).contentShape(Rectangle())
             } else { VStack(spacing: 3) {
                 Image(systemName: icon).font(.system(size: 17, weight: .semibold))
                     .foregroundColor(.cyan).shadow(color: .cyan.opacity(0.55), radius: 5)

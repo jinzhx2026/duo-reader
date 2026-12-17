@@ -243,7 +243,7 @@ struct ContinuousReader: View {
                 if !focusReading && !viewport.systemTools {
                     Button(action: returnToShelf) {
                         Image(systemName: "chevron.left")
-                            .foregroundStyle(.white).frame(width: 44, height: 44).glassOrb()
+                            .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
                     }
                     .buttonStyle(DockPressStyle())
                     .accessibilityLabel("返回书架")
@@ -290,7 +290,7 @@ struct ContinuousReader: View {
                     DuoBarItem(placement: .topBarLeading) {
                         Button { focusReading.toggle() } label: {
                             Image(systemName: focusReading ? "ellipsis" : "viewfinder")
-                                .frame(width: 44, height: 44)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
                         .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
@@ -298,7 +298,7 @@ struct ContinuousReader: View {
                     if !focusReading {
                         DuoBarItem(placement: .topBarTrailing) {
                             Button(action: returnToShelf) {
-                                Image(systemName: "chevron.backward").frame(width: 44, height: 44)
+                                Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
                             }.accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
                         }
                         DuoBarItem(placement: .topBarTrailing) {
@@ -307,12 +307,12 @@ struct ContinuousReader: View {
                         if #available(iOS 27.1, *) {
                             DuoBarItem(placement: .bottomBar) {
                                 Button { record.continuous = nil } label: {
-                                    Image(systemName: "book").frame(width: 44, height: 44)
+                                    Image(systemName: "book").frame(width: 44, height: 44).contentShape(Rectangle())
                                 }.accessibilityLabel("原版").accessibilityIdentifier("flow-original")
                             }
                             DuoBarItem(placement: .bottomBar) {
                                 Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-                                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                                    Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
                                 }
                                 .disabled(window.previous == nil)
                                 .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
@@ -325,14 +325,14 @@ struct ContinuousReader: View {
                             }
                             DuoBarItem(placement: .bottomBar) {
                                 Button { if let next = window.next { selection.wrappedValue = next } } label: {
-                                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                                    Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
                                 }
                                 .disabled(window.next == nil)
                                 .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
                             }
                             DuoBarItem(placement: .bottomBar) {
                                 Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
-                                    Image(systemName: "textformat.size").frame(width: 44, height: 44)
+                                    Image(systemName: "textformat.size").frame(width: 44, height: 44).contentShape(Rectangle())
                                 }.accessibilityLabel("字号").accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
                             }
                         }
@@ -380,7 +380,7 @@ private extension ContinuousReader {
         let here = pins.contains { edition.body.locate($0, edition: source.storageKey) == offset }
         return Button { showingPins = true } label: {
             Image(systemName: here ? "bookmark.fill" : "bookmark")
-                .foregroundStyle(.white).frame(width: 44, height: 44).glassOrb()
+                .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
         }
         .buttonStyle(DockPressStyle())
         .accessibilityLabel("正文书签")

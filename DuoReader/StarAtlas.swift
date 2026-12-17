@@ -88,7 +88,7 @@ struct StarAtlas: View {
                 atlasBody.navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         DuoBarItem(placement: .topBarLeading) {
-                            Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                            Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }
                                 .accessibilityLabel("关闭星图").accessibilityIdentifier("atlas-close")
                         }
                         if hasUnseen {
@@ -96,7 +96,7 @@ struct StarAtlas: View {
                                 Button {
                                     if whole { refresh(all: false) } else { confirmScope = true }
                                 } label: {
-                                    Image(systemName: whole ? "book.closed" : "book").frame(width: 44, height: 44)
+                                    Image(systemName: whole ? "book.closed" : "book").frame(width: 44, height: 44).contentShape(Rectangle())
                                 }.accessibilityLabel(whole ? "仅已翻页" : "全书")
                             }
                         }
@@ -110,7 +110,7 @@ struct StarAtlas: View {
 
     private func tabButton(_ item: Tab, _ symbol: String) -> some View {
         Button { tab = item } label: {
-            Image(systemName: symbol).frame(width: 44, height: 44)
+            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Rectangle())
                 .background(tab == item ? palette.ice.opacity(0.18) : .clear, in: Circle())
         }
         .accessibilityLabel(item.rawValue).accessibilityIdentifier("atlas-\(item.rawValue)")
@@ -217,7 +217,7 @@ struct StarAtlas: View {
                 }.font(.subheadline).foregroundStyle(palette.ice).frame(minHeight: 44)
             }
             if !useBar { Button { close() } label: {
-                Image(systemName: "xmark").frame(width: 44, height: 44)
+                Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
                     .background(palette.text.opacity(0.08), in: Circle())
             }.accessibilityLabel(companion == nil ? "关闭星图" : "恢复全屏双页").accessibilityIdentifier("atlas-close") }
         }
@@ -315,11 +315,11 @@ struct StarAtlas: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityIdentifier("pair-sources")
                     Button { offset = (i + count - 1) % count } label: {
-                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
                     }.accessibilityLabel("上一处")
                     Text("\(i+1) / \(count)").font(.caption).monospacedDigit()
                     Button { offset = (i + 1) % count } label: {
-                        Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
                 }
             }

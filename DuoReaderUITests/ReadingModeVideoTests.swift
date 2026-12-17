@@ -355,7 +355,22 @@ final class ReadingModeVideoTests: XCTestCase {
         }
         dot.tap()
         continueAfterFailure = true
-        checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: side)
+        if side {
+            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: true)
+            touch("reading-appearance")
+            XCTAssertTrue(app.buttons["appearance-done"].waitForExistence(timeout: 8))
+            for name in ["字号","纸色","亮度"] {
+                let item = app.buttons[name]
+                XCTAssertTrue(item.waitForExistence(timeout: 6))
+                let before = item.value as? String
+                item.tap()
+                XCTAssertNotEqual(item.value as? String, before)
+            }
+            app.buttons["appearance-done"].tap()
+            XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 10))
+        } else {
+            checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+        }
         continueAfterFailure = false
         touch("进度")
         let slider = app.sliders["阅读进度"]
@@ -498,7 +513,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(state.contains("source=api") && state.contains("status=closed"), state)
             dot.tap()
             XCTAssertTrue(state.contains("tools=side"))
-            checkTools(app, names: ["page-note","bookmark","目录","字号","纸色","亮度","进度","星图"], side: true)
+            checkTools(app, names: ["page-note","bookmark","目录","reading-appearance","进度","星图"], side: true)
             tap("目录")
             tap("flow-start")
         }
