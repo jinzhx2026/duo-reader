@@ -439,6 +439,7 @@ struct SpreadReader: View {
                         .accessibilityLabel(annotation.important ? "重点笔记" : "本页有笔记")
                 }
             }
+            .padding(.trailing, sideBySide && second && !controlsVisible ? 52 : 0)
         }
         .foregroundStyle(Color(red: 0.135, green: 0.12, blue: 0.099))
         .padding(.leading, sideBySide && second ? gutter : max(margin, leadingInset + 6))

@@ -23,6 +23,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertEqual(first.exists, mode == "book")
             if mode == "book" {
                 XCTAssertLessThan(first.frame.maxX, second.frame.minX)
+                XCTAssertFalse(second.frame.intersects(dot.frame), "Right folio under control")
             } else {
                 XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
                 XCTAssertLessThan(app.buttons["atlas-close"].frame.midX, app.frame.midX)

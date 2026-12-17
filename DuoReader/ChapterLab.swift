@@ -142,7 +142,8 @@ struct ChapterLab: View {
                 resting
                     .accessibilityHidden(inline != nil).allowsHitTesting(inline == nil)
                 ComparisonLeaves(showing: inline != nil, closing: exitTicket != nil, layout: layout, paper: .cream,
-                                 destinationSecond: !page.isMultiple(of: 2), reduced: reduced) {
+                                 destinationSecond: !page.isMultiple(of: 2), reduced: reduced,
+                                 depth: window.leftFraction(turn: 0)) {
                     SpreadReader(book: book, fontSize: CGFloat(points), page: binding, paper: .cream,
                                  format: layout.pages(for: .atlas),
                                  hinge: .unavailable, controlsVisible: false,
