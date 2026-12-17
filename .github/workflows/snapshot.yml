@@ -15,12 +15,14 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode and probe public hinge support
+        env:
+          HINGE_REQUIRED: ${{ contains(github.event.head_commit.message, '[hinge-video]') && '1' || '0' }}
         run: bash ci/select_xcode.sh
       - name: Select Duo simulator
         if: matrix.suite != 'phone'
@@ -61,7 +63,11 @@ jobs:
           "$RUNNER_TEMP/frames/bin/python" -m unittest discover -s ci
       - name: Build simulator and UI tests
         run: |
-          xcodebuild build-for-testing -project DuoReader.xcodeproj -scheme DuoReader \
+          simulator_options=()
+          if [[ -n "$HINGE_TEST_MIN" ]]; then
+            simulator_options+=("IPHONEOS_DEPLOYMENT_TARGET=$HINGE_TEST_MIN")
+          fi
+          xcodebuild build-for-testing "${simulator_options[@]}" -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
             -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             DUO_HINGE_FLAG="${DUO_HINGE_FLAG:-}"

@@ -13,7 +13,7 @@ final class TurnVideoTests: XCTestCase {
         var restore: (() -> Void)?
         defer { restore?() }
         if !spread {
-            guard #available(iOS 27.3, *), let hinge = XCUIDevice.shared.hinge else {
+            guard let hinge = XCUIDevice.shared.hinge else {
                 XCTFail("Selected Duo runtime lacks the advertised hinge")
                 return
             }
@@ -94,7 +94,7 @@ final class TurnVideoTests: XCTestCase {
             }
         } else {
             #if targetEnvironment(simulator) && HAS_XCUI_HINGE
-            if #available(iOS 27.3, *), let hinge = XCUIDevice.shared.hinge {
+            if let hinge = XCUIDevice.shared.hinge {
                 let cover = app.frame.size
                 for (status, angle) in [("partial", CGFloat.pi / 2), ("open", .pi),
                                         ("partial", .pi / 2), ("closed", 0)] {
