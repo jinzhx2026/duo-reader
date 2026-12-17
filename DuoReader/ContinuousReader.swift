@@ -18,6 +18,7 @@ struct ContinuousReader: View {
     struct Metrics: Equatable {
         let extent: CGSize
         let points: Int
+        let shift: CGFloat
     }
 
     struct Edition {
@@ -113,12 +114,17 @@ struct ContinuousReader: View {
         let side = viewport.sideTools(insets)
         let a = layout.leafSize(second: false)
         let b = layout.leafSize(second: true)
-        let horizontal = max(24, insets.leading, insets.trailing + (side ? 64 : 0), layout.stacked ? 0 : layout.foldInset + 14)
+        // A right-hand column consumes space only on its own side.
+        // Both leaves must still share one pagination grid.
+        let gutter = max(24, layout.stacked ? 0 : layout.foldInset + 14)
+        let horizontal = max(gutter, insets.leading, insets.trailing)
+        let left = side ? max(gutter, insets.leading, 26) : horizontal
+        let right = side ? max(gutter, insets.trailing + 64) : horizontal
         let vertical = max(16, insets.top, insets.bottom + (side ? 14 : 52), layout.stacked ? layout.foldInset + 10 : 0)
-        let width = floor(min(a.width, b.width) - 2 * horizontal)
+        let width = floor(min(a.width, b.width) - left - right)
         let height = floor(min(a.height, b.height) - 2 * vertical - 72)
         let points = min(28, max(16, record.flowPoints ?? 20))
-        return Metrics(extent: CGSize(width: width, height: height), points: points)
+        return Metrics(extent: CGSize(width: width, height: height), points: points, shift: (left - right) / 2)
     }
 
     var body: some View {
@@ -162,7 +168,8 @@ struct ContinuousReader: View {
                 let from = CTLineGetOffsetForStringIndex(line, first, nil)
                 let to = CTLineGetOffsetForStringIndex(line, end, nil)
                 guard to > from else { continue }
-                let x = dx + (leaf.width - chapter.size.width) / 2 + origins[i].x + from
+                let shift: CGFloat = layout.spread && !second ? 0 : edition.metrics.shift
+                let x = dx + shift + (leaf.width - chapter.size.width) / 2 + origins[i].x + from
                 let y = dy + (leaf.height + chapter.size.height) / 2 - origins[i].y
                 let stroke = CGRect(x: x, y: y + 3, width: to - from, height: 2)
                 context.fill(Path(stroke), with: .color(.teal.opacity(0.85)))
@@ -198,7 +205,7 @@ struct ContinuousReader: View {
                             paper: paper, format: layout, hinge: viewport.hinge, controlsVisible: false,
                             topInset: insets.top, bottomInset: insets.bottom,
                             leadingInset: insets.leading, trailingInset: insets.trailing,
-                            citation: nil, annotations: [:], chapter: edition.chapter)
+                            citation: nil, annotations: [:], chapter: edition.chapter, chapterShift: edition.metrics.shift)
             .frame(width: layout.size.width, height: layout.size.height)
             .overlay {
                 if cueOffset == offset { cue(edition, page: page, offset: offset) }
@@ -239,11 +246,12 @@ struct ContinuousReader: View {
             }
             .overlay(alignment: side ? .bottomTrailing : .bottom) {
                 tools {
-                    Button("原版") { record.continuous = nil }
-                        .frame(minWidth: 44, minHeight: 44)
+                    Button { record.continuous = nil } label: {
+                        Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
                         .accessibilityIdentifier("flow-original")
                     Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .disabled(window.previous == nil)
                     .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
@@ -252,12 +260,13 @@ struct ContinuousReader: View {
                         .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
                         .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
                     Button { if let next = window.next { selection.wrappedValue = next } } label: {
-                        Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .disabled(window.next == nil)
                     .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
-                    Button("字号") { record.flowPoints = points >= 28 ? 16 : points + 2 }
-                        .frame(minWidth: 44, minHeight: 44)
+                    Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
+                        Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
                         .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
                 }
                 .font(.system(size: 14, weight: .medium))

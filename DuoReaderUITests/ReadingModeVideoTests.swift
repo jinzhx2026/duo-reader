@@ -195,6 +195,10 @@ final class ReadingModeVideoTests: XCTestCase {
             let rect = item.frame
             print("TOOLS \(name) \(rect)")
             XCTAssertTrue(!rect.isEmpty && app.frame.contains(rect), name)
+            if !app.launchArguments.contains("-folioLab") {
+                XCTAssertGreaterThanOrEqual(rect.width, 43.9, name)
+                XCTAssertGreaterThanOrEqual(rect.height, 43.9, name)
+            }
             if side { XCTAssertGreaterThan(rect.midX, app.frame.midX) }
             if let prior = previous {
                 if side {

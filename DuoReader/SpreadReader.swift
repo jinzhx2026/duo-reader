@@ -51,6 +51,7 @@ struct SpreadReader: View {
     // a second set of Metal textures, installs gestures or starts a turn.
     var previewOnly = false
     var chapter: ChapterPagination? = nil
+    var chapterShift: CGFloat = 0
     var bindingLayout: ReaderLayout? = nil
     var boundSecond = false
     var studyTerms: [String] = []
@@ -379,6 +380,7 @@ struct SpreadReader: View {
                     .accessibilityHidden(previewOnly)
             }
             .foregroundStyle(Color.brown)
+            .offset(x: format.spread && i.isMultiple(of: 2) ? 0 : chapterShift)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { BookPaper(tone: paper) }
         } else {

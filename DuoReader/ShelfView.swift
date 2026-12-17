@@ -356,7 +356,8 @@ struct OpenBookView: View {
                                  topInset: insets.top, bottomInset: insets.bottom,
                                  leadingInset: insets.leading, trailingInset: insets.trailing,
                                  citation: destination, annotations: flow == nil ? record.notes : [:],
-                                 previewOnly: true, chapter: flow?.edition.chapter)
+                                 previewOnly: true, chapter: flow?.edition.chapter,
+                                 chapterShift: flow?.edition.metrics.shift ?? 0)
         return ZStack {
             if !spread && !reduceMotion {
                 FoldingLeaves(progress: folding ? 1 : 0) { EmptyView() }
