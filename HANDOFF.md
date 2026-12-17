@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，反折纸层和系统栏改造完成。#181、#182 已通过模拟器回归，真实分屏待复测。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，翻页惯性、分屏手势和字符定位更新。#183、#184 已通过模拟器回归，真实分屏待复测。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,16 +9,16 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [cb8ac74](https://github.com/jinzhx2026/duo-reader/commit/cb8ac74cd05c3179706945a1ed18fd153a40e431)，#182 更新测试用例 |
+| 最新应用代码 | [a3b7ec5](https://github.com/jinzhx2026/duo-reader/commit/a3b7ec5ca7db63863cda9dbe747569f8c6a89983)，测试更新至 [e6ed4c0](https://github.com/jinzhx2026/duo-reader/commit/e6ed4c099c4e14cb2a34efa9f65b008ae205e451) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
-| 最近通过 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先按下表复查 Duo 真机左、右分屏与全屏来回切换，再做翻页惯性和对照动画。切勿把模拟布局算作系统真实分屏。 |
-
-## 进行中的翻页验证
-
-起拖区随左右安全区移动，紧凑分屏丢弃残留的铰链区域。落页沿用原目标判定，按松手速度调整时长和初速。待复核单页、双页的慢拖、取消、连续快翻和回翻。左右分屏仍需真机复测。
+| 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
+| 接手第一步 | 先按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+- [#183](https://github.com/jinzhx2026/duo-reader/actions/runs/49992561034) 两组通过。起拖区按可用纸面计算，左右 84 点安全区、中央不触发及紧凑窗口残留分割区域有逻辑测试。落页保留原目标判定，沿运动方向使用松手速度，限制曲线斜率以免越过终点。Duo 外屏与应用内模拟双页分别 8 次松手，包含取消、回翻及快甩，目标和纸张纹理全部正确。文件库 DuoReader-CoverTurns-183.mp4 缩短长静止间隔，DuoReader-Spread-183.mp4 为模拟姿态。XCTest 会等待空闲，不能据此认定落稳前反抓已实测。
+- [#184](https://github.com/jinzhx2026/duo-reader/actions/runs/49992795983) 通过。雾港来信字号 20 到 22 共 7 到 8 页，换书、归架、冷启动后仍为 offset=158，原版第 3 页。先退至 0 再点书签也回到 158。重排样本文字位置 2766，字号 20、24、16 和模拟单双页切换时落在 12、16、13、7、8 页，重启回到第 12 页。普通 iPhone 此轮为布局模拟，独立 iPhone 17 仍以 #182 为准。
+- 真实双应用左右换边仍需真机复核。检查同宽换边时是否可从可见纸面起拖、工具栏与页码有无重叠、阅读位置是否不变。
 
 第 182 轮连续录屏已保存在用户文件库，文件名为 `DuoReader-Duo-182.mp4` 和 `DuoReader-iPhone17-182.mp4`。Duo 录屏约 01:33 可看地图分类，02:15 可看阅读工具栏和设置，03:10 可看归架重开结果。
 
