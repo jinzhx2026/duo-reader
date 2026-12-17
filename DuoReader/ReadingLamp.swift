@@ -262,8 +262,20 @@ struct ReadingLamp: View {
     @Environment(\.scenePhase) private var phase
     private let gold = Color(red: 1, green: 0.81, blue: 0.49)
 
+    // The hinge can close before the inner window is replaced. Retain the
+    // two leaves only while that exact window is still on screen.
+    @State private var innerLayout: ReaderLayout?
+    private var lampLayout: ReaderLayout {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-lampBaseline") { return viewport.layout }
+        #endif
+        if viewport.hinge.status == .closed, let innerLayout,
+           innerLayout.size == viewport.layout.size { return innerLayout }
+        return viewport.layout
+    }
+
     var body: some View {
-        let layout = viewport.layout
+        let layout = lampLayout
         ZStack {
             RadialGradient(colors: [Color(red: 0.14, green: 0.24, blue: 0.25),
                                     Color(red: 0.035, green: 0.073, blue: 0.11)],
@@ -323,7 +335,26 @@ struct ReadingLamp: View {
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+        .overlay {
+            // Static references live outside both conditional pane branches.
+            if ProcessInfo.processInfo.arguments.contains("-lampTrace") {
+                GeometryReader { box in
+                    ForEach(0..<2, id: \.self) { side in
+                        Rectangle().fill(Color.red).frame(width: 18, height: 8)
+                            .position(x: box.size.width * (side == 0 ? 0.25 : 0.75), y: 30)
+                    }
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .onChange(of: viewport, initial: true) { traceLamp() }
+        .onChange(of: phase) { traceLamp() }
         #endif
+        .onChange(of: viewport, initial: true) {
+            let current = viewport.layout
+            if viewport.hinge.status == .closed && innerLayout?.size == current.size { return }
+            innerLayout = current.spread && viewport.source == "api" ? current : nil
+        }
         .onAppear { voice.prepare() }
         .sheet(isPresented: $settings) {
             LampSettings(reader: voice, profile: profile)
@@ -338,8 +369,27 @@ struct ReadingLamp: View {
         }
     }
 
+    #if targetEnvironment(simulator)
+    private func traceLamp() {
+        guard ProcessInfo.processInfo.arguments.contains("-lampTrace") else { return }
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-trace.tsv")
+        let row = [String(Date().timeIntervalSince1970),
+                   UserDefaults.standard.string(forKey: "lampCase") ?? "unknown",
+                   viewport.hinge.status.rawValue, String(describing: phase),
+                   String(describing: viewport.layout.size), String(viewport.layout.spread),
+                   String(lampLayout.spread), String(describing: insets)].joined(separator: "\t") + "\n"
+        if !FileManager.default.fileExists(atPath: path.path) {
+            FileManager.default.createFile(atPath: path.path, contents: nil)
+        }
+        guard let file = try? FileHandle(forWritingTo: path) else { return }
+        defer { try? file.close() }
+        _ = try? file.seekToEnd()
+        try? file.write(contentsOf: Data(row.utf8))
+    }
+    #endif
+
     private func pane(first: Bool, sentence: Bool) -> some View {
-        let layout = viewport.layout
+        let layout = lampLayout
         let size = layout.leafSize(second: !first)
         return VStack(spacing: 14) {
             if sentence { verse }
@@ -359,6 +409,15 @@ struct ReadingLamp: View {
         .padding(.leading, !layout.stacked && !first ? 0 : min(insets.leading, size.width / 4))
         .padding(.trailing, !layout.stacked && first ? 0 : min(insets.trailing, size.width / 4))
         .frame(width: size.width, height: size.height)
+        #if targetEnvironment(simulator)
+        .overlay(alignment: .top) {
+            if ProcessInfo.processInfo.arguments.contains("-lampTrace") {
+                Rectangle().fill(first ? Color.green : Color.blue)
+                    .frame(width: 18, height: 12).padding(.top, 10)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        #endif
     }
 
     private var exhibit: some View {

@@ -138,10 +138,11 @@ def main():
     refs = {"inner": json.loads((root / "clocks.json").read_text())["inner"]["launch"]}
     refs.update({"cover-" + k: v for k, v in references.items()})
     events = json.loads((root / "events.json").read_text())
-    if set(references) != {"mist", "night", "hills", "river"}:
-        raise ValueError("Expected four cover recordings")
+    required = {"mist", "night", "hills", "river"}
+    if set(references) not in (required, required | {"baseline", "unclocked"}):
+        raise ValueError("Missing gallery or incomplete control pair")
     # Decode the independent recordings concurrently for real-time review.
-    with ThreadPoolExecutor(max_workers=5 if args.realtime else 1) as pool:
+    with ThreadPoolExecutor(max_workers=len(refs) if args.realtime else 1) as pool:
         tasks = {stem: pool.submit(review, root / (stem + ".mp4"), args.realtime)
                  for stem in refs}
     for stem, ref in refs.items():

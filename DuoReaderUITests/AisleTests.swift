@@ -6,6 +6,8 @@ import UIKit
 
 @MainActor
 final class AisleTests: XCTestCase {
+    func testBaseline() { visit("baseline", "地图馆 · 折痕", "父亲用铅笔圈出我们的起点") }
+    func testUnclocked() { visit("unclocked", "地图馆 · 折痕", "父亲用铅笔圈出我们的起点") }
     func testLiterature() { visit("mist", "文学馆 · 迟到的信", "林晚舟站在栈桥尽头") }
     func testRiver() { visit("river", "地理馆 · 一条写错的线", "地图把河道画在村外") }
     func testNight() { visit("night", "天文馆 · 熄灯之后", "起初我只能看见三颗星") }
@@ -27,7 +29,11 @@ final class AisleTests: XCTestCase {
         }
         hinge.angle = 0
         device.orientation = .portrait
-        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample." + key, "-hingeFeedback", "-duoVideoClock"]
+        let edition = ["baseline", "unclocked"].contains(key) ? "hills" : key
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample." + edition,
+                               "-hingeFeedback", "-lampTrace", "-lampCase", key]
+        if key != "unclocked" { app.launchArguments.append("-duoVideoClock") }
+        if key == "baseline" { app.launchArguments.append("-lampBaseline") }
         app.launch()
         let dot = app.buttons["controls"]
         guard dot.waitForExistence(timeout: 35) else { XCTFail("Reader missing"); return }

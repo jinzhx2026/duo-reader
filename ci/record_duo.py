@@ -14,7 +14,8 @@ OUT = Path("shelf")
 # simctl permits one recorder per device. XCTest captures display 1 for
 # the entire lifetime of each case while simctl owns display 3.
 DISPLAYS = {"inner": "3"}
-CASES = {"testLiterature": "mist", "testNight": "night", "testRelief": "hills", "testRiver": "river"}
+CASES = {"testBaseline": "baseline", "testUnclocked": "unclocked",
+         "testLiterature": "mist", "testNight": "night", "testRelief": "hills", "testRiver": "river"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -153,7 +154,7 @@ def verify():
         if key not in kept:
             evidence["cover-" + key] = dict(issues=["No XCTest video"])
     expected = "enter portrait rotate landscape restore upright fold folded half next previous unfold unfolded open hold close returned closed leave back".split()
-    for book in ("mist", "night", "river", "hills"):
+    for book in CASES.values():
         run = [e for e in events if e["book"] == book]
         if [e["action"] for e in run] != expected or any(
                 b["utc"] < a["utc"] for a, b in zip(run, run[1:])):
