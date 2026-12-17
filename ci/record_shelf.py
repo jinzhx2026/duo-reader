@@ -14,7 +14,8 @@ def run(command):
     with VIDEO.with_suffix(".log").open("w") as log:
         recorder = subprocess.Popen(
             ["xcrun", "simctl", "io", os.environ["DUO_UDID"], "recordVideo",
-             "--display=1", "--codec=h264", str(VIDEO)], stdout=log, stderr=subprocess.STDOUT)
+             *([] if os.environ.get("STANDARD_PHONE") == "1" else ["--display=1"]),
+             "--codec=h264", str(VIDEO)], stdout=log, stderr=subprocess.STDOUT)
         try:
             print(f"Recording pid={recorder.pid} start={time.time()}", flush=True)
             time.sleep(1)

@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @MainActor
@@ -206,6 +207,39 @@ final class ReadingModeVideoTests: XCTestCase {
             }
             previous = rect
         }
+    }
+
+    func testStandardPhoneControls() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-reader", "-nosplash", "-hingeFeedback", "-showcontrols"]
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        defer { device.orientation = .portrait }
+        app.launch()
+        let dot = app.buttons["controls"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 45))
+        for pose in [UIDeviceOrientation.portrait, .landscapeLeft, .landscapeRight, .portrait] {
+            device.orientation = pose
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            XCTAssertEqual(app.frame.width > app.frame.height, pose.isLandscape)
+            let state = dot.value as? String ?? ""
+            print("NATIVE PHONE " + state)
+            XCTAssertTrue(state.contains("tools=horizontal") && state.contains("pages=1"))
+            checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+        }
+        app.buttons["目录"].tap()
+        XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 10))
+        app.buttons["flow-start"].tap()
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        app.buttons["flow-next"].tap()
+        XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
+        device.orientation = .landscapeLeft
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        device.orientation = .portrait
+        XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
+        app.terminate()
     }
 
     private func verifyPhoneControls() {

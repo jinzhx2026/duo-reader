@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -23,6 +23,7 @@ jobs:
       - name: Select Xcode and probe public hinge support
         run: bash ci/select_xcode.sh
       - name: Select Duo simulator
+        if: matrix.suite != 'phone'
         run: |
           # Duo has a device-specific build, distinct from the ordinary iOS runtime.
           export DUO_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
@@ -30,6 +31,19 @@ jobs:
           echo "Duo runtime: $DUO_RUNTIME"
           xcrun simctl list devices available | awk -v id="$UDID" '/^--/{runtime=$0} index($0,id){print runtime, $0}'
           echo "DUO_UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Select standard iPhone runtime
+        if: matrix.suite == 'phone'
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/phones.json"
+          python3 - "$RUNNER_TEMP/phones.json" <<'PY'
+          import json, os, sys
+          devices = json.load(open(sys.argv[1]))["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"]
+          phones = [d for d in devices if d["name"].startswith("iPhone") and "Duo" not in d["name"]]
+          phone = min(phones, key=lambda d: (d["name"] not in ("iPhone 17", "iPhone 16"), d["name"]))
+          print("Standard simulator:", phone["name"])
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print("DUO_UDID=" + phone["udid"], file=out)
+          PY
       - name: Generate project before simulator boot
         timeout-minutes: 5
         env:
@@ -51,7 +65,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
             -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             DUO_HINGE_FLAG="${DUO_HINGE_FLAG:-}"
-      - name: Boot Duo and record displays
+      - name: Boot simulator and record displays
         id: boot
         run: |
           UDID="$DUO_UDID"
@@ -62,6 +76,23 @@ jobs:
           xcrun simctl getenv "$UDID" SIMULATOR_MODEL_IDENTIFIER || true
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
+      - name: Record standard iPhone controls in portrait and landscape
+        if: matrix.suite == 'phone'
+        env:
+          STANDARD_PHONE: '1'
+        run: |
+          python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testStandardPhoneControls \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          python -m pip install 'imageio-ffmpeg==0.6.0'
+          python ci/record_shelf.py --verify
+      - if: always() && matrix.suite == 'phone' && steps.boot.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone
+          path: shelf
+          if-no-files-found: error
       - name: Record reader layout changes
         if: matrix.suite == 'leather' || matrix.suite == 'chapter' || matrix.suite == 'switch' || matrix.suite == 'reflow'
         env:
