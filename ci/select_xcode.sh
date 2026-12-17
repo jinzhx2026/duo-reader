@@ -56,16 +56,17 @@ print(next((r for r in sorted(runtimes, reverse=True)
             if r.startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-3")
             and any(d["name"]=="iPhone Duo" for d in runtimes[r])), ""))'
 }
+# Xcode 27.3 links XCUIHinge for older deployments, but iOS 27.2 rejects angle reads (#190).
 runtime=$(find_duo_runtime)
-if [[ "$minimum" == 27.3 && -z "$runtime" && "${HINGE_REQUIRED:-0}" == 1 ]]; then
+if [[ -z "$runtime" && "${HINGE_REQUIRED:-0}" == 1 ]]; then
     xcodebuild -downloadPlatform iOS -buildVersion 27.3
     xcrun simctl list runtimes
     runtime=$(find_duo_runtime)
     if [[ -z "$runtime" ]]; then
         # A newly installed runtime may not have created any devices yet.
-        for identifier in $(xcrun simctl list runtimes available -j | python3 -c 'import json,sys
+        for identifier in $(xcrun simctl list runtimes -j | python3 -c 'import json,sys
 for r in json.load(sys.stdin)["runtimes"]:
-    if r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-3"):
+    if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-3"):
         print(r["identifier"])'); do
             if xcrun simctl create "iPhone Duo" "iPhone Duo" "$identifier"; then
                 runtime=$(find_duo_runtime)
@@ -74,7 +75,7 @@ for r in json.load(sys.stdin)["runtimes"]:
         done
     fi
 fi
-if [[ "$minimum" == 27.3 && -z "$runtime" ]]; then
+if [[ -z "$runtime" ]]; then
     if [[ "${HINGE_REQUIRED:-0}" == 1 ]]; then
         echo '::error::No compatible iOS 27.3 Duo simulator'
         exit 1
