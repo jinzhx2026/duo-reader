@@ -92,6 +92,42 @@ def leaf_markers(im):
             present(238, 16, 1), present(713, 16, 2))
 
 
+def side_levels(im):
+    # Symmetrical samples of the inner background, off the text and controls.
+    # Median intensity is robust to small antialiasing and glyph changes.
+    h, w = im.shape[:2]
+    band = im[h // 5:h // 3:3]
+    left = band[:, w // 12:w // 3:3]
+    right = band[:, w - w // 3:w - w // 12:3]
+    return tuple(round(float(np.median(a.mean(axis=2))), 2) for a in (left, right))
+
+
+def pair_intervals(levels, events):
+    # A sparse VFR run may include a single presentation just before black.
+    # Keep all frames. Assign cases only when all six windows are unambiguous.
+    order = [e["book"] for e in events if e["action"] == "close"]
+    windows = []
+    for visible, group in itertools.groupby(levels, key=lambda x: max(x[1:]) >= 4):
+        frames = list(group)
+        if not visible:
+            continue
+        spans = []
+        for side, group2 in itertools.groupby(frames, key=lambda x:
+                "left" if x[1] < 0.55 * x[2] else "right" if x[2] < 0.55 * x[1] else ""):
+            sample = list(group2)
+            if side:
+                spans.append(dict(dimmer=side, first=sample[0][0], last=sample[-1][0],
+                                  frames=len(sample)))
+        windows.append(dict(first=frames[0][0], last=frames[-1][0],
+                            frames=len(frames), asymmetric=spans))
+    aligned = len(order) == len(windows) == 6 and all(
+        w["last"] - w["first"] >= 3 for w in windows)
+    if aligned:
+        for window, book in zip(windows, order):
+            window["case"] = book
+    return dict(order_only=aligned, windows=windows, visual_acceptance="pending")
+
+
 def review(path, realtime):
     inner = path.stem == "inner"
     w, h = (951, 669) if inner else (466, 678)
@@ -103,7 +139,8 @@ def review(path, realtime):
         times = [float(r["seconds"]) for r in csv.DictReader(f)]
     if not times or times != sorted(times):
         raise ValueError(f"Invalid timing for {path}")
-    rows, markers = [], []
+    rows, markers, levels = [], [], []
+    pair = (path.parent / "cover-static.mp4").exists()
     with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
         start = time.monotonic()
         for pts in times:
@@ -113,11 +150,31 @@ def review(path, realtime):
             if realtime:
                 time.sleep(max(0, start + pts - time.monotonic()))
             im = np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3)
-            rows.append((pts, classify(im, inner), read_tick(im)))
-            if inner:
+            if inner and pair:
+                levels.append((pts, *side_levels(im)))
+            rows.append((pts, classify(im, inner),
+                         None if pair else read_tick(im)))
+            if inner and not pair:
                 markers.append((pts, rows[-1][1], *leaf_markers(im)))
         if proc.stdout.read(1) or proc.wait():
             raise ValueError(f"Decode mismatch for {path}")
+    if levels:
+        with path.with_suffix(".levels.csv").open("w") as f:
+            out = csv.writer(f)
+            out.writerow(("seconds", "left", "right"))
+            out.writerows(levels)
+        events = json.loads((path.parent / "events.json").read_text())
+        report = pair_intervals(levels, events)
+        # The static control has no gold play button. Don't score it as a lamp.
+        for window in report["windows"]:
+            if window.get("case") == "clean":
+                samples = [row for row in rows if window["first"] <= row[0] <= window["last"]]
+                window["text_without_controls"] = handover_flags(samples, None, [])
+            else:
+                for i, (t, _, tick) in enumerate(rows):
+                    if window["first"] <= t <= window["last"]:
+                        rows[i] = (t, window.get("case", "unassigned"), tick)
+        (path.parent / "pair-review.json").write_text(json.dumps(report, indent=2) + "\n")
     if markers:
         with path.with_suffix(".markers.csv").open("w") as f:
             out = csv.writer(f)
@@ -186,6 +243,9 @@ def main():
         rows = tasks[stem].result()
         origin = clock_origin(rows, ref)
         print(stem, len(rows), "clock (offset UTC, p95 deviation, n)", origin, flush=True)
+        if stem == "inner" and "static" in references:
+            print("Compare original video against pair-review.json; no timestamp overlays.")
+            continue
         if stem == "inner":
             flags = handover_flags(rows, origin, events)
             report = dict(clock=origin, text_only=flags, visual_acceptance="pending")
