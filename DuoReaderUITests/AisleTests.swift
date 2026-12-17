@@ -1,0 +1,89 @@
+import XCTest
+
+#if targetEnvironment(simulator) && HAS_XCUI_HINGE
+import XCUIAutomation
+
+@MainActor
+final class AisleTests: XCTestCase {
+    func testLiterature() { visit("mist", "文学馆 · 迟到的信", "林晚舟站在栈桥尽头") }
+    func testRiver() { visit("river", "地理馆 · 一条写错的线", "地图把河道画在村外") }
+    func testNight() { visit("night", "天文馆 · 熄灯之后", "起初我只能看见三颗星") }
+    func testRelief() { visit("hills", "地图馆 · 折痕", "父亲用铅笔圈出我们的起点") }
+
+    private func visit(_ key: String, _ caption: String, _ words: String) {
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
+        let original = hinge.angle
+        let orientation = device.orientation
+        let app = XCUIApplication()
+        defer {
+            app.terminate()
+            device.orientation = orientation
+            hinge.angle = original
+        }
+        hinge.angle = 0
+        device.orientation = .portrait
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample." + key, "-hingeFeedback"]
+        app.launch()
+        let dot = app.buttons["controls"]
+        guard dot.waitForExistence(timeout: 35) else { XCTFail("Reader missing"); return }
+        if !app.buttons["目录"].exists { dot.tap() }
+        app.buttons["目录"].tap()
+        let entry = app.buttons["lamp-open"]
+        guard entry.waitForExistence(timeout: 10) else { XCTFail("No listening entry"); return }
+        entry.tap()
+        let play = app.buttons["lamp-play"]
+        guard play.waitForExistence(timeout: 12) else { XCTFail("Lamp missing"); return }
+        app.buttons["lamp-next"].tap()
+        let heading = app.staticTexts["lamp-exhibit"]
+        let line = app.staticTexts["lamp-line"]
+        let position = app.staticTexts["lamp-position"]
+        func capture(_ name: String) {
+            let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            item.name = key + "-" + name
+            item.lifetime = .keepAlways
+            add(item)
+            XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+            XCTAssertTrue(line.label.contains(words), line.label)
+            XCTAssertEqual(play.label, "朗读")
+            XCTAssertTrue(play.isHittable)
+            XCTAssertFalse(line.frame.intersects(play.frame))
+            print("AISLE", key, name, line.frame, play.frame, position.value ?? "")
+        }
+        func cover(_ wide: Bool, _ name: String) {
+            let deadline = Date().addingTimeInterval(15)
+            var settled = false
+            repeat {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+                guard heading.exists, line.exists, play.exists else { continue }
+                let a = heading.frame, b = line.frame
+                settled = !a.isEmpty && !b.isEmpty && (wide
+                    ? a.maxX < b.minX
+                    : a.maxY < b.minY && abs(a.midX - b.midX) < 2)
+            } while !settled && Date() < deadline
+            XCTAssertTrue(settled, "Incorrect exhibit placement " + name)
+            XCTAssertEqual(heading.label, caption)
+            XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+            capture(name)
+        }
+        cover(false, "portrait")
+        device.orientation = .landscapeLeft
+        cover(true, "landscape")
+        device.orientation = .portrait
+        cover(false, "upright")
+        for angle in [CGFloat.pi / 2, .pi] {
+            hinge.angle = angle
+            XCTAssertTrue(heading.waitForNonExistence(timeout: 12))
+            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+            XCTAssertLessThan(play.frame.maxX, line.frame.minX)
+            capture(angle == .pi ? "open" : "half")
+        }
+        hinge.angle = 0
+        cover(false, "closed")
+        app.buttons["lamp-close"].tap()
+        XCTAssertTrue(dot.waitForExistence(timeout: 10))
+        let fields = Set((dot.value as? String ?? "").split(separator: " ").map(String.init))
+        XCTAssertTrue(["source=api","status=closed","anchor=1","pages=1"].allSatisfy(fields.contains))
+    }
+}
+#endif

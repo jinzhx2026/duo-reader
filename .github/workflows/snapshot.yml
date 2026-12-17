@@ -15,14 +15,14 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode and probe public hinge support
         env:
-          HINGE_REQUIRED: ${{ contains(github.event.head_commit.message, '[hinge-video]') && '1' || '0' }}
+          HINGE_REQUIRED: ${{ (matrix.suite == 'aisle' || contains(github.event.head_commit.message, '[hinge-video]')) && '1' || '0' }}
         run: bash ci/select_xcode.sh
       - name: Select Duo simulator
         if: matrix.suite != 'phone'
@@ -164,6 +164,26 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: progress
+          path: shelf
+          if-no-files-found: error
+      - name: Record four listening galleries across orientation and hinge changes
+        if: matrix.suite == 'aisle'
+        timeout-minutes: 16
+        run: |
+          python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:DuoReaderUITests/AisleTests -resultBundlePath Aisle.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Export gallery captures
+        if: always() && matrix.suite == 'aisle' && steps.boot.outcome == 'success'
+        run: |
+          xcrun xcresulttool export attachments --path Aisle.xcresult --output-path shelf/frames
+          python -m pip install 'imageio-ffmpeg==0.6.0'
+          python ci/record_shelf.py --verify
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'aisle' && steps.boot.outcome == 'success'
+        with:
+          name: listening-galleries
           path: shelf
           if-no-files-found: error
       - name: Record live page turns

@@ -62,6 +62,12 @@ struct ReaderScreen: View {
 
     init(book: Book, destination: ReadingDestination? = nil,
          viewport: BookViewport, insets: EdgeInsets, onClose: @escaping () -> Void) {
+        #if targetEnvironment(simulator)
+        let launch = ProcessInfo.processInfo.arguments
+        let book = launch.contains("-reader")
+            ? sampleBooks.first(where: { launch.contains("-edition=" + $0.storageKey) }) ?? book
+            : book
+        #endif
         self.book = book
         self.viewport = viewport
         self.insets = insets
