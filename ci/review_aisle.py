@@ -270,7 +270,7 @@ def main():
     refs.update({"cover-" + k: v for k, v in references.items()})
     events = json.loads((root / "events.json").read_text())
     required = {"mist", "night", "hills", "river"}
-    if set(references) not in (required, required | {"baseline", "unclocked"}, {"static", "clean"}):
+    if set(references) not in (required, required | {"baseline", "unclocked"}, {"static", "clean"}, {"voice"}):
         raise ValueError("Missing gallery or incomplete control pair")
     # Decode the independent recordings concurrently for real-time review.
     with ThreadPoolExecutor(max_workers=len(refs) if args.realtime else 1) as pool:
@@ -280,6 +280,9 @@ def main():
         rows = tasks[stem].result()
         origin = clock_origin(rows, ref)
         print(stem, len(rows), "clock (offset UTC, p95 deviation, n)", origin, flush=True)
+        if stem == "inner" and "voice" in references:
+            print("No overlay clock. Inspect the inner recording in presentation order.")
+            continue
         if stem == "inner" and "static" in references:
             print("Compare original video against pair-review.json; no timestamp overlays.")
             continue

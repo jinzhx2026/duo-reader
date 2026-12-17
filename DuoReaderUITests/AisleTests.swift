@@ -334,4 +334,85 @@ final class HandoverTests: XCTestCase {
         mark("done")
     }
 }
+
+@MainActor
+final class VoiceProofTests: XCTestCase {
+    func testTempoSamples() {
+        let app = XCUIApplication()
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
+        let angle = hinge.angle
+        let orientation = device.orientation
+        defer { app.terminate(); device.orientation = orientation; hinge.angle = angle }
+        func mark(_ name: String) {
+            print("DUO_EVENT", "voice", name, Date().timeIntervalSince1970)
+        }
+        func dwell(_ seconds: Double) {
+            RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+        }
+        hinge.angle = 0
+        device.orientation = .portrait
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample.hills", "-voiceProof"]
+        app.launch()
+        let dot = app.buttons["controls"]
+        guard dot.waitForExistence(timeout: 35) else { XCTFail("Reader missing"); return }
+        if !app.buttons["目录"].exists { dot.tap() }
+        app.buttons["目录"].tap()
+        let entry = app.buttons["lamp-open"]
+        guard entry.waitForExistence(timeout: 12) else { XCTFail("Missing lamp"); return }
+        entry.tap()
+        let settings = app.buttons["lamp-settings"]
+        guard settings.waitForExistence(timeout: 12) else { XCTFail("Missing settings"); return }
+        mark("catalog")
+        settings.tap()
+        let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch
+        guard option.waitForExistence(timeout: 500) else { XCTFail("No installed Chinese voice"); return }
+        let selected = app.buttons[option.identifier]
+        print("LAMP selected", option.label)
+        mark("choice")
+        selected.tap()
+        XCTAssertTrue(selected.isSelected)
+        let status = app.staticTexts["lamp-proof"]
+        let complete = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "样本已生成"), object: status)
+        guard XCTWaiter.wait(for: [complete], timeout: 180) == .completed else {
+            XCTFail("Missing sample buffers: " + (status.exists ? status.label : "no status"))
+            return
+        }
+        mark("samples")
+        for name in ["calm", "brisk", "natural"] {
+            let tempo = app.buttons["lamp-tempo-" + name]
+            tempo.tap()
+            XCTAssertTrue(tempo.isSelected)
+            XCTAssertTrue(selected.isSelected)
+            mark(name)
+            dwell(0.7)
+        }
+        app.buttons["lamp-done"].tap()
+        let play = app.buttons["lamp-play"]
+        guard play.waitForExistence(timeout: 12) else { XCTFail("Missing playback"); return }
+        app.buttons["lamp-next"].tap()
+        let exhibit = app.staticTexts["lamp-exhibit"]
+        for value in [CGFloat.pi / 2, .pi, 0] {
+            mark(value == 0 ? "close" : (value == .pi ? "unfold" : "fold"))
+            hinge.angle = value
+            dwell(1.5)
+            XCTAssertEqual(hinge.angle, value, accuracy: 0.05)
+            if value == 0 { XCTAssertTrue(exhibit.waitForExistence(timeout: 12)) }
+            else { XCTAssertTrue(exhibit.waitForNonExistence(timeout: 12)) }
+            XCTAssertEqual(app.staticTexts["lamp-position"].value as? String, "第 1 页，第 2 句")
+            XCTAssertEqual(play.label, "朗读")
+            XCTAssertTrue(play.isHittable)
+            if value == .pi { mark("hold"); dwell(3.1) }
+        }
+        mark("closed")
+        dwell(2)
+        settings.tap()
+        XCTAssertTrue(app.buttons["lamp-tempo-natural"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["lamp-tempo-natural"].isSelected)
+        XCTAssertTrue(selected.isSelected)
+        app.buttons["lamp-done"].tap()
+        dwell(1)
+        mark("done")
+    }
+}
 #endif

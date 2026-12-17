@@ -20,6 +20,9 @@ CASES = {"testBaseline": "baseline", "testUnclocked": "unclocked",
 PAIR = os.getenv("AISLE_PAIR") == "1"
 if PAIR:
     CASES = {"testStaticPages": "static", "testCleanLamp": "clean"}
+VOICE = os.getenv("VOICE_PROOF") == "1"
+if VOICE:
+    CASES = {"testTempoSamples": "voice"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -195,6 +198,8 @@ def verify():
     expected = "enter portrait rotate landscape restore upright fold folded half next previous unfold unfolded open hold close returned closed leave back".split()
     if PAIR:
         cycle = "fold half unfold hold close returned closed".split()
+    if VOICE:
+        expected = "catalog choice samples calm brisk natural fold unfold hold close closed done".split()
     for book in CASES.values():
         if PAIR:
             expected = ["ready"] + cycle * 3
@@ -209,7 +214,10 @@ def verify():
                  for i, action in enumerate(expected) if action == "hold"):
             evidence[book] = dict(issues=["insufficient open dwell"])
     trace_file = OUT / "lamp-trace.tsv"
-    if PAIR:
+    if VOICE:
+        from voice_samples import audit
+        evidence["samples"] = audit(OUT / "lamp-proof", imageio_ffmpeg.get_ffmpeg_exe())
+    elif PAIR:
         print("Uninstrumented pair: use original recordings and action order")
     elif trace_file.exists():
         with trace_file.open() as stream:

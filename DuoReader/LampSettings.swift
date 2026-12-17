@@ -6,6 +6,34 @@ struct LampProfile: Equatable {
     var speed = 0.94
     var pitch = 1.0
     var pause = 0.18
+
+    func utterance(_ line: String, voice: AVSpeechSynthesisVoice) -> AVSpeechUtterance {
+        let item = AVSpeechUtterance(string: line)
+        item.voice = voice
+        item.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
+        item.pitchMultiplier = Float(pitch)
+        return item
+    }
+}
+
+enum LampTempo: String, CaseIterable {
+    case calm, natural, brisk
+
+    var title: String {
+        switch self {
+        case .calm: return "舒缓"
+        case .natural: return "自然"
+        case .brisk: return "明快"
+        }
+    }
+
+    func applying(to profile: LampProfile) -> LampProfile {
+        switch self {
+        case .calm: return LampProfile(identifier: profile.identifier, speed: 0.84, pitch: 0.97, pause: 0.38)
+        case .natural: return LampProfile(identifier: profile.identifier)
+        case .brisk: return LampProfile(identifier: profile.identifier, speed: 1.06, pitch: 1.03, pause: 0.10)
+        }
+    }
 }
 
 struct LampChoice: Identifiable {
@@ -47,6 +75,9 @@ struct LampSettings: View {
         self._profile = profile
         self._sample = StateObject(wrappedValue: LampVoice(sharing: reader))
     }
+    #if targetEnvironment(simulator)
+    @State private var proofStatus = ""
+    #endif
     private let passage = ["天快亮了，潮水刚刚退去。", "你听，远处是不是有船靠岸了？"]
 
     var body: some View {
@@ -58,6 +89,12 @@ struct LampSettings: View {
                         if sample.playing { sample.stop() }
                         else { sample.move(to: 0); sample.toggle(passage, profile: profile) }
                     }.accessibilityIdentifier("lamp-preview")
+                    tempos
+                    #if targetEnvironment(simulator)
+                    if !proofStatus.isEmpty {
+                        Text(proofStatus).font(.caption).accessibilityIdentifier("lamp-proof")
+                    }
+                    #endif
                     if !sample.notice.isEmpty { Text(sample.notice).font(.caption) }
                     if !reader.ready {
                         Text(reader.slow ? "系统语音启动较慢，可先调整参数或返回阅读。" : "正在准备朗读…")
@@ -96,8 +133,34 @@ struct LampSettings: View {
             }
         }
         .onChange(of: profile) { sample.stop() }
+        #if targetEnvironment(simulator)
+        .onChange(of: profile.identifier) {
+            guard ProcessInfo.processInfo.arguments.contains("-voiceProof"),
+                  proofStatus.isEmpty,
+                  let choice = reader.choices?.first(where: { $0.id == profile.identifier }) else { return }
+            proofStatus = "正在生成样本"
+            LampProof(voice: choice.voice, profile: profile, lines: passage) { result in
+                DispatchQueue.main.async { proofStatus = result }
+            }.start()
+        }
+        #endif
         .onChange(of: phase) { if phase == .background { sample.stop() } }
         .onDisappear { sample.stop() }
+    }
+
+    private var tempos: some View {
+        HStack(spacing: 6) {
+            ForEach(LampTempo.allCases, id: \.self) { tempo in
+                let next = tempo.applying(to: profile)
+                Button { profile = next } label: {
+                    Text(tempo.title).frame(maxWidth: .infinity, minHeight: 40)
+                        .background(Capsule().fill(Color.accentColor.opacity(profile == next ? 0.18 : 0.04)))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("lamp-tempo-" + tempo.rawValue)
+                .accessibilityAddTraits(profile == next ? .isSelected : [])
+            }
+        }
     }
 
     private func option(_ title: String, id: String) -> some View {
@@ -123,3 +186,95 @@ struct LampSettings: View {
         }
     }
 }
+
+
+#if targetEnvironment(simulator)
+// CI only. Use the installed voice and the same utterance builder as playback.
+// Only the two fixed preview sentences can be exported, never book content.
+private final class LampProof: @unchecked Sendable {
+    private let voice: AVSpeechSynthesisVoice
+    private let profile: LampProfile
+    private let lines: [String]
+    private let done: (String) -> Void
+    private let queue = DispatchQueue(label: "com.jin.duoreader.samples")
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-proof")
+    private var synth: AVSpeechSynthesizer?
+    private var count = 0
+
+    init(voice: AVSpeechSynthesisVoice, profile: LampProfile, lines: [String], done: @escaping (String) -> Void) {
+        self.voice = voice
+        self.profile = profile
+        self.lines = lines
+        self.done = done
+    }
+
+    func start() {
+        queue.async { [self] in
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let settings: [[String: Any]] = LampTempo.allCases.map { tempo in
+                    let chosen = tempo.applying(to: profile)
+                    return ["id": tempo.rawValue, "name": tempo.title, "voice": voice.identifier,
+                            "speed": chosen.speed, "pitch": chosen.pitch, "pause": chosen.pause, "lines": lines]
+                }
+                try JSONSerialization.data(withJSONObject: settings).write(to: folder.appendingPathComponent("profiles.json"))
+                synth = AVSpeechSynthesizer()
+                render()
+            } catch { done("写入样本失败") }
+        }
+    }
+
+    private func render() {
+        guard count < LampTempo.allCases.count * lines.count else {
+            synth = nil
+            done("样本已生成")
+            return
+        }
+        let tempo = LampTempo.allCases[count / lines.count]
+        let part = count % lines.count
+        let item = tempo.applying(to: profile).utterance(lines[part], voice: voice)
+        let url = folder.appendingPathComponent(tempo.rawValue + "-" + String(part) + ".caf")
+        let sink = SampleSink(url: url)
+        synth?.write(item) { [self] buffer in
+            guard let result = sink.consume(buffer) else { return }
+            queue.async { [self] in
+                guard result else { synth = nil; done("合成样本失败"); return }
+                count += 1
+                render()
+            }
+        }
+    }
+}
+
+private final class SampleSink: @unchecked Sendable {
+    private let url: URL
+    private var file: AVAudioFile?
+    private var ended = false
+    private let lock = NSLock()
+    init(url: URL) { self.url = url }
+
+    func consume(_ buffer: AVAudioBuffer) -> Bool? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !ended, let pcm = buffer as? AVAudioPCMBuffer else { return nil }
+        if pcm.frameLength <= 1 {
+            ended = true
+            let success = (file?.length ?? 0) > 0
+            file = nil
+            return success
+        }
+        do {
+            if file == nil {
+                file = try AVAudioFile(forWriting: url, settings: pcm.format.settings,
+                                       commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
+            }
+            try file?.write(from: pcm)
+            return nil
+        } catch {
+            ended = true
+            file = nil
+            return false
+        }
+    }
+}
+#endif

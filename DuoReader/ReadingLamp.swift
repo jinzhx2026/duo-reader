@@ -77,10 +77,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
                 update(nil, "未找到中文语音，仍可逐句阅读")
                 return
             }
-            let item = AVSpeechUtterance(string: line)
-            item.voice = voice
-            item.rate = AVSpeechUtteranceDefaultSpeechRate * Float(profile.speed)
-            item.pitchMultiplier = Float(profile.pitch)
+            let item = profile.utterance(line, voice: voice)
             guard request.willSubmit() else { return }
             current = item
             reply = update
