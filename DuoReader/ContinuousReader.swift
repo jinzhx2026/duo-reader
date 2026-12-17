@@ -230,65 +230,67 @@ struct ContinuousReader: View {
                 if cueOffset != offset { cueOffset = nil }
             }
             .overlay(alignment: .topTrailing) {
-                pinButton(edition, window: window, offset: offset)
-                    .padding(.top, side ? 52 : 0)
-                    .opacity(focusReading ? 0 : 1).allowsHitTesting(!focusReading)
-                    .accessibilityHidden(focusReading)
+                if !focusReading {
+                    pinButton(edition, window: window, offset: offset)
+                        .padding(.top, side ? 52 : 0)
+                }
             }
             .overlay(alignment: side ? .topTrailing : .topLeading) {
-                Button(action: returnToShelf) {
-                    Image(systemName: "chevron.left")
-                        .frame(width: 44, height: 44).glassOrb()
+                if !focusReading {
+                    Button(action: returnToShelf) {
+                        Image(systemName: "chevron.left")
+                            .foregroundStyle(.white).frame(width: 44, height: 44).glassOrb()
+                    }
+                    .buttonStyle(DockPressStyle())
+                    .accessibilityLabel("返回书架")
+                    .accessibilityIdentifier("flow-shelf")
+                    .padding(side ? .trailing : .leading, (side ? insets.trailing : insets.leading) + 8)
+                    .padding(.top, insets.top + 4)
+                    .opacity(inserting ? 0 : 1)
                 }
-                .buttonStyle(DockPressStyle())
-                .accessibilityLabel("返回书架")
-                .accessibilityIdentifier("flow-shelf")
-                .padding(side ? .trailing : .leading, (side ? insets.trailing : insets.leading) + 8)
-                .padding(.top, insets.top + 4)
-                .opacity(inserting || focusReading ? 0 : 1)
-                .allowsHitTesting(!focusReading).accessibilityHidden(focusReading)
             }
             .overlay(alignment: side ? .bottomTrailing : .bottom) {
-                tools {
-                    Button { record.continuous = nil } label: {
-                        Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
+                if !focusReading {
+                    tools {
+                        Button { record.continuous = nil } label: {
+                            Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                            .accessibilityIdentifier("flow-original")
+                        Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .disabled(window.previous == nil)
+                        .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
+                        Text("\(page + 1) / \(pages.count)")
+                            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
+                            .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+                        Button { if let next = window.next { selection.wrappedValue = next } } label: {
+                            Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .disabled(window.next == nil)
+                        .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
+                        Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
+                            Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                            .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
                     }
-                        .accessibilityIdentifier("flow-original")
-                    Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-                        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .disabled(window.previous == nil)
-                    .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
-                    Text("\(page + 1) / \(pages.count)")
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
-                        .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
-                    Button { if let next = window.next { selection.wrappedValue = next } } label: {
-                        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .disabled(window.next == nil)
-                    .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
-                    Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
-                        Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                        .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+                    .font(.system(size: 14, weight: .medium))
+                    .buttonStyle(.plain).foregroundStyle(.white)
+                    .padding(.horizontal, side ? 4 : 10).padding(.vertical, side ? 6 : 0)
+                    .glassPill(radius: 22)
+                    .padding(.trailing, side ? insets.trailing + 4 : 0)
+                    .padding(.bottom, insets.bottom + 4)
+                    .offset(x: side ? 0 : layout.controlsOffset)
+                    .opacity(inserting ? 0 : 1)
                 }
-                .font(.system(size: 14, weight: .medium))
-                .buttonStyle(.plain).foregroundStyle(.white)
-                .padding(.horizontal, side ? 4 : 10).padding(.vertical, side ? 6 : 0)
-                .glassPill(radius: 22)
-                .padding(.trailing, side ? insets.trailing + 4 : 0)
-                .padding(.bottom, insets.bottom + 4)
-                .offset(x: side ? 0 : layout.controlsOffset)
-                .opacity(inserting || focusReading ? 0 : 1)
-                .allowsHitTesting(!focusReading).accessibilityHidden(focusReading)
             }
             .overlay(alignment: .topTrailing) {
                 Button {
                     withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { focusReading.toggle() }
                 } label: {
                     Image(systemName: focusReading ? "ellipsis" : "viewfinder")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 16, weight: .medium)).foregroundStyle(.white)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                         .glassOrb()
                 }
@@ -313,7 +315,7 @@ private extension ContinuousReader {
         let here = pins.contains { edition.body.locate($0, edition: source.storageKey) == offset }
         return Button { showingPins = true } label: {
             Image(systemName: here ? "bookmark.fill" : "bookmark")
-                .frame(width: 44, height: 44).glassOrb()
+                .foregroundStyle(.white).frame(width: 44, height: 44).glassOrb()
         }
         .buttonStyle(DockPressStyle())
         .accessibilityLabel("正文书签")
