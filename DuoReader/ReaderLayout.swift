@@ -33,7 +33,8 @@ struct ReaderLayout: Equatable {
     let spine: CGFloat
 
     init(size: CGSize, division: CGRect? = nil, active: Bool = false,
-         forceSpread: Bool = false, posture: ReaderHinge.Status = .unavailable) {
+         forceSpread: Bool = false, posture: ReaderHinge.Status = .unavailable,
+         compactPane: Bool = false) {
         self.size = size
         // .includeInactive keeps the physical axis when the device lies flat.
         // A stale division must never imprint a seam on the closed cover.
@@ -46,7 +47,7 @@ struct ReaderLayout: Equatable {
             return center > 0 && center < length ? clipped : nil
         }
         let inner = posture == .open || posture == .partial
-        spread = forceSpread || (posture != .closed &&
+        spread = forceSpread || (!compactPane && posture != .closed &&
             (region != nil || inner || min(size.width, size.height) >= 600))
         stacked = spread && (region.map { $0.width > $0.height } ?? (inner && size.height > size.width))
         fold = active ? region : nil

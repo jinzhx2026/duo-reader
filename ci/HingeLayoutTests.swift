@@ -17,6 +17,16 @@ func testHingeLayout() {
             }
         }
     }
+    for status in [ReaderHinge.Status.open, .partial] {
+        let split = ReaderLayout(size: CGSize(width: 466, height: 669),
+                                 posture: status, compactPane: true)
+        precondition(!split.spread && !split.stacked && split.fold == nil)
+        for left in [true, false] {
+            let leading: CGFloat = left ? 84 : 0
+            let trailing: CGFloat = left ? 0 : 84
+            precondition(split.shelfWidth(leading: leading, trailing: trailing) == 382)
+        }
+    }
     var lastRadius: CGFloat = 0
     for i in 0...100 {
         let d = CGFloat(i) / 100

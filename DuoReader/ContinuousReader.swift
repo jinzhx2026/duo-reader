@@ -119,8 +119,8 @@ struct ContinuousReader: View {
         // Both leaves must still share one pagination grid.
         let gutter = max(24, layout.stacked ? 0 : layout.foldInset + 14)
         let horizontal = max(gutter, insets.leading, insets.trailing)
-        let left = side ? max(gutter, insets.leading + (viewport.leadingTools ? 64 : 0), 26) : horizontal
-        let right = side ? max(gutter, insets.trailing + (viewport.leadingTools ? 0 : 64), 26) : horizontal
+        let left = side ? max(gutter, insets.leading + (viewport.leadingTools && !viewport.systemTools ? 64 : 0), 26) : horizontal
+        let right = side ? max(gutter, insets.trailing + (viewport.leadingTools || viewport.systemTools ? 0 : 64), 26) : horizontal
         let vertical = max(16, insets.top, insets.bottom + (side ? 14 : 52), layout.stacked ? layout.foldInset + 10 : 0)
         let width = floor(min(a.width, b.width) - left - right)
         let height = floor(min(a.height, b.height) - 2 * vertical - 72)
@@ -234,13 +234,13 @@ struct ContinuousReader: View {
                 if cueOffset != offset { cueOffset = nil }
             }
             .overlay(alignment: topCorner) {
-                if !focusReading {
+                if !focusReading && !viewport.systemTools {
                     pinButton(edition, window: window, offset: offset)
                         .padding(.top, side ? 52 : 0)
                 }
             }
             .overlay(alignment: side ? topCorner : .topLeading) {
-                if !focusReading {
+                if !focusReading && !viewport.systemTools {
                     Button(action: returnToShelf) {
                         Image(systemName: "chevron.left")
                             .foregroundStyle(.white).frame(width: 44, height: 44).glassOrb()
@@ -254,30 +254,9 @@ struct ContinuousReader: View {
                 }
             }
             .overlay(alignment: side ? (left ? .bottomLeading : .bottomTrailing) : .bottom) {
-                if !focusReading {
+                if !focusReading && !viewport.systemTools {
                     tools {
-                        Button { record.continuous = nil } label: {
-                            Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                            .accessibilityIdentifier("flow-original")
-                        Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-                            Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .disabled(window.previous == nil)
-                        .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
-                        Text("\(page + 1) / \(pages.count)")
-                            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
-                            .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
-                        Button { if let next = window.next { selection.wrappedValue = next } } label: {
-                            Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .disabled(window.next == nil)
-                        .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
-                        Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
-                            Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                            .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+                        flowActions(window, selection, points, page, pages.count, info, side)
                     }
                     .font(.system(size: 14, weight: .medium))
                     .buttonStyle(.plain).foregroundStyle(.white)
@@ -290,7 +269,7 @@ struct ContinuousReader: View {
                 }
             }
             .overlay(alignment: topCorner) {
-                Button {
+                if !viewport.systemTools { Button {
                     withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { focusReading.toggle() }
                 } label: {
                     Image(systemName: focusReading ? "ellipsis" : "viewfinder")
@@ -304,6 +283,32 @@ struct ContinuousReader: View {
                 .padding(edge, inset + (side ? 8 : 60))
                 .padding(.top, insets.top + (side ? 108 : 4))
                 .opacity(inserting ? 0 : 1)
+                }
+            }
+            .toolbar {
+                if viewport.systemTools && !inserting {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { focusReading.toggle() } label: {
+                            Image(systemName: focusReading ? "ellipsis" : "viewfinder")
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
+                        .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
+                    }
+                    if !focusReading {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(action: returnToShelf) {
+                                Image(systemName: "chevron.backward").frame(width: 44, height: 44)
+                            }.accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            pinButton(edition, window: window, offset: offset)
+                        }
+                        ToolbarItemGroup(placement: .bottomBar) {
+                            flowActions(window, selection, points, page, pages.count, info, side)
+                        }
+                    }
+                }
             }
             .overlay {
                 ReadingRibbon(layout: layout, second: window.anchor != window.base,
@@ -314,6 +319,33 @@ struct ContinuousReader: View {
 }
 
 private extension ContinuousReader {
+    @ViewBuilder func flowActions(_ window: ReadingWindow, _ selection: Binding<Int>, _ points: Int,
+                                  _ page: Int, _ total: Int, _ info: String, _ side: Bool) -> some View {
+        Button { record.continuous = nil } label: {
+            Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+            .accessibilityIdentifier("flow-original")
+        Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
+            Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .disabled(window.previous == nil)
+        .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
+        Text("\(page + 1) / \(total)")
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
+            .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(total) 页")
+        Button { if let next = window.next { selection.wrappedValue = next } } label: {
+            Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .disabled(window.next == nil)
+        .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
+        Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
+            Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+            .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+
+    }
+
     func pinButton(_ edition: Edition, window: ReadingWindow, offset: Int) -> some View {
         let pins = record.passageBookmarks
         let here = pins.contains { edition.body.locate($0, edition: source.storageKey) == offset }
@@ -326,8 +358,8 @@ private extension ContinuousReader {
         .accessibilityValue("共 \(pins.count) 枚")
         .accessibilityIdentifier("flow-pins")
         .padding(viewport.leadingTools ? .leading : .trailing,
-                 (viewport.leadingTools ? insets.leading : insets.trailing) + 8)
-        .padding(.top, insets.top + 4)
+                 viewport.systemTools ? 0 : (viewport.leadingTools ? insets.leading : insets.trailing) + 8)
+        .padding(.top, viewport.systemTools ? 0 : insets.top + 4)
         .opacity(inserting ? 0 : 1)
         .sheet(isPresented: $showingPins, onDismiss: {
             guard let target = pendingPin else { return }

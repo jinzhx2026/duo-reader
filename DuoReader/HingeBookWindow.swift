@@ -7,6 +7,7 @@ struct BookViewport: Equatable {
     let hinge: ReaderHinge
     let source: String
     var barEdge: HorizontalEdge? = nil
+    var systemTools: Bool { barEdge != nil && !layout.stacked }
     var leadingTools: Bool { barEdge == .leading }
 
     func sideTools(_ insets: EdgeInsets) -> Bool {
@@ -23,7 +24,7 @@ struct BookViewport: Equatable {
             "source=\(source)", "status=\(hinge.status.rawValue)", "deg=\(angle)",
             "size=\(Int(layout.size.width))x\(Int(layout.size.height))",
             "axis=\(axis)", "seam=\(layout.spine)", "inset=\(layout.foldInset)",
-            "mode=\(mode.rawValue)", "anchor=\(window.anchor+1)", "pages=\(pages.joined(separator: ","))"
+            "bar=\(barEdge == nil ? "none" : (leadingTools ? "leading" : "trailing"))", "mode=\(mode.rawValue)", "anchor=\(window.anchor+1)", "pages=\(pages.joined(separator: ","))"
         ].joined(separator: " ")
     }
 }
@@ -116,11 +117,15 @@ struct HingeBookWindow<Content: View>: View {
             division = region.frame
             active = region.isActive
         }
+        var edge: HorizontalEdge?
+        if #available(iOS 27.1, *) { edge = system.toolbarVerticalEdge }
+        // A physical hinge may be open even when this window only owns one pane.
+        let compactPane = edge != nil && system.horizontalSizeClass == .compact
         let layout = ReaderLayout(size: proxy.size, division: division, active: active,
-                                  forceSpread: force, posture: hinge.status)
+                                  forceSpread: force, posture: hinge.status, compactPane: compactPane)
         let source = hinge.status != .unavailable ? "api" : (received ? "nil" : "geometry")
         var result = BookViewport(layout: layout, hinge: hinge, source: source)
-        if #available(iOS 27.1, *) { result.barEdge = system.toolbarVerticalEdge }
+        result.barEdge = edge
         return result
     }
 
