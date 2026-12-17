@@ -234,7 +234,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(query.waitForExistence(timeout: 40))
             let first = app.buttons["volume-0"]
             XCTAssertTrue(first.waitForExistence(timeout: 20))
-            checkTools(app, names: side ? ["archive-rotation"] + zones : zones, side: side)
+            checkTools(app, names: side ? ["archive-rotation"] + zones + ["library-focus"] : zones, side: side)
             let window = app.frame
             let cards = first.frame
             let field = query.frame
@@ -244,6 +244,9 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(window.contains(cards) && window.contains(field))
             XCTAssertLessThan(field.maxY, row.minY)
             XCTAssertLessThan(atlas.maxY, cards.minY)
+            let focus = app.buttons["library-focus"].frame
+            XCTAssertTrue(window.contains(focus) && !focus.intersects(field))
+            XCTAssertLessThan(focus.maxY, cards.minY)
         }
         func touch(_ id: String) {
             let rect = app.buttons[id].frame
@@ -263,12 +266,21 @@ final class ReadingModeVideoTests: XCTestCase {
         }
         touch("飞出")
         XCTAssertTrue(app.staticTexts["search-result"].waitForExistence(timeout: 12))
-        touch("zone-0")
-        XCTAssertTrue(app.buttons["volume-1"].waitForNonExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["volume-0"].exists)
-        RunLoop.current.run(until: Date().addingTimeInterval(2))
-        touch("zone-0")
-        XCTAssertTrue(app.buttons["volume-1"].waitForExistence(timeout: 15))
+        touch("library-focus")
+        XCTAssertTrue(app.buttons["library-restore"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.textFields["book-query"].waitForNonExistence(timeout: 10))
+        touch("library-restore")
+        XCTAssertTrue(app.buttons["zone-0"].waitForExistence(timeout: 12))
+        let volumes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'"))
+        for zone in zones.prefix(4) {
+            touch(zone)
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            XCTAssertEqual(volumes.count, 1, zone)
+            print("FILTER", zone, volumes.firstMatch.label, volumes.firstMatch.frame)
+            touch(zone)
+            XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["volume-1"].waitForExistence(timeout: 15))
+        }
         touch("library-atlas")
         XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 20))
         app.buttons["atlas-close"].tap()
@@ -283,11 +295,38 @@ final class ReadingModeVideoTests: XCTestCase {
         if side { XCTAssertTrue(state.contains("source=api status=closed"), state) }
         dot.tap()
         checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: side)
+        touch("进度")
+        let slider = app.sliders["阅读进度"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        slider.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertTrue(app.staticTexts["第 12 / 12 页"].waitForExistence(timeout: 10))
+        app.buttons["完成"].tap()
+        XCTAssertTrue(slider.waitForNonExistence(timeout: 12))
+        if !app.buttons["返回书架"].exists { dot.tap() }
         touch("返回书架")
         XCTAssertTrue(dot.waitForNonExistence(timeout: 15), "Reader stayed open")
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 50))
         validate()
+        touch("volume-0")
+        XCTAssertTrue(dot.waitForExistence(timeout: 60))
+        let reopened = dot.value as? String ?? ""
+        print("LIBRARY REOPEN " + reopened)
+        XCTAssertTrue(reopened.contains("anchor=12 "), reopened)
+        if !app.buttons["目录"].exists { dot.tap() }
+        app.buttons["目录"].tap()
+        XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
+        app.buttons["flow-start"].tap()
+        let focus = app.buttons["flow-focus"]
+        XCTAssertTrue(focus.waitForExistence(timeout: 30))
+        checkTools(app, names: side ? ["flow-shelf","flow-pins","flow-focus","flow-original","flow-previous","flow-next","flow-font"] : ["flow-original","flow-previous","flow-next","flow-font"], side: side)
+        XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
+        focus.tap()
+        XCTAssertTrue(app.buttons["flow-original"].waitForNonExistence(timeout: 10))
+        focus.tap()
+        XCTAssertTrue(app.buttons["flow-original"].waitForExistence(timeout: 10))
+        app.buttons["flow-original"].tap()
+        XCTAssertTrue(dot.waitForExistence(timeout: 20))
         app.terminate()
     }
 

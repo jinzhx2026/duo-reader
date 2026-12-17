@@ -107,6 +107,7 @@ struct ContinuousReader: View {
     @State private var cache = Cache()
     @State private var cueOffset: Int?
     @State private var showingPins = false
+    @State private var focusReading = false
     @State private var pendingPin: Int?
     @State private var cueID = UUID()
     private static func metrics(_ viewport: BookViewport, insets: EdgeInsets, record: ReadingRecord) -> Metrics {
@@ -231,6 +232,8 @@ struct ContinuousReader: View {
             .overlay(alignment: .topTrailing) {
                 pinButton(edition, window: window, offset: offset)
                     .padding(.top, side ? 52 : 0)
+                    .opacity(focusReading ? 0 : 1).allowsHitTesting(!focusReading)
+                    .accessibilityHidden(focusReading)
             }
             .overlay(alignment: side ? .topTrailing : .topLeading) {
                 Button(action: returnToShelf) {
@@ -242,7 +245,8 @@ struct ContinuousReader: View {
                 .accessibilityIdentifier("flow-shelf")
                 .padding(side ? .trailing : .leading, (side ? insets.trailing : insets.leading) + 8)
                 .padding(.top, insets.top + 4)
-                .opacity(inserting ? 0 : 1)
+                .opacity(inserting || focusReading ? 0 : 1)
+                .allowsHitTesting(!focusReading).accessibilityHidden(focusReading)
             }
             .overlay(alignment: side ? .bottomTrailing : .bottom) {
                 tools {
@@ -276,6 +280,23 @@ struct ContinuousReader: View {
                 .padding(.trailing, side ? insets.trailing + 4 : 0)
                 .padding(.bottom, insets.bottom + 4)
                 .offset(x: side ? 0 : layout.controlsOffset)
+                .opacity(inserting || focusReading ? 0 : 1)
+                .allowsHitTesting(!focusReading).accessibilityHidden(focusReading)
+            }
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { focusReading.toggle() }
+                } label: {
+                    Image(systemName: focusReading ? "ellipsis" : "viewfinder")
+                        .font(.system(size: 16, weight: .medium))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                        .glassOrb()
+                }
+                .buttonStyle(DockPressStyle())
+                .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
+                .accessibilityIdentifier("flow-focus")
+                .padding(.trailing, insets.trailing + (side || focusReading ? 8 : 60))
+                .padding(.top, insets.top + (side && !focusReading ? 108 : 4))
                 .opacity(inserting ? 0 : 1)
             }
             .overlay {

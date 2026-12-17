@@ -72,3 +72,86 @@ struct FoldingLeaves<Ink: View>: View, Animatable {
         }
     }
 }
+
+/// The far half of the sheet is hidden by the book, but the curved
+/// joint remains visible outside its leading edge until it leaves the screen.
+struct WrappedJoint: View, Animatable {
+    var progress: CGFloat
+    let depth: CGFloat
+    let width: CGFloat
+    var limit: CGFloat = 26
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let section = WrappedSection(width: width, depth: depth, progress: progress, limit: limit)
+            let r = section.radius, h = size.height, seam = size.width - 1
+            guard r > 0.05, h > r * 3 else { return }
+            let ink = Color(red: 0.19, green: 0.12, blue: 0.068)
+            let page = Color(red: 0.99, green: 0.968, blue: 0.90)
+            func edge(_ a: CGFloat, _ layer: CGFloat, _ bottom: Bool) -> CGPoint {
+                let p = section.point(a, layer: layer)
+                let y = 0.68 * p.z
+                return CGPoint(x: seam - p.x, y: bottom ? h - y : y)
+            }
+            func arc(_ layer: CGFloat, _ bottom: Bool) -> Path {
+                var path = Path()
+                for i in 0...32 {
+                    let p = edge(.pi * CGFloat(i) / 32, layer, bottom)
+                    if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                return path
+            }
+            // The head and tail turn away into the stack. The long edge
+            // flexes slightly between them, projecting past the cover.
+            var shell = Path()
+            shell.move(to: CGPoint(x: seam + 1, y: 0))
+            for i in 0...16 { shell.addLine(to: edge(.pi * CGFloat(i) / 32, 1, false)) }
+            let outer = seam - r
+            shell.addCurve(to: edge(.pi / 2, 1, true),
+                           control1: CGPoint(x: outer - r * 0.14, y: h * 0.29),
+                           control2: CGPoint(x: outer - r * 0.14, y: h * 0.71))
+            for i in (0...16).reversed() { shell.addLine(to: edge(.pi * CGFloat(i) / 32, 1, true)) }
+            shell.addLine(to: CGPoint(x: seam + 1, y: h))
+            shell.closeSubpath()
+            let light = Gradient(stops: [
+                .init(color: ink, location: 0),
+                .init(color: Color(red: 0.51, green: 0.41, blue: 0.30), location: 0.16),
+                .init(color: Color(red: 0.84, green: 0.78, blue: 0.67), location: 0.40),
+                .init(color: page, location: 0.73),
+                .init(color: Color(red: 0.78, green: 0.71, blue: 0.60), location: 0.95),
+                .init(color: ink, location: 1)
+            ])
+            ctx.fill(shell, with: .linearGradient(light, startPoint: CGPoint(x: outer - r * 0.11, y: 0),
+                                                endPoint: CGPoint(x: seam + 1, y: 0)))
+            ctx.clip(to: shell)
+            for bottom in [false, true] {
+                let cap = arc(1, bottom)
+                ctx.fill(cap, with: .color(ink.opacity(0.52)))
+                for i in 1...12 {
+                    let layer = 1 - CGFloat(i) * 0.065
+                    let alpha = min(1, max(0, r * (1 - layer) - 0.32))
+                    ctx.stroke(arc(layer, bottom), with: .color(page.opacity(0.84 * Double(alpha))),
+                               lineWidth: min(0.7, r * 0.035))
+                }
+            }
+            for i in 1...10 {
+                let a = CGFloat(i) * .pi / 23
+                var rib = Path()
+                let x = seam - r * sin(a)
+                rib.move(to: CGPoint(x: x, y: r * 1.38))
+                rib.addCurve(to: CGPoint(x: x, y: h - r * 1.38),
+                             control1: CGPoint(x: x - r * 0.12 * sin(a), y: h * 0.28),
+                             control2: CGPoint(x: x - r * 0.12 * sin(a), y: h * 0.72))
+                ctx.stroke(rib, with: .color(ink.opacity(0.19)), lineWidth: 0.33)
+            }
+        }
+        .frame(width: 34)
+        .offset(x: -33)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}

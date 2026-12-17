@@ -41,3 +41,20 @@ struct ReturnBend {
         return radius * 0.76 * (1 - sqrt(max(0, u * (2 - u))))
     }
 }
+
+/// Cross-section outside the printed rectangle during fold-back.
+/// x is distance left of the joint. z is distance behind the top sheet.
+struct WrappedSection {
+    let radius: CGFloat
+    init(width: CGFloat, depth: CGFloat, progress: CGFloat, limit: CGFloat) {
+        let d = min(1, max(0, depth))
+        let t = min(1, max(0, (progress - 0.32) / 0.6))
+        let wrap = t * t * (3 - 2 * t)
+        radius = min(limit, max(0, width) * (0.055 + 0.064 * d)) * wrap
+    }
+
+    func point(_ angle: CGFloat, layer: CGFloat = 1) -> (x: CGFloat, z: CGFloat) {
+        let r = radius * layer
+        return (r * sin(angle), radius - r * cos(angle))
+    }
+}

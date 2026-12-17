@@ -31,6 +31,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
     let paper: PaperTone
     let destinationSecond: Bool
     let reduced: Bool
+    let depth: CGFloat
     @ViewBuilder var reading: () -> TextLeaf
     @ViewBuilder var partner: () -> Partner
     @ViewBuilder var printed: () -> Ink
@@ -42,7 +43,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
             if showing {
                 StudyStage(progress: deployed && !closing ? 1 : 0,
                            layout: layout, paper: paper, destinationSecond: destinationSecond,
-                           reduced: reduced, reading: reading(), partner: partner(), printed: printed())
+                           reduced: reduced, depth: depth, reading: reading(), partner: partner(), printed: printed())
                     .transition(.identity)
             }
         }
@@ -60,6 +61,7 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
     let paper: PaperTone
     let destinationSecond: Bool
     let reduced: Bool
+    let depth: CGFloat
     let reading: Leaf
     let partner: Card
     let printed: Ink
@@ -109,6 +111,12 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
             }
             reading
                 .environment(\.bindingFold, fold)
+                .background(alignment: .leading) {
+                    if !stacked {
+                        WrappedJoint(progress: fold, depth: depth, width: layout.pageSize.width * 0.19,
+                                     limit: min(11, layout.pageSize.width * 0.023))
+                    }
+                }
                 .shadow(color: .black.opacity(0.31 * Double(fold)), radius: 11, x: -4, y: 7)
                 .scaleEffect(1 - 0.028 * fold, anchor: stacked ? .top : .trailing)
                 .rotation3DEffect(.degrees(reduced ? 0 : -6 * sin(Double.pi * Double(fold))),

@@ -4,6 +4,17 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    var lastRadius: CGFloat = 0
+    for i in 0...100 {
+        let d = CGFloat(i) / 100
+        let joint = WrappedSection(width: 198, depth: d, progress: 1, limit: 26)
+        precondition(joint.radius > lastRadius && joint.radius <= 26)
+        lastRadius = joint.radius
+        precondition(joint.point(0).x == 0 && joint.point(0).z == 0)
+        precondition(abs(joint.point(.pi).x) < 0.001)
+        precondition(abs(joint.point(.pi).z - joint.radius * 2) < 0.001)
+        precondition(WrappedSection(width: 198, depth: d, progress: 0, limit: 26).radius == 0)
+    }
     for size in [CGSize(width: 320, height: 568), CGSize(width: 375, height: 667),
                  CGSize(width: 393, height: 852), CGSize(width: 430, height: 932),
                  CGSize(width: 466, height: 678), CGSize(width: 951, height: 669)] {

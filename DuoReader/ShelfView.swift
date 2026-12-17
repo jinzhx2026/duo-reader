@@ -331,7 +331,8 @@ struct OpenBookView: View {
             folding = true
         } completion: {
             ArchiveAudit.record("expanding")
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.78), completionCriteria: .removed) {
+            let settle = spread || reduceMotion ? 0.0 : 0.19
+            withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.78).delay(settle), completionCriteria: .removed) {
                 expanded = true
             } completion: {
                 onDone()
@@ -386,6 +387,13 @@ struct OpenBookView: View {
                 .frame(width: fullWidth, height: h)
                 .mask(alignment: .trailing) {
                     Rectangle().frame(width: spread && !folding && !withdrawing ? w : fullWidth)
+                }
+                .background(alignment: .leading) {
+                    if !spread && !reduceMotion {
+                        WrappedJoint(progress: folding ? 1 : 0,
+                                     depth: window.leftFraction(turn: 0), width: w)
+                            .shadow(color: .black.opacity(0.36), radius: 3, x: -1, y: 3)
+                    }
                 }
             cover(bookW: w, bookH: h, shineP: shine, openP: open)
                 .rotation3DEffect(.degrees(-180 * open), axis: (x: 0, y: 1, z: 0),

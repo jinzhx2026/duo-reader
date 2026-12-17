@@ -36,6 +36,7 @@ struct LibraryView: View {
     @State private var destination: ReadingDestination?
     @State private var resumeTour = false
     @State private var query = ""
+    @State private var browsingOnly = false
     @State private var searchMessage: String?
     @FocusState private var editing: Bool
     @State private var flying: Book? = nil
@@ -304,6 +305,21 @@ struct LibraryView: View {
         }
     }
 
+    private var focusButton: some View {
+        Button {
+            editing = false
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                browsingOnly.toggle()
+            }
+        } label: {
+            Image(systemName: browsingOnly ? "slider.horizontal.3" : "viewfinder")
+                .font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(browsingOnly ? "显示书馆控件" : "全屏浏览书架")
+        .accessibilityIdentifier(browsingOnly ? "library-restore" : "library-focus")
+    }
+
     private func searchBar(side: Bool, compact: Bool) -> some View {
         HStack(spacing: compact ? 4 : 10) {
             if !side { rotationButton }
@@ -321,6 +337,7 @@ struct LibraryView: View {
                 Text("飞出").foregroundColor(.cyan).bold()
                     .frame(width: 52, height: 44).contentShape(Rectangle())
             }
+            if !side { focusButton }
         }
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
     }
@@ -352,37 +369,47 @@ struct LibraryView: View {
         let compact = width < 360
         let short = height < 440
         return ZStack(alignment: .trailing) {
-            VStack(spacing: 8) {
-                searchBar(side: side, compact: compact)
-                    .frame(maxWidth: 540)
-                    .padding(.horizontal, compact ? 10 : 16)
-                    .padding(.top, short ? 4 : 12)
-                if let message = searchMessage {
-                    Text(message).font(.callout).foregroundStyle(.white)
-                        .padding(10).background(.black.opacity(0.8), in: Capsule())
-                        .accessibilityIdentifier("search-result")
-                }
-                Spacer(minLength: 0).allowsHitTesting(false)
-                if !editing || height >= 350 {
-                    if !side { directory(side: false, compact: compact) }
-                    volumes
-                    if !short && section == nil && course.inspection < 0.1 {
-                        Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书")
-                            .font(.caption).foregroundColor(.white.opacity(0.85))
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                            .allowsHitTesting(false)
+            if browsingOnly {
+                focusButton.glassOrb()
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            } else {
+                VStack(spacing: 8) {
+                    searchBar(side: side, compact: compact)
+                        .frame(maxWidth: 540)
+                        .padding(.horizontal, compact ? 10 : 16)
+                        .padding(.top, short ? 4 : 12)
+                    if let message = searchMessage {
+                        Text(message).font(.callout).foregroundStyle(.white)
+                            .padding(10).background(.black.opacity(0.8), in: Capsule())
+                            .accessibilityIdentifier("search-result")
+                    }
+                    Spacer(minLength: 0).allowsHitTesting(false)
+                    if !editing || height >= 350 {
+                        if !side { directory(side: false, compact: compact) }
+                        volumes
+                        if !short {
+                            Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书")
+                                .font(.caption).foregroundColor(.white.opacity(0.85))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .opacity(section == nil && course.inspection < 0.1 ? 1 : 0)
+                                .accessibilityHidden(section != nil || course.inspection >= 0.1)
+                                .allowsHitTesting(false)
+                        }
                     }
                 }
-            }
-            .frame(width: width)
-            .padding(.bottom, short ? 4 : 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if side {
-                VStack(spacing: 10) {
-                    if !reduceMotion { rotationButton.glassOrb() }
-                    directory(side: true, compact: false)
+                .frame(width: width)
+                .padding(.bottom, short ? 4 : 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if side {
+                    VStack(spacing: 10) {
+                        if !reduceMotion { rotationButton.glassOrb() }
+                        directory(side: true, compact: false)
+                        focusButton.glassOrb()
+                    }
+                    .padding(.trailing, 10)
                 }
-                .padding(.trailing, 10)
             }
         }
         .padding(insets)
@@ -465,6 +492,7 @@ struct LibraryView: View {
 
     private func fly(_ book: Book) {
         guard selected == nil else { return }
+        browsingOnly = false
         stopRotation()
         editing = false
         searchMessage = nil

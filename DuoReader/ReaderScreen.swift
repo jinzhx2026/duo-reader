@@ -131,7 +131,8 @@ struct ReaderScreen: View {
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
-                             destinationSecond: full.anchor != full.base, reduced: reduceMotion) {
+                             destinationSecond: full.anchor != full.base, reduced: reduceMotion,
+                             depth: window.leftFraction(turn: 0)) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
                              topInset: insets.top, bottomInset: insets.bottom,
@@ -279,9 +280,11 @@ struct ReaderScreen: View {
             Button {
                 withAnimation(.easeOut(duration: 0.16)) { controlsVisible.toggle() }
             } label: {
-                Circle().fill(Color(red: 0.16, green: 0.54, blue: 0.59))
-                    .frame(width: 8, height: 8)
-                    .shadow(color: .cyan.opacity(0.42), radius: 4)
+                Image(systemName: controlsVisible ? (side ? "chevron.right" : "chevron.down") : "ellipsis")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.11, green: 0.36, blue: 0.40))
+                    .frame(width: 26, height: 26)
+                    .background(.teal.opacity(0.10), in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
