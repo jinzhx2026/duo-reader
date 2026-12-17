@@ -351,6 +351,19 @@ struct ReaderServiceDesk: View {
         .environment(\.colorScheme, .light)
         .preferredColorScheme(.light)
         .presentationDragIndicator(.visible)
+        #if targetEnvironment(simulator)
+        .overlay(alignment: .top) {
+            if ProcessInfo.processInfo.arguments.contains("-deskClock") {
+                // Only the instrumented replay requests fresh frames while the form is idle.
+                TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                    Text(String(Int(Date().timeIntervalSince1970 * 10) % 100000))
+                        .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white)
+                        .padding(.horizontal, 3).background(Color.black)
+                }
+                .padding(.top, 9).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        #endif
     }
 
     private var masthead: some View {

@@ -471,7 +471,7 @@ final class DeskTests: XCTestCase {
         mark("voice")
         tap("appearance-done")
         app.terminate()
-        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample.hills", "-showcontrols"]
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample.hills", "-showcontrols", "-deskClock"]
         app.launch()
         guard app.buttons["controls"].waitForExistence(timeout: 35) else { XCTFail("No reader"); return }
         if !app.buttons["reading-appearance"].exists { tap("controls") }
@@ -523,11 +523,15 @@ final class DeskTests: XCTestCase {
         tap("lamp-settings")
         checkDesk()
         tap("desk-书馆")
+        XCTAssertEqual(hinge.angle, .pi / 2, accuracy: 0.05)
+        XCTAssertTrue(app.buttons["desk-书馆"].isSelected)
         mark("unfold")
         hinge.angle = .pi
         dwell(1.5)
         XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
         checkDesk()
+        XCTAssertTrue(app.buttons["desk-书馆"].isSelected)
+        XCTAssertEqual(lights.isSelected, before)
         mark("hold")
         dwell(3.1)
         tap("lamp-done")
@@ -535,6 +539,7 @@ final class DeskTests: XCTestCase {
         hinge.angle = 0
         XCTAssertTrue(app.staticTexts["lamp-exhibit"].waitForExistence(timeout: 15))
         XCTAssertEqual(app.staticTexts["lamp-position"].value as? String, "第 1 页，第 2 句")
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         mark("closed")
         dwell(2)
     }
