@@ -231,6 +231,39 @@ func testHingeLayout() {
         }
     }
     print("Pickup: 114 timed catches on single, facing and stacked leaves passed")
+    // Intercept a landing halfway between two display ticks. A stale frame
+    // must not overwrite the new grip or commit its pending destination.
+    var catches = 0
+    for layout in [closed, half, open, rotated] {
+        let window = ReadingWindow(count: 12, spread: layout.spread, anchor: 3)
+        for fps in [12.0, 15.0, 24.0] {
+            for sign: CGFloat in [-1, 1] {
+                for advance in [true, false] {
+                    let start = Date(timeIntervalSinceReferenceDate: 0)
+                    let flight = PageLanding(start: start, from: sign * 0.25,
+                        projected: sign * (advance ? 0.8 : 0.05), window: window)
+                    let frame = start.addingTimeInterval(1 / fps)
+                    let event = start.addingTimeInterval(1.5 / fps)
+                    let origin = CGSize(width: 7, height: 9)
+                    let held = flight.pickup(at: event, translation: origin, corner: 0.85)
+                    let point = held.progress(origin, in: layout)
+                    precondition(abs(point - flight.progress(at: event)) < 1e-8)
+                    precondition(abs(point - flight.progress(at: frame)) > 1e-5)
+                    precondition(held.grip(0.15, translation: origin) == 0.85)
+                    let delta = sign * 42
+                    let pull = CGSize(width: origin.width + (layout.stacked ? 0 : delta),
+                                      height: origin.height + (layout.stacked ? delta : 0))
+                    precondition(abs(held.grip(0.15, translation: pull) - 0.15) < 1e-8)
+                    precondition((point - held.progress(pull, in: layout)) * sign > 0)
+                    let resumed = ReadingWindow(count: 12, spread: !layout.spread, anchor: window.anchor)
+                    precondition(resumed.anchor == 3 && resumed.base == (layout.spread ? 3 : 2))
+                    catches += 1
+                }
+            }
+        }
+    }
+    precondition(catches == 48)
+    print("Pickup: 48 between-frame catches at 12/15/24 Hz passed")
     let reversal = closed.dragProgress(CGSize(width: -0.8 * wide.width, height: 0), resuming: -0.6)
     precondition(abs(reversal - 0.1) < 0.0001)
     precondition(abs(closed.dragProgress(CGSize(width: 0.8 * wide.width, height: 0), resuming: reversal) + 0.6) < 0.0001)

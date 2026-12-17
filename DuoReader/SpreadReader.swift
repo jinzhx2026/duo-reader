@@ -29,6 +29,13 @@ struct SpreadReader: View {
     @State private var paperStock: MTLTexture?
     private var flipDemo: Bool { ProcessInfo.processInfo.arguments.contains("-flip") }
 
+    private var turnInterval: TimeInterval? {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-slowTurnFrames") { return 1.0 / 12 }
+        #endif
+        return nil
+    }
+
     private struct LeafLayout: Equatable {
         let window: ReadingWindow
         let format: ReaderLayout
@@ -82,7 +89,7 @@ struct SpreadReader: View {
                            base: d.base, p: d.p, back: d.back)
                 }
             } else {
-                TimelineView(.animation(paused: landing == nil)) { tick in
+                TimelineView(.animation(minimumInterval: turnInterval, paused: landing == nil)) { tick in
                     let amount = landing?.progress(at: tick.date) ?? drag
                     reader(spread: spread, base: window.base,
                            p: amount < 0 ? 1 + amount : amount, back: amount < 0)
@@ -138,8 +145,7 @@ struct SpreadReader: View {
             .onChanged { value in
                 guard canStartTurn(value) else { drag = 0; return }
                 if let current = landing {
-                    pickup = TurnPickup(amount: current.progress(at: value.time),
-                                        origin: value.translation, corner: grabYNorm)
+                    pickup = current.pickup(at: value.time, translation: value.translation, corner: grabYNorm)
                     landing = nil
                 }
                 let cross = format.stacked ? value.location.x : value.location.y

@@ -1,4 +1,7 @@
 import XCTest
+#if HAS_XCUI_HINGE
+import XCUIAutomation
+#endif
 
 @MainActor
 final class TurnVideoTests: XCTestCase {
@@ -6,20 +9,42 @@ final class TurnVideoTests: XCTestCase {
     func testSpreadTurns() { exercise(spread: true) }
 
     private func exercise(spread: Bool) {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        var restore: (() -> Void)?
+        defer { restore?() }
+        if !spread {
+            guard #available(iOS 27.3, *), let hinge = XCUIDevice.shared.hinge else {
+                XCTFail("Selected Duo runtime lacks the advertised hinge")
+                return
+            }
+            let initial = hinge.angle
+            restore = { hinge.angle = initial }
+            hinge.angle = 0
+        }
+        #endif
         let app = XCUIApplication()
-        app.launchArguments = ["-nosplash", "-reader", "-hingeFeedback", "-turnAudit"]
+        app.launchArguments = ["-nosplash", "-reader", "-hingeFeedback", "-turnAudit", "-slowTurnFrames"]
         if spread { app.launchArguments += ["-folioLab"] }
         app.launch()
         let dot = app.buttons["controls"]
         guard dot.waitForExistence(timeout: 30) else { XCTFail("Reader missing"); return }
-        func check(_ expected: String) {
+        func check(_ expected: String, pose: String? = nil, axis: String? = nil) {
             let deadline = Date().addingTimeInterval(8)
             var state = ""
             repeat {
                 RunLoop.current.run(until: Date().addingTimeInterval(0.25))
                 state = dot.value as? String ?? ""
                 let fields = Set(state.split(separator: " ").map(String.init))
-                if fields.contains("pages=" + expected) && fields.contains(spread ? "source=fixture" : "source=api") {
+                let status = pose ?? (spread ? "open" : "closed")
+                let degrees = status == "closed" ? "0" : (status == "partial" ? "90" : "180")
+                let anchor = pose == nil ? String(expected.prefix { $0 != "," }) : (spread ? "3" : "2")
+                let required: Set<String> = [
+                    "pages=" + expected, "anchor=" + anchor, "mode=book",
+                    spread ? "source=fixture" : "source=api", "status=" + status, "deg=" + degrees
+                ]
+                let axes: Set<String> = status == "closed" ? ["axis=none"] : ["axis=vertical", "axis=horizontal"]
+                if required.isSubset(of: fields), !axes.isDisjoint(with: fields),
+                   axis.map({ fields.contains("axis=" + $0) }) ?? true {
                     print("TURN VIDEO \(state)")
                     return
                 }
@@ -56,6 +81,34 @@ final class TurnVideoTests: XCTestCase {
         check(spread ? "5,6" : "3")
         flick(0.08, 0.80)
         check(spread ? "3,4" : "2")
+        // Keep the noninitial anchor across the transition. The official path
+        // never launches the layout laboratory or presses its pose button.
+        if spread {
+            for (status, axis) in [("partial","vertical"), ("open","vertical"),
+                                   ("partial","horizontal"), ("closed","none"), ("open","vertical")] {
+                app.buttons["next-pose"].tap()
+                check(status == "closed" ? "3" : "3,4", pose: status, axis: axis)
+            }
+        } else {
+            #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+            if #available(iOS 27.3, *), let hinge = XCUIDevice.shared.hinge {
+                let cover = app.frame.size
+                for (status, angle) in [("partial", CGFloat.pi / 2), ("open", .pi),
+                                        ("partial", .pi / 2), ("closed", 0)] {
+                    hinge.angle = angle
+                    check(status == "closed" ? "2" : "1,2", pose: status)
+                    XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+                    XCTAssertEqual(app.frame.size != cover, status != "closed")
+                    XCTAssertTrue(app.staticTexts["page-2"].exists)
+                    XCTAssertEqual(app.staticTexts["page-1"].exists, status != "closed")
+                }
+            } else {
+                XCTFail("Lost the Duo hinge after turning")
+            }
+            #else
+            print("HINGE closed callback only. Automated motion unavailable.")
+            #endif
+        }
         RunLoop.current.run(until: Date().addingTimeInterval(1))
     }
 }

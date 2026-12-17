@@ -120,6 +120,11 @@ struct PageLanding {
         min(1, max(-1, resumed + translation))
     }
 
+    // Use the gesture timestamp, even when the last displayed frame is stale.
+    func pickup(at event: Date, translation: CGSize, corner: CGFloat) -> TurnPickup {
+        TurnPickup(amount: progress(at: event), origin: translation, corner: corner)
+    }
+
     func progress(at date: Date) -> CGFloat {
         let t = CGFloat(max(0, min(1, date.timeIntervalSince(start) / duration)))
         if t == 1 { return to }

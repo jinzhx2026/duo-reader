@@ -10,6 +10,7 @@ final class DuoPoseTests: XCTestCase {
     // and active screen pixels before treating the capture as usable evidence.
     func testReaderThroughHingeChanges() throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        guard #available(iOS 27.3, *) else { throw XCTSkip("Hinge control requires iOS 27.3") }
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "A Duo simulator is required")
         let original = hinge.angle

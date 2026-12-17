@@ -26,7 +26,7 @@ jobs:
         if: matrix.suite != 'phone'
         run: |
           # Duo has a device-specific build, distinct from the ordinary iOS runtime.
-          export DUO_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+          export DUO_RUNTIME="${DUO_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4}"
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"].get(os.environ["DUO_RUNTIME"], []) if d["name"] == "iPhone Duo"))')
           echo "Duo runtime: $DUO_RUNTIME"
           xcrun simctl list devices available | awk -v id="$UDID" '/^--/{runtime=$0} index($0,id){print runtime, $0}'
