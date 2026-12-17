@@ -1,0 +1,132 @@
+"""Two uninterrupted, independent simulator originals. Never synthesize missing frames."""
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+OUT = Path("shelf")
+DISPLAYS = {"cover": "1", "inner": "3"}
+EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
+FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
+
+
+def write(name, value):
+    (OUT / name).write_text(json.dumps(value, indent=2) + "\n")
+
+
+def record(command):
+    OUT.mkdir(exist_ok=True)
+    shutil.copyfile("shots/displays.txt", OUT / "displays.txt")
+    print((OUT / "displays.txt").read_text(), flush=True)
+    base = ["xcrun", "simctl", "io", os.environ["DUO_UDID"], "recordVideo"]
+    processes, clocks, events = {}, {}, []
+    try:
+        for screen, display in DISPLAYS.items():
+            with (OUT / (screen + ".log")).open("w") as log:
+                clocks[screen] = dict(display=display, launch=time.time())
+                processes[screen] = subprocess.Popen(
+                    [*base, "--display=" + display, "--codec=h264", str(OUT / (screen + ".mp4"))],
+                    stdout=log, stderr=subprocess.STDOUT)
+        time.sleep(2)
+        for screen, proc in processes.items():
+            if proc.poll() is not None:
+                print((OUT / (screen + ".log")).read_text())
+                raise RuntimeError(screen + " recorder exited before the test")
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, errors="replace") as test:
+            for line in test.stdout:
+                print(line, end="", flush=True)
+                match = EVENT.search(line)
+                if match:
+                    book, action, stamp = match.groups()
+                    events.append(dict(book=book, action=action, utc=float(stamp)))
+        time.sleep(1)
+        return test.returncode
+    finally:
+        for screen, proc in processes.items():
+            clocks[screen]["stop"] = time.time()
+            clocks[screen]["early"] = proc.poll() is not None
+            if not clocks[screen]["early"]:
+                proc.send_signal(signal.SIGINT)
+        for screen, proc in processes.items():
+            try:
+                proc.wait(timeout=75)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            clocks[screen]["exit"] = proc.returncode
+        write("clocks.json", clocks)
+        write("events.json", events)
+
+
+def inspect(ffmpeg, screen):
+    # Inspect decoder output before any frame-rate conversion. Include black
+    # frames and repeated images. PTS, not frame index, measures elapsed time.
+    # Only the discarded null sink gets synthetic ticks to avoid muxer warnings.
+    # showinfo reads the original timestamps, no file is rewritten.
+    cmd = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "info", "-xerror",
+           "-nostats", "-filter_threads", "1", "-fflags", "+igndts", "-copyts", "-i", str(OUT / (screen + ".mp4")), "-map", "0:v:0",
+           "-vf", "scale=96:128,format=gray,showinfo,setpts=N/TB", "-fps_mode", "passthrough",
+           "-f", "null", "-"]
+    frames, problems = [], []
+    with subprocess.Popen(cmd, stderr=subprocess.PIPE, text=True, errors="replace") as proc:
+        for line in proc.stderr:
+            match = FRAME.search(line)
+            if "pts_time:" in line and "showinfo" in line and not match:
+                problems.append("missing PTS or unparsed frame metadata")
+            if match:
+                n, pts, stamp, fingerprint, mean, deviation = match.groups()
+                if int(n) != (frames[-1][0] + 1 if frames else 0):
+                    problems.append("frame sequence at " + n)
+                if frames and int(pts) < frames[-1][1]:
+                    problems.append("decreasing PTS at " + n)
+                frames.append((int(n), int(pts), float(stamp), fingerprint, int(mean), float(deviation)))
+            elif "showinfo" not in line and "frame=" not in line:
+                print(line.rstrip())
+    if proc.returncode:
+        problems.append("decode error")
+    with (OUT / (screen + ".csv")).open("w") as file:
+        rows = csv.writer(file)
+        rows.writerow(("frame", "pts", "seconds", "checksum", "mean", "stdev"))
+        rows.writerows(frames)
+    if len({f[3] for f in frames if f[4] > 3 and f[5] > 5}) < 8:
+        problems.append("missing or static visible content")
+    return dict(equal_pts=sum(a[1] == b[1] for a,b in zip(frames, frames[1:])), frames=len(frames), first=frames[0][2] if frames else None,
+                last=frames[-1][2] if frames else None, issues=problems)
+
+
+def verify():
+    import imageio_ffmpeg
+    clocks = json.loads((OUT / "clocks.json").read_text())
+    events = json.loads((OUT / "events.json").read_text())
+    evidence = {}
+    for screen in DISPLAYS:
+        result = inspect(imageio_ffmpeg.get_ffmpeg_exe(), screen)
+        clock = clocks[screen]
+        if clock["early"] or clock["exit"] != 0:
+            result["issues"].append("recorder stopped abnormally")
+        evidence[screen] = result
+    expected = "enter portrait rotate landscape restore upright fold half next previous unfold open close closed leave back".split()
+    for book in ("mist", "night", "river", "hills"):
+        run = [e for e in events if e["book"] == book]
+        if [e["action"] for e in run] != expected or any(
+                b["utc"] < a["utc"] for a, b in zip(run, run[1:])):
+            evidence[book] = dict(issues=["missing or unordered operation markers"])
+    write("audit.json", evidence)
+    print("DUO COVERAGE", str(evidence)[:1200])
+    if any(item["issues"] for item in evidence.values()):
+        sys.exit("Recording needs review. Preserve both originals.")
+    print("Decode and markers passed. Visual acceptance still requires playback.")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--verify"]:
+        verify()
+    else:
+        sys.exit(record(sys.argv[1:]))

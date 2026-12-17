@@ -12,6 +12,9 @@ final class AisleTests: XCTestCase {
     func testRelief() { visit("hills", "地图馆 · 折痕", "父亲用铅笔圈出我们的起点") }
 
     private func visit(_ key: String, _ caption: String, _ words: String) {
+        func mark(_ action: String) {
+            print("DUO_EVENT", key, action, Date().timeIntervalSince1970)
+        }
         let device = XCUIDevice.shared
         guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
         let original = hinge.angle
@@ -32,6 +35,7 @@ final class AisleTests: XCTestCase {
         app.buttons["目录"].tap()
         let entry = app.buttons["lamp-open"]
         guard entry.waitForExistence(timeout: 10) else { XCTFail("No listening entry"); return }
+        mark("enter")
         entry.tap()
         let play = app.buttons["lamp-play"]
         guard play.waitForExistence(timeout: 12) else { XCTFail("Lamp missing"); return }
@@ -39,7 +43,7 @@ final class AisleTests: XCTestCase {
         let heading = app.staticTexts["lamp-exhibit"]
         let line = app.staticTexts["lamp-line"]
         let position = app.staticTexts["lamp-position"]
-        func capture(_ name: String) {
+        func checkpoint(_ name: String) {
             // On a display handover the accessibility tree may already be
             // current while XCUIScreen still returns a black previous display.
             let deadline = Date().addingTimeInterval(25)
@@ -63,14 +67,11 @@ final class AisleTests: XCTestCase {
                 }
                 if visible { ready = shot; break }
             } while Date() < deadline
-            guard let ready else {
+            guard ready != nil else {
                 XCTFail("No illuminated, interactive " + key + "-" + name)
                 return
             }
-            let item = XCTAttachment(screenshot: ready)
-            item.name = key + "-" + name
-            item.lifetime = .keepAlways
-            add(item)
+            mark(name)
             XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
             XCTAssertTrue(line.label.contains(words), line.label)
             XCTAssertEqual(play.label, "朗读")
@@ -92,32 +93,40 @@ final class AisleTests: XCTestCase {
             XCTAssertTrue(settled, "Incorrect exhibit placement " + name)
             XCTAssertEqual(heading.label, caption)
             XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
-            capture(name)
+            checkpoint(name)
         }
         cover(false, "portrait")
+        mark("rotate")
         device.orientation = .landscapeLeft
         cover(true, "landscape")
+        mark("restore")
         device.orientation = .portrait
         cover(false, "upright")
         for angle in [CGFloat.pi / 2, .pi] {
+            mark(angle == .pi ? "unfold" : "fold")
             hinge.angle = angle
             XCTAssertTrue(heading.waitForNonExistence(timeout: 12))
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
             XCTAssertLessThan(play.frame.maxX, line.frame.minX)
-            capture(angle == .pi ? "open" : "half")
-            if angle < .pi && play.isHittable {
+            checkpoint(angle == .pi ? "open" : "half")
+            if angle < .pi {
+                mark("next")
                 app.buttons["lamp-next"].tap()
                 XCTAssertEqual(position.value as? String, "第 1 页，第 3 句")
+                mark("previous")
                 app.buttons["上一句"].tap()
                 XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
             }
         }
+        mark("close")
         hinge.angle = 0
         cover(false, "closed")
+        mark("leave")
         app.buttons["lamp-close"].tap()
         XCTAssertTrue(dot.waitForExistence(timeout: 10))
         let fields = Set((dot.value as? String ?? "").split(separator: " ").map(String.init))
         XCTAssertTrue(["source=api","status=closed","anchor=1","pages=1"].allSatisfy(fields.contains))
+        mark("back")
     }
 }
 #endif
