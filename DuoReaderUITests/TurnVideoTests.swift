@@ -178,10 +178,15 @@ final class TurnVideoTests: XCTestCase {
         // Cold simulator voice services may take minutes to enumerate.
         // Wait for an actual installed voice before starting the short playback deadline.
         let voice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch
-        guard voice.waitForExistence(timeout: 245) else { XCTFail("No installed voice became ready"); return }
+        guard voice.waitForExistence(timeout: 350) else {
+            print("LAMP voice state", app.staticTexts.allElementsBoundByIndex.map { $0.label })
+            XCTFail("No installed voice became ready")
+            return
+        }
         print("LAMP voice", voice.label)
-        voice.tap()
-        XCTAssertTrue(voice.isSelected)
+        let selected = app.buttons[voice.identifier]
+        selected.tap()
+        XCTAssertTrue(selected.isSelected)
         XCTAssertTrue(app.staticTexts["lamp-warming"].waitForNonExistence(timeout: 220))
         app.buttons["lamp-done"].tap()
         XCTAssertTrue(play.waitForExistence(timeout: 8))

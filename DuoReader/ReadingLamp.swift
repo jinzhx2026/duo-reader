@@ -27,14 +27,26 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
     private let catalogLock = NSLock()
     private var choices: [LampChoice] = []
     func prepare(loaded: @escaping ([LampChoice]) -> Void, ready: @escaping () -> Void) {
-        DispatchQueue.global(qos: .userInitiated).async { [self] in
-            let list = LampChoice.installed()
-            catalogLock.withLock { choices = list }
-            loaded(list)
-        }
         queue.async { [self] in
             if synth == nil { synth = AVSpeechSynthesizer() }
             ready()
+            // Resolve the same Mandarin voice used by the system default path
+            // before asking providers to enumerate every language.
+            if let voice = AVSpeechSynthesisVoice(language: "zh-CN") {
+                let first = LampChoice.options([voice])
+                if !first.isEmpty {
+                    catalogLock.withLock { choices = first }
+                    loaded(first)
+                }
+            }
+            DispatchQueue.global(qos: .userInitiated).async { [self] in
+                let all = LampChoice.options(AVSpeechSynthesisVoice.speechVoices())
+                let list = catalogLock.withLock {
+                    if !all.isEmpty { choices = all }
+                    return choices
+                }
+                loaded(list)
+            }
         }
     }
 
@@ -48,7 +60,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             guard request.valid else { return }
             let list = catalogLock.withLock { choices }
             let selected = list.first { $0.id == profile.identifier } ?? list.first { $0.mainland }
-            let preferred = selected.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
+            let preferred = (profile.identifier.isEmpty ? selected?.id : profile.identifier).flatMap { AVSpeechSynthesisVoice(identifier: $0) }
             guard let voice = preferred ?? AVSpeechSynthesisVoice(language: "zh-CN") else {
                 update(nil, "未找到中文语音，仍可逐句阅读")
                 return

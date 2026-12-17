@@ -14,9 +14,9 @@ struct LampChoice: Identifiable {
     let mainland: Bool
     let rank: Int
 
-    static func installed() -> [LampChoice] {
-        AVSpeechSynthesisVoice.speechVoices().compactMap { voice -> LampChoice? in
-            let tag = voice.language.lowercased()
+    static func options(_ voices: [AVSpeechSynthesisVoice]) -> [LampChoice] {
+        voices.compactMap { voice -> LampChoice? in
+            let tag = voice.language.lowercased().replacingOccurrences(of: "_", with: "-")
             guard tag.hasPrefix("zh-") || tag.hasPrefix("yue-"),
                   !voice.voiceTraits.contains(.isNoveltyVoice),
                   !voice.voiceTraits.contains(.isPersonalVoice) else { return nil }
