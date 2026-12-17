@@ -309,8 +309,10 @@ struct LibraryView: View {
             if !side { rotationButton }
             TextField("", text:$query, prompt:Text("书名、作者或分馆").foregroundColor(.white.opacity(0.65)))
                 .foregroundColor(.white).autocorrectionDisabled()
-                .frame(minHeight: 44)
                 .focused($editing)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { editing = true }
                 .accessibilityIdentifier("book-query")
                 .submitLabel(.search)
                 .onChange(of: query) { searchMessage = nil }

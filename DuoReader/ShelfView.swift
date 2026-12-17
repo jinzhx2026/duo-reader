@@ -66,6 +66,7 @@ struct ContentView: View {
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black)
+        .modifier(BookHingeObserver())
     }
     private var main: some View {
         ZStack {

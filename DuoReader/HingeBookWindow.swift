@@ -31,10 +31,45 @@ extension EnvironmentValues {
 }
 #endif
 
-struct HingeBookWindow<Content: View>: View {
-    @ViewBuilder var content: (BookViewport, EdgeInsets) -> Content
+extension EnvironmentValues {
+    @Entry var bookHinge: ReaderHinge = .unavailable
+    @Entry var bookHingeReceived: Bool = false
+}
+
+/// Keep one subscription mounted through entry, selection and book return.
+/// Child surfaces still measure their own safe area and division region.
+struct BookHingeObserver: ViewModifier {
     @State private var hinge = ReaderHinge.unavailable
     @State private var received = false
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 27.1, *) {
+            content.environment(\.bookHinge, hinge).environment(\.bookHingeReceived, received)
+                .onHingeChange { _, context in
+                    received = true
+                    guard let value = context.hinge else {
+                        hinge = .unavailable
+                        return
+                    }
+                    let status: ReaderHinge.Status
+                    switch value.status {
+                    case .closed: status = .closed
+                    case .partiallyOpen: status = .partial
+                    case .fullyOpen: status = .open
+                    default: status = .unknown
+                    }
+                    hinge = ReaderHinge(status, degrees: value.angle.degrees)
+                }
+        } else {
+            content
+        }
+    }
+}
+
+struct HingeBookWindow<Content: View>: View {
+    @ViewBuilder var content: (BookViewport, EdgeInsets) -> Content
+    @Environment(\.bookHinge) private var hinge
+    @Environment(\.bookHingeReceived) private var received
     #if targetEnvironment(simulator)
     @State private var step = 0
     #endif
@@ -44,33 +79,11 @@ struct HingeBookWindow<Content: View>: View {
         if ProcessInfo.processInfo.arguments.contains("-folioLab") {
             laboratory
         } else {
-            observed
-        }
-        #else
-        observed
-        #endif
-    }
-
-    @ViewBuilder private var observed: some View {
-        if #available(iOS 27.1, *) {
-            surface.onHingeChange { _, context in
-                received = true
-                guard let value = context.hinge else {
-                    hinge = .unavailable
-                    return
-                }
-                let status: ReaderHinge.Status
-                switch value.status {
-                case .closed: status = .closed
-                case .partiallyOpen: status = .partial
-                case .fullyOpen: status = .open
-                default: status = .unknown
-                }
-                hinge = ReaderHinge(status, degrees: value.angle.degrees)
-            }
-        } else {
             surface
         }
+        #else
+        surface
+        #endif
     }
 
     private var surface: some View {

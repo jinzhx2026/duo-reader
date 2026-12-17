@@ -276,7 +276,16 @@ final class ReadingModeVideoTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         touch("volume-0")
         XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 60))
-        print("LIBRARY READ \(app.buttons["controls"].value ?? "")")
+        let dot = app.buttons["controls"]
+        let state = dot.value as? String ?? ""
+        print("LIBRARY READ " + state)
+        XCTAssertTrue(state.contains(side ? "tools=side" : "tools=horizontal"), state)
+        if side { XCTAssertTrue(state.contains("source=api status=closed"), state) }
+        dot.tap()
+        checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: side)
+        app.buttons["返回书架"].tap()
+        XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 50))
+        validate()
         app.terminate()
     }
 
