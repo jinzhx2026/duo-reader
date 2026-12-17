@@ -296,9 +296,9 @@ struct ContinuousReader: View {
                 }
                 .buttonStyle(DockPressStyle())
                 .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
-                .accessibilityIdentifier("flow-focus")
-                .padding(.trailing, insets.trailing + (side || focusReading ? 8 : 60))
-                .padding(.top, insets.top + (side && !focusReading ? 108 : 4))
+                .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
+                .padding(.trailing, insets.trailing + (side ? 8 : 60))
+                .padding(.top, insets.top + (side ? 108 : 4))
                 .opacity(inserting ? 0 : 1)
             }
             .overlay {
