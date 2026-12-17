@@ -595,9 +595,13 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["enter-library"].waitForNonExistence(timeout: 75))
         tap("volume-0")
         verify(restored)
+        // A persisted menu label alone does not prove that jumping back
+        // restores the same character after repagination and cold launch.
+        tap("flow-previous")
+        verify(mist + ["offset=0", "page=1", "font=22", "pins=1"])
         tap("flow-pins")
-        XCTAssertTrue(app.buttons["flow-jump-" + anchor].waitForExistence(timeout: 10))
-        tap("flow-pins-done")
+        tap("flow-jump-" + anchor)
+        verify(saved + ["page=" + page, "total=" + total])
         app.terminate()
     }
 
