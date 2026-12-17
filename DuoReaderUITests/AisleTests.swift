@@ -2,6 +2,7 @@ import XCTest
 
 #if targetEnvironment(simulator) && HAS_XCUI_HINGE
 import XCUIAutomation
+import UIKit
 
 @MainActor
 final class AisleTests: XCTestCase {
@@ -39,7 +40,34 @@ final class AisleTests: XCTestCase {
         let line = app.staticTexts["lamp-line"]
         let position = app.staticTexts["lamp-position"]
         func capture(_ name: String) {
-            let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            // On a display handover the accessibility tree may already be
+            // current while XCUIScreen still returns a black previous display.
+            let deadline = Date().addingTimeInterval(25)
+            var ready: XCUIScreenshot?
+            repeat {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.45))
+                guard play.isHittable, line.exists else { continue }
+                let shot = XCUIScreen.main.screenshot()
+                guard let frame = shot.image.cgImage else { continue }
+                let inner = name == "half" || name == "open"
+                let aspect = CGFloat(max(frame.width, frame.height)) / CGFloat(min(frame.width, frame.height))
+                guard abs(aspect - (inner ? 951.0/669.0 : 678.0/466.0)) < 0.012 else { continue }
+                var samples = [UInt8](repeating: 0, count: 48 * 48)
+                let visible = samples.withUnsafeMutableBytes { pixels -> Bool in
+                    guard let context = CGContext(data: pixels.baseAddress, width: 48, height: 48,
+                        bitsPerComponent: 8, bytesPerRow: 48, space: CGColorSpaceCreateDeviceGray(),
+                        bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+                    context.interpolationQuality = .high
+                    context.draw(frame, in: CGRect(x: 0, y: 0, width: 48, height: 48))
+                    return pixels.contains { $0 > 65 }
+                }
+                if visible { ready = shot; break }
+            } while Date() < deadline
+            guard let ready else {
+                XCTFail("No illuminated, interactive " + key + "-" + name)
+                return
+            }
+            let item = XCTAttachment(screenshot: ready)
             item.name = key + "-" + name
             item.lifetime = .keepAlways
             add(item)
@@ -77,6 +105,12 @@ final class AisleTests: XCTestCase {
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
             XCTAssertLessThan(play.frame.maxX, line.frame.minX)
             capture(angle == .pi ? "open" : "half")
+            if angle < .pi && play.isHittable {
+                app.buttons["lamp-next"].tap()
+                XCTAssertEqual(position.value as? String, "第 1 页，第 3 句")
+                app.buttons["上一句"].tap()
+                XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+            }
         }
         hinge.angle = 0
         cover(false, "closed")

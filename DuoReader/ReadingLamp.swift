@@ -207,6 +207,32 @@ final class LampVoice: ObservableObject {
     }
 }
 
+// Find the narrowest measure that preserves the original line count.
+// Let Text handle CJK punctuation and composed glyphs. Never insert newlines
+// into the speech string, so AVSpeechSynthesizer ranges stay valid.
+private struct BalancedVerse: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        let natural = text.sizeThatFits(proposal)
+        guard let width = proposal.width, width.isFinite, width > 0,
+              natural.height > 50, natural.height < 260 else { return natural }
+        var low = width * 0.5
+        var high = width
+        for _ in 0..<6 {
+            let mid = (low + high) / 2
+            let size = text.sizeThatFits(ProposedViewSize(width: mid, height: nil))
+            if size.height <= natural.height + 0.5 { high = mid } else { low = mid }
+        }
+        return CGSize(width: min(width, high + 2), height: natural.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize,
+                       subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top,
+                              proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+}
+
 struct ReadingLamp: View {
     let section: LibrarySection
     let text: LampText
@@ -365,12 +391,14 @@ struct ReadingLamp: View {
             ink[words].underlineStyle = .single
         }
         return ScrollView {
-            Text(ink)
-                .font(.system(size: viewport.layout.size.width > 560 ? 33 : 28, weight: .medium, design: .serif))
-                .lineSpacing(10).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .shadow(color: .black.opacity(0.95), radius: 5, y: 2)
-                .accessibilityIdentifier("lamp-line")
+            BalancedVerse {
+                Text(ink)
+                    .font(.system(size: viewport.layout.size.width > 560 ? 33 : 28, weight: .medium, design: .serif))
+                    .lineSpacing(10).multilineTextAlignment(.center)
+                    .shadow(color: .black.opacity(0.95), radius: 5, y: 2)
+                    .accessibilityIdentifier("lamp-line")
+            }
+            .frame(maxWidth: .infinity)
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .id(voice.index)
