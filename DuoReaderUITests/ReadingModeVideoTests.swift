@@ -876,12 +876,21 @@ final class ReadingModeVideoTests: XCTestCase {
         if link.exists && !link.frame.isEmpty && link.frame.midX > app.frame.midX && link.isHittable {
             link.tap()
         } else {
-            let scale = min(app.frame.width / 951, (app.frame.height - 52) / 669)
-            // A zero-sized AX link reports the paragraph's origin. Use
-            // the center of the first occurrence on the printed line.
-            let x = app.frame.midX + 317 * scale
-            let y = (app.frame.height - 52) / 2 - 202 * scale
-            app.coordinate(withNormalizedOffset: CGVector(dx: x / app.frame.width, dy: y / app.frame.height)).tap()
+            // Anchor to the measured title on the reading leaf. The lab footer
+            // and window insets can move the entire book without resizing it.
+            let title = app.staticTexts["迟到的信"].firstMatch
+            guard title.waitForExistence(timeout: 8), title.frame.midX > app.frame.midX else {
+                XCTFail("Cannot locate the right-hand chapter heading")
+                return
+            }
+            let heading = title.frame
+            let scale = app.frame.width / 951 * 0.972
+            // This fixture has eleven full-width characters before 灯塔.
+            // The body has 23-point type and starts 13 points below the title.
+            let point = CGVector(dx: heading.minX - app.frame.minX + 12 * 23 * scale,
+                                 dy: heading.maxY - app.frame.minY + (13 + 14) * scale)
+            print("TOPIC HIT heading=\(heading) offset=\(point)")
+            app.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
         }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         let state = dot.value as? String ?? ""

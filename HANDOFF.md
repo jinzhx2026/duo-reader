@@ -12,9 +12,11 @@
 | 最新应用代码 | [6a65ab2](https://github.com/jinzhx2026/duo-reader/commit/6a65ab2493a5457b7f01e1898b6d4f72e7a325eb) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先修复 testTopicFlight 的后备点击坐标并复跑，再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先查最新 chapter 录屏的 TOPIC HIT、TOPIC VIDEO 和 16 次落页结果，再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+复跑中。testTopicFlight 优先点可操作的文字链接。无可用链接框时，改以右页标题实测位置和固定样书首行字距定位，不再按窗口底部高度推算。应用代码未变。
 
 [#185](https://github.com/jinzhx2026/duo-reader/actions/runs/49995996820) 反抓时以手势识别时的事件时间和位移为起点，抓角在后续 42 点内平滑过渡。单页、双页和上下页共 114 个反抓时点逻辑检查通过，未实测手指中途反抓。星图在反折后浮现，聚光限制在卡片侧。长文、对页、对照与恢复、动画中断、切换姿态拖进度、外屏与双页翻页通过。testTopicFlight 失败，自动化在 0.83、0.32 点到栈桥，预期灯塔。模拟布局底部改为 94 点后，后备定位仍按 52 点计算。保持原有灯塔与原页断言，按实际正文位置修复。真实分屏仍待复测。
 
