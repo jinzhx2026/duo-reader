@@ -452,19 +452,19 @@ final class DeskTests: XCTestCase {
         checkDesk()
         let font = app.buttons["desk-font"]
         let prior = font.value as? String
-        tap("desk-font")
+        tap(font.isEnabled ? "desk-font" : "desk-smaller")
         let saved = font.value as? String
         XCTAssertNotNil(saved)
         XCTAssertNotEqual(saved, prior)
         tap("desk-stock-暖白")
         mark("paper")
         tap("desk-书馆")
-        let lights = app.switches["desk-lights"]
+        let lights = app.buttons["desk-lights"]
         guard lights.waitForExistence(timeout: 10) else { XCTFail("No lighting switch"); return }
-        let before = lights.value as? String
-        lights.tap()
-        XCTAssertNotEqual(lights.value as? String, before)
-        lights.tap()
+        let before = lights.isSelected
+        tap("desk-lights")
+        XCTAssertEqual(lights.isSelected, !before)
+        mark("lightsChanged")
         tap("desk-听读")
         tap("lamp-tempo-calm")
         XCTAssertTrue(app.buttons["lamp-tempo-calm"].isSelected)
@@ -480,6 +480,12 @@ final class DeskTests: XCTestCase {
         XCTAssertEqual(font.value as? String, saved)
         XCTAssertTrue(app.buttons["desk-stock-暖白"].isSelected)
         mark("reader")
+        tap("desk-书馆")
+        XCTAssertTrue(lights.waitForExistence(timeout: 10))
+        XCTAssertEqual(lights.isSelected, !before)
+        tap("desk-lights")
+        XCTAssertEqual(lights.isSelected, before)
+        mark("lightsRestored")
         tap("appearance-done")
         if !app.buttons["目录"].exists { tap("controls") }
         tap("目录")

@@ -398,12 +398,18 @@ struct ReaderServiceDesk: View {
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
             Section("纸张与灯光") {
-                Button {
-                    points = points >= 24 ? 16 : points + 2
-                } label: {
-                    HStack { Label("字号", systemImage: "textformat.size"); Spacer(); Text("\(points) 磅").monospacedDigit() }
-                        .frame(minHeight: 38)
-                }.accessibilityLabel("字号").accessibilityValue(String(points)).accessibilityIdentifier("desk-font")
+                HStack(spacing: 4) {
+                    Label("字号", systemImage: "textformat.size")
+                    Spacer()
+                    Button { points = max(16, points - 2) } label: {
+                        Image(systemName: "minus.circle").frame(width: 44, height: 44)
+                    }.disabled(points <= 16).accessibilityLabel("缩小字号").accessibilityIdentifier("desk-smaller")
+                    Text("\(points) 磅").monospacedDigit()
+                    Button { points = min(24, points + 2) } label: {
+                        Image(systemName: "plus.circle").frame(width: 44, height: 44)
+                    }.disabled(points >= 24).accessibilityLabel("放大字号")
+                        .accessibilityValue(String(points)).accessibilityIdentifier("desk-font")
+                }.buttonStyle(.borderless)
                 HStack {
                     Text("纸色")
                     Spacer()
@@ -426,8 +432,8 @@ struct ReaderServiceDesk: View {
                 }
             }
             Section("排版") {
-                if let currentMode { Toggle("本书连续排版", isOn: currentMode).accessibilityIdentifier("desk-current-flow") }
-                Toggle("新书默认连续排版", isOn: $newFlow).accessibilityIdentifier("desk-default-flow")
+                if let currentMode { deskSwitch("本书连续排版", currentMode, "desk-current-flow") }
+                deskSwitch("新书默认连续排版", $newFlow, "desk-default-flow")
                 Stepper("连续排版字号  \(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅",
                         value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },
                                        set: { flowPoints = $0 }), in: 16...28, step: 2)
@@ -437,16 +443,43 @@ struct ReaderServiceDesk: View {
         .scrollContentBackground(.hidden)
     }
 
+    private func deskSwitch(_ title: String, _ value: Binding<Bool>, _ id: String) -> some View {
+        Button {
+            value.wrappedValue.toggle()
+        } label: {
+            HStack {
+                Text(title).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                Spacer()
+                Capsule()
+                    .fill(value.wrappedValue ? pine : Color.gray.opacity(0.45))
+                    .frame(width: 52, height: 30)
+                    .overlay(alignment: value.wrappedValue ? .trailing : .leading) {
+                        Circle().fill(value.wrappedValue ? brass : Color.white)
+                            .frame(width: 24, height: 24)
+                            .overlay(Image(systemName: value.wrappedValue ? "checkmark" : "minus")
+                                .font(.caption.bold()).foregroundStyle(pine))
+                            .padding(3)
+                    }
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(value.wrappedValue ? "开启" : "关闭"))
+        .accessibilityAddTraits(value.wrappedValue ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
     private var hallSettings: some View {
         Form {
             Section {
-                Toggle("入馆自动环游", isOn: $tour).accessibilityIdentifier("desk-tour")
-                Toggle("减弱馆内动效", isOn: $quiet).accessibilityIdentifier("desk-quiet")
+                deskSwitch("入馆自动环游", $tour, "desk-tour")
+                deskSwitch("减弱馆内动效", $quiet, "desk-quiet")
             } header: { Text("五维图书馆") } footer: {
                 Text("关闭自动环游后仍可手动浏览。系统开启减弱动态效果时，始终尊重系统选择。")
             }
             Section {
-                Toggle("书架跟读灯", isOn: $lights).accessibilityIdentifier("desk-lights")
+                deskSwitch("书架跟读灯", $lights, "desk-lights")
             } header: { Text("灯下听读") } footer: {
                 Text("灯光随朗读位置沿书架移动。关闭后仍保留文字高亮与进度环。")
             }

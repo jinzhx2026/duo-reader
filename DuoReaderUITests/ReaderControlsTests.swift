@@ -36,13 +36,22 @@ final class ReaderControlsTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
         try tap("bookmark")
         XCTAssertEqual(app.buttons["bookmark"].label, "移除书签")
-        for label in ["字号", "纸色", "亮度"] {
-            let button = app.buttons[label]
-            let previous = button.value as? String
-            button.tap()
-            XCTAssertNotEqual(button.value as? String, previous, label)
-            XCTAssertTrue(app.staticTexts["page-3"].exists)
-        }
+        try tap("reading-appearance")
+        let font = app.buttons["desk-font"]
+        XCTAssertTrue(font.waitForExistence(timeout: 10))
+        let previous = font.value as? String
+        try tap(font.isEnabled ? "desk-font" : "desk-smaller")
+        XCTAssertNotEqual(font.value as? String, previous)
+        let paper = app.buttons["desk-stock-薄荷"].isSelected ? "desk-stock-暖白" : "desk-stock-薄荷"
+        try tap(paper)
+        XCTAssertTrue(app.buttons[paper].isSelected)
+        let brightness = app.sliders["亮度"]
+        XCTAssertTrue(brightness.exists)
+        let oldBrightness = brightness.normalizedSliderPosition
+        brightness.adjust(toNormalizedSliderPosition: oldBrightness > 0.5 ? 0.25 : 0.75)
+        XCTAssertNotEqual(brightness.normalizedSliderPosition, oldBrightness)
+        try tap("appearance-done")
+        XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
         try tap("进度")
         let slider = app.sliders["阅读进度"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
