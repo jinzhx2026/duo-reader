@@ -161,7 +161,8 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
+        HingeBookWindow { viewport, insets in
+            let geo = viewport.layout
             ZStack {
                 Color(red: 0.004, green: 0.008, blue: 0.015)
                 if retrieveDemo || entranceDemo || shelfDemo {
@@ -177,7 +178,7 @@ struct LibraryView: View {
                 LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .clear, .black.opacity(0.55)],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                console(wide: geo.size.width > geo.size.height)
+                console(viewport, insets: insets)
                     .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
             }
             .onChange(of: reading, initial: true) {
@@ -239,7 +240,7 @@ struct LibraryView: View {
                 onPick(flying, destination)
                 destination = nil
             }
-        }.ignoresSafeArea()
+        }
         .fullScreenCover(isPresented: $showAtlas, onDismiss: {
             refreshShelf()
             if let destination, let book = sampleBooks.first(where: { $0.storageKey == destination.address.book }) {
@@ -286,78 +287,114 @@ struct LibraryView: View {
         showAtlas = true
     }
 
-    private func console(wide: Bool) -> some View {
-        VStack {
-            HStack(spacing:10) {
-                if !reduceMotion {
-                    Button {
-                        let resume = !cruising
-                        stopRotation()
-                        if resume { cruiseStart = Date() }
-                    } label: {
-                        Image(systemName: cruising ? "pause.circle" : "rotate.3d")
-                            .font(.title3).foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel(cruising ? "暂停环游" : "旋转图书馆")
-                    .accessibilityIdentifier("archive-rotation")
-                }
-                TextField("", text:$query, prompt:Text("书名、作者或分馆").foregroundColor(.white.opacity(0.65)))
-                    .foregroundColor(.white).autocorrectionDisabled()
-                    .focused($editing)
-                    .accessibilityIdentifier("book-query")
-                    .submitLabel(.search)
-                    .onChange(of: query) { searchMessage = nil }
-                    .onSubmit { retrieve() }
-                Button(action: retrieve) {
-                    Text("飞出").foregroundColor(.cyan).bold()
-                        .frame(width: 52, height: 44).contentShape(Rectangle())
-                }
+    @ViewBuilder private var rotationButton: some View {
+        if !reduceMotion {
+            Button {
+                let resume = !cruising
+                stopRotation()
+                if resume { cruiseStart = Date() }
+            } label: {
+                Image(systemName: cruising ? "pause.circle" : "rotate.3d")
+                    .font(.title3).foregroundStyle(Color(red: 0.72, green: 0.91, blue: 1))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16).frame(height: 48).glassPill(radius: 14)
-            // 宽幅（内屏）检索框收窄居中、贴顶，避让书架主体
-            .frame(maxWidth: wide ? 560 : .infinity)
-            .padding(.horizontal, 22).padding(.top, wide ? 16 : 70)
-            if let message = searchMessage {
-                Text(message).font(.callout).foregroundStyle(.white)
-                    .padding(10).background(.black.opacity(0.8), in: Capsule())
-                    .accessibilityIdentifier("search-result")
-            }
-            Spacer(minLength: 4)
-            directory
-            ScrollView(.horizontal, showsIndicators:false) {
-                HStack(spacing:12) {
-                    ForEach(visibleBooks, id: \.element.id) { index, book in
-                        Button { fly(book) } label: {
-                            VStack(alignment:.leading,spacing:4){
-                                shelfLabel(book)
-                                Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
-                                Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
-                            }.padding(.horizontal, 13).padding(.vertical, 9)
-                            .glassPill(radius: 10)
-                        }
-                        .accessibilityIdentifier("volume-\(index)")
-                        .accessibilityLabel(book.title)
-                    }
-                }.padding(.horizontal)
-            }
-            if section == nil && course.inspection < 0.1 {
-                Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书").font(.caption).foregroundColor(.white.opacity(0.85))
-                    .padding(.top, wide ? 6 : 10).padding(.bottom, wide ? 12 : 30)
-            } else {
-                Color.clear.frame(height: wide ? 8 : 14).allowsHitTesting(false)
+            .accessibilityLabel(cruising ? "暂停环游" : "旋转图书馆")
+            .accessibilityIdentifier("archive-rotation")
+        }
+    }
+
+    private func searchBar(side: Bool, compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 10) {
+            if !side { rotationButton }
+            TextField("", text:$query, prompt:Text("书名、作者或分馆").foregroundColor(.white.opacity(0.65)))
+                .foregroundColor(.white).autocorrectionDisabled()
+                .frame(minHeight: 44)
+                .focused($editing)
+                .accessibilityIdentifier("book-query")
+                .submitLabel(.search)
+                .onChange(of: query) { searchMessage = nil }
+                .onSubmit { retrieve() }
+            Button(action: retrieve) {
+                Text("飞出").foregroundColor(.cyan).bold()
+                    .frame(width: 52, height: 44).contentShape(Rectangle())
             }
         }
+        .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
+    }
+
+    private var volumes: some View {
+        ScrollView(.horizontal, showsIndicators:false) {
+            HStack(spacing:12) {
+                ForEach(visibleBooks, id: \.element.id) { index, book in
+                    Button { fly(book) } label: {
+                        VStack(alignment:.leading,spacing:4){
+                            shelfLabel(book)
+                            Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
+                            Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
+                        }.padding(.horizontal, 13).padding(.vertical, 9)
+                        .glassPill(radius: 10)
+                    }
+                    .accessibilityIdentifier("volume-\(index)")
+                    .accessibilityLabel(book.title)
+                }
+            }.padding(.horizontal)
+        }
+    }
+
+    private func console(_ viewport: BookViewport, insets: EdgeInsets) -> some View {
+        let layout = viewport.layout
+        let height = layout.size.height - insets.top - insets.bottom
+        let width = layout.shelfWidth(leading: insets.leading, trailing: insets.trailing)
+        let side = viewport.sideTools(insets)
+        let compact = width < 360
+        let short = height < 440
+        return ZStack(alignment: .trailing) {
+            VStack(spacing: 8) {
+                searchBar(side: side, compact: compact)
+                    .frame(maxWidth: 540)
+                    .padding(.horizontal, compact ? 10 : 16)
+                    .padding(.top, short ? 4 : 12)
+                if let message = searchMessage {
+                    Text(message).font(.callout).foregroundStyle(.white)
+                        .padding(10).background(.black.opacity(0.8), in: Capsule())
+                        .accessibilityIdentifier("search-result")
+                }
+                Spacer(minLength: 0).allowsHitTesting(false)
+                if !editing || height >= 350 {
+                    if !side { directory(side: false, compact: compact) }
+                    volumes
+                    if !short && section == nil && course.inspection < 0.1 {
+                        Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书")
+                            .font(.caption).foregroundColor(.white.opacity(0.85))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .allowsHitTesting(false)
+                    }
+                }
+            }
+            .frame(width: width)
+            .padding(.bottom, short ? 4 : 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if side {
+                VStack(spacing: 10) {
+                    if !reduceMotion { rotationButton.glassOrb() }
+                    directory(side: true, compact: false)
+                }
+                .padding(.trailing, 10)
+            }
+        }
+        .padding(insets)
     }
 
     private var visibleBooks: [(offset: Int, element: Book)] {
         sampleBooks.enumerated().filter { section == nil || $0.element.address.section == section }
     }
 
-    private var directory: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 0) {
+    private func directory(side: Bool, compact: Bool) -> some View {
+        let group = side ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
+        let buttons = side ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 0))
+        return group {
+            buttons {
                 ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
                     let current = section == zone
                     Button {
@@ -376,11 +413,16 @@ struct LibraryView: View {
                 }
             }.glassPill(radius: 22)
             Button(action: visitAtlas) {
-                Label("知识星图", systemImage: "sparkles")
+                HStack(spacing: 5) {
+                    Image(systemName: "sparkles")
+                    if !side && !compact { Text("知识星图") }
+                }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(AtlasInk.gold)
-                    .padding(.horizontal, 12).frame(height: 44)
+                    .padding(.horizontal, side || compact ? 0 : 12)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     .glassPill(radius: 22)
             }
+            .accessibilityLabel("知识星图")
             .accessibilityIdentifier("library-atlas")
         }
     }

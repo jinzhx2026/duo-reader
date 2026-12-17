@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -76,21 +76,22 @@ jobs:
           xcrun simctl getenv "$UDID" SIMULATOR_MODEL_IDENTIFIER || true
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || cat shots/displays.txt
-      - name: Record standard iPhone controls in portrait and landscape
-        if: matrix.suite == 'phone'
+      - name: Record adaptive controls
+        if: matrix.suite == 'phone' || matrix.suite == 'hall'
         env:
-          STANDARD_PHONE: '1'
+          STANDARD_PHONE: ${{ matrix.suite == 'phone' && '1' || '0' }}
+          TOOL_CASE: ${{ matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
-            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testStandardPhoneControls \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/$TOOL_CASE \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
           python -m pip install 'imageio-ffmpeg==0.6.0'
           python ci/record_shelf.py --verify
-      - if: always() && matrix.suite == 'phone' && steps.boot.outcome == 'success'
+      - if: always() && (matrix.suite == 'phone' || matrix.suite == 'hall') && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: phone
+          name: ${{ matrix.suite }}
           path: shelf
           if-no-files-found: error
       - name: Record reader layout changes

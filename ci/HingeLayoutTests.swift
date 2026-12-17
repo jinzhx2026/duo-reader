@@ -14,6 +14,17 @@ func testHingeLayout() {
             }
         }
     }
+    let upright = ReaderLayout(size: CGSize(width: 669, height: 951),
+                                division: CGRect(x: 0, y: 450, width: 669, height: 51),
+                                active: true, posture: .partial)
+    precondition(upright.shelfWidth(leading: 12, trailing: 22) == 635)
+    for x in 405...495 {
+        let book = ReaderLayout(size: CGSize(width: 951, height: 669),
+                                division: CGRect(x: CGFloat(x), y: 0, width: 51, height: 669),
+                                active: true, posture: .partial)
+        precondition(book.shelfWidth(leading: 16, trailing: 84) + 16 == CGFloat(x))
+        precondition(book.sideTools(.partial, safeHeight: 625, trailing: 84))
+    }
     let outerTools = ReaderLayout(size: CGSize(width: 466, height: 678), posture: .closed)
     precondition(outerTools.sideTools(.closed, safeHeight: 610, trailing: 64))
     precondition(!outerTools.sideTools(.closed, safeHeight: 500, trailing: 64))

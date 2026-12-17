@@ -108,6 +108,12 @@ struct ReaderLayout: Equatable {
         return size.width - start - trailing >= 320
     }
 
+    // Keep search and volume selection within one uninterrupted panel.
+    func shelfWidth(leading: CGFloat, trailing: CGFloat) -> CGFloat {
+        let right = spread && !stacked ? (fold?.minX ?? spine) : size.width - trailing
+        return max(0, min(size.width - trailing, right) - leading)
+    }
+
     var controlsOffset: CGFloat {
         guard spread, !stacked else { return 0 }
         let right = fold?.maxX ?? spine

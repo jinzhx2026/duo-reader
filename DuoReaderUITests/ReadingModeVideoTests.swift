@@ -213,6 +213,73 @@ final class ReadingModeVideoTests: XCTestCase {
         }
     }
 
+    func testPhoneShelf() { exerciseLibrary(side: false) }
+    func testDuoShelf() { exerciseLibrary(side: true) }
+
+    private func exerciseLibrary(side: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        defer { device.orientation = .portrait }
+        app.launch()
+        let enter = app.buttons["enter-library"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 45))
+        enter.tap()
+        XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
+        let zones = ["zone-0","zone-1","zone-2","zone-3","library-atlas"]
+        func validate() {
+            let query = app.textFields["book-query"]
+            XCTAssertTrue(query.waitForExistence(timeout: 40))
+            let first = app.buttons["volume-0"]
+            XCTAssertTrue(first.waitForExistence(timeout: 20))
+            checkTools(app, names: side ? ["archive-rotation"] + zones : zones, side: side)
+            let window = app.frame
+            let cards = first.frame
+            let field = query.frame
+            let row = app.buttons["zone-0"].frame
+            let atlas = app.buttons["library-atlas"].frame
+            print("LIBRARY window=\(window) query=\(field) first=\(cards) row=\(row) atlas=\(atlas)")
+            XCTAssertTrue(window.contains(cards) && window.contains(field))
+            XCTAssertLessThan(field.maxY, row.minY)
+            XCTAssertLessThan(atlas.maxY, cards.minY)
+        }
+        func touch(_ id: String) {
+            let rect = app.buttons[id].frame
+            let window = app.frame
+            guard !rect.isEmpty, window.contains(rect) else { XCTFail(id); return }
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: rect.midX - window.minX, dy: rect.midY - window.minY)).tap()
+        }
+        validate()
+        if !side {
+            device.orientation = .landscapeLeft
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            XCTAssertGreaterThan(app.frame.width, app.frame.height)
+            validate()
+            device.orientation = .portrait
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+        }
+        touch("飞出")
+        XCTAssertTrue(app.staticTexts["search-result"].waitForExistence(timeout: 12))
+        touch("zone-0")
+        XCTAssertTrue(app.buttons["volume-1"].waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["volume-0"].exists)
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        touch("zone-0")
+        XCTAssertTrue(app.buttons["volume-1"].waitForExistence(timeout: 15))
+        touch("library-atlas")
+        XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 20))
+        app.buttons["atlas-close"].tap()
+        XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 25))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        touch("volume-0")
+        XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 60))
+        print("LIBRARY READ \(app.buttons["controls"].value ?? "")")
+        app.terminate()
+    }
+
     func testStandardPhoneControls() {
         continueAfterFailure = false
         let app = XCUIApplication()
