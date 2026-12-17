@@ -7,6 +7,11 @@ export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
 echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
 xcodebuild -version
 xcrun swiftc -version
+# The compiler shim can be present before the Metal component is mounted.
+if ! xcrun --sdk iphonesimulator metal --version >/dev/null 2>&1; then
+    echo 'Preparing missing Metal compiler for the page renderer'
+    xcodebuild -downloadComponent MetalToolchain
+fi
 xcrun --sdk iphonesimulator --show-sdk-version
 xcrun simctl list runtimes
 xcrun simctl help 2>&1 | grep -Ei 'hinge|fold|posture' || true
