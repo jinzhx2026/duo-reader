@@ -170,6 +170,23 @@ final class TurnVideoTests: XCTestCase {
         }
         #endif
         print("LAMP retained " + expected)
+        app.buttons["lamp-settings"].tap()
+        let preview = app.buttons["lamp-preview"]
+        guard preview.waitForExistence(timeout: 8) else { XCTFail("Missing voice preview"); return }
+        XCTAssertEqual(preview.label, "试听这两句")
+        XCTAssertTrue(app.buttons["自动 · 优先高质量普通话"].exists)
+        // Cold simulator voice services may take minutes to enumerate.
+        // Wait for an actual installed voice before starting the short playback deadline.
+        let voice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch
+        guard voice.waitForExistence(timeout: 245) else { XCTFail("No installed voice became ready"); return }
+        print("LAMP voice", voice.label)
+        voice.tap()
+        XCTAssertTrue(voice.isSelected)
+        app.buttons["lamp-done"].tap()
+        XCTAssertTrue(play.waitForExistence(timeout: 8))
+        XCTAssertEqual(position.value as? String, expected)
+        XCTAssertEqual(play.label, "朗读")
+        print("LAMP returned from settings " + expected)
         play.tap()
         let deadline = Date().addingTimeInterval(12)
         while Date() < deadline && !((position.value as? String)?.contains("已跟读") ?? false) {

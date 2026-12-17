@@ -24,7 +24,17 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         }
     }
 
-    func read(_ line: String, request: LampRequest,
+    private var choices: [LampChoice]?
+    func prepare(_ completion: @escaping ([LampChoice]) -> Void) {
+        queue.async { [self] in
+            if synth == nil { synth = AVSpeechSynthesizer() }
+            let list = LampChoice.installed()
+            choices = list
+            completion(list)
+        }
+    }
+
+    func read(_ line: String, profile: LampProfile, request: LampRequest,
               update: @escaping (NSRange?, String?) -> Void) {
         queue.async { [self] in
             guard request.valid else { return }
@@ -32,13 +42,18 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             synth = speaker
             speaker.delegate = self
             guard request.valid else { return }
-            guard let voice = AVSpeechSynthesisVoice(language: "zh-CN") else {
+            let list = choices ?? LampChoice.installed()
+            choices = list
+            let selected = list.first { $0.id == profile.identifier } ?? list.first { $0.mainland }
+            let preferred = selected.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
+            guard let voice = preferred ?? AVSpeechSynthesisVoice(language: "zh-CN") else {
                 update(nil, "未找到中文语音，仍可逐句阅读")
                 return
             }
             let item = AVSpeechUtterance(string: line)
             item.voice = voice
-            item.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
+            item.rate = AVSpeechUtteranceDefaultSpeechRate * Float(profile.speed)
+            item.pitchMultiplier = Float(profile.pitch)
             guard request.valid else { return }
             current = item
             reply = update
@@ -65,17 +80,29 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
 }
 
 @MainActor
-private final class LampVoice: ObservableObject {
+final class LampVoice: ObservableObject {
     @Published var index = 0
     @Published var playing = false
     @Published var highlight: NSRange?
     @Published var notice = ""
-    private let speaker = LampSpeaker()
+    private let speaker: LampSpeaker
+
+    init() { speaker = LampSpeaker() }
+    init(sharing voice: LampVoice) { speaker = voice.speaker }
     private var active: LampRequest?
     private var lines: [String] = []
     private var offset = 0
+    private var profile = LampProfile()
+    @Published var choices: [LampChoice]?
+
+    func prepare() {
+        speaker.prepare { [weak self] list in
+            DispatchQueue.main.async { self?.choices = list }
+        }
+    }
 
     func stop() {
+        notice = ""
         active?.cancel()
         active = nil
         playing = false
@@ -92,7 +119,8 @@ private final class LampVoice: ObservableObject {
         if resume { speak() }
     }
 
-    func toggle(_ sentences: [String]) {
+    func toggle(_ sentences: [String], profile: LampProfile) {
+        self.profile = profile
         lines = sentences
         if playing {
             stop()
@@ -111,7 +139,7 @@ private final class LampVoice: ObservableObject {
         active = request
         notice = "正在准备中文语音"
         playing = true
-        speaker.read(line, request: request) { [weak self] range, error in
+        speaker.read(line, profile: profile, request: request) { [weak self] range, error in
             DispatchQueue.main.async {
                 guard let self, self.active === request else { return }
                 if let range {
@@ -127,7 +155,12 @@ private final class LampVoice: ObservableObject {
                     self.offset = 0
                     if self.index + 1 < self.lines.count {
                         self.index += 1
-                        self.speak()
+                        let pause = LampRequest()
+                        self.active = pause
+                        DispatchQueue.main.asyncAfter(deadline: .now() + self.profile.pause) { [weak self] in
+                            guard let self, self.active === pause else { return }
+                            self.speak()
+                        }
                     } else {
                         self.playing = false
                         self.notice = "本页已读完"
@@ -150,6 +183,21 @@ struct ReadingLamp: View {
     let insets: EdgeInsets
     let close: () -> Void
     @StateObject private var voice = LampVoice()
+    @State private var settings = false
+    @AppStorage("lamp.voice") private var identifier = ""
+    @AppStorage("lamp.speed") private var speed = 0.94
+    @AppStorage("lamp.pitch") private var pitch = 1.0
+    @AppStorage("lamp.pause") private var pause = 0.18
+    private var profile: Binding<LampProfile> {
+        Binding(get: {
+            LampProfile(identifier: identifier, speed: speed, pitch: pitch, pause: pause)
+        }, set: {
+            identifier = $0.identifier
+            speed = $0.speed
+            pitch = $0.pitch
+            pause = $0.pause
+        })
+    }
     @State private var heard = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
@@ -180,6 +228,10 @@ struct ReadingLamp: View {
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .foregroundStyle(.white)
+        .onAppear { voice.prepare() }
+        .sheet(isPresented: $settings) {
+            LampSettings(reader: voice, profile: profile)
+        }
         .onChange(of: phase) {
             if phase == .background { voice.stop() }
         }
@@ -214,6 +266,9 @@ struct ReadingLamp: View {
             Label("灯下听读", systemImage: "waveform").foregroundStyle(gold)
             Text("第 " + String(page) + " 页").foregroundStyle(.secondary)
             Spacer()
+            Button { voice.stop(); settings = true } label: {
+                Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
+            }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")
             Button(action: close) {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
             }.accessibilityLabel("回到书页").accessibilityIdentifier("lamp-close")
@@ -253,7 +308,7 @@ struct ReadingLamp: View {
                 Button { voice.move(to: voice.index - 1) } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index == 0).accessibilityLabel("上一句")
-                Button { voice.toggle(text.lines) } label: {
+                Button { voice.toggle(text.lines, profile: profile.wrappedValue) } label: {
                     Image(systemName: voice.playing ? "pause.fill" : "play.fill")
                         .frame(width: 56, height: 56).background(gold, in: Circle()).foregroundStyle(.black)
                 }.accessibilityLabel(voice.playing ? "暂停" : "朗读").accessibilityIdentifier("lamp-play")
