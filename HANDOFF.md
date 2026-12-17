@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-17 北京时间，第 201 轮已通过官方铰链、外屏书廊居中与中文跟读联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-17 北京时间，第 203 轮四馆听读与官方铰链通过，24 个姿态检查点。第 201 轮另有语音联测。真机分屏、倒扣外屏和音质仍待验证。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 新智能体先从这里进入
 
@@ -9,12 +9,19 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [8ac2d07](https://github.com/jinzhx2026/duo-reader/commit/8ac2d07bf71fe9fcca4a440461fb3f650efa0f62)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [edc3ed7](https://github.com/jinzhx2026/duo-reader/commit/edc3ed784fb24b2be7cc686615e2f81a5b318b24)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
 | 接手第一步 | 按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+[#203](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652) · edc3ed7 · [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652/job/154330452507) · [24 张截图、清单及连续录屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652/artifacts/17120412323)。iOS 27.3 Duo 模拟器四项 UI 测试通过，Swift 核心和 35 项 Python 通过。
+
+- 四本样书分别检查竖屏、横屏、转正、半折、展开和重新闭合。方向用 XCUIDevice.orientation，角度用 XCUIHinge。每次核对第 1 页第 2 句原文、按钮状态、正文与播放键是否相交。半折时实际点下一句、上一句，回到原句。退出后检查 source=api、closed、anchor=1。外屏横读仅为闭合旋转，不代表帐篷着桌。
+- 选用 [aisle-video] 触发独立检查，ci/select_xcode.sh 要求 27.3。模拟器 -reader 可附加 -edition=reader.sample.river 等选择样书，不写入真实进度。切屏后等待可操作的播放键、目标显示器纵横比与非黑画面，最长 25 秒。图像看 EXIF 朝向，勿把竖向原始像素误读成横排失败。
+- BalancedVerse 在 SwiftUI Layout 内测量实际排版，短段落在相同行数内收窄行宽，保留原文与朗读偏移。已按方向核对 24 张截图，无黑帧。竖屏天文馆正文由 346.7 点收至 240 点，地理馆由 346.7 点收至 266.7 点，均保持三行，末行不再只剩一个字和句号。此轮未启动语音。下一轮复核大字号、中英混排、字幕高亮和真机帐篷姿态。
+- [#202](https://github.com/jinzhx2026/duo-reader/actions/runs/50057023369) · c7fcddb。首版四馆检查通过 3/4。地理馆半折时播放键一度不可点，三张半折和一张闭合截图为黑帧。第 203 轮保留可点击断言并增加实际切句。
 
 [#201](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174) · 8ac2d07 · [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174/job/154305529182) · [外屏视频与翻页数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50053455174/artifacts/17117302173)。iOS 27.3 Duo 模拟器通过，Swift 核心、35 项 Python、8 次松手和 UI 测试均成功。
 
@@ -680,6 +687,8 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 | 2026-12-17 | #199 · f9d5ffd | 复用语音对象，慢启动可取消 | 详见顶部结果 |
 | 2026-12-17 | #200 · 0d23e0f | 听读书廊与四馆展品，音色超时 | 修复居中并重测 |
 | 2026-12-17 | #201 · 8ac2d07 | 官方铰链、外屏居中、真实跟读和暂停通过 | 真机横屏与其余三馆 |
+| 2026-12-17 | #202 · c7fcddb | 四馆竖横屏、官方开合，3/4 通过 | 排查切屏黑帧 |
+| 2026-12-17 | #203 · edc3ed7 | 平衡断行、等候亮屏、半折切句，4/4 通过 | 真机倒扣、大字号 |
 
 ## 第 134 轮历史交接快照
 

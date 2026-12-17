@@ -31,6 +31,12 @@
 
 参考 [Apple 动效建议](https://developer.apple.com/design/human-interface-guidelines/motion)、[SwiftUI Canvas](https://developer.apple.com/documentation/swiftui/canvas) 与 [TinyRenderer 图形学教程](https://github.com/ssloy/tinyrenderer) 的透视思路。实现为项目原生 Swift 代码。真机后续比较深色环境下的眩光、横屏文字行数、四馆识别度与连续播放耗电。
 
+### 四馆联测
+
+[第 203 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50060706652)在 iOS 27.3 Duo 模拟器上核对《雾港来信》《长河落日》《夜行手记》《纸上山河》各自的首篇。外屏竖读、横读、转正、内屏半折、展开、合回外屏都保留第 1 页第 2 句。半折时可向前切到第 3 句，再退回第 2 句。截图根据实际屏幕方向查看。此轮以可操作的亮屏为准，未验证开合期间每一帧的过渡效果。
+
+短句的行宽由 BalancedVerse 按字体逐次测量，不修改语音字符串。缩短过长的前两行后，最后一行有足够的文字供眼睛停留。后续应检查中文专名、引号与混排单词是否在合适的位置换行，并单独验证横向帐篷姿态。
+
 ## 让文字跟着声音走
 
 当前实现用系统中文语音的实际朗读范围点亮字词。跳句时停掉旧句，旧回调不得改变新句。没有语音时保留静态读句。减少动态效果时保留颜色和下划线。正文不会发送到项目服务器。
