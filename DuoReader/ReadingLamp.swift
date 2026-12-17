@@ -59,8 +59,9 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             speaker.delegate = self
             guard request.valid else { return }
             let list = catalogLock.withLock { choices }
-            let selected = list.first { $0.id == profile.identifier } ?? list.first { $0.mainland }
-            let preferred = (profile.identifier.isEmpty ? selected?.id : profile.identifier).flatMap { AVSpeechSynthesisVoice(identifier: $0) }
+            let selected = list.first { $0.id == profile.identifier }
+            let saved = selected?.voice ?? (profile.identifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: profile.identifier))
+            let preferred = saved ?? list.first { $0.mainland }?.voice
             guard let voice = preferred ?? AVSpeechSynthesisVoice(language: "zh-CN") else {
                 update(nil, "未找到中文语音，仍可逐句阅读")
                 return
@@ -195,6 +196,10 @@ final class LampVoice: ObservableObject {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.active === request, self.highlight == nil else { return }
+            self.notice = "语音启动较慢，可点暂停取消"
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
             self.stop()
             self.notice = "语音暂不可用，仍可逐句阅读"

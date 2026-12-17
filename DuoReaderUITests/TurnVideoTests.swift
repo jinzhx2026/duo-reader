@@ -194,12 +194,16 @@ final class TurnVideoTests: XCTestCase {
         XCTAssertEqual(play.label, "朗读")
         print("LAMP returned from settings " + expected)
         play.tap()
-        let deadline = Date().addingTimeInterval(12)
+        let deadline = Date().addingTimeInterval(45)
         while Date() < deadline && !((position.value as? String)?.contains("已跟读") ?? false) {
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         }
         print("LAMP speech status: " + position.label + " " + (position.value as? String ?? ""))
-        XCTAssertTrue((position.value as? String)?.contains("已跟读") == true, "No speech range callback")
+        guard (position.value as? String)?.contains("已跟读") == true else {
+            XCTFail("No speech range callback")
+            app.buttons["lamp-close"].tap()
+            return
+        }
         // A delayed tap on a finished page restarts it. When already on
         // the final sentence, require a natural finish instead.
         if !app.buttons["lamp-next"].isEnabled || play.label == "重读本页" {
@@ -209,7 +213,11 @@ final class TurnVideoTests: XCTestCase {
             XCTAssertEqual(position.label, "本页已读完")
             print("LAMP reached end", position.value ?? "")
         } else {
-            XCTAssertEqual(play.label, "暂停")
+            guard play.label == "暂停" else {
+                XCTFail("Playback stopped before the final sentence")
+                app.buttons["lamp-close"].tap()
+                return
+            }
             play.tap()
             XCTAssertEqual(play.label, "朗读")
             print("LAMP paused", position.value ?? "")

@@ -9,6 +9,7 @@ struct LampProfile: Equatable {
 }
 
 struct LampChoice: Identifiable {
+    let voice: AVSpeechSynthesisVoice
     let id: String
     let label: String
     let mainland: Bool
@@ -23,7 +24,7 @@ struct LampChoice: Identifiable {
             let quality = voice.quality
             let grade = quality == .premium ? "优质" : quality == .enhanced ? "增强" : "标准"
             let language = Locale(identifier: "zh_CN").localizedString(forIdentifier: voice.language) ?? voice.language
-            return LampChoice(id: voice.identifier, label: "\(voice.name) · \(language) · \(grade)",
+            return LampChoice(voice: voice, id: voice.identifier, label: "\(voice.name) · \(language) · \(grade)",
                               mainland: tag == "zh-cn" || tag == "zh-hans-cn",
                               rank: quality == .premium ? 2 : quality == .enhanced ? 1 : 0)
         }.sorted {
