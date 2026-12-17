@@ -28,8 +28,13 @@ struct LibraryView: View {
     @State private var returningSince: Date?
     @State private var bookSeated = false
     @State private var held = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var deviceReduced
+    @AppStorage("desk.quiet") private var quietDesk = false
+    private var reduceMotion: Bool { deviceReduced || quietDesk }
     var onPick: (Book, ReadingDestination?) -> Void
+    @AppStorage("desk.autoTour") private var autoTour = true
+    @State private var deskOpen = false
+    @State private var resumeDeskTour = false
     @State private var showAtlas = false
     @State private var records: [String: ReadingRecord] = [:]
     @State private var atlasSources: [ReadingSource] = []
@@ -48,7 +53,7 @@ struct LibraryView: View {
     private var inMotion: Bool { returning != nil || (flying != nil && !held) }
 
     @State private var course = ArchiveCourse()
-    @State private var cruiseStart: Date? = Date()
+    @State private var cruiseStart: Date?
     @State private var section: LibrarySection?
     @State private var steering: Date?
     private let turnDuration: TimeInterval = 1.58
@@ -106,7 +111,7 @@ struct LibraryView: View {
         if hallReady == nil {
             ArchiveAudit.record("controls-ready")
             hallReady = Date()
-            if !arriving && selected == nil { cruiseStart = Date() }
+            if autoTour && !arriving && selected == nil { cruiseStart = Date() }
         }
     }
 
@@ -215,7 +220,7 @@ struct LibraryView: View {
                 if !reading { refreshShelf() }
             }
             .onChange(of: arriving) {
-                if !arriving { cruiseStart = Date() }
+                if autoTour && !arriving { cruiseStart = Date() }
             }
             .onChange(of: editing) {
                 if editing { stopRotation() }
@@ -270,6 +275,12 @@ struct LibraryView: View {
                 destination = nil
             }
         }
+        .sheet(isPresented: $deskOpen, onDismiss: {
+            if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }
+        }) {
+            ReaderServiceDesk(start: .page)
+        }
+        .onChange(of: autoTour) { resumeDeskTour = autoTour }
         .fullScreenCover(isPresented: $showAtlas, onDismiss: {
             refreshShelf()
             if let destination, let book = sampleBooks.first(where: { $0.storageKey == destination.address.book }) {
@@ -365,6 +376,17 @@ struct LibraryView: View {
                 Text("飞出").foregroundColor(.cyan).bold()
                     .frame(width: 52, height: 44).contentShape(Rectangle())
             }
+            Button {
+                editing = false
+                resumeDeskTour = cruising
+                stopRotation()
+                deskOpen = true
+            } label: {
+                Image(systemName: "person.text.rectangle")
+                    .font(.title3).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.53))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("读者服务台").accessibilityIdentifier("library-settings")
             if !side { focusButton }
         }
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)

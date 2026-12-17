@@ -23,6 +23,9 @@ if PAIR:
 VOICE = os.getenv("VOICE_PROOF") == "1"
 if VOICE:
     CASES = {"testTempoSamples": "voice"}
+DESK = os.getenv("DESK_PROOF") == "1"
+if DESK:
+    CASES = {"testReaderServiceDesk": "desk"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -200,6 +203,8 @@ def verify():
         cycle = "fold half unfold hold close returned closed".split()
     if VOICE:
         expected = "catalog choice samples calm brisk natural fold unfold hold close closed done".split()
+    if DESK:
+        expected = "library paper voice reader lamp fold unfold hold close closed".split()
     for book in CASES.values():
         if PAIR:
             expected = ["ready"] + cycle * 3
@@ -217,7 +222,7 @@ def verify():
     if VOICE:
         from voice_samples import audit
         evidence["samples"] = audit(OUT / "lamp-proof", imageio_ffmpeg.get_ffmpeg_exe())
-    elif PAIR:
+    elif PAIR or DESK:
         print("Uninstrumented pair: use original recordings and action order")
     elif trace_file.exists():
         with trace_file.open() as stream:

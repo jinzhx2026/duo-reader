@@ -19,9 +19,11 @@ struct ReaderScreen: View {
     let onClose: () -> Void
     private let store: UserDefaults?
     @State private var record: ReadingRecord
-    @State private var fontSize: CGFloat = 20
-    @State private var paper = PaperTone.white
-    @State private var dimming = 0.0
+    @AppStorage("desk.points") private var points = 20
+    @AppStorage("desk.flowPoints") private var flowPoints = 0
+    @AppStorage("desk.stock") private var paper = PaperTone.white
+    @AppStorage("desk.dim") private var dimming = 0.0
+    private var fontSize: CGFloat { CGFloat(points) }
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
     @State private var lamp: LampText?
@@ -46,7 +48,9 @@ struct ReaderScreen: View {
     @State private var pendingPage = 0
     @State private var inserting = false
     @State private var pinPreview = false
-    @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
+    @Environment(\.accessibilityReduceMotion) private var deviceReduced
+    @AppStorage("desk.quiet") private var quietDesk = false
+    private var systemReducedMotion: Bool { deviceReduced || quietDesk }
     private var reduceMotion: Bool {
         #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-stillLab") { return true }
@@ -85,6 +89,10 @@ struct ReaderScreen: View {
         var saved = defaults.map {
             ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: $0)
         } ?? ReadingRecord(page: args.contains("-flip") ? 2 : 0)
+        if !snapshot && saved.shelfMark == .unopened && saved.continuous == nil &&
+           UserDefaults.standard.bool(forKey: "desk.flowDefault") { saved.continuous = true }
+        let configured = UserDefaults.standard.integer(forKey: "desk.flowPoints")
+        if configured > 0 { saved.flowPoints = configured }
         if let destination, destination.address.book == book.storageKey,
            book.pages.indices.contains(destination.address.page) {
             saved.continuous = nil
@@ -212,7 +220,6 @@ struct ReaderScreen: View {
             if citation?.address.page != record.page { citation = nil }
         }
         .onChange(of: layout.spread) {
-            showAppearance = false
             // Reopening is always immersive. Never reopen a side panel merely
             // because the previous session closed while taking notes.
             exitTicket = nil
@@ -350,6 +357,19 @@ struct ReaderScreen: View {
                 .padding(.bottom, insets.bottom + 4)
             }
         }
+        .sheet(isPresented: $showAppearance) {
+            ReaderServiceDesk(start: .page, currentMode: Binding(
+                get: { record.continuous == true },
+                set: { enabled in
+                    if enabled && record.flowPoints == nil { record.flowPoints = points }
+                    mode = .book
+                    controlsVisible = false
+                    record.continuous = enabled
+                }), existingPoints: record.flowPoints)
+        }
+        .onChange(of: flowPoints) {
+            if flowPoints > 0 { record.flowPoints = flowPoints }
+        }
     }
 
     private func openLamp() {
@@ -384,7 +404,8 @@ struct ReaderScreen: View {
             if record.continuous == true {
                 ContinuousReader(source: book, viewport: viewport, insets: insets,
                                  paper: paper, record: $record, trace: trace,
-                                 inserting: inserting, reduced: reduceMotion, returnToShelf: returnToShelf)
+                                 inserting: inserting, reduced: reduceMotion, returnToShelf: returnToShelf,
+                                 openDesk: { showAppearance = true })
                     .allowsHitTesting(!inserting)
                     .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
             } else {
@@ -578,12 +599,10 @@ struct ReaderScreen: View {
             }
             DuoBarItem(placement: .bottomBar) {
                 Button { showAppearance = true } label: {
-                    Image(systemName: "textformat.size").frame(width: 44, height: 44).contentShape(Rectangle())
+                    Image(systemName: "person.text.rectangle").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
-                .popover(isPresented: $showAppearance) {
-                    appearanceControls.presentationCompactAdaptation(.popover)
-                }
+
             }
             DuoBarItem(placement: .bottomBar) {
                 dockItem("chart.bar", "进度") {
@@ -615,52 +634,10 @@ struct ReaderScreen: View {
         }
     }
 
-    private var appearanceControls: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text("阅读设置").font(.headline)
-                Spacer()
-                Button("完成") { showAppearance = false }
-                    .frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("appearance-done")
-            }
-            Divider()
-            setting("字号", "textformat.size", "\(Int(fontSize))", increaseType)
-            setting("纸色", "circle.lefthalf.filled", paper.rawValue, cycleStock)
-            setting("亮度", "sun.max", "\(Int(((1 - dimming) * 100).rounded()))%", cycleLight)
-        }
-        .padding(16).frame(width: 236)
-    }
-
-    private func setting(_ title: String, _ icon: String, _ value: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Label(title, systemImage: icon)
-                Spacer()
-                Text(value).monospacedDigit()
-            }
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .accessibilityLabel(title).accessibilityValue(value)
-    }
-
-    private func increaseType() { fontSize = fontSize >= 24 ? 16 : fontSize + 2 }
-    private func cycleLight() { dimming = dimming >= 0.35 ? 0 : dimming + 0.12 }
-    private func cycleStock() {
-        switch paper {
-        case .white: paper = .cream
-        case .cream: paper = .green
-        case .green: paper = .white
-        }
-    }
-
     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
             dockItem("list.bullet", "目录") { panel = .contents }
-            dockItem("textformat.size", "字号", action: increaseType)
-                .accessibilityValue("\(Int(fontSize))")
-            dockItem("circle.lefthalf.filled", "纸色", action: cycleStock)
-            .accessibilityValue(paper.rawValue)
-            dockItem("sun.max", "亮度", action: cycleLight)
-                .accessibilityValue("\(Int(((1 - dimming) * 100).rounded()))%")
+            dockItem("person.text.rectangle", "设置") { showAppearance = true }
+                .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
             dockItem("chart.bar", "进度") {
                 pendingPage = record.page
                 panel = .progress

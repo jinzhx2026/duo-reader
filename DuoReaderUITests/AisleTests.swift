@@ -415,4 +415,104 @@ final class VoiceProofTests: XCTestCase {
         mark("done")
     }
 }
+
+@MainActor
+final class DeskTests: XCTestCase {
+    func testReaderServiceDesk() {
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
+        let angle = hinge.angle
+        let orientation = device.orientation
+        let app = XCUIApplication()
+        defer { app.terminate(); device.orientation = orientation; hinge.angle = angle }
+        func mark(_ name: String) {
+            print("DUO_EVENT", "desk", name, Date().timeIntervalSince1970)
+        }
+        func dwell(_ seconds: Double) {
+            RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+        }
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            guard button.waitForExistence(timeout: 15) else { XCTFail("Missing " + id); return }
+            button.tap()
+        }
+        func checkDesk() {
+            XCTAssertTrue(app.staticTexts["desk-title"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["desk-阅读"].exists)
+            XCTAssertTrue(app.buttons["desk-听读"].exists)
+            XCTAssertTrue(app.buttons["desk-书馆"].exists)
+        }
+        hinge.angle = 0
+        device.orientation = .portrait
+        app.launchArguments = ["-nosplash"]
+        app.launch()
+        guard app.buttons["library-settings"].waitForExistence(timeout: 65) else { XCTFail("No library desk"); return }
+        mark("library")
+        tap("library-settings")
+        checkDesk()
+        let font = app.buttons["desk-font"]
+        let prior = font.value as? String
+        tap("desk-font")
+        let saved = font.value as? String
+        XCTAssertNotNil(saved)
+        XCTAssertNotEqual(saved, prior)
+        tap("desk-stock-暖白")
+        mark("paper")
+        tap("desk-书馆")
+        let lights = app.switches["desk-lights"]
+        guard lights.waitForExistence(timeout: 10) else { XCTFail("No lighting switch"); return }
+        let before = lights.value as? String
+        lights.tap()
+        XCTAssertNotEqual(lights.value as? String, before)
+        lights.tap()
+        tap("desk-听读")
+        tap("lamp-tempo-calm")
+        XCTAssertTrue(app.buttons["lamp-tempo-calm"].isSelected)
+        mark("voice")
+        tap("appearance-done")
+        app.terminate()
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample.hills", "-showcontrols"]
+        app.launch()
+        guard app.buttons["controls"].waitForExistence(timeout: 35) else { XCTFail("No reader"); return }
+        if !app.buttons["reading-appearance"].exists { tap("controls") }
+        tap("reading-appearance")
+        checkDesk()
+        XCTAssertEqual(font.value as? String, saved)
+        XCTAssertTrue(app.buttons["desk-stock-暖白"].isSelected)
+        mark("reader")
+        tap("appearance-done")
+        if !app.buttons["目录"].exists { tap("controls") }
+        tap("目录")
+        tap("lamp-open")
+        tap("lamp-next")
+        tap("lamp-settings")
+        checkDesk()
+        XCTAssertTrue(app.buttons["lamp-tempo-calm"].isSelected)
+        mark("lamp")
+        tap("desk-阅读")
+        XCTAssertEqual(font.value as? String, saved)
+        tap("lamp-done")
+        mark("fold")
+        hinge.angle = .pi / 2
+        XCTAssertTrue(app.staticTexts["lamp-exhibit"].waitForNonExistence(timeout: 15))
+        dwell(1.5)
+        tap("lamp-settings")
+        checkDesk()
+        tap("desk-书馆")
+        mark("unfold")
+        hinge.angle = .pi
+        dwell(1.5)
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        checkDesk()
+        mark("hold")
+        dwell(3.1)
+        tap("lamp-done")
+        mark("close")
+        hinge.angle = 0
+        XCTAssertTrue(app.staticTexts["lamp-exhibit"].waitForExistence(timeout: 15))
+        XCTAssertEqual(app.staticTexts["lamp-position"].value as? String, "第 1 页，第 2 句")
+        mark("closed")
+        dwell(2)
+    }
+}
 #endif

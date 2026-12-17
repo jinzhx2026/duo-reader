@@ -267,22 +267,12 @@ struct ReadingLamp: View {
     let close: () -> Void
     @StateObject private var voice = LampVoice()
     @State private var settings = false
-    @AppStorage("lamp.voice") private var identifier = ""
-    @AppStorage("lamp.speed") private var speed = 0.94
-    @AppStorage("lamp.pitch") private var pitch = 1.0
-    @AppStorage("lamp.pause") private var pause = 0.18
-    private var profile: Binding<LampProfile> {
-        Binding(get: {
-            LampProfile(identifier: identifier, speed: speed, pitch: pitch, pause: pause)
-        }, set: {
-            identifier = $0.identifier
-            speed = $0.speed
-            pitch = $0.pitch
-            pause = $0.pause
-        })
-    }
+    private var preferences = LampPreferences()
+    @AppStorage("desk.lights") private var lights = true
     @State private var heard = false
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.accessibilityReduceMotion) private var deviceReduced
+    @AppStorage("desk.quiet") private var quietDesk = false
+    private var reduced: Bool { deviceReduced || quietDesk }
     @Environment(\.scenePhase) private var phase
     private let gold = Color(red: 1, green: 0.81, blue: 0.49)
 
@@ -323,7 +313,7 @@ struct ReadingLamp: View {
                 let travel = CGFloat(voice.index) / CGFloat(max(1, text.lines.count - 1))
                 LampAisle(advance: reduced ? 0 : travel)
                     .animation(reduced ? nil : .easeInOut(duration: 0.65), value: travel)
-                if voice.spokenRange != nil && !reduced {
+                if lights && voice.spokenRange != nil && !reduced {
                     LampReadingLights(progress: progress)
                         .animation(voice.playing ? .linear(duration: 0.16) : nil, value: progress)
                 }
@@ -385,7 +375,7 @@ struct ReadingLamp: View {
         }
         .onAppear { voice.prepare() }
         .sheet(isPresented: $settings) {
-            LampSettings(reader: voice, profile: profile)
+            ReaderServiceDesk(start: .voice, voice: voice)
         }
         .onChange(of: phase) {
             if phase == .background { voice.stop() }
@@ -523,7 +513,7 @@ struct ReadingLamp: View {
                 Button { voice.move(to: voice.index - 1) } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index == 0).accessibilityLabel("上一句")
-                Button { voice.toggle(text.lines, profile: profile.wrappedValue) } label: {
+                Button { voice.toggle(text.lines, profile: preferences.profile.wrappedValue) } label: {
                     Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
                         .frame(width: 48, height: 48).background(gold, in: Circle()).foregroundStyle(.black)
                         .frame(width: 56, height: 56)

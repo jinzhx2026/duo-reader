@@ -50,6 +50,7 @@ struct ContentView: View {
         }
     }
 
+
     private var standardSurface: some View {
         Group {
             if innerProbe {
@@ -163,13 +164,17 @@ struct OpenBookView: View {
     let destination: ReadingDestination?
     let viewport: BookViewport
     let insets: EdgeInsets
+    @AppStorage("desk.points") private var deskPoints = 20
+    @AppStorage("desk.stock") private var deskPaper = PaperTone.white
     @State private var record = ReadingRecord()
     @State private var flowCache = ContinuousReader.Cache()
     @State private var withdrawing = false
     @State private var markedPage: Int?
     @State private var folding = false
     @State private var expanded = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var deviceReduced
+    @AppStorage("desk.quiet") private var quietDesk = false
+    private var reduceMotion: Bool { deviceReduced || quietDesk }
     var looping: Bool = false
     var onDone: () -> Void
     @State private var coverImage: UIImage?
@@ -198,6 +203,10 @@ struct OpenBookView: View {
             }
             #endif
             var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: defaults)
+            if saved.shelfMark == .unopened && saved.continuous == nil &&
+                UserDefaults.standard.bool(forKey: "desk.flowDefault") { saved.continuous = true }
+            let configured = UserDefaults.standard.integer(forKey: "desk.flowPoints")
+            if configured > 0 { saved.flowPoints = configured }
             if saved.shelfMark != .unopened { markedPage = saved.page }
             if let destination, destination.address.book == book.storageKey,
                book.pages.indices.contains(destination.address.page) {
@@ -352,8 +361,8 @@ struct OpenBookView: View {
         let printedBook = flow?.edition.book ?? book
         let anchor = flow?.page ?? record.page
         let window = ReadingWindow(count: printedBook.pages.count, spread: spread, anchor: anchor)
-        let paper = SpreadReader(book: printedBook, fontSize: CGFloat(flow?.edition.metrics.points ?? 20),
-                                 page: .constant(anchor), paper: .white,
+        let paper = SpreadReader(book: printedBook, fontSize: CGFloat(flow?.edition.metrics.points ?? deskPoints),
+                                 page: .constant(anchor), paper: deskPaper,
                                  format: layout, hinge: viewport.hinge, controlsVisible: false,
                                  topInset: insets.top, bottomInset: insets.bottom,
                                  leadingInset: insets.leading, trailingInset: insets.trailing,

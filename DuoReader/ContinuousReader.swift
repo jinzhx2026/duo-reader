@@ -14,6 +14,7 @@ struct ContinuousReader: View {
     let inserting: Bool
     let reduced: Bool
     let returnToShelf: () -> Void
+    let openDesk: () -> Void
 
     struct Metrics: Equatable {
         let extent: CGSize
@@ -331,9 +332,9 @@ struct ContinuousReader: View {
                                 .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
                             }
                             DuoBarItem(placement: .bottomBar) {
-                                Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
-                                    Image(systemName: "textformat.size").frame(width: 44, height: 44).contentShape(Rectangle())
-                                }.accessibilityLabel("字号").accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+                                Button { openDesk() } label: {
+                                    Image(systemName: "person.text.rectangle").frame(width: 44, height: 44).contentShape(Rectangle())
+                                }.accessibilityLabel("读者服务台").accessibilityIdentifier("flow-settings").accessibilityValue("\(points)")
                             }
                         }
                     }
@@ -368,10 +369,10 @@ private extension ContinuousReader {
         }
         .disabled(window.next == nil)
         .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
-        Button { record.flowPoints = points >= 28 ? 16 : points + 2 } label: {
-            Text("字号").frame(width: 44, height: 44).contentShape(Rectangle())
+        Button { openDesk() } label: {
+            Text("设置").frame(width: 44, height: 44).contentShape(Rectangle())
         }
-            .accessibilityIdentifier("flow-font").accessibilityValue("\(points)")
+            .accessibilityIdentifier("flow-settings").accessibilityValue("\(points)")
 
     }
 

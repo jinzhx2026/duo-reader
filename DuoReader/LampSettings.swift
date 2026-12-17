@@ -66,7 +66,6 @@ struct LampChoice: Identifiable {
 struct LampSettings: View {
     @ObservedObject var reader: LampVoice
     @Binding var profile: LampProfile
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @StateObject private var sample: LampVoice
 
@@ -81,8 +80,7 @@ struct LampSettings: View {
     private let passage = ["天快亮了，潮水刚刚退去。", "你听，远处是不是有船靠岸了？"]
 
     var body: some View {
-        NavigationStack {
-            Form {
+        Form {
                 Section("听一听") {
                     Text(passage.joined()).font(.body).lineSpacing(5)
                     Button(sample.playing ? "停止试听" : "试听这两句") {
@@ -121,17 +119,11 @@ struct LampSettings: View {
                     adjustment("语速", $profile.speed, 0.75...1.20, "×")
                     adjustment("音高", $profile.pitch, 0.88...1.12, "×")
                     adjustment("句间停顿", $profile.pause, 0...0.8, " 秒")
-                    Button("恢复默认") { profile = LampProfile() }
+                    Button("恢复默认音色与节奏") { profile = LampProfile() }
                 }
-            }
-            .navigationTitle("朗读声音")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }.accessibilityIdentifier("lamp-done")
-                }
-            }
         }
+        .scrollContentBackground(.hidden)
+        .onAppear { reader.prepare() }
         .onChange(of: profile) { sample.stop() }
         #if targetEnvironment(simulator)
         .onChange(of: profile.identifier) {
@@ -278,3 +270,187 @@ private final class SampleSink: @unchecked Sendable {
     }
 }
 #endif
+
+// A single set of keys also preserves voice profiles saved before the desk.
+struct LampPreferences: DynamicProperty {
+    @AppStorage("lamp.voice") private var identifier = ""
+    @AppStorage("lamp.speed") private var speed = 0.94
+    @AppStorage("lamp.pitch") private var pitch = 1.0
+    @AppStorage("lamp.pause") private var pause = 0.18
+    var profile: Binding<LampProfile> {
+        Binding(get: {
+            LampProfile(identifier: identifier, speed: speed, pitch: pitch, pause: pause)
+        }, set: {
+            identifier = $0.identifier
+            speed = $0.speed
+            pitch = $0.pitch
+            pause = $0.pause
+        })
+    }
+}
+
+struct ReaderServiceDesk: View {
+    enum Drawer: String, CaseIterable { case page = "阅读", voice = "听读", hall = "书馆" }
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
+    @State private var drawer: Drawer
+    @StateObject private var reader: LampVoice
+    private var preferences = LampPreferences()
+    private let initial: Drawer
+    private let currentMode: Binding<Bool>?
+    private let existingPoints: Int?
+    @AppStorage("desk.points") private var points = 20
+    @AppStorage("desk.flowPoints") private var flowPoints = 0
+    @AppStorage("desk.stock") private var stock = PaperTone.white
+    @AppStorage("desk.dim") private var dim = 0.0
+    @AppStorage("desk.autoTour") private var tour = true
+    @AppStorage("desk.lights") private var lights = true
+    @AppStorage("desk.quiet") private var quiet = false
+    @AppStorage("desk.flowDefault") private var newFlow = false
+    private let pine = Color(red: 0.065, green: 0.225, blue: 0.205)
+    private let brass = Color(red: 0.94, green: 0.79, blue: 0.51)
+    private let vellum = Color(red: 0.973, green: 0.95, blue: 0.878)
+
+    init(start: Drawer, voice: LampVoice? = nil, currentMode: Binding<Bool>? = nil, existingPoints: Int? = nil) {
+        self.existingPoints = existingPoints
+        initial = start
+        self.currentMode = currentMode
+        _drawer = State(initialValue: start)
+        _reader = StateObject(wrappedValue: voice ?? LampVoice())
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            masthead
+            HStack(spacing: 6) {
+                ForEach(Drawer.allCases, id: \.self) { section in
+                    Button { drawer = section } label: {
+                        Text(section.rawValue).font(.headline).tracking(2)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(drawer == section ? pine : brass)
+                            .background(drawer == section ? vellum : pine.opacity(0.8),
+                                        in: UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10))
+                    }
+                    .accessibilityIdentifier("desk-" + section.rawValue)
+                    .accessibilityAddTraits(drawer == section ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 18)
+            Group {
+                switch drawer {
+                case .page: pageSettings
+                case .voice: LampSettings(reader: reader, profile: preferences.profile)
+                case .hall: hallSettings
+                }
+            }
+            .tint(pine)
+            .background(vellum)
+        }
+        .background(LinearGradient(colors: [pine, Color(red: 0.025, green: 0.10, blue: 0.105)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(.light)
+        .presentationDragIndicator(.visible)
+    }
+
+    private var masthead: some View {
+        HStack(spacing: 12) {
+            if height != .compact {
+                Image(systemName: "building.columns.fill").font(.title2)
+                    .foregroundStyle(brass).frame(width: 46, height: 46)
+                    .overlay(Circle().stroke(brass, lineWidth: 1))
+                    .overlay(Circle().inset(by: 4).stroke(brass.opacity(0.55), lineWidth: 0.6))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                if height != .compact {
+                    Text("知树图书馆  ·  读者证").font(.caption2).tracking(2).foregroundStyle(brass)
+                }
+                Text("读者服务台").font(.system(.title2, design: .serif, weight: .semibold))
+                    .foregroundStyle(vellum).accessibilityIdentifier("desk-title")
+            }
+            Spacer(minLength: 2)
+            Button("完成") { dismiss() }
+                .font(.headline).foregroundStyle(brass)
+                .padding(.horizontal, 14).frame(minHeight: 44)
+                .overlay(Capsule().stroke(brass.opacity(0.65), lineWidth: 1))
+                .accessibilityIdentifier(initial == .voice ? "lamp-done" : "appearance-done")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, height == .compact ? 6 : 22)
+        .padding(.bottom, height == .compact ? 4 : 16)
+    }
+
+    private var pageSettings: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("试读页   /   纸上山河").font(.caption).tracking(2).foregroundStyle(pine)
+                    Divider()
+                    Text("父亲用铅笔圈出我们的起点。")
+                        .font(.system(size: CGFloat(points), design: .serif)).lineSpacing(4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16).background(stock.color)
+                .overlay(Color.black.opacity(dim))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.brown.opacity(0.3)))
+                .shadow(color: .brown.opacity(0.12), radius: 3, y: 3)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }
+            Section("纸张与灯光") {
+                Button {
+                    points = points >= 24 ? 16 : points + 2
+                } label: {
+                    HStack { Label("字号", systemImage: "textformat.size"); Spacer(); Text("\(points) 磅").monospacedDigit() }
+                        .frame(minHeight: 38)
+                }.accessibilityLabel("字号").accessibilityValue(String(points)).accessibilityIdentifier("desk-font")
+                HStack {
+                    Text("纸色")
+                    Spacer()
+                    ForEach(PaperTone.allCases, id: \.self) { tone in
+                        Button { stock = tone } label: {
+                            Text(tone.rawValue).font(.subheadline)
+                                .padding(.horizontal, 8).frame(minHeight: 40)
+                                .background(tone.color, in: RoundedRectangle(cornerRadius: 5))
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(stock == tone ? pine : .brown.opacity(0.3), lineWidth: stock == tone ? 2 : 1))
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityAddTraits(stock == tone ? .isSelected : [])
+                        .accessibilityIdentifier("desk-stock-" + tone.rawValue)
+                    }
+                }
+                VStack {
+                    HStack { Label("纸面亮度", systemImage: "sun.max"); Spacer(); Text("\(Int(((1-dim)*100).rounded()))%") }
+                    Slider(value: Binding(get: { 1 - dim }, set: { dim = 1 - $0 }), in: 0.64...1, step: 0.01)
+                        .accessibilityLabel("亮度")
+                }
+            }
+            Section("排版") {
+                if let currentMode { Toggle("本书连续排版", isOn: currentMode).accessibilityIdentifier("desk-current-flow") }
+                Toggle("新书默认连续排版", isOn: $newFlow).accessibilityIdentifier("desk-default-flow")
+                Stepper("连续排版字号  \(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅",
+                        value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },
+                                       set: { flowPoints = $0 }), in: 16...28, step: 2)
+            }
+            Button("恢复阅读默认值") { points = 20; stock = .white; dim = 0; newFlow = false; flowPoints = 20 }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private var hallSettings: some View {
+        Form {
+            Section {
+                Toggle("入馆自动环游", isOn: $tour).accessibilityIdentifier("desk-tour")
+                Toggle("减弱馆内动效", isOn: $quiet).accessibilityIdentifier("desk-quiet")
+            } header: { Text("五维图书馆") } footer: {
+                Text("关闭自动环游后仍可手动浏览。系统开启减弱动态效果时，始终尊重系统选择。")
+            }
+            Section {
+                Toggle("书架跟读灯", isOn: $lights).accessibilityIdentifier("desk-lights")
+            } header: { Text("灯下听读") } footer: {
+                Text("灯光随朗读位置沿书架移动。关闭后仍保留文字高亮与进度环。")
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+}
