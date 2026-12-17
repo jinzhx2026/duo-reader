@@ -194,8 +194,13 @@ def verify():
             evidence["cover-" + key] = dict(issues=["No XCTest video"])
     expected = "enter portrait rotate landscape restore upright fold folded half next previous unfold unfolded open hold close returned closed leave back".split()
     if PAIR:
-        expected = ["ready"] + "fold half unfold hold close returned closed".split() * 3 + ["done"]
+        cycle = "fold half unfold hold close returned closed".split()
     for book in CASES.values():
+        if PAIR:
+            expected = ["ready"] + cycle * 3
+            if book == "clean":
+                expected += ["play", "speaking", "paused"] + cycle + ["resume", "advanced", "stopped"]
+            expected += ["done"]
         run = [e for e in events if e["book"] == book]
         if [e["action"] for e in run] != expected or any(
                 b["utc"] < a["utc"] for a, b in zip(run, run[1:])):

@@ -100,6 +100,9 @@ final class LampVoice: ObservableObject {
     @Published var index = 0
     @Published var playing = false
     @Published var highlight: NSRange?
+    // Keep the last spoken range on pause. The synthesizer resumes at its
+    // start, while both lights and the progress ring rest at its end.
+    @Published private(set) var spokenRange: NSRange?
     @Published var notice = ""
     private let speaker: LampSpeaker
 
@@ -142,6 +145,7 @@ final class LampVoice: ObservableObject {
         stop()
         notice = ""
         offset = 0
+        spokenRange = nil
         index = next
         if resume { speak() }
     }
@@ -153,7 +157,7 @@ final class LampVoice: ObservableObject {
             stop()
             notice = ""
         } else {
-            if notice == "本页已读完" { index = 0; offset = 0 }
+            if notice == "本页已读完" { index = 0; offset = 0; spokenRange = nil }
             speak()
         }
     }
@@ -170,9 +174,15 @@ final class LampVoice: ObservableObject {
             DispatchQueue.main.async {
                 guard let self, self.active === request else { return }
                 if let range {
+                    guard range.length > 0, range.location >= 0,
+                          range.location <= line.utf16.count,
+                          range.length <= line.utf16.count - range.location else { return }
+                    let absolute = NSRange(location: start + range.location, length: range.length)
+                    guard Range(absolute, in: self.lines[self.index]) != nil else { return }
                     self.notice = ""
-                    self.offset = start + range.location
-                    self.highlight = NSRange(location: self.offset, length: range.length)
+                    self.offset = absolute.location
+                    self.spokenRange = absolute
+                    self.highlight = absolute
                 } else if let error {
                     self.stop()
                     self.notice = error
@@ -181,6 +191,7 @@ final class LampVoice: ObservableObject {
                     self.active = nil
                     self.offset = 0
                     if self.index + 1 < self.lines.count {
+                        self.spokenRange = nil
                         self.index += 1
                         let pause = LampRequest()
                         self.active = pause
@@ -257,7 +268,6 @@ struct ReadingLamp: View {
         })
     }
     @State private var heard = false
-    @State private var lastEnd = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
     private let gold = Color(red: 1, green: 0.81, blue: 0.49)
@@ -299,6 +309,10 @@ struct ReadingLamp: View {
                 let travel = CGFloat(voice.index) / CGFloat(max(1, text.lines.count - 1))
                 LampAisle(advance: reduced ? 0 : travel)
                     .animation(reduced ? nil : .easeInOut(duration: 0.65), value: travel)
+                if voice.spokenRange != nil && !reduced {
+                    LampReadingLights(progress: progress)
+                        .animation(voice.playing ? .linear(duration: 0.16) : nil, value: progress)
+                }
                 let centered = !wide && layout.size.width >= 390
                 VStack(spacing: 6) {
                     heading
@@ -363,9 +377,8 @@ struct ReadingLamp: View {
             if phase == .background { voice.stop() }
         }
         .onDisappear { voice.stop() }
-        .onChange(of: voice.index) { lastEnd = 0 }
         .onChange(of: voice.highlight) {
-            if let range = voice.highlight { heard = true; lastEnd = NSMaxRange(range) }
+            if voice.highlight != nil { heard = true }
         }
     }
 
@@ -441,7 +454,7 @@ struct ReadingLamp: View {
 
     private var progress: CGFloat {
         let length = max(1, text.lines[voice.index].utf16.count)
-        let end = voice.highlight.map { NSMaxRange($0) } ?? lastEnd
+        let end = voice.spokenRange.map { NSMaxRange($0) } ?? 0
         if voice.notice == "本页已读完" { return 1 }
         return (CGFloat(voice.index) + CGFloat(min(length, end)) / CGFloat(length)) / CGFloat(text.lines.count)
     }
@@ -464,9 +477,9 @@ struct ReadingLamp: View {
     private var verse: some View {
         let line = text.lines[voice.index]
         var ink = AttributedString(line)
-        if let range = voice.highlight, let span = Range(range, in: line),
+        if let range = voice.highlight ?? voice.spokenRange, let span = Range(range, in: line),
            let words = Range(span, in: ink) {
-            ink[words].foregroundColor = gold
+            ink[words].foregroundColor = voice.highlight == nil ? gold.opacity(0.85) : gold
             ink[words].underlineStyle = .single
         }
         return ScrollView {
@@ -508,6 +521,7 @@ struct ReadingLamp: View {
                                 .animation(reduced ? nil : .linear(duration: 0.14), value: progress)
                         }
                 }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
+                    .accessibilityValue("本页 " + String(Int(progress * 100)) + "%")
                 Button { voice.move(to: voice.index + 1) } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index + 1 >= text.lines.count).accessibilityLabel("下一句")

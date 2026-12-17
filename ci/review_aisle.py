@@ -104,7 +104,7 @@ def side_levels(im):
 
 def pair_intervals(levels, events):
     # A sparse VFR run may include a single presentation just before black.
-    # Keep all frames. Assign cases only when all six windows are unambiguous.
+    # Keep all frames. Assign cases only when all expected windows are unambiguous.
     order = [e["book"] for e in events if e["action"] == "close"]
     windows = []
     for visible, group in itertools.groupby(levels, key=lambda x: max(x[1:]) >= 4):
@@ -120,7 +120,7 @@ def pair_intervals(levels, events):
                                   frames=len(sample)))
         windows.append(dict(first=frames[0][0], last=frames[-1][0],
                             frames=len(frames), asymmetric=spans))
-    aligned = len(order) == len(windows) == 6 and all(
+    aligned = len(order) == len(windows) and len(order) in (6, 7) and all(
         w["last"] - w["first"] >= 3 for w in windows)
     if aligned:
         for window, book in zip(windows, order):

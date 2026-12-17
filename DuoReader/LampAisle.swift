@@ -214,3 +214,43 @@ struct LampExhibit: View, Equatable {
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
+
+
+/// Two lights on the outer shelf edges. Keep this separate from the book
+/// geometry so a word callback only animates the small foreground accents.
+struct LampReadingLights: View, Animatable {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        Canvas { context, size in
+            let y = size.height * (0.20 + 0.58 * progress)
+            let inset = min(16, size.width * 0.035)
+            let amber = Color(red: 1, green: 0.75, blue: 0.37)
+            let ice = Color(red: 0.54, green: 0.87, blue: 1)
+            for x in [inset, size.width - inset] {
+                let point = CGPoint(x: x, y: y)
+                let halo = Gradient(colors: [amber.opacity(0.65), amber.opacity(0.18), .clear])
+                let bloom = CGRect(x: x - 18, y: y - 18, width: 36, height: 36)
+                context.fill(Path(ellipseIn: bloom),
+                             with: .radialGradient(halo, center: point, startRadius: 0, endRadius: 18))
+                var rail = Path()
+                rail.move(to: CGPoint(x: x, y: y - 32))
+                rail.addLine(to: CGPoint(x: x, y: y + 12))
+                context.stroke(rail, with: .linearGradient(
+                    Gradient(colors: [.clear, ice.opacity(0.7), amber, .clear]),
+                    startPoint: CGPoint(x: x, y: y - 32), endPoint: CGPoint(x: x, y: y + 12)),
+                    lineWidth: 1.5)
+                context.fill(Path(ellipseIn: CGRect(x: x - 3, y: y - 3, width: 6, height: 6)),
+                             with: .color(.white))
+            }
+        }
+        .opacity(contrast == .increased ? 0.45 : 1)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}

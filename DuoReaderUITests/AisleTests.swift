@@ -196,6 +196,8 @@ final class HandoverTests: XCTestCase {
             guard play.waitForExistence(timeout: 12) else { XCTFail("Lamp missing"); return }
             app.buttons["lamp-next"].tap()
         }
+        var pausedPosition: String?
+        var pausedProgress: String?
         func check(_ angle: CGFloat) {
             dwell(1.5)
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
@@ -206,15 +208,21 @@ final class HandoverTests: XCTestCase {
                 if angle == 0 { XCTAssertTrue(heading.waitForExistence(timeout: 12)) }
                 else { XCTAssertTrue(heading.waitForNonExistence(timeout: 12)) }
                 XCTAssertTrue(play.isHittable)
-                XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
-                XCTAssertTrue(line.label.contains("父亲用铅笔圈出我们的起点"))
+                if let pausedPosition {
+                    XCTAssertEqual(position.value as? String, pausedPosition)
+                    XCTAssertEqual(play.value as? String, pausedProgress)
+                    XCTAssertEqual(play.label, "朗读")
+                } else {
+                    XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
+                    XCTAssertTrue(line.label.contains("父亲用铅笔圈出我们的起点"))
+                }
                 if angle != 0 { XCTAssertLessThan(play.frame.maxX, line.frame.minX) }
             }
             print("PAIR", key, angle, app.frame)
         }
         check(0)
         mark("ready")
-        for _ in 0..<3 {
+        func hingeCycle() {
             mark("fold")
             hinge.angle = .pi / 2
             check(.pi / 2)
@@ -231,6 +239,7 @@ final class HandoverTests: XCTestCase {
             mark("closed")
             dwell(2)
         }
+        for _ in 0..<3 { hingeCycle() }
         if !staticPages {
             app.buttons["lamp-next"].tap()
             XCTAssertEqual(position.value as? String, "第 1 页，第 3 句")
@@ -238,6 +247,44 @@ final class HandoverTests: XCTestCase {
             app.buttons["上一句"].tap()
             XCTAssertEqual(position.value as? String, "第 1 页，第 2 句")
             dwell(1)
+            mark("play")
+            play.tap()
+            let deadline = Date().addingTimeInterval(45)
+            while Date() < deadline && !(position.value as? String ?? "").contains("已跟读") {
+                dwell(0.2)
+            }
+            guard (position.value as? String ?? "").contains("已跟读") else {
+                XCTFail("No real speech callback: " + position.label)
+                return
+            }
+            mark("speaking")
+            dwell(1.2)
+            XCTAssertEqual(play.label, "暂停")
+            play.tap()
+            dwell(0.6)
+            pausedPosition = position.value as? String
+            pausedProgress = play.value as? String
+            guard let frozen = pausedProgress, frozen.hasPrefix("本页 "), pausedPosition != nil else {
+                XCTFail("Missing speech cursor")
+                return
+            }
+            XCTAssertEqual(play.label, "朗读")
+            print("LAMP paused", pausedPosition ?? "", frozen)
+            mark("paused")
+            hingeCycle()
+            mark("resume")
+            play.tap()
+            let limit = Date().addingTimeInterval(20)
+            while Date() < limit && (play.value as? String) == frozen { dwell(0.2) }
+            XCTAssertNotEqual(play.value as? String, frozen)
+            XCTAssertEqual(play.label, "暂停")
+            mark("advanced")
+            print("LAMP resumed", position.value ?? "", play.value ?? "")
+            dwell(1)
+            play.tap()
+            dwell(1)
+            XCTAssertEqual(play.label, "朗读")
+            mark("stopped")
         }
         mark("done")
     }
