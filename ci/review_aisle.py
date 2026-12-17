@@ -107,6 +107,27 @@ def review(path, realtime):
     return rows
 
 
+def handover_flags(rows, origin, events):
+    """Flag every text-only stretch. Labels are hints, not causes."""
+    flags = []
+    markers = [e for e in events if e["action"] in ("fold", "close")]
+    for state, group in itertools.groupby(rows, key=lambda r: r[1]):
+        frames = list(group)
+        if state != "text":
+            continue
+        start, end = frames[0][0], frames[-1][0]
+        flag = dict(first=start, last=end, frames=len(frames))
+        if origin and markers:
+            utc = start + origin[0]
+            nearest = min(markers, key=lambda e: abs(e["utc"] - utc))
+            distance = utc - nearest["utc"]
+            if abs(distance) <= 3:
+                flag.update(book=nearest["book"], near=nearest["action"],
+                            estimated_delta=round(distance, 3))
+        flags.append(flag)
+    return flags
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -127,6 +148,12 @@ def main():
         rows = tasks[stem].result()
         origin = clock_origin(rows, ref)
         print(stem, len(rows), "clock (offset UTC, p95 deviation, n)", origin, flush=True)
+        if stem == "inner":
+            flags = handover_flags(rows, origin, events)
+            report = dict(clock=origin, text_only=flags, visual_acceptance="pending")
+            (root / "handover-review.json").write_text(json.dumps(report, indent=2) + "\n")
+            if flags or not origin:
+                print("Review original video: text-only frames or unavailable clock", flags)
         if origin:
             for e in events:
                 if (stem == "inner" or stem == "cover-" + e["book"]) and e["action"] in (
