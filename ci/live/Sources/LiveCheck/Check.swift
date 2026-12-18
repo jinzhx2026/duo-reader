@@ -35,6 +35,35 @@ public struct Check {
             try await sink.accept(paragraph, range, audio)
         }
         await sink.finish()
+        #if os(Linux)
+        // A new opening derived from the current random book, never a clip lookup.
+        let fresh = ImportedBook(name: book.name, paragraphs: ["Room number " + token + " was upstairs."], language: "en")
+        let begin = clock()
+        guard let pending = await narrator.prime(fresh, language: "en-US") else { fatalError() }
+        let original = try await pending.value
+        let expected = NarrationPCM(original.samples, rate: original.sampleRate, endsParagraph: true)
+        let tap = clock()
+        print("OPENING_PREPARATION", tap-begin)
+        try await narrator.read(fresh, language: "en-US") { _, _, clip in
+            print("READY_AT_TAP", ProcessInfo.processInfo.systemUptime-tap, "AUDIO", clip.duration)
+            precondition(clip.samples == expected.samples)
+        }
+        let immediate = clock()
+        await narrator.prime(fresh, language: "en-US")
+        try await narrator.read(fresh, language: "en-US") { _, _, clip in
+            print("IMMEDIATE_TAP", ProcessInfo.processInfo.systemUptime-immediate)
+            precondition(clip.samples == expected.samples)
+        }
+        // Same file name, changed content and position must never reuse stale speech.
+        await narrator.prime(fresh, language: "en-US")
+        try await narrator.read(book, from: 1, language: "en-US") { paragraph, _, clip in
+            precondition(paragraph == 1 && clip.samples != expected.samples)
+            print("SEEK_VALIDATED", paragraph)
+        }
+        await narrator.prime(fresh, language: "en-US")
+        let rejected = await narrator.prime(chinese, language: "zh-CN")
+        precondition(rejected == nil)
+        #endif
         // A sink failure must not deliver a later sentence from the queue.
         let boundary = StopAfterFirst()
         do {

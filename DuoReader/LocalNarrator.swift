@@ -40,6 +40,45 @@ actor LocalNarrator {
         return zip(points, points.dropFirst()).map { String(paragraph[$0..<$1]) }
     }
 
+    // One volatile opening per engine. No text is uploaded or persisted.
+    private struct Opening: Equatable, Sendable {
+        let name: String
+        let paragraph: Int
+        let text: String
+        let language: String
+    }
+    private var opening: (key: Opening, task: Task<Audio, Error>)?
+
+    func discardOpening() {
+        opening?.task.cancel()
+        opening = nil
+    }
+
+    /// Call after the reading position settles, never as a prerequisite for play.
+    @discardableResult
+    func prime(_ book: ImportedBook, from position: Int = 0, language: String) -> Task<Audio, Error>? {
+        guard book.paragraphs.indices.contains(position),
+              let phrase = Self.phrases(book.paragraphs[position]).first,
+              let tag = SynthesisLanguage(languageCode: language), tag != .unspecified else {
+            discardOpening()
+            return nil
+        }
+        let key = Opening(name: book.name, paragraph: position, text: phrase, language: language)
+        if let opening, opening.key == key { return opening.task }
+        discardOpening()
+        let task = Task(priority: .utility) { try await self.render(phrase, language: language) }
+        opening = (key, task)
+        return task
+    }
+
+    private func takeOpening(_ key: Opening) -> Task<Audio, Error>? {
+        guard let opening else { return nil }
+        self.opening = nil
+        if opening.key == key { return opening.task }
+        opening.task.cancel()
+        return nil
+    }
+
     private enum Event: Sendable {
         case rendered(Int, NSRange, NarrationPCM)
         case finished
@@ -47,9 +86,13 @@ actor LocalNarrator {
 
     /// One synthesis at a time. Let synthesis continue independently while the
     /// sink plays, but keep at most three future sentences (including in-flight).
-    nonisolated func read(_ book: ImportedBook, language: String,
+    nonisolated func read(_ book: ImportedBook, from position: Int = 0, language: String,
                           play: @escaping @Sendable (Int, NSRange, NarrationPCM) async throws -> Void) async throws {
-        var rows = book.paragraphs.enumerated().makeIterator()
+        guard book.paragraphs.indices.contains(position) else {
+            await discardOpening()
+            throw ImportedBook.Failure.empty
+        }
+        var rows = book.paragraphs.enumerated().dropFirst(position).makeIterator()
         var paragraph = 0
         var parts = [String]().makeIterator()
         var offset = 0
@@ -89,7 +132,22 @@ actor LocalNarrator {
                     let endsParagraph = incoming?.0 != line.0
                     rendering = true
                     group.addTask {
-                        let raw = try await self.render(line.2, language: language)
+                        let raw: Audio
+                        if line.0 == position && line.1.location == 0,
+                           let pending = await self.takeOpening(Opening(name: book.name, paragraph: position,
+                                                                       text: line.2, language: language)) {
+                            do {
+                                raw = try await withTaskCancellationHandler {
+                                    try await pending.value
+                                } onCancel: { pending.cancel() }
+                            } catch {
+                                try Task.checkCancellation()
+                                raw = try await self.render(line.2, language: language)
+                            }
+                        } else {
+                            raw = try await self.render(line.2, language: language)
+                        }
+                        try Task.checkCancellation()
                         return .rendered(line.0, line.1, NarrationPCM(raw.samples,
                             rate: raw.sampleRate, endsParagraph: endsParagraph))
                     }
