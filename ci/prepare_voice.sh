@@ -18,7 +18,7 @@ if [[ "$(uname)" == Darwin ]]; then
 fi
 python3 - <<'PY'
 from pathlib import Path
-import platform
+import os, platform
 base = Path("supertonic.swift")
 if platform.system() == "Darwin":
     manifest = base / "Package.swift"
@@ -26,6 +26,25 @@ if platform.system() == "Darwin":
     start = code.index('url: "https://download.onnxruntime.ai/')
     end = code.index(')', start)
     manifest.write_text(code[:start] + 'path: "onnxruntime.xcframework"' + code[end:])
+    if os.getenv("VOICE_COREML_TRIAL") == "1":
+        source = base / "Sources/CSupertonic/CSupertonic.c"
+        before = source.read_text()
+        hook = "    int succeeded = accept_status(runtime, runtime->api->SetIntraOpNumThreads"
+        assert before.count(hook) == 1
+        # Explicitly require registration. A successful registration alone does
+        # not imply that all nodes (or any) used Apple hardware acceleration.
+        block = """
+    const char *keys[] = {"ModelFormat", "MLComputeUnits", "RequireStaticInputShapes", "ProfileComputePlan"};
+    const char *values[] = {"MLProgram", "ALL", "0", "1"};
+    if (!accept_status(runtime, runtime->api->SessionOptionsAppendExecutionProvider(
+                options, "CoreML", keys, values, 4), error)) {
+        runtime->api->ReleaseSessionOptions(options);
+        free(session);
+        return NULL;
+    }
+    fprintf(stderr, "VOICE CoreML EP registered: %s\\n", path);
+"""
+        source.write_text('#include <stdio.h>\n' + before.replace(hook, block + hook))
 # The reference Python demo uses 10 steps. Expose the identical count in Swift.
 lang = base / 'Sources/Supertonic/Language.swift'
 source = lang.read_text()

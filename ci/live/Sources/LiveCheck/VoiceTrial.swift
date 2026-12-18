@@ -18,7 +18,9 @@ enum VoiceTrial {
                   ("es", "La brisa de la tarde movía las hojas del jardín.")]
         let output = root.appendingPathComponent("audition")
         var rows: [Row] = []
-        for (run, threads) in [2,1,1,2].enumerated() {
+        let coreML = FileManager.default.fileExists(atPath: root.appendingPathComponent("coreml-mode").path)
+        if coreML { items = [items[0], items[1], items[0], items[items.count-2], items[items.count-1]] }
+        for (run, threads) in (coreML ? [2] : [2,1,1,2]).enumerated() {
             let engine = LocalNarrator(threads: threads, fixedSeed: 42)
             let t = clock()
             try await engine.prepare(from: root.appendingPathComponent("models", isDirectory: true))
