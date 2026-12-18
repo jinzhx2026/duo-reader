@@ -549,17 +549,25 @@ final class DeskTests: XCTestCase {
         dwell(2)
         let play = app.buttons["lamp-play"]
         let position = app.staticTexts["lamp-position"]
+        // Start with a full page. Repeated accessibility queries while audio
+        // plays can consume the entire last sentence on a busy simulator.
+        tap("上一句")
+        XCTAssertEqual(position.value as? String, "第 1 页，第 1 句")
+        guard play.waitForExistence(timeout: 10), play.label == "朗读" else {
+            XCTFail("Expected idle player before starting the page")
+            return
+        }
         mark("studioStart")
-        tap("lamp-play")
-        let limit = Date().addingTimeInterval(15)
-        while Date() < limit && !((position.value as? String ?? "").contains("已跟读")) { dwell(0.12) }
-        XCTAssertTrue((position.value as? String ?? "").contains("已跟读"))
-        tap("lamp-play")
-        XCTAssertEqual(play.label, "朗读")
-        let frozen = play.value as? String
-        XCTAssertNotNil(frozen)
-        let pausedPosition = position.value as? String
-        XCTAssertNotNil(pausedPosition)
+        play.tap()
+        dwell(0.8)
+        play.tap()
+        guard play.label == "朗读",
+              let frozen = play.value as? String, frozen != "本页 100%", frozen != "本页 0%",
+              let pausedPosition = position.value as? String, pausedPosition.contains("已跟读") else {
+            XCTFail("No mid-page pause observed before display change")
+            return
+        }
+        print("STUDIO_PAUSED", frozen, pausedPosition)
         mark("studioPause")
         dwell(1.2)
         XCTAssertEqual(play.value as? String, frozen)
@@ -591,4 +599,5 @@ final class DeskTests: XCTestCase {
     }
 }
 #endif
+
 
