@@ -287,7 +287,31 @@ final class ReadingModeVideoTests: XCTestCase {
             app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: rect.midX - window.minX, dy: rect.midY - window.minY)).tap()
         }
+        func shelfTap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 30), id)
+            button.tap()
+        }
+        func shelfFilter(_ name: String) {
+            let tab = app.segmentedControls.buttons[name]
+            XCTAssertTrue(tab.waitForExistence(timeout: 12), name)
+            tab.tap()
+        }
+        let mist = "reader.sample.mist"
+        let firstBook = "personal-open-" + mist
         validate()
+        shelfTap("personal-shelf")
+        shelfFilter("收藏")
+        XCTAssertTrue(app.staticTexts["还没有收藏"].waitForExistence(timeout: 10))
+        shelfFilter("全部")
+        shelfTap("favorite-" + mist)
+        shelfFilter("收藏")
+        XCTAssertTrue(app.buttons[firstBook].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["personal-open-reader.sample.river"].exists)
+        shelfFilter("最近打开")
+        XCTAssertTrue(app.staticTexts["还没有打开过书"].waitForExistence(timeout: 10))
+        shelfTap("personal-close")
+        XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 12))
         if !side {
             device.orientation = .landscapeLeft
             RunLoop.current.run(until: Date().addingTimeInterval(1.2))
@@ -391,7 +415,14 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 50))
         validate()
-        touch("volume-0")
+        shelfTap("personal-shelf")
+        shelfFilter("收藏")
+        shelfTap("unfavorite-" + mist)
+        XCTAssertTrue(app.staticTexts["还没有收藏"].waitForExistence(timeout: 10))
+        shelfFilter("最近打开")
+        XCTAssertTrue(app.buttons[firstBook].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons[firstBook].label.contains("第 12 页"), app.buttons[firstBook].label)
+        shelfTap(firstBook)
         XCTAssertTrue(dot.waitForExistence(timeout: 60))
         let reopened = dot.value as? String ?? ""
         print("LIBRARY REOPEN " + reopened)

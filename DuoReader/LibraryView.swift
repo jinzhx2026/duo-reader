@@ -33,6 +33,10 @@ struct LibraryView: View {
     private var reduceMotion: Bool { deviceReduced || quietDesk }
     var onPick: (Book, ReadingDestination?) -> Void
     @AppStorage("desk.autoTour") private var autoTour = true
+    @AppStorage(PersonalShelf.key) private var shelfData = Data()
+    @State private var personalOpen = false
+    @State private var personalSelection: Book?
+    @State private var resumePersonalTour = false
     @State private var deskOpen = false
     @State private var resumeDeskTour = false
     @State private var showAtlas = false
@@ -216,7 +220,14 @@ struct LibraryView: View {
                 }
             }
             .onChange(of: reading, initial: true) {
-                if reading { ArchiveAudit.record("reading") }
+                if reading {
+                    ArchiveAudit.record("reading")
+                    if let flying {
+                        var saved = PersonalShelf.decode(shelfData)
+                        saved.opened(flying.storageKey)
+                        if let data = try? JSONEncoder().encode(saved) { shelfData = data }
+                    }
+                }
                 if !reading { refreshShelf() }
             }
             .onChange(of: arriving) {
@@ -274,6 +285,19 @@ struct LibraryView: View {
                 onPick(flying, destination)
                 destination = nil
             }
+        }
+        .sheet(isPresented: $personalOpen, onDismiss: {
+            if let book = personalSelection {
+                personalSelection = nil
+                fly(book)
+            } else if resumePersonalTour && autoTour && !reduceMotion {
+                cruiseStart = Date()
+            }
+        }) {
+            PersonalShelfView(records: records, open: { book in
+                personalSelection = book
+                personalOpen = false
+            }, data: $shelfData)
         }
         .sheet(isPresented: $deskOpen, onDismiss: {
             if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }
@@ -393,21 +417,37 @@ struct LibraryView: View {
     }
 
     private var volumes: some View {
-        ScrollView(.horizontal, showsIndicators:false) {
-            HStack(spacing:12) {
-                ForEach(visibleBooks, id: \.element.id) { index, book in
-                    Button { fly(book) } label: {
-                        VStack(alignment:.leading,spacing:4){
-                            shelfLabel(book)
-                            Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
-                            Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
-                        }.padding(.horizontal, 13).padding(.vertical, 9)
-                        .glassPill(radius: 10)
+        HStack(spacing: 0) {
+            Button {
+                editing = false
+                resumePersonalTour = cruising
+                if cruising { stopRotation() }
+                personalOpen = true
+            } label: {
+                Image(systemName: "books.vertical.fill")
+                    .font(.title3).foregroundStyle(AtlasInk.gold)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .glassPill(radius: 22)
+            }
+            .accessibilityLabel("我的书架")
+            .accessibilityIdentifier("personal-shelf")
+            .padding(.leading, 10)
+            ScrollView(.horizontal, showsIndicators:false) {
+                HStack(spacing:12) {
+                    ForEach(visibleBooks, id: \.element.id) { index, book in
+                        Button { fly(book) } label: {
+                            VStack(alignment:.leading,spacing:4){
+                                shelfLabel(book)
+                                Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
+                                Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
+                            }.padding(.horizontal, 13).padding(.vertical, 9)
+                            .glassPill(radius: 10)
+                        }
+                        .accessibilityIdentifier("volume-\(index)")
+                        .accessibilityLabel(book.title)
                     }
-                    .accessibilityIdentifier("volume-\(index)")
-                    .accessibilityLabel(book.title)
-                }
-            }.padding(.horizontal)
+                }.padding(.horizontal)
+            }
         }
     }
 
