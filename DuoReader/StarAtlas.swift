@@ -26,6 +26,7 @@ struct StarAtlas: View {
     @State private var selection = 0
     @State private var offset = 0
     @State private var partnerIndex: Int?
+    @State private var showCard = false
     private let closeLeaf: (() -> Void)?
     @State private var whole = false
     @State private var confirmScope = false
@@ -356,6 +357,17 @@ struct StarAtlas: View {
                         }.accessibilityIdentifier("change-source")
                     }
                 }.foregroundStyle(palette.ice).frame(minHeight: 44)
+                Button { showCard = true } label: {
+                    Label("对照摘记", systemImage: "text.book.closed")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(palette.gold.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+                }
+                .foregroundStyle(palette.gold)
+                .accessibilityIdentifier("atlas-card")
+                .sheet(isPresented: $showCard) {
+                    AtlasCard(topic: topic.name, left: topic.sources[first], right: topic.sources[second])
+                        .id([topic.name, topic.sources[first].id, topic.sources[second].id])
+                }
                 slots {
                     ForEach([first, second], id: \.self) { index in
                         let hit = topic.sources[index]

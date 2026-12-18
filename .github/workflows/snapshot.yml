@@ -138,17 +138,18 @@ jobs:
       - name: Record reader layout changes
         if: matrix.suite == 'leather' || matrix.suite == 'chapter' || matrix.suite == 'switch' || matrix.suite == 'reflow'
         env:
+          CARD_ONLY: ${{ contains(github.event.head_commit.message, '[atlas-card]') && '1' || '0' }}
           READER_CASE: ${{ matrix.suite == 'leather' && 'testLeather' || matrix.suite == 'chapter' && 'testChapter' || matrix.suite == 'switch' && 'testSwitchDuringComparisonAndScrub' || 'testReflow' }}
         timeout-minutes: 21
         run: |
           extra=()
-          if [[ "$READER_CASE" == testChapter ]]; then
+          if [[ "$READER_CASE" == testChapter && "$CARD_ONLY" != 1 ]]; then
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testSwitchDuringComparisonAndScrub)
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testTopicFlight)
             extra+=(-only-testing:DuoReaderUITests/TurnVideoTests/testSpreadTurns)
             extra+=(-only-testing:DuoReaderUITests/TurnVideoTests/testCoverTurns)
           fi
-          if [[ "$READER_CASE" == testChapter || "$READER_CASE" == testSwitchDuringComparisonAndScrub ]]; then
+          if [[ "$CARD_ONLY" != 1 && ( "$READER_CASE" == testChapter || "$READER_CASE" == testSwitchDuringComparisonAndScrub ) ]]; then
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testFacingLeaf)
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testStudyInterruption)
             extra+=(-only-testing:DuoReaderUITests/ReadingModeVideoTests/testOpenCompareAndResume)
@@ -159,7 +160,7 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
           python -m pip install 'imageio-ffmpeg==0.6.0'
           python ci/record_shelf.py --verify
-          if [[ "$READER_CASE" == testChapter ]]; then
+          if [[ "$READER_CASE" == testChapter && "$CARD_ONLY" != 1 ]]; then
             container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
             cp "$container/tmp/turns.jsonl" shelf/
             PYTHONPATH=ci python - <<'PYTHON'

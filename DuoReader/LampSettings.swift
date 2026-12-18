@@ -304,6 +304,7 @@ struct ReaderServiceDesk: View {
     @AppStorage("desk.stock") private var stock = PaperTone.white
     @AppStorage("desk.dim") private var dim = 0.0
     @AppStorage("desk.autoTour") private var tour = true
+    @AppStorage("desk.localInsights") private var localInsights = true
     @AppStorage("desk.lights") private var lights = true
     @AppStorage("desk.quiet") private var quiet = false
     @AppStorage("desk.flowDefault") private var newFlow = false
@@ -490,6 +491,11 @@ struct ReaderServiceDesk: View {
                 deskSwitch("减弱馆内动效", $quiet, "desk-quiet")
             } header: { Text("五维图书馆") } footer: {
                 Text("关闭自动环游后仍可手动浏览。系统开启减弱动态效果时，始终尊重系统选择。")
+            }
+            Section {
+                deskSwitch("允许设备端归纳", $localInsights, "desk-insights")
+            } header: { Text("星图 · 对照摘记") } footer: {
+                Text("在星图对照两处原文时，可手动请求 Apple 智能归纳。关闭后仍保留原文对照。")
             }
             Section {
                 deskSwitch("书架跟读灯", $lights, "desk-lights")

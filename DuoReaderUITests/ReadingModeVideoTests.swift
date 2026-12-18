@@ -793,6 +793,17 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(crossing.exists)
         let citations = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "citation-"))
         XCTAssertEqual(citations.count, 2)
+        let card = app.buttons["atlas-card"]
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        card.tap()
+        let done = app.buttons["atlas-card-close"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["atlas-source-甲"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["atlas-source-乙"].exists)
+        XCTAssertTrue(app.staticTexts["atlas-local-unavailable"].exists || app.buttons["atlas-summarize"].exists)
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 8))
         let other = citations.element(boundBy: 1).identifier
         app.buttons["change-source"].tap()
         XCTAssertTrue(crossing.exists)
