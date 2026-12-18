@@ -136,7 +136,7 @@ jobs:
           HF_HUB_DOWNLOAD_TIMEOUT: '180'
           HF_HUB_DISABLE_XET: '1'
         run: |
-          cp DuoReader/ImportedBook.swift ci/chinese/Sources/Extract/
+          cp DuoReader/{ImportedBook,MandarinReading}.swift ci/chinese/Sources/Extract/
           swift build --package-path ci/chinese -c release
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
