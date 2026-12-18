@@ -27,11 +27,12 @@
 
 ## 如何复核
 
-在仓库根目录执行本地测试和对照分析。先解压第 250 轮的原始产物。分析程序会校验文件、样本数、顺序、静音和重复结果。报告固定标明单靠这项测试不能发布。
+在仓库根目录执行本地测试和对照分析。分别解压第 250 轮 CPU 产物和第 254 轮播放器产物。播放器检查需要 timing.txt 和 en-0.wav 至 en-6.wav，真机使用时需保存测试控制台对应的完整计时行。分析程序会校验文件、样本数、顺序、静音和重复结果。报告固定标明单靠这项测试不能发布。
 
 ```sh
 (cd ci && python -m unittest test_voice_audit test_mandarin_stream test_stream_probe test_narrate lookahead)
 python ci/voice_audit.py /path/to/unpacked-cpu-trial
+python ci/voice_audit.py /path/to/unpacked-player-trial --mode player
 ```
 
 在开发 Mac 的仓库根目录准备真机工程。需要 Python 3、Xcode、XcodeGen、Git 和 curl。目标路径须为仓库之外尚不存在的目录。第一条命令用于与第 250 轮对照，第二条用于随机新书和播放器。可用 `--replay-number 2008` 重建第 254 轮文本，明确标为复测。

@@ -57,7 +57,51 @@ def playback(rows, head_start=0., speed=1.):
     return dict(wait=starts[0]-head_start, gaps=len(stalls), missing=sum(stalls))
 
 
+def audit_player(directory):
+    """Compare player clock and actual WAV durations; never assume audible output."""
+    rows = [line.split() for line in (directory/"timing.txt").read_text().splitlines()
+            if line.startswith(("VOICE_ENV ", "LOAD ", "PLAY ", "MEDIA_CLOCK ", "PLAYER_END "))]
+    if len(rows) != 23 or len(rows[0]) != 2 or rows[0][0] != "VOICE_ENV" or rows[1][0] != "LOAD":
+        raise ValueError("Expected one complete seven-sentence player test")
+    if rows[0][1] not in ("physical", "simulator-or-host"):
+        raise ValueError("Unknown environment")
+    load = float(rows[1][1])
+    if not valid(load):
+        raise ValueError("Missing load measurement")
+    end = 0.
+    gaps = []
+    clips = []
+    for i in range(7):
+        play, clock, finish = rows[2+3*i:5+3*i]
+        if (play[:2] != ["PLAY",str(i)] or play[2:9:2] != ["GAP","START","LENGTH","TEXT"]
+            or clock[:2] != ["MEDIA_CLOCK",str(i)] or len(clock) != 10
+            or clock[2::2] != ["AFTER_REQUEST","OFFSET","LEAD","THERMAL"]
+            or finish[:3] != ["PLAYER_END",str(i),"ELAPSED"] or len(finish) != 4):
+            raise ValueError("Incomplete or out-of-order playback")
+        ready, length = float(play[5]), float(play[7])
+        crossed, offset, lead = map(float,clock[3:8:2])
+        elapsed = float(finish[3])
+        if (not all(valid(v) for v in (ready,length,crossed,offset,elapsed))
+            or not 0 <= lead <= offset <= length or crossed < ready or elapsed < .9*length):
+            raise ValueError("Invalid or interrupted playback")
+        first, _ = pcm(directory/f"en-{i}.wav", round(length*44100))
+        start = crossed-offset
+        if start < max(ready,end) - .025:
+            raise ValueError("Impossible player timeline")
+        if i:
+            gaps.append(max(0.,start-end))
+        end = start+length
+        clips.append(dict(ready=ready, media_crossing=crossed, duration=length,
+                          rms_lead=first, clock_estimated_start=start, thermal=int(clock[9])))
+    return dict(mode="player", environment=rows[0][1], load=load, first_ready=clips[0]["ready"],
+                first_media_crossing=clips[0]["media_crossing"], audio=sum(c["duration"] for c in clips),
+                estimated_extra_wait=sum(gaps), worst_wait=max(gaps), gaps=gaps, clips=clips,
+                release_eligible=False, reason="Media clock cannot measure physical speaker onset or listening quality")
+
+
 def audit(directory, mode="cpu"):
+    if mode == "player":
+        return audit_player(directory)
     if mode not in ("cpu","coreml"):
         raise ValueError("Unknown mode")
     groups = defaultdict(list)
@@ -122,6 +166,6 @@ def audit(directory, mode="cpu"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--mode", choices=["cpu","coreml"], default="cpu")
+    parser.add_argument("--mode", choices=["cpu","coreml","player"], default="cpu")
     args = parser.parse_args()
     print(json.dumps(audit(args.directory, args.mode), indent=2))

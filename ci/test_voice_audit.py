@@ -51,6 +51,32 @@ class AuditTests(unittest.TestCase):
                            dict(duration=1,compute=7.5)])
         self.assertAlmostEqual(result["missing"],.5)
 
+    def make_player(self):
+        rows = ["VOICE_ENV simulator-or-host", "LOAD 2.0"]
+        for i in range(7):
+            (self.root/f"en-{i}.wav").write_bytes((self.root/f"trial-0-{i}.wav").read_bytes())
+            rows += [f"PLAY {i} GAP 0 START {1+.2*i} LENGTH 0.1 TEXT test",
+                     f"MEDIA_CLOCK {i} AFTER_REQUEST {1.05+.2*i} OFFSET 0.02 LEAD 0.01 THERMAL 0",
+                     f"PLAYER_END {i} ELAPSED 0.1"]
+        return self.root/"timing.txt", rows
+
+    def test_player_media_clock(self):
+        path, rows = self.make_player()
+        path.write_text("\n".join(rows))
+        result = audit(self.root, "player")
+        self.assertAlmostEqual(result["estimated_extra_wait"], .6)
+        self.assertAlmostEqual(result["first_media_crossing"],1.05)
+        self.assertFalse(result["release_eligible"])
+
+    def test_player_bad_evidence(self):
+        path, rows = self.make_player()
+        for bad in [rows[:-1], rows+rows, rows[:2]+rows[5:8]+rows[2:5]+rows[8:],
+                    [s.replace("OFFSET 0.02","OFFSET 0.001") for s in rows],
+                    [s.replace("ELAPSED 0.1","ELAPSED 0.02") for s in rows]]:
+            path.write_text("\n".join(bad))
+            with self.assertRaises(ValueError):
+                audit(self.root,"player")
+
     def test_partial(self):
         self.rows.pop()
         self.write()

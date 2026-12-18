@@ -29,7 +29,7 @@
 
 [试验提交](https://github.com/jinzhx2026/duo-reader/commit/7fad799e1c1afdf693208000a316ba98e94cc927) · [运行状态](https://github.com/jinzhx2026/duo-reader/actions/runs/50316765532) · [真机准备和复测方法](DEVICE_VOICE_TESTS.md)。独立 Mac CPU 试验用提前转换的模型避免 #252 的运行时转换。使用原 F1 音色文件、10 步、速度 1，向量估计器指定动态 FP16。首次作业已提交，等待结果。不要提前标记合成成功或真机达标。
 
-真机准备脚本已支持 `--cpu-trial --replay-number 3375` 对照和随机新书两种输入。28 项本地检查通过，另验证了两种文件布局和无效输入保护，外部下载与构建步骤以模拟操作替代。未连接 iPhone。
+真机准备脚本已支持 `--cpu-trial --replay-number 3375` 对照和随机新书两种输入。30 项本地检查通过，包含播放器计时检查。另用第 254 轮七段 WAV 和 timing.txt 复核了首句和六处空档。验证了两种文件布局和无效输入保护，外部下载与构建步骤以模拟操作替代。未连接 iPhone。
 
 ### 第 250 至 254 轮 · 设备差异和离线朗读
 
