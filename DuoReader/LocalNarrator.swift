@@ -56,7 +56,8 @@ actor LocalNarrator {
 
     /// Call after the reading position settles, never as a prerequisite for play.
     @discardableResult
-    func prime(_ book: ImportedBook, from position: Int = 0, language: String) -> Task<Audio, Error>? {
+    func prime(_ book: ImportedBook, from position: Int = 0, language: String,
+               priority: TaskPriority = .utility) -> Task<Audio, Error>? {
         guard book.paragraphs.indices.contains(position),
               let phrase = Self.phrases(book.paragraphs[position]).first,
               let tag = SynthesisLanguage(languageCode: language), tag != .unspecified else {
@@ -66,7 +67,7 @@ actor LocalNarrator {
         let key = Opening(name: book.name, paragraph: position, text: phrase, language: language)
         if let opening, opening.key == key { return opening.task }
         discardOpening()
-        let task = Task(priority: .utility) { try await self.render(phrase, language: language) }
+        let task = Task(priority: priority) { try await self.render(phrase, language: language) }
         opening = (key, task)
         return task
     }
@@ -171,9 +172,16 @@ actor LocalNarrator {
         }
         try prepare()
         guard let engine else { throw Failure.missingAssets }
+        #if MEMORY_PLAYBACK
+        let started = ProcessInfo.processInfo.systemUptime
+        #endif
         let pcm = try await engine.synthesize(phrase, in: tag, with: Voice.female1,
                                                options: SynthesisOptions(quality: .reference, speed: 1,
                                                    seed: fixedSeed ?? UInt64.random(in: .min ... .max)))
+        #if MEMORY_PLAYBACK
+        let finished = ProcessInfo.processInfo.systemUptime
+        print("VOICE_INFERENCE", started, finished, pcm.samples.count)
+        #endif
         try Task.checkCancellation()
         guard pcm.sampleRate == 44100, pcm.samples.count > 4410,
               pcm.samples.allSatisfy({ $0.isFinite }), pcm.samples.contains(where: { abs($0) > 0.005 })

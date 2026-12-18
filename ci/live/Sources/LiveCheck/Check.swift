@@ -287,7 +287,12 @@ private actor MemoryOutput {
             let opened = clock()
             let book = try ImportedBook.open(file)
             precondition(book.paragraphs[0].contains(token))
+            let parsed = clock()
+            // Overlap synthesis with output activation only on explicit playback.
+            guard await narrator.prime(book, language: "en-US", priority: .userInitiated) != nil else { throw Failure.invalid }
+            let activating = clock()
             try await output.begin()
+            print("VOICE_STAGE", 1, opened, parsed, activating, clock())
             try await narrator.read(book, language: "en-US") { p, r, clip in
                 let text = (book.paragraphs[p] as NSString).substring(with: r)
                 try await output.enqueue(clip, text, tap: opened, opened: opened)
@@ -296,11 +301,13 @@ private actor MemoryOutput {
             precondition(all.count == 7)
             let start = clock()
             let again = try ImportedBook.open(file)
+            let parsedAgain = clock()
             guard let task = await narrator.prime(again, language: "en-US") else { throw Failure.invalid }
             _ = try await task.value
             let tap = clock()
             print("PRIME_SECONDS", tap-start)
             try await output.begin()
+            print("VOICE_STAGE", 2, start, parsedAgain, tap, clock())
             let single = ImportedBook(name: again.name, paragraphs: [again.paragraphs[0]], language: again.language)
             try await narrator.read(single, language: "en-US") { p, r, clip in
                 let text = (single.paragraphs[p] as NSString).substring(with: r)
@@ -311,7 +318,10 @@ private actor MemoryOutput {
             let jump = ImportedBook(name: book.name, paragraphs: [book.paragraphs[0],
                 "We found a new key for room " + token + " upstairs."], language: "en")
             let seek = clock()
+            guard await narrator.prime(jump, from: 1, language: "en-US", priority: .userInitiated) != nil else { throw Failure.invalid }
+            let resuming = clock()
             try await output.begin()
+            print("VOICE_STAGE", 3, seek, seek, resuming, clock())
             try await narrator.read(jump, from: 1, language: "en-US") { p, r, clip in
                 guard p == 1 else { throw Failure.invalid }
                 try await output.enqueue(clip, (jump.paragraphs[p] as NSString).substring(with: r), tap: seek, opened: seek)

@@ -43,7 +43,7 @@ jobs:
       matrix:
         os: ${{ fromJSON(contains(github.event.head_commit.message, '[voice-mac26]') && '["macos-26"]' || contains(github.event.head_commit.message, '[ios-voice]') && '["xcode-27"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +58,11 @@ jobs:
           fi
           bash ci/prepare_voice.sh
           mkdir -p audition
-          python3 ci/import_fixture.py
+          if [[ "${{ contains(github.event.head_commit.message, '[paired-2908]') }}" == true ]]; then
+            python3 ci/import_fixture.py --replay-number 2908
+          else
+            python3 ci/import_fixture.py
+          fi
           cp DuoReader/{ImportedBook,LocalNarrator}.swift ci/live/Sources/LiveCheck/
           python3 ci/voice_assets.py
           if [[ "$RUNNER_OS" == macOS ]]; then
@@ -89,6 +93,15 @@ jobs:
             fi
             for clip in en-0 ja es; do test -s "audition/$clip.wav"; done
           fi
+      - name: Compare native inference on the same host and book after simulator playback
+        if: runner.os == 'macOS' && contains(github.event.head_commit.message, '[paired-2908]')
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 3 https://github.com/onethreeeseven/supertonic.swift/releases/download/models-supertonic-3-aafc6e32416a/F1.json -o F1.json
+          echo 'bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2  F1.json' | shasum -a 256 -c -
+          cp DuoReader/ImportedBook.swift ci/native/Sources/NativeProbe/
+          swift run --package-path ci/native -c release NativeProbe 2>&1 | tee audition/native.txt
+          for i in {0..15}; do test -s "audition/native-$i.wav"; done
       - uses: actions/setup-python@v5
         if: runner.os == 'Linux' && !contains(github.event.head_commit.message, '[voice-trial]')
         with:

@@ -33,6 +33,15 @@ for paragraph in input.paragraphs {
 }
 precondition(content.count == 7)
 content += [("ja","駅の時計は、午後三時を指していました。"), ("es","La brisa de la tarde movía las hojas del jardín.")]
+let digits = String(input.paragraphs[0].filter { $0.isASCII && $0.isNumber })
+precondition(digits.count == 4)
+let seek = ("en", "We found a new key for room " + digits + " upstairs.")
+content.append(seek)
+for _ in 0..<2 {
+    content.append(content[0])
+    content.append(content[6])
+    content.append(seek)
+}
 var clips = [[Float]]()
 for (index, item) in content.enumerated() {
     let begin = now()
