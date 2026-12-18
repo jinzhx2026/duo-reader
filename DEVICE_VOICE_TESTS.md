@@ -8,6 +8,29 @@
 
 ## 已有证据
 
+### 第 263 轮 · 八语短句、两种补齐宽度与英文房号
+
+[试验代码](https://github.com/jinzhx2026/duo-reader/commit/a55bc38459a040f1075bb6c17da1b17e0856abee) · [Mac 作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/job/155273469454) · [138 段 WAV 和原始计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/artifacts/17245162532) · [核查脚本](https://github.com/jinzhx2026/duo-reader/commit/a44f6f12ec4d428992fd8186c26db035fbc0b294) · [转写](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/job/155282020713)
+
+独立 Mac CPU Core ML 试验。F1、动态 FP16、10 步、原速。23 条输入各用 42 和 917 两个种子，三组处理按相反顺序重复。只改变去噪时的最少内部帧数，输出前恢复原始长度。使用新生成的 4600 号测试书和固定对照句。短句涵盖英、日、西、法、德、韩、葡、意。中文 B 不在此试验中。
+
+| 每组 30 次原始长度不足 32 帧的输入 | 计算中位数 | 最大值 |
+| --- | ---: | ---: |
+| base 原始 | 6.437 秒 | 8.386 秒 |
+| min32 至少 32 帧 | 0.172 秒 | 0.729 秒 |
+| latent 至少 40 帧 | 0.203 秒 | 0.332 秒 |
+
+三组都只计合成调用。未计模型载入、前导静音、播放器或设备。非英语每种只有一句、两个种子，不能估计稳定的 P95。最慢的 min32 样本为日语编号 10，另一个种子仅 0.165 秒。原始输入覆盖 31 和 33 帧，未自然命中 32 帧。补齐到 32 帧已测，不能据此断言精确的性能分界。两种补齐结果共 46 对均逐样本相同，30 个短样本相对原始音频均有变化，所有时长一致。优先复听 base_917-8 与 min32_917-8，以及意语 42-16、日语 42-10、西语 42-11。
+
+[转写附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/artifacts/17244284602)已校验 SHA-256。Whisper small 只给语种提示，在同一种子下三种处理逐句转写相同。意大利语种子 917 有 “Adomani” 的分词差异，需回听。自动转写不能证明自然度。另用同系列 medium.en 独立复核 36 段英文房号，三组的相同样本不重复计算为独立证据。
+
+- 6127 在种子 42 直读时两套模型都写成 1627，种子 917 正确。1301 在种子 917 直读时 small 写成 13-1，medium.en 正确。4600 两个种子均正确。
+- 给合成器传入逐位英文数字后，三个房号、两个种子均被两套模型正确转写。仅在原生试验中的 RoomSpeech 对明确英文房号上下文启用，不改阅读正文。已检查年份、金额、房号范围、字母后缀、前导零和非英文等示例。不可据此直接推广到其他数字或语种。
+- 试听文件 DuoReader-263-AB.wav 已单独交付，时长约 44 秒，保留源片段的停顿，仅作固定增益响度匹配。前四组依次为英文、日文、西语、意语，每组先原始再 min32。18.4 秒后依次为 6127、1301、4600，每组先直读再逐位。不是 App 的播放资源。
+- 建议把 min32 和至少 40 帧一起保留进真机对照，比较预热后首声、峰值内存和尾部延迟。单轮 min32 中位数较低，至少 40 帧的最大值较低。两组声音相同，暂不按 Mac 单次耗时选定发布参数。继续用新导入的不同房号及长段落复测，另行验证中文 B。
+
+`python3 ci/voice_grid.py /path/to/native-probe --transcripts /path/to/grid-review` 可重跑检查。需 ffmpeg、ffprobe 和解压后的两个附件。已核对原始附件 SHA-256。43 项 Python 测试通过，旧 #261 附件复算结果不变。未更换主 App 的系统引擎，没有界面改动、真机外录或长听验收。
+
 ### 第 261、262 轮 · 原生短句耗时与声音核查
 
 [试验提交](https://github.com/jinzhx2026/duo-reader/commit/5754a3705d607a2591bfea88fbde42d4a42a6fdb) · [#261](https://github.com/jinzhx2026/duo-reader/actions/runs/50332744411/job/155264452146) · [42 段 WAV 与计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50332744411/artifacts/17242599440) · [复核代码](https://github.com/jinzhx2026/duo-reader/commit/70a115b927a0d4fb1aeffbe1b05b2377e1e3b743) · [#262](https://github.com/jinzhx2026/duo-reader/actions/runs/50334369616/job/155270147895)
