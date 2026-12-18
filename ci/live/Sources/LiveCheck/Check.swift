@@ -16,30 +16,57 @@ import Supertonic
             fatalError("Mandarin must not be routed to F1")
         } catch LocalNarrator.Failure.unsupportedLanguage {}
         let token = String(chinese.paragraphs[0].filter { $0.isASCII && $0.isNumber })
-        for pass in 1...2 {
-            let request = clock()
-            let book = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.txt"))
-            precondition(token.count == 4 && book.paragraphs[0].contains(token))
-            let phrases = book.paragraphs.flatMap { LocalNarrator.phrases($0) }
-            precondition(phrases.count > 2 && phrases.joined() == book.paragraphs.joined())
-            var end = 0.0
-            for (index, phrase) in phrases.enumerated() {
-                let t = clock()
-                let audio = try await narrator.render(phrase, language: "en-US")
-                let ready = clock()-request
-                print("PASS", pass, "SENTENCE", index, "COMPUTE", clock()-t, "READY", ready, "LENGTH", audio.duration, "GAP", index == 0 ? 0 : max(0,ready-end))
-                end = max(end, ready) + audio.duration
-                if pass == 1 { try audio.write(to: root.appendingPathComponent("audition/en-\(index).wav")) }
-                // At most one phrase of read-ahead.
-                let wait = end - audio.duration - (clock()-request)
-                if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+        let request = clock()
+        let book = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.txt"))
+        precondition(token.count == 4 && book.paragraphs[0].contains(token))
+        let sink = TimedSink(request, root, book)
+        try await narrator.read(book, language: "en-US") { paragraph, range, audio in
+            try await sink.accept(paragraph, range, audio)
+        }
+        await sink.finish()
+        let interrupted = Task {
+            try await narrator.read(book, language: "en-US") { _, _, _ in
+                fatalError("Cancelled request emitted audio")
             }
         }
+        interrupted.cancel()
+        do {
+            try await interrupted.value
+            fatalError("Missing cancellation")
+        } catch is CancellationError {}
         for (language, text) in [("ja", "駅の時計は、午後三時を指していました。"), ("es", "La brisa de la tarde movía las hojas del jardín.")] {
             let t = clock()
             let audio = try await narrator.render(text, language: language)
             print(language, "READY", clock()-t, "LENGTH", audio.duration)
             try audio.write(to: root.appendingPathComponent("audition/\(language).wav"))
         }
+    }
+}
+
+actor TimedSink {
+    let start: TimeInterval
+    let root: URL
+    let book: ImportedBook
+    var index = 0
+    var reconstructed = ""
+    init(_ start: TimeInterval, _ root: URL, _ book: ImportedBook) {
+        self.start = start
+        self.root = root
+        self.book = book
+    }
+    func accept(_ paragraph: Int, _ range: NSRange, _ audio: Audio) async throws {
+        let instant = ProcessInfo.processInfo.systemUptime
+        let text = book.paragraphs[paragraph]
+        guard let span = Range(range, in: text) else { fatalError("Invalid UTF16 range") }
+        reconstructed += text[span]
+        print("PLAY", index, "START", instant-start, "LENGTH", audio.duration, "TEXT", text[span])
+        try audio.write(to: root.appendingPathComponent("audition/en-\(index).wav"))
+        index += 1
+        let left = audio.duration - (ProcessInfo.processInfo.systemUptime - instant)
+        if left > 0 { try await Task.sleep(for: .seconds(left)) }
+    }
+
+    func finish() {
+        precondition(index >= 3 && reconstructed == book.paragraphs.joined())
     }
 }
