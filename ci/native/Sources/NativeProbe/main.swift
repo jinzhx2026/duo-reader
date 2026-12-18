@@ -42,6 +42,15 @@ for _ in 0..<2 {
     content.append(content[6])
     content.append(seek)
 }
+let profile = ProcessInfo.processInfo.environment["VOICE_SHAPE"]
+if let profile {
+    precondition(["base","latent","text"].contains(profile))
+    let target = content[6]
+    content = [content[0], target, ("en","The train was near home."), ("en","The boat was almost here."),
+               ("en","The boat was almost home!"), ("en","We saw a light at night."),
+               ("en","The boat was almost home now."), ("en","The boat was home."),
+               ("en","It was cold."), ("en","The rain was almost over."), seek, target, content[7], content[8]]
+}
 var clips = [[Float]]()
 for (index, item) in content.enumerated() {
     let begin = now()
@@ -54,6 +63,7 @@ for (index, item) in content.enumerated() {
           "LENGTH", Double(samples.count)/44100, "LEAD", Double(first)/44100, item.1)
     clips.append(samples)
 }
+let prefix = profile ?? "native"
 for (i, samples) in clips.enumerated() {
-    try write(samples, to: root.appendingPathComponent("audition/native-\(i).wav"))
+    try write(samples, to: root.appendingPathComponent("audition/\(prefix)-\(i).wav"))
 }

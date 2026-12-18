@@ -12,8 +12,8 @@ permissions:
 jobs:
   native-probe:
     if: contains(github.event.head_commit.message, '[native-probe]')
-    runs-on: xcode-27
-    timeout-minutes: 18
+    runs-on: ${{ contains(github.event.head_commit.message, '[shape-trial]') && 'macos-26' || 'xcode-27' }}
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,21 @@ jobs:
           echo 'bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2  F1.json' | shasum -a 256 -c -
           python3 ci/import_fixture.py
           cp DuoReader/ImportedBook.swift ci/native/Sources/NativeProbe/
-          swift run --package-path ci/native -c release NativeProbe 2>&1 | tee audition/native.txt
-          for i in {0..8}; do test -s "audition/native-$i.wav"; done
+          if [[ "${{ contains(github.event.head_commit.message, '[shape-trial]') }}" == true ]]; then
+            rev=7c22cc6131a618302283e6c13f92e7d66e432ddc
+            git init -q ci/native/FluidAudio
+            git -C ci/native/FluidAudio fetch -q --depth=1 https://github.com/FluidInference/FluidAudio.git "$rev"
+            git -C ci/native/FluidAudio checkout --detach -q "$rev"
+            python3 ci/profile_native.py
+            swift build --package-path ci/native -c release --product NativeProbe
+            for mode in base latent text; do
+              VOICE_SHAPE="$mode" ci/native/.build/release/NativeProbe 2>&1 | tee "audition/$mode.txt"
+              for i in {0..13}; do test -s "audition/$mode-$i.wav"; done
+            done
+          else
+            swift run --package-path ci/native -c release NativeProbe 2>&1 | tee audition/native.txt
+            for i in {0..8}; do test -s "audition/native-$i.wav"; done
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
