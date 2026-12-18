@@ -638,6 +638,65 @@ final class DeskTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 15))
         mark("parallelDone")
         dwell(2)
+        app.terminate()
+        app.launchArguments = ["-nosplash", "-reader", "-edition=reader.sample.mist", "-showcontrols", "-lampFixture"]
+        app.launch()
+        guard app.buttons["controls"].waitForExistence(timeout: 45) else { XCTFail("No harbor reader"); return }
+        if !app.buttons["目录"].exists { tap("controls") }
+        tap("目录")
+        tap("lamp-open")
+        mark("harbor")
+        tap("lamp-mode")
+        tap("lamp-import")
+        guard app.staticTexts["lamp-position"].wait(for: \.label, toEqual: "整页叙述已就绪", timeout: 20)
+        else { XCTFail("Local narration import failed"); return }
+        tap("lamp-mode")
+        tap("lamp-continuous")
+        for _ in 0..<3 { tap("lamp-next") }
+        XCTAssertEqual(position.value as? String, "第 1 页，第 4 句")
+        tap("lamp-next")
+        XCTAssertEqual(position.value as? String, "第 2 页，第 1 句")
+        tap("上一句")
+        XCTAssertEqual(position.value as? String, "第 1 页，第 4 句")
+        mark("harborReturn")
+        play.tap()
+        let advanced = Date().addingTimeInterval(35)
+        while Date() < advanced {
+            if (position.value as? String ?? "").hasPrefix("第 2 页，") { break }
+            dwell(0.2)
+        }
+        guard (position.value as? String ?? "").hasPrefix("第 2 页，") else {
+            XCTFail("Continuous reading did not advance")
+            return
+        }
+        mark("autoPage")
+        play.tap()
+        XCTAssertEqual(play.label, "朗读")
+        guard let savedLine = position.value as? String, savedLine.hasPrefix("第 2 页，"),
+              let savedPercent = play.value as? String else {
+            XCTFail("Missing second page pause")
+            return
+        }
+        print("HARBOR_PAUSED", savedLine, savedPercent)
+        dwell(1.5)
+        XCTAssertEqual(play.value as? String, savedPercent)
+        tap("lamp-mode")
+        tap("lamp-continuous")
+        XCTAssertEqual(position.value as? String, savedLine)
+        mark("singleAgain")
+        play.tap()
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "重读本页", timeout: 50))
+        XCTAssertEqual(play.value as? String, "本页 100%")
+        XCTAssertTrue((position.value as? String ?? "").hasPrefix("第 2 页，"))
+        tap("lamp-close")
+        dwell(1)
+        if !app.buttons["目录"].exists { tap("controls") }
+        tap("目录")
+        tap("lamp-open")
+        XCTAssertTrue(position.waitForExistence(timeout: 15))
+        XCTAssertEqual(position.value as? String, "第 2 页，第 1 句")
+        mark("harborEnd")
+        dwell(2)
     }
 }
 #endif

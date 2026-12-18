@@ -24,4 +24,16 @@ struct LampText {
         flush()
         lines = result
     }
+
+    // Skip blank or heading-only leaves without crossing the book boundary.
+    static func neighbor(in pages: [String], from index: Int, step: Int) -> (Int, LampText)? {
+        guard step == 1 || step == -1, pages.indices.contains(index) else { return nil }
+        var target = index + step
+        while pages.indices.contains(target) {
+            let candidate = LampText(pages[target])
+            if !candidate.lines.isEmpty { return (target, candidate) }
+            target += step
+        }
+        return nil
+    }
 }

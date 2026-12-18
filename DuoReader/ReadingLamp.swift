@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import NaturalLanguage
+import UniformTypeIdentifiers
 
 // A slow system voice lookup must never block page navigation. The serial
 // queue owns AVSpeechSynthesizer. An invalidated request cannot start late.
@@ -122,6 +123,7 @@ final class LampVoice: ObservableObject {
     @Published var notice = ""
     private let studio = StudioPlayer()
     @Published private(set) var clipProgress: Double?
+    @Published private(set) var pageCompletions = 0
     private let speaker: LampSpeaker
 
     init() { speaker = LampSpeaker() }
@@ -241,11 +243,40 @@ final class LampVoice: ObservableObject {
                     } else {
                         self.playing = false
                         self.notice = "本页已读完"
+                        self.pageCompletions += 1
                     }
                 }
             }
         }
-        if StudioEdition.isStudio(profile.identifier) {
+        if profile.identifier == StudioEdition.harborID {
+            notice = "准备整页叙述"
+            let source = lines
+            Task { [weak self] in
+                do {
+                    let page = try await StudioEdition.Archive.shared.page(matching: source)
+                    guard let self, self.active === request, request.willSubmit() else { return }
+                    let startAt = self.clipProgress == nil ? page.starts[self.index] : nil
+                    try self.studio.start(page.audio, speed: self.profile.speed, startFraction: startAt,
+                        progress: { [weak self] fraction in
+                            guard let self, self.active === request else { return }
+                            let (lineIndex, amount) = page.position(at: fraction)
+                            if self.highlight == nil || self.index != lineIndex {
+                                self.index = lineIndex
+                                self.spokenRange = NSRange(location: 0, length: source[lineIndex].utf16.count)
+                                self.highlight = self.spokenRange
+                                self.notice = ""
+                            }
+                            self.clipProgress = amount
+                        }, completion: { [weak self] ok in
+                            guard let self, self.active === request else { return }
+                            if ok { self.index = source.count - 1 }
+                            reply(nil, ok ? nil : "整页录音播放失败")
+                        })
+                } catch {
+                    reply(nil, "未找到对应的整页录音，请切换常规朗读")
+                }
+            }
+        } else if StudioEdition.isStudio(profile.identifier) {
             notice = "准备离线朗读"
             let id = profile.identifier
             Task { [weak self] in
@@ -313,7 +344,39 @@ struct ReadingLamp: View {
     let page: Int
     let viewport: BookViewport
     let insets: EdgeInsets
+    let pages: [String]
+    let turn: (Int, LampText) -> Void
     let close: () -> Void
+    @State private var continuous = false
+    @State private var choosingEdition = false
+    @State private var installing = false
+    @State private var installed = FileManager.default.fileExists(atPath: StudioEdition.harborURL.path)
+    private var usingEdition: Bool { harbor && installed && narrated }
+    private func installEdition(_ url: URL) {
+        voice.stop()
+        voice.move(to: voice.index)
+        installing = true
+        voice.notice = "正在核对整本录音"
+        Task {
+            defer { installing = false }
+            do {
+                try await StudioEdition.Archive.shared.install(url)
+                installed = true
+                narrated = true
+                voice.notice = "整页叙述已就绪"
+            } catch {
+                voice.notice = "导入失败，请选择匹配本书的录音包"
+            }
+        }
+    }
+    @State private var transfer: (backward: Bool, resume: Bool)?
+    @AppStorage("lamp.harborB") private var narrated = false
+    private var harbor: Bool { pages == LibraryText.harbor.pages }
+    private var playbackProfile: LampProfile {
+        var value = preferences.profile.wrappedValue
+        if usingEdition { value.identifier = StudioEdition.harborID }
+        return value
+    }
     @StateObject private var voice = LampVoice()
     @State private var settings = false
     @State private var parallel = false
@@ -423,7 +486,28 @@ struct ReadingLamp: View {
             if viewport.hinge.status == .closed && innerLayout?.size == current.size { return }
             innerLayout = current.spread && viewport.source == "api" ? current : nil
         }
-        .onAppear { if !StudioEdition.isStudio(preferences.profile.wrappedValue.identifier) { voice.prepare() } }
+        .onAppear { if !StudioEdition.isStudio(playbackProfile.identifier) { voice.prepare() } }
+        .disabled(installing)
+        .fileImporter(isPresented: $choosingEdition, allowedContentTypes: [.propertyList, .data]) { result in
+            switch result {
+            case .success(let url): installEdition(url)
+            case .failure: voice.notice = "无法读取录音包"
+            }
+        }
+        .onChange(of: voice.pageCompletions) {
+            guard continuous, voice.notice == "本页已读完", !settings, !parallel,
+                  phase != .background else { return }
+            changePage(1, resume: true)
+        }
+        .onChange(of: page) {
+            guard let pending = transfer else { return }
+            transfer = nil
+            heard = false
+            if pending.backward { voice.move(to: text.lines.count - 1) }
+            if pending.resume && !settings && !parallel && phase != .background {
+                voice.toggle(text.lines, profile: playbackProfile)
+            }
+        }
         .sheet(isPresented: $parallel) { ParallelReading() }
         .sheet(isPresented: $settings) {
             ReaderServiceDesk(start: .voice, voice: voice)
@@ -520,9 +604,53 @@ struct ReadingLamp: View {
         return (CGFloat(voice.index) + CGFloat(min(length, end)) / CGFloat(length)) / CGFloat(text.lines.count)
     }
 
+    private func adjacent(_ step: Int) -> (Int, LampText)? {
+        LampText.neighbor(in: pages, from: page - 1, step: step)
+    }
+
+    private func changePage(_ step: Int, resume: Bool) {
+        guard transfer == nil, let (target, next) = adjacent(step) else { return }
+        // Zero is valid in both pages while SwiftUI updates the parent record.
+        voice.stop()
+        voice.move(to: 0)
+        transfer = (step < 0, resume)
+        turn(target, next)
+    }
+
     private var heading: some View {
         HStack {
-            Label("灯下听读", systemImage: "waveform").foregroundStyle(gold)
+            Menu {
+                Button(continuous ? "读完本页停止" : "连续读到书末") {
+                    continuous.toggle()
+                }.accessibilityIdentifier("lamp-continuous")
+                if harbor {
+                    Button(installed ? "更换整页录音包" : "导入整页录音包") {
+                        voice.stop()
+                        #if targetEnvironment(simulator)
+                        if ProcessInfo.processInfo.arguments.contains("-lampFixture"),
+                           let url = Bundle.main.url(forResource: "LampFixture", withExtension: "plist") {
+                            installEdition(url)
+                            return
+                        }
+                        #endif
+                        choosingEdition = true
+                    }.accessibilityIdentifier("lamp-import")
+                }
+                if harbor && installed {
+                    Button(narrated ? "切回常规朗读" : "整页叙述 · 中文 B") {
+                        let resume = voice.playing
+                        voice.stop()
+                        voice.move(to: voice.index)
+                        narrated.toggle()
+                        if resume { voice.toggle(text.lines, profile: playbackProfile) }
+                    }.accessibilityIdentifier("lamp-harbor")
+                }
+            } label: {
+                Label((usingEdition ? "B · " : "") + (continuous ? "连读" : "单页"),
+                      systemImage: "chevron.down.circle").foregroundStyle(gold)
+            }
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("lamp-mode")
             Text("第 " + String(page) + " 页").foregroundStyle(.secondary)
             Spacer()
             if text.title == "迟到的信" {
@@ -572,10 +700,13 @@ struct ReadingLamp: View {
                 .accessibilityValue("第 " + String(page) + " 页，第 " + String(voice.index + 1) + " 句" +
                                     (heard ? "，已跟读" : ""))
             HStack(spacing: 26) {
-                Button { voice.move(to: voice.index - 1) } label: {
+                Button {
+                    if voice.index > 0 { voice.move(to: voice.index - 1) }
+                    else { changePage(-1, resume: voice.playing) }
+                } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
-                }.disabled(voice.index == 0).accessibilityLabel("上一句")
-                Button { voice.toggle(text.lines, profile: preferences.profile.wrappedValue) } label: {
+                }.disabled(voice.index == 0 && adjacent(-1) == nil).accessibilityLabel("上一句")
+                Button { voice.toggle(text.lines, profile: playbackProfile) } label: {
                     Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
                         .frame(width: 48, height: 48).background(gold, in: Circle()).foregroundStyle(.black)
                         .frame(width: 56, height: 56)
@@ -588,9 +719,12 @@ struct ReadingLamp: View {
                         }
                 }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
                     .accessibilityValue("本页 " + String(voice.notice == "本页已读完" ? 100 : min(99, Int(progress * 100))) + "%")
-                Button { voice.move(to: voice.index + 1) } label: {
+                Button {
+                    if voice.index + 1 < text.lines.count { voice.move(to: voice.index + 1) }
+                    else { changePage(1, resume: voice.playing) }
+                } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
-                }.disabled(voice.index + 1 >= text.lines.count).accessibilityLabel("下一句")
+                }.disabled(voice.index + 1 >= text.lines.count && adjacent(1) == nil).accessibilityLabel("下一句")
                     .accessibilityIdentifier("lamp-next")
             }
             .font(.title3).buttonStyle(.plain)

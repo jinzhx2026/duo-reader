@@ -204,7 +204,7 @@ def verify():
     if VOICE:
         expected = "catalog choice samples calm brisk natural fold unfold hold close closed done".split()
     if DESK:
-        expected = "library paper lightsChanged voice reader lightsRestored flow original lamp fold unfold hold close closed studioStart studioPause studioResume studioEnd paragraph mandarinEnd parallelOpen parallelClose englishEnd parallelDone".split()
+        expected = "library paper lightsChanged voice reader lightsRestored flow original lamp fold unfold hold close closed studioStart studioPause studioResume studioEnd paragraph mandarinEnd parallelOpen parallelClose englishEnd parallelDone harbor harborReturn autoPage singleAgain harborEnd".split()
     for book in CASES.values():
         if PAIR:
             expected = ["ready"] + cycle * 3

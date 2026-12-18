@@ -343,7 +343,12 @@ struct ReaderScreen: View {
                 .allowsHitTesting(lamp == nil)
                 .accessibilityHidden(lamp != nil)
             if let lamp {
-                ReadingLamp(section: book.address.section, text: lamp, page: record.page + 1, viewport: viewport, insets: insets) {
+                ReadingLamp(section: book.address.section, text: lamp, page: record.page + 1,
+                            viewport: viewport, insets: insets, pages: book.pages,
+                            turn: { target, next in
+                    record.page = target
+                    self.lamp = next
+                }) {
                     self.lamp = nil
                 }
             } else if viewport.offersListening && record.continuous != true &&
