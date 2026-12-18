@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from grid_transcript import inputs
+from unittest.mock import Mock, patch
+from grid_transcript import inputs, transcribe_grid
 from voice_grid import detected, read_rows, LANGS, MODES, SEEDS, boundary_stats, room_stats
 
 
@@ -88,3 +89,22 @@ class GridChecks(unittest.TestCase):
                "small_digits":"0123", "medium.en_digits":"0123"}
         stats = room_stats({"a":row, "b":dict(row, small_digits="123")})["digits"]
         self.assertEqual(stats, dict(unique_clips=1, both_match=0, needs_review=[["a", "b"]]))
+
+    @patch("builtins.print")
+    def test_transcription_cache_is_per_language_and_model(self, _):
+        for mode in MODES:
+            for seed in SEEDS:
+                for i in range(23):
+                    (self.folder/f"{mode}_{seed}-{i}.wav").write_bytes(b"same")
+        (self.folder/"latent_42-17.wav").write_bytes(b"different")
+        model = Mock()
+        model.transcribe.side_effect = lambda path, **kwargs: ([Mock(text=Path(path).stem)], None)
+        full = transcribe_grid(self.folder, "small", model, False)
+        self.assertEqual(model.transcribe.call_count, 9)
+        self.assertEqual(len(full), 138)
+        self.assertEqual(full["base_42-17"], full["min32_42-17"])
+        self.assertNotEqual(full["base_42-17"], full["latent_42-17"])
+        self.assertNotEqual(full["base_42-10"], full["base_42-11"])
+        rooms = transcribe_grid(self.folder, "medium.en", model, True)
+        self.assertEqual(model.transcribe.call_count, 11)
+        self.assertEqual(len(rooms), 36)
