@@ -10,7 +10,7 @@ if [[ "$(uname)" == Darwin ]]; then
   (
     cd supertonic.swift
     curl -fsSL --retry 3 https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.24.2/microsoft.ml.onnxruntime.1.24.2.nupkg -o ort.nupkg
-    shasum -a 256 ort.nupkg
+    echo '782564d3d68e87269ea1812cc94710ad06fe014faf093f01a6f89d0bd58719d3  ort.nupkg' | shasum -a 256 -c -
     unzip -q ort.nupkg 'runtimes/ios/native/onnxruntime.xcframework.zip' LICENSE -d microsoft
     unzip -q microsoft/runtimes/ios/native/onnxruntime.xcframework.zip
     ls onnxruntime.xcframework

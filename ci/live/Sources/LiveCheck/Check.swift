@@ -1,8 +1,8 @@
 import Foundation
 import Supertonic
 
-@main struct Check {
-    static func main() async throws {
+public struct Check {
+    public static func run(root: URL) async throws {
         let test = [Float](repeating: 0, count: 1000) + [Float](repeating: 0.02, count: 500)
         let input = test + test + [Float](repeating: 0, count: 1000)
         let clip = NarrationPCM(input, rate: 1000, endsParagraph: false)
@@ -11,9 +11,8 @@ import Supertonic
         let clock = { ProcessInfo.processInfo.systemUptime }
         let start = clock()
         let narrator = LocalNarrator.shared
-        try await narrator.prepare(from: URL(fileURLWithPath: "models", isDirectory: true))
+        try await narrator.prepare(from: root.appendingPathComponent("models", isDirectory: true))
         print("LOAD", clock()-start)
-        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let chinese = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.epub"))
         precondition(chinese.language == "zh-CN" && chinese.paragraphs.count == 2)
         do {
