@@ -43,3 +43,38 @@ python3 ci/prepare_device_voice.py ~/VoiceTrialFresh
 ```
 
 脚本下载并校验运行库及约 401 MB 的模型、音色和许可资源。在隔离测试工程添加资源，保留主 App 原设置，不安装、不生成 IPA。真机须通过 Xcode 配置有效开发签名。选择 OfflineVoiceTests 方案，分别运行模拟器和物理设备。检查 VOICE_ENV、LOAD、PLAY、MEDIA_CLOCK、PLAYER_END，保存测试附件与原速外录。记录机型、系统版本、内存峰值、电量、热状态、输出路线、冷启动、预热与跳段。现有准备脚本只在本地用替代下载和构建步骤验证过资源布局，尚无物理设备签名、运行、外录或长听验证。
+
+## 为什么有的听书 App 点下去就能听
+
+一个可操作的近似是，用户等待时间等于准备首个可播放片段还剩的时间，加播放器和输出设备启动时间。若准备已经完成，前一项可以接近零。若从未见过的正文刚刚选定，能否立刻听到取决于首段生成和传输，不能用缓存命中成绩替代。
+
+- [微信读书团队公开的早期方案](https://developer.cloud.tencent.com/article/1866891)对热门书做预合成缓存，在线朗读时同步准备下一句。前一种服务已有内容，后一种更适合未知新书。未公开的 App 内部实现不能从听感反推。
+- [微软语音服务的连接复用建议](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-lower-speech-synthesis-latency)将建连放到用户可能发起请求之前。[ElevenLabs 的时延说明](https://elevenlabs.io/docs/eleven-api/concepts/latency-methodology)区分服务端时间和实际用户等待。预连接不需要发送书籍内容。只有用户明确启用在线朗读后才考虑发送必要片段。
+- 已有完整文字也可以边合成边播放。对中文 B，优先测 [原版 Qwen 的流式部署](https://docs.vllm.ai/projects/vllm-omni/en/latest/user_guide/examples/online_serving/text_to_speech/)。先交付足以开始播放的短音频，保留上下文，持续补充。仍需核实 GPU、网络、首声、截断、长听和盲听。没有抓到实际服务首包前不作性能承诺。
+- [AVAudioPlayerNode](https://developer.apple.com/documentation/avfaudio/avaudioplayernode)支持直接调度内存音频。下一步应测稳定音频会话和复用播放节点，避免逐句写 WAV 和启动播放器。不要让预热抢走其他 App 的音频。点击到首个媒体时钟的差值不能全部归因于写盘。
+- 只对已经安装的本地引擎试验短时保存当前位置首句。打开书、恢复阅读或翻页停稳时准备。若点击过早，复用同一个任务，不等预热再发起第二次请求。变更正文、位置、语言、引擎或关闭书时应失效，不在磁盘保存整本书。该策略仅解决首句等待，不保证持续速度。当前主 App 的“导入并听书”会自动启动，若导入后即听，不能假定用户会先停留几秒。
+
+必须分别报告三种场景。首次导入立刻听，打开书停留后听，跳到未预取位置立刻听。前两种须同时报告从打开书算起的总等待和从点击播放算起的等待，避免把等待隐藏在导入过程。
+
+### 第 256 轮 · 新文本首句提前准备
+
+[代码](https://github.com/jinzhx2026/duo-reader/commit/023e80080e6998999c21607a43d5df62ff5c81d1) · [测试](https://github.com/jinzhx2026/duo-reader/actions/runs/50318731680/job/155215606138) · [原始附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50318731680/artifacts/17237226424) · [计时和数字检查](https://github.com/jinzhx2026/duo-reader/commit/0d98389c20b129b58c64f095215778cc9049bacc)
+
+独立 Linux Swift 测试，F1 原音色，10 步，固定种子 42。先跑完七句，再用本次随机房号拼出新首句 “Room number 1301 was upstairs.”。仅将当前首句留在本地内存，点击时复用已完成或正在进行的任务。两次生成的音频样本逐点相同，长 2.685 秒。同名改文跳到第二段未误播，中文未交给 F1。未改变主 App 界面或播放路径，未上传用户正文。
+
+| 单次测量 | 秒 | 计时终点 |
+| --- | ---: | --- |
+| 独立模型加载 | 0.4591 | 引擎准备完成 |
+| 热模型提前准备新首句 | 0.4474 | 整句音频已在内存 |
+| 准备完再点 | 0.000557 | 首次回调交付音频 |
+| 新首句刚开始准备就点 | 0.4407 | 首次回调交付音频 |
+
+最后两行是不同试次。没有计入系统播放、输出设备和真实导入界面，更不能用来推断中文、其他语言或 iPhone 的首声。第 254 轮媒体时钟与这次回调不可直接比较。测试包保留的是七句及日、西语音频，额外的首句仅做内存比较。
+
+已校验附件 SHA-256。解压后运行 `python3 ci/voice_audit.py /path/to/r256 --mode opening`。13 项审计测试通过。七句中的 en-2.wav 原文为 “Our room number was 1301.”，自动转写为 “Our room number was 13-1.”，须回听定位。数字比对只提示风险，英文房号、年份、序数和各语言的读法仍需分开验收。保留 `release_eligible=false`。
+
+### 第 255 轮 · 独立 Mac CPU Core ML 试验
+
+[作业成功](https://github.com/jinzhx2026/duo-reader/actions/runs/50316765532/job/155208770376) · [原始附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50316765532/artifacts/17236033906)。随机房号 2650。下载加初始化 25.68 秒，不能当成每次启动耗时。引擎就绪后，从打开 TXT 到首句生成完成约 0.477 秒，其中计算 0.450 秒。第七句仅 2.07 秒音频却计算了 10.58 秒，原因待查。日、西语各生成一句，未验收听感。
+
+附件 SHA-256 已核对，九个 WAV 均可解码。以 10 毫秒窗口 RMS 超过 −45 dBFS 测得第一句前导约 0.58 秒，七句英文前导 0.38–0.58 秒，尾部 0.55–0.71 秒。若整句生成后直接播放，首句估计需 0.477 + 0.58 ≈ 1.06 秒，尚未计入播放设备。后续单独测首段静音处理，保留轻声、呼吸和自然句间停顿，严禁逐句硬切。复跑异常短句并记录热状态和编译开销，不推断 iPhone 表现。
