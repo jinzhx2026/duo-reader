@@ -47,6 +47,10 @@ struct ImportListening: View {
                         Text("第 \(voice.index + 1) / \(book.paragraphs.count) 段")
                             .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                             .accessibilityIdentifier("import-position")
+                        if !voice.systemVoiceName.isEmpty {
+                            Text(voice.systemVoiceName).font(.caption).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("import-voice")
+                        }
                         ScrollView {
                             Text(book.paragraphs[voice.index]).font(.title2).lineSpacing(9)
                                 .frame(maxWidth: .infinity, alignment: .leading)

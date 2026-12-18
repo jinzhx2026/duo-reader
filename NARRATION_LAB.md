@@ -1,5 +1,56 @@
 # 多语言听读实验 · 2026-12-18
 
+## 导入即听的音质目标与实测方法
+
+用户已认可《迟到的信》中文 B 整本录音和多语种试听。新书无需手工生成录音包。把点听书到实际出声的时间、长听不断流、听感相当分开验收。单有系统朗读回调不能算音质通过。
+
+### 技术选择
+
+1. 中文优先复现 [Qwen3-TTS 1.7B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) 的 Serena 与 ci/narrate.py 中的 B 版语气指令。模型和指令相同仍会受流式分块、量化、随机性影响，应与保留的整页录音做等响度盲听。不要用 0.6B 的数字推算 1.7B 的实机表现。[论文](https://arxiv.org/html/2601.15621v1) 的 101 毫秒是 1.7B 最低首包时间。第三方 [iPhone 16 Pro Max 量化测试](https://huggingface.co/RumiLabs/Qwen3-TTS-12Hz-1.7B-CustomVoice-MLX-4bit/blob/main/README.md) 使用模型交换和预缓冲，约 8 秒语音起声约需 4.1–4.4 秒，每秒计算仅得到约 0.73–0.87 秒音频。运行环境不同，不外推至本机。
+2. 需要稳定低延迟时优先试验 [vLLM-Omni 的同款流式模型](https://github.com/vllm-project/vllm-omni/blob/main/recipes/Qwen/Qwen3-TTS.md)。让模型常驻，首个完整意群立即进入合成，同音色边播边准备后文。只在用户明确启用在线朗读后才可发送所需片段。当前 App 不连接服务器。离线模式须明确显示所用引擎，播放中不擅自换声线。
+3. 外语优先试验 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) 的 F1 和 10 步，已有 [Swift iOS 实现](https://github.com/onethreeeseven/supertonic.swift) 可对照。31 个标注语言中没有普通话。先测已有十种样音，其他语种逐一测。分发前核查 [OpenRAIL-M 第 4、5 条](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) 的告知、协议和使用限制。本轮未分发模型权重。
+4. 参考 [Readium TTSEngine](https://readium.org/swift-toolkit/latest/documentation/readiumnavigator/ttsengine/) 的分层，把书籍位置、语言、读法和播放进度与具体发声引擎分离。按书籍版本、位置、实际读法、引擎版本、声音、提示和采样配置缓存。跳段后废弃旧请求，暂停时保持书中位置。
+
+### 可复现实验
+
+- 同机运行 1.7B CustomVoice 服务时使用 `python ci/stream_probe.py trial01 --port 8091`。仅请求回环地址上预先启动的服务，仅发送内置示例第一页。需验证服务输出是 24 kHz、单声道、有符号 16 位小端 PCM。保存 WAV 和到达记录。以 120、250、500、1000、2000 毫秒缓存估算欠载次数和总时长，估算没有包括手机解码、扬声器或网络开销。先用原录音回放检查过接收和分析程序，尚无 GPU 实测。
+- 每台真机分别测冷启动、热启动、已缓存、离线、弱网、耳机切换与连续 30 分钟，记录首个非静音样本、真实外录起声、卡顿、内存和温升。建议起始目标为热启动点按后 1 秒内可听、正常条件下连续半小时无断音，需实测再定。首次下载模型计入首次体验，不能藏在热启动数据里。
+- 用同一段原文随机排序对听，检查中文人名、多音字、句中重音和段尾收束，日语日期、英文缩写、混排切换，以及 10 分钟后的节奏。先与固定参照对比，再由母语者验听新段落。拒绝遗漏、重复、吞首字和突兀换声。
+
+## 第 232 轮 · 新书音频生成
+
+[工作流](https://github.com/jinzhx2026/duo-reader/actions/runs/50234168769) 用原创新文 ci/mixed.json 实际合成中文、英文、日文、中文四段。下载 [原始 M4A 和定位清单](https://github.com/jinzhx2026/duo-reader/actions/runs/50234168769/artifacts/17199770343)。章节起点为 0、19.17、26.10、31.63 秒，约 43.48 秒，全段解码都有信号。声音来自电脑端，不能据此确认手机端起声或日语日期正确。复现标记 `[narrator-lab] [mixed-book]`。
+
+### 本地多语种有声书工具
+
+电脑端 Python 工具。将 UTF-8 文本或逐段标注的 JSON 制作为可按段跳转的 M4A。生成的 M4A 和定位清单可独立使用。当前 iOS 应用还不能导入这套通用清单。
+
+### 运行
+
+在包含 narrate.py 的目录执行，仓库中是 ci 目录。需要 Python 3.11、FFmpeg 和 ffprobe。建议新建虚拟环境，在外部工作目录存放书稿、输出和缓存。以下示例适用于 Linux CPU 环境。
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy
+python test_narrate.py
+python narrate.py mixed.json train.m4a --plan
+python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install qwen-tts==0.1.1 supertonic==1.3.1
+python narrate.py mixed.json train.m4a
+python narrate.py book.txt book.m4a --lang zh-Hans
+```
+
+纯外语可只安装 numpy 和 supertonic，纯中文可省略 supertonic。首次使用会联网下载模型，中文模型较大。脚本只在本机推理，无书稿上传步骤。不要把个人书稿、缓存或产物放入公开仓库或提交到 CI。使用前请核对模型及内容的许可范围。
+
+### 如何控制读法
+
+- TXT 每个非空行作为一段，必须指定默认语言。JSON 是数组，参见 mixed.json。每段的 lang 优先于默认语言。zh 使用普通话 Serena，en、ja、es、ar、fr、ko、hi、de、pt、ru 使用 Supertonic F1。地区标签会保留，选声只按主语言，无法保证特定地区口音。粤语不在此清单中。
+- text 是原文。可选的 spoken 是这一段实际送入模型的完整读法，可局部处理日期、缩写、人名和多音字。留空会报错。不同语言请分段标注，脚本不翻译，也不从文字猜语言。
+- 超长段先寻找句末，再找逗号等停顿或空白。中文和日文每次最多 100 个代码点，其他语言 220。无法安全切开的长串和过长的自定义读法需自行分段。缩写、引号和诗歌等特殊排版需核对。段间加 450 毫秒，同段拆分处加 120 毫秒，原录音自身的静音也会保留。
+- 默认缓存位于输出目录的 .narration-cache，使用 --cache 指定其他位置。语种、朗读文本、声音设置相同会复用录音。换模型版本、重新试读或缓存损坏时请指定新缓存。缓存含可听原文，定位清单含明文，注意保管。
+- 同名输出会被替换。*.cues.json 的 paragraph 从 1 开始，offset 是相对于原段开头的 UTF-16 偏移量。start 和 end 是 24000 Hz 采样点，除以 rate 得到秒。时间点来自真实音频长度，仅定位到合成段。拼接前每段使用固定增益，未做句内压缩。导出后完整解码并复核章节数量、起点和总时长。技术检查无法判定发音和语义是否正确。
+
 ## 第 229 轮接入范围
 
 - `ParallelReadings.plist` 包含开篇的 13 段 AAC 录音、显示文本及第二句的时间点。外语版按同一情境改写，不作逐字译文。未打包模型权重，也没有把其他章节自动改成新声线。

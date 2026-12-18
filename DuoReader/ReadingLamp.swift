@@ -37,6 +37,33 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
 
     private let catalogLock = NSLock()
     private var choices: [LampChoice] = []
+    private var installed: [AVSpeechSynthesisVoice] = []
+
+    private static func code(_ value: String) -> String {
+        value.lowercased().replacingOccurrences(of: "_", with: "-")
+    }
+
+    private static func grade(_ voice: AVSpeechSynthesisVoice) -> Int {
+        voice.quality == .premium ? 2 : voice.quality == .enhanced ? 1 : 0
+    }
+
+    // Keep accents when a region is specified. Rank only within that locale.
+    private func preferredVoice(_ tag: String) -> AVSpeechSynthesisVoice? {
+        let key = Self.code(tag)
+        let base = key.split(separator: "-").first
+        let catalog = catalogLock.withLock { installed }
+        let candidates = catalog.filter { Self.code($0.language).split(separator: "-").first == base }
+        let exact = candidates.filter { Self.code($0.language) == key }
+        let pool = exact.isEmpty && !key.contains("-") ? candidates : exact
+        let best = pool.max { Self.grade($0) < Self.grade($1) }
+        if let best, Self.grade(best) > 0 { return best }
+        if let system = AVSpeechSynthesisVoice(language: tag),
+           Self.code(system.language).split(separator: "-").first == base,
+           !system.voiceTraits.contains(.isNoveltyVoice), !system.voiceTraits.contains(.isPersonalVoice) {
+            return system
+        }
+        return best ?? candidates.first
+    }
     func prepare(loaded: @escaping ([LampChoice]) -> Void, ready: @escaping () -> Void) {
         queue.async { [self] in
             if synth == nil { synth = AVSpeechSynthesizer() }
@@ -54,8 +81,12 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
                     loaded(first)
                 }
             }
-            let all = LampChoice.options(AVSpeechSynthesisVoice.speechVoices())
+            let publicVoices = AVSpeechSynthesisVoice.speechVoices().filter {
+                !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
+            }
+            let all = LampChoice.options(publicVoices)
             let list = catalogLock.withLock {
+                installed = publicVoices
                 if !all.isEmpty { choices = all }
                 return choices
             }
@@ -63,7 +94,8 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         }
     }
 
-    func read(_ line: String, context: String, languageHint: String?, profile: LampProfile, request: LampRequest,
+    func read(_ line: String, context: String, languageHint: String?, forcedLanguage: String?, profile: LampProfile, request: LampRequest,
+              selectedVoice: @escaping (String) -> Void,
               update: @escaping (NSRange?, String?) -> Void) {
         queue.async { [self] in
             guard request.valid else { return }
@@ -78,17 +110,21 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             detector.processString(context)
             let best = detector.languageHypotheses(withMaximum: 1).first
             let detected = best.flatMap { $0.value >= 0.55 ? $0.key.rawValue : nil }
-            let tag = (context.count < 12 ? languageHint : nil) ?? detected ?? languageHint
-            let chinese = tag == nil || tag == "und" || tag?.hasPrefix("zh") == true || tag == "yue"
-            let preferred = chinese ? (saved ?? list.first { $0.mainland }?.voice) : nil
-            let language = chinese ? "zh-CN" : (tag ?? "und")
-            guard let voice = preferred ?? AVSpeechSynthesisVoice(language: language),
-                  chinese || voice.language.lowercased().split(separator: "-").first == language.lowercased().split(separator: "-").first else {
+            let languageMatch = detected?.split(separator: "-").first == languageHint?.split(separator: "-").first
+            let useHint = context.count < 12 || detected == nil || languageMatch
+            let tag = Self.code(forcedLanguage ?? (useHint ? languageHint : nil) ?? detected ?? "zh-CN")
+            let chinese = tag == "zh" || tag.hasPrefix("zh-")
+            let language = tag == "zh-hant" ? "zh-TW" :
+                (tag == "zh" || tag == "zh-hans" ? "zh-CN" : tag)
+            let manual = chinese && forcedLanguage == nil ? saved : nil
+            guard let voice = manual ?? preferredVoice(language) else {
                 update(nil, "未找到匹配的系统语音，仍可逐句阅读")
                 return
             }
             let item = profile.utterance(line, voice: voice)
             guard request.willSubmit() else { return }
+            let tier = ["标准", "增强", "优质"][Self.grade(voice)]
+            selectedVoice("\(voice.name) · \(voice.language) · \(tier)")
             current = item
             reply = update
             speaker.speak(item)
@@ -133,6 +169,8 @@ final class LampVoice: ObservableObject {
     private var lines: [String] = []
     private var imported = false
     private var languageHint: String?
+    private var forcedLanguage: String?
+    @Published private(set) var systemVoiceName = ""
     private var offset = 0
     private var profile = LampProfile()
     @Published var choices: [LampChoice]?
@@ -182,7 +220,9 @@ final class LampVoice: ObservableObject {
         if resume { speak() }
     }
 
-    func toggle(_ sentences: [String], profile selected: LampProfile, imported: Bool = false, language: String? = nil) {
+    func toggle(_ sentences: [String], profile selected: LampProfile, imported: Bool = false, language: String? = nil, force: String? = nil) {
+        forcedLanguage = force
+        if !playing { systemVoiceName = "" }
         self.imported = imported
         languageHint = language
         var profile = selected
@@ -304,7 +344,13 @@ final class LampVoice: ObservableObject {
             }
         } else {
             let context = imported ? lines[index] : lines.joined(separator: "\n")
-            speaker.read(line, context: context, languageHint: languageHint, profile: profile, request: request, update: reply)
+            speaker.read(line, context: context, languageHint: languageHint, forcedLanguage: forcedLanguage,
+                         profile: profile, request: request, selectedVoice: { [weak self] label in
+                DispatchQueue.main.async {
+                    guard let self, self.active === request else { return }
+                    self.systemVoiceName = label
+                }
+            }, update: reply)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }

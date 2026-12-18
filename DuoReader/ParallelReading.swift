@@ -94,6 +94,24 @@ private final class PassagePlayer: ObservableObject {
 
 struct ParallelReading: View {
     @StateObject private var player = PassagePlayer()
+    @StateObject private var comparison = LampVoice()
+    @State private var comparing = false
+
+    private func endComparison() {
+        comparison.stop()
+        comparing = false
+    }
+
+    private func compare(_ track: NarrationTrack) {
+        if comparison.playing { endComparison(); return }
+        player.pause()
+        player.jump(false)
+        comparison.move(to: 0)
+        comparing = true
+        let language = track.id.hasPrefix("zh-") ? "zh-CN" : track.id
+        let joiner = ["zh-CN", "ja"].contains(language) ? "" : " "
+        comparison.toggle([track.lines.joined(separator: joiner)], profile: LampProfile(), force: language)
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     private let pine = Color(red: 0.06, green: 0.28, blue: 0.25)
@@ -105,6 +123,7 @@ struct ParallelReading: View {
                     Menu {
                         ForEach(player.tracks) { entry in
                             Button {
+                                endComparison()
                                 player.select(entry)
                             } label: {
                                 if entry.id == track.id { Label(entry.title, systemImage: "checkmark") }
@@ -122,8 +141,8 @@ struct ParallelReading: View {
                         VStack(alignment: .leading, spacing: 22) {
                             Text("迟到的信 · 开篇选段").font(.subheadline).foregroundStyle(.secondary)
                             ForEach(0..<2, id: \.self) { index in
-                                let active = (index == 1) == player.second
-                                Button { player.jump(index == 1) } label: {
+                                let active = !comparing && (index == 1) == player.second
+                                Button { endComparison(); player.jump(index == 1) } label: {
                                     Text(track.lines[index])
                                         .font(.system(.title2, design: .serif))
                                         .lineSpacing(7)
@@ -143,6 +162,16 @@ struct ParallelReading: View {
                         .padding(.horizontal, 4)
                     }
                     .id(track.id)
+                    Button { compare(track) } label: {
+                        Label(comparison.playing ? "停止系统试听" : "用系统声音读同一段", systemImage: "speaker.wave.2")
+                            .font(.subheadline).frame(minHeight: 44)
+                    }.accessibilityIdentifier("compare-system")
+                    if comparing {
+                        Text(comparison.notice == "本页已读完" || comparison.notice.isEmpty
+                             ? comparison.systemVoiceName : comparison.notice)
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("compare-tier")
+                    }
                     transport
                 } else if player.error.isEmpty { ProgressView() }
                 if !player.error.isEmpty { Text(player.error).font(.callout) }
@@ -156,15 +185,16 @@ struct ParallelReading: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { player.pause(); dismiss() }.accessibilityIdentifier("parallel-done")
+                    Button("完成") { endComparison(); player.pause(); dismiss() }.accessibilityIdentifier("parallel-done")
                 }
             }
         }
         .preferredColorScheme(.light)
-        .task { await player.load() }
-        .onDisappear { player.pause() }
-        .onChange(of: phase) { if phase == .background { player.pause() } }
+        .task { comparison.prepare(); await player.load() }
+        .onDisappear { endComparison(); player.pause() }
+        .onChange(of: phase) { if phase == .background { endComparison(); player.pause() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
+            endComparison()
             player.pause()
         }
     }
@@ -176,17 +206,17 @@ struct ParallelReading: View {
                 .font(.caption).monospacedDigit()
                 .accessibilityIdentifier("parallel-position")
             HStack(spacing: 32) {
-                Button { player.jump(false) } label: {
+                Button { endComparison(); player.jump(false) } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
                 }.accessibilityLabel("回到开头").accessibilityIdentifier("parallel-first")
-                Button { player.toggle() } label: {
+                Button { endComparison(); player.toggle() } label: {
                     Image(systemName: player.playing ? "pause.fill" : (player.fraction == 1 ? "arrow.counterclockwise" : "play.fill"))
                         .frame(width: 54, height: 54).foregroundStyle(.white).background(pine, in: Circle())
                 }
                 .accessibilityLabel(player.playing ? "暂停" : (player.fraction == 1 ? "重读选段" : "播放"))
                 .accessibilityValue(String(Int(player.fraction * 100)) + "%")
                 .accessibilityIdentifier("parallel-play")
-                Button { player.jump(true) } label: {
+                Button { endComparison(); player.jump(true) } label: {
                     Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
                 }.accessibilityLabel("跳到第二句").accessibilityIdentifier("parallel-second")
             }.font(.title3)

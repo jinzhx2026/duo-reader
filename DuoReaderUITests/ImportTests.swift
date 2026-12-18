@@ -42,6 +42,7 @@ final class ImportTests: XCTestCase {
             XCTFail("No system speech callback: " + app.staticTexts["import-status"].label); return
         }
         mark("speaking")
+        print("APPLE_EPUB", app.staticTexts["import-voice"].label)
         tap("import-play")
         guard wait("import-status", "已暂停", 6) else { XCTFail("Pause failed"); return }
         mark("pause")
@@ -60,6 +61,7 @@ final class ImportTests: XCTestCase {
             XCTFail("No TXT speech callback: " + app.staticTexts["import-status"].label); return
         }
         mark("english")
+        print("APPLE_TXT", app.staticTexts["import-voice"].label)
         tap("import-play")
         XCTAssertTrue(wait("import-status", "已暂停", 8))
         mark("fold")
@@ -71,6 +73,20 @@ final class ImportTests: XCTestCase {
         XCTAssertTrue(wait("import-status", "已暂停", 8))
         tap("import-done")
         XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 10))
+        mark("compare")
+        tap("parallel-open")
+        tap("parallel-menu")
+        tap("parallel-zh-B")
+        tap("compare-system")
+        guard wait("compare-tier", "·", 40) else { XCTFail("No comparison voice"); return }
+        print("APPLE_COMPARE", app.staticTexts["compare-tier"].label)
+        mark("system")
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        tap("parallel-play")
+        guard wait("parallel-position", "第 2 句", 16) else { XCTFail("No reference playback"); return }
+        mark("reference")
+        tap("parallel-done")
+        XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 8))
         mark("done")
     }
 }
