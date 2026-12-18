@@ -8,6 +8,9 @@ def main():
     results = {}
     for path in sorted(Path("audition").glob("*.wav")):
         lang = path.stem.split("-")[0]
+        if lang in ("base","latent","text"):
+            index = int(path.stem.split("-")[1])
+            lang = {12:"ja",13:"es"}.get(index,"en")
         runs, _ = model.transcribe(str(path), language=lang, beam_size=4, condition_on_previous_text=False)
         results[path.stem] = "".join(r.text for r in runs).strip()
         print("TRANSCRIPT", path.stem, results[path.stem], flush=True)

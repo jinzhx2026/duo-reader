@@ -139,6 +139,52 @@ jobs:
           name: live-voice-${{ matrix.os }}
           path: audition
           if-no-files-found: error
+  shape-review:
+    if: contains(github.event.head_commit.message, '[shape-review]')
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: source
+        run: |
+          python - <<'PY'
+          import os, re, subprocess
+          message = subprocess.check_output(["git", "log", "-1", "--format=%s"], text=True)
+          run = re.search(r"\[shape-review\] (\d+)", message)[1]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("run="+run, file=output)
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-probe
+          path: audition
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Compare fixed-noise outputs and transcribe without prompts
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '180'
+        run: |
+          set -eo pipefail
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python ci/voice_shapes.py audition > shape-audit.json
+          python -m pip install faster-whisper==1.2.1
+          python -u ci/live_transcript.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shape-review
+          path: |
+            shape-audit.json
+            audition/transcript.json
   transcript:
     if: contains(github.event.head_commit.message, '[audition-check]')
     permissions:
@@ -270,7 +316,7 @@ jobs:
           path: audition
           if-no-files-found: error
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:
