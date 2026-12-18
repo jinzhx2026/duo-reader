@@ -23,7 +23,7 @@ jobs:
           python-version: "3.11"
       - name: Synthesize fixed Mandarin passage with four independent speakers
         run: |
-          python -m pip install sherpa-onnx==1.12.18 numpy==2.2.6
+          python -m pip install sherpa-onnx==1.12.40 numpy==2.2.6
           curl -fsSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2 -o model.tar.bz2
           sha256sum model.tar.bz2
           python -c 'import tarfile; tarfile.open("model.tar.bz2").extractall(filter="data")'
