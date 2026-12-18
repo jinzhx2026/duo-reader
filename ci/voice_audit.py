@@ -202,7 +202,52 @@ def audit_memory(directory):
                 release_eligible=False, reason="Player clock and callbacks cannot verify speaker output.")
 
 
+def audit_stages(directory):
+    """Split first-buffer latency without double counting concurrent synthesis and startup."""
+    result = audit_memory(directory)
+    result["mode"] = "stages"
+    lines = (directory/"timing.txt").read_text().splitlines()
+    stages = [line.split() for line in lines if line.startswith("VOICE_STAGE ")]
+    calls = [line.split() for line in lines if line.startswith("VOICE_INFERENCE ")]
+    if [s[1] for s in stages] != ["1","2","3"] or any(len(s)!=6 for s in stages):
+        raise ValueError("Missing or duplicate playback stages")
+    if any(len(row)!=4 for row in calls):
+        raise ValueError("Incomplete inference trace")
+    calls = [(float(a),float(b),int(n)) for _,a,b,n in calls]
+    if any(not valid(a) or not valid(b) or b<=a or n<=4410 for a,b,n in calls):
+        raise ValueError("Invalid inference trace")
+    if any(a[1]>b[0] for a,b in zip(calls,calls[1:])):
+        raise ValueError("Unexpected concurrent or unordered inference")
+    starts = [float(row[2]) for row in stages]
+    for i, key in enumerate(("immediate","prepared","seek")):
+        trial = result["trials"][key]
+        opened, parsed, activation, active = map(float,stages[i][2:])
+        tap = opened + (result["prime"] if i==1 else 0)
+        delivered = tap+trial["callback"]
+        if not (0<opened<=parsed<=activation<=active<=delivered and math.isfinite(active)):
+            raise ValueError("Invalid engine or parse timestamps")
+        if i==1 and abs(activation-tap)>.001:
+            raise ValueError("Preparation timestamp mismatch")
+        # Japanese and Spanish probes run after the final, single-sentence seek.
+        bound = starts[i+1] if i<2 else delivered
+        group = [(a,b) for a,b,_ in calls if opened<=a<bound]
+        if len(group)!=trial["buffers"] or group[-1][1]>bound:
+            raise ValueError("Unexpected number of inference calls")
+        begin,end = group[0]
+        if begin<parsed or end>delivered or (i==1 and end>tap):
+            raise ValueError("First inference does not match opening")
+        trial.update(parse=parsed-opened, activation=active-activation,
+                     to_inference=begin-opened, first_inference=end-begin,
+                     overlap=max(0.,min(active,end)-max(activation,begin)),
+                     dispatch_after_both=delivered-max(active,end),
+                     callback_to_clock=trial["clock_after_tap"]-trial["callback"],
+                     all_inference=[b-a for a,b in group])
+    return result
+
+
 def audit(directory, mode="cpu"):
+    if mode == "stages":
+        return audit_stages(directory)
     if mode == "memory":
         return audit_memory(directory)
     if mode == "opening":
@@ -273,6 +318,6 @@ def audit(directory, mode="cpu"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--mode", choices=["cpu","coreml","player","opening","memory"], default="cpu")
+    parser.add_argument("--mode", choices=["cpu","coreml","player","opening","memory","stages"], default="cpu")
     args = parser.parse_args()
     print(json.dumps(audit(args.directory, args.mode), indent=2))

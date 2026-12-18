@@ -157,5 +157,30 @@ class AuditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit(self.root,"memory")
 
+    def stage_fixture(self):
+        rows = [self.memory_fixture(), "VOICE_STAGE 1 1 1.01 1.02 1.06",
+                "VOICE_STAGE 2 5 5.01 7 7.01","VOICE_STAGE 3 10 10 10.01 10.02"]
+        for start,count in [(1,7),(5,6),(10,1)]:
+            for i in range(count):
+                t = start + i/10
+                rows.append(f"VOICE_INFERENCE {t+.015} {t+.08} 9000")
+        return "\n".join(rows)
+
+    def test_stage_overlap(self):
+        (self.root/"timing.txt").write_text(self.stage_fixture())
+        trials = audit(self.root,"stages")["trials"]
+        self.assertAlmostEqual(trials["immediate"]["overlap"],.04)
+        self.assertAlmostEqual(trials["immediate"]["dispatch_after_both"],.02)
+        self.assertAlmostEqual(trials["prepared"]["dispatch_after_both"],.09)
+        self.assertAlmostEqual(trials["seek"]["callback_to_clock"],.05)
+
+    def test_inconsistent_stages(self):
+        data = self.stage_fixture()
+        for a,b in [("VOICE_STAGE 2","SKIP 2"),("1.06","nan"),("1.08 9000","2.0 9000"),
+                    ("VOICE_INFERENCE 10.","SKIP 10."),("7 7.01","6 6.01")]:
+            (self.root/"timing.txt").write_text(data.replace(a,b))
+            with self.assertRaises(ValueError):
+                audit(self.root,"stages")
+
 if __name__ == "__main__":
     unittest.main()
