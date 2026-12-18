@@ -27,7 +27,9 @@ def stage(dest):
     (dest/"audition").mkdir()
 
 
-def prepare(dest, cpu_trial=False, replay=None):
+def prepare(dest, cpu_trial=False, replay=None, memory=False):
+    if memory and cpu_trial:
+        raise ValueError('Choose either memory playback or CPU trials')
     if replay is not None and not 1101 <= replay <= 9988:
         raise ValueError("Replay number must be 1101 through 9988")
     stage(dest)
@@ -57,6 +59,10 @@ def prepare(dest, cpu_trial=False, replay=None):
       - path: VoiceInputs
         type: folder
         buildPhase: resources""")
+    if memory:
+        config = config.replace('SWIFT_VERSION: "6.0"', 'SWIFT_VERSION: "6.0"\n        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MEMORY_PLAYBACK"')
+        if "MEMORY_PLAYBACK" not in config:
+            raise ValueError("Unable to enable memory playback")
     # Only the local test copy uses Xcode's signing settings.
     yml.write_text(config.replace("CODE_SIGNING_ALLOWED: NO","CODE_SIGN_STYLE: Automatic"))
     subprocess.run(["xcodegen","generate","--spec",yml.name], cwd=project, check=True)
@@ -66,7 +72,9 @@ def prepare(dest, cpu_trial=False, replay=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination",type=Path)
-    parser.add_argument("--cpu-trial", action="store_true", help="Use paired CPU trials instead of playback")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--memory-playback", action="store_true", help="Run three playback scenarios directly from PCM buffers")
+    mode.add_argument("--cpu-trial", action="store_true", help="Use paired CPU trials instead of playback")
     parser.add_argument("--replay-number", type=int, help="Recreate a previous synthetic book's text")
     args = parser.parse_args()
-    prepare(args.destination.expanduser().resolve(), args.cpu_trial, args.replay_number)
+    prepare(args.destination.expanduser().resolve(), args.cpu_trial, args.replay_number, args.memory_playback)

@@ -128,5 +128,34 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(self.root, "opening")
 
+    def memory_fixture(self):
+        import shutil
+        rows = ["VOICE_ENV simulator-or-host","LOAD 1","PRIME_SECONDS 2","MEMORY_VALIDATED 2650"]
+        for run, count in [(1,7),(2,6),(3,1)]:
+            rows.append(f"PCM_READY {run} 0.1")
+            for i in range(count):
+                name = "seek.wav" if run == 3 else f"en-{i}.wav"
+                shutil.copy(self.root/f"trial-0-{i}.wav", self.root/name)
+                rows.append(f"BUFFER_QUEUE {run} {i} AT {0.1+i/10} DURATION 0.1 EST_LATE 0")
+                if not i:
+                    rows.append(f"MEMORY_CLOCK {run} TAP 0.15 OPEN {2.15 if run==2 else .15} LEAD .01 THERMAL 0")
+                rows.append(f"BUFFER_DONE {run} {i} {10+i/10}")
+            rows.append(f"MEMORY_END {run} {count} ELAPSED {count/10} AUDIO {count/10}")
+        return "\n".join(rows)
+
+    def test_memory(self):
+        (self.root/"timing.txt").write_text(self.memory_fixture())
+        result = audit(self.root,"memory")
+        self.assertEqual(result["trials"]["prepared"]["clock_after_open"],2.15)
+        self.assertFalse(result["release_eligible"])
+
+    def test_incomplete_memory(self):
+        data = self.memory_fixture()
+        for a,b in [("BUFFER_DONE 2 3","BUFFER_DONE 2 4"), ("OPEN 2.15","OPEN 0.15"),
+                    ("EST_LATE 0","EST_LATE nan"), ("PCM_READY 3","SKIPPED 3")]:
+            (self.root/"timing.txt").write_text(data.replace(a,b))
+            with self.assertRaises(ValueError):
+                audit(self.root,"memory")
+
 if __name__ == "__main__":
     unittest.main()

@@ -145,7 +145,66 @@ def audit_opening(directory):
                 release_eligible=False, reason="Memory callback only. Check device sound and listen manually.")
 
 
+def audit_memory(directory):
+    """Audit scheduled buffers, playback callbacks and player-clock onset, not speaker onset."""
+    lines = [line.split() for line in (directory/"timing.txt").read_text().splitlines() if line.strip()]
+
+    def one(key, run=None):
+        rows = [r for r in lines if r[0] == key and (run is None or r[1:2] == [str(run)])]
+        if len(rows) != 1:
+            raise ValueError(f"Expected one {key} for run {run}")
+        return rows[0]
+
+    env = one("VOICE_ENV")[1]
+    load = float(one("LOAD")[1])
+    prime = float(one("PRIME_SECONDS")[1])
+    number = one("MEMORY_VALIDATED")[1]
+    if (env not in ("physical", "simulator-or-host") or not valid(load) or not valid(prime)
+            or not number.isdecimal() or not 1101 <= int(number) <= 9988):
+        raise ValueError("Invalid environment or fixture")
+    trials = {}
+    for run, label in enumerate(("immediate","prepared","seek"), 1):
+        ready = float(one("PCM_READY",run)[2])
+        clock = one("MEMORY_CLOCK",run)
+        end = one("MEMORY_END",run)
+        if clock[2::2] != ["TAP","OPEN","LEAD","THERMAL"] or end[3::2] != ["ELAPSED","AUDIO"]:
+            raise ValueError("Invalid playback fields")
+        tap, opened, lead = map(float,clock[3:8:2])
+        count, elapsed, audio = int(end[2]), float(end[4]), float(end[6])
+        if (not all(valid(v) for v in (ready,tap,opened,elapsed,audio))
+                or not 0 <= lead < tap or ready > tap or elapsed < audio*.9
+                or abs(opened-tap-(prime if run == 2 else 0)) > .001
+                or not (count == 7 if run == 1 else 1 <= count <= 7 if run == 2 else count == 1)):
+            raise ValueError("Implausible playback measurements")
+        queue = [r for r in lines if r[:2] == ["BUFFER_QUEUE",str(run)]]
+        done = [r for r in lines if r[:2] == ["BUFFER_DONE",str(run)]]
+        if len(queue) != count or sorted(int(r[2]) for r in done) != list(range(count)):
+            raise ValueError("Incomplete playback")
+        total = last = late = 0.
+        for i, row in enumerate(queue):
+            if int(row[2]) != i or row[3::2] != ["AT","DURATION","EST_LATE"]:
+                raise ValueError("Unexpected buffer sequence")
+            at, duration, delay = map(float,row[4::2])
+            if (not valid(at) or not valid(duration) or not 0 <= delay <= at
+                    or (i == 0 and not ready <= at <= tap)
+                    or abs(delay - (max(0.,at-last) if i else 0.)) > .001):
+                raise ValueError("Invalid queue timing")
+            pcm(directory/("seek.wav" if run == 3 else f"en-{i}.wav"), round(duration*44100))
+            total += duration
+            last = max(at,last) + duration
+            late += delay
+        if abs(total-audio) > .001:
+            raise ValueError("Duration mismatch")
+        trials[label] = dict(callback=ready, clock_after_tap=tap, clock_after_open=opened,
+                             lead=lead, buffers=count, estimated_lateness=late,
+                             playback_elapsed=elapsed, audio_duration=audio)
+    return dict(mode="memory", environment=env, load=load, prime=prime, trials=trials,
+                release_eligible=False, reason="Player clock and callbacks cannot verify speaker output.")
+
+
 def audit(directory, mode="cpu"):
+    if mode == "memory":
+        return audit_memory(directory)
     if mode == "opening":
         return audit_opening(directory)
     if mode == "player":
@@ -214,6 +273,6 @@ def audit(directory, mode="cpu"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--mode", choices=["cpu","coreml","player","opening"], default="cpu")
+    parser.add_argument("--mode", choices=["cpu","coreml","player","opening","memory"], default="cpu")
     args = parser.parse_args()
     print(json.dumps(audit(args.directory, args.mode), indent=2))
