@@ -1,7 +1,9 @@
 #if canImport(Supertonic)
 import Foundation
 import Supertonic
+#if canImport(NaturalLanguage)
 import NaturalLanguage
+#endif
 
 /// The reader never initiates a model download. Install separately, then warm once.
 actor LocalNarrator {
@@ -17,9 +19,14 @@ actor LocalNarrator {
     }
 
     nonisolated static func phrases(_ paragraph: String) -> [String] {
+        #if canImport(NaturalLanguage)
         let tokenizer = NLTokenizer(unit: .sentence)
         tokenizer.string = paragraph
         let spans = tokenizer.tokens(for: paragraph.startIndex..<paragraph.endIndex)
+        #else
+        // Linux benchmark only. Apple's sentence tokenizer runs on device.
+        let spans = paragraph.ranges(of: /[^.!?。！？]+[.!?。！？]*\s*/)
+        #endif
         guard spans.count > 1 else { return [paragraph] }
         // Use the original text between sentence starts so nothing is dropped.
         let points = [paragraph.startIndex] + spans.dropFirst().map { $0.lowerBound } + [paragraph.endIndex]

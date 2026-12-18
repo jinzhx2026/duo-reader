@@ -1,5 +1,8 @@
 import Foundation
 import ZIPFoundation
+#if os(Linux)
+import FoundationXML
+#endif
 
 struct ImportedBook: Sendable {
     let name: String
@@ -8,8 +11,10 @@ struct ImportedBook: Sendable {
 
     enum Failure: Error { case invalid, tooLarge, empty }
     static func open(_ url: URL) throws -> ImportedBook {
+        #if !os(Linux)
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        #endif
         let name = url.deletingPathExtension().lastPathComponent
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
         guard size <= 128 << 20 else { throw Failure.tooLarge }

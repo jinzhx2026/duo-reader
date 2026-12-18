@@ -12,7 +12,7 @@ permissions:
 jobs:
   local-voice:
     if: contains(github.event.head_commit.message, '[local-voice]')
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -20,10 +20,12 @@ jobs:
           persist-credentials: false
       - name: Exercise the reader parser and local F1 on a new book
         run: |
+          set -eo pipefail
           mkdir -p audition
           python3 ci/import_fixture.py
           cp DuoReader/{ImportedBook,LocalNarrator}.swift ci/live/Sources/LiveCheck/
           swift run --package-path ci/live -c release LiveCheck | tee audition/timing.txt
+          test -s audition/en-0.wav && test -s audition/ja.wav && test -s audition/es.wav
       - uses: actions/upload-artifact@v4
         with:
           name: live-voice
