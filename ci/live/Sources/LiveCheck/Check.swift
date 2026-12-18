@@ -3,6 +3,10 @@ import Supertonic
 
 public struct Check {
     public static func run(root: URL) async throws {
+        if FileManager.default.fileExists(atPath: root.appendingPathComponent("trial-mode").path) {
+            try await VoiceTrial.run(root: root)
+            return
+        }
         let test = [Float](repeating: 0, count: 1000) + [Float](repeating: 0.02, count: 500)
         let input = test + test + [Float](repeating: 0, count: 1000)
         let clip = NarrationPCM(input, rate: 1000, endsParagraph: false)

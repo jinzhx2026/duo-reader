@@ -10,12 +10,19 @@ actor LocalNarrator {
     enum Failure: Error { case missingAssets, unsupportedLanguage, invalidAudio }
     static let shared = LocalNarrator()
     private var engine: Supertonic?
+    private let threads: Int
+    private let fixedSeed: UInt64?
+
+    init(threads: Int = 2, fixedSeed: UInt64? = nil) {
+        self.threads = threads
+        self.fixedSeed = fixedSeed
+    }
 
     func prepare(from directory: URL = ModelAssets.defaultDirectory) throws {
         guard engine == nil else { return }
         let assets = ModelAssets(directory: directory)
         guard assets.isComplete else { throw Failure.missingAssets }
-        engine = try Supertonic(assets: assets)
+        engine = try Supertonic(assets: assets, threads: threads)
     }
 
     nonisolated static func phrases(_ paragraph: String) -> [String] {
@@ -78,7 +85,8 @@ actor LocalNarrator {
         try prepare()
         guard let engine else { throw Failure.missingAssets }
         let pcm = try await engine.synthesize(phrase, in: tag, with: Voice.female1,
-                                               options: SynthesisOptions(quality: .reference, speed: 1))
+                                               options: SynthesisOptions(quality: .reference, speed: 1,
+                                                   seed: fixedSeed ?? UInt64.random(in: .min ... .max)))
         try Task.checkCancellation()
         guard pcm.sampleRate == 44100, pcm.samples.count > 4410,
               pcm.samples.allSatisfy({ $0.isFinite }), pcm.samples.contains(where: { abs($0) > 0.005 })

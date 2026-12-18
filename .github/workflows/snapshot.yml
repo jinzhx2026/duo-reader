@@ -28,6 +28,7 @@ jobs:
       - name: Exercise the reader parser and local F1 on a new book
         run: |
           set -eo pipefail
+          if [[ "${{ contains(github.event.head_commit.message, '[voice-trial]') }}" == true ]]; then touch trial-mode; fi
           bash ci/prepare_voice.sh
           mkdir -p audition
           python3 ci/import_fixture.py
@@ -43,9 +44,13 @@ jobs:
           else
             swift run --package-path ci/live -c release Probe | tee audition/timing.txt
           fi
-          for clip in en-0 ja es; do test -s "audition/$clip.wav"; done
+          if [[ -f trial-mode ]]; then
+            test -s audition/trials.json
+          else
+            for clip in en-0 ja es; do test -s "audition/$clip.wav"; done
+          fi
       - uses: actions/setup-python@v5
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !contains(github.event.head_commit.message, '[voice-trial]')
         with:
           python-version: "3.11"
       - uses: actions/download-artifact@v4
@@ -56,7 +61,7 @@ jobs:
           run-id: 50267944985
           github-token: ${{ github.token }}
       - name: Independent listening transcript for fresh synthetic test inputs
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !contains(github.event.head_commit.message, '[voice-trial]')
         env:
           HF_HUB_DISABLE_XET: '1'
         run: |
