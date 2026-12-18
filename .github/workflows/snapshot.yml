@@ -27,6 +27,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Compare multilingual book passages and pronunciation probes
+        if: contains(github.event.head_commit.message, '[polyglot]')
+        env:
+          HF_HUB_DOWNLOAD_TIMEOUT: '180'
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install supertonic==1.3.1
+          python -u ci/multilingual_lab.py
       - name: Compare directed paragraph readings with stock speakers
         if: contains(github.event.head_commit.message, '[expressive]')
         env:
@@ -37,7 +45,7 @@ jobs:
           python -m pip install qwen-tts==0.1.1
           python -u ci/expressive_lab.py
       - name: Synthesize fixed Mandarin passage with four independent speakers
-        if: "!contains(github.event.head_commit.message, '[expressive]')"
+        if: "!contains(github.event.head_commit.message, '[expressive]') && !contains(github.event.head_commit.message, '[polyglot]')"
         run: |
           python -m pip install sherpa-onnx==1.12.40 numpy==2.2.6 imageio-ffmpeg==0.6.0
           curl -fsSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2 -o model.tar.bz2
@@ -480,4 +488,5 @@ jobs:
           name: atlas-displays
           path: atlas-displays
           if-no-files-found: error
+
 
