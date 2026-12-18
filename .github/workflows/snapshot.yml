@@ -63,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sid: ${{ fromJSON(contains(github.event.head_commit.message, '[studio-books]') && '[3,14,58,68]' || '[0]') }}
+        sid: ${{ fromJSON(contains(github.event.head_commit.message, '[studio-books]') && '[3,14,58,68]' || contains(github.event.head_commit.message, '[harbor-book]') && '[1,4,7,10]' || '[0]') }}
     env:
       STUDIO_SID: ${{ matrix.sid || '' }}
     runs-on: ubuntu-latest
@@ -91,7 +91,12 @@ jobs:
         run: |
           python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install qwen-tts==0.1.1
-          python -u ci/expressive_lab.py
+          if [[ "$STUDIO_SID" != 0 && -n "$STUDIO_SID" ]]; then
+            python -m pip install faster-whisper==1.2.1
+            python -u ci/harbor_book.py
+          else
+            python -u ci/expressive_lab.py
+          fi
       - name: Synthesize fixed Mandarin passage with four independent speakers
         if: "!contains(github.event.head_commit.message, '[expressive]') && !contains(github.event.head_commit.message, '[polyglot]')"
         run: |
@@ -536,6 +541,3 @@ jobs:
           name: atlas-displays
           path: atlas-displays
           if-no-files-found: error
-
-
-
