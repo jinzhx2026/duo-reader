@@ -42,7 +42,7 @@ final class ImportTests: XCTestCase {
             XCTFail("No system speech callback: " + app.staticTexts["import-status"].label); return
         }
         mark("speaking")
-        print("APPLE_EPUB", app.staticTexts["import-voice"].label)
+        print("APPLE_EPUB", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         tap("import-play")
         guard wait("import-status", "已暂停", 6) else { XCTFail("Pause failed"); return }
         mark("pause")
@@ -61,7 +61,7 @@ final class ImportTests: XCTestCase {
             XCTFail("No TXT speech callback: " + app.staticTexts["import-status"].label); return
         }
         mark("english")
-        print("APPLE_TXT", app.staticTexts["import-voice"].label)
+        print("APPLE_TXT", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         tap("import-play")
         XCTAssertTrue(wait("import-status", "已暂停", 8))
         mark("fold")

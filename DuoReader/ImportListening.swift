@@ -8,11 +8,13 @@ struct ImportListening: View {
     @State private var pendingStart = false
     #if targetEnvironment(simulator)
     @State private var nextFixture = "epub"
+    @State private var requestedAt: TimeInterval?
+    @State private var firstRange: Int?
     #endif
     @State private var loading = false
     @State private var book: ImportedBook?
     @State private var error = ""
-    @StateObject private var voice = LampVoice()
+    @StateObject private var voice = LampVoice.takeImportVoice()
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -50,6 +52,9 @@ struct ImportListening: View {
                         if !voice.systemVoiceName.isEmpty {
                             Text(voice.systemVoiceName).font(.caption).foregroundStyle(.secondary)
                                 .accessibilityIdentifier("import-voice")
+                                #if targetEnvironment(simulator)
+                                .accessibilityValue(firstRange.map { "\($0) ms" } ?? "")
+                                #endif
                         }
                         ScrollView {
                             Text(book.paragraphs[voice.index]).font(.title2).lineSpacing(9)
@@ -76,6 +81,14 @@ struct ImportListening: View {
                     .navigationTitle(book.name).navigationBarTitleDisplayMode(.inline)
                     .toolbar { Button("完成") { close() }.accessibilityIdentifier("import-done") }
                 }
+                #if targetEnvironment(simulator)
+                .onChange(of: voice.highlight) {
+                    if voice.highlight != nil, let start = requestedAt {
+                        firstRange = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+                        requestedAt = nil
+                    }
+                }
+                #endif
                 .onAppear { startWhenVisible(book) }
                 .onChange(of: phase) { startWhenVisible(book) }
                 .onDisappear { voice.stop() }
@@ -104,6 +117,10 @@ struct ImportListening: View {
     }
 
     private func load(_ url: URL) {
+        #if targetEnvironment(simulator)
+        requestedAt = ProcessInfo.processInfo.systemUptime
+        firstRange = nil
+        #endif
         loading = true
         error = ""
         Task {

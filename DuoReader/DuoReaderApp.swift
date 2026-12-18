@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct DuoReaderApp: App {
+    init() { LampVoice.warmImport() }
+
     var body: some Scene {
         WindowGroup {
             #if targetEnvironment(simulator)

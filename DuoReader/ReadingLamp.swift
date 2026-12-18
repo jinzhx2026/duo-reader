@@ -56,13 +56,13 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         let exact = candidates.filter { Self.code($0.language) == key }
         let pool = exact.isEmpty && !key.contains("-") ? candidates : exact
         let best = pool.max { Self.grade($0) < Self.grade($1) }
-        if let best, Self.grade(best) > 0 { return best }
+        if let best { return best }
         if let system = AVSpeechSynthesisVoice(language: tag),
            Self.code(system.language).split(separator: "-").first == base,
            !system.voiceTraits.contains(.isNoveltyVoice), !system.voiceTraits.contains(.isPersonalVoice) {
             return system
         }
-        return best ?? candidates.first
+        return candidates.first
     }
     func prepare(loaded: @escaping ([LampChoice]) -> Void, ready: @escaping () -> Void) {
         queue.async { [self] in
@@ -77,7 +77,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             if let voice = AVSpeechSynthesisVoice(language: "zh-CN") {
                 let first = LampChoice.options([voice])
                 if !first.isEmpty {
-                    catalogLock.withLock { choices = first }
+                    catalogLock.withLock { choices = first; installed = [voice] }
                     loaded(first)
                 }
             }
@@ -86,7 +86,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             }
             let all = LampChoice.options(publicVoices)
             let list = catalogLock.withLock {
-                installed = publicVoices
+                if !publicVoices.isEmpty { installed = publicVoices }
                 if !all.isEmpty { choices = all }
                 return choices
             }
@@ -162,6 +162,25 @@ final class LampVoice: ObservableObject {
     @Published private(set) var clipProgress: Double?
     @Published private(set) var pageCompletions = 0
     private let speaker: LampSpeaker
+
+    // The first import consumes this instance. Never share its progress or text
+    // with another sheet or window.
+    private static var waiting: LampVoice?
+    static func warmImport() {
+        guard waiting == nil else { return }
+        let voice = LampVoice()
+        waiting = voice
+        voice.prepare()
+        DispatchQueue.global(qos: .utility).async {
+            let detector = NLLanguageRecognizer()
+            detector.processString("The river flows past the city.")
+            _ = detector.dominantLanguage
+        }
+    }
+    static func takeImportVoice() -> LampVoice {
+        defer { waiting = nil }
+        return waiting ?? LampVoice()
+    }
 
     init() { speaker = LampSpeaker() }
     init(sharing voice: LampVoice) { speaker = voice.speaker }
