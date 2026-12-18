@@ -102,5 +102,31 @@ class AuditTests(unittest.TestCase):
             wav.writeframes(bytes([0,3])*4410)
         self.assertEqual(audit(self.root)["trials"][1]["matching"],8)
 
+    def opening_fixture(self):
+        import shutil
+        lines = ["LOAD 0.4", "OPENING_PREPARATION 0.45", "READY_AT_TAP 0.00056 AUDIO 2.6",
+                 "IMMEDIATE_TAP 0.44", "SEEK_VALIDATED 1"]
+        for i in range(7):
+            shutil.copy(self.root/f"trial-0-{i}.wav", self.root/f"en-{i}.wav")
+            lines.append(f"PLAY {i} GAP 0 START 1 LENGTH 0.1 TEXT Room 1301.")
+        (self.root/"timing.txt").write_text("\n".join(lines))
+        records = {f"en-{i}": "Room 1301." for i in range(7)}
+        records["en-2"] = "Room 13-1."
+        (self.root/"transcript.json").write_text(json.dumps(records))
+
+    def test_opening_review(self):
+        self.opening_fixture()
+        result = audit(self.root, "opening")
+        self.assertEqual([r["clip"] for r in result["digit_review"]], ["en-2"])
+        self.assertFalse(result["release_eligible"])
+        self.assertEqual(result["seconds"]["ready_at_tap"], .00056)
+
+    def test_duplicate_tap(self):
+        self.opening_fixture()
+        with (self.root/"timing.txt").open("a") as out:
+            out.write("\nIMMEDIATE_TAP 0.5")
+        with self.assertRaises(ValueError):
+            audit(self.root, "opening")
+
 if __name__ == "__main__":
     unittest.main()

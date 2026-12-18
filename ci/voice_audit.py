@@ -99,7 +99,55 @@ def audit_player(directory):
                 release_eligible=False, reason="Media clock cannot measure physical speaker onset or listening quality")
 
 
+def audit_opening(directory):
+    """Compare memory callbacks only. Flag digit mismatches for human listening."""
+    lines = (directory/"timing.txt").read_text().splitlines()
+    transcript = json.loads((directory/"transcript.json").read_text())
+
+    def single(prefix):
+        rows = [line for line in lines if line.startswith(prefix + " ")]
+        if len(rows) != 1:
+            raise ValueError(f"Expected one {prefix}")
+        return rows[0].split()
+
+    metrics = {}
+    for name in ("LOAD", "OPENING_PREPARATION", "READY_AT_TAP", "IMMEDIATE_TAP"):
+        fields = single(name)
+        if len(fields) != (4 if name == "READY_AT_TAP" else 2) or not valid(float(fields[1])):
+            raise ValueError(f"Invalid {name}")
+        metrics[name.lower()] = float(fields[1])
+        if name == "READY_AT_TAP":
+            if fields[2] != "AUDIO" or not valid(float(fields[3])):
+                raise ValueError("Missing opening duration")
+            metrics["audio_duration"] = float(fields[3])
+    if single("SEEK_VALIDATED") != ["SEEK_VALIDATED", "1"]:
+        raise ValueError("Seek not validated")
+    warnings = []
+    numbered = 0
+    for i in range(7):
+        key = f"en-{i}"
+        row = single(f"PLAY {i}")
+        if row[6:7] != ["LENGTH"] or row[8:9] != ["TEXT"] or not valid(float(row[7])):
+            raise ValueError("Invalid playback record")
+        pcm(directory/f"{key}.wav", round(float(row[7])*44100))
+        original = " ".join(row[9:])
+        heard = transcript.get(key)
+        if not original or not isinstance(heard, str) or not heard.strip():
+            raise ValueError(f"Missing text for {key}")
+        expected = "".join(c for c in original if c.isdecimal())
+        actual = "".join(c for c in heard if c.isdecimal())
+        numbered += bool(expected)
+        if expected != actual:
+            warnings.append(dict(clip=key, source=original, transcript=heard))
+    if not numbered:
+        raise ValueError("Missing numeric test case")
+    return dict(mode="opening", seconds=metrics, digit_review=warnings,
+                release_eligible=False, reason="Memory callback only. Check device sound and listen manually.")
+
+
 def audit(directory, mode="cpu"):
+    if mode == "opening":
+        return audit_opening(directory)
     if mode == "player":
         return audit_player(directory)
     if mode not in ("cpu","coreml"):
@@ -166,6 +214,6 @@ def audit(directory, mode="cpu"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--mode", choices=["cpu","coreml","player"], default="cpu")
+    parser.add_argument("--mode", choices=["cpu","coreml","player","opening"], default="cpu")
     args = parser.parse_args()
     print(json.dumps(audit(args.directory, args.mode), indent=2))
