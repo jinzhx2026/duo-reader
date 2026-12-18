@@ -1,5 +1,8 @@
 import Foundation
 import Supertonic
+#if os(iOS)
+import AVFoundation
+#endif
 
 public struct Check {
     public static func run(root: URL) async throws {
@@ -81,12 +84,37 @@ actor TimedSink {
         let stall = index > 0 ? max(0, instant - previousEnd) : 0
         previousEnd = instant + audio.duration
         print("PLAY", index, "GAP", stall, "START", instant-start, "LENGTH", audio.duration, "TEXT", text[span])
-        try audio.write(to: root.appendingPathComponent("audition/en-\(index).wav"))
+        let url = root.appendingPathComponent("audition/en-\(index).wav")
+        try audio.write(to: url)
         index += 1
+        #if os(iOS)
+        let player = try AVAudioPlayer(contentsOf: url)
+        guard player.prepareToPlay(), player.play() else { throw PlayerError.unavailable }
+        defer { player.stop() }
+        let began = ProcessInfo.processInfo.systemUptime
+        let lead = Double(audio.samples.firstIndex { abs($0) > 0.005 } ?? audio.samples.count) / Double(audio.sampleRate)
+        var crossed = false
+        while player.isPlaying {
+            try Task.checkCancellation()
+            let now = ProcessInfo.processInfo.systemUptime
+            guard now - began < audio.duration + 10 else { throw PlayerError.timeout }
+            if !crossed && player.currentTime >= lead {
+                print("MEDIA_CLOCK", index-1, "AFTER_REQUEST", now-start, "OFFSET", player.currentTime,
+                      "LEAD", lead, "THERMAL", ProcessInfo.processInfo.thermalState.rawValue)
+                crossed = true
+            }
+            try await Task.sleep(for: .milliseconds(crossed ? 10 : 5))
+        }
+        let elapsed = ProcessInfo.processInfo.systemUptime - began
+        guard crossed && elapsed >= audio.duration * 0.9 else { throw PlayerError.interrupted }
+        print("PLAYER_END", index-1, "ELAPSED", elapsed)
+        #else
         let left = audio.duration - (ProcessInfo.processInfo.systemUptime - instant)
         if left > 0 { try await Task.sleep(for: .seconds(left)) }
+        #endif
     }
 
+    enum PlayerError: Error { case unavailable, interrupted, timeout }
     func finish() {
         precondition(index >= 3 && reconstructed == book.paragraphs.joined())
     }

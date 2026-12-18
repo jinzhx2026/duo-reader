@@ -51,6 +51,10 @@ jobs:
           if [[ -f trial-mode ]]; then
             test -s audition/trials.json
           else
+            if [[ "$RUNNER_OS" == macOS ]]; then
+              grep -q "MEDIA_CLOCK 0 " audition/timing.txt
+              grep -q "PLAYER_END 6 " audition/timing.txt
+            fi
             for clip in en-0 ja es; do test -s "audition/$clip.wav"; done
           fi
       - uses: actions/setup-python@v5
