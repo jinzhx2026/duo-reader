@@ -40,8 +40,13 @@ actor LocalNarrator {
         return zip(points, points.dropFirst()).map { String(paragraph[$0..<$1]) }
     }
 
-    /// Hold the current audio plus one look-ahead. The sink returns at playback
-    /// completion. Cancellation also cancels the unconsumed synthesis task.
+    private enum Event: Sendable {
+        case rendered(Int, NSRange, NarrationPCM)
+        case finished
+    }
+
+    /// One synthesis at a time. Let synthesis continue independently while the
+    /// sink plays, but keep at most three future sentences (including in-flight).
     nonisolated func read(_ book: ImportedBook, language: String,
                           play: @escaping @Sendable (Int, NSRange, NarrationPCM) async throws -> Void) async throws {
         var rows = book.paragraphs.enumerated().makeIterator()
@@ -62,18 +67,42 @@ actor LocalNarrator {
             }
         }
 
-        guard var item = next() else { return }
-        var current = try await render(item.2, language: language)
-        while true {
-            try Task.checkCancellation()
-            guard let following = next() else {
-                try await play(item.0, item.1, NarrationPCM(current.samples, rate: current.sampleRate, endsParagraph: true))
-                return
+        var incoming = next()
+        try await withThrowingTaskGroup(of: Event.self) { group in
+            var playing = false
+            var rendering = false
+            var queue: [(Int, NSRange, NarrationPCM)] = []
+            while true {
+                try Task.checkCancellation()
+                if !playing, !queue.isEmpty {
+                    let (position, span, clip) = queue.removeFirst()
+                    playing = true
+                    group.addTask {
+                        try Task.checkCancellation()
+                        try await play(position, span, clip)
+                        return .finished
+                    }
+                }
+                if !rendering, let line = incoming, queue.count < 3,
+                   queue.reduce(0.0, { $0 + $1.2.duration }) < 6 {
+                    incoming = next()
+                    let endsParagraph = incoming?.0 != line.0
+                    rendering = true
+                    group.addTask {
+                        let raw = try await self.render(line.2, language: language)
+                        return .rendered(line.0, line.1, NarrationPCM(raw.samples,
+                            rate: raw.sampleRate, endsParagraph: endsParagraph))
+                    }
+                }
+                guard let event = try await group.next() else { break }
+                switch event {
+                case let .rendered(position, span, clip):
+                    queue.append((position, span, clip))
+                    rendering = false
+                case .finished:
+                    playing = false
+                }
             }
-            async let pending = render(following.2, language: language)
-            try await play(item.0, item.1, NarrationPCM(current.samples, rate: current.sampleRate, endsParagraph: item.0 != following.0))
-            current = try await pending
-            item = following
         }
     }
 

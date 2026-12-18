@@ -14,7 +14,7 @@ public struct Check {
         precondition(NarrationPCM(input, rate: 1000, endsParagraph: true).samples.count == 2560)
         let clock = { ProcessInfo.processInfo.systemUptime }
         let start = clock()
-        let narrator = LocalNarrator.shared
+        let narrator = LocalNarrator(threads: 2, fixedSeed: 42)
         try await narrator.prepare(from: root.appendingPathComponent("models", isDirectory: true))
         print("LOAD", clock()-start)
         let chinese = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.epub"))
@@ -32,6 +32,16 @@ public struct Check {
             try await sink.accept(paragraph, range, audio)
         }
         await sink.finish()
+        // A sink failure must not deliver a later sentence from the queue.
+        let boundary = StopAfterFirst()
+        do {
+            try await narrator.read(book, language: "en-US") { _, _, _ in
+                try await boundary.stop()
+            }
+            fatalError("Missing sink failure")
+        } catch StopAfterFirst.Stop.expected {}
+        let count = await boundary.count
+        precondition(count == 1)
         let interrupted = Task {
             try await narrator.read(book, language: "en-US") { _, _, _ in
                 fatalError("Cancelled request emitted audio")
@@ -97,5 +107,14 @@ extension NarrationPCM {
         integer(UInt16(2)); integer(UInt16(16)); label("data"); integer(count)
         for value in samples { integer(Int16(min(1, max(-1, value)) * 32767)) }
         try bytes.write(to: url, options: .atomic)
+    }
+}
+actor StopAfterFirst {
+    enum Stop: Error { case expected }
+    var count = 0
+    func stop() async throws {
+        count += 1
+        try await Task.sleep(for: .milliseconds(100))
+        throw Stop.expected
     }
 }
