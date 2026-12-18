@@ -21,9 +21,15 @@
 | 最新应用代码 | [8be15f1](https://github.com/jinzhx2026/duo-reader/commit/8be15f17d739f7ab2ec8cbe7025eccf7ab216f4a) · [多语共读](NARRATION_LAB.md) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先复核 #250、#254 和 [听书调研](READER_TTS_RESEARCH.md)，用新书验证中文原版 GPU 流式及真机离线 F1 首声和同文听感，不再单纯加长 #238 等待时间。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先按 [真机测试步骤](DEVICE_VOICE_TESTS.md) 配对复测 #250 和 #254，再看 [听书调研](READER_TTS_RESEARCH.md)，用新书验证中文原版 GPU 流式及真机离线 F1 首声和同文听感，不再单纯加长 #238 等待时间。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 255 轮 · 原生 Core ML 验证
+
+[试验提交](https://github.com/jinzhx2026/duo-reader/commit/7fad799e1c1afdf693208000a316ba98e94cc927) · [运行状态](https://github.com/jinzhx2026/duo-reader/actions/runs/50316765532) · [真机准备和复测方法](DEVICE_VOICE_TESTS.md)。独立 Mac CPU 试验用提前转换的模型避免 #252 的运行时转换。使用原 F1 音色文件、10 步、速度 1，向量估计器指定动态 FP16。首次作业已提交，等待结果。不要提前标记合成成功或真机达标。
+
+真机准备脚本已支持 `--cpu-trial --replay-number 3375` 对照和随机新书两种输入。28 项本地检查通过，另验证了两种文件布局和无效输入保护，外部下载与构建步骤以模拟操作替代。未连接 iPhone。
 
 ### 第 250 至 254 轮 · 设备差异和离线朗读
 

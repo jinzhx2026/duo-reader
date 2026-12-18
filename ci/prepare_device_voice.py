@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import argparse
 import subprocess
+import os
 import sys
 
 SOURCE = Path(__file__).resolve().parent.parent
@@ -26,14 +27,24 @@ def stage(dest):
     (dest/"audition").mkdir()
 
 
-def prepare(dest):
+def prepare(dest, cpu_trial=False, replay=None):
+    if replay is not None and not 1101 <= replay <= 9988:
+        raise ValueError("Replay number must be 1101 through 9988")
     stage(dest)
-    subprocess.run(["bash","ci/prepare_voice.sh"], cwd=dest, check=True)
+    env = os.environ.copy()
+    env.pop("VOICE_COREML_TRIAL", None)
+    subprocess.run(["bash","ci/prepare_voice.sh"], cwd=dest, check=True, env=env)
     subprocess.run([sys.executable,"ci/voice_assets.py"], cwd=dest, check=True)
-    subprocess.run([sys.executable,"ci/import_fixture.py"], cwd=dest, check=True)
+    command = [sys.executable,"ci/import_fixture.py"]
+    if replay is not None:
+        command.extend(["--replay-number", str(replay)])
+    subprocess.run(command, cwd=dest, check=True)
     project = dest/"ci/live"
     inputs = project/"VoiceInputs"
     inputs.mkdir()
+    if cpu_trial:
+        (inputs/"trial-mode").touch()
+        (dest/"trial-mode").touch()
     # Folder references preserve model subdirectories and license.
     for name in ["models","DuoReader"]:
         (dest/name).rename(inputs/name)
@@ -55,5 +66,7 @@ def prepare(dest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination",type=Path)
+    parser.add_argument("--cpu-trial", action="store_true", help="Use paired CPU trials instead of playback")
+    parser.add_argument("--replay-number", type=int, help="Recreate a previous synthetic book's text")
     args = parser.parse_args()
-    prepare(args.destination.expanduser().resolve())
+    prepare(args.destination.expanduser().resolve(), args.cpu_trial, args.replay_number)

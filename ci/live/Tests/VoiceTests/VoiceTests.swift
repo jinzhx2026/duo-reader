@@ -15,6 +15,9 @@ final class VoiceTests: XCTestCase {
             try fs.createSymbolicLink(at: root.appendingPathComponent(component),
                                       withDestinationURL: inputs.appendingPathComponent(component))
         }
+        if fs.fileExists(atPath: inputs.appendingPathComponent("trial-mode").path) {
+            try Data().write(to: root.appendingPathComponent("trial-mode"))
+        }
         print("VOICE_ENV physical")
         #else
         var root = URL(fileURLWithPath: #filePath)

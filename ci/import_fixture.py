@@ -2,10 +2,19 @@
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from pathlib import Path
 import random
+import argparse
 
-# New content on every CI run. No audio, no stable entry for a narration catalog.
-number = random.SystemRandom().randint(1101, 9988)
-print("Fresh import fixture", number)
+# Default to new content. Explicit replay is for paired hardware comparisons only.
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--replay-number", type=int)
+number = parser.parse_args().replay_number
+if number is None:
+    number = random.SystemRandom().randint(1101, 9988)
+    print("Fresh import fixture", number)
+elif 1101 <= number <= 9988:
+    print("Replay import fixture", number)
+else:
+    parser.error("Replay number must be 1101 through 9988")
 
 Path("DuoReader/ImportProof.txt").write_text(
     f"\ufeff\n\n  On a quiet morning, a little boat crossed the river. We could hear music from the other shore. Our room number was {number}. The captain pointed out a small white house on the hill. My sister took out an old photograph and held it up to the window. The trees were taller now, but we could still see the same green door.\n\n"
