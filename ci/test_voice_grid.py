@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from voice_grid import detected, read_rows, LANGS
+from grid_transcript import inputs
+from voice_grid import detected, read_rows, LANGS, MODES, SEEDS, boundary_stats, room_stats
 
 
 class GridChecks(unittest.TestCase):
@@ -39,3 +40,51 @@ class GridChecks(unittest.TestCase):
         self.assertEqual(detected("Room 13-oh-1."),"1301")
         self.assertNotEqual(detected("Room 13-1."),"1301")
         self.assertNotEqual(detected("Room 1627."),"6127")
+
+    def test_ambiguous_numbers_require_review(self):
+        for line in ("Room 61 or 27.", "Room 61, then 27.", "6127", "In 61 room 27."):
+            self.assertNotEqual(detected(line), "6127")
+        self.assertEqual(detected("Our room number was 0123."), "0123")
+
+    def test_extended_grid(self):
+        words = ["Room 0213.", "Room zero two one three.", "Room 3784.",
+                 "Room three seven eight four.", "Room 7496.", "Room seven four nine six."]
+        for i in range(23, 49):
+            text = "Another sentence." if i < 43 else words[i-43]
+            self.rows.extend(["SHAPE min32 128 128 32 32", "PROFILE .01 .01 .02 .02 .18 0 .01 0",
+                              f"NATIVE {i} en COMPUTE 0.3 TIME 1 LENGTH 2 LEAD .1 {text}"])
+        rows = self.parse(self.rows)
+        self.assertEqual(rows[43]["room"], "0213")
+        self.assertEqual(rows[48]["reading"], "digits")
+        with self.assertRaises(ValueError):
+            self.parse(self.rows[:-3])
+        with self.assertRaises(ValueError):
+            self.parse([line.replace("7496", "7497") for line in self.rows])
+
+    def test_asr_selection(self):
+        for size, rooms in [(23, 36), (49, 72)]:
+            for mode in MODES:
+                for seed in SEEDS:
+                    for i in range(size):
+                        (self.folder/f"{mode}_{seed}-{i}.wav").touch()
+            self.assertEqual(len(list(inputs(self.folder, False))), size*6)
+            selected = list(inputs(self.folder, True))
+            self.assertEqual(len(selected), rooms)
+            self.assertNotIn((self.folder/"base_42-31.wav", "en"), selected)
+        (self.folder/"latent_917-48.wav").unlink()
+        with self.assertRaises(ValueError):
+            list(inputs(self.folder, False))
+
+    def test_boundary_excludes_padding(self):
+        trial = dict(frames=31, padded=32, text="A.", mode="min32",
+                     compute=.2, stages={"denoise": .15})
+        stats = boundary_stats({"a": trial, "b": trial, "c": dict(trial, frames=32)})
+        self.assertEqual(stats[31]["min32"]["prompts"], 1)
+        self.assertEqual(stats[32]["min32"]["n"], 1)
+        self.assertEqual(stats[33]["min32"], {"n": 0, "prompts": 0})
+
+    def test_duplicate_audio_with_conflicting_review(self):
+        row = {"room":"0123", "reading":"digits", "pcm_sha256":"same",
+               "small_digits":"0123", "medium.en_digits":"0123"}
+        stats = room_stats({"a":row, "b":dict(row, small_digits="123")})["digits"]
+        self.assertEqual(stats, dict(unique_clips=1, both_match=0, needs_review=[["a", "b"]]))
