@@ -26,11 +26,11 @@ def instrument(s):
                     state = state &* 6364136223846793005 &+ 1442695040888963407
                     return Float(state >> 40) / 16777216
                 })""")
-    s = once(s, "let cfg = await store.config", """var state: UInt64 = 42
+    s = once(s, "let cfg = await store.config", """var state: UInt64 = UInt64(ProcessInfo.processInfo.environment["VOICE_SEED"] ?? "42") ?? 42
         let cfg = await store.config""")
     s = once(s, "let (vectorEstimator, padLen) = try await store.vectorEstimator(forLatentLength: trueLen)",
              """let (vectorEstimator, modelLen) = try await store.vectorEstimator(forLatentLength: trueLen)
-        let padLen = mode == "latent" ? max(40, modelLen) : modelLen
+        let padLen = mode == "latent" ? max(40, modelLen) : (mode == "min32" ? max(32, modelLen) : modelLen)
         print("SHAPE", mode, ids.count, textLen, trueLen, padLen)""")
     for anchor, name in [("let dpOut =", "dpStart"), ("let textEncOut =", "encStart"),
                          ("var state: UInt64", "samplerStart"), ("for step in 0..<totalSteps", "veStart"),

@@ -33,10 +33,17 @@ jobs:
             git -C ci/native/FluidAudio checkout --detach -q "$rev"
             python3 ci/profile_native.py
             swift build --package-path ci/native -c release --product NativeProbe
-            for mode in base latent text; do
-              VOICE_SHAPE="$mode" ci/native/.build/release/NativeProbe 2>&1 | tee "audition/$mode.txt"
-              for i in {0..13}; do test -s "audition/$mode-$i.wav"; done
-            done
+            if [[ "${{ contains(github.event.head_commit.message, '[voice-grid]') }}" == true ]]; then
+              for pair in base_42 min32_42 latent_42 latent_917 min32_917 base_917; do
+                VOICE_SHAPE="${pair%_*}" VOICE_SEED="${pair#*_}" ci/native/.build/release/NativeProbe 2>&1 | tee "audition/$pair.txt"
+                for i in {0..22}; do test -s "audition/$pair-$i.wav"; done
+              done
+            else
+              for mode in base latent text; do
+                VOICE_SHAPE="$mode" ci/native/.build/release/NativeProbe 2>&1 | tee "audition/$mode.txt"
+                for i in {0..13}; do test -s "audition/$mode-$i.wav"; done
+              done
+            fi
           else
             swift run --package-path ci/native -c release NativeProbe 2>&1 | tee audition/native.txt
             for i in {0..8}; do test -s "audition/native-$i.wav"; done
@@ -46,6 +53,34 @@ jobs:
         with:
           name: native-probe
           path: audition
+  grid-review:
+    needs: native-probe
+    if: contains(github.event.head_commit.message, '[voice-grid]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-probe
+          path: audition
+      - name: Transcribe speech only with independent number check
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '180'
+        run: |
+          python -m pip install faster-whisper==1.2.1
+          python -u ci/grid_transcript.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-review
+          path: review-*.json
   local-voice:
     permissions:
       contents: read

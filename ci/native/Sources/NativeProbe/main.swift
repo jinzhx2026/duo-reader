@@ -43,7 +43,26 @@ for _ in 0..<2 {
     content.append(seek)
 }
 let profile = ProcessInfo.processInfo.environment["VOICE_SHAPE"]
-if let profile {
+let seed = ProcessInfo.processInfo.environment["VOICE_SEED"]
+if let seed, let profile {
+    precondition(["base","min32","latent"].contains(profile))
+    precondition(["42","917"].contains(seed))
+    RoomSpeech.verify()
+    let numbers = ["We found a new key for room 6127 upstairs.", "Our room number was 1301.", seek.1]
+    content = [content[0], content[6], ("en","The boat was almost home!"), ("en","The boat was almost home now."),
+               ("en","The boat was almost there."), ("en","The boat was almost ready."),
+               ("en","The boat was almost lost."), ("en","The boat was almost safe."),
+               ("en","The boat was almost full."), ("en","The boat was almost here."),
+               ("ja","また明日。"), ("es","Hasta mañana."), ("fr","À demain."), ("de","Bis morgen."),
+               ("ko","내일 봐요."), ("pt","Até amanhã."), ("it","A domani.")]
+    for phrase in numbers {
+        let spoken = RoomSpeech.spoken(phrase, language: "en")
+        precondition(spoken != phrase)
+        content.append(("en",phrase))
+        content.append(("en",spoken))
+    }
+    print("TRIAL", profile, seed, digits)
+} else if let profile {
     precondition(["base","latent","text"].contains(profile))
     let target = content[6]
     content = [content[0], target, ("en","The train was near home."), ("en","The boat was almost here."),
@@ -63,7 +82,7 @@ for (index, item) in content.enumerated() {
           "LENGTH", Double(samples.count)/44100, "LEAD", Double(first)/44100, item.1)
     clips.append(samples)
 }
-let prefix = profile ?? "native"
+let prefix = (profile ?? "native") + (seed.map { "_" + $0 } ?? "")
 for (i, samples) in clips.enumerated() {
     try write(samples, to: root.appendingPathComponent("audition/\(prefix)-\(i).wav"))
 }
