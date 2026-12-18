@@ -9,21 +9,23 @@ MODES = ("base","latent","text")
 STAGES = ("input","duration","encoder","sampler","denoise","trim","vocoder","output")
 
 
-def parse(lines, mode):
+def parse(lines, mode, *, languages=None, count=14, repeat=(1,11)):
+    if languages is None:
+        languages={12:"ja",13:"es"}
     records = [line.split() for line in lines if line.startswith(("SHAPE ","PROFILE ","NATIVE "))]
     records = [r for r in records if r[0:2] != ["NATIVE","macOS"]]
-    if len(records) != 42:
-        raise ValueError("Expected 14 single-chunk measurements")
+    if len(records) != count*3:
+        raise ValueError(f"Expected {count} single-chunk measurements")
     rows = []
-    for i in range(14):
+    for i in range(count):
         shape, profile, raw = records[3*i:3*i+3]
         if (shape[:2] != ["SHAPE",mode] or len(shape)!=6 or profile[0]!="PROFILE"
-                or len(profile)!=9 or raw[:3]!=["NATIVE",str(i),{12:"ja",13:"es"}.get(i,"en")]
+                or len(profile)!=9 or raw[:3]!=["NATIVE",str(i),languages.get(i,"en")]
                 or raw[3:11:2]!=["COMPUTE","TIME","LENGTH","LEAD"] or not raw[11:]):
             raise ValueError(f"Bad trial {mode}-{i}")
         tokens, width, frames, padded = map(int,shape[2:])
         if (min(tokens,frames)<1 or width!=(max(48,tokens) if mode=="text" else tokens)
-                or padded!=(max(40,frames) if mode=="latent" else frames)):
+                or padded!=max({"latent":40,"min32":32}.get(mode,0),frames)):
             raise ValueError("Unexpected shape")
         times = dict(zip(STAGES,map(float,profile[1:])))
         compute, elapsed, duration, lead = map(float,raw[4:11:2])
@@ -34,7 +36,7 @@ def parse(lines, mode):
         rows.append(dict(text=" ".join(raw[11:]), tokens=tokens, width=width, frames=frames,
                          padded=padded, stages=times, compute=compute, duration=duration,
                          dominant=max(times,key=times.get)))
-    if rows[1]["text"]!=rows[11]["text"]:
+    if repeat and rows[repeat[0]]["text"]!=rows[repeat[1]]["text"]:
         raise ValueError("Missing repeat")
     return rows
 
