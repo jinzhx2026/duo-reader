@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-18 北京时间，第 218 轮带时标补录完成，四入口读者服务台、重启持久化、官方模拟铰链联动自动测试通过。真机分屏、倒扣外屏、发音听感和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-18 北京时间，第 225 轮离线听读暂停跨屏自动测试通过。真机分屏、倒扣外屏、发音听感和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -18,12 +18,30 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [1bd742f](https://github.com/jinzhx2026/duo-reader/commit/1bd742ff339ecc53684c706f73a12bcffe10802e) · [模拟器诊断与测试 4fa41d3](https://github.com/jinzhx2026/duo-reader/commit/4fa41d3eff0bd3b15b5d77eba43a7e15ccfe296f)。参见[姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [e0597dd](https://github.com/jinzhx2026/duo-reader/commit/e0597dd6fe1fba28039f1238586b9c5fd5564ccb) · [跨屏续听测试 963193c](https://github.com/jinzhx2026/duo-reader/commit/963193cd235dd2fecfab0e645a24f102e255b08b) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 原速检查 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 225 轮 · 暂停后展开、合拢和续听
+
+[测试 963193c](https://github.com/jinzhx2026/duo-reader/commit/963193cd235dd2fecfab0e645a24f102e255b08b) · [#225](https://github.com/jinzhx2026/duo-reader/actions/runs/50198114166) · [双屏原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50198114166/artifacts/17183802491)。iOS 27.3 iPhone Duo 模拟器，35 项 Python 检查、DeskTests 和录屏自动审核通过。提交标记 `[aisle-video] [desk-proof]`。本次只调整测试时机和前置断言，应用代码仍为 e0597dd。
+
+- 先回到第 1 句，减少播放期间的控件查询，要求确实暂停在 0% 与 100% 之间。日志 STUDIO_PAUSED 记录第 1 页第 2 句、本页 44%。展开到 180° 再合到 0°，两次均核对按钮为朗读、页句和百分比未变，恢复到第 3 句后显示 100%。测试未测音频采样点，不能证明句内完全无跳音。
+- 外屏 02:29 左右开始测试，02:44 第 2 句已暂停，02:59 合拢后仍暂停，03:02 在第 2 句继续，03:09.5 已读完。内屏顺时针转 90°，03:20.55–03:28.46 可见第二次展开，03:25 第 2 句暂停。两文件起点不同。外屏 3450 帧，内屏 447 帧，外屏 01:21.290 服务台第 963、964 帧时间戳重复且校验值不同，此处帧间时序未验。自动检查与辅助定位已完成，原速人工观看、精确跨屏同步和有声真机验收仍待完成。
+
+### 第 224 轮 · 暂停操作错过页尾，跨屏续听未验
+
+[测试代码 4212998](https://github.com/jinzhx2026/duo-reader/commit/4212998bdf7b60aabf2e687f16dc3d8503d179e5) · [#224](https://github.com/jinzhx2026/duo-reader/actions/runs/50194815096) · [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50194815096/artifacts/17182932796)。服务台自动测试失败。外屏 02:45 开始听读流程，02:59 第 3 句仍在播放，03:03 已回到第 1 句。两次触摸事件相隔约 13.7 秒，第二次触发重读。03:19 画面已显示本页读完，测试记录 studioPause 时并未真正暂停。内屏第二次亮起约 04:05–04:10。不能据此判断暂停进度是否丢失。录屏检查通过，外屏 5445 帧、内屏 398 帧，无重复时间戳，保留失败原片。
+
+### 第 223 轮 · 内置书离线朗读
+
+[应用 e0597dd](https://github.com/jinzhx2026/duo-reader/commit/e0597dd6fe1fba28039f1238586b9c5fd5564ccb) · [#223](https://github.com/jinzhx2026/duo-reader/actions/runs/50193538752) · [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50193538752/artifacts/17181209996)。iOS 27.3 iPhone Duo 模拟器，35 项 Python 检查、服务台 UI 测试通过。外屏 02:24–02:48 折叠和合拢，02:50 开始听读流程，03:05 第 3 句暂停，03:13 左右读完。内屏约 03:02–03:19 亮起。外屏 2736 帧、内屏 363 帧，按原始时间戳自动复查。外屏 01:22.985 书馆画面第 680、681 帧时间戳相同且校验值不同，该处时序未验。以上均为各自文件时间，跨屏未逐帧对齐，原速人工观看和真机听感待验。
+
+- 四本书 48 页，Kokoro 声线 zf_001、zf_021、zm_009、zm_029。按句匹配，按实际音频进度更新跟读灯。未收录页面回退系统语音。离线录音暂只支持句级高亮。
+- [离线检查 db48468](https://github.com/jinzhx2026/duo-reader/commit/db484689eb0f734a6098d72f814f21b7c660d277) 需 FFmpeg，在仓库根目录运行 `python3 ci/check_studio.py`。生成归档与正文及试听文本比对，每种声线 162 段，共 648 段全部解码通过。缺句、重复和损坏样本均能拦截。发音、自然度和句间衔接需另行听验。
 
 ### 第 218 轮 · 带时间标记复测服务台展开过程
 
@@ -862,3 +880,4 @@ xcrun xcresulttool export attachments --path "$result/Reader.xcresult" --output-
 2. **只补缺失的直接选书。** 若 #116 仍是最新实测，且用户已要求恢复测试，在 [#116 直接选书任务](https://github.com/jinzhx2026/duo-reader/actions/runs/49569222378/job/152629837344) 选择重新运行这个任务。CLI 可用 `gh run rerun 49569222378 --job 152629837344 --repo jinzhx2026/duo-reader`。先用上方只读命令确认最新尝试中的任务 ID。若旧任务不能重跑，手动选择 Snapshot test、工作分支、勾选 shelf_pair，记下实际 SHA。不要把其他提交的结果拼成一次通过。
 3. **第 135 轮建议只处理归架控件。** 读 `DuoReader/LibraryView.swift` 的 returning、selected、console 透明度及交互状态，核对 `BookTransit.swift` 的归架时钟。对照 `DuoReaderUITests/LookupTests.swift` 和 `ci/verify_shelf.py`。保留归架时的最早画面，再记录按钮首次可见、实际点击与结果出现。要求同一进程、同一机位可见书架、可见检索控件、可操作。两条路径分别验证。此项仅为接手建议，尚未实施。
 4. **随后**按[后续计划](#下一轮从哪里开始)补足取送光照、开书、软纸和实际铰链开合。每轮先调研和核许可，再修改归属模块，记录 SHA、运行链接、成功与失败、证据适用范围，并同步本文件。**历史验收仍为 4/10，未达 10/10 不提交 IPA。**
+
