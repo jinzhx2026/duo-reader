@@ -1,0 +1,80 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import wave
+from voice_audit import audit, playback
+
+
+class AuditTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.rows = []
+        for run, threads in enumerate([2,1,1,2]):
+            for i, lang in enumerate(["en-US"]*7 + ["ja","es"]):
+                self.rows.append(dict(run=run,index=i,threads=threads,locale=lang,
+                                      duration=.1, samples=4410, compute=.05, load=.4))
+                with wave.open(str(self.root/f"trial-{run}-{i}.wav"),"wb") as wav:
+                    wav.setparams((1,2,44100,0,"NONE","not compressed"))
+                    wav.writeframes(bytes(882)+bytes([0,2])*3969)
+        self.write()
+
+    def write(self):
+        (self.root/"trials.json").write_text(json.dumps(self.rows))
+
+    def test_never_release_from_simulated_data(self):
+        result = audit(self.root)
+        self.assertFalse(result["release_eligible"])
+        self.assertEqual(result["trials"][1]["matching"],9)
+        self.assertAlmostEqual(result["trials"][0]["first_with_load"],.46)
+        self.assertEqual(result["trials"][0]["ideal_stall"],0)
+
+    def test_delay(self):
+        self.rows[1]["compute"] = .4
+        self.write()
+        self.assertAlmostEqual(audit(self.root)["trials"][0]["ideal_stall"],.3)
+
+    def test_three_clip_limit(self):
+        inputs = [dict(duration=1, compute=.1)]*4 + [dict(duration=1,compute=4)]
+        result = playback(inputs)
+        self.assertAlmostEqual(result["missing"],1.)
+        self.assertEqual(result["gaps"],1)
+
+    def test_no_unearned_start(self):
+        self.assertAlmostEqual(playback(self.rows[:3])["wait"],.05)
+        self.assertEqual(playback(self.rows[:3], head_start=10)["wait"],0)
+
+    def test_refill_limit(self):
+        result = playback([dict(duration=1,compute=.1),dict(duration=7,compute=.1),
+                           dict(duration=1,compute=7.5)])
+        self.assertAlmostEqual(result["missing"],.5)
+
+    def test_partial(self):
+        self.rows.pop()
+        self.write()
+        with self.assertRaises(ValueError):
+            audit(self.root)
+
+    def test_corrupt_timing(self):
+        self.rows[0]["compute"] = float('nan')
+        self.write()
+        with self.assertRaises(ValueError):
+            audit(self.root)
+
+    def test_silent(self):
+        with wave.open(str(self.root/"trial-0-0.wav"),"wb") as wav:
+            wav.setparams((1,2,44100,0,"NONE","not compressed"))
+            wav.writeframes(bytes(8820))
+        with self.assertRaises(ValueError):
+            audit(self.root)
+
+    def test_changed_audio(self):
+        with wave.open(str(self.root/"trial-1-0.wav"),"wb") as wav:
+            wav.setparams((1,2,44100,0,"NONE","not compressed"))
+            wav.writeframes(bytes([0,3])*4410)
+        self.assertEqual(audit(self.root)["trials"][1]["matching"],8)
+
+if __name__ == "__main__":
+    unittest.main()

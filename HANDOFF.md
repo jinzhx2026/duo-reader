@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 248 轮独立 iOS 模拟器离线 F1 已合成新书文本，速度不合格。第 249 轮中文序数复测通过转写。主 App 导入仍走 #238 的系统朗读，首次播放超时。尚未达到即时听书和自然音质要求。预录只作对照。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 254 轮独立模拟器播放器已播完新正文，加载后媒体时钟约 5.98 秒越过首句开头静音，速度不合格。第 249 轮中文序数复测通过转写。主 App 导入仍走 #238 的系统朗读，首次播放超时。尚未达到即时听书和自然音质要求。预录只作对照。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -21,9 +21,19 @@
 | 最新应用代码 | [8be15f1](https://github.com/jinzhx2026/duo-reader/commit/8be15f17d739f7ab2ec8cbe7025eccf7ab216f4a) · [多语共读](NARRATION_LAB.md) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先看 [听书调研](READER_TTS_RESEARCH.md)，用新书验证中文原版 GPU 流式及真机离线 F1 首声和同文听感，不再单纯加长 #238 等待时间。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先复核 #250、#254 和 [听书调研](READER_TTS_RESEARCH.md)，用新书验证中文原版 GPU 流式及真机离线 F1 首声和同文听感，不再单纯加长 #238 等待时间。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 250 至 254 轮 · 设备差异和离线朗读
+
+**结论** 独立测试已用 iOS 播放器播放新生成的英文，但即时听书未通过。不能由模拟器推断 iPhone 会快几倍。新路线不替换主 App 的系统引擎，没有上传用户正文，没有改动界面，没有新的界面录屏、实际设备外录或 IPA。以下音频是测试生成结果，只可用于复核。
+
+- [#250](https://github.com/jinzhx2026/duo-reader/actions/runs/50271773684/job/155055680509) [代码](https://github.com/jinzhx2026/duo-reader/commit/0b3cd4e28deda95f605a0346acf72e843ab9fedd) [36 段音频和数据](https://github.com/jinzhx2026/duo-reader/actions/runs/50271773684/artifacts/17216217909)。同一模拟器，固定 F1、10 步、速度 1、种子 42，3375 号正文，按 2、1、1、2 个线程重建会话。后 3 轮对首轮共 27 对 PCM 一致。加载后首句生成 5.18–12.31 秒，英文七句音长 20.87 秒，合成 38.07–48.28 秒，两个配置都供不上实时播放。
+- [#251](https://github.com/jinzhx2026/duo-reader/actions/runs/50271972093/job/155056356140) [代码](https://github.com/jinzhx2026/duo-reader/commit/882530dc18177b8339653e20fab3c7deee73cbd8) [音频和转写](https://github.com/jinzhx2026/duo-reader/actions/runs/50271972093/artifacts/17215707577)。引擎在播放时继续生成后文，到 6 秒或最多 3 句停止补充。Linux 测试按音长等待，七句顺序、2271 号转写、取消和播放失败检查通过，首句回调 0.56 秒。不能用该时间代表手机。
+- [#252](https://github.com/jinzhx2026/duo-reader/actions/runs/50272117874) [代码](https://github.com/jinzhx2026/duo-reader/commit/54deeeb40a8803d17cf2b6c256586a608180df5b) [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50272117874/artifacts/17216049662)。作业最终取消。原始日志已记录 XCTest 失败，ONNX Runtime 注册 Core ML 后在 vector_estimator 阶段创建执行计划失败，卷积输出尺寸过小、张量无法广播。没有音频。不能把作业或初始化等待时间记作合成时延。
+- [#253](https://github.com/jinzhx2026/duo-reader/actions/runs/50272528923) [代码](https://github.com/jinzhx2026/duo-reader/commit/934101b30fc951469b86bd2a13c1844e1510f006) [构建日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50272528923/artifacts/17216116056)。缺少真机专用 VoiceInputs，改为只在隔离的真机工程添加。
+- [#254](https://github.com/jinzhx2026/duo-reader/actions/runs/50272820539/job/155059213569) [代码](https://github.com/jinzhx2026/duo-reader/commit/030657042592ef703660d6168541ce8cb5343bc0) [音频与计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50272820539/artifacts/17217641423)。iOS 模拟器 AVAudioPlayer 七句均完成。2008 号 TXT，模型加载 3.22 秒。加载后从打开文件开始计时，4.79 秒首句进入播放回调，5.98 秒媒体时钟越过开头静音。按相邻媒体起点扣除前句音长推算，额外空档合计约 7.46 秒，最长约 4.09 秒。包含写盘和调度影响。功能测试通过，性能失败，未验证实际扬声器。
 
 ### 第 239–249 轮 · 用户导入新书的独立合成验证
 
