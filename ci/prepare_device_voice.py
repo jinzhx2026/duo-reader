@@ -1,0 +1,59 @@
+"""Build an isolated Xcode test workspace. No signing, launch, or distribution.
+Runs on the development Mac with Git, curl, Python 3, xcodegen and Xcode.
+"""
+from pathlib import Path
+import shutil
+import argparse
+import subprocess
+import sys
+
+SOURCE = Path(__file__).resolve().parent.parent
+
+
+def stage(dest):
+    # Keep generated weights, logs and projects outside the source tree.
+    if dest == SOURCE or SOURCE in dest.parents:
+        raise ValueError("Choose a new directory outside this checkout")
+    dest.mkdir(parents=True, exist_ok=False)
+    for sub in ["ci/live/Sources/LiveCheck", "ci/live/Tests/VoiceTests", "DuoReader"]:
+        (dest/sub).mkdir(parents=True)
+    for name in ["ci/prepare_voice.sh", "ci/voice_assets.py", "ci/import_fixture.py",
+                 "ci/live/VoiceBench.yml", "ci/live/Tests/VoiceTests/VoiceTests.swift",
+                 "ci/live/Sources/LiveCheck/Check.swift", "ci/live/Sources/LiveCheck/VoiceTrial.swift"]:
+        shutil.copy2(SOURCE/name, dest/name)
+    for name in ["ImportedBook.swift", "LocalNarrator.swift"]:
+        shutil.copy2(SOURCE/"DuoReader"/name, dest/"ci/live/Sources/LiveCheck")
+    (dest/"audition").mkdir()
+
+
+def prepare(dest):
+    stage(dest)
+    subprocess.run(["bash","ci/prepare_voice.sh"], cwd=dest, check=True)
+    subprocess.run([sys.executable,"ci/voice_assets.py"], cwd=dest, check=True)
+    subprocess.run([sys.executable,"ci/import_fixture.py"], cwd=dest, check=True)
+    project = dest/"ci/live"
+    inputs = project/"VoiceInputs"
+    inputs.mkdir()
+    # Folder references preserve model subdirectories and license.
+    for name in ["models","DuoReader"]:
+        (dest/name).rename(inputs/name)
+        (dest/name).symlink_to(inputs/name, target_is_directory=True)
+    yml = project/"VoiceBench.yml"
+    config = yml.read_text()
+    if config.count("CODE_SIGNING_ALLOWED: NO") != 1:
+        raise ValueError("Unexpected test project configuration")
+    config = config.replace("      - Tests/VoiceTests", """      - Tests/VoiceTests
+      - path: VoiceInputs
+        type: folder
+        buildPhase: resources""")
+    # Only the local test copy uses Xcode's signing settings.
+    yml.write_text(config.replace("CODE_SIGNING_ALLOWED: NO","CODE_SIGN_STYLE: Automatic"))
+    subprocess.run(["xcodegen","generate","--spec",yml.name], cwd=project, check=True)
+    print(project/"VoiceBench.xcodeproj")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination",type=Path)
+    args = parser.parse_args()
+    prepare(args.destination.expanduser().resolve())

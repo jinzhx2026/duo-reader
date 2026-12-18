@@ -16,10 +16,6 @@ targets:
     sources:
       - Sources/LiveCheck
       - Tests/VoiceTests
-      - path: VoiceInputs
-        type: folder
-        optional: true
-        buildPhase: resources
     dependencies:
       - package: ZIPFoundation
       - package: Supertonic
