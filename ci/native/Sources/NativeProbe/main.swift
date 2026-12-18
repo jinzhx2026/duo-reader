@@ -61,6 +61,32 @@ if let seed, let profile {
         content.append(("en",phrase))
         content.append(("en",spoken))
     }
+    // Keep the first 23 indices stable for replay of the original grid.
+    // Vary natural phrasing only. Measure actual frame counts after synthesis.
+    let candidates = [
+        "The boat was nearly home.", "The boat was almost back.",
+        "The boat was almost empty.", "The boat was still at sea.",
+        "The boat was drifting home.", "The boat was out of sight.",
+        "We were almost home now.", "We saw the lights ahead.",
+        "We saw a light on shore.", "We saw the light again.",
+        "The tide was coming in.", "The waves were getting high.",
+        "The rain was nearly over.", "The rain had finally stopped.",
+        "A bell rang in the fog.", "The wind began to rise.",
+        "The sun was setting now.", "The sun was almost down.",
+        "We heard the captain laugh.", "The harbor was in sight."
+    ]
+    for phrase in candidates { content.append(("en", phrase)) }
+    // Derive paired cases from the fresh book so all six processes agree.
+    let value = Int(digits)!
+    let extra = [String(format: "%04d", value % 1000),
+                 String(format: "%04d", (value + 3571) % 10000),
+                 String(format: "%04d", (value + 7283) % 10000)]
+    for room in extra {
+        let phrase = "The key was for room " + room + "."
+        content.append(("en", phrase))
+        content.append(("en", RoomSpeech.spoken(phrase, language: "en")))
+    }
+    precondition(content.count == 49)
     print("TRIAL", profile, seed, digits)
 } else if let profile {
     precondition(["base","latent","text"].contains(profile))
