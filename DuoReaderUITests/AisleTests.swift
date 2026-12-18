@@ -557,9 +557,30 @@ final class DeskTests: XCTestCase {
         tap("lamp-play")
         XCTAssertEqual(play.label, "朗读")
         let frozen = play.value as? String
+        XCTAssertNotNil(frozen)
+        let pausedPosition = position.value as? String
+        XCTAssertNotNil(pausedPosition)
         mark("studioPause")
         dwell(1.2)
         XCTAssertEqual(play.value as? String, frozen)
+        // Carry the paused neural clip across a real simulator display change.
+        let exhibit = app.staticTexts["lamp-exhibit"]
+        print("STUDIO_OPEN", Date().timeIntervalSince1970)
+        hinge.angle = .pi
+        XCTAssertTrue(exhibit.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
+        dwell(2)
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        XCTAssertEqual(play.label, "朗读")
+        XCTAssertEqual(play.value as? String, frozen)
+        XCTAssertEqual(position.value as? String, pausedPosition)
+        print("STUDIO_CLOSE", Date().timeIntervalSince1970)
+        hinge.angle = 0
+        XCTAssertTrue(exhibit.waitForExistence(timeout: 15))
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+        XCTAssertEqual(play.label, "朗读")
+        XCTAssertEqual(play.value as? String, frozen)
+        XCTAssertEqual(position.value as? String, pausedPosition)
         tap("lamp-play")
         mark("studioResume")
         XCTAssertTrue(play.wait(for: \.label, toEqual: "重读本页", timeout: 35))
@@ -570,3 +591,4 @@ final class DeskTests: XCTestCase {
     }
 }
 #endif
+
