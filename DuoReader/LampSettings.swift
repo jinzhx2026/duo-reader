@@ -68,6 +68,7 @@ struct LampSettings: View {
     @Binding var profile: LampProfile
     @Environment(\.scenePhase) private var phase
     @StateObject private var sample: LampVoice
+    @State private var parallel = false
 
     init(reader: LampVoice, profile: Binding<LampProfile>) {
         self.reader = reader
@@ -88,6 +89,13 @@ struct LampSettings: View {
                         else { sample.move(to: 0); sample.toggle(passage, profile: profile) }
                     }.accessibilityIdentifier("lamp-preview")
                     tempos
+                    Button {
+                        sample.stop()
+                        if reader.playing { reader.stop() }
+                        parallel = true
+                    } label: {
+                        Label("多语共读 · 迟到的信", systemImage: "globe")
+                    }.accessibilityIdentifier("parallel-open")
                     #if targetEnvironment(simulator)
                     if !proofStatus.isEmpty {
                         Text(proofStatus).font(.caption).accessibilityIdentifier("lamp-proof")
@@ -106,10 +114,10 @@ struct LampSettings: View {
                             .accessibilityIdentifier("studio-" + key)
                     }
                 } header: { Text("内置书 · 离线朗读") } footer: {
-                    Text("Kokoro 合成录音，按句点亮。语速和句间停顿可调，音高沿用录音。未收录的书页使用系统普通话。")
+                    Text("Kokoro 合成录音，按句点亮。语速和句间停顿可调，音高沿用录音。未收录的书页按正文语言匹配系统语音。")
                 }
                 Section {
-                    option("系统自动 · 优先高质量普通话", id: "")
+                    option("系统自动 · 根据正文语言选择", id: "")
                     if let choices = reader.choices {
                         if !profile.identifier.isEmpty && !StudioEdition.isStudio(profile.identifier) && !choices.contains(where: { $0.id == profile.identifier }) {
                             Text("原音色不可用，暂用自动选择").font(.caption)
@@ -132,6 +140,7 @@ struct LampSettings: View {
                 }
         }
         .scrollContentBackground(.hidden)
+        .sheet(isPresented: $parallel) { ParallelReading() }
         .onAppear { reader.prepare() }
         .onChange(of: profile) { sample.stop() }
         #if targetEnvironment(simulator)

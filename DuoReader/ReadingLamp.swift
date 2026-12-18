@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import NaturalLanguage
 
 // A slow system voice lookup must never block page navigation. The serial
 // queue owns AVSpeechSynthesizer. An invalidated request cannot start late.
@@ -61,7 +62,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         }
     }
 
-    func read(_ line: String, profile: LampProfile, request: LampRequest,
+    func read(_ line: String, context: String, profile: LampProfile, request: LampRequest,
               update: @escaping (NSRange?, String?) -> Void) {
         queue.async { [self] in
             guard request.valid else { return }
@@ -72,9 +73,16 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             let list = catalogLock.withLock { choices }
             let selected = list.first { $0.id == profile.identifier }
             let saved = selected?.voice ?? (profile.identifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: profile.identifier))
-            let preferred = saved ?? list.first { $0.mainland }?.voice
-            guard let voice = preferred ?? AVSpeechSynthesisVoice(language: "zh-CN") else {
-                update(nil, "未找到中文语音，仍可逐句阅读")
+            let detector = NLLanguageRecognizer()
+            detector.processString(context)
+            let best = detector.languageHypotheses(withMaximum: 1).first
+            let tag = best.flatMap { $0.value >= 0.55 ? $0.key.rawValue : nil }
+            let chinese = tag == nil || tag == "und" || tag?.hasPrefix("zh") == true || tag == "yue"
+            let preferred = chinese ? (saved ?? list.first { $0.mainland }?.voice) : nil
+            let language = chinese ? "zh-CN" : (tag ?? "und")
+            guard let voice = preferred ?? AVSpeechSynthesisVoice(language: language),
+                  chinese || voice.language.lowercased().split(separator: "-").first == language.lowercased().split(separator: "-").first else {
+                update(nil, "未找到匹配的系统语音，仍可逐句阅读")
                 return
             }
             let item = profile.utterance(line, voice: voice)
@@ -198,7 +206,7 @@ final class LampVoice: ObservableObject {
         let start = offset
         let line = (lines[index] as NSString).substring(from: start)
         active = request
-        notice = started && choices == nil ? "正在加载中文音色" : "正在准备中文语音"
+        notice = started && choices == nil ? "正在加载系统音色" : "正在准备系统语音"
         playing = true
         let reply: (NSRange?, String?) -> Void = { [weak self] range, error in
             DispatchQueue.main.async {
@@ -259,7 +267,7 @@ final class LampVoice: ObservableObject {
                 }
             }
         } else {
-            speaker.read(line, profile: profile, request: request, update: reply)
+            speaker.read(line, context: lines.joined(separator: "\n"), profile: profile, request: request, update: reply)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
@@ -308,6 +316,7 @@ struct ReadingLamp: View {
     let close: () -> Void
     @StateObject private var voice = LampVoice()
     @State private var settings = false
+    @State private var parallel = false
     private var preferences = LampPreferences()
     @AppStorage("desk.lights") private var lights = true
     @State private var heard = false
@@ -415,6 +424,7 @@ struct ReadingLamp: View {
             innerLayout = current.spread && viewport.source == "api" ? current : nil
         }
         .onAppear { if !StudioEdition.isStudio(preferences.profile.wrappedValue.identifier) { voice.prepare() } }
+        .sheet(isPresented: $parallel) { ParallelReading() }
         .sheet(isPresented: $settings) {
             ReaderServiceDesk(start: .voice, voice: voice)
         }
@@ -515,6 +525,11 @@ struct ReadingLamp: View {
             Label("灯下听读", systemImage: "waveform").foregroundStyle(gold)
             Text("第 " + String(page) + " 页").foregroundStyle(.secondary)
             Spacer()
+            if text.title == "迟到的信" {
+                Button { voice.stop(); parallel = true } label: {
+                    Image(systemName: "globe").frame(width: 44, height: 44)
+                }.accessibilityLabel("多语共读").accessibilityIdentifier("harbor-parallel")
+            }
             Button { voice.stop(); settings = true } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")

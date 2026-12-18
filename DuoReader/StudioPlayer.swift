@@ -56,6 +56,11 @@ final class StudioPlayer: NSObject, AVAudioPlayerDelegate {
         finish = nil
     }
 
+    func positionForNextStart(_ seconds: TimeInterval) {
+        stop(reset: true)
+        savedTime = max(0, seconds)
+    }
+
     func start(_ data: Data, speed: Double, progress: @escaping (Double) -> Void,
                completion: @escaping (Bool) -> Void) throws {
         let next = try AVAudioPlayer(data: data)

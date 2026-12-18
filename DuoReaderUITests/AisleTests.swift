@@ -596,8 +596,48 @@ final class DeskTests: XCTestCase {
         XCTAssertEqual(position.value as? String, "第 1 页，第 3 句，已跟读")
         mark("studioEnd")
         dwell(2)
+        tap("lamp-settings")
+        tap("parallel-open")
+        let control = app.buttons["parallel-play"]
+        guard control.waitForExistence(timeout: 20) else { XCTFail("Missing paragraph player"); return }
+        mark("paragraph")
+        tap("parallel-second")
+        XCTAssertTrue(app.buttons["parallel-line-1"].isSelected)
+        tap("parallel-first")
+        XCTAssertTrue(app.buttons["parallel-line-0"].isSelected)
+        XCTAssertEqual(control.value as? String, "0%")
+        control.tap()
+        XCTAssertTrue(control.wait(for: \.label, toEqual: "重读选段", timeout: 35))
+        XCTAssertEqual(control.value as? String, "100%")
+        mark("mandarinEnd")
+        tap("parallel-menu")
+        tap("parallel-en")
+        XCTAssertEqual(control.value as? String, "0%")
+        XCTAssertTrue(app.buttons["parallel-line-0"].label.contains("harbor"))
+        tap("parallel-second")
+        guard let cursor = control.value as? String, cursor != "0%", cursor != "100%" else {
+            XCTFail("Expected the English second sentence"); return
+        }
+        mark("parallelOpen")
+        hinge.angle = .pi
+        dwell(3)
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        XCTAssertEqual(control.value as? String, cursor)
+        XCTAssertTrue(app.buttons["parallel-line-1"].isSelected)
+        mark("parallelClose")
+        hinge.angle = 0
+        dwell(3)
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+        XCTAssertEqual(control.value as? String, cursor)
+        control.tap()
+        XCTAssertTrue(control.wait(for: \.label, toEqual: "重读选段", timeout: 25))
+        XCTAssertEqual(control.value as? String, "100%")
+        mark("englishEnd")
+        tap("parallel-done")
+        tap("lamp-done")
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
+        mark("parallelDone")
+        dwell(2)
     }
 }
 #endif
-
-
