@@ -205,12 +205,18 @@ final class LampVoice: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.choices = list
-                if !list.isEmpty && !self.playing && self.notice == "音色尚未就绪，请稍后重新播放" {
+                if self.ready && !list.isEmpty && !self.playing && self.notice == "音色尚未就绪，请稍后重新播放" {
                     self.notice = "音色已就绪，点击播放"
                 }
             }
         }, ready: { [weak self] in
-            DispatchQueue.main.async { self?.ready = true }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.ready = true
+                if self.choices?.isEmpty == false && !self.playing && self.notice == "音色尚未就绪，请稍后重新播放" {
+                    self.notice = "音色已就绪，点击播放"
+                }
+            }
         })
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             self?.slow = true
@@ -378,7 +384,9 @@ final class LampVoice: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
             self.stop()
-            self.notice = request.didSubmit ? "语音暂不可用，仍可逐句阅读" : "音色尚未就绪，请稍后重新播放"
+            if request.didSubmit { self.notice = "语音暂不可用，仍可逐句阅读" }
+            else if self.ready && self.choices?.isEmpty == false { self.notice = "音色已就绪，点击播放" }
+            else { self.notice = "音色尚未就绪，请稍后重新播放" }
         }
     }
 }

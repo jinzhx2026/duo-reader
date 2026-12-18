@@ -38,8 +38,20 @@ final class ImportTests: XCTestCase {
         tap("listen-file")
         guard wait("import-text", "树叶落在小路上", 15) else { XCTFail("No book text"); return }
         mark("text")
-        guard wait("import-status", "正在朗读", 42) else {
-            XCTFail("No system speech callback: " + app.staticTexts["import-status"].label); return
+        let first = app.staticTexts["import-text"].label
+        let token = String(first.filter { $0.isNumber })
+        XCTAssertEqual(token.count, 4)
+        print("FRESH_IMPORT", token)
+        let cold = wait("import-status", "正在朗读", 42)
+        print("COLD_SPEECH", cold)
+        if !cold {
+            // Keep the initial failure visible. Diagnose the warm path independently,
+            // without extending the application's timeout or starting it late.
+            print("COLD_FAILURE", app.staticTexts["import-status"].label)
+            guard wait("import-status", "音色已就绪", 480) else { XCTFail("No installed voice after cold failure"); return }
+            print("WARM_RETRY", Date().timeIntervalSince1970)
+            tap("import-play")
+            guard wait("import-status", "正在朗读", 42) else { XCTFail("Warm start failed"); return }
         }
         mark("speaking")
         print("APPLE_EPUB", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
@@ -60,6 +72,7 @@ final class ImportTests: XCTestCase {
         guard wait("import-status", "正在朗读", 42) else {
             XCTFail("No TXT speech callback: " + app.staticTexts["import-status"].label); return
         }
+        XCTAssertTrue(app.staticTexts["import-text"].label.contains(token))
         mark("english")
         print("APPLE_TXT", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         tap("import-play")
@@ -88,6 +101,7 @@ final class ImportTests: XCTestCase {
         tap("parallel-done")
         XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 8))
         mark("done")
+        XCTAssertTrue(cold, "Cold start failed, even if retry worked")
     }
 }
 #endif
