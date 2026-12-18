@@ -3,6 +3,11 @@ import Supertonic
 
 @main struct Check {
     static func main() async throws {
+        let test = [Float](repeating: 0, count: 1000) + [Float](repeating: 0.02, count: 500)
+        let input = test + test + [Float](repeating: 0, count: 1000)
+        let clip = NarrationPCM(input, rate: 1000, endsParagraph: false)
+        precondition(clip.samples == Array(input[900..<3260]))
+        precondition(NarrationPCM(input, rate: 1000, endsParagraph: true).samples.count == 2560)
         let clock = { ProcessInfo.processInfo.systemUptime }
         let start = clock()
         let narrator = LocalNarrator.shared
@@ -47,6 +52,7 @@ actor TimedSink {
     let start: TimeInterval
     let root: URL
     let book: ImportedBook
+    var previousEnd = 0.0
     var index = 0
     var reconstructed = ""
     init(_ start: TimeInterval, _ root: URL, _ book: ImportedBook) {
@@ -54,12 +60,14 @@ actor TimedSink {
         self.root = root
         self.book = book
     }
-    func accept(_ paragraph: Int, _ range: NSRange, _ audio: Audio) async throws {
+    func accept(_ paragraph: Int, _ range: NSRange, _ audio: NarrationPCM) async throws {
         let instant = ProcessInfo.processInfo.systemUptime
         let text = book.paragraphs[paragraph]
         guard let span = Range(range, in: text) else { fatalError("Invalid UTF16 range") }
         reconstructed += text[span]
-        print("PLAY", index, "START", instant-start, "LENGTH", audio.duration, "TEXT", text[span])
+        let stall = index > 0 ? max(0, instant - previousEnd) : 0
+        previousEnd = instant + audio.duration
+        print("PLAY", index, "GAP", stall, "START", instant-start, "LENGTH", audio.duration, "TEXT", text[span])
         try audio.write(to: root.appendingPathComponent("audition/en-\(index).wav"))
         index += 1
         let left = audio.duration - (ProcessInfo.processInfo.systemUptime - instant)
@@ -68,5 +76,23 @@ actor TimedSink {
 
     func finish() {
         precondition(index >= 3 && reconstructed == book.paragraphs.joined())
+    }
+}
+
+
+extension NarrationPCM {
+    func write(to url: URL) throws {
+        var bytes = Data()
+        func label(_ s: String) { bytes.append(contentsOf: s.utf8) }
+        func integer<T: FixedWidthInteger>(_ n: T) {
+            withUnsafeBytes(of: n.littleEndian) { bytes.append(contentsOf: $0) }
+        }
+        let count = UInt32(samples.count * 2)
+        label("RIFF"); integer(count + 36); label("WAVEfmt ")
+        integer(UInt32(16)); integer(UInt16(1)); integer(UInt16(1))
+        integer(UInt32(sampleRate)); integer(UInt32(sampleRate * 2))
+        integer(UInt16(2)); integer(UInt16(16)); label("data"); integer(count)
+        for value in samples { integer(Int16(min(1, max(-1, value)) * 32767)) }
+        try bytes.write(to: url, options: .atomic)
     }
 }

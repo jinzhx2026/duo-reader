@@ -36,7 +36,7 @@ actor LocalNarrator {
     /// Hold the current audio plus one look-ahead. The sink returns at playback
     /// completion. Cancellation also cancels the unconsumed synthesis task.
     nonisolated func read(_ book: ImportedBook, language: String,
-                          play: @escaping @Sendable (Int, NSRange, Audio) async throws -> Void) async throws {
+                          play: @escaping @Sendable (Int, NSRange, NarrationPCM) async throws -> Void) async throws {
         var rows = book.paragraphs.enumerated().makeIterator()
         var paragraph = 0
         var parts = [String]().makeIterator()
@@ -60,11 +60,11 @@ actor LocalNarrator {
         while true {
             try Task.checkCancellation()
             guard let following = next() else {
-                try await play(item.0, item.1, current)
+                try await play(item.0, item.1, NarrationPCM(current.samples, rate: current.sampleRate, endsParagraph: true))
                 return
             }
             async let pending = render(following.2, language: language)
-            try await play(item.0, item.1, current)
+            try await play(item.0, item.1, NarrationPCM(current.samples, rate: current.sampleRate, endsParagraph: item.0 != following.0))
             current = try await pending
             item = following
         }
@@ -84,6 +84,38 @@ actor LocalNarrator {
               pcm.samples.allSatisfy({ $0.isFinite }), pcm.samples.contains(where: { abs($0) > 0.005 })
         else { throw Failure.invalidAudio }
         return pcm
+    }
+}
+
+/// Keep sentence-internal timing intact. Only discard excess leading and
+/// trailing room tone, with safety margins around quiet consonants.
+struct NarrationPCM: Sendable {
+    let samples: [Float]
+    let sampleRate: Int
+    var duration: Double { Double(samples.count) / Double(sampleRate) }
+
+    init(_ raw: [Float], rate: Int, endsParagraph: Bool) {
+        sampleRate = rate
+        let width = max(1, rate / 200)
+        func audible(_ start: Int) -> Bool {
+            let stop = min(start + width, raw.count)
+            let energy = raw[start..<stop].reduce(Float(0)) { $0 + $1 * $1 }
+            return energy > Float(stop - start) * 0.000001
+        }
+        let frames = stride(from: 0, to: raw.count, by: width)
+        guard let first = frames.first(where: audible),
+              let last = stride(from: (raw.count-1)/width*width, through: 0, by: -width).first(where: audible)
+        else { samples = raw; return }
+        let lower = max(0, first - rate / 10)
+        let upper = min(raw.count, last + width + rate * (endsParagraph ? 46 : 26) / 100)
+        var trimmed = Array(raw[lower..<upper])
+        let fade = min(width, trimmed.count / 2)
+        for i in 0..<fade {
+            let gain = Float(i) / Float(fade)
+            if lower > 0 { trimmed[i] *= gain }
+            if upper < raw.count { trimmed[trimmed.count - 1 - i] *= gain }
+        }
+        samples = trimmed
     }
 }
 #endif

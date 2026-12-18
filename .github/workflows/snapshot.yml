@@ -11,6 +11,9 @@ permissions:
   contents: read
 jobs:
   local-voice:
+    permissions:
+      contents: read
+      actions: read
     if: contains(github.event.head_commit.message, '[local-voice]')
     strategy:
       fail-fast: false
@@ -41,6 +44,13 @@ jobs:
         if: runner.os == 'Linux'
         with:
           python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'Linux' && contains(github.event.head_commit.message, '[check-242]')
+        with:
+          name: mandarin-audition-0
+          path: audition
+          run-id: 50267944985
+          github-token: ${{ github.token }}
       - name: Independent listening transcript for fresh synthetic test inputs
         if: runner.os == 'Linux'
         env:
