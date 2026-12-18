@@ -466,6 +466,10 @@ final class DeskTests: XCTestCase {
         XCTAssertEqual(lights.isSelected, !before)
         mark("lightsChanged")
         tap("desk-听读")
+        tap("studio-zm_009")
+        XCTAssertTrue(app.buttons["studio-zm_009"].isSelected)
+        tap("studio-zf_001")
+        XCTAssertTrue(app.buttons["studio-zf_001"].isSelected)
         tap("lamp-tempo-calm")
         XCTAssertTrue(app.buttons["lamp-tempo-calm"].isSelected)
         mark("voice")
@@ -512,6 +516,7 @@ final class DeskTests: XCTestCase {
         tap("lamp-settings")
         checkDesk()
         XCTAssertTrue(app.buttons["lamp-tempo-calm"].isSelected)
+        XCTAssertTrue(app.buttons["studio-zf_001"].isSelected)
         mark("lamp")
         tap("desk-阅读")
         XCTAssertEqual(font.value as? String, saved)
@@ -541,6 +546,26 @@ final class DeskTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["lamp-position"].value as? String, "第 1 页，第 2 句")
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         mark("closed")
+        dwell(2)
+        let play = app.buttons["lamp-play"]
+        let position = app.staticTexts["lamp-position"]
+        mark("studioStart")
+        tap("lamp-play")
+        let limit = Date().addingTimeInterval(15)
+        while Date() < limit && !((position.value as? String ?? "").contains("已跟读")) { dwell(0.12) }
+        XCTAssertTrue((position.value as? String ?? "").contains("已跟读"))
+        tap("lamp-play")
+        XCTAssertEqual(play.label, "朗读")
+        let frozen = play.value as? String
+        mark("studioPause")
+        dwell(1.2)
+        XCTAssertEqual(play.value as? String, frozen)
+        tap("lamp-play")
+        mark("studioResume")
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "重读本页", timeout: 35))
+        XCTAssertEqual(play.value as? String, "本页 100%")
+        XCTAssertEqual(position.value as? String, "第 1 页，第 3 句，已跟读")
+        mark("studioEnd")
         dwell(2)
     }
 }

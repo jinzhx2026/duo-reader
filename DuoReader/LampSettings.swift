@@ -22,7 +22,7 @@ enum LampTempo: String, CaseIterable {
     var title: String {
         switch self {
         case .calm: return "舒缓"
-        case .natural: return "自然"
+        case .natural: return "常速"
         case .brisk: return "明快"
         }
     }
@@ -94,15 +94,24 @@ struct LampSettings: View {
                     }
                     #endif
                     if !sample.notice.isEmpty { Text(sample.notice).font(.caption) }
-                    if !reader.ready {
+                    if !reader.ready && !StudioEdition.isStudio(profile.identifier) {
                         Text(reader.slow ? "系统语音启动较慢，可先调整参数或返回阅读。" : "正在准备朗读…")
                             .font(.caption).accessibilityIdentifier("lamp-warming")
                     }
                 }
                 Section {
-                    option("自动 · 优先高质量普通话", id: "")
+                    ForEach(StudioEdition.voices.indices, id: \.self) { index in
+                        let key = StudioEdition.voices[index]
+                        option(StudioEdition.names[index] + " · " + key, id: key)
+                            .accessibilityIdentifier("studio-" + key)
+                    }
+                } header: { Text("内置书 · 离线朗读") } footer: {
+                    Text("Kokoro 合成录音，按句点亮。语速和句间停顿可调，音高沿用录音。未收录的书页使用系统普通话。")
+                }
+                Section {
+                    option("系统自动 · 优先高质量普通话", id: "")
                     if let choices = reader.choices {
-                        if !profile.identifier.isEmpty && !choices.contains(where: { $0.id == profile.identifier }) {
+                        if !profile.identifier.isEmpty && !StudioEdition.isStudio(profile.identifier) && !choices.contains(where: { $0.id == profile.identifier }) {
                             Text("原音色不可用，暂用自动选择").font(.caption)
                         }
                         ForEach(choices) { item in
@@ -112,14 +121,14 @@ struct LampSettings: View {
                     } else {
                         Text(reader.slow ? "本机音色列表响应较慢，可先用自动模式或稍后再试。" : "正在查找本机中文音色…")
                     }
-                } header: { Text("音色") } footer: {
+                } header: { Text("系统音色") } footer: {
                     Text("可在系统设置的辅助功能中下载更多中文语音，再重新打开听读。")
                 }
                 Section("朗读节奏") {
                     adjustment("语速", $profile.speed, 0.75...1.20, "×")
-                    adjustment("音高", $profile.pitch, 0.88...1.12, "×")
+                    if !StudioEdition.isStudio(profile.identifier) { adjustment("音高", $profile.pitch, 0.88...1.12, "×") }
                     adjustment("句间停顿", $profile.pause, 0...0.8, " 秒")
-                    Button("恢复默认音色与节奏") { profile = LampProfile() }
+                    Button("恢复默认音色与节奏") { profile = LampProfile(identifier: "zf_001") }
                 }
         }
         .scrollContentBackground(.hidden)
@@ -273,7 +282,7 @@ private final class SampleSink: @unchecked Sendable {
 
 // A single set of keys also preserves voice profiles saved before the desk.
 struct LampPreferences: DynamicProperty {
-    @AppStorage("lamp.voice") private var identifier = ""
+    @AppStorage("lamp.voice") private var identifier = "zf_001"
     @AppStorage("lamp.speed") private var speed = 0.94
     @AppStorage("lamp.pitch") private var pitch = 1.0
     @AppStorage("lamp.pause") private var pause = 0.18

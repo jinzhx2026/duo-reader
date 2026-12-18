@@ -1,5 +1,5 @@
 """Offline audition. No app data, downloaded weights or personal voices in artifacts."""
-import base64
+import plistlib
 import hashlib
 import os
 import re
@@ -50,9 +50,9 @@ def render_library(sid):
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
                             "-f", "s16le", "-ar", str(audio.sample_rate), "-ac", "1", "-i", "pipe:0",
                             "-c:a", "aac", "-b:a", "56k", str(path)], input=raw, check=True)
-            clips[sentence] = base64.b64encode(path.read_bytes()).decode()
-    target = out / ("Studio-" + voices[sid] + ".json")
-    target.write_text(json.dumps(clips, ensure_ascii=False, separators=(",", ":")))
+            clips[sentence] = path.read_bytes()
+    target = out / ("Studio-" + voices[sid] + ".plist")
+    target.write_bytes(plistlib.dumps(clips, fmt=plistlib.FMT_BINARY))
     print(target, len(clips), target.stat().st_size, hashlib.sha256(target.read_bytes()).hexdigest())
 
 

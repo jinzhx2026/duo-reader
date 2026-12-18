@@ -112,6 +112,8 @@ final class LampVoice: ObservableObject {
     // start, while both lights and the progress ring rest at its end.
     @Published private(set) var spokenRange: NSRange?
     @Published var notice = ""
+    private let studio = StudioPlayer()
+    @Published private(set) var clipProgress: Double?
     private let speaker: LampSpeaker
 
     init() { speaker = LampSpeaker() }
@@ -151,12 +153,15 @@ final class LampVoice: ObservableObject {
         active = nil
         playing = false
         highlight = nil
+        studio.stop(reset: false)
         speaker.stop()
     }
 
     func move(to next: Int) {
         let resume = playing
         stop()
+        studio.stop(reset: true)
+        clipProgress = nil
         notice = ""
         offset = 0
         spokenRange = nil
@@ -164,14 +169,25 @@ final class LampVoice: ObservableObject {
         if resume { speak() }
     }
 
-    func toggle(_ sentences: [String], profile: LampProfile) {
+    func toggle(_ sentences: [String], profile selected: LampProfile) {
+        var profile = selected
+        if StudioEdition.isStudio(profile.identifier) && !StudioEdition.covers(sentences) {
+            profile.identifier = ""
+            prepare()
+        }
+        if self.profile.identifier != profile.identifier || sentences != lines {
+            studio.stop(reset: true)
+            clipProgress = nil
+            offset = 0
+            spokenRange = nil
+        }
         self.profile = profile
         lines = sentences
         if playing {
             stop()
             notice = ""
         } else {
-            if notice == "本页已读完" { index = 0; offset = 0; spokenRange = nil }
+            if notice == "本页已读完" { index = 0; offset = 0; spokenRange = nil; clipProgress = nil }
             speak()
         }
     }
@@ -184,7 +200,7 @@ final class LampVoice: ObservableObject {
         active = request
         notice = started && choices == nil ? "正在加载中文音色" : "正在准备中文语音"
         playing = true
-        speaker.read(line, profile: profile, request: request) { [weak self] range, error in
+        let reply: (NSRange?, String?) -> Void = { [weak self] range, error in
             DispatchQueue.main.async {
                 guard let self, self.active === request else { return }
                 if let range {
@@ -202,6 +218,7 @@ final class LampVoice: ObservableObject {
                     self.notice = error
                 } else {
                     self.highlight = nil
+                    self.clipProgress = nil
                     self.active = nil
                     self.offset = 0
                     if self.index + 1 < self.lines.count {
@@ -219,6 +236,30 @@ final class LampVoice: ObservableObject {
                     }
                 }
             }
+        }
+        if StudioEdition.isStudio(profile.identifier) {
+            notice = "准备离线朗读"
+            let id = profile.identifier
+            Task { [weak self] in
+                do {
+                    let data = try await StudioEdition.Archive.shared.clip(line, voice: id)
+                    guard let self, self.active === request, request.willSubmit() else { return }
+                    try self.studio.start(data, speed: self.profile.speed, progress: { [weak self] value in
+                        guard let self, self.active === request else { return }
+                        self.clipProgress = value
+                        if self.highlight == nil {
+                            // The recording provides sentence timing only.
+                            self.spokenRange = NSRange(location: 0, length: line.utf16.count)
+                            self.highlight = self.spokenRange
+                            self.notice = ""
+                        }
+                    }, completion: { ok in reply(nil, ok ? nil : "录音播放失败，请切换音色") })
+                } catch {
+                    reply(nil, "本句暂无离线录音，请切换系统音色")
+                }
+            }
+        } else {
+            speaker.read(line, profile: profile, request: request, update: reply)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }
@@ -373,7 +414,7 @@ struct ReadingLamp: View {
             if viewport.hinge.status == .closed && innerLayout?.size == current.size { return }
             innerLayout = current.spread && viewport.source == "api" ? current : nil
         }
-        .onAppear { voice.prepare() }
+        .onAppear { if !StudioEdition.isStudio(preferences.profile.wrappedValue.identifier) { voice.prepare() } }
         .sheet(isPresented: $settings) {
             ReaderServiceDesk(start: .voice, voice: voice)
         }
@@ -381,6 +422,9 @@ struct ReadingLamp: View {
             if phase == .background { voice.stop() }
         }
         .onDisappear { voice.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
+            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { voice.stop() }
+        }
         .onChange(of: voice.highlight) {
             if voice.highlight != nil { heard = true }
         }
@@ -458,6 +502,9 @@ struct ReadingLamp: View {
 
     private var progress: CGFloat {
         let length = max(1, text.lines[voice.index].utf16.count)
+        if let fraction = voice.clipProgress {
+            return (CGFloat(voice.index) + CGFloat(fraction)) / CGFloat(text.lines.count)
+        }
         let end = voice.spokenRange.map { NSMaxRange($0) } ?? 0
         if voice.notice == "本页已读完" { return 1 }
         return (CGFloat(voice.index) + CGFloat(min(length, end)) / CGFloat(length)) / CGFloat(text.lines.count)
@@ -484,7 +531,7 @@ struct ReadingLamp: View {
         if let range = voice.highlight ?? voice.spokenRange, let span = Range(range, in: line),
            let words = Range(span, in: ink) {
             ink[words].foregroundColor = voice.highlight == nil ? gold.opacity(0.85) : gold
-            ink[words].underlineStyle = .single
+            if voice.clipProgress == nil { ink[words].underlineStyle = .single }
         }
         return ScrollView {
             BalancedVerse {
