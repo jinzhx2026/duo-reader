@@ -10,6 +10,54 @@ on:
 permissions:
   contents: read
 jobs:
+  transcript:
+    if: contains(github.event.head_commit.message, '[audition-check]')
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Read the two selected audition run numbers
+        id: sources
+        run: |
+          python - <<'PY'
+          import os, re, subprocess
+          msg = subprocess.check_output(["git", "log", "-1", "--format=%s"], text=True)
+          pair = re.search(r"\[audition-check\] (\d+) (\d+)", msg)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("cn=" + pair[1], "world=" + pair[2], sep="\n", file=out)
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: mandarin-audition-0
+          path: mandarin
+          run-id: ${{ steps.sources.outputs.cn }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mandarin-audition-0
+          path: world
+          run-id: ${{ steps.sources.outputs.world }}
+          github-token: ${{ github.token }}
+      - name: Transcribe locally without providing the source text to the recognizer
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '180'
+        run: |
+          python -m pip install faster-whisper==1.2.1
+          python -u ci/audition_transcript.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audition-transcripts
+          path: audition/transcripts.json
+          if-no-files-found: error
   audition:
     if: contains(github.event.head_commit.message, '[narrator-lab]')
     strategy:
@@ -58,7 +106,7 @@ jobs:
           path: audition
           if-no-files-found: error
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[narrator-lab]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -488,5 +536,6 @@ jobs:
           name: atlas-displays
           path: atlas-displays
           if-no-files-found: error
+
 
 
