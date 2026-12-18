@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(contains(github.event.head_commit.message, '[ios-voice]') && '["xcode-27"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[voice-mac26]') && '["macos-26"]' || contains(github.event.head_commit.message, '[ios-voice]') && '["xcode-27"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
