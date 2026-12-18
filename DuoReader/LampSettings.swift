@@ -68,6 +68,7 @@ struct LampSettings: View {
     @Binding var profile: LampProfile
     @Environment(\.scenePhase) private var phase
     @StateObject private var sample: LampVoice
+    @StateObject private var fileReader = LampVoice.takeImportVoice()
     @State private var parallel = false
 
     init(reader: LampVoice, profile: Binding<LampProfile>) {
@@ -83,7 +84,7 @@ struct LampSettings: View {
     var body: some View {
         Form {
                 Section("听一听") {
-                    ImportListening(profile: profile) {
+                    ImportListening(profile: profile, voice: fileReader) {
                         sample.stop()
                         if reader.playing { reader.stop() }
                     }
@@ -106,8 +107,8 @@ struct LampSettings: View {
                     }
                     #endif
                     if !sample.notice.isEmpty { Text(sample.notice).font(.caption) }
-                    if !reader.ready && !StudioEdition.isStudio(profile.identifier) {
-                        Text(reader.slow ? "系统语音启动较慢，可先调整参数或返回阅读。" : "正在准备朗读…")
+                    if !fileReader.ready && !StudioEdition.isStudio(profile.identifier) {
+                        Text(fileReader.slow ? "系统语音启动较慢，可先调整参数或返回阅读。" : "正在准备朗读…")
                             .font(.caption).accessibilityIdentifier("lamp-warming")
                     }
                 }
@@ -122,7 +123,7 @@ struct LampSettings: View {
                 }
                 Section {
                     option("系统自动 · 根据正文语言选择", id: "")
-                    if let choices = reader.choices {
+                    if let choices = fileReader.choices {
                         if !profile.identifier.isEmpty && !StudioEdition.isStudio(profile.identifier) && !choices.contains(where: { $0.id == profile.identifier }) {
                             Text("原音色不可用，暂用自动选择").font(.caption)
                         }
@@ -131,7 +132,7 @@ struct LampSettings: View {
                         }
                         if choices.isEmpty { Text("未找到其他中文音色，可使用系统默认语音。") }
                     } else {
-                        Text(reader.slow ? "本机音色列表响应较慢，可先用自动模式或稍后再试。" : "正在查找本机中文音色…")
+                        Text(fileReader.slow ? "本机音色列表响应较慢，可先用自动模式或稍后再试。" : "正在查找本机中文音色…")
                     }
                 } header: { Text("系统音色") } footer: {
                     Text("可在系统设置的辅助功能中下载更多中文语音，再重新打开听读。")
@@ -145,13 +146,13 @@ struct LampSettings: View {
         }
         .scrollContentBackground(.hidden)
         .sheet(isPresented: $parallel) { ParallelReading() }
-        .onAppear { reader.prepare() }
+        .onAppear { fileReader.prepare() }
         .onChange(of: profile) { sample.stop() }
         #if targetEnvironment(simulator)
         .onChange(of: profile.identifier) {
             guard ProcessInfo.processInfo.arguments.contains("-voiceProof"),
                   proofStatus.isEmpty,
-                  let choice = reader.choices?.first(where: { $0.id == profile.identifier }) else { return }
+                  let choice = fileReader.choices?.first(where: { $0.id == profile.identifier }) else { return }
             proofStatus = "正在生成样本"
             LampProof(voice: choice.voice, profile: profile, lines: passage) { result in
                 DispatchQueue.main.async { proofStatus = result }

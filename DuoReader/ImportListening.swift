@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct ImportListening: View {
     let profile: LampProfile
+    @ObservedObject var voice: LampVoice
     let silence: () -> Void
     @State private var choosing = false
     @State private var pendingStart = false
@@ -14,7 +15,6 @@ struct ImportListening: View {
     @State private var loading = false
     @State private var book: ImportedBook?
     @State private var error = ""
-    @StateObject private var voice = LampVoice.takeImportVoice()
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -33,7 +33,6 @@ struct ImportListening: View {
         } label: {
             Label(loading ? "正在读取正文…" : "导入并听书 · EPUB / TXT", systemImage: "headphones")
         }
-        .onAppear { voice.prepare() }
         .disabled(loading)
         .accessibilityIdentifier("listen-file")
         .fileImporter(isPresented: $choosing, allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data, .plainText]) {
@@ -64,6 +63,9 @@ struct ImportListening: View {
                         Text(voice.notice == "本页已读完" ? "全书已读完" :
                              (voice.notice.isEmpty ? (voice.playing ? "正在朗读" : "已暂停") : voice.notice))
                             .font(.callout).accessibilityIdentifier("import-status")
+                            #if targetEnvironment(simulator)
+                            .accessibilityValue("synth=\(voice.ready) catalog=\(voice.choices?.count ?? -1)")
+                            #endif
                         HStack(spacing: 34) {
                             Button { voice.move(to: voice.index - 1) } label: {
                                 Image(systemName: "backward.end.fill").frame(width: 44, height: 44)

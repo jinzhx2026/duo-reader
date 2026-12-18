@@ -39,7 +39,7 @@ final class ImportTests: XCTestCase {
         guard wait("import-text", "树叶落在小路上", 15) else { XCTFail("No book text"); return }
         mark("text")
         let first = app.staticTexts["import-text"].label
-        let token = String(first.filter { $0.isNumber })
+        let token = String(first.filter { $0.isASCII && $0.isNumber })
         XCTAssertEqual(token.count, 4)
         print("FRESH_IMPORT", token)
         let cold = wait("import-status", "正在朗读", 42)
@@ -47,8 +47,8 @@ final class ImportTests: XCTestCase {
         if !cold {
             // Keep the initial failure visible. Diagnose the warm path independently,
             // without extending the application's timeout or starting it late.
-            print("COLD_FAILURE", app.staticTexts["import-status"].label)
-            guard wait("import-status", "音色已就绪", 480) else { XCTFail("No installed voice after cold failure"); return }
+            print("COLD_FAILURE", app.staticTexts["import-status"].label, app.staticTexts["import-status"].value ?? "")
+            guard wait("import-status", "音色已就绪", 480) else { XCTFail("Voice unavailable: " + String(describing: app.staticTexts["import-status"].value)); return }
             print("WARM_RETRY", Date().timeIntervalSince1970)
             tap("import-play")
             guard wait("import-status", "正在朗读", 42) else { XCTFail("Warm start failed"); return }
