@@ -1,5 +1,10 @@
 """A synthetic book. No narration resources. The manifest order differs from the spine."""
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+from pathlib import Path
+
+Path("DuoReader/ImportProof.txt").write_text(
+    "\ufeff\n\n  On a quiet morning, a little boat crossed the river. We could hear music from the other shore.\n\n"
+    "The boat was almost home.\n", encoding="utf-8")
 
 with ZipFile("DuoReader/ImportProof.epub", "w", ZIP_DEFLATED) as book:
     book.writestr("mimetype", "application/epub+zip", ZIP_STORED)

@@ -209,7 +209,7 @@ def verify():
     if DESK:
         expected = "library paper lightsChanged voice reader lightsRestored flow original lamp fold unfold hold close closed studioStart studioPause studioResume studioEnd paragraph mandarinEnd parallelOpen parallelClose englishEnd parallelDone harbor harborReturn autoPage singleAgain harborEnd".split()
     if IMPORT:
-        expected = "library open select text speaking pause resume next done".split()
+        expected = "library open select text speaking pause resume next chooseTXT english fold return done".split()
     for book in CASES.values():
         if PAIR:
             expected = ["ready"] + cycle * 3

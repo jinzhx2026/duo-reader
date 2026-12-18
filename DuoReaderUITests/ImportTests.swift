@@ -53,6 +53,24 @@ final class ImportTests: XCTestCase {
         XCTAssertTrue(wait("import-status", "全书已读完", 30))
         tap("import-done")
         XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 8))
+        mark("chooseTXT")
+        tap("listen-file")
+        guard wait("import-text", "a little boat", 12) else { XCTFail("No TXT paragraph"); return }
+        guard wait("import-status", "正在朗读", 42) else {
+            XCTFail("No TXT speech callback: " + app.staticTexts["import-status"].label); return
+        }
+        mark("english")
+        tap("import-play")
+        XCTAssertTrue(wait("import-status", "已暂停", 8))
+        mark("fold")
+        hinge.angle = .pi
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        mark("return")
+        hinge.angle = 0
+        XCTAssertTrue(wait("import-text", "a little boat", 15))
+        XCTAssertTrue(wait("import-status", "已暂停", 8))
+        tap("import-done")
+        XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 10))
         mark("done")
     }
 }

@@ -5,6 +5,10 @@ struct ImportListening: View {
     let profile: LampProfile
     let silence: () -> Void
     @State private var choosing = false
+    @State private var pendingStart = false
+    #if targetEnvironment(simulator)
+    @State private var nextFixture = "epub"
+    #endif
     @State private var loading = false
     @State private var book: ImportedBook?
     @State private var error = ""
@@ -17,7 +21,8 @@ struct ImportListening: View {
             voice.prepare()
             #if targetEnvironment(simulator)
             if ProcessInfo.processInfo.arguments.contains("-importProof"),
-               let url = Bundle.main.url(forResource: "ImportProof", withExtension: "epub") {
+               let url = Bundle.main.url(forResource: "ImportProof", withExtension: nextFixture) {
+                nextFixture = "txt"
                 load(url)
                 return
             }
@@ -26,6 +31,7 @@ struct ImportListening: View {
         } label: {
             Label(loading ? "正在读取正文…" : "导入并听书 · EPUB / TXT", systemImage: "headphones")
         }
+        .onAppear { voice.prepare() }
         .disabled(loading)
         .accessibilityIdentifier("listen-file")
         .fileImporter(isPresented: $choosing, allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data, .plainText]) {
@@ -66,12 +72,19 @@ struct ImportListening: View {
                     .navigationTitle(book.name).navigationBarTitleDisplayMode(.inline)
                     .toolbar { Button("完成") { close() }.accessibilityIdentifier("import-done") }
                 }
-                .onAppear { if !voice.playing && phase == .active { toggle(book) } }
+                .onAppear { startWhenVisible(book) }
+                .onChange(of: phase) { startWhenVisible(book) }
                 .onDisappear { voice.stop() }
             }
         }
         .onChange(of: phase) { if phase == .background { voice.stop() } }
         if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.secondary) }
+    }
+
+    private func startWhenVisible(_ document: ImportedBook) {
+        guard pendingStart, phase == .active else { return }
+        pendingStart = false
+        toggle(document)
     }
 
     private func toggle(_ book: ImportedBook) {
@@ -82,6 +95,7 @@ struct ImportListening: View {
 
     private func close() {
         voice.stop()
+        pendingStart = false
         book = nil
     }
 
@@ -94,6 +108,7 @@ struct ImportListening: View {
                 let result = try await Task.detached(priority: .userInitiated) { try ImportedBook.open(url) }.value
                 voice.stop()
                 voice.move(to: 0)
+                pendingStart = true
                 book = result
             } catch ImportedBook.Failure.tooLarge {
                 self.error = "文件过大，请分卷导入"

@@ -1,5 +1,7 @@
 """Offline tests. No weights or network. Run python ci/test_narrate.py."""
 import json
+import importlib.util
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -50,6 +52,8 @@ class PlanTests(unittest.TestCase):
                 plan(rows, "en")
 
 
+@unittest.skipUnless(importlib.util.find_spec("numpy") and shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                     "Rendering runs in the mixed-book job with NumPy and FFmpeg")
 class RenderTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
