@@ -10,6 +10,29 @@ on:
 permissions:
   contents: read
 jobs:
+  native-probe:
+    if: contains(github.event.head_commit.message, '[native-probe]')
+    runs-on: xcode-27
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test pre-exported Core ML graphs with F1 on a fresh TXT
+        run: |
+          set -eo pipefail
+          mkdir -p audition
+          curl -fsSL --retry 3 https://github.com/onethreeeseven/supertonic.swift/releases/download/models-supertonic-3-aafc6e32416a/F1.json -o F1.json
+          echo 'bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2  F1.json' | shasum -a 256 -c -
+          python3 ci/import_fixture.py
+          cp DuoReader/ImportedBook.swift ci/native/Sources/NativeProbe/
+          swift run --package-path ci/native -c release NativeProbe 2>&1 | tee audition/native.txt
+          for i in {0..8}; do test -s "audition/native-$i.wav"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-probe
+          path: audition
   local-voice:
     permissions:
       contents: read
@@ -212,7 +235,7 @@ jobs:
           path: audition
           if-no-files-found: error
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:

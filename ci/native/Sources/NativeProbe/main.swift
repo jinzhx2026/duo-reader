@@ -1,0 +1,50 @@
+import Foundation
+import FluidAudio
+import CoreML
+import NaturalLanguage
+import AVFoundation
+
+func now() -> Double { ProcessInfo.processInfo.systemUptime }
+func write(_ samples: [Float], to url: URL) throws {
+    let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
+    let file = try AVAudioFile(forWriting: url, settings: format.settings)
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
+    buffer.frameLength = buffer.frameCapacity
+    samples.withUnsafeBufferPointer { src in
+        buffer.floatChannelData![0].update(from: src.baseAddress!, count: samples.count)
+    }
+    try file.write(from: buffer)
+}
+
+let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+let style = try Supertonic3VoiceStyle.load(from: root.appendingPathComponent("F1.json"))
+let start = now()
+let engine = try await Supertonic3Manager.downloadAndCreate(computeUnits: .cpuOnly, vectorEstimator: .fp16Dynamic)
+print("NATIVE macOS CPU download and initialization", now()-start)
+let request = now()
+let input = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.txt"))
+var content = [(String, String)]()
+for paragraph in input.paragraphs {
+    let tokenizer = NLTokenizer(unit: .sentence)
+    tokenizer.string = paragraph
+    for span in tokenizer.tokens(for: paragraph.startIndex..<paragraph.endIndex) {
+        content.append(("en", String(paragraph[span])))
+    }
+}
+precondition(content.count == 7)
+content += [("ja","駅の時計は、午後三時を指していました。"), ("es","La brisa de la tarde movía las hojas del jardín.")]
+var clips = [[Float]]()
+for (index, item) in content.enumerated() {
+    let begin = now()
+    let (samples, _) = try await engine.synthesize(text: item.1, language: item.0,
+                                                   style: style, totalSteps: 10, speed: 1)
+    let compute = now()-begin
+    precondition(samples.count > 4410 && samples.allSatisfy { $0.isFinite })
+    let first = samples.firstIndex { abs($0) > 0.005 }!
+    print("NATIVE", index, item.0, "COMPUTE", compute, "TIME", now()-request,
+          "LENGTH", Double(samples.count)/44100, "LEAD", Double(first)/44100, item.1)
+    clips.append(samples)
+}
+for (i, samples) in clips.enumerated() {
+    try write(samples, to: root.appendingPathComponent("audition/native-\(i).wav"))
+}
