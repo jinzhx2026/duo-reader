@@ -1,5 +1,7 @@
 import XCTest
+#if SWIFT_PACKAGE
 import LiveCheck
+#endif
 
 final class VoiceTests: XCTestCase {
     func testOfflineBook() async throws {

@@ -1,0 +1,35 @@
+name: VoiceBench
+options:
+  bundleIdPrefix: com.jin.duoreader
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  Supertonic:
+    path: supertonic.swift
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.20
+targets:
+  OfflineVoiceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Sources/LiveCheck, Tests/VoiceTests]
+    dependencies:
+      - package: ZIPFoundation
+      - package: Supertonic
+        product: Supertonic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jin.duoreader.VoiceTests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  OfflineVoiceTests:
+    build:
+      targets:
+        OfflineVoiceTests: [test]
+    test:
+      config: Release
+      targets:
+        - OfflineVoiceTests
