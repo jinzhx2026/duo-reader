@@ -12,7 +12,11 @@ permissions:
 jobs:
   local-voice:
     if: contains(github.event.head_commit.message, '[local-voice]')
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -21,14 +25,20 @@ jobs:
       - name: Exercise the reader parser and local F1 on a new book
         run: |
           set -eo pipefail
+          bash ci/prepare_voice.sh
           mkdir -p audition
           python3 ci/import_fixture.py
           cp DuoReader/{ImportedBook,LocalNarrator}.swift ci/live/Sources/LiveCheck/
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            cd ci/live
+            xcodebuild -scheme LiveCheck -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+            cd ../..
+          fi
           swift run --package-path ci/live -c release LiveCheck | tee audition/timing.txt
           test -s audition/en-0.wav && test -s audition/ja.wav && test -s audition/es.wav
       - uses: actions/upload-artifact@v4
         with:
-          name: live-voice
+          name: live-voice-${{ matrix.os }}
           path: audition
           if-no-files-found: error
   transcript:

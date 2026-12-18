@@ -40,7 +40,7 @@ actor LocalNarrator {
         }
         try prepare()
         let pcm = try await engine!.synthesize(phrase, in: tag, with: Voice.female1,
-                                               options: SynthesisOptions(quality: .high, speed: 1))
+                                               options: SynthesisOptions(quality: .reference, speed: 1))
         try Task.checkCancellation()
         guard pcm.sampleRate == 44100, pcm.samples.count > 4410,
               pcm.samples.allSatisfy({ $0.isFinite }), pcm.samples.contains(where: { abs($0) > 0.005 })

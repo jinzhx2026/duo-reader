@@ -1,0 +1,34 @@
+#!/bin/bash
+# Isolated build directory only. Retain the package and model licenses.
+set -euo pipefail
+cd ci/live
+test ! -e supertonic.swift
+git clone -q --no-checkout https://github.com/onethreeeseven/supertonic.swift.git
+git -C supertonic.swift checkout -q --detach e26051d312031b0c1238f6114ab4ce899c31a148
+if [[ "$(uname)" == Darwin ]]; then
+  # The upstream pod CDN has a TLS issue. Use Microsoft's same-version NuGet package.
+  (
+    cd supertonic.swift
+    curl -fsSL --retry 3 https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.24.2/microsoft.ml.onnxruntime.1.24.2.nupkg -o ort.nupkg
+    shasum -a 256 ort.nupkg
+    unzip -q ort.nupkg 'runtimes/ios/native/onnxruntime.xcframework.zip' LICENSE -d microsoft
+    unzip -q microsoft/runtimes/ios/native/onnxruntime.xcframework.zip
+    ls onnxruntime.xcframework
+  )
+fi
+python3 - <<'PY'
+from pathlib import Path
+import platform
+base = Path("supertonic.swift")
+if platform.system() == "Darwin":
+    manifest = base / "Package.swift"
+    code = manifest.read_text()
+    start = code.index('url: "https://download.onnxruntime.ai/')
+    end = code.index(')', start)
+    manifest.write_text(code[:start] + 'path: "onnxruntime.xcframework"' + code[end:])
+# The reference Python demo uses 10 steps. Expose the identical count in Swift.
+lang = base / 'Sources/Supertonic/Language.swift'
+source = lang.read_text()
+assert source.count('case high = 16') == 1
+lang.write_text(source.replace('case high = 16', 'case reference = 10\n        case high = 16'))
+PY
