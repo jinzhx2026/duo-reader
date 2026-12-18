@@ -5,11 +5,9 @@ import Supertonic
     static func main() async throws {
         let clock = { ProcessInfo.processInfo.systemUptime }
         let start = clock()
-        _ = try await ModelAssets.download()
-        let downloaded = clock()
         let narrator = LocalNarrator.shared
-        try await narrator.prepare()
-        print("DOWNLOAD", downloaded-start, "LOAD", clock()-downloaded)
+        try await narrator.prepare(from: URL(fileURLWithPath: "models", isDirectory: true))
+        print("LOAD", clock()-start)
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let chinese = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.epub"))
         precondition(chinese.language == "zh-CN" && chinese.paragraphs.count == 2)

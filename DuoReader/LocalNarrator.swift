@@ -11,9 +11,9 @@ actor LocalNarrator {
     static let shared = LocalNarrator()
     private var engine: Supertonic?
 
-    func prepare() throws {
+    func prepare(from directory: URL = ModelAssets.defaultDirectory) throws {
         guard engine == nil else { return }
-        let assets = ModelAssets(directory: ModelAssets.defaultDirectory)
+        let assets = ModelAssets(directory: directory)
         guard assets.isComplete else { throw Failure.missingAssets }
         engine = try Supertonic(assets: assets)
     }
