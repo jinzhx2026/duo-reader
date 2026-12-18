@@ -54,14 +54,14 @@ final class ImportTests: XCTestCase {
             guard wait("import-status", "正在朗读", 42) else { XCTFail("Warm start failed"); return }
         }
         mark("speaking")
-        print("APPLE_EPUB", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         tap("import-play")
         guard wait("import-status", "已暂停", 6) else { XCTFail("Pause failed"); return }
+        print("APPLE_EPUB", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         mark("pause")
         tap("import-play")
         guard wait("import-status", "正在朗读", 20) else { XCTFail("Resume failed"); return }
         mark("resume")
-        guard wait("import-text", "门开了", 35) else { XCTFail("Missing second spine item"); return }
+        guard wait("import-text", "门开了", 80) else { XCTFail("Missing second spine item"); return }
         mark("next")
         XCTAssertTrue(wait("import-status", "全书已读完", 30))
         tap("import-done")
@@ -72,11 +72,11 @@ final class ImportTests: XCTestCase {
         guard wait("import-status", "正在朗读", 42) else {
             XCTFail("No TXT speech callback: " + app.staticTexts["import-status"].label); return
         }
-        XCTAssertTrue(app.staticTexts["import-text"].label.contains(token))
         mark("english")
-        print("APPLE_TXT", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         tap("import-play")
         XCTAssertTrue(wait("import-status", "已暂停", 8))
+        XCTAssertTrue(app.staticTexts["import-text"].label.contains(token))
+        print("APPLE_TXT", app.staticTexts["import-voice"].label, app.staticTexts["import-voice"].value ?? "")
         mark("fold")
         hinge.angle = .pi
         RunLoop.current.run(until: Date().addingTimeInterval(4))

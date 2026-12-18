@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 231 轮跨页听读和本地导入流程已通过模拟器测试，整本 B 录音待真机导入试听。已接入离线录音，模型未在手机端运行。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 238 轮已从新 EPUB 正文获得系统朗读回调，首次播放超时，重试才成功。尚未达到即时听书和自然音质要求。预录只作对照。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -18,12 +18,29 @@
 | GitHub 账号 | [jinzhx2026](https://github.com/jinzhx2026)。本轮已核对 GitHub 连接，终端 gh 未登录 |
 | 仓库 | [jinzhx2026/duo-reader](https://github.com/jinzhx2026/duo-reader)，当前公开，定稿后按用户要求转回私有 |
 | 实际工作分支 | **[codex/duoreader-verification](https://github.com/jinzhx2026/duo-reader/tree/codex/duoreader-verification)**。默认分支 main 仍停在 c2138c0，第 38 轮 |
-| 最新应用代码 | [b123af2](https://github.com/jinzhx2026/duo-reader/commit/b123af28ab92660f134e87ed5285f335c141e0ef) · [多语共读](NARRATION_LAB.md) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
+| 最新应用代码 | [8be15f1](https://github.com/jinzhx2026/duo-reader/commit/8be15f17d739f7ab2ec8cbe7025eccf7ab216f4a) · [多语共读](NARRATION_LAB.md) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 先用第 230 轮录音包验证系统导入和整本连续听读。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 优先用新 EPUB 和 TXT 验证冷启动、首声和同文听感，见 #238。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 238 轮 · 导入新书后的首次朗读未通过
+
+[应用代码](https://github.com/jinzhx2026/duo-reader/commit/8be15f17d739f7ab2ec8cbe7025eccf7ab216f4a) · [测试日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50242599670/job/154958506718) · [双屏原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50242599670/artifacts/17202919134)。复现标记 `[aisle-video] [import-proof]`。iOS 27.3 iPhone Duo 模拟器。每轮生成新编号 EPUB 和 TXT，经真实解析器打开，测试绕过系统文件选择器。正文没有配套录音。
+
+- 共用启动阶段预热的合成器及音色缓存。外屏约 00:49 选书，00:55 已识别新正文中的 1872。首次请求 40 秒内未提交给系统。synth=true、catalog=-1 说明合成器已建好，首批可用音色尚未回传。单独按语言查询已在完整列表之前，不能仅归因于枚举慢。需要分开计时默认音色查询、枚举、指定音色查询、提交和实际首声。
+- 04:26 左右开始重试操作，约 04:40 可见朗读状态。Tingting · zh-CN · 标准。225,563 毫秒为打开文件到首个朗读范围回调，包含超时、等待与重试。并非点击重试至实际出声的时间，也不能外推真机。
+- 04:52 第二段朗读中，04:55 已读完，自动化按钮点击落在播放态，04:56 回到第一段。暂停断言失败，未覆盖英文、开合、系统与 B 对照。外屏 3852 帧，303.498 秒，无相等时间戳。内屏仅 1 帧。已按原速时间戳运行程序检查并抽查关键画面，无声，人工原速和真机有声验收待做。
+- 后续仅修改测试，延长两段测试首段至中文 148 字符、英文 315 字符，先暂停再读音色诊断。20 轮本地检查通过 ZIP、XML、段长和编号一致性。仍要求首次播放成功，保留 40 秒超时。未重跑修改后的 XCUITest。
+
+### 第 232 至 237 轮 · 从导入正文实时合成
+
+- [#237](https://github.com/jinzhx2026/duo-reader/actions/runs/50239346806) [代码](https://github.com/jinzhx2026/duo-reader/commit/c3370e4231f39cc54e57b63460f4f2b7f5162b6a) [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50239346806/artifacts/17202890192) 约 00:37.5 可见 1422，测试误把“一”计入数字，#238 限定 ASCII。等待重试就绪 480 秒仍超时。外屏 13451 帧、587.135 秒，4 个相等时间戳。内屏一帧。
+- [#236](https://github.com/jinzhx2026/duo-reader/actions/runs/50238087818) [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50238087818/artifacts/17201113330) App 启动即异步准备合成器、音色和语言识别，无需打开听读，不自动播放。
+- [#235](https://github.com/jinzhx2026/duo-reader/actions/runs/50236973822) [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50236973822/artifacts/17200594979) 加入系统同文对照和声音等级。多语共读选择中文 B 或其他语言后可用系统声音读同一段。
+- [#234](https://github.com/jinzhx2026/duo-reader/actions/runs/50235891045) [原片](https://github.com/jinzhx2026/duo-reader/actions/runs/50235891045/artifacts/17200695800) 服务台 → 听读 → 导入并听书。支持未加密的标准 EPUB 和 UTF-8、带 BOM 的 UTF-16 TXT。先解析整本，关闭导入页即结束，尚不加入永久书架。无 OCR。#234–236 都已显示正文，40 秒内未提交朗读请求。#234–237 已按时间戳做程序检查，未作人工原速验收。
+- [#233](https://github.com/jinzhx2026/duo-reader/actions/runs/50235390708) 准备阶段缺 NumPy，已将相关检查移至音频作业。[#232](https://github.com/jinzhx2026/duo-reader/actions/runs/50234168769) CPU 实验，见 [听读调研](NARRATION_LAB.md)。用户认可的中文 B 和多语样音只用于听感对照，导入新书无需用户制包。
 
 ### 第 231 轮 · 跨页听读与本地录音包
 

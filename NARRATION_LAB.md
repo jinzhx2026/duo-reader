@@ -4,6 +4,12 @@
 
 用户已认可《迟到的信》中文 B 整本录音和多语种试听。新书无需手工生成录音包。把点听书到实际出声的时间、长听不断流、听感相当分开验收。单有系统朗读回调不能算音质通过。
 
+### iPhone 系统朗读
+
+导入页直接按正文合成，不上传书籍，不匹配预录片段。启动即预热系统合成器，提前查询普通话并缓存 [可用音色](https://developer.apple.com/documentation/avfaudio/avspeechsynthesisvoice/speechvoices%28%29)。按地区和语言匹配，在匹配范围内优先选 [较高质量](https://developer.apple.com/documentation/avfaudio/avspeechsynthesisvoicequality)。用户已选的中文音色优先。能选择的声音取决于设备，不能保证已安装优质版。[WWDC20](https://developer.apple.com/videos/play/wwdc2020/10022/) 说明系统朗读接口不直接提供 Siri 声音。
+
+第 238 轮模拟器重试后选中标准 Tingting，详见 [交接](HANDOFF.md)。预热不保证系统已载入实际推理所需资源。尚未将下列两种模型接到 App 的导入入口。优先在真机用同一段新正文测冷启动和预热效果，保留真实出声录音并进行听感对照。
+
 ### 技术选择
 
 1. 中文优先复现 [Qwen3-TTS 1.7B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) 的 Serena 与 ci/narrate.py 中的 B 版语气指令。模型和指令相同仍会受流式分块、量化、随机性影响，应与保留的整页录音做等响度盲听。不要用 0.6B 的数字推算 1.7B 的实机表现。[论文](https://arxiv.org/html/2601.15621v1) 的 101 毫秒是 1.7B 最低首包时间。第三方 [iPhone 16 Pro Max 量化测试](https://huggingface.co/RumiLabs/Qwen3-TTS-12Hz-1.7B-CustomVoice-MLX-4bit/blob/main/README.md) 使用模型交换和预缓冲，约 8 秒语音起声约需 4.1–4.4 秒，每秒计算仅得到约 0.73–0.87 秒音频。运行环境不同，不外推至本机。
