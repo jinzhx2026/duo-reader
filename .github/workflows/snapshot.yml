@@ -10,6 +10,25 @@ on:
 permissions:
   contents: read
 jobs:
+  local-voice:
+    if: contains(github.event.head_commit.message, '[local-voice]')
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the reader parser and local F1 on a new book
+        run: |
+          mkdir -p audition
+          python3 ci/import_fixture.py
+          cp DuoReader/{ImportedBook,LocalNarrator}.swift ci/live/Sources/LiveCheck/
+          swift run --package-path ci/live -c release LiveCheck | tee audition/timing.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-voice
+          path: audition
+          if-no-files-found: error
   transcript:
     if: contains(github.event.head_commit.message, '[audition-check]')
     permissions:
@@ -124,7 +143,7 @@ jobs:
           path: audition
           if-no-files-found: error
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:
