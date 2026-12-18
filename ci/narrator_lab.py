@@ -1,4 +1,9 @@
 """Offline audition. No app data, downloaded weights or personal voices in artifacts."""
+import base64
+import hashlib
+import os
+import re
+import subprocess
 import json
 import time
 import wave
@@ -21,6 +26,40 @@ if not config.validate():
 tts = so.OfflineTts(config)
 out = Path("audition")
 out.mkdir(exist_ok=True)
+def render_library(sid):
+    import imageio_ffmpeg
+    src = Path("DuoReader/LibraryTexts.swift").read_text()
+    pages = [json.loads(line.strip().rstrip(",")) for line in src.splitlines()
+             if line.strip().startswith('"') and "\\n\\n" in line]
+    if len(pages) != 48:
+        raise ValueError("Review the bundled edition list")
+    # A clip is reusable only for the exact text. Never ingest a user's library.
+    clips = {}
+    for page in [TEXT] + ["\n".join(page.split("\n\n")[1:]) for page in pages]:
+        for sentence in re.split(r"(?<=[。！？!?；])|\n", page):
+            sentence = sentence.strip()
+            if not sentence or sentence in clips:
+                continue
+            audio = tts.generate(text=sentence, sid=sid, speed=1.0)
+            data = np.asarray(audio.samples, dtype=np.float64)
+            if not .25 < len(data)/audio.sample_rate < 35 or not np.isfinite(data).all() or np.std(data) < .001:
+                raise ValueError((sid, sentence))
+            gain = min(.91 / np.max(np.abs(data)), .11 / np.std(data))
+            raw = np.rint(data * gain * 32767).astype("<i2").tobytes()
+            path = Path("clip.m4a")
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
+                            "-f", "s16le", "-ar", str(audio.sample_rate), "-ac", "1", "-i", "pipe:0",
+                            "-c:a", "aac", "-b:a", "56k", str(path)], input=raw, check=True)
+            clips[sentence] = base64.b64encode(path.read_bytes()).decode()
+    target = out / ("Studio-" + voices[sid] + ".json")
+    target.write_text(json.dumps(clips, ensure_ascii=False, separators=(",", ":")))
+    print(target, len(clips), target.stat().st_size, hashlib.sha256(target.read_bytes()).hexdigest())
+
+
+if os.getenv("STUDIO_SID"):
+    render_library(int(os.environ["STUDIO_SID"]))
+    raise SystemExit(0)
+
 report = {}
 for sid, name in voices.items():
     start = time.monotonic()

@@ -12,8 +12,14 @@ permissions:
 jobs:
   audition:
     if: contains(github.event.head_commit.message, '[narrator-lab]')
+    strategy:
+      fail-fast: false
+      matrix:
+        sid: ${{ fromJSON(contains(github.event.head_commit.message, '[studio-books]') && '[3,14,58,68]' || '[0]') }}
+    env:
+      STUDIO_SID: ${{ matrix.sid || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,14 +29,14 @@ jobs:
           python-version: "3.11"
       - name: Synthesize fixed Mandarin passage with four independent speakers
         run: |
-          python -m pip install sherpa-onnx==1.12.40 numpy==2.2.6
+          python -m pip install sherpa-onnx==1.12.40 numpy==2.2.6 imageio-ffmpeg==0.6.0
           curl -fsSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2 -o model.tar.bz2
-          sha256sum model.tar.bz2
+          echo "b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed  model.tar.bz2" | sha256sum -c -
           python -c 'import tarfile; tarfile.open("model.tar.bz2").extractall(filter="data")'
           python ci/narrator_lab.py
       - uses: actions/upload-artifact@v4
         with:
-          name: mandarin-audition
+          name: mandarin-audition-${{ matrix.sid }}
           path: audition
           if-no-files-found: error
   snapshot:
