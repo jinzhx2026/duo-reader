@@ -27,6 +27,9 @@ public struct Check {
             fatalError("Mandarin must not be routed to F1")
         } catch LocalNarrator.Failure.unsupportedLanguage {}
         let token = String(chinese.paragraphs[0].filter { $0.isASCII && $0.isNumber })
+        #if os(iOS) && MEMORY_PLAYBACK
+        try await MemoryOutput.test(narrator, root: root, token: token)
+        #else
         let request = clock()
         let book = try ImportedBook.open(root.appendingPathComponent("DuoReader/ImportProof.txt"))
         precondition(token.count == 4 && book.paragraphs[0].contains(token))
@@ -84,6 +87,7 @@ public struct Check {
             try await interrupted.value
             fatalError("Missing cancellation")
         } catch is CancellationError {}
+        #endif
         for (language, text) in [("ja", "駅の時計は、午後三時を指していました。"), ("es", "La brisa de la tarde movía las hojas del jardín.")] {
             let t = clock()
             let audio = try await narrator.render(text, language: language)
@@ -175,3 +179,155 @@ actor StopAfterFirst {
         throw Stop.expected
     }
 }
+
+#if os(iOS) && MEMORY_PLAYBACK
+/// Test-only. Keep two scheduled buffers at most. No file I/O on the playback path.
+private actor MemoryOutput {
+    enum Failure: Error { case format, timeout, interrupted, invalid }
+    private let engine = AVAudioEngine()
+    private let node = AVAudioPlayerNode()
+    private let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
+    private var completed = Set<Int>()
+    private var clips = [NarrationPCM]()
+    private var spoken = ""
+    private var deadline = 0.0
+    private var generation = 0
+    private var lastEnd = 0.0
+    private var began = 0.0
+    private var now: Double { ProcessInfo.processInfo.systemUptime }
+
+    func begin() throws {
+        if !engine.isRunning {
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            engine.prepare()
+            try engine.start()
+        }
+        generation += 1
+        completed.removeAll()
+        clips.removeAll()
+        spoken = ""
+        lastEnd = 0
+    }
+
+    private func done(_ id: Int, _ run: Int) {
+        guard run == generation else { return }
+        completed.insert(id)
+        print("BUFFER_DONE", run, id, now)
+    }
+
+    private func tick() async throws {
+        try Task.checkCancellation()
+        guard engine.isRunning, node.isPlaying else { throw Failure.interrupted }
+        guard now < deadline else { throw Failure.timeout }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+
+    func enqueue(_ audio: NarrationPCM, _ text: String, tap: Double, opened: Double) async throws {
+        let id = clips.count
+        let run = generation
+        if id == 0 { print("PCM_READY", run, now-tap) }
+        while id - completed.count >= 2 { try await tick() }
+        guard audio.sampleRate == 44100,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.samples.count)),
+              let channel = buffer.floatChannelData?[0] else { throw Failure.format }
+        buffer.frameLength = buffer.frameCapacity
+        audio.samples.withUnsafeBufferPointer { channel.update(from: $0.baseAddress!, count: $0.count) }
+        let scheduled = now
+        let late = id == 0 ? 0 : max(0, scheduled-lastEnd)
+        lastEnd = max(scheduled, lastEnd) + audio.duration
+        deadline = lastEnd + 15
+        clips.append(audio)
+        spoken += text
+        node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { @Sendable [weak self] _ in
+            Task { await self?.done(id, run) }
+        }
+        if id == 0 {
+            began = now
+            node.play()
+        }
+        print("BUFFER_QUEUE", run, id, "AT", scheduled-tap, "DURATION", audio.duration, "EST_LATE", late)
+        if id == 0 {
+            guard let first = audio.samples.firstIndex(where: { abs($0) > 0.005 }) else { throw Failure.invalid }
+            let lead = Double(first)/44100
+            while true {
+                try await tick()
+                if let time = node.lastRenderTime, let pos = node.playerTime(forNodeTime: time),
+                   Double(pos.sampleTime)/pos.sampleRate >= lead {
+                    let t = now
+                    print("MEMORY_CLOCK", run, "TAP", t-tap, "OPEN", t-opened, "LEAD", lead,
+                          "THERMAL", ProcessInfo.processInfo.thermalState.rawValue)
+                    break
+                }
+            }
+        }
+    }
+
+    func finish(_ expected: String) async throws -> [NarrationPCM] {
+        guard !clips.isEmpty, spoken == expected else { throw Failure.invalid }
+        while completed.count < clips.count { try await tick() }
+        let elapsed = now-began
+        let total = clips.reduce(0.0) { $0 + $1.duration }
+        guard elapsed >= total * 0.9 else { throw Failure.interrupted }
+        node.stop()
+        print("MEMORY_END", generation, clips.count, "ELAPSED", elapsed, "AUDIO", total)
+        return clips
+    }
+
+    func stop() {
+        node.stop()
+        engine.stop()
+    }
+
+    static func test(_ narrator: LocalNarrator, root: URL, token: String) async throws {
+        let output = MemoryOutput()
+        let clock = { ProcessInfo.processInfo.systemUptime }
+        do {
+            let file = root.appendingPathComponent("DuoReader/ImportProof.txt")
+            let opened = clock()
+            let book = try ImportedBook.open(file)
+            precondition(book.paragraphs[0].contains(token))
+            try await output.begin()
+            try await narrator.read(book, language: "en-US") { p, r, clip in
+                let text = (book.paragraphs[p] as NSString).substring(with: r)
+                try await output.enqueue(clip, text, tap: opened, opened: opened)
+            }
+            let all = try await output.finish(book.paragraphs.joined())
+            precondition(all.count == 7)
+            let start = clock()
+            let again = try ImportedBook.open(file)
+            guard let task = await narrator.prime(again, language: "en-US") else { throw Failure.invalid }
+            _ = try await task.value
+            let tap = clock()
+            print("PRIME_SECONDS", tap-start)
+            try await output.begin()
+            let single = ImportedBook(name: again.name, paragraphs: [again.paragraphs[0]], language: again.language)
+            try await narrator.read(single, language: "en-US") { p, r, clip in
+                let text = (single.paragraphs[p] as NSString).substring(with: r)
+                try await output.enqueue(clip, text, tap: tap, opened: start)
+            }
+            let prepared = try await output.finish(single.paragraphs[0])
+            guard prepared[0].samples == all[0].samples else { throw Failure.invalid }
+            let jump = ImportedBook(name: book.name, paragraphs: [book.paragraphs[0],
+                "We found a new key for room " + token + " upstairs."], language: "en")
+            let seek = clock()
+            try await output.begin()
+            try await narrator.read(jump, from: 1, language: "en-US") { p, r, clip in
+                guard p == 1 else { throw Failure.invalid }
+                try await output.enqueue(clip, (jump.paragraphs[p] as NSString).substring(with: r), tap: seek, opened: seek)
+            }
+            let last = try await output.finish(jump.paragraphs[1])
+            guard last.count == 1, last[0].samples != all[0].samples else { throw Failure.invalid }
+            await output.stop()
+            for (i, clip) in all.enumerated() {
+                try clip.write(to: root.appendingPathComponent("audition/en-\(i).wav"))
+            }
+            try last[0].write(to: root.appendingPathComponent("audition/seek.wav"))
+            print("MEMORY_VALIDATED", token)
+        } catch {
+            await output.stop()
+            throw error
+        }
+    }
+}
+#endif

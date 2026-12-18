@@ -66,7 +66,11 @@ jobs:
             cd ci/live
             command -v xcodegen || brew install xcodegen
             xcodegen generate --spec VoiceBench.yml
-            xcodebuild -project VoiceBench.xcodeproj -scheme OfflineVoiceTests -destination "platform=iOS Simulator,id=$UDID" -configuration Release -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test | tee ../../audition/timing.txt
+            voice_flags=()
+            if [[ "${{ contains(github.event.head_commit.message, '[memory-voice]') }}" == true ]]; then
+              voice_flags+=(SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEMORY_PLAYBACK)
+            fi
+            xcodebuild -project VoiceBench.xcodeproj -scheme OfflineVoiceTests -destination "platform=iOS Simulator,id=$UDID" -configuration Release -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO "${voice_flags[@]}" test | tee ../../audition/timing.txt
             cd ../..
           else
             swift run --package-path ci/live -c release Probe | tee audition/timing.txt
@@ -75,8 +79,13 @@ jobs:
             test -s audition/trials.json
           else
             if [[ "$RUNNER_OS" == macOS ]]; then
-              grep -q "MEDIA_CLOCK 0 " audition/timing.txt
-              grep -q "PLAYER_END 6 " audition/timing.txt
+              if [[ "${{ contains(github.event.head_commit.message, '[memory-voice]') }}" == true ]]; then
+                grep -q "MEMORY_VALIDATED " audition/timing.txt
+                test -s audition/seek.wav
+              else
+                grep -q "MEDIA_CLOCK 0 " audition/timing.txt
+                grep -q "PLAYER_END 6 " audition/timing.txt
+              fi
             fi
             for clip in en-0 ja es; do test -s "audition/$clip.wav"; done
           fi
