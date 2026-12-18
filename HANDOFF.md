@@ -1,6 +1,6 @@
 # 知树阅读 DuoReader · 开发交接
 
-**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 238 轮已从新 EPUB 正文获得系统朗读回调，首次播放超时，重试才成功。尚未达到即时听书和自然音质要求。预录只作对照。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
+**2026-12-18 北京时间，第 226、227 轮两组试听的整体听感已获用户认可。第 248 轮独立 iOS 模拟器离线 F1 已合成新书文本，速度不合格。第 249 轮中文序数复测通过转写。主 App 导入仍走 #238 的系统朗读，首次播放超时。尚未达到即时听书和自然音质要求。预录只作对照。真机分屏、倒扣外屏、实机出声和原速观看验收待办。** 历史验收 **4/10**，尚未达到发布标准。**不要打包、提交或分发 IPA。**
 
 ## 用户要求 · 后续使用连续录屏测试和验收
 
@@ -21,9 +21,20 @@
 | 最新应用代码 | [8be15f1](https://github.com/jinzhx2026/duo-reader/commit/8be15f17d739f7ab2ec8cbe7025eccf7ab216f4a) · [多语共读](NARRATION_LAB.md) · [姿态设计、音色选型与听读验收](POSE_READING.md) |
 | 实时交接文档 | [工作分支根目录 HANDOFF.md](https://github.com/jinzhx2026/duo-reader/blob/codex/duoreader-verification/HANDOFF.md)。下载副本可能过时，先与远端最新版本比对 |
 | 早前布局验证 | [#182](https://github.com/jinzhx2026/duo-reader/actions/runs/49988418068) · [eaeb121](https://github.com/jinzhx2026/duo-reader/commit/eaeb121227bfd6287e17e260f5d46176a44bfeed) 两台模拟器通过。[#181](https://github.com/jinzhx2026/duo-reader/actions/runs/49986375461) 四项内屏模拟姿态通过 |
-| 接手第一步 | 优先用新 EPUB 和 TXT 验证冷启动、首声和同文听感，见 #238。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
+| 接手第一步 | 先看 [听书调研](READER_TTS_RESEARCH.md)，用新书验证中文原版 GPU 流式及真机离线 F1 首声和同文听感，不再单纯加长 #238 等待时间。原速检查 #231、#229 和 #225 两路，补真机有声录制，听辨第 2 句恢复点、句间衔接和冷启动。对照 #217 无标记和 #218 带标记录屏，复看 #218 内屏 02:32–02:40 展开初段的位移，补测极大字体和窄屏。再看 #212 外屏 10:43–11:33、内屏 11:41–11:56，优先补真机带声音的外部摄录和冷启动测量。再按下表复查 Duo 真机左、右分屏与全屏来回切换，再复查低帧率下反抓、星图悬浮与书脊分离过渡。切勿把模拟布局算作系统真实分屏。 |
 
 ## 最新验证记录
+
+### 第 239–249 轮 · 用户导入新书的独立合成验证
+
+用户再次确认，任何方式都必须达到之前认可的声音标准。见 [阅读器调研、计时与验收方法](READER_TTS_RESEARCH.md)。本组是语音引擎、解析器和自动测试，不改 App 界面交互。没有新的界面录屏或有声真机验收。不要将命令行、无界面模拟器或时间模拟写成 App 已接入。应用默认播放仍为 #238 的系统路径，标准 Tingting 没有获准替代中文 B。
+
+- [#239](https://github.com/jinzhx2026/duo-reader/actions/runs/50267197960) Swift 包下载时发生 TLS 错误，tee 掩盖失败，绿色结果无效。[#240](https://github.com/jinzhx2026/duo-reader/actions/runs/50267474481) 开启 pipefail，Linux 上旧版 ZIPFoundation 编译失败。[#241](https://github.com/jinzhx2026/duo-reader/actions/runs/50267710701) 独立实验改用 0.9.20，Linux 网络下载器崩溃。[#243](https://github.com/jinzhx2026/duo-reader/actions/runs/50268057450) 将资源获取和运行分离。锁定 17 个模型、音色和许可文件并核对 SHA-256，Linux 离线进程生成正文音频。[结果](https://github.com/jinzhx2026/duo-reader/actions/runs/50268057450/artifacts/17214216675)。
+- [#242](https://github.com/jinzhx2026/duo-reader/actions/runs/50267944985) [中文原片和计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50267944985/artifacts/17213936721) 模型预热后才生成 6469 号 EPUB，Swift 解析正文，原版中文 B 用 CPU 生成。第一句可用 76.07 秒，第二句预计缺音约 29 秒。后续识别序数异常。[#247](https://github.com/jinzhx2026/duo-reader/actions/runs/50269313422) 跨平台系统数字拼读没有通过“第1001章，第16次”的断言，改为有限的中文序数规则。
+- [#244](https://github.com/jinzhx2026/duo-reader/actions/runs/50268530701) 与 [#245](https://github.com/jinzhx2026/duo-reader/actions/runs/50268845952) Linux 上用 F1 做逐句预取、取消、定位和独立转写。[#245 音频与转写](https://github.com/jinzhx2026/duo-reader/actions/runs/50268845952/artifacts/17214116316) 中的中文取自 #242。英文新编号 4472，首句约 0.60 秒后就绪。调整首尾静音后第一处停顿约 0.47 秒。两轮 Apple 作业遇到 iOS 依赖不能在原生 macOS 加载，[#246](https://github.com/jinzhx2026/duo-reader/actions/runs/50269029296) 自动 scheme 没有测试动作，改独立 XCTest。实验在 ci/live，未向 App 目标分发模型。
+- 在 ci 目录运行 `python -m unittest test_mandarin_stream test_stream_probe test_narrate lookahead`，19 项通过。vLLM-Omni 客户端只访问回环地址。使用本地协议模拟和两段 #242 PCM 分帧回放验证接收，未连接 GPU。两段传输前后字节一致。实际推理首声、时长与自然度仍待测。
+- [#249](https://github.com/jinzhx2026/duo-reader/actions/runs/50269825551) [提交](https://github.com/jinzhx2026/duo-reader/commit/9bd330f9d7f776d66ca89aeeec241db739e253a2) [原音与逐句计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50269825551/artifacts/17215440469) 保留书面原文，朗读前只转换特定中文序数。复测 6469 和加载模型后才生成的 6102，两次独立转写均识别出了正确的编号。CPU 合成分别 63.52 秒和 63.04 秒，实时性失败。
+- [#248](https://github.com/jinzhx2026/duo-reader/actions/runs/50269618057/job/155048325053) [提交](https://github.com/jinzhx2026/duo-reader/commit/199278cfae11369c0a0e5e86fc3b6c1bb30b2989) [独立测试音频与日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50269618057/artifacts/17214763775) 标记 `[local-voice] [ios-voice]`，Xcode 27.1 独立 iOS 模拟器 XCTest 通过，非 App 界面验收。F1 模型加载 3.57 秒，加载后英文首句 6.10 秒，七句按音长模拟播放额外等 4.11 秒。日、西单句生成 7.91、5.92 秒。未达到即时连续听书要求。该实验依赖由 ci/prepare_voice.sh 准备，主 App 未链接 Supertonic。
 
 ### 第 238 轮 · 导入新书后的首次朗读未通过
 
