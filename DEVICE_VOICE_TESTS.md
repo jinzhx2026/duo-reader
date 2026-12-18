@@ -8,6 +8,37 @@
 
 ## 已有证据
 
+### 第 257 至 259 轮 · iOS 内存播放和未预取跳段
+
+[测试代码](https://github.com/jinzhx2026/duo-reader/commit/c453a3cfa85d95d7553e027a24a4e8cc2a66f8d8) · [模拟器作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50320871855/job/155223095356) · [真机准备和审计代码](https://github.com/jinzhx2026/duo-reader/commit/8e5d4520bad47fd81f997b0a49ab7da68b0f5fce)
+
+独立测试保留 F1 音色、10 步、原速和固定种子。第一组从打开随机 TXT 开始，包含创建音频引擎的时间，模型已经载入。第二组重新打开同一本书，提前合成首句后模拟点击，播放首段并检查首句 PCM 一致。第三组跳到由同一房号新构造的陌生第二段，检查输出位置与内容。后两组复用已启动的 AVAudioEngine。每组最多同时调度两个缓冲，全部播放后才写测试文件。测试为便于复核保留了短书样本，不适合直接用于整本书。未改主 App 或界面。
+
+第 257 轮排队后取消。[第 258 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50323772488)换用 macOS 26，旧对照程序的元组循环编译失败。改为[显式索引](https://github.com/jinzhx2026/duo-reader/commit/e7d12771bffb627f993a0bb040081e227b1e4e58)后，[第 259 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50326279727/job/155241898412)自动测试通过。[原始附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50326279727/artifacts/17240996305)已校验 SHA-256、十个 WAV 和 14 个播放完成回调。2908 号合成新书，模型加载另计 4.202 秒。下表均为单次模拟器测量。
+
+| 场景 | 点击至拿到音频 | 点击至媒体时钟越过前导 | 从打开或跳转算起至越过前导 |
+| --- | ---: | ---: | ---: |
+| 新 TXT 立即播放 | 25.698 秒 | 25.939 秒 | 25.939 秒 |
+| 提前准备 4.600 秒后点击 | 0.0011 秒 | 0.141 秒 | 4.741 秒 |
+| 跳到全新第二段 | 28.147 秒 | 28.324 秒 | 28.324 秒 |
+
+第一组七句 20.680 秒音频耗时 26.999 秒播放，估计累计迟到 6.317 秒。第二组六句 18.887 秒音频耗时 18.945 秒，未检出排队迟到。两组长度、引擎状态和运行时负载不同，不能据此计算性能提升倍数。第 254 轮同文的六段英语及日、西语共八个 WAV 与本轮逐字节相同，房号句不同。日、西语本轮只测合成，分别耗时 13.37、11.02 秒。未测中文生成或真实扬声器，未达 1 秒首声与 30 分钟长听要求。
+
+两次长等待都发生在首个 PCM 回调前。下一步分开记录开书、引擎启动、模型推理、调度与音频交付。优先同文对照原生 Core ML 与现有 F1 并复测未准备的跳段，中文 B 另测授权的 GPU 流式首包。不要靠延迟显示播放按钮改善数字。
+
+复测命令如下。安装资源和生成测试工程需要 Mac。用真实作业的房号替换 2908 才能同文对照，去掉整个 `--replay-number 2908` 参数可重新随机生成。
+
+```sh
+python3 ci/prepare_device_voice.py ~/VoiceMemory --memory-playback --replay-number 2908
+python3 ci/prepare_device_voice.py ~/VoiceFile --replay-number 2908
+python3 ci/voice_audit.py /path/to/r259 --mode memory
+python3 ci/voice_onset.py /path/to/r255/native-*.wav
+```
+
+在两个工程分别运行 OfflineVoiceTests。真机须保留原速有声外录、测试输出 timing.txt 和附件 WAV。记录 VOICE_ENV、LOAD、PCM_READY、PRIME_SECONDS、MEMORY_CLOCK、BUFFER_QUEUE、BUFFER_DONE 和 MEMORY_END。估算排队迟到按相邻缓冲的预计结束时间计算，不能代替录音断档分析。首句媒体时钟只说明播放器进度，不能代表扬声器出声。三种工程配置在本地完成布局检查，下载与 Xcode 构建使用替代步骤。33 项本地 Python 测试通过。
+
+另用 #255 九个原始文件评估仅在起播时跳过前导静音。每 220 个采样点检查均方能量，在 −75 dBFS 前另留 100 毫秒，最多跳过 500 毫秒，检测到较强瞬态则放弃。首段预计可跳过 409 毫秒，至 −45 dBFS 仍有约 175 毫秒。#254 已处理的首句建议保持原样。仅离线估算，未改动原文件或播放逻辑，需回听轻声与辅音。
+
 [第 250 轮](https://github.com/jinzhx2026/duo-reader/actions/runs/50271773684/job/155055680509)使用同一台托管 Mac 的模拟器和 3375 号正文，按 2、1、1、2 个线程重建独立会话。固定 F1、10 步、速度 1、种子 42。每轮 7 句英文共 20.87 秒，另有日语、西语各一句。后面三轮和首轮逐句比对，27 对 16 位 PCM 全部相同。更换线程数在本次输入下没改变声音字节。样本量不足以估计稳定的 P95。
 
 | 轮次 | 线程 | 模型载入 | 首句生成 | 英文七句生成 | 生成耗时 ÷ 音长 | 预计额外空档 |
