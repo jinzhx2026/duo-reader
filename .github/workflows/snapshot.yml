@@ -130,6 +130,7 @@ jobs:
         # The diagnostic pair always runs on separate hosted machines.
         suite: ${{ fromJSON(contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     env:
+      IMPORT_PROOF: ${{ contains(github.event.head_commit.message, '[import-proof]') && '1' || '0' }}
       DESK_PROOF: ${{ contains(github.event.head_commit.message, '[desk-proof]') && '1' || '0' }}
       VOICE_PROOF: ${{ contains(github.event.head_commit.message, '[voice-proof]') && '1' || '0' }}
       AISLE_PAIR: ${{ contains(github.event.head_commit.message, '[pair-control]') && '1' || '0' }}
@@ -174,6 +175,7 @@ jobs:
             "$RUNNER_TEMP/lamp-fixture/bin/python" -m pip install imageio-ffmpeg==0.6.0
             "$RUNNER_TEMP/lamp-fixture/bin/python" ci/lamp_fixture.py
           fi
+          if [[ "$IMPORT_PROOF" == 1 ]]; then python3 ci/import_fixture.py; fi
           xcodegen generate
       - name: Check reading window invariants
         run: bash ci/test_reader.sh
@@ -294,6 +296,7 @@ jobs:
         timeout-minutes: 16
         run: |
           group=AisleTests
+          if [[ "$IMPORT_PROOF" == 1 ]]; then group=ImportTests; fi
           if [[ "$DESK_PROOF" == 1 ]]; then group=DeskTests; fi
           if [[ "$VOICE_PROOF" == 1 ]]; then group=VoiceProofTests; fi
           if [[ "$AISLE_PAIR" == 1 ]]; then group=HandoverTests; fi

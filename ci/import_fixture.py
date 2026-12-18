@@ -1,0 +1,17 @@
+"""A synthetic book. No narration resources. The manifest order differs from the spine."""
+from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+
+with ZipFile("DuoReader/ImportProof.epub", "w", ZIP_DEFLATED) as book:
+    book.writestr("mimetype", "application/epub+zip", ZIP_STORED)
+    book.writestr("META-INF/container.xml", """<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
+    <rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""")
+    book.writestr("OPS/book.opf", """<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+    <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:language>zh-CN</dc:language>
+    <dc:title>远方的钟声</dc:title><dc:identifier id="id">urn:duo:import</dc:identifier></metadata>
+    <manifest><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+    <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest>
+    <spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
+    for key, text in [("a", "一阵风从河岸吹来，<em>树叶</em>落在小路上。我们沿着那条熟悉的小路，慢慢走回老屋。"),
+                      ("b", "门开了，外婆笑着说，快进来吧。桌上的茶还热着呢。")]:
+        book.writestr(f"OPS/{key}.xhtml", f"""<html xmlns="http://www.w3.org/1999/xhtml">
+        <head><title>跳过标题</title></head><body><p>{text}</p></body></html>""")

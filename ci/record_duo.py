@@ -26,6 +26,9 @@ if VOICE:
 DESK = os.getenv("DESK_PROOF") == "1"
 if DESK:
     CASES = {"testReaderServiceDesk": "desk"}
+IMPORT = os.getenv("IMPORT_PROOF") == "1"
+if IMPORT:
+    CASES = {"testListenImportedBook": "import"}
 EVENT = re.compile(r"DUO_EVENT\s+(\S+)\s+(\S+)\s+([0-9]+\.[0-9]+)")
 FRAME = re.compile(r"\bn:\s*(\d+) pts:\s*(-?\d+) pts_time:(\S+).*checksum:([0-9A-F]+).*mean:\[(\d+)\] stdev:\[([\d.]+)\]")
 
@@ -205,6 +208,8 @@ def verify():
         expected = "catalog choice samples calm brisk natural fold unfold hold close closed done".split()
     if DESK:
         expected = "library paper lightsChanged voice reader lightsRestored flow original lamp fold unfold hold close closed studioStart studioPause studioResume studioEnd paragraph mandarinEnd parallelOpen parallelClose englishEnd parallelDone harbor harborReturn autoPage singleAgain harborEnd".split()
+    if IMPORT:
+        expected = "library open select text speaking pause resume next done".split()
     for book in CASES.values():
         if PAIR:
             expected = ["ready"] + cycle * 3
@@ -222,7 +227,7 @@ def verify():
     if VOICE:
         from voice_samples import audit
         evidence["samples"] = audit(OUT / "lamp-proof", imageio_ffmpeg.get_ffmpeg_exe())
-    elif PAIR or DESK:
+    elif PAIR or DESK or IMPORT:
         print("Uninstrumented pair: use original recordings and action order")
     elif trace_file.exists():
         with trace_file.open() as stream:

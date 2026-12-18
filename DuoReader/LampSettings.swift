@@ -83,6 +83,10 @@ struct LampSettings: View {
     var body: some View {
         Form {
                 Section("听一听") {
+                    ImportListening(profile: profile) {
+                        sample.stop()
+                        if reader.playing { reader.stop() }
+                    }
                     Text(passage.joined()).font(.body).lineSpacing(5)
                     Button(sample.playing ? "停止试听" : "试听这两句") {
                         if sample.playing { sample.stop() }

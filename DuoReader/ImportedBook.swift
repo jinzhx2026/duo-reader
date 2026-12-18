@@ -1,0 +1,130 @@
+import Foundation
+import ZIPFoundation
+
+struct ImportedBook: Sendable {
+    let name: String
+    let paragraphs: [String]
+    let language: String?
+
+    enum Failure: Error { case invalid, tooLarge, empty }
+    static func open(_ url: URL) throws -> ImportedBook {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let name = url.deletingPathExtension().lastPathComponent
+        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
+        guard size <= 128 << 20 else { throw Failure.tooLarge }
+        var blocks = [String]()
+        var language: String?
+        if url.pathExtension.lowercased() == "epub" {
+            let archive = try Archive(url: url, accessMode: .read)
+            var remaining = 32 << 20
+            func read(_ path: String) throws -> Data {
+                guard let entry = archive[path], entry.type == .file else { throw Failure.invalid }
+                guard entry.uncompressedSize <= UInt64(min(remaining, 8 << 20)) else { throw Failure.tooLarge }
+                var data = Data()
+                let crc = try archive.extract(entry) { chunk in
+                    guard chunk.count <= remaining, data.count + chunk.count <= 8 << 20 else { throw Failure.tooLarge }
+                    remaining -= chunk.count
+                    data.append(chunk)
+                }
+                guard crc == entry.checksum else { throw Failure.invalid }
+                return data
+            }
+            let container = try BookXML(read("META-INF/container.xml"))
+            guard let path = container.package else { throw Failure.invalid }
+            let opf = try BookXML(read(path))
+            language = opf.language
+            let base = URL(fileURLWithPath: "/" + path).deletingLastPathComponent()
+            guard opf.spine.count <= 4096 else { throw Failure.tooLarge }
+            for id in opf.spine {
+                guard let href = opf.items[id], let link = URL(string: href, relativeTo: base),
+                      link.isFileURL, link.host == nil || link.host == "" else { throw Failure.invalid }
+                let part = try BookXML(read(String(link.standardizedFileURL.path.dropFirst())))
+                blocks.append(contentsOf: part.blocks)
+            }
+        } else {
+            guard size <= 8 << 20 else { throw Failure.tooLarge }
+            let data = try Data(contentsOf: url)
+            let utf16 = data.starts(with: [255,254]) || data.starts(with: [254,255])
+            guard let text = String(data: data, encoding: utf16 ? .utf16 : .utf8),
+                  !text.contains("\u{0}") else { throw Failure.invalid }
+            text.enumerateLines { line, _ in blocks.append(line) }
+        }
+        var paragraphs = [String]()
+        for block in blocks {
+            let trimmed = block.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
+            guard trimmed.rangeOfCharacter(from: .alphanumerics) != nil else { continue }
+            var rest = trimmed[...]
+            while !rest.isEmpty {
+                let prefix = rest.prefix(350)
+                let end: String.Index
+                if prefix.endIndex != rest.endIndex, let stop = prefix.suffix(230).lastIndex(where: {
+                    $0.isWhitespace || "。！？.?!،，；।".contains($0)
+                }) {
+                    end = rest.index(after: stop)
+                } else { end = prefix.endIndex }
+                let line = rest[..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+                if !line.isEmpty { paragraphs.append(line) }
+                guard paragraphs.count <= 100000 else { throw Failure.tooLarge }
+                rest = rest[end...]
+            }
+        }
+        guard !paragraphs.isEmpty else { throw Failure.empty }
+        return ImportedBook(name: name, paragraphs: paragraphs, language: language)
+    }
+}
+
+private final class BookXML: NSObject, XMLParserDelegate {
+    var package: String?
+    var items = [String:String]()
+    var spine = [String]()
+    var language: String?
+    var blocks = [String]()
+    private var body = false
+    private var ignore = 0
+    private var buffer = ""
+    private var locale = ""
+    private var readingLocale = false
+    private let breaks: Set<String> = ["p","div","br","li","h1","h2","h3","h4","h5","h6","section","blockquote","tr","body"]
+    init(_ data: Data) throws {
+        super.init()
+        let parser = XMLParser(data: data)
+        parser.shouldProcessNamespaces = true
+        parser.shouldResolveExternalEntities = false
+        parser.delegate = self
+        guard parser.parse() else { throw ImportedBook.Failure.invalid }
+    }
+    private func flush() {
+        if !buffer.isEmpty {
+            blocks.append(buffer.split(whereSeparator: { $0.isWhitespace }).joined(separator: " "))
+            buffer = ""
+        }
+    }
+    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
+                qualifiedName: String?, attributes a: [String:String]) {
+        if ignore > 0 || ["script","style","rt","rp","nav"].contains(name) { ignore += 1; return }
+        switch name {
+        case "rootfile": if package == nil { package = a["full-path"] }
+        case "item": if let id = a["id"] { items[id] = a["href"] }
+        case "itemref": if a["linear"] != "no", let id = a["idref"] { spine.append(id) }
+        case "language": readingLocale = true
+        case "body": body = true
+        default: break
+        }
+        if breaks.contains(name) { flush() }
+    }
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        guard ignore == 0 else { return }
+        if body { buffer.append(string) }
+        if readingLocale { locale.append(string) }
+    }
+    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+        if ignore > 0 { ignore -= 1; return }
+        if breaks.contains(name) { flush() }
+        if name == "body" { body = false }
+        if name == "language" {
+            if language == nil { language = locale.trimmingCharacters(in: .whitespacesAndNewlines) }
+            readingLocale = false
+        }
+    }
+}

@@ -65,7 +65,7 @@ def plan(rows, default=None):
             raise ValueError(f"Paragraph {i}: supply a language tag")
         tag = tag.lower()
         lang = tag.split("-")[0]
-        if lang not in LANGUAGES:
+        if lang not in LANGUAGES or tag.startswith("zh-yue"):
             raise ValueError(f"Paragraph {i}: unsupported language {tag}")
         text = row.get("text")
         spoken = row.get("spoken", text)
@@ -167,6 +167,14 @@ def render(passages, dest, cache, generate=synthesize):
             "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(output)], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(output),
                         "-map", "0:a", "-f", "null", "-"], check=True)
+        probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_chapters",
+            "-show_entries", "format=duration:chapter=start_time", "-of", "json", str(output)]))
+        if abs(float(probe["format"]["duration"]) - cues[-1]["end"] / RATE) > .1:
+            raise ValueError("Encoded duration mismatch")
+        if len(probe["chapters"]) != len(cues) or any(
+                abs(float(ch["start_time"]) - cue["start"] / RATE) > .002
+                for ch, cue in zip(probe["chapters"], cues)):
+            raise ValueError("Encoded chapter markers differ from the reading order")
         index = Path(tmp) / "index.json"
         index.write_text(json.dumps(dict(rate=RATE, cues=cues), ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(index, dest.with_suffix(".cues.json"))

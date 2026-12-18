@@ -1,0 +1,59 @@
+import XCTest
+#if targetEnvironment(simulator) && HAS_XCUI_HINGE
+import XCUIAutomation
+import UIKit
+
+@MainActor
+final class ImportTests: XCTestCase {
+    func testListenImportedBook() {
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { XCTFail("Duo hinge required"); return }
+        let angle = hinge.angle
+        let app = XCUIApplication()
+        defer { app.terminate(); hinge.angle = angle }
+        func mark(_ name: String) {
+            print("DUO_EVENT", "import", name, Date().timeIntervalSince1970)
+        }
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            guard button.waitForExistence(timeout: 15) else { XCTFail("Missing " + id); return }
+            button.tap()
+        }
+        func wait(_ id: String, _ value: String, _ timeout: Double) -> Bool {
+            let item = app.staticTexts[id]
+            let match = NSPredicate(format: "label CONTAINS %@", value)
+            let check = XCTNSPredicateExpectation(predicate: match, object: item)
+            return XCTWaiter.wait(for: [check], timeout: timeout) == .completed
+        }
+        hinge.angle = 0
+        app.launchArguments = ["-nosplash", "-importProof"]
+        app.launch()
+        guard app.buttons["library-settings"].waitForExistence(timeout: 65) else { XCTFail("No library"); return }
+        mark("library")
+        tap("library-settings")
+        tap("desk-听读")
+        mark("open")
+        guard app.buttons["listen-file"].waitForExistence(timeout: 10) else { XCTFail("No import"); return }
+        mark("select")
+        tap("listen-file")
+        guard wait("import-text", "树叶落在小路上", 15) else { XCTFail("No book text"); return }
+        mark("text")
+        guard wait("import-status", "正在朗读", 42) else {
+            XCTFail("No system speech callback: " + app.staticTexts["import-status"].label); return
+        }
+        mark("speaking")
+        tap("import-play")
+        guard wait("import-status", "已暂停", 6) else { XCTFail("Pause failed"); return }
+        mark("pause")
+        tap("import-play")
+        guard wait("import-status", "正在朗读", 20) else { XCTFail("Resume failed"); return }
+        mark("resume")
+        guard wait("import-text", "门开了", 35) else { XCTFail("Missing second spine item"); return }
+        mark("next")
+        XCTAssertTrue(wait("import-status", "全书已读完", 30))
+        tap("import-done")
+        XCTAssertTrue(app.buttons["listen-file"].waitForExistence(timeout: 8))
+        mark("done")
+    }
+}
+#endif

@@ -63,7 +63,7 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
         }
     }
 
-    func read(_ line: String, context: String, profile: LampProfile, request: LampRequest,
+    func read(_ line: String, context: String, languageHint: String?, profile: LampProfile, request: LampRequest,
               update: @escaping (NSRange?, String?) -> Void) {
         queue.async { [self] in
             guard request.valid else { return }
@@ -77,7 +77,8 @@ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @uncheck
             let detector = NLLanguageRecognizer()
             detector.processString(context)
             let best = detector.languageHypotheses(withMaximum: 1).first
-            let tag = best.flatMap { $0.value >= 0.55 ? $0.key.rawValue : nil }
+            let detected = best.flatMap { $0.value >= 0.55 ? $0.key.rawValue : nil }
+            let tag = (context.count < 12 ? languageHint : nil) ?? detected ?? languageHint
             let chinese = tag == nil || tag == "und" || tag?.hasPrefix("zh") == true || tag == "yue"
             let preferred = chinese ? (saved ?? list.first { $0.mainland }?.voice) : nil
             let language = chinese ? "zh-CN" : (tag ?? "und")
@@ -130,6 +131,8 @@ final class LampVoice: ObservableObject {
     init(sharing voice: LampVoice) { speaker = voice.speaker }
     private var active: LampRequest?
     private var lines: [String] = []
+    private var imported = false
+    private var languageHint: String?
     private var offset = 0
     private var profile = LampProfile()
     @Published var choices: [LampChoice]?
@@ -179,7 +182,9 @@ final class LampVoice: ObservableObject {
         if resume { speak() }
     }
 
-    func toggle(_ sentences: [String], profile selected: LampProfile) {
+    func toggle(_ sentences: [String], profile selected: LampProfile, imported: Bool = false, language: String? = nil) {
+        self.imported = imported
+        languageHint = language
         var profile = selected
         if StudioEdition.isStudio(profile.identifier) && !StudioEdition.covers(sentences) {
             profile.identifier = ""
@@ -298,7 +303,8 @@ final class LampVoice: ObservableObject {
                 }
             }
         } else {
-            speaker.read(line, context: lines.joined(separator: "\n"), profile: profile, request: request, update: reply)
+            let context = imported ? lines[index] : lines.joined(separator: "\n")
+            speaker.read(line, context: context, languageHint: languageHint, profile: profile, request: request, update: reply)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.active === request, self.highlight == nil else { return }

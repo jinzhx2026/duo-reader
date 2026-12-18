@@ -3,8 +3,14 @@ options:
   bundleIdPrefix: com.jin
   deploymentTarget:
     iOS: "18.0"
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.19
 targets:
   DuoReader:
+    dependencies:
+      - package: ZIPFoundation
     type: application
     platform: iOS
     sources:
