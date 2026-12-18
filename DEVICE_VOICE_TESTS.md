@@ -8,6 +8,38 @@
 
 ## 已有证据
 
+### 第 264 轮 · 自然 32 帧与新书房号
+
+[试验 5a83274](https://github.com/jinzhx2026/duo-reader/commit/5a832745ce8667bc38ca3bd9dc1baaf68d6fce69) · [核查和盲听 33ab0f3](https://github.com/jinzhx2026/duo-reader/commit/33ab0f319896855015f613e7b5c2faeec8313023) · [Mac 合成](https://github.com/jinzhx2026/duo-reader/actions/runs/50345684212/job/155309517332) · [294 段 WAV 和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50345684212/artifacts/17249464733) · [转写任务](https://github.com/jinzhx2026/duo-reader/actions/runs/50345684212/job/155318071420)
+
+Mac CPU、Core ML、动态 FP16、F1、10 步、原速。保留 #263 的 23 个位置，另加 20 个英文短句和 3 对从随机测试书 1326 派生的房号。每条两个种子，三种设置，按原始帧数分组。以下只计合成调用中位数，单位为秒。第一行包含第二行。
+
+| 原始帧数 | 每组次数 | 原始 | 至少 32 帧 | 至少 40 帧 |
+| --- | ---: | ---: | ---: | ---: |
+| 小于 32 | 64 | 6.509 | 0.190 | 0.278 |
+| 31 | 24 | 7.284 | 0.188 | 0.291 |
+| 32 | 4 | 0.196 | 0.190 | 0.252 |
+| 33 | 4 | 0.227 | 0.273 | 0.294 |
+
+- 自然 32 帧为编号 25 “The boat was almost empty.” 和 26 “The boat was still at sea.”。31 帧原始去噪中位数 7.262 秒，32 帧为 0.178 秒。各组不同句，不能把差值解释为同句因果效应。仅在本机配置下观察到明显分界。短输入三组最大值为 11.654、0.267、0.370 秒。下一步优先在真机测试 min32，保留至少 40 帧作对照。
+- 核验原始附件 SHA-256，逐段解码，三组时长相同。两种补齐结果 98/98 对 PCM 相同，小于 32 帧的 64 段均与原始波形不同。与 #263 同序号、同文、同种子、同设置的 126 段 PCM 全部相同。重算 #263 的旧统计与逐条数据一致。
+- [转写附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50345684212/artifacts/17249209223) SHA-256 已核查。6 个英文房号各两个种子，同一房号的相同 PCM 只算一次。两套 Whisper 转写均匹配的直读 7/12，逐位读 12/12。直读 0326 两次都缺前导零，917 还出现额外词。42 的 8609 变为 869，6127 变为 1627。917 的 1301 仅 small 写成 13-1。1326、4897 两次都匹配。原始与 min32 的 small 转写另有 42-34 句末标点和 917-16 意语分词差异。需人工复听，不能推及其他数字或语种。
+- [转写去重 bcd48ac](https://github.com/jinzhx2026/duo-reader/commit/bcd48ac264627137769bd1730e16efa6b18249bc) 在本轮任务开始后提交。用已存转写回放，按模型、语言、WAV 字节去重，small 294 条需 162 次、medium.en 72 条需 24 次，回填后 366 条均与原记录一致。未实测去重后作业耗时。
+- 盲听副本 DuoReader-264-AB.wav 约 48 秒，先听再查下方顺序。组内间隔 0.5 秒，组间 1 秒，单段固定增益，保留原始停顿。14 段复测为 −23.07 至 −22.98 LUFS。仅用于主观对照。
+
+<details><summary>试听顺序和复核命令</summary>
+
+前三组分别从 0、5.35、10.57 秒开始。编号 42-32、917-37 为原始在前，42-28 为 min32 在前。后四组从 16.26、26.27、33.62、41.41 秒开始，1326、4897、8609 直读在前，0326 逐位在前。四组房号的种子依次为 42、42、917、42。
+
+```sh
+python3 ci/voice_grid.py r264 --transcripts asr264
+python3 ci/voice_listen.py fresh.wav r264/base_42-32.wav r264/min32_42-32.wav
+```
+
+将两个附件分别解压到 r264 和 asr264。第二条命令生成新随机顺序的单组 WAV 和独立答案文件，需要 ffmpeg 和 ffprobe。34 项相关 Python 测试通过。没有修改主 App、界面或播放路径，没有真机测试、听感验收、中文 B 测试或 IPA。
+
+</details>
+
 ### 第 263 轮 · 八语短句、两种补齐宽度与英文房号
 
 [试验代码](https://github.com/jinzhx2026/duo-reader/commit/a55bc38459a040f1075bb6c17da1b17e0856abee) · [Mac 作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/job/155273469454) · [138 段 WAV 和原始计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/artifacts/17245162532) · [核查脚本](https://github.com/jinzhx2026/duo-reader/commit/a44f6f12ec4d428992fd8186c26db035fbc0b294) · [转写](https://github.com/jinzhx2026/duo-reader/actions/runs/50335314416/job/155282020713)
