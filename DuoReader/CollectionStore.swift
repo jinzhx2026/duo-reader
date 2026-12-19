@@ -605,3 +605,35 @@ struct RackDirectory {
         return byBook[key]
     }
 }
+
+/// A filtered view preserves absolute indices, including gaps in the last level.
+struct HallLevel: Identifiable {
+    let id: Int
+    let racks: [Int]
+    let count: Int
+
+    static func matching(_ rows: [HallRack], query: String) -> [HallLevel] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let requested = Int(term)
+        var levels = [HallLevel]()
+        for start in stride(from: 0, to: rows.count, by: 4) {
+            let floor = start / 4
+            let range = start..<min(start + 4, rows.count)
+            let visible = range.filter { index in
+                if term.isEmpty || requested == floor + 1 { return true }
+                let rack = rows[index]
+                if rack.title.localizedCaseInsensitiveContains(term) { return true }
+                return rack.books.contains { book in
+                    book.title.localizedCaseInsensitiveContains(term) ||
+                    book.author.localizedCaseInsensitiveContains(term) ||
+                    String(floor + 1) + "-" + book.address.number == term.uppercased()
+                }
+            }
+            if !visible.isEmpty {
+                let count = range.reduce(0) { $0 + rows[$1].books.count }
+                levels.append(HallLevel(id: floor, racks: visible, count: count))
+            }
+        }
+        return levels
+    }
+}
