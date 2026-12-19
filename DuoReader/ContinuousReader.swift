@@ -15,6 +15,7 @@ struct ContinuousReader: View {
     let reduced: Bool
     let returnToShelf: () -> Void
     let openDesk: () -> Void
+    let listen: () -> Void
     var onQuote: ((Int, String) -> Void)? = nil
 
     struct Metrics: Equatable {
@@ -301,7 +302,12 @@ struct ContinuousReader: View {
             }
             .toolbar {
                 if viewport.systemTools && !inserting {
-                    DuoBarItem(placement: .topBarLeading) {
+                    DuoBarItem(placement: .bottomBar) {
+                        Button(action: listen) {
+                            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.accessibilityLabel("听书").accessibilityIdentifier("listen-now")
+                    }
+                    DuoBarItem(placement: .bottomBar) {
                         Button { focusReading.toggle() } label: {
                             Image(systemName: focusReading ? "ellipsis" : "viewfinder")
                                 .frame(width: 44, height: 44).contentShape(Rectangle())
@@ -414,7 +420,7 @@ private extension ContinuousReader {
         }) {
             NavigationStack {
                 List {
-                    Section("当前正文") {
+                    Section("当前正文 · 合书时自动记住读到的位置") {
                         ForEach(window.base..<min(window.count, window.base + window.step), id: \.self) { index in
                             let start = index == window.anchor ? offset : edition.start(of: index)
                             if let mark = edition.body.mark(at: start, edition: source.storageKey) {
@@ -423,7 +429,7 @@ private extension ContinuousReader {
                         }
                     }
                     if !record.passageBookmarks.isEmpty {
-                        Section("已夹签") {
+                        Section("摘录") {
                             ForEach(record.passageBookmarks, id: \.self) { mark in
                                 savedPin(mark, edition: edition)
                             }
@@ -442,7 +448,7 @@ private extension ContinuousReader {
                         }
                     }
                 }
-                .navigationTitle("正文书签")
+                .navigationTitle("目录与摘录")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -462,8 +468,8 @@ private extension ContinuousReader {
             else { record.addPassage(mark) }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Label(existing == nil ? "第 \(page + 1) 页夹签" : "移除第 \(page + 1) 页书签",
-                      systemImage: existing == nil ? "bookmark" : "bookmark.fill")
+                Label(existing == nil ? "摘录第 \(page + 1) 页" : "移除第 \(page + 1) 页摘录",
+                      systemImage: existing == nil ? "text.quote" : "checkmark.circle.fill")
                 Text(mark.quote.trimmingCharacters(in: .whitespacesAndNewlines))
                     .foregroundStyle(.secondary).font(.subheadline).lineLimit(2)
             }

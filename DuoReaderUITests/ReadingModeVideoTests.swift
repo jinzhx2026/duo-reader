@@ -45,7 +45,19 @@ final class ReadingModeVideoTests: XCTestCase {
             let close = app.buttons["atlas-close"]
             guard close.waitForExistence(timeout: 8) else { XCTFail("Missing partner pane"); return }
             verify(mode, "2")
-            if mode == "atlas" { RunLoop.current.run(until: Date().addingTimeInterval(4)) }
+            if mode == "notes" {
+                let compose = app.buttons["paired-note"]
+                XCTAssertTrue(compose.waitForExistence(timeout: 8))
+                compose.tap()
+                let editor = app.textViews["note-text"]
+                XCTAssertTrue(editor.waitForExistence(timeout: 10))
+                XCTAssertGreaterThan(editor.frame.midX, app.frame.midX)
+                app.buttons["取消"].tap()
+                XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
+            } else {
+                XCTAssertFalse(app.buttons["paired-note"].exists)
+                RunLoop.current.run(until: Date().addingTimeInterval(4))
+            }
             close.tap()
             XCTAssertTrue(first.waitForExistence(timeout: 8))
             verify("book", "1,2")
@@ -724,6 +736,8 @@ final class ReadingModeVideoTests: XCTestCase {
             checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         }
         XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
+        XCTAssertTrue(app.buttons["listen-now"].exists)
+        XCTAssertFalse(focus.frame.intersects(app.buttons["listen-now"].frame))
         continueAfterFailure = false
         let originalFrame = focus.frame
         touch("flow-focus")
@@ -1257,7 +1271,7 @@ final class ReadingModeVideoTests: XCTestCase {
             app.buttons["compare-atlas"].tap()
             XCTAssertTrue(close.waitForExistence(timeout: 12))
             RunLoop.current.run(until: Date().addingTimeInterval(1.8))
-            XCTAssertLessThan(close.frame.maxX, app.staticTexts["page-2"].frame.minX)
+            XCTAssertGreaterThan(close.frame.minX, app.staticTexts["page-2"].frame.maxX)
             let before = dot.value as? String ?? ""
             XCTAssertTrue(before.contains("mode=atlas anchor=2 pages=2"), before)
             XCTAssertFalse(app.staticTexts["page-1"].exists)

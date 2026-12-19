@@ -469,6 +469,7 @@ struct VolumeText: View {
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
     @State private var paragraphs: [String] = []
+    @State private var headings: [Int: String] = [:]
     @State private var failed = false
     @State private var position: Int?
     @State private var reading = ReadingRecord()
@@ -544,7 +545,7 @@ struct VolumeText: View {
             if let lamp {
                 ReadingLamp(section: store.directory.byBook[volume.storageKey]?.book.address.section ?? .literature,
                             text: lamp, page: (position ?? reading.page) + 1, viewport: viewport, insets: insets,
-                            pages: paragraphs, bookTitle: volume.title, startOnEntry: true, localImport: true, turn: { target, next in
+                            pages: paragraphs, bookTitle: volume.title, importedHeading: headings.keys.filter { $0 <= (position ?? reading.page) }.max().flatMap { headings[$0] }, startOnEntry: true, localImport: true, turn: { target, next in
                     position = target
                     self.lamp = next
                 }) { self.lamp = nil }
@@ -586,6 +587,8 @@ struct VolumeText: View {
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
                 if let position { keep(position) }
+                let loaded = paragraphs
+                headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value
             } catch { failed = true }
         }
     }

@@ -476,6 +476,7 @@ struct ReadingLamp: View {
     let insets: EdgeInsets
     let pages: [String]
     var bookTitle = ""
+    var importedHeading: String? = nil
     var startOnEntry = false
     var localImport = false
     @State private var requestedStart = false
@@ -726,6 +727,7 @@ struct ReadingLamp: View {
     }
 
     private var chapterLabel: String {
+        if let importedHeading { return importedHeading }
         if !text.title.isEmpty { return text.title }
         return localImport ? "第 \(page) 段" : "第 \(page) 页"
     }

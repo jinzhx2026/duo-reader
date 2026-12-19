@@ -4,6 +4,19 @@ struct LampText {
     let title: String
     let lines: [String]
 
+    // Imported TXT and flattened EPUBs can lose semantic heading tags.
+    // Index standalone headings once, never on a playback progress tick.
+    static func headings(_ paragraphs: [String]) -> [Int: String] {
+        let pattern = #"^(?:第[零〇一二三四五六七八九十百千万两0-9０-９]+[章回卷节部]|(?:chapter|part|book)\s+(?:\d+|[ivxlcdm]+))(?:(?:[\s:：.、—-]+).{1,48})?$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return [:] }
+        var found = [Int: String]()
+        for (i, line) in paragraphs.enumerated() where line.utf16.count < 72 {
+            let range = NSRange(line.startIndex..<line.endIndex, in: line)
+            if regex.firstMatch(in: line, range: range) != nil { found[i] = line }
+        }
+        return found
+    }
+
     init(_ page: String) {
         let parts = page.components(separatedBy: "\n\n")
         title = parts.count > 1 ? parts[0] : ""

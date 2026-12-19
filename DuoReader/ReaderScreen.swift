@@ -349,11 +349,11 @@ struct ReaderScreen: View {
                     self.lamp = nil
                 }
             } else if !inserting && mode == .book &&
-                        (record.continuous == true || (!controlsVisible && !viewport.systemTools)) {
+                        !viewport.systemTools && (record.continuous == true || !controlsVisible) {
                 listenButton
                     .background(.ultraThinMaterial, in: Circle())
                     .padding(.trailing, insets.trailing + 7)
-                    .padding(.top, insets.top + (record.continuous == true ? 110 : 64))
+                    .padding(.top, insets.top + (record.continuous == true && viewport.sideTools(insets) ? 160 : 60))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
@@ -422,7 +422,7 @@ struct ReaderScreen: View {
                 ContinuousReader(source: book, viewport: viewport, insets: insets,
                                  paper: paper, record: $record, trace: trace,
                                  inserting: inserting, reduced: reduceMotion, returnToShelf: returnToShelf,
-                                 openDesk: { showAppearance = true }, onQuote: editQuote)
+                                 openDesk: { showAppearance = true }, listen: { openLamp(autoplay: true) }, onQuote: editQuote)
                     .allowsHitTesting(!inserting)
                     .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
             } else {
@@ -704,7 +704,7 @@ struct ReaderScreen: View {
                     Label("灯下听读 · 本页", systemImage: "waveform")
                 }.accessibilityIdentifier("lamp-open")
             } footer: {
-                Text("正文随字号和屏幕重新分页。切回原版可查看原页书签、笔记和星图。")
+                Text("正文随字号和屏幕重新分页。合书时自动记住位置。切回原版可查看笔记和星图。")
             }
             if !record.passageBookmarks.isEmpty {
                 passageIndex
@@ -726,7 +726,7 @@ struct ReaderScreen: View {
 
     private var passageIndex: some View {
         let text = ContinuousText(book.pages)
-        return Section("正文书签") {
+        return Section("正文摘录") {
             ForEach(record.passageBookmarks, id: \.self) { mark in
                 let offset = text.locate(mark, edition: book.storageKey)
                 Button {

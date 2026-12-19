@@ -4,6 +4,8 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    let headings = LampText.headings(["第一章 归来", "第三章的故事还没写完。", "CHAPTER IV", "Chapter 12: Night"])
+    precondition(headings == [0: "第一章 归来", 2: "CHAPTER IV", 3: "Chapter 12: Night"])
     let lamp = LampText("灯塔\n\n他说：“看那束光！”海面亮了。\n\n🌊又暗下来")
     precondition(lamp.title == "灯塔" && lamp.lines == ["他说：“看那束光！”", "海面亮了。", "🌊又暗下来"])
     precondition(LampText("  \n").lines.isEmpty)

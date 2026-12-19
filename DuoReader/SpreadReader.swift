@@ -436,6 +436,37 @@ struct SpreadReader: View {
         }
     }
 
+    // Draw only inside surplus space. Larger text must never yield a line
+    // to the chapter ornament or change the pagination of a printed leaf.
+    private func readingTrail(_ page: Int, accent: Color) -> some View {
+        let marks = annotations.filter { $0.key <= page }.count
+        let names = book.text.subjects.filter { book.pages[page].contains($0) }.prefix(3)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(names.joined(separator: "   ·   ")).font(.caption).tracking(1).lineLimit(1)
+            Canvas { ctx, size in
+                let count = min(36, book.pages.count)
+                guard count > 1 else { return }
+                let step = (size.width - 12) / CGFloat(count - 1)
+                var line = Path()
+                for i in 0..<count {
+                    let index = i * (book.pages.count - 1) / (count - 1)
+                    let x = CGFloat(i) * step + 6
+                    let y = size.height / 2 - 6 * sin(CGFloat(i) * 1.7)
+                    let p = CGPoint(x: x, y: y)
+                    if i == 0 { line.move(to: p) } else { line.addLine(to: p) }
+                    let r: CGFloat = index == page ? 4 : (annotations[index] != nil ? 3 : 1.8)
+                    let dot = CGRect(x: x-r, y: y-r, width: 2*r, height: 2*r)
+                    let color = annotations[index]?.important == true ? Color.orange : accent
+                    ctx.fill(Path(ellipseIn: dot), with: .color(color.opacity(index <= page ? 0.85 : 0.24)))
+                }
+                ctx.stroke(line, with: .color(accent.opacity(0.3)), lineWidth: 0.8)
+            }.frame(height: 24)
+            Text("本书进度 \(100 * (page + 1) / max(1, book.pages.count))%   ·   已标记 \(marks) 处")
+                .font(.caption2.monospacedDigit())
+        }
+        .foregroundStyle(accent.opacity(0.78))
+    }
+
     private func fixedPage(_ i: Int) -> some View {
         let format = bindingLayout ?? self.format
         let second = (bindingLayout == nil || self.format.spread) ? !i.isMultiple(of: 2) : boundSecond
@@ -485,6 +516,17 @@ struct SpreadReader: View {
                 }
             }
             Spacer(minLength: 0)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottomLeading) {
+                    if sideBySide && !second && !compact {
+                        GeometryReader { available in
+                            if available.size.height > 90 {
+                                readingTrail(i, accent: accent)
+                                    .frame(maxHeight: .infinity, alignment: .bottomLeading)
+                            }
+                        }.allowsHitTesting(false)
+                    }
+                }
             HStack(spacing: 9) {
                 if sideBySide && second { Spacer(minLength: 0) }
                 Text("\(i + 1) / \(book.pages.count)").font(.system(size: 13, design: .serif))
