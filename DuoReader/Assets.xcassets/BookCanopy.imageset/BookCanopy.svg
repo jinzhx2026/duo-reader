@@ -136,4 +136,6 @@
 <path d="M160 260 Q200 236 252 237.70 L250 243.70 Q204 242 160 266 Z" fill="#b79762"/>
 <path d="M160 260 Q200 229 245 224.40 L243 230.40 Q204 235 160 266 Z" fill="#dbb46f"/>
 <path d="M160 260 Q200 222 238 211.10 L236 217.10 Q204 228 160 266 Z" fill="#ffd47f"/>
+<path d="M160 264 V234" stroke="#ffd47f" stroke-width="3.6"/>
+<path d="M160 225 Q154 257 114 235 M160 225 Q166 257 206 235" fill="none" stroke="#dbb46f" stroke-width="1.25"/>
 </svg>

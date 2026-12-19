@@ -573,13 +573,6 @@ struct ReaderScreen: View {
 
     @ToolbarContentBuilder
     private func readerBar(_ window: ReadingWindow, feedback: String) -> some ToolbarContent {
-        DuoBarItem(placement: .bottomBar) {
-            Button { controlsVisible.toggle() } label: {
-                Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
-            }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
-                .accessibilityIdentifier("controls")
-                .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
-        }
         if !controlsVisible && mode == .book {
             DuoBarItem(placement: .topBarTrailing) { listenButton }
         }
@@ -641,6 +634,13 @@ struct ReaderScreen: View {
                 Button { showAtlas = true } label: { Image(systemName: "sparkles").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("卷末星图").accessibilityIdentifier("atlas-end")
             }
+        }
+        DuoBarItem(placement: .bottomBar) {
+            Button { controlsVisible.toggle() } label: {
+                Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
+            }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
+                .accessibilityIdentifier("controls")
+                .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
         }
     }
 

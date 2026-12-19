@@ -2,11 +2,12 @@ import SwiftUI
 
 struct CollectionBack: View {
     let title: String
+    var close: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         HStack {
-            Button { dismiss() } label: {
-                Label("馆藏", systemImage: "chevron.backward").frame(minHeight: 44)
+            Button { if let close { close() } else { dismiss() } } label: {
+                Label(close == nil ? "馆藏" : "首页", systemImage: "chevron.backward").frame(minHeight: 44)
             }.accessibilityIdentifier("collection-back")
             Spacer()
             Text(title).font(.headline).accessibilityAddTraits(.isHeader)

@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var destination: ReadingDestination?
     @State private var shelfMounted = !ProcessInfo.processInfo.arguments.contains("-reader")
     @State private var hallReady: Date?
+    @State private var prewarm = false
     @State private var entranceStarted = ProcessInfo.processInfo.arguments.contains("-entrance")
     @State private var splash = !ProcessInfo.processInfo.arguments.contains("-nosplash")
     // 开书光影过渡（验收第4项）：选书后先播开书仪式再进阅读器；
@@ -71,8 +72,8 @@ struct ContentView: View {
     }
     private var main: some View {
         ZStack {
-            if splash && !entranceStarted {
-                // Build the physical library only after the title screen is tapped.
+            if splash && !entranceStarted && !prewarm {
+                // Let the finite canopy animation finish before constructing the gallery.
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else {
                 if ContentView.openingLab { Color.black.ignoresSafeArea() }
@@ -145,6 +146,11 @@ struct ContentView: View {
                     withAnimation(.easeOut(duration: 0.32)) { splash = false }
                 }
                 .transition(.opacity)
+                .task {
+                    try? await Task.sleep(for: .milliseconds(1450))
+                    guard !Task.isCancelled, !entranceStarted else { return }
+                    prewarm = true
+                }
             }
         }
     }

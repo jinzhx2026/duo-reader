@@ -112,7 +112,7 @@ struct LibraryView: View {
     }
 
     private func navigation(at date: Date) -> ArchiveCourse {
-        if arriving && !reduceMotion { return .entrance(date.timeIntervalSince(hallReady ?? date)) }
+        if arriving { return course }
         if let steering, let section {
             let t = Float(date.timeIntervalSince(steering) / turnDuration)
             return course.browsing(section, fraction: t)
@@ -140,7 +140,7 @@ struct LibraryView: View {
     }
 
     private func liveScene(_ size: CGSize) -> some View {
-        TimelineView(.animation(paused: !inMotion && !arriving && !cruising && steering == nil)) { tick in
+        TimelineView(.animation(paused: !inMotion && !cruising && steering == nil)) { tick in
             scene(size, from: navigation(at: tick.date), transit: liveTransit(at: tick.date))
         }
         .simultaneousGesture(DragGesture(minimumDistance: 5)
@@ -371,7 +371,7 @@ struct LibraryView: View {
                 plaqueCue = collection.cue
             } else if resumePersonalTour && autoTour && !reduceMotion { cruiseStart = Date() }
         }) {
-            NavigationStack { SourceLibrary() }
+            NavigationStack { SourceLibrary(closeStore: { bookstoreOpen = false }) }
         }
         .sheet(isPresented: $deskOpen, onDismiss: {
             if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }
@@ -517,8 +517,10 @@ struct LibraryView: View {
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
     }
 
-    private var volumes: some View {
-        HStack(spacing: 0) {
+    private func volumes(width: CGFloat) -> some View {
+        let compact = section == nil && collection.racks.count <= 4 && visibleBooks.count >= 3
+        let cardWidth = max(60, min(104, floor((width - 88) / 4)))
+        return HStack(spacing: 0) {
             Button {
                 editing = false
                 resumePersonalTour = cruising
@@ -527,7 +529,7 @@ struct LibraryView: View {
                 holdingRacks = true
                 personalOpen = true
             } label: {
-                Image(systemName: "books.vertical.fill")
+                Image(systemName: "plus.square.on.square")
                     .font(.title3).foregroundStyle(AtlasInk.gold)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
                     .glassPill(radius: 22)
@@ -536,7 +538,7 @@ struct LibraryView: View {
             .accessibilityIdentifier("personal-shelf")
             .padding(.leading, 10)
             ScrollView(.horizontal, showsIndicators:false) {
-                HStack(spacing:12) {
+                HStack(spacing:6) {
                     if collection.racks.count > 4 {
                         Button {
                             editing = false
@@ -553,17 +555,21 @@ struct LibraryView: View {
                             if let current = collection.edition(for: book.storageKey) { fly(current) }
                         } label: {
                             VStack(alignment:.leading,spacing:2){
-                                shelfLabel(book)
-                                Text(book.title).lineLimit(1).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
-
-                            }.frame(maxWidth: 144, minHeight: 44, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 3)
+                                shelfLabel(book).lineLimit(1).minimumScaleFactor(0.76)
+                                Text(book.title).lineLimit(1).font(.system(size: compact ? 14 : 16, weight: .medium, design: .serif))
+                                    .minimumScaleFactor(0.8).foregroundColor(.white)
+                            }
+                            .padding(.horizontal, compact ? 5 : 10)
+                            .frame(width: compact ? cardWidth : nil, alignment: .leading)
+                            .frame(maxWidth: 164, minHeight: 44, alignment: .leading)
                             .glassPill(radius: 10)
                         }
                         .accessibilityIdentifier("volume-\(index)")
                         .accessibilityLabel(book.title)
                     }
-                }.padding(.horizontal)
+                }.padding(.horizontal, 8)
             }
+            .clipped()
         }
     }
 
@@ -621,11 +627,11 @@ struct LibraryView: View {
                             HStack(spacing: 0) {
                                 directory(side: false, compact: false)
                                     .fixedSize().padding(.leading, 12)
-                                volumes
+                                volumes(width: width - 338)
                             }
                         } else {
                             if !side { directory(side: false, compact: compact) }
-                            volumes
+                            volumes(width: width)
                         }
                         if !short {
                             Text(collection.index.volumes.isEmpty ? "四本样书 · 星图为空位 · 点书架导入" : "藏书 \(collection.index.volumes.count) 册 · 拖动环视 · 轻点书脊取书")

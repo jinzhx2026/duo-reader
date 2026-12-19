@@ -302,19 +302,6 @@ struct ContinuousReader: View {
             }
             .toolbar {
                 if viewport.systemTools && !inserting {
-                    DuoBarItem(placement: .bottomBar) {
-                        Button(action: listen) {
-                            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }.accessibilityLabel("听书").accessibilityIdentifier("listen-now")
-                    }
-                    DuoBarItem(placement: .bottomBar) {
-                        Button { focusReading.toggle() } label: {
-                            Image(systemName: focusReading ? "ellipsis" : "viewfinder")
-                                .frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
-                        .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
-                    }
                     if !focusReading {
                         DuoBarItem(placement: .topBarTrailing) {
                             Button(action: returnToShelf) {
@@ -356,6 +343,19 @@ struct ContinuousReader: View {
                                 }.accessibilityLabel("读者服务台").accessibilityIdentifier("flow-settings").accessibilityValue("\(points)")
                             }
                         }
+                    }
+                    DuoBarItem(placement: .bottomBar) {
+                        Button(action: listen) {
+                            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.accessibilityLabel("听书").accessibilityIdentifier("listen-now")
+                    }
+                    DuoBarItem(placement: .bottomBar) {
+                        Button { focusReading.toggle() } label: {
+                            Image(systemName: focusReading ? "ellipsis" : "viewfinder")
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
+                        .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
                     }
                 }
             }

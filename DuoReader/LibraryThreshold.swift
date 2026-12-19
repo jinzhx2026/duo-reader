@@ -38,7 +38,7 @@ struct LibraryThreshold: View {
                                            center: .center, startRadius: 0, endRadius: side * 0.82))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).allowsHitTesting(!started)
+            .buttonStyle(ThresholdPress()).allowsHitTesting(!started)
             .accessibilityIdentifier("enter-library")
             .task {
                 guard !reduced else { return }
@@ -52,6 +52,12 @@ struct LibraryThreshold: View {
             }
         }.ignoresSafeArea()
     }
+}
+
+// The button owns the entire screen. A system dim on press would expose
+// the half-built RealityKit scene and then cover it again on release.
+private struct ThresholdPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 private struct Canopy: View, Animatable {
@@ -86,12 +92,28 @@ private struct Canopy: View, Animatable {
                 let orbit = Path(ellipseIn: CGRect(x: 20+d,y: 14+d,width: 280-2*d,height: 280-2*d))
                 ctx.stroke(orbit, with: .color(.cyan.opacity(0.19)), style: StrokeStyle(lineWidth: 0.7,dash: [1,5,12,4],dashPhase: progress*56))
             }
+            var trunk = Path()
+            trunk.move(to: CGPoint(x: 160, y: 264))
+            trunk.addLine(to: CGPoint(x: 160, y: 234))
+            ctx.stroke(trunk, with: .color(gold), lineWidth: 3.6)
+            for sign in [-1.0, 1.0] {
+                var root = Path()
+                root.move(to: CGPoint(x: 160, y: 225))
+                root.addQuadCurve(to: CGPoint(x: 160 + sign*46, y: 235),
+                                  control: CGPoint(x: 160 + sign*6, y: 257))
+                ctx.stroke(root, with: .color(gold.opacity(0.76)), lineWidth: 1.25)
+            }
             for (line,q,depth) in Self.branches {
                 let t = min(1,max(0,progress*7-Double(depth)))
                 let ink = depth < 2 ? gold : Color.cyan
                 ctx.stroke(line,with: .color(ink.opacity(0.22)),lineWidth: 0.9)
                 ctx.stroke(line.trimmedPath(from: 0,to: t),with: .color(ink),lineWidth: 3.6-Double(depth)*0.53)
-                let r = 1.2 + t*1.2 + 3*sin(t * .pi)
+                let pulse = sin(t * .pi)
+                if pulse > 0.02 {
+                    let tail = line.trimmedPath(from: max(0, t - 0.22), to: t)
+                    ctx.stroke(tail, with: .color(.white.opacity(pulse)), lineWidth: 2.4)
+                }
+                let r = 1.2 + t*1.2 + 3*pulse
                 let star = CGRect(x: q.x-r,y: q.y-r,width: 2*r,height: 2*r)
                 ctx.fill(Path(ellipseIn: star.insetBy(dx: -3,dy: -3)),with: .color(ink.opacity(0.12*t)))
                 ctx.fill(Path(ellipseIn: star),with: .color(.white.opacity(0.35+t*0.65)))

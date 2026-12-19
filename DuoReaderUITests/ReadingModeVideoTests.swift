@@ -536,7 +536,7 @@ final class ReadingModeVideoTests: XCTestCase {
             let first = app.buttons["volume-0"]
             XCTAssertTrue(first.waitForExistence(timeout: 20))
             if side {
-                print("NATIVE BAR", (zones + ["archive-rotation", "library-focus"]).map { app.buttons[$0].frame })
+                print("NATIVE BAR", (rail + ["archive-rotation", "library-focus"]).map { app.buttons[$0].frame })
                 checkTools(app, names: rail, side: true)
                 if !app.buttons["zone-0"].exists { app.buttons["library-categories"].tap() }
                 XCTAssertTrue(app.buttons["zone-0"].waitForExistence(timeout: 8))
@@ -591,6 +591,10 @@ final class ReadingModeVideoTests: XCTestCase {
         let mist = "reader.sample.mist"
         let firstBook = "personal-open-" + mist
         validate()
+        shelfTap("library-store")
+        XCTAssertTrue(app.buttons["collection-back"].waitForExistence(timeout: 20))
+        shelfTap("collection-back")
+        XCTAssertTrue(app.buttons["collection-back"].waitForNonExistence(timeout: 20))
         shelfTap("personal-shelf")
         shelfFilter("收藏")
         XCTAssertTrue(app.staticTexts["还没有收藏"].waitForExistence(timeout: 10))
@@ -734,8 +738,8 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(focus.waitForExistence(timeout: 30))
         continueAfterFailure = true
         if side {
-            let top = ["flow-focus","flow-shelf","flow-pins"].sorted { app.buttons[$0].frame.minY < app.buttons[$1].frame.minY }
-            checkTools(app, names: top + ["flow-original","flow-previous","flow-next","flow-settings"], side: true)
+            let top = ["flow-shelf","flow-pins"].sorted { app.buttons[$0].frame.minY < app.buttons[$1].frame.minY }
+            checkTools(app, names: top + ["flow-original","flow-previous","flow-next","flow-settings","listen-now","flow-focus"], side: true)
         } else {
             checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         }

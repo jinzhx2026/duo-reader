@@ -90,6 +90,7 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
 }
 
 struct SourceLibrary: View {
+    var closeStore: (() -> Void)? = nil
     private static let americanSelection: [(id: Int, title: String, author: String)] = [
         (11, "Alice’s Adventures in Wonderland", "Lewis Carroll"),
         (84, "Frankenstein", "Mary Shelley"),
@@ -190,7 +191,7 @@ struct SourceLibrary: View {
         .navigationTitle("免费书源")
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "免费书源") }
+        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "免费书源", close: closeStore) }
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode, initial: true) { locator.refresh(automatic: mode == .automatic) }
         .onChange(of: phase) { if phase == .active { locator.refresh(automatic: mode == .automatic) } }
