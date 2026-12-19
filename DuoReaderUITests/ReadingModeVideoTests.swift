@@ -383,17 +383,23 @@ final class ReadingModeVideoTests: XCTestCase {
             checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: true)
             touch("reading-appearance")
             XCTAssertTrue(app.buttons["appearance-done"].waitForExistence(timeout: 8))
-            for name in ["字号","纸色","亮度"] {
-                let item = app.buttons[name]
-                XCTAssertTrue(item.waitForExistence(timeout: 6))
-                let before = item.value as? String
-                item.tap()
-                XCTAssertNotEqual(item.value as? String, before)
-            }
+            let font = app.buttons["desk-font"]
+            XCTAssertTrue(font.waitForExistence(timeout: 10))
+            let oldSize = font.value as? String
+            font.tap()
+            XCTAssertNotEqual(font.value as? String, oldSize)
+            let stock = app.buttons["desk-stock-暖白"]
+            stock.tap()
+            XCTAssertTrue(stock.isSelected)
+            let light = app.sliders["亮度"]
+            XCTAssertTrue(light.waitForExistence(timeout: 10))
+            let oldLight = light.value as? String
+            light.adjust(toNormalizedSliderPosition: 0.5)
+            XCTAssertNotEqual(light.value as? String, oldLight)
             app.buttons["appearance-done"].tap()
             XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 10))
         } else {
-            checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
         }
         continueAfterFailure = false
         touch("进度")
@@ -437,9 +443,9 @@ final class ReadingModeVideoTests: XCTestCase {
         continueAfterFailure = true
         if side {
             let top = ["flow-focus","flow-shelf","flow-pins"].sorted { app.buttons[$0].frame.minY < app.buttons[$1].frame.minY }
-            checkTools(app, names: top + ["flow-original","flow-previous","flow-next","flow-font"], side: true)
+            checkTools(app, names: top + ["flow-original","flow-previous","flow-next","flow-settings"], side: true)
         } else {
-            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         }
         XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
         continueAfterFailure = false
@@ -475,17 +481,17 @@ final class ReadingModeVideoTests: XCTestCase {
             let state = dot.value as? String ?? ""
             print("NATIVE PHONE " + state)
             XCTAssertTrue(state.contains("tools=horizontal") && state.contains("pages=1"))
-            checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
         }
         app.buttons["目录"].tap()
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 10))
         app.buttons["flow-start"].tap()
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         app.buttons["flow-next"].tap()
         XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
         device.orientation = .landscapeLeft
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         device.orientation = .portrait
         XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
         app.terminate()
@@ -500,11 +506,11 @@ final class ReadingModeVideoTests: XCTestCase {
         let state = dot.value as? String ?? ""
         print("PHONE LAYOUT " + state)
         XCTAssertTrue(state.contains("source=phoneFixture") && state.contains("tools=horizontal"))
-        checkTools(app, names: ["目录","字号","纸色","亮度","进度","星图"], side: false)
+        checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
         app.buttons["目录"].tap()
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
         app.buttons["flow-start"].tap()
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: false)
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         app.buttons["flow-next"].tap()
         XCTAssertTrue(app.staticTexts["page-2"].waitForExistence(timeout: 12))
         app.terminate()
@@ -587,7 +593,7 @@ final class ReadingModeVideoTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(8))
         start(0)
         verify(mist + fresh + ["tools=side"])
-        checkTools(app, names: ["flow-shelf","flow-pins","flow-original","flow-previous","flow-next","flow-font"], side: true)
+        checkTools(app, names: ["flow-shelf","flow-pins","flow-original","flow-previous","flow-next","flow-settings"], side: true)
         tap("flow-next")
         let turned = verify(mist + ["page=2"])
         guard let anchor = turned["offset"], let original = turned["original"] else {
@@ -598,7 +604,7 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("flow-pin-2")
         XCTAssertTrue(app.buttons["flow-jump-" + anchor].waitForExistence(timeout: 10))
         tap("flow-pins-done")
-        tap("flow-font")
+        tap("flow-settings")
         let saved = mist + ["offset=" + anchor, "original=" + original, "font=22", "pins=1"]
         let resized = verify(saved)
         guard let page = resized["page"], let total = resized["total"] else {
@@ -667,7 +673,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
         app.buttons["flow-start"].tap()
         check(["page=1", "offset=0", "spread=true", "font=20", "tools=side"])
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: true)
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: true)
         app.buttons["flow-next"].tap()
         let turned = check(["page=3"])
         guard let anchor = turned["offset"], let original = turned["original"] else {
@@ -683,7 +689,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         app.buttons["flow-pins-done"].tap()
         check(["pins=1", "offset=" + anchor])
-        app.buttons["flow-font"].tap()
+        app.buttons["flow-settings"].tap()
         let same = ["offset=" + anchor, "original=" + original, "font=22"]
         let turnedAfterResize = check(same + ["spread=true"])
         func advance(_ posture: String, stacked: Bool = false) -> [String:String] {
@@ -694,7 +700,7 @@ final class ReadingModeVideoTests: XCTestCase {
                                        "spread=\(posture != "closed")", "pins=1"])
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
             XCTAssertEqual(result["tools"], stacked ? "horizontal" : "side")
-            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-font"], side: !stacked)
+            checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: !stacked)
             return result
         }
         _ = advance("partial")
