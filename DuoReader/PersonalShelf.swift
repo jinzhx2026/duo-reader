@@ -160,7 +160,7 @@ struct PersonalShelfView: View {
                     Text("藏书 \(store.index.volumes.count) 册 · 样书 \(sampleBooks.count) 册")
                         .foregroundStyle(AtlasInk.gold).accessibilityIdentifier("owned-count")
                     if store.index.volumes.isEmpty {
-                        Text("馆中现有四本样书。选择本地 EPUB、TXT，或从其他 App 分享到知树阅读。新书会出现在原馆的立体书架上。")
+                        Text("馆中有四本可读样书。星图书皮代表空位。选择本地文件、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }

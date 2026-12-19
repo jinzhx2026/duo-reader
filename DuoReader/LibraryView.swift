@@ -528,7 +528,7 @@ struct LibraryView: View {
                             volumes
                         }
                         if !short {
-                            Text(collection.index.volumes.isEmpty ? "四本样书 · 点左侧书架导入第一本书" : "藏书 \(collection.index.volumes.count) 册 · 拖动环视 · 轻点书脊取书")
+                            Text(collection.index.volumes.isEmpty ? "四本样书 · 星图为空位 · 点书架导入" : "藏书 \(collection.index.volumes.count) 册 · 拖动环视 · 轻点书脊取书")
                                 .font(.caption).foregroundColor(.white.opacity(0.85))
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .opacity(section == nil && course.inspection < 0.1 ? 1 : 0)

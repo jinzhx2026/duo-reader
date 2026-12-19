@@ -32,6 +32,8 @@ final class HallTransition {
             for node in row.children {
                 if node.name == "book-slot", let volume = node.children.first {
                     result[volume.name] = Part(node: node, pose: Pose(node, in: root), label: node.children.first(where: { $0.name.hasPrefix("edition-title|") })?.name ?? volume.name)
+                } else if node.name.hasPrefix(StarJacket.prefix) {
+                    result[node.name] = Part(node: node, pose: Pose(node, in: root), label: node.name)
                 } else if node.name.hasPrefix("plate|") {
                     let key = node.name.components(separatedBy: "|").prefix(2).joined(separator: "|")
                     result[key] = Part(node: node, pose: Pose(node, in: root), label: node.name)
@@ -67,6 +69,13 @@ final class HallTransition {
             let node = item.node
             let local = node.transform
             cleanup.append { node.transform = local }
+            if key.hasPrefix(StarJacket.prefix) {
+                // Returning to an empty slot: close only after the book has cleared the rack.
+                apply.append { t in StarJacket.open(node, fraction: 1 - Self.ease((t - 0.42) / 0.56)) }
+                cleanup.append { StarJacket.open(node, fraction: 0) }
+                ArchiveAudit.record("jacket-restore-" + key)
+                continue
+            }
             if sign {
                 // Rotate the old name away before presenting its reverse.
                 if let prior = origin {
@@ -117,6 +126,12 @@ final class HallTransition {
             root.addChild(slot)
             slot.position = part.pose.point
             slot.orientation = part.pose.turn
+            if key.hasPrefix(StarJacket.prefix) {
+                apply.append { t in StarJacket.open(slot, fraction: Self.ease(t / 0.49)) }
+                cleanup.append { slot.removeFromParent() }
+                ArchiveAudit.record("jacket-open-" + key)
+                continue
+            }
             let glow = Self.beacon(slot, warm: true)
             cleanup.append { slot.removeFromParent() }
             apply.append { t in

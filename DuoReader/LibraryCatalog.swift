@@ -78,6 +78,11 @@ struct ShelfAddress: Equatable {
     let section: LibrarySection
     let ordinal: Int
     var number: String { section.code + String(format: "%02d", ordinal + 1) }
+    static func emptySlots(_ section: LibrarySection, firstFloor: Bool, occupied: Set<Int>) -> [Int] {
+        (0..<6).map { ShelfAddress(section: section, ordinal: $0 + (firstFloor ? 1 : 0)).slot }
+            .filter { !occupied.contains($0) }
+    }
+
     // Fill from the centre, with a free slot on each side of a thick spine.
     var slot: Int { 25 + (ordinal.isMultiple(of: 2) ? -3 : 3) * ((ordinal + 1) / 2) }
 }

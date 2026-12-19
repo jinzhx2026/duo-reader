@@ -251,6 +251,13 @@ struct Shelf3DView: View {
             sign.scale = [0.396, 0.396, 1]
             sign.position = position(0, radius - 0.19, y - 0.069)
             gallery.addChild(sign)
+            // Share the exact catalogue address with the incoming edition. Leave
+            // unused directions on partially built levels open to the atrium.
+            if store.racks.indices.contains(store.floor * 4 + row) {
+                for slot in ShelfAddress.emptySlots(section, firstFloor: store.floor == 0, occupied: Set(slots.keys)) {
+                    gallery.addChild(StarJacket.make(row: row, slot: slot, base: plankTop, radius: radius))
+                }
+            }
             for binding in rowLayout.books {
                 let i = binding.slot
                 let w = binding.width, h = binding.height, depth = binding.depth, lean = binding.tilt
