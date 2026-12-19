@@ -8,7 +8,10 @@ final class TurnVideoTests: XCTestCase {
     func testCoverTurns() { exercise(spread: false) }
     func testSpreadTurns() { exercise(spread: true) }
 
-    private func exercise(spread: Bool) {
+    func testCoverVoiceSettings() { exercise(spread: false, voiceSettings: true) }
+    func testSpreadVoiceSettings() { exercise(spread: true, voiceSettings: true) }
+
+    private func exercise(spread: Bool, voiceSettings: Bool = false) {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         var restore: (() -> Void)?
         defer { restore?() }
@@ -61,7 +64,7 @@ final class TurnVideoTests: XCTestCase {
         func drag(_ start: CGFloat, _ end: CGFloat, _ height: CGFloat, _ expected: String) {
             let a = app.coordinate(withNormalizedOffset: CGVector(dx: start, dy: height))
             let b = app.coordinate(withNormalizedOffset: CGVector(dx: end, dy: height))
-            a.press(forDuration: 0.15, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.48)
+            a.press(forDuration: 0.15, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 1.1)
             RunLoop.current.run(until: Date().addingTimeInterval(0.65))
             check(expected)
         }
@@ -116,7 +119,22 @@ final class TurnVideoTests: XCTestCase {
             print("HINGE closed callback only. Automated motion unavailable.")
             #endif
         }
-        checkLamp(app, spread: spread)
+        if voiceSettings {
+            checkLamp(app, spread: spread)
+        } else {
+            let listen = app.buttons["listen-now"]
+            guard listen.waitForExistence(timeout: 20) else { XCTFail("Missing one-tap listening"); return }
+            listen.tap()
+            let back = app.buttons["lamp-close"]
+            guard back.waitForExistence(timeout: 30) else { XCTFail("Missing return from listening"); return }
+            let position = app.staticTexts["lamp-position"]
+            XCTAssertTrue(position.waitForExistence(timeout: 15))
+            let expected = spread ? "第 3 页" : "第 2 页"
+            XCTAssertTrue((position.value as? String)?.contains(expected) == true)
+            print("LISTEN FROM PAGE", position.value ?? "", app.buttons["lamp-play"].label)
+            back.tap()
+            XCTAssertTrue(dot.waitForExistence(timeout: 30))
+        }
         check(spread ? "3,4" : "2")
         RunLoop.current.run(until: Date().addingTimeInterval(1))
     }
@@ -187,7 +205,7 @@ final class TurnVideoTests: XCTestCase {
         let preview = app.buttons["lamp-preview"]
         guard preview.waitForExistence(timeout: 8) else { XCTFail("Missing voice preview"); return }
         XCTAssertEqual(preview.label, "试听这两句")
-        XCTAssertTrue(app.buttons["自动 · 优先高质量普通话"].exists)
+        XCTAssertTrue(app.buttons["系统自动 · 根据正文语言选择"].exists)
         // Cold simulator voice services may take minutes to enumerate.
         // Wait for an actual installed voice before starting the short playback deadline.
         let voice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lamp-voice-")).firstMatch

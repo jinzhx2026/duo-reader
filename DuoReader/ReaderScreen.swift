@@ -27,6 +27,7 @@ struct ReaderScreen: View {
     @State private var graph = KnowledgeMap([])
     @State private var showAtlas = false
     @State private var lamp: LampText?
+    @State private var quickListen = false
     // Latch the selected leaf on entry. Following links or turning a
     // single leaf must never send the chart to the other side.
     @State private var pulse: StudyPulse?
@@ -339,7 +340,7 @@ struct ReaderScreen: View {
                 .accessibilityHidden(lamp != nil)
             if let lamp {
                 ReadingLamp(section: book.address.section, text: lamp, page: record.page + 1,
-                            viewport: viewport, insets: insets, pages: book.pages, startOnEntry: true,
+                            viewport: viewport, insets: insets, pages: book.pages, startOnEntry: quickListen,
                             turn: { target, next in
                     record.page = target
                     self.lamp = next
@@ -371,7 +372,7 @@ struct ReaderScreen: View {
     }
 
     private var listenButton: some View {
-        Button(action: openLamp) {
+        Button { openLamp(autoplay: true) } label: {
             Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("听书")
@@ -385,12 +386,13 @@ struct ReaderScreen: View {
         writingPage = PageAddress(book: book.storageKey, page: index)
     }
 
-    private func openLamp() {
+    private func openLamp(autoplay: Bool) {
         guard book.pages.indices.contains(record.page) else { return }
         let text = LampText(book.pages[record.page])
         guard !text.lines.isEmpty else { return }
         panel = nil
         controlsVisible = false
+        quickListen = autoplay
         lamp = text
     }
 
@@ -690,7 +692,7 @@ struct ReaderScreen: View {
                     Label("连续排版", systemImage: "text.alignleft")
                 }
                 .accessibilityIdentifier("flow-start")
-                Button(action: openLamp) {
+                Button { openLamp(autoplay: false) } label: {
                     Label("灯下听读 · 本页", systemImage: "waveform")
                 }.accessibilityIdentifier("lamp-open")
             } footer: {
