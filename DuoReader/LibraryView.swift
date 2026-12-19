@@ -236,13 +236,13 @@ struct LibraryView: View {
                         DuoBarItem(placement: .bottomBar) {
                             Button {
                                 withAnimation(reduceMotion ? nil : .spring(duration: 0.32)) { categoriesOpen.toggle() }
-                            } label: { Image(systemName: "books.vertical") }
+                            } label: { Image(systemName: "books.vertical").frame(width: 44, height: 44).contentShape(Rectangle()) }
                             .accessibilityLabel("分馆").accessibilityIdentifier("library-categories")
                         }
                         DuoBarItem(placement: .bottomBar) { bookstoreButton }
                         DuoBarItem(placement: .bottomBar) {
                             Button { editing = true; categoriesOpen = false; stopRotation() } label: {
-                                Image(systemName: "magnifyingglass")
+                                Image(systemName: "magnifyingglass").frame(width: 44, height: 44).contentShape(Rectangle())
                             }.accessibilityLabel("搜索").accessibilityIdentifier("library-search")
                         }
                         DuoBarItem(placement: .bottomBar) { settingsButton }
