@@ -71,6 +71,26 @@ func testKnowledgeMap() {
     let suite = "test.knowledge.\(UUID().uuidString)"
     let store = UserDefaults(suiteName: suite)!
     defer { store.removePersistentDomain(forName: suite) }
+    // Only the annotated quote keeps its vocabulary after the 32-entry window.
+    var longBook = ReadingRecord()
+    longBook.paragraphCount = 200
+    longBook.remember(4, text: "月光下的海港。灯塔照亮了海面。", terms: ["海港", "灯塔", "海面"])
+    longBook.annotate(4, ReadingAnnotation(text: "", important: true, quote: "灯塔照亮了海面。", subject: "海面"))
+    for i in 5...50 { longBook.remember(i, text: "河流", terms: ["河流"]) }
+    longBook.save(key: "long", store: store)
+    var restored = ReadingRecord.load(key: "long", count: 200, store: store)
+    precondition(restored.extracts?.count == 32 && restored.notes[4]?.evidenceTerms == ["灯塔", "海面"])
+    func archivedMap() -> KnowledgeMap {
+        let saved = ReadingSource.imported(key: "owned.long", title: "航路", record: restored, vocabulary: [])!
+        return KnowledgeMap([first, saved])
+    }
+    let sharedLight = archivedMap().index.first { $0.name == "灯塔" }!
+    precondition(sharedLight.crossesBooks && sharedLight.sources.contains { $0.address == PageAddress(book: "owned.long", page: 4) })
+    restored.annotate(4, ReadingAnnotation(text: "改写", important: false, quote: "灯塔照亮了海面。", subject: "海面"))
+    precondition(archivedMap().index.contains { $0.name == "灯塔" && $0.crossesBooks })
+    restored.annotate(4, ReadingAnnotation(text: "", important: false, quote: "", subject: nil))
+    precondition(!archivedMap().index.contains { $0.crossesBooks })
+    print("Atlas: archived quote survives cache eviction, reload, edit and deletion")
     var record = sources[0].record
     let quote = KnowledgeMap([sources[0]]).passages[11].quote(for: "灯塔")
     precondition(record.shelfMark == .visited)

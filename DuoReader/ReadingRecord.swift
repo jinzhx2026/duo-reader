@@ -7,6 +7,8 @@ struct ReadingAnnotation: Codable, Equatable {
     let important: Bool
     let quote: String
     let subject: String?
+    // Retain only terms attested by the quote when the rolling excerpt expires.
+    var evidenceTerms: [String]? = nil
 }
 
 /// Sample books currently have fixed page breaks. Keep the selected page and
@@ -108,6 +110,16 @@ struct ReadingRecord: Codable, Equatable {
         var values = notes
         var value = annotation
         value.text = String(annotation.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800))
+        if paragraphCount != nil {
+            let current = extracts?.first(where: { $0.index == page })?.terms ?? []
+            let previous = values[page]?.evidenceTerms ?? []
+            var terms = [String]()
+            for term in current + previous where !term.isEmpty && value.quote.contains(term) && !terms.contains(term) {
+                terms.append(term)
+                if terms.count == 6 { break }
+            }
+            value.evidenceTerms = terms.isEmpty ? nil : terms
+        }
         values[page] = value.text.isEmpty && !value.important ? nil : value
         annotations = values.isEmpty ? nil : values
     }

@@ -1243,6 +1243,18 @@ final class ReadingModeVideoTests: XCTestCase {
         item.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["selected-topic"].firstMatch.label, name)
+
+        // A new process must recover the page and the highlight from disk.
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 30))
+        app.launch()
+        take()
+        XCTAssertTrue((dot.value as? String ?? "").contains("anchor=7 pages=7"))
+        XCTAssertTrue(ink.waitForExistence(timeout: 20))
+        ink.doubleTap()
+        XCTAssertTrue(app.buttons["note-priority"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["note-priority"].label.contains("已标为重点"))
+        print("LEATHER RESTORED page=7 priority=1")
     }
 
     func testTopicFlight() {

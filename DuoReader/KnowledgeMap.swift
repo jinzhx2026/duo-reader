@@ -24,6 +24,7 @@ struct ReadingSource {
         for (id,note) in record.notes where !note.quote.isEmpty {
             contents[id] = note.quote
             if let subject = note.subject { words.insert(subject) }
+            words.formUnion(note.evidenceTerms ?? [])
         }
         let ids = contents.keys.sorted()
         guard !ids.isEmpty else { return nil }
