@@ -181,7 +181,12 @@ struct LibraryView: View {
             .sheet(isPresented: $levelsOpen, onDismiss: {
                 if resumeLevelsTour && autoTour && !reduceMotion { cruiseStart = Date() }
             }) {
-                HallNavigator(reduced: reduceMotion) { floor, direction in
+                HallNavigator(reduced: reduceMotion, locate: { book in
+                    resumeLevelsTour = false
+                    levelsOpen = false
+                    stopRotation()
+                    locateBook(book)
+                }) { floor, direction in
                     resumeLevelsTour = false
                     levelsOpen = false
                     stopRotation()
@@ -642,6 +647,14 @@ struct LibraryView: View {
         }.font(.system(size: 10, weight: .semibold)).lineLimit(1)
     }
 
+    private func locateBook(_ book: Book) {
+        guard let place = collection.directory.byBook[book.storageKey],
+              let item = place.book.owned else { return }
+        collection.locate(item)
+        visit(place.book.address.section)
+        plaqueCue = collection.cue
+    }
+
     private func retrieve() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else {
@@ -649,10 +662,8 @@ struct LibraryView: View {
             ArchiveAudit.record("empty-search")
             return
         }
-        if let place = collection.directory.lookup(q), let item = place.book.owned {
-            collection.locate(item)
-            visit(place.book.address.section)
-            plaqueCue = collection.cue
+        if let place = collection.directory.lookup(q) {
+            locateBook(place.book)
             return
         }
         if let i = collection.racks.firstIndex(where: { $0.title == q }) {
@@ -689,6 +700,7 @@ private struct HallNavigator: View {
     @Environment(\.dismiss) private var dismiss
     @State private var term = ""
     let reduced: Bool
+    let locate: (Book) -> Void
     let go: (Int, LibrarySection?) -> Void
 
     var body: some View {
@@ -764,6 +776,13 @@ private struct HallNavigator: View {
                     Image(systemName: "chevron.right")
                 }.foregroundStyle(accent).frame(minHeight: 44).contentShape(Rectangle())
             }.accessibilityIdentifier("floor-" + String(level.id))
+            if !term.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                ForEach(results(in: level), id: \.storageKey) { book in
+                    if let place = store.directory.byBook[book.storageKey] {
+                        bookRow(book, code: place.code)
+                    }
+                }
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 10)], spacing: 10) {
                 ForEach(level.racks, id: \.self) { index in
                     if store.racks.indices.contains(index) {
@@ -783,6 +802,39 @@ private struct HallNavigator: View {
         .scrollTransition(.interactive, axis: .vertical) { view, phase in
             view.rotation3DEffect(.degrees(phase.value * tilt), axis: (x: 1, y: 0, z: 0))
         }
+    }
+
+    private func results(in level: HallLevel) -> [Book] {
+        let key = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        let exact = store.directory.lookup(key)?.book.storageKey
+        return level.racks.flatMap { index -> [Book] in
+            guard store.racks.indices.contains(index) else { return [] }
+            return store.racks[index].books.filter { book in
+                book.storageKey == exact || book.title.localizedCaseInsensitiveContains(key)
+                    || book.author.localizedCaseInsensitiveContains(key)
+            }
+        }
+    }
+
+    private func bookRow(_ book: Book, code: String) -> some View {
+        Button { locate(book) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "scope").foregroundStyle(AtlasInk.ice)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(book.title).font(.subheadline.bold()).lineLimit(2)
+                    Text(book.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 2)
+                Text(code).font(.system(.caption, design: .monospaced).bold())
+                    .foregroundStyle(AtlasInk.gold).fixedSize()
+            }
+            .padding(.horizontal, 12).frame(minHeight: 52)
+            .background(AtlasInk.ice.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("定位 " + book.title + "，" + book.author + "，" + code)
+        .accessibilityIdentifier("level-book-" + code)
     }
 
     private func rackTile(_ rack: HallRack, at index: Int) -> some View {

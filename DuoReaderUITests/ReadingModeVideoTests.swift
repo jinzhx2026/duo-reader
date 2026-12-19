@@ -302,6 +302,22 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("hall-levels")
         tap("下楼")
         XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        tap("hall-levels")
+        let filter = app.textFields["levels-filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 15))
+        filter.tap()
+        filter.typeText("2-a01")
+        let hit = app.buttons["level-book-2-A01"]
+        XCTAssertTrue(hit.waitForExistence(timeout: 20))
+        XCTAssertTrue(hit.label.contains("陋室铭") && hit.label.contains("2-A01"))
+        hit.tap()
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        let located = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "技术"),
+                                                object: app.buttons["zone-0"])
+        XCTAssertEqual(XCTWaiter.wait(for: [located], timeout: 25), .completed)
+        tap("hall-levels")
+        tap("下楼")
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
         let input = app.textFields["book-query"]
         XCTAssertTrue(input.waitForExistence(timeout: 15))
         input.tap()
