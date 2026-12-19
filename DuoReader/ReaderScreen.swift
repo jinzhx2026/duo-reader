@@ -561,6 +561,9 @@ struct ReaderScreen: View {
                 .accessibilityIdentifier("controls")
                 .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
         }
+        if !controlsVisible && mode == .book {
+            DuoBarItem(placement: .topBarTrailing) { listenButton }
+        }
         if controlsVisible {
             DuoBarItem(placement: .topBarTrailing) {
                 Button(action: returnToShelf) {

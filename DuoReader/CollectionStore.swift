@@ -378,6 +378,7 @@ final class CollectionStore: ObservableObject {
         }
         try? FileManager.default.removeItem(at: book.jacketURL)
         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
+        UserDefaults.standard.removeObject(forKey: book.storageKey)
         message = "已永久删除《" + book.title + "》的本机副本"
         return true
     }

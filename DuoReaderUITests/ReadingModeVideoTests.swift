@@ -466,6 +466,12 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 20))
         if !first.isHittable { app.swipeUp() }
         first.tap()
+        XCTAssertTrue(app.buttons["listen-now"].waitForExistence(timeout: 45))
+        let ink = app.staticTexts["owned-ink-0"]
+        XCTAssertTrue(ink.waitForExistence(timeout: 30))
+        ink.doubleTap()
+        XCTAssertTrue(app.textViews["note-text"].waitForExistence(timeout: 30))
+        tap("取消")
         tap("owned-close")
         XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 45))
         app.terminate()
@@ -1158,6 +1164,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(listen.waitForExistence(timeout: 12))
         app.buttons["返回书架"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 35))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'")).firstMatch.label, "夜行手记")
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         take()
         XCTAssertTrue((dot.value as? String ?? "").contains("anchor=7 pages=7"))

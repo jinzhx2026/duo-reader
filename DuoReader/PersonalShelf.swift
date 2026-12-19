@@ -448,6 +448,7 @@ struct VolumeText: View {
     let volume: OwnedVolume
     let viewport: BookViewport
     let insets: EdgeInsets
+    let prepared: [String]?
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
     @State private var paragraphs: [String] = []
@@ -463,7 +464,10 @@ struct VolumeText: View {
         guard paragraphs.indices.contains(i) else { return }
         reading.paragraphCount = paragraphs.count
         reading.page = i
-        reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))
+        // The imported reader needs a visit flag, not an ever-growing scroll history.
+        if reading.seen.isEmpty {
+            reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))
+        }
         UserDefaults.standard.set(i, forKey: key)
         reading.save(key: volume.storageKey, store: .standard)
     }
@@ -487,6 +491,7 @@ struct VolumeText: View {
                             ForEach(paragraphs.indices, id: \.self) { i in
                                 Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6)
                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+                                    .accessibilityIdentifier("owned-ink-\(i)")
                                     .onTapGesture(count: 2) {
                                         annotation = PageAddress(book: volume.storageKey, page: i)
                                     }
@@ -529,7 +534,7 @@ struct VolumeText: View {
             }
         }
         .overlay {
-            ReadingRibbon(layout: viewport.layout, second: false, progress: closing ? 1 : 0, reduced: reduced)
+            ReadingRibbon(layout: viewport.layout, second: viewport.layout.spread && !reading.page.isMultiple(of: 2), progress: closing ? 1 : 0, reduced: reduced)
         }
         .task(id: closing) {
             guard closing else { return }
@@ -539,7 +544,7 @@ struct VolumeText: View {
         .sheet(item: $annotation) { anchor in
             let i = anchor.page
             let old = reading.notes[i]
-            ReadingNote(title: volume.title, page: i, passage: paragraphs[i], lines: [],
+            ReadingNote(title: volume.title, page: i, unit: "段", passage: paragraphs[i], lines: [],
                         initial: old?.text ?? "", starred: old?.important ?? false) { text, important, quote in
                 reading.annotate(i, ReadingAnnotation(text: text, important: important, quote: quote, subject: nil))
                 reading.save(key: volume.storageKey, store: .standard)
@@ -548,8 +553,9 @@ struct VolumeText: View {
         .task {
             let url = store.url(volume)
             do {
-                let result = try await Task.detached { try ImportedBook.open(url) }.value
-                paragraphs = result.paragraphs
+                if let prepared { paragraphs = prepared }
+                else { paragraphs = try await Task.detached { try ImportedBook.open(url).paragraphs }.value }
+                guard !paragraphs.isEmpty else { failed = true; return }
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
                 if let position { keep(position) }

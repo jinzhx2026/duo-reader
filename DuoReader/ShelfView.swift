@@ -103,7 +103,7 @@ struct ContentView: View {
                             VolumeText(close: {
                                 guard closing == nil else { return }
                                 closing = book
-                            }, volume: volume, viewport: viewport, insets: insets)
+                            }, volume: volume, viewport: viewport, insets: insets, prepared: book.preparedImport ? book.pages : nil)
                             .allowsHitTesting(closing == nil)
                         } else {
                             ReaderScreen(book: book, destination: destination,
@@ -209,7 +209,11 @@ struct OpenBookView: View {
             }
             #endif
             var saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: defaults)
-            if saved.shelfMark == .unopened && saved.continuous == nil &&
+            if book.preparedImport {
+                saved.page = min(max(0, defaults.integer(forKey: book.storageKey + ".paragraph")), book.pages.count - 1)
+                saved.continuous = nil
+            }
+            if book.owned == nil && saved.shelfMark == .unopened && saved.continuous == nil &&
                 UserDefaults.standard.bool(forKey: "desk.flowDefault") { saved.continuous = true }
             let configured = UserDefaults.standard.integer(forKey: "desk.flowPoints")
             if configured > 0 { saved.flowPoints = configured }

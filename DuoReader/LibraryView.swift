@@ -246,7 +246,10 @@ struct LibraryView: View {
                     }
                 }
             }
-            .onChange(of: shelfData, initial: true) { history = PersonalShelf.decode(shelfData).recent }
+            .onChange(of: shelfData, initial: true) {
+                history = PersonalShelf.decode(shelfData).recent
+                refreshShelf()
+            }
             .onChange(of: collection.revision) { refreshShelf() }
             .onChange(of: reading, initial: true) {
                 if reading {
@@ -314,10 +317,24 @@ struct LibraryView: View {
             }
             .task(id: flying?.id) {
                 guard let flying, !retrieveDemo else { return }
-                do { try await Task.sleep(for: .seconds(BookTransit.duration)) } catch { return }
+                // Parse once during extraction. Both the opening leaves and the reader
+                // use this same immutable snapshot of the imported paragraphs.
+                let url = flying.owned.map { collection.url($0) }
+                let load = Task.detached(priority: .userInitiated) { () -> [String]? in
+                    guard let url else { return nil }
+                    return try? ImportedBook.open(url).paragraphs
+                }
+                do { try await Task.sleep(for: .seconds(BookTransit.duration)) }
+                catch { load.cancel(); return }
+                var copy = flying
+                if let paragraphs = await load.value, !paragraphs.isEmpty {
+                    copy.text = LibraryText(subjects: [], pages: paragraphs)
+                    copy.preparedImport = true
+                }
+                guard !Task.isCancelled, self.flying?.id == flying.id else { return }
                 held = true
                 ArchiveAudit.record("opening")
-                onPick(flying, destination)
+                onPick(copy, destination)
                 destination = nil
             }
         }

@@ -3,6 +3,7 @@ import SwiftUI
 struct ReadingNote: View {
     let title: String
     let number: Int
+    let unit: String
     @State private var passage: String
     let lines: [String]
     let onSave: (String, Bool, String) -> Void
@@ -12,9 +13,10 @@ struct ReadingNote: View {
     @Environment(\.dismiss) private var dismiss
     private let existing: Bool
 
-    init(title: String, page: Int, passage: String, lines: [String] = [], initial: String, starred: Bool,
+    init(title: String, page: Int, unit: String = "页", passage: String, lines: [String] = [], initial: String, starred: Bool,
          onSave: @escaping (String, Bool, String) -> Void) {
         self.title = title
+        self.unit = unit
         number = page + 1
         _passage = State(initialValue: passage)
         self.lines = lines
@@ -28,7 +30,7 @@ struct ReadingNote: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("《\(title)》  ·  第 \(number) 页").font(.subheadline).foregroundStyle(AtlasInk.ice)
+                    Text("《\(title)》  ·  第 \(number) \(unit)").font(.subheadline).foregroundStyle(AtlasInk.ice)
                     if lines.count > 1 {
                         Menu {
                             ForEach(lines.indices, id: \.self) { index in
@@ -87,7 +89,7 @@ struct ReadingNote: View {
                     .accessibilityIdentifier("note-save")
                 }
             }
-            .confirmationDialog("删除这页笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
+            .confirmationDialog("删除这条笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
                 Button("删除笔记", role: .destructive) {
                     onSave("", false, passage)
                     dismiss()

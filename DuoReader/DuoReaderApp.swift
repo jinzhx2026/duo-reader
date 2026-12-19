@@ -50,7 +50,8 @@ struct Book: Identifiable {
     let title: String
     let author: String
     let color: Color
-    let text: LibraryText
+    var text: LibraryText
+    var preparedImport = false
     var owned: OwnedVolume? = nil
     var placement: ShelfAddress? = nil
     var address: ShelfAddress {
