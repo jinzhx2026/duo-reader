@@ -176,6 +176,13 @@ final class CollectionStore: ObservableObject {
         return nil
     }
 
+    func locate(_ book: OwnedVolume) {
+        guard let edition = edition(for: book.storageKey) else { return }
+        focus = edition.address.section
+        cue = "第 " + String(floor + 1) + " 层 · " + book.title
+        revision += 1
+    }
+
     func showFloor(_ n: Int) {
         let next = max(0, min(n, max(0, racks.count - 1) / 4))
         if next != floor { floor = next; revision += 1 }

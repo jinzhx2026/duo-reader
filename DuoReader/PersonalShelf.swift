@@ -48,7 +48,7 @@ struct PersonalShelfView: View {
 
     @State private var renaming: OwnedVolume?
     @State private var newTitle = ""
-    @State private var deleting: OwnedVolume?
+    @State private var deleting: Set<String>?
     @State private var groupID = ""
     @State private var search = ""
     @State private var selecting = false
@@ -88,6 +88,12 @@ struct PersonalShelfView: View {
             } label: { Label("移至", systemImage: "tray.and.arrow.down") }
                 .accessibilityIdentifier("batch-move")
                 .disabled(selected.isEmpty)
+            Button(role: .destructive) {
+                deleting = selected.intersection(ids)
+            } label: {
+                Image(systemName: "trash").frame(width: 44, height: 44)
+            }.disabled(selected.isEmpty)
+                .accessibilityLabel("移入回收站").accessibilityIdentifier("batch-trash")
         }.font(.subheadline.bold()).padding(.horizontal).frame(minHeight: 48)
             .background(.cyan.opacity(0.08))
     }
@@ -187,21 +193,20 @@ struct PersonalShelfView: View {
                 Button("保存") { store.rename(book, to: newTitle) }
                     .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || newTitle.count > 120)
             } message: { _ in Text("仅修改馆内显示名称，原文件和阅读位置会保留。") }
-            .alert("从本机移除这本书和进度？原始来源文件不会改动。", isPresented: Binding(
-                get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { book in
+            .alert("移入回收站？", isPresented: Binding(
+                get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { ids in
                 Button("取消", role: .cancel) {}
                 Button("移除", role: .destructive) {
-                    store.remove(book)
-                    if !store.index.volumes.contains(where: { $0.id == book.id }) {
-                        var saved = shelf
-                        saved.favorites.remove(book.storageKey)
-                        saved.recent.removeAll { $0 == book.storageKey }
-                        save(saved)
+                    if store.archive(ids) {
+                        finishSelection()
+                        filter = .all
+                        groupID = ""
+                        search = ""
                     }
                 }
+            } message: { ids in
+                Text("共 \(ids.count) 册。保留本机副本、收藏和阅读进度，随时可以恢复。")
             }
-
-
             .onChange(of: store.index.groups) {
                 if !store.index.groups.contains(where: { $0.id == groupID }) { groupID = "" }
             }
@@ -224,6 +229,20 @@ struct PersonalShelfView: View {
             Spacer()
             NavigationLink { GroupEditor() } label: { Label("分类", systemImage: "square.grid.2x2") }
                 .accessibilityIdentifier("collection-groups")
+            Spacer()
+            NavigationLink {
+                RecycleList { book in
+                    var saved = shelf
+                    saved.favorites.remove(book.storageKey)
+                    saved.recent.removeAll { $0 == book.storageKey }
+                    save(saved)
+                }
+            } label: {
+                Image(systemName: store.index.bin.isEmpty ? "trash" : "trash.fill")
+                    .foregroundStyle(store.index.bin.isEmpty ? Color.secondary : AtlasInk.gold)
+                    .frame(width: 44, height: 44)
+            }.accessibilityLabel("回收站 \(store.index.bin.count) 册")
+                .accessibilityIdentifier("collection-trash")
         }
         .font(.subheadline.bold()).padding(.horizontal, 22).frame(minHeight: 44)
     }
@@ -235,6 +254,17 @@ struct PersonalShelfView: View {
                 Section {
                     Text("藏书 \(store.index.volumes.count) 册 · 样书 \(sampleBooks.count) 册")
                         .foregroundStyle(AtlasInk.gold).accessibilityIdentifier("owned-count")
+                    if let batch = store.lastRemoval {
+                        let ids = Set(store.index.bin.filter { $0.batch == batch }.map(\.id))
+                        if !ids.isEmpty {
+                            Button {
+                                store.recover(ids)
+                            } label: {
+                                Label("撤销移除 · \(ids.count) 册", systemImage: "arrow.uturn.backward.circle")
+                                    .frame(minHeight: 44)
+                            }.accessibilityIdentifier("undo-removal")
+                        }
+                    }
                     if store.index.volumes.isEmpty {
                         Text("馆中有四本可读样书。星图书皮代表空位。选择本地文件、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
                             .font(.caption).foregroundStyle(.secondary)
@@ -318,7 +348,22 @@ struct PersonalShelfView: View {
             }.buttonStyle(.plain).accessibilityLabel(saved ? "取消收藏" : "收藏")
             Menu {
                 Button("修改书名") { newTitle = book.title; renaming = book }
-                Button("按关键词重新分类") { store.move(book, to: nil) }
+                let suggested = store.index.suggest(book.hints)
+                if suggested != "inbox", suggested != book.group,
+                   let group = store.index.groups.first(where: { $0.id == suggested }) {
+                    let hits = group.words.filter { book.hints.localizedCaseInsensitiveContains($0) }
+                    Section("匹配关键词 · " + hits.prefix(3).joined(separator: "、")) {
+                        Button("采用建议 · " + group.name) { store.move(book, to: nil) }
+                    }
+                } else if book.manual || suggested != book.group {
+                    Button("按关键词重新分类") { store.move(book, to: nil) }
+                }
+                if let rack = store.racks.firstIndex(where: { $0.books.contains(where: { $0.storageKey == book.storageKey }) }) {
+                    Button("定位书架 · 第 " + String(rack / 4 + 1) + " 层") {
+                        store.locate(book)
+                        dismiss()
+                    }.accessibilityIdentifier("locate-" + book.id)
+                }
                 Section("手动指定后保留") {
                     ForEach(store.index.groups) { group in
                         Button { store.move(book, to: group.id) } label: {
@@ -327,7 +372,7 @@ struct PersonalShelfView: View {
                         }
                     }
                 }
-                Button("移除藏书", role: .destructive) { deleting = book }
+                Button("移除藏书", role: .destructive) { deleting = [book.id] }
             } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
             .accessibilityIdentifier("move-" + book.title)
         }
@@ -423,6 +468,57 @@ struct VolumeText: View {
                 paragraphs = result.paragraphs
                 position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
             } catch { failed = true }
+        }
+    }
+}
+
+private struct RecycleList: View {
+    @EnvironmentObject private var store: CollectionStore
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("desk.quiet") private var quiet = false
+    @State private var purging: OwnedVolume?
+    let forget: (OwnedVolume) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                if store.index.bin.isEmpty {
+                    ContentUnavailableView("回收站为空", systemImage: "trash")
+                } else {
+                    Button("全部恢复") {
+                        store.recover(Set(store.index.bin.map(\.id)))
+                    }.accessibilityIdentifier("restore-all")
+                }
+                if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }
+            } footer: {
+                Text("回收站保留本机副本，不会自动清空。原分类已删除时，图书恢复到待整理。")
+            }
+            ForEach(store.index.bin) { entry in
+                let book = entry.book
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(book.title).font(.headline)
+                    Text(book.author + " · " + (store.index.groups.first { $0.id == book.group }?.name ?? "待整理"))
+                        .font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Button("恢复上架") { store.recover([book.id]) }
+                            .accessibilityIdentifier("restore-" + book.id)
+                        Spacer()
+                        Button("永久删除", role: .destructive) { purging = book }.disabled(store.busy)
+                    }.buttonStyle(.borderless).frame(minHeight: 44)
+                }.transition(reduced || quiet ? .identity : .move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(reduced || quiet ? nil : .easeOut(duration: 0.32), value: store.index.bin.map(\.id))
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "回收站") }
+        .alert("永久删除本机副本？", isPresented: Binding(
+            get: { purging != nil }, set: { if !$0 { purging = nil } }), presenting: purging) { book in
+            Button("取消", role: .cancel) {}
+            Button("永久删除", role: .destructive) {
+                if store.purge(book) { forget(book) }
+            }
+        } message: { book in
+            Text("《" + book.title + "》的本机副本、收藏和进度将被清除，无法撤销。原始来源文件不受影响。")
         }
     }
 }

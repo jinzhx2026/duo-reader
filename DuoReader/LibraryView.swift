@@ -430,6 +430,27 @@ struct LibraryView: View {
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
     }
 
+    @ViewBuilder private var levelChoices: some View {
+        let levels = (collection.racks.count + 3) / 4
+        if collection.floor > 0 {
+            Button("下楼", systemImage: "arrow.down") { stopRotation(); collection.showFloor(collection.floor - 1) }
+        }
+        if collection.floor + 1 < levels {
+            Button("上楼", systemImage: "arrow.up") { stopRotation(); collection.showFloor(collection.floor + 1) }
+        }
+        Divider()
+        ForEach(0..<levels, id: \.self) { i in
+            let racks = collection.racks.dropFirst(i * 4).prefix(4)
+            let names = racks.map(\.title).joined(separator: " · ")
+            let count = racks.reduce(0) { $0 + $1.books.count }
+            let title = "第 \(i + 1) 层 · 藏书 \(count) 册 · " + names
+            Button { stopRotation(); collection.showFloor(i) } label: {
+                if i == collection.floor { Label(title, systemImage: "checkmark") }
+                else { Text(title) }
+            }.accessibilityIdentifier("floor-" + String(i))
+        }
+    }
+
     private var volumes: some View {
         HStack(spacing: 0) {
             Button {
@@ -452,12 +473,9 @@ struct LibraryView: View {
                 HStack(spacing:12) {
                     if collection.racks.count > 4 {
                         Menu {
-                            ForEach(0...((collection.racks.count - 1) / 4), id: \.self) { i in
-                                let names = collection.racks.dropFirst(i * 4).prefix(4).map(\.title).joined(separator: " · ")
-                                Button("第 \(i + 1) 层 · " + names) { stopRotation(); collection.showFloor(i) }
-                            }
+                            levelChoices
                         } label: {
-                            Label("第 \(collection.floor + 1) 层", systemImage: "square.3.layers.3d")
+                            Label("\(collection.floor + 1) / \((collection.racks.count + 3) / 4) 层", systemImage: "square.3.layers.3d")
                                 .font(.caption).foregroundStyle(.cyan).padding(10).glassPill(radius: 12)
                         }.accessibilityIdentifier("hall-levels")
                     }
