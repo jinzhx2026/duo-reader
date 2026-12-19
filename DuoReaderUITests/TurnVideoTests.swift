@@ -78,7 +78,7 @@ final class TurnVideoTests: XCTestCase {
         drag(right, right - 0.11, upper, spread ? "3,4" : "2")
         drag(right, 0.12, upper, spread ? "5,6" : "3")
         drag(0.08, 0.88, lower, spread ? "3,4" : "2")
-        drag(0.08, 0.88, 0.46, spread ? "1,2" : "1")
+        drag(0.08, 0.88, spread ? 0.43 : 0.50, spread ? "1,2" : "1")
         // Release immediately at speed. No hold and no post-drag sleep
         // between these two gestures. XCTest may still wait for app idle.
         func flick(_ a: CGFloat, _ b: CGFloat) {

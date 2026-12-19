@@ -67,7 +67,10 @@ struct CurlMesh {
             let distance = abs(finger - v)
             // A broad central lift has little twist. Corner drag produces
             // a diagonal fold, relaxing as the page settles onto the block.
-            let local = distance * (1.25 - 0.25 * distance)
+            // Smooth the transition through the contact patch. Absolute distance
+            // alone would give the free edge a sharp V at an interior grip.
+            let rounded = (sqrt(distance * distance + 0.0225) - 0.15) / 0.8611874
+            let local = rounded * (1.25 - 0.25 * rounded)
             let delay = wave * (0.034 * distance * distance + 0.125 * corner * local)
             if pull {
                 // Integrate from the held fore-edge back toward the stack.

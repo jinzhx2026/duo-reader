@@ -255,6 +255,13 @@ struct SpreadReader: View {
                 }
                 .fill(.black.opacity(Double(raised) * 0.28))
                 .blur(radius: 2.5)
+                // Soft shadow below the free lip separates overlapping white leaves.
+                Path { path in
+                    path.addLines(mesh.silhouette)
+                    path.closeSubpath()
+                }
+                .stroke(.black.opacity(Double(raised) * 0.20), lineWidth: max(1.5, penumbra * 0.7))
+                .blur(radius: max(1, penumbra * 0.44))
                 PaperSurface(renderer: renderer, mesh: mesh, front: front, back: back)
             }
             .frame(width: format.size.width, height: format.size.height)

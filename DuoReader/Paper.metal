@@ -39,7 +39,11 @@ fragment half4 paperFragment(PaperVaryings in [[stage_in]],
     half3 verso = back.sample(page, in.uv.zw).rgb;
     float grazing = saturate(1 - in.facing * in.facing);
     float3 ink = float3(in.facing >= 0 ? recto : verso);
-    float3 sheet = ink * (1 - 0.33 * grazing * grazing);
+    // Diffuse light falls off around the roll. Preserve the printed ink
+    // while giving the paper a broad half-tone before the narrow glint.
+    float turn = smoothstep(0.0, 0.12, in.lift);
+    float3 sheet = ink * (1 - 0.19 * grazing - 0.22 * grazing * grazing);
+    sheet *= 1.0 - 0.052 * turn * saturate(-in.facing);
     float3 warm = float3(1.0, 0.67, 0.29) * glint(in.facing, -0.52, 0.13);
     float3 cold = float3(0.26, 0.74, 1.0) * glint(in.facing, 0.31, 0.12);
     float lift = smoothstep(0.0, 0.055, in.lift);
