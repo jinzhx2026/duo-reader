@@ -76,8 +76,8 @@ enum ShelfVolume {
         }
         strip([width, 0.032, 0.002], [x, y - 0.010, z - 0.043], silk)
         strip([width, 0.002, 0.049], [x, y + 0.005, z - 0.019], silk)
-        strip([width, 0.061, 0.002], [x, y - 0.025, z + 0.004], silk)
-        let tip = y - 0.055 + width * 0.45
+        strip([width, 0.026, 0.002], [x, y - 0.008, z + 0.004], silk)
+        let tip = y - 0.021 + width * 0.28
         strip([width, width * 0.92, 0.0036], [x, tip, z + 0.005], brass)
         let jade = SimpleMaterial(color: UIColor(red: 0.04, green: 0.48, blue: 0.46, alpha: 1),
                                   roughness: 0.18, isMetallic: false)

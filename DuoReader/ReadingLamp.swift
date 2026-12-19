@@ -424,6 +424,9 @@ struct ReadingLamp: View {
     let viewport: BookViewport
     let insets: EdgeInsets
     let pages: [String]
+    var startOnEntry = false
+    var localImport = false
+    @State private var requestedStart = false
     let turn: (Int, LampText) -> Void
     let close: () -> Void
     @State private var continuous = false
@@ -565,7 +568,12 @@ struct ReadingLamp: View {
             if viewport.hinge.status == .closed && innerLayout?.size == current.size { return }
             innerLayout = current.spread && viewport.source == "api" ? current : nil
         }
-        .onAppear { if !StudioEdition.isStudio(playbackProfile.identifier) { voice.prepare() } }
+        .onAppear {
+            if !StudioEdition.isStudio(playbackProfile.identifier) { voice.prepare() }
+            guard startOnEntry, !requestedStart, !text.lines.isEmpty, phase != .background else { return }
+            requestedStart = true
+            voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
+        }
         .disabled(installing)
         .fileImporter(isPresented: $choosingEdition, allowedContentTypes: [.propertyList, .data]) { result in
             switch result {
@@ -584,7 +592,7 @@ struct ReadingLamp: View {
             heard = false
             if pending.backward { voice.move(to: text.lines.count - 1) }
             if pending.resume && !settings && !parallel && phase != .background {
-                voice.toggle(text.lines, profile: playbackProfile)
+                voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
             }
         }
         .sheet(isPresented: $parallel) { ParallelReading() }
@@ -721,7 +729,7 @@ struct ReadingLamp: View {
                         voice.stop()
                         voice.move(to: voice.index)
                         narrated.toggle()
-                        if resume { voice.toggle(text.lines, profile: playbackProfile) }
+                        if resume { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) }
                     }.accessibilityIdentifier("lamp-harbor")
                 }
             } label: {
@@ -785,7 +793,7 @@ struct ReadingLamp: View {
                 } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
                 }.disabled(voice.index == 0 && adjacent(-1) == nil).accessibilityLabel("上一句")
-                Button { voice.toggle(text.lines, profile: playbackProfile) } label: {
+                Button { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {
                     Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
                         .frame(width: 48, height: 48).background(gold, in: Circle()).foregroundStyle(.black)
                         .frame(width: 56, height: 56)

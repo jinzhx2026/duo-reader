@@ -103,7 +103,7 @@ struct ContentView: View {
                             VolumeText(close: {
                                 guard closing == nil else { return }
                                 closing = book
-                            }, volume: volume)
+                            }, volume: volume, viewport: viewport, insets: insets)
                             .allowsHitTesting(closing == nil)
                         } else {
                             ReaderScreen(book: book, destination: destination,
@@ -213,7 +213,9 @@ struct OpenBookView: View {
                 UserDefaults.standard.bool(forKey: "desk.flowDefault") { saved.continuous = true }
             let configured = UserDefaults.standard.integer(forKey: "desk.flowPoints")
             if configured > 0 { saved.flowPoints = configured }
-            if saved.shelfMark != .unopened { markedPage = saved.page }
+            if saved.shelfMark != .unopened || (book.owned != nil && defaults.object(forKey: book.storageKey + ".paragraph") != nil) {
+                markedPage = saved.page
+            }
             if let destination, destination.address.book == book.storageKey,
                book.pages.indices.contains(destination.address.page) {
                 saved.continuous = nil

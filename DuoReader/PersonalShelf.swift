@@ -446,11 +446,34 @@ struct PersonalShelfView: View {
 struct VolumeText: View {
     let close: () -> Void
     let volume: OwnedVolume
+    let viewport: BookViewport
+    let insets: EdgeInsets
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
     @State private var paragraphs: [String] = []
     @State private var failed = false
     @State private var position: Int?
+    @State private var reading = ReadingRecord()
+    @State private var annotation: PageAddress?
+    @State private var lamp: LampText?
+    @State private var closing = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private func keep(_ i: Int) {
+        guard paragraphs.indices.contains(i) else { return }
+        reading.paragraphCount = paragraphs.count
+        reading.page = i
+        reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))
+        UserDefaults.standard.set(i, forKey: key)
+        reading.save(key: volume.storageKey, store: .standard)
+    }
+
+    private func closeBook() {
+        guard !closing else { return }
+        guard !paragraphs.isEmpty else { close(); return }
+        keep(position ?? reading.page)
+        withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+    }
     private var key: String { volume.storageKey + ".paragraph" }
     var body: some View {
         NavigationStack {
@@ -462,12 +485,17 @@ struct VolumeText: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 16) {
                             ForEach(paragraphs.indices, id: \.self) { i in
-                                Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6).id(i)
+                                Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6)
+                                    .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+                                    .onTapGesture(count: 2) {
+                                        annotation = PageAddress(book: volume.storageKey, page: i)
+                                    }
+                                    .id(i)
                             }
                         }.scrollTargetLayout().padding()
                     }
                     .scrollPosition(id: $position, anchor: .top)
-                    .onChange(of: position) { if let position { UserDefaults.standard.set(position, forKey: key) } }
+                    .onChange(of: position) { if let position, !closing { keep(position) } }
                 }
             }
             .navigationTitle(volume.title).navigationBarTitleDisplayMode(.inline)
@@ -476,8 +504,45 @@ struct VolumeText: View {
                     ToolbarItem(placement: .topBarLeading) { Link("来源", destination: source.page) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("返回书架", action: close).accessibilityIdentifier("owned-close")
+                    Button {
+                        let i = position ?? reading.page
+                        if paragraphs.indices.contains(i) {
+                            let next = LampText(paragraphs[i])
+                            if !next.lines.isEmpty { lamp = next }
+                        }
+                    } label: { Image(systemName: "headphones") }
+                    .accessibilityLabel("听书").accessibilityIdentifier("listen-now")
+                    .disabled(paragraphs.isEmpty)
+                    Button("返回书架", action: closeBook).accessibilityIdentifier("owned-close")
                 }
+            }
+        }
+        .allowsHitTesting(!closing && lamp == nil)
+        .overlay {
+            if let lamp {
+                ReadingLamp(section: store.directory.byBook[volume.storageKey]?.book.address.section ?? .literature,
+                            text: lamp, page: (position ?? reading.page) + 1, viewport: viewport, insets: insets,
+                            pages: paragraphs, startOnEntry: true, localImport: true, turn: { target, next in
+                    position = target
+                    self.lamp = next
+                }) { self.lamp = nil }
+            }
+        }
+        .overlay {
+            ReadingRibbon(layout: viewport.layout, second: false, progress: closing ? 1 : 0, reduced: reduced)
+        }
+        .task(id: closing) {
+            guard closing else { return }
+            do { try await Task.sleep(for: .milliseconds(reduced ? 150 : 620)) } catch { return }
+            close()
+        }
+        .sheet(item: $annotation) { anchor in
+            let i = anchor.page
+            let old = reading.notes[i]
+            ReadingNote(title: volume.title, page: i, passage: paragraphs[i], lines: [],
+                        initial: old?.text ?? "", starred: old?.important ?? false) { text, important, quote in
+                reading.annotate(i, ReadingAnnotation(text: text, important: important, quote: quote, subject: nil))
+                reading.save(key: volume.storageKey, store: .standard)
             }
         }
         .task {
@@ -485,7 +550,9 @@ struct VolumeText: View {
             do {
                 let result = try await Task.detached { try ImportedBook.open(url) }.value
                 paragraphs = result.paragraphs
+                reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+                if let position { keep(position) }
             } catch { failed = true }
         }
     }

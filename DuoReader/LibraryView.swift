@@ -65,6 +65,8 @@ struct LibraryView: View {
     @State private var course = ArchiveCourse()
     @State private var cruiseStart: Date?
     @State private var section: LibrarySection?
+    @GestureState private var lensZone: LibrarySection?
+    @State private var history: [String] = []
     @State private var steering: Date?
     private let turnDuration: TimeInterval = 1.58
     @State private var dragStart: ArchiveCourse?
@@ -244,6 +246,8 @@ struct LibraryView: View {
                     }
                 }
             }
+            .onChange(of: shelfData, initial: true) { history = PersonalShelf.decode(shelfData).recent }
+            .onChange(of: collection.revision) { refreshShelf() }
             .onChange(of: reading, initial: true) {
                 if reading {
                     ArchiveAudit.record("reading")
@@ -361,17 +365,20 @@ struct LibraryView: View {
     }
 
     private var shelfBookmarks: [String: ReadingRecord.ShelfBookmark] {
-        Dictionary(uniqueKeysWithValues: sampleBooks.compactMap { book -> (String, ReadingRecord.ShelfBookmark)? in
+        Dictionary(uniqueKeysWithValues: collection.display.compactMap { book -> (String, ReadingRecord.ShelfBookmark)? in
             let key = book.storageKey
             guard let record = records[key] else { return nil }
-            return (key, record.shelfBookmark(count: book.pages.count))
+            return (key, record.shelfBookmark(count: record.paragraphCount ?? book.pages.count))
         })
     }
 
     private func refreshShelf() {
-        records = Dictionary(uniqueKeysWithValues: sampleBooks.map { book in
-            (book.storageKey, ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard))
-        })
+        var next = [String: ReadingRecord]()
+        for book in sampleBooks + collection.display + recentBooks where next[book.storageKey] == nil {
+            let key = book.storageKey
+            next[key] = ReadingRecord.load(key: key, count: book.owned == nil ? book.pages.count : Int.max, store: .standard)
+        }
+        records = next
     }
 
     private func visitAtlas() {
@@ -482,8 +489,10 @@ struct LibraryView: View {
                                 .font(.caption).foregroundStyle(.cyan).padding(10).glassPill(radius: 12)
                         }.accessibilityIdentifier("hall-levels")
                     }
-                    ForEach(visibleBooks, id: \.element.id) { index, book in
-                        Button { fly(book) } label: {
+                    ForEach(visibleBooks, id: \.element.storageKey) { index, book in
+                        Button {
+                            if let current = collection.edition(for: book.storageKey) { fly(current) }
+                        } label: {
                             VStack(alignment:.leading,spacing:4){
                                 shelfLabel(book)
                                 Text(book.title).lineLimit(1).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
@@ -576,8 +585,27 @@ struct LibraryView: View {
         .padding(insets)
     }
 
+    private var recentBooks: [Book] {
+        var seen = Set<String>()
+        var result: [Book] = []
+        for key in history where seen.insert(key).inserted {
+            if let item = collection.directory.byBook[key]?.book ?? sampleBooks.first(where: { $0.storageKey == key }) {
+                result.append(item)
+                if result.count == 4 { break }
+            }
+        }
+        return result
+    }
+
     private var visibleBooks: [(offset: Int, element: Book)] {
-        collection.display.enumerated().filter { section == nil || $0.element.address.section == section }
+        if let section {
+            return collection.display.enumerated().filter { $0.element.address.section == section }
+        }
+        let recent = recentBooks
+        let books = recent.isEmpty ? Array(collection.display.prefix(4)) : recent
+        return books.enumerated().map { index, book in
+            (sampleBooks.firstIndex(where: { $0.storageKey == book.storageKey }) ?? (4 + index), book)
+        }
     }
 
     @available(iOS 27.1, *)
@@ -589,17 +617,42 @@ struct LibraryView: View {
         .axisBehavior(.verticalPreferred)
     }
 
-    private func zoneButton(_ zone: LibrarySection) -> some View {
+    private func zoneButton(_ zone: LibrarySection, vertical: Bool = true) -> some View {
+        let magnified = lensZone == zone
+        let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)
+        func nearest(_ delta: CGSize) -> LibrarySection? {
+            let shift = (vertical ? delta.height : delta.width) / (vertical ? 46 : 44)
+            let index = min(3, max(0, zone.rawValue + Int(shift.rounded())))
+            return collection.racks.indices.contains(collection.floor * 4 + index) ? LibrarySection(rawValue: index) : nil
+        }
         let current = section == zone
         return Button {
-            if current { stopRotation() } else { visit(zone) }
+            if lensZone == nil { if current { stopRotation() } else { visit(zone) } }
         } label: {
             Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))
-                .foregroundStyle(current ? Color.black : Color.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(current ? AtlasInk.ice : Color.clear, in: Circle())
+                .foregroundStyle(current || magnified ? Color.black : Color.primary)
+                .frame(width: 44, height: 44)
+                .background(current || magnified ? AtlasInk.ice : Color.clear, in: Circle())
+                .overlay {
+                    if magnified {
+                        Circle().fill(LinearGradient(colors: [.white.opacity(0.8), .clear, .cyan.opacity(0.28)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 1))
+                    }
+                }
                 .contentShape(Rectangle())
         }
+        .disabled(!available)
+        .zIndex(magnified ? 1 : 0)
+        .scaleEffect(reduceMotion ? 1 : (magnified ? 1.42 : current ? 1.06 : 1))
+        .offset(x: vertical && magnified && !reduceMotion ? -15 : 0)
+        .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: magnified)
+        .animation(reduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.68), value: current)
+        .simultaneousGesture(DragGesture(minimumDistance: 7, coordinateSpace: .global)
+            .updating($lensZone) { value, state, _ in state = nearest(value.translation) }
+            .onEnded { value in
+                if let target = nearest(value.translation) { visit(target) }
+            })
         .accessibilityIdentifier("zone-\(zone.rawValue)")
         .accessibilityLabel(collection.label(zone))
         .accessibilityValue(current ? (steering == nil ? "已到馆" : "转向中") : "前往")
@@ -612,7 +665,7 @@ struct LibraryView: View {
         return group {
             buttons {
                 ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
-                    zoneButton(zone).environment(\.colorScheme, .dark)
+                    zoneButton(zone, vertical: side).environment(\.colorScheme, .dark)
                 }
             }.glassPill(radius: 22)
             Button(action: visitAtlas) {
@@ -635,10 +688,12 @@ struct LibraryView: View {
         return Group {
             switch record.shelfMark {
             case .unopened:
-                Text((collection.directory.byBook[book.storageKey]?.code ?? book.address.number) + " · " + (book.owned == nil ? "样书" : collection.label(book.address.section)))
+                let place = collection.directory.byBook[book.storageKey]
+                let name = place.map { collection.racks[$0.rack].title } ?? "样书"
+                Text((place?.code ?? book.address.number) + " · " + name)
                     .tracking(1).foregroundStyle(AtlasInk.silver)
             case .visited:
-                Label("翻过 \(record.seen.count) 页", systemImage: "book").foregroundStyle(AtlasInk.ice)
+                Label(record.paragraphCount == nil ? "读至第 \(record.page + 1) 页" : "读至第 \(record.page + 1) 段", systemImage: "book").foregroundStyle(AtlasInk.ice)
             case .annotated:
                 Label("笔记 \(record.notes.count)", systemImage: "pencil").foregroundStyle(AtlasInk.gold)
             case .starred:

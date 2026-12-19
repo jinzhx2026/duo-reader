@@ -17,6 +17,7 @@ struct ReadingRecord: Codable, Equatable {
     var continuous: Bool?
     var flowPosition: Data?
     var flowPoints: Int?
+    var paragraphCount: Int?
     private var savedPassages: [PassageLocation]?
     var passageBookmarks: [PassageLocation] { savedPassages ?? [] }
 

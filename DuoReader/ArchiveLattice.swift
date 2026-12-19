@@ -22,7 +22,7 @@ struct ArchiveLattice {
     private(set) var solids: [Solid] = []
     private var random: UInt32 = 87119
 
-    init() {
+    init(tiers: Int = 8) {
         for axis in 0..<3 {
             for u in -3..<3 {
                 for v in -3..<3 {
@@ -45,7 +45,7 @@ struct ArchiveLattice {
         for axis in 0..<3 { continuation(axis) }
         for axis in [0,2] {
             for direction: Float in [-1,1] {
-                stacks(axis: axis, direction: direction)
+                stacks(axis: axis, direction: direction, tiers: min(8, max(1, tiers)))
             }
         }
         // Crosspieces suspend the four searchable galleries between the main
@@ -76,7 +76,7 @@ struct ArchiveLattice {
 
     /// A second pair of full-height book bays sits beyond each exhibit.
     /// Leave the centre and overhead routes open to the deeper lattice.
-    private mutating func stacks(axis: Int, direction: Float) {
+    private mutating func stacks(axis: Int, direction: Float, tiers: Int) {
         func whereAt(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> {
             axis == 0 ? [direction * z, y, x] : [x, y, direction * z]
         }
@@ -91,11 +91,12 @@ struct ArchiveLattice {
                 add(whereAt(x + post,0,z), extent(0.072,3.66,0.40), .steel)
                 add(whereAt(x + post,0,z-0.205), extent(0.025,3.66,0.034), .patina)
             }
-            for level in 0...8 {
+            let first = (8 - tiers) / 2
+            for level in first...(first + tiers) {
                 let base = -1.78 + Float(level) * 0.445
                 add(whereAt(x,base,z), extent(1.25,0.042,0.376), .bronze)
                 add(whereAt(x,base,z-0.191), extent(1.25,0.009,0.012), .patina)
-                if level == 8 { break }
+                if level == first + tiers { break }
                 let count = 14 + Int(unit() * 5)
                 let step = 1.196 / Float(count)
                 for j in 0..<count {

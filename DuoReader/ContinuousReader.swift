@@ -15,6 +15,7 @@ struct ContinuousReader: View {
     let reduced: Bool
     let returnToShelf: () -> Void
     let openDesk: () -> Void
+    var onQuote: ((Int, String) -> Void)? = nil
 
     struct Metrics: Equatable {
         let extent: CGSize
@@ -211,7 +212,19 @@ struct ContinuousReader: View {
                             paper: paper, format: layout, hinge: viewport.hinge, controlsVisible: false,
                             topInset: insets.top, bottomInset: insets.bottom,
                             leadingInset: insets.leading, trailingInset: insets.trailing,
-                            citation: nil, annotations: [:], chapter: edition.chapter, chapterShift: edition.metrics.shift)
+                            citation: nil, annotations: [:], chapter: edition.chapter, chapterShift: edition.metrics.shift,
+                            onOffset: { offset in
+            guard let original = edition.body.sourcePage(at: offset),
+                  source.pages.indices.contains(original) else { return }
+            var next = record
+            edition.save(offset, into: &next)
+            record = next
+            let text = source.pages[original] as NSString
+            let index = offset - edition.body.starts[original]
+            guard index >= 0, index < text.length else { return }
+            let range = text.paragraphRange(for: NSRange(location: index, length: 0))
+            onQuote?(original, text.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines))
+        })
             .frame(width: layout.size.width, height: layout.size.height)
             .overlay {
                 if cueOffset == offset { cue(edition, page: page, offset: offset) }
@@ -378,13 +391,12 @@ private extension ContinuousReader {
 
     func pinButton(_ edition: Edition, window: ReadingWindow, offset: Int) -> some View {
         let pins = record.passageBookmarks
-        let here = pins.contains { edition.body.locate($0, edition: source.storageKey) == offset }
         return Button { showingPins = true } label: {
-            Image(systemName: here ? "bookmark.fill" : "bookmark")
+            Image(systemName: "list.bullet")
                 .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
         }
         .buttonStyle(DockPressStyle())
-        .accessibilityLabel("正文书签")
+        .accessibilityLabel("阅读目录与历史标记")
         .accessibilityValue("共 \(pins.count) 枚")
         .accessibilityIdentifier("flow-pins")
         .padding(viewport.leadingTools ? .leading : .trailing,

@@ -110,7 +110,7 @@ struct Shelf3DView: View {
                 archive.name = "archive"
                 root.addChild(archive)
                 await Task.yield()
-                autoreleasepool { LibraryHall.install(in: archive, bindings: []) }
+                autoreleasepool { LibraryHall.install(in: archive, bindings: [], tiers: tierCount) }
                 await Task.yield()
                 autoreleasepool { buildGalleries(root: archive) }
                 await lightArchive(archive, in: observer)
@@ -252,7 +252,14 @@ struct Shelf3DView: View {
         }
     }
 
+    private var tierCount: Int { min(8, max(1, (store.racks.count + 3) / 4)) }
+
     func buildGalleries(root: Entity) {
+        if let hall = root.children.first(where: { $0.name == "atrium" }),
+           hall.findEntity(named: "tiers-\(tierCount)") == nil {
+            hall.removeFromParent()
+            LibraryHall.install(in: root, bindings: [], tiers: tierCount)
+        }
         let books = store.display
         let stamp = Entity()
         stamp.name = "racks-\(store.revision)"
@@ -287,7 +294,9 @@ struct Shelf3DView: View {
             let strip = ModelEntity(mesh: guide, materials: [trim])
             strip.position = position(0, radius - 0.18, y + 0.012)
             gallery.addChild(strip)
-            let sign = ArchiveBinding.plaque(for: section, label: store.label(section))
+            let rackIndex = store.floor * 4 + row
+            let motif = store.racks.indices.contains(rackIndex) ? store.racks[rackIndex].groupID : ""
+            let sign = ArchiveBinding.plaque(for: section, label: store.label(section), motif: motif)
             sign.name = "plate|\(row)|" + store.label(section)
             sign.scale = [0.396, 0.396, 1]
             sign.position = position(0, radius - 0.19, y - 0.069)

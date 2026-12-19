@@ -143,11 +143,15 @@ enum LibraryHall {
         }
     }
 
-    static func install(in root: Entity, bindings: [ArchiveBinding.Style]) {
+    static func install(in root: Entity, bindings: [ArchiveBinding.Style], tiers: Int = 8) {
         let hall = Entity()
         hall.name = "atrium"
         root.addChild(hall)
-        let geometry = ArchiveLattice()
+        let count = min(8, max(1, tiers))
+        let geometry = ArchiveLattice(tiers: count)
+        let stamp = Entity()
+        stamp.name = "tiers-\(count)"
+        hall.addChild(stamp)
         let finishes = ArchiveLattice.Surface.allCases
         var batches = Array(repeating: ArchiveMesh(), count: finishes.count)
         // Only real editions occupy the ledges. Keep the luminous structure and landmarks.
@@ -155,7 +159,7 @@ enum LibraryHall {
             for axis in 0..<3 { batches[solid.surface.rawValue].append(solid, faceAxis: axis) }
         }
         var chart = ArchiveMesh()
-        chart.chartPanels()
+        chart.chartPanels(tiers: count)
         if let mesh = chart.resource() {
             hall.addChild(ModelEntity(mesh: mesh, materials: [chartFinish()]))
         }
@@ -290,7 +294,7 @@ enum LibraryHall {
 // The far gallery has eight tiers on either side of the open sight line.
 // Bind a single star chart across their separate boards. No collision or text.
 private extension ArchiveMesh {
-    mutating func chartPanels() {
+    mutating func chartPanels(tiers: Int) {
         let heights: [Float] = [0.355, 0.386, 0.324, 0.372, 0.346, 0.381]
         for axis in [0, 2] {
             for direction: Float in [-1, 1] {
@@ -299,7 +303,8 @@ private extension ArchiveMesh {
                     var n = SIMD3<Float>.zero
                     n[axis] = -direction
                     let right = simd_cross(SIMD3<Float>(0, 1, 0), n)
-                    for row in 0..<8 {
+                    let first = (8 - tiers) / 2
+                    for row in first..<(first + tiers) {
                         for col in 0..<6 {
                             let seed = row * 7 + col * 5 + (side < 0 ? 1 : 0)
                             let height = heights[seed % heights.count]

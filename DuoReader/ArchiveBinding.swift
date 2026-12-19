@@ -93,14 +93,21 @@ enum ArchiveBinding {
         }
     }
 
-    static func plaque(for section: LibrarySection, label: String? = nil) -> ModelEntity {
+    static func plaque(for section: LibrarySection, label: String? = nil, motif: String = "") -> ModelEntity {
         let bounds = CGRect(x: 0, y: 0, width: 960, height: 148)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { output in
             let c = output.cgContext
-            let accent = UIColor(red: 0.64, green: 0.86, blue: 0.93, alpha: 1)
+            let styles: [String: (String, UIColor)] = [
+                "literature": ("text.quote", .systemOrange), "geography": ("mountain.2", .systemMint),
+                "astronomy": ("sparkles", .systemCyan), "maps": ("globe.asia.australia", .systemTeal),
+                "tech": ("cpu", .systemBlue), "science": ("atom", .systemGreen),
+                "history": ("building.columns", .systemYellow), "inbox": ("tray", .systemGray)
+            ]
+            let style = styles[motif] ?? ("books.vertical", UIColor.systemCyan)
+            let accent = style.1
             c.setFillColor(UIColor(red: 0.045, green: 0.081, blue: 0.108, alpha: 1).cgColor)
             c.fill(bounds)
             c.setStrokeColor(accent.withAlphaComponent(0.64).cgColor)
@@ -119,7 +126,11 @@ enum ArchiveBinding {
                 let anchor = CGPoint(x: x - size.width / 2, y: bounds.midY - size.height / 2)
                 text.draw(at: anchor, withAttributes: ink)
             }
-            glyph(section.code, center: 156, font: .monospacedSystemFont(ofSize: 88, weight: .medium), color: accent)
+            if !motif.isEmpty {
+                UIImage(systemName: style.0)?.withTintColor(accent, renderingMode: .alwaysOriginal)
+                    .draw(in: CGRect(x: 59, y: 44, width: 60, height: 60))
+            }
+            glyph(section.code, center: 183, font: .monospacedSystemFont(ofSize: 88, weight: .medium), color: accent)
             c.setFillColor(accent.withAlphaComponent(0.65).cgColor)
             c.fill(CGRect(x: 265, y: 36, width: 3, height: 76))
             let title = label ?? section.title

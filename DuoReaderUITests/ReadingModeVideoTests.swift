@@ -34,7 +34,7 @@ final class ReadingModeVideoTests: XCTestCase {
         for mode in ["notes", "atlas"] {
             dot.tap()
             if mode == "notes" {
-                let column = ["返回书架", "page-note", "bookmark", "目录", "字号", "纸色",
+                let column = ["返回书架", "page-note", "listen-now", "目录", "字号", "纸色",
                               "亮度", "进度", "compare-notes", "compare-atlas", "controls"]
                 checkTools(app, names: column, side: true)
                 let folio = second.frame
@@ -817,7 +817,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(state.contains("source=api") && state.contains("status=closed"), state)
             dot.tap()
             XCTAssertTrue(state.contains("tools=side"))
-            checkTools(app, names: ["page-note","bookmark","目录","reading-appearance","进度","星图"], side: true)
+            checkTools(app, names: ["page-note","listen-now","目录","reading-appearance","进度","星图"], side: true)
             tap("目录")
             tap("flow-start")
         }
@@ -1139,7 +1139,7 @@ final class ReadingModeVideoTests: XCTestCase {
         app.launch()
         let book = app.buttons["volume-2"]
         let dot = app.buttons["controls"]
-        let pin = app.buttons["bookmark"]
+        let listen = app.buttons["listen-now"]
         func take() {
             XCTAssertTrue(book.waitForExistence(timeout: 55))
             book.tap()
@@ -1153,20 +1153,27 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 8))
         target.tap()
         XCTAssertTrue(target.waitForNonExistence(timeout: 8))
-        if !pin.exists { dot.tap() }
-        pin.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(2))
-        XCTAssertEqual(pin.label, "移除书签")
+        if !app.buttons["返回书架"].exists { dot.tap() }
+        XCTAssertFalse(app.buttons["bookmark"].exists)
+        XCTAssertTrue(listen.waitForExistence(timeout: 12))
         app.buttons["返回书架"].tap()
         XCTAssertTrue(book.waitForExistence(timeout: 35))
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         take()
         XCTAssertTrue((dot.value as? String ?? "").contains("anchor=7 pages=7"))
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        dot.tap()
-        XCTAssertEqual(pin.label, "移除书签")
-        dot.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertFalse(app.buttons["bookmark"].exists)
+        if !listen.exists { dot.tap() }
+        listen.tap()
+        let back = app.buttons["lamp-close"]
+        XCTAssertTrue(back.waitForExistence(timeout: 25))
+        back.tap()
+        XCTAssertTrue(dot.waitForExistence(timeout: 25))
+        let ink = app.staticTexts["ink-6-0"]
+        XCTAssertTrue(ink.waitForExistence(timeout: 20))
+        ink.doubleTap()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20))
+
     }
 
     func testTopicFlight() {

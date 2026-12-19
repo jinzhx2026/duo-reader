@@ -65,6 +65,8 @@ struct SpreadReader: View {
     var bindingLayout: ReaderLayout? = nil
     var boundSecond = false
     var studyTerms: [String] = []
+    var onQuote: ((Int, String) -> Void)? = nil
+    var onOffset: ((Int) -> Void)? = nil
 
     var body: some View {
         if previewOnly {
@@ -99,15 +101,8 @@ struct SpreadReader: View {
                 }
             }
         }
-        .overlay {
-            if !flipDemo && studyTerms.isEmpty {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(turnGesture(window))
-            }
-        }
         .contentShape(Rectangle())
-        .simultaneousGesture(turnGesture(window), including: studyTerms.isEmpty ? .subviews : .all)
+        .simultaneousGesture(turnGesture(window), including: flipDemo ? .none : .all)
         .sensoryFeedback(.impact(weight: .light, intensity: 0.48), trigger: pageImpact)
         // Committing a turn must not depend on a particular display tick.
         // A re-grab or layout change cancels this exact landing.
@@ -399,6 +394,28 @@ struct SpreadReader: View {
                         CTFrameDraw(chapter.frame(i), cg)
                     }
                 }.frame(width: chapter.size.width, height: chapter.size.height)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { point in
+                    guard !previewOnly, landing == nil, drag == 0, let onOffset else { return }
+                    let frame = chapter.frame(i)
+                    let lines = CTFrameGetLines(frame) as! [CTLine]
+                    guard !lines.isEmpty else { return }
+                    var origins = [CGPoint](repeating: .zero, count: lines.count)
+                    CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+                    for (j, line) in lines.enumerated() {
+                        var up: CGFloat = 0, down: CGFloat = 0
+                        let width = CGFloat(CTLineGetTypographicBounds(line, &up, &down, nil))
+                        let x = point.x - origins[j].x
+                        let y = chapter.size.height - point.y - origins[j].y
+                        guard x >= 0, x < width, y >= -down - 2, y <= up + 2 else { continue }
+                        let offset = CTLineGetStringIndexForPosition(line, CGPoint(x: x, y: 0))
+                        let range = CTLineGetStringRange(line)
+                        if offset != kCFNotFound, range.length > 0 {
+                            onOffset(min(offset, range.location + range.length - 1))
+                        }
+                        break
+                    }
+                }
                 Text("\(i+1) / \(book.pages.count)").font(.footnote.monospacedDigit())
                     .accessibilityIdentifier(previewOnly ? "" : "page-\(i+1)")
                     .accessibilityHidden(previewOnly)
@@ -446,10 +463,20 @@ struct SpreadReader: View {
                                            weight: .medium, design: .serif))
                     .tracking(2).lineLimit(1).minimumScaleFactor(0.76)
             }
-            printedText(i, body: paragraphs)
-                .font(.system(size: fontSize * scale, design: .serif))
-                .lineSpacing(compact ? 3 : 7)
-                .minimumScaleFactor(0.66)
+            let blocks = Array(paragraphs.components(separatedBy: compact ? "\n" : "\n\n").enumerated())
+            VStack(alignment: .leading, spacing: compact ? 3 : 14) {
+                ForEach(blocks, id: \.offset) { number, block in
+                    printedText(i, body: block)
+                        .font(.system(size: fontSize * scale, design: .serif))
+                        .lineSpacing(compact ? 3 : 7)
+                        .minimumScaleFactor(0.66)
+                        .accessibilityIdentifier("ink-\(i)-\(number)")
+                        .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { _ in
+                            guard !previewOnly, landing == nil, drag == 0 else { return }
+                            onQuote?(i, block)
+                        })
+                }
+            }
             Spacer(minLength: 0)
             HStack(spacing: 9) {
                 if sideBySide && second { Spacer(minLength: 0) }

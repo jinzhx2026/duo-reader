@@ -47,7 +47,7 @@ struct ReaderScreen: View {
     #endif
     @State private var pendingPage = 0
     @State private var inserting = false
-    @State private var pinPreview = false
+    @State private var tappedQuote: String?
     @Environment(\.accessibilityReduceMotion) private var deviceReduced
     @AppStorage("desk.quiet") private var quietDesk = false
     private var systemReducedMotion: Bool { deviceReduced || quietDesk }
@@ -143,7 +143,7 @@ struct ReaderScreen: View {
                          leadingInset: insets.leading + (viewport.leadingTools ? reserve : 0),
                          trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
                          citation: citation, annotations: record.notes, previewOnly: compare,
-                         bindingLayout: compare ? layout : nil)
+                         bindingLayout: compare ? layout : nil, onQuote: editQuote)
             resting
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
@@ -157,7 +157,7 @@ struct ReaderScreen: View {
                          trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
                              citation: citation, annotations: record.notes,
                              bindingLayout: layout, boundSecond: textSecond,
-                             studyTerms: mode == .atlas ? graph.topics.map(\.name) : [])
+                             studyTerms: mode == .atlas ? graph.topics.map(\.name) : [], onQuote: editQuote)
                     .frame(width: pages.size.width, height: pages.size.height)
                     .clipped()
                     .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("study-area"))
@@ -183,7 +183,7 @@ struct ReaderScreen: View {
                 .frame(width: pages.size.width, height: pages.size.height)
                 .overlay {
                     ReadingRibbon(layout: pages, second: window.anchor != window.base,
-                                  progress: (inserting || pinPreview) ? 1 : 0, reduced: reduceMotion)
+                                  progress: inserting ? 1 : 0, reduced: reduceMotion)
                 }
                 .frame(width: layout.size.width, height: layout.size.height,
                        alignment: compare ? textAlignment : .center)
@@ -208,12 +208,7 @@ struct ReaderScreen: View {
         .onChange(of: record.page) { pulse = nil; touch = nil }
         .onChange(of: layout) { pulse = nil; touch = nil }
         .onChange(of: mode) { pulse = nil; touch = nil }
-        .allowsHitTesting(!inserting && !pinPreview && exitTicket == nil)
-        .task(id: pinPreview) {
-            guard pinPreview else { return }
-            do { try await Task.sleep(for: .milliseconds(950)) } catch { return }
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : 0.48)) { pinPreview = false }
-        }
+        .allowsHitTesting(!inserting && exitTicket == nil)
         .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
         .onChange(of: window, initial: true) {
             record.visit(window)
@@ -344,22 +339,20 @@ struct ReaderScreen: View {
                 .accessibilityHidden(lamp != nil)
             if let lamp {
                 ReadingLamp(section: book.address.section, text: lamp, page: record.page + 1,
-                            viewport: viewport, insets: insets, pages: book.pages,
+                            viewport: viewport, insets: insets, pages: book.pages, startOnEntry: true,
                             turn: { target, next in
                     record.page = target
                     self.lamp = next
                 }) {
                     self.lamp = nil
                 }
-            } else if viewport.offersListening && record.continuous != true &&
-                      !controlsVisible && !inserting && mode == .book {
-                Button(action: openLamp) {
-                    Label("听本页", systemImage: "waveform")
-                        .padding(.horizontal, 16).frame(minHeight: 44)
-                        .background(.regularMaterial, in: Capsule())
-                }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, insets.bottom + 4)
+            } else if !inserting && mode == .book &&
+                        (record.continuous == true || (!controlsVisible && !viewport.systemTools)) {
+                listenButton
+                    .background(.ultraThinMaterial, in: Circle())
+                    .padding(.trailing, insets.trailing + 7)
+                    .padding(.top, insets.top + (record.continuous == true ? 110 : 8))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
         .sheet(isPresented: $showAppearance) {
@@ -375,6 +368,21 @@ struct ReaderScreen: View {
         .onChange(of: flowPoints) {
             if flowPoints > 0 { record.flowPoints = flowPoints }
         }
+    }
+
+    private var listenButton: some View {
+        Button(action: openLamp) {
+            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("听书")
+        .accessibilityIdentifier("listen-now")
+    }
+
+    private func editQuote(_ index: Int, _ quote: String) {
+        guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }
+        record.page = index
+        tappedQuote = quote
+        writingPage = PageAddress(book: book.storageKey, page: index)
     }
 
     private func openLamp() {
@@ -410,7 +418,7 @@ struct ReaderScreen: View {
                 ContinuousReader(source: book, viewport: viewport, insets: insets,
                                  paper: paper, record: $record, trace: trace,
                                  inserting: inserting, reduced: reduceMotion, returnToShelf: returnToShelf,
-                                 openDesk: { showAppearance = true })
+                                 openDesk: { showAppearance = true }, onQuote: editQuote)
                     .allowsHitTesting(!inserting)
                     .overlay(Color.black.opacity(dimming).allowsHitTesting(false))
             } else {
@@ -441,11 +449,13 @@ struct ReaderScreen: View {
                 showAtlas = false
             }
         }
-        .sheet(item: $writingPage) { anchor in
+        .sheet(item: $writingPage, onDismiss: { tappedQuote = nil }) { anchor in
             let index = anchor.page
             let passage = graph.passages.first { $0.address.page == index }
+            let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)
+            let selectedQuote = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]
             ReadingNote(title: book.title, page: index,
-                        passage: passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil) ?? passage?.original ?? book.pages[index],
+                        passage: selectedQuote,
                         lines: passage?.lines ?? [],
                         initial: passage?.note ?? "", starred: passage?.important ?? false) { text, important, quote in
                 let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
@@ -494,7 +504,6 @@ struct ReaderScreen: View {
     }
 
     private func header(showTitle: Bool, window: ReadingWindow, side: Bool) -> some View {
-        let marked = record.bookmarks.contains(record.page)
         let group = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout())
         return group {
             Button {
@@ -532,18 +541,7 @@ struct ReaderScreen: View {
                     }
                 }
             }
-            Button {
-                record.toggleBookmark()
-                if !marked {
-                    withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : 0.52)) { pinPreview = true }
-                }
-            } label: {
-                Text(marked ? "移除" : "夹签").font(.subheadline.weight(.medium))
-                    .foregroundColor(marked ? AtlasInk.gold : .white)
-                    .frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
-            }
-            .accessibilityLabel(marked ? "移除书签" : "添加书签")
-            .accessibilityIdentifier("bookmark")
+            listenButton.glassOrb()
         }
         .foregroundColor(.white).buttonStyle(DockPressStyle())
         .padding(.horizontal, side ? 0 : 16).padding(.top, 6)
@@ -588,16 +586,7 @@ struct ReaderScreen: View {
                 }
             }
             DuoBarItem(placement: .topBarTrailing) {
-                Button {
-                    record.toggleBookmark()
-                    if record.bookmarks.contains(record.page) {
-                        withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : 0.52)) { pinPreview = true }
-                    }
-                } label: {
-                    Image(systemName: record.bookmarks.contains(record.page) ? "bookmark.fill" : "bookmark")
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }.accessibilityLabel(record.bookmarks.contains(record.page) ? "移除书签" : "添加书签")
-                    .accessibilityIdentifier("bookmark")
+                listenButton
             }
             DuoBarItem(placement: .bottomBar) {
                 dockItem("list.bullet", "目录") { panel = .contents }
