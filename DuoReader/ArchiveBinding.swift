@@ -106,7 +106,14 @@ enum ArchiveBinding {
                 "tech": ("cpu", .systemBlue), "science": ("atom", .systemGreen),
                 "history": ("building.columns", .systemYellow), "inbox": ("tray", .systemGray)
             ]
-            let style = styles[motif] ?? ("books.vertical", UIColor.systemCyan)
+            // Keep the same engraving across launches, renames and floor moves.
+            let custom: [(String, UIColor)] = [
+                ("leaf", .systemMint), ("moon.stars", .systemIndigo),
+                ("diamond", .systemOrange), ("waveform", .systemTeal),
+                ("sun.max", .systemYellow), ("hexagon", .systemCyan)
+            ]
+            let seed = motif.utf8.reduce(0) { ($0 * 31 + Int($1)) % 65521 }
+            let style = styles[motif] ?? custom[seed % custom.count]
             let accent = style.1
             c.setFillColor(UIColor(red: 0.045, green: 0.081, blue: 0.108, alpha: 1).cgColor)
             c.fill(bounds)

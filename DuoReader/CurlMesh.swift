@@ -39,7 +39,7 @@ struct CurlMesh {
         let wave = max(0, sin(Float.pi * p))
         let finger = min(1, max(0, Float(grab)))
         let corner = abs(2 * finger - 1)
-        let curlLength = Float.pi * (0.213 - 0.027 * corner) * pow(wave, 0.74)
+        let curlLength = Float.pi * (0.225 - 0.023 * corner) * pow(wave, 0.74)
         let ds = 1 / Float(Self.columns)
         let stacked = layout.stacked
         var points = [Vertex]()
@@ -71,13 +71,13 @@ struct CurlMesh {
             // alone would give the free edge a sharp V at an interior grip.
             let rounded = (sqrt(distance * distance + 0.0225) - 0.15) / 0.8611874
             let local = rounded * (1.25 - 0.25 * rounded)
-            let delay = wave * (0.034 * distance * distance + 0.125 * corner * local)
+            let delay = wave * (0.026 * distance * distance + 0.112 * corner * local)
             if pull {
                 // Integrate from the held fore-edge back toward the stack.
                 // The unexposed length stays left of the book clip. Keep
                 // every segment inextensible, including during a reversal.
                 let tip = max(0, p - delay)
-                let height = max(0, sin(.pi * tip)) * (0.108 + 0.028 * corner)
+                let height = max(0, sin(.pi * tip)) * (0.099 + 0.024 * corner)
                 let start = points.count
                 var x = tip, z: Float = 0
                 var projected = tip

@@ -699,12 +699,15 @@ struct LibraryView: View {
             Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))
                 .foregroundStyle(current || magnified ? Color.black : Color.primary)
                 .frame(width: 44, height: 44)
-                .background(current || magnified ? AtlasInk.ice : Color.clear, in: Circle())
-                .overlay {
+                .background {
+                    // Reflect light behind the ink so magnification preserves contrast.
                     if magnified {
-                        Circle().fill(LinearGradient(colors: [.white.opacity(0.8), .clear, .cyan.opacity(0.28)],
+                        Circle().fill(LinearGradient(colors: [.white, AtlasInk.ice, .cyan],
                                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                             .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 1))
+                            .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+                    } else {
+                        Circle().fill(current ? AtlasInk.ice : Color.clear)
                     }
                 }
                 .contentShape(Rectangle())

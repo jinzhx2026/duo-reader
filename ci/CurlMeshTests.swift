@@ -6,6 +6,15 @@ import CoreGraphics
 func testCurl() {
     precondition(MemoryLayout<CurlMesh.Vertex>.stride == 32)
     precondition(MemoryLayout<CurlMesh.Vertex>.offset(of: \.uv) == 16)
+    let pair = ReadingWindow(count: 12, spread: true, anchor: 4)
+    let slow = PageLanding(start: Date(), from: 0.42, projected: 0.5, window: pair)
+    let fast = PageLanding(start: Date(), from: 0.42, projected: 0.9, window: pair, speed: 5)
+    let cancel = PageLanding(start: Date(), from: 0.12, projected: 0.1, window: pair)
+    precondition(cancel.landingIntensity(grip: 0.5) == 0)
+    precondition(slow.landingIntensity(grip: 0) == slow.landingIntensity(grip: 1))
+    precondition(slow.landingIntensity(grip: 0) < slow.landingIntensity(grip: 0.5))
+    precondition(fast.landingIntensity(grip: 0.5) > slow.landingIntensity(grip: 0.5))
+    precondition(fast.landingIntensity(grip: 0.5) < 0.54)
     let cols = CurlMesh.columns
     precondition(CurlMesh.indices.count == cols * CurlMesh.rows * 6)
     precondition(Set(CurlMesh.indices).count == CurlMesh.vertexCount)

@@ -114,6 +114,15 @@ struct PageLanding {
         initialSlope = distance > 0 ? min(3, along * CGFloat(duration) / distance) : 0
     }
 
+    // The broad edge seats more paper together. Use release velocity only
+    // along the completed turn, never the speed of a retreating finger.
+    func landingIntensity(grip: CGFloat) -> Double {
+        guard target != nil else { return 0 }
+        let edge = min(1, abs(2 * Double(grip) - 1))
+        let flick = min(1, Double(initialSlope * abs(to - from)) / max(duration * 4, 0.001))
+        return 0.24 + 0.15 * (1 - edge) + 0.14 * flick
+    }
+
     // A new drag takes over at the interpolated position, even when
     // reversing a landing between display ticks.
     static func combined(resumed: CGFloat, translation: CGFloat) -> CGFloat {

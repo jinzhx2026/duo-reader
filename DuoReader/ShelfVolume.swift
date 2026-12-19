@@ -51,7 +51,7 @@ enum ShelfVolume {
         tabs.name = "ribbons"
         volume.addChild(tabs)
         // One continuous bookmark exits the page block, crosses the head
-        // and hangs down the spine. Keep the gold note markers separate.
+        // and exposes only a short brass tab over the head of the spine.
         let ribbon = Entity()
         ribbon.name = "reading-ribbon"
         let silk = SimpleMaterial(color: UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1),
@@ -59,7 +59,7 @@ enum ShelfVolume {
         let brass = SimpleMaterial(color: UIColor(red: 0.91, green: 0.63, blue: 0.28, alpha: 1),
                                    roughness: 0.31, isMetallic: true)
         let x: Float = 0, y = size.y / 2, z = size.z / 2
-        let width = size.x * 0.29
+        let width = min(size.x * 0.24, 0.014)
         // Scale only the travel axis. Keep the ribbon inside the paper block
         // with a margin at both boards, even on the first and last pages.
         let travel = max(0.0001, (size.x - 0.017 - width) * 0.5 - 0.002)
@@ -76,8 +76,9 @@ enum ShelfVolume {
         }
         strip([width, 0.032, 0.002], [x, y - 0.010, z - 0.043], silk)
         strip([width, 0.002, 0.049], [x, y + 0.005, z - 0.019], silk)
-        strip([width, 0.026, 0.002], [x, y - 0.008, z + 0.004], silk)
-        let tip = y - 0.021 + width * 0.28
+        let drop = width * 0.60 + 0.004
+        strip([width, drop, 0.002], [x, y + 0.005 - drop / 2, z + 0.004], silk)
+        let tip = y + 0.005 - drop
         strip([width, width * 0.92, 0.0036], [x, tip, z + 0.005], brass)
         let jade = SimpleMaterial(color: UIColor(red: 0.04, green: 0.48, blue: 0.46, alpha: 1),
                                   roughness: 0.18, isMetallic: false)

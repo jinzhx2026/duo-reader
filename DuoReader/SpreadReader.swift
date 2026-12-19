@@ -23,6 +23,7 @@ struct SpreadReader: View {
     @State private var pickup: TurnPickup?
     @State private var landing: PageLanding?
     @State private var pageImpact = 0
+    @State private var landingStrength = 0.3
     @Environment(\.accessibilityReduceMotion) private var motionOff
     @AppStorage("desk.quiet") private var silentDesk = false
     @State private var grabYNorm: CGFloat = 0.85
@@ -103,7 +104,7 @@ struct SpreadReader: View {
         }
         .contentShape(Rectangle())
         .simultaneousGesture(turnGesture(window), including: flipDemo ? .none : .all)
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.48), trigger: pageImpact)
+        .sensoryFeedback(.impact(weight: .light, intensity: landingStrength), trigger: pageImpact)
         // Committing a turn must not depend on a particular display tick.
         // A re-grab or layout change cancels this exact landing.
         .task(id: landing?.start) { @MainActor in
@@ -114,7 +115,10 @@ struct SpreadReader: View {
             drag = 0
             landing = nil
             if let target = current.target {
-                if !motionOff && !silentDesk { pageImpact += 1 }
+                if !motionOff && !silentDesk {
+                    landingStrength = current.landingIntensity(grip: grabYNorm)
+                    pageImpact += 1
+                }
                 page = target
             }
         }
