@@ -61,7 +61,7 @@ struct ReaderScreen: View {
     @State private var showAppearance = false
     @State private var controlsVisible: Bool
     private enum Panel: String, Identifiable {
-        case contents = "目录", progress = "进度"
+        case contents = "目录与进度"
         var id: String { rawValue }
     }
 
@@ -331,6 +331,7 @@ struct ReaderScreen: View {
                  side ? (viewport.leadingTools ? insets.leading : insets.trailing) + 8 : 0)
         .frame(maxWidth: .infinity, alignment: side ? (viewport.leadingTools ? .leading : .trailing) : .center)
         .padding(.bottom, insets.bottom + (side ? 6 : 0))
+        .padding(.top, controlsVisible ? 0 : insets.top + 6)
     }
 
     var body: some View {
@@ -340,7 +341,7 @@ struct ReaderScreen: View {
                 .accessibilityHidden(lamp != nil)
             if let lamp {
                 ReadingLamp(section: book.address.section, text: lamp, page: record.page + 1,
-                            viewport: viewport, insets: insets, pages: book.pages, startOnEntry: quickListen,
+                            viewport: viewport, insets: insets, pages: book.pages, bookTitle: book.title, startOnEntry: quickListen,
                             turn: { target, next in
                     record.page = target
                     self.lamp = next
@@ -352,7 +353,7 @@ struct ReaderScreen: View {
                 listenButton
                     .background(.ultraThinMaterial, in: Circle())
                     .padding(.trailing, insets.trailing + 7)
-                    .padding(.top, insets.top + (record.continuous == true ? 110 : 8))
+                    .padding(.top, insets.top + (record.continuous == true ? 110 : 64))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
@@ -467,29 +468,24 @@ struct ReaderScreen: View {
         }
         .sheet(item: $panel) { panel in
             NavigationStack {
-                Group {
-                    switch panel {
-                    case .contents: contents
-                    case .progress: progress
-                    }
-                }
+                contents
                 .navigationTitle(panel.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("完成") {
-                            if panel == .progress && self.panel == .progress { record.page = pendingPage }
+                            if self.panel == .contents && book.pages.indices.contains(pendingPage) { record.page = pendingPage }
                             self.panel = nil
                         }
                     }
-                    if panel == .progress {
+                    Group {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("取消") { self.panel = nil }
                         }
                     }
                 }
             }
-            .presentationDetents(panel == .contents ? [.large] : [.medium, .large])
+            .presentationDetents([.large])
         }
     }
 
@@ -594,7 +590,7 @@ struct ReaderScreen: View {
                 listenButton
             }
             DuoBarItem(placement: .bottomBar) {
-                dockItem("list.bullet", "目录") { panel = .contents }
+                dockItem("list.bullet", "目录") { pendingPage = record.page; panel = .contents }
             }
             DuoBarItem(placement: .bottomBar) {
                 Button { showAppearance = true } label: {
@@ -602,12 +598,6 @@ struct ReaderScreen: View {
                 }
                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
 
-            }
-            DuoBarItem(placement: .bottomBar) {
-                dockItem("chart.bar", "进度") {
-                    pendingPage = record.page
-                    panel = .progress
-                }
             }
             if window.spread {
                 DuoBarItem(placement: .bottomBar) {
@@ -634,13 +624,9 @@ struct ReaderScreen: View {
     }
 
     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
-            dockItem("list.bullet", "目录") { panel = .contents }
+            dockItem("list.bullet", "目录") { pendingPage = record.page; panel = .contents }
             dockItem("person.text.rectangle", "设置") { showAppearance = true }
                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
-            dockItem("chart.bar", "进度") {
-                pendingPage = record.page
-                panel = .progress
-            }
             if window.spread {
                 dockItem("note.text", "笔记") { enter(.notes) }
                     .accessibilityLabel("对照笔记")
@@ -680,6 +666,7 @@ struct ReaderScreen: View {
 
     private var contents: some View {
         List {
+            Section { progress.listRowInsets(EdgeInsets()) }
             Section {
                 Button {
                     panel = nil

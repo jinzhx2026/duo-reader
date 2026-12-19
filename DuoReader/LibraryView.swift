@@ -358,7 +358,7 @@ struct LibraryView: View {
         .sheet(isPresented: $deskOpen, onDismiss: {
             if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }
         }) {
-            ReaderServiceDesk(start: .page)
+            ReaderServiceDesk(start: .hall)
         }
         .onChange(of: autoTour) { resumeDeskTour = autoTour }
         .fullScreenCover(isPresented: $showAtlas, onDismiss: {

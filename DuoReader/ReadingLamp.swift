@@ -424,6 +424,7 @@ struct ReadingLamp: View {
     let viewport: BookViewport
     let insets: EdgeInsets
     let pages: [String]
+    var bookTitle = ""
     var startOnEntry = false
     var localImport = false
     @State private var requestedStart = false
@@ -597,7 +598,7 @@ struct ReadingLamp: View {
         }
         .sheet(isPresented: $parallel) { ParallelReading() }
         .sheet(isPresented: $settings) {
-            ReaderServiceDesk(start: .voice, voice: voice)
+            ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { voice.stop(); close() })
         }
         .onChange(of: phase) {
             if phase == .background { voice.stop() }
@@ -639,6 +640,7 @@ struct ReadingLamp: View {
                 heading
                 Spacer()
                 Image(systemName: "lamp.desk.fill").font(.largeTitle).foregroundStyle(gold)
+                Text(bookTitle).font(.headline).lineLimit(1).accessibilityIdentifier("listening-book")
                 Text(text.title).font(.title2.weight(.medium))
                 Spacer()
                 controls
@@ -672,7 +674,8 @@ struct ReadingLamp: View {
                         .animation(reduced ? nil : .easeOut(duration: 0.35), value: voice.highlight != nil)
                 }
                 .frame(maxHeight: 120)
-            Text(section.name + "馆 · " + text.title)
+            Text(bookTitle).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.72)
+            Text(text.title)
                 .font(.caption.weight(.medium))
                 .tracking(1.6)
                 .lineLimit(1)

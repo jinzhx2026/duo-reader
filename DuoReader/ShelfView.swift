@@ -122,7 +122,7 @@ struct ContentView: View {
                 }
             }
         }
-        .statusBarHidden(true)
+        .statusBarHidden(opened != nil)
         .overlay {
             if let book = closing {
                 ClosingJacket(book: book) {
@@ -138,33 +138,18 @@ struct ContentView: View {
         }
         .overlay {
             if splash {
-                if entranceStarted && hallReady != nil {
-                    EntranceView(looping: ProcessInfo.processInfo.arguments.contains("-entrance")) {
-                        withAnimation(.easeOut(duration: 0.6)) { splash = false }
-                    }
-                    .transition(.opacity)
-                } else {
-                    LibraryThreshold {
-                        entranceStarted = true
-                    }
-                    .allowsHitTesting(!entranceStarted)
-                    .overlay(alignment: .bottom) {
-                        if entranceStarted {
-                            ProgressView().tint(.white).padding(.bottom, 30)
-                        }
-                    }
-                    .transition(.opacity)
+                LibraryThreshold(started: entranceStarted, ready: hallReady != nil) {
+                    entranceStarted = true
+                } finish: {
+                    withAnimation(.easeOut(duration: 0.32)) { splash = false }
                 }
+                .transition(.opacity)
             }
         }
     }
 }
 
-// MARK: - 开书光影：聚光锥 + 封面扫光 + 书脊金粉 + 封面 3D 翻开
-// 借鉴：Aceternity Spotlight（大椭圆低透明填充约 0.21 + 重模糊 + 2s ease 入场的参数原理，
-// 自有许可证，仅借原理未移植源码）；EmergeTools/Pow shine（MIT，对角扫光约 1s 的原理）；
-// twostraws/Vortex magic/fireflies（MIT，中心 burst、黄光 ramp 渐隐、plusLighter 的参数原理）
-// → SwiftUI TimelineView/Canvas/rotation3DEffect 原生落地，不引外部依赖。
+// MARK: - Centered jacket reveal
 struct OpenBookView: View {
     let book: Book
     let destination: ReadingDestination?
@@ -239,7 +224,6 @@ struct OpenBookView: View {
             let appear = ease(t / 0.45)
             let shineP = clamp01((t - 0.15) / 0.9)
             let openP = ease((t - 0.55) / 0.85)
-            let burstP = clamp01((t - 0.6) / 0.95)
             let fade = looping ? clamp01((t - 3.05) / 0.3) : 0
             GeometryReader { geo in
                 // 展开后双页总宽≈1.93*bookW（含 158° 透视与 1.05 放大），取 0.40 屏宽使封二+内页完整入画不裁切
@@ -247,57 +231,6 @@ struct OpenBookView: View {
                 let bookH = bookW * 1.60
                 ZStack {
                     Color.black.opacity(appear * (1 - fade)).ignoresSafeArea()
-                    // 双侧聚光锥：大椭圆重模糊（Spotlight 参数原理）
-                    Ellipse().fill(Color.white.opacity(0.20 * appear * (1 - fade)))
-                        .frame(width: geo.size.width * 1.15, height: 250)
-                        .blur(radius: 48).rotationEffect(.degrees(-32))
-                        .offset(x: -geo.size.width * 0.22, y: -geo.size.height * 0.34)
-                    Ellipse().fill(Color.cyan.opacity(0.16 * appear * (1 - fade)))
-                        .frame(width: geo.size.width * 1.15, height: 250)
-                        .blur(radius: 48).rotationEffect(.degrees(32))
-                        .offset(x: geo.size.width * 0.22, y: -geo.size.height * 0.34)
-                    // 书下光池
-                    Ellipse().fill(Color(red: 1, green: 0.85, blue: 0.45).opacity(0.28 * appear * (1 - fade)))
-                        .frame(width: bookW * 1.5, height: 90).blur(radius: 34)
-                        .offset(y: bookH * 0.56)
-                    // 开书光束：Aceternity Background Beams 参数原理（约20条细曲线、stroke 0.5–1、
-                    // 逐条 stagger 延迟、pathLength 生长、径向 mask 渐隐；自有许可证仅借原理未移植源码）
-                    // → Canvas 原生：14 条三次贝塞尔自书脊扇形向上生长，进度随 openP 错峰
-                    Canvas { ctx, size in
-                        let cx = size.width / 2 - bookW / 2 + bookW * 0.42 * openP
-                        let cy = size.height / 2
-                        for i in 0..<14 {
-                            let f = Double(i) / 13.0            // 0 左 … 1 右
-                            let grow = clamp01(openP * 1.35 - f * 0.35)   // stagger 生长
-                            guard grow > 0 else { continue }
-                            let spread = (f - 0.5) * 2          // -1 … 1
-                            let endX = cx + spread * size.width * 0.46
-                            let endY = cy - size.height * (0.34 + 0.10 * (1 - abs(spread)))
-                            var path = Path()
-                            path.move(to: CGPoint(x: cx, y: cy))
-                            path.addCurve(to: CGPoint(x: endX, y: endY),
-                                          control1: CGPoint(x: cx + spread * size.width * 0.10, y: cy - size.height * 0.22),
-                                          control2: CGPoint(x: cx + spread * size.width * 0.34, y: cy - size.height * 0.30))
-                            let trimmed = path.trimmedPath(from: 0, to: grow)
-                            let alpha = (1 - fade) * 0.9 * sin(grow * .pi / 2)
-                            // 辉光底层 + 亮芯双描：Beams 细线在深底上靠 plusLighter 叠亮（第29轮增亮）
-                            ctx.stroke(trimmed,
-                                       with: .linearGradient(
-                                           Gradient(colors: [Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha * 0.22),
-                                                             Color.cyan.opacity(alpha * 0.12), .clear]),
-                                           startPoint: CGPoint(x: cx, y: cy),
-                                           endPoint: CGPoint(x: endX, y: endY)),
-                                       style: StrokeStyle(lineWidth: 4.2, lineCap: .round))
-                            ctx.stroke(trimmed,
-                                       with: .linearGradient(
-                                           Gradient(colors: [Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha),
-                                                             Color.cyan.opacity(alpha * 0.5), .clear]),
-                                           startPoint: CGPoint(x: cx, y: cy),
-                                           endPoint: CGPoint(x: endX, y: endY)),
-                                       style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
-                        }
-                    }
-                    .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
                     leaves(viewport, insets, width: bookW, height: bookH,
                            open: openP, shine: shineP, appear: appear)
                         .opacity(1 - fade)
@@ -306,25 +239,6 @@ struct OpenBookView: View {
                                 beginReading(spread: layout.spread)
                             }
                         }
-                    // 书脊金粉 burst：放射 + 黄光 ramp 渐隐（Vortex 参数原理）
-                    Canvas { ctx, size in
-                        guard burstP > 0, burstP < 1 else { return }
-                        let cx = size.width / 2 - bookW / 2 + bookW * 0.42 * openP, cy = size.height / 2
-                        for i in 0..<64 {
-                            let ang = rand(i, 11) * 2 * .pi
-                            let dist = (0.25 + rand(i, 13)) * 230 * ease(burstP)
-                            let x = cx + cos(ang) * dist
-                            let y = cy + sin(ang) * dist * 0.82 - burstP * 46
-                            let alpha = sin(burstP * .pi) * 0.74
-                            let r = 0.35 + rand(i, 17) * 1.25
-                            ctx.fill(Path(ellipseIn: CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)),
-                                     with: .radialGradient(Gradient(colors: [Color.yellow.opacity(alpha * 0.30), .clear]),
-                                                           center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r * 2.4))
-                            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                                     with: .color(Color(red: 1, green: 0.86, blue: 0.42).opacity(alpha)))
-                        }
-                    }
-                    .blendMode(.plusLighter).ignoresSafeArea().allowsHitTesting(false)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -368,7 +282,8 @@ struct OpenBookView: View {
         let spread = layout.spread
         let fullWidth = spread ? 2 * w : w
         let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
-        let origin = spread ? -w * (1 - open) * 0.5 : (folding ? 0 : w * 0.5 * open)
+        let extensionRatio = max(0.0, -cos(Double.pi * open))
+        let origin = spread ? -w * (1 - extensionRatio) * rest * 0.5 : 0
         let flow = flowCache.resolve(book, record: record, viewport: viewport, insets: insets)
         let printedBook = flow?.edition.book ?? book
         let anchor = flow?.page ?? record.page
@@ -382,12 +297,6 @@ struct OpenBookView: View {
                                  previewOnly: true, chapter: flow?.edition.chapter,
                                  chapterShift: flow?.edition.metrics.shift ?? 0)
         return ZStack {
-            if !spread && !reduceMotion {
-                FoldingLeaves(progress: folding ? 1 : 0, depth: window.foldedDepth(),
-                              stock: PaperTone.white.color, cover: book.color) { EmptyView() }
-                    .frame(width: w, height: h).offset(x: -w)
-                    .opacity(open >= 0.999 ? 1 : 0)
-            }
             paper
                 .environment(\.bindingFold, folding || reduceMotion ? 1 : 0)
                 .frame(width: size.width, height: size.height)
@@ -410,18 +319,10 @@ struct OpenBookView: View {
                 .mask(alignment: .trailing) {
                     Rectangle().frame(width: spread && !folding && !withdrawing ? w : fullWidth)
                 }
-                .background(alignment: .leading) {
-                    if !spread && !reduceMotion {
-                        WrappedJoint(progress: folding ? 1 : 0,
-                                     depth: window.foldedDepth(), width: w,
-                                     stock: PaperTone.white.color, cover: book.color)
-                            .shadow(color: .black.opacity(0.36), radius: 3, x: -1, y: 3)
-                    }
-                }
             cover(bookW: w, bookH: h, shineP: shine, openP: open)
-                .rotation3DEffect(.degrees(-180 * open), axis: (x: 0, y: 1, z: 0),
-                                  anchor: .leading, perspective: 0.42)
-                .shadow(color: .black.opacity(0.38), radius: 16, x: 7, y: 6)
+                .rotation3DEffect(.degrees((spread ? -180.0 : -90.0) * open), axis: (x: 0, y: 1, z: 0),
+                                  anchor: .leading, perspective: 0.16)
+                .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
                 .offset(x: spread ? w * 0.5 : 0)
                 .opacity(!spread && !reduceMotion && open >= 0.999 ? 0 : (folding || (spread && withdrawing) ? 0 : 1))
         }

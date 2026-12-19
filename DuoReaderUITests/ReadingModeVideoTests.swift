@@ -100,7 +100,7 @@ final class ReadingModeVideoTests: XCTestCase {
         }
         func scrub() {
             dot.tap()
-            app.buttons["进度"].tap()
+            app.buttons["目录"].tap()
             XCTAssertTrue(slider.waitForExistence(timeout: 8))
             slider.adjust(toNormalizedSliderPosition: 1)
             XCTAssertTrue(app.staticTexts["第 12 / 12 页"].waitForExistence(timeout: 8))
@@ -647,7 +647,7 @@ final class ReadingModeVideoTests: XCTestCase {
         dot.tap()
         continueAfterFailure = true
         if side {
-            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: true)
+            checkTools(app, names: ["目录","reading-appearance","星图"], side: true)
             touch("reading-appearance")
             XCTAssertTrue(app.buttons["appearance-done"].waitForExistence(timeout: 8))
             let font = app.buttons["desk-font"]
@@ -666,10 +666,10 @@ final class ReadingModeVideoTests: XCTestCase {
             app.buttons["appearance-done"].tap()
             XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 10))
         } else {
-            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
+            checkTools(app, names: ["目录","reading-appearance","星图"], side: false)
         }
         continueAfterFailure = false
-        touch("进度")
+        touch("目录")
         let slider = app.sliders["阅读进度"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
         let endPage = app.staticTexts["第 12 / 12 页"]
@@ -748,7 +748,7 @@ final class ReadingModeVideoTests: XCTestCase {
             let state = dot.value as? String ?? ""
             print("NATIVE PHONE " + state)
             XCTAssertTrue(state.contains("tools=horizontal") && state.contains("pages=1"))
-            checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
+            checkTools(app, names: ["目录","reading-appearance","星图"], side: false)
         }
         app.buttons["目录"].tap()
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 10))
@@ -773,7 +773,7 @@ final class ReadingModeVideoTests: XCTestCase {
         let state = dot.value as? String ?? ""
         print("PHONE LAYOUT " + state)
         XCTAssertTrue(state.contains("source=phoneFixture") && state.contains("tools=horizontal"))
-        checkTools(app, names: ["目录","reading-appearance","进度","星图"], side: false)
+        checkTools(app, names: ["目录","reading-appearance","星图"], side: false)
         app.buttons["目录"].tap()
         XCTAssertTrue(app.buttons["flow-start"].waitForExistence(timeout: 12))
         app.buttons["flow-start"].tap()
@@ -823,7 +823,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(state.contains("source=api") && state.contains("status=closed"), state)
             dot.tap()
             XCTAssertTrue(state.contains("tools=side"))
-            checkTools(app, names: ["page-note","listen-now","目录","reading-appearance","进度","星图"], side: true)
+            checkTools(app, names: ["page-note","listen-now","目录","reading-appearance","星图"], side: true)
             tap("目录")
             tap("flow-start")
         }

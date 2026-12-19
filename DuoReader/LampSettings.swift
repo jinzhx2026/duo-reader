@@ -320,6 +320,7 @@ struct ReaderServiceDesk: View {
     @StateObject private var reader: LampVoice
     private var preferences = LampPreferences()
     private let initial: Drawer
+    var returnToBook: (() -> Void)? = nil
     private let currentMode: Binding<Bool>?
     private let existingPoints: Int?
     @AppStorage("desk.points") private var points = 20
@@ -335,9 +336,10 @@ struct ReaderServiceDesk: View {
     private let brass = Color(red: 0.94, green: 0.79, blue: 0.51)
     private let vellum = Color(red: 0.973, green: 0.95, blue: 0.878)
 
-    init(start: Drawer, voice: LampVoice? = nil, currentMode: Binding<Bool>? = nil, existingPoints: Int? = nil) {
+    init(start: Drawer, voice: LampVoice? = nil, returnToBook: (() -> Void)? = nil, currentMode: Binding<Bool>? = nil, existingPoints: Int? = nil) {
         self.existingPoints = existingPoints
         initial = start
+        self.returnToBook = returnToBook
         self.currentMode = currentMode
         _drawer = State(initialValue: start)
         _reader = StateObject(wrappedValue: voice ?? LampVoice())
@@ -346,8 +348,13 @@ struct ReaderServiceDesk: View {
     var body: some View {
         VStack(spacing: 0) {
             masthead
+            if let returnToBook {
+                Button("结束听书，返回阅读") { dismiss(); returnToBook() }
+                    .foregroundStyle(.white).frame(minHeight: 44)
+                    .accessibilityIdentifier("listen-return")
+            }
             HStack(spacing: 6) {
-                ForEach(Drawer.allCases, id: \.self) { section in
+                ForEach(initial == .hall ? Drawer.allCases : [initial], id: \.self) { section in
                     Button { drawer = section } label: {
                         Text(section.rawValue).font(.headline).tracking(2)
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -403,7 +410,7 @@ struct ReaderServiceDesk: View {
                 if height != .compact {
                     Text("知树图书馆  ·  读者证").font(.caption2).tracking(2).foregroundStyle(brass)
                 }
-                Text("读者服务台").font(.system(.title2, design: .serif, weight: .semibold))
+                Text(initial == .hall ? "读者服务台" : (initial == .voice ? "听书设置" : "阅读设置")).font(.system(.title2, design: .serif, weight: .semibold))
                     .foregroundStyle(vellum).accessibilityIdentifier("desk-title")
             }
             Spacer(minLength: 2)

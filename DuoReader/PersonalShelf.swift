@@ -527,7 +527,7 @@ struct VolumeText: View {
             if let lamp {
                 ReadingLamp(section: store.directory.byBook[volume.storageKey]?.book.address.section ?? .literature,
                             text: lamp, page: (position ?? reading.page) + 1, viewport: viewport, insets: insets,
-                            pages: paragraphs, startOnEntry: true, localImport: true, turn: { target, next in
+                            pages: paragraphs, bookTitle: volume.title, startOnEntry: true, localImport: true, turn: { target, next in
                     position = target
                     self.lamp = next
                 }) { self.lamp = nil }
