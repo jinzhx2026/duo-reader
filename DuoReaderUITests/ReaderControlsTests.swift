@@ -34,8 +34,8 @@ final class ReaderControlsTests: XCTestCase {
         try tap("目录")
         try tap("jump-3")
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
-        try tap("bookmark")
-        XCTAssertEqual(app.buttons["bookmark"].label, "移除书签")
+        XCTAssertFalse(app.buttons["bookmark"].exists)
+        if !app.buttons["reading-appearance"].exists { dot.tap() }
         try tap("reading-appearance")
         let font = app.buttons["desk-font"]
         XCTAssertTrue(font.waitForExistence(timeout: 10))
@@ -59,10 +59,12 @@ final class ReaderControlsTests: XCTestCase {
         try tap("完成")
         XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 5))
         record("before", expected: "1")
+        if !app.buttons["目录"].exists { dot.tap() }
         try tap("目录")
-        try tap("saved-3")
+        try tap("jump-3")
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["bookmark"].label, "移除书签")
+        XCTAssertFalse(app.buttons["bookmark"].exists)
+        if !app.buttons["返回书架"].exists { dot.tap() }
         record("after", expected: "3")
         try tap("返回书架")
         XCTAssertTrue(app.buttons["飞出"].waitForExistence(timeout: 18))

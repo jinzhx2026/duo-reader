@@ -71,6 +71,17 @@ final class TurnVideoTests: XCTestCase {
         let upper: CGFloat = spread ? 0.28 : 0.15
         let lower: CGFloat = spread ? 0.61 : 0.84
         check(spread ? "1,2" : "1", initial: true)
+        let command = app.buttons["listen-now"]
+        XCTAssertFalse(command.exists)
+        XCTAssertFalse(app.buttons["阅读设置"].exists)
+        let paper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.51))
+        paper.press(forDuration: 0.65)
+        guard command.waitForExistence(timeout: 12) else { XCTFail("Hold did not reveal paper tools"); return }
+        let close = app.buttons["controls"]
+        XCTAssertFalse(command.frame.intersects(close.frame))
+        paper.tap()
+        XCTAssertTrue(command.waitForNonExistence(timeout: 10))
+        check(spread ? "1,2" : "1", initial: true)
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         // Start on visible paper, clear of the Duo system toolbar.
         let right: CGFloat = spread ? 0.92 : 0.76
@@ -136,6 +147,8 @@ final class TurnVideoTests: XCTestCase {
             print("LISTEN FROM PAGE", position.value ?? "", app.buttons["lamp-play"].label)
             back.tap()
             XCTAssertTrue(dot.waitForExistence(timeout: 30))
+            XCTAssertFalse(listen.exists)
+            print("PAPER TOOLS hidden at entry, hold, dismiss, turn, listen and return passed")
         }
         check(spread ? "3,4" : "2")
         RunLoop.current.run(until: Date().addingTimeInterval(1))

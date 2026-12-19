@@ -5,7 +5,7 @@ struct PaperTools<Items: View>: View {
     let width: CGFloat
     @ViewBuilder var items: () -> Items
     var body: some View {
-        ToolRows(limit: max(44, width - 32)) {
+        ToolRows(limit: max(44, width - 24)) {
             items()
         }
         .buttonStyle(.plain)

@@ -259,7 +259,7 @@ struct ContinuousReader: View {
                                     PaperCommand(icon: "headphones", title: "听书")
                                 }.accessibilityIdentifier("listen-now")
                                 pinButton(edition, window: window, offset: offset)
-                                flowActions(window, selection, points, page, pages.count, info, false)
+                                flowActions(window, selection, points)
                                 Button { focusReading = true } label: { PaperCommand(icon: "chevron.down", title: "收起") }
                                     .accessibilityIdentifier("flow-focus")
                             }
@@ -279,24 +279,23 @@ struct ContinuousReader: View {
 }
 
 private extension ContinuousReader {
-    @ViewBuilder func flowActions(_ window: ReadingWindow, _ selection: Binding<Int>, _ points: Int,
-                                  _ page: Int, _ total: Int, _ info: String, _ side: Bool) -> some View {
+    @ViewBuilder func flowActions(_ window: ReadingWindow, _ selection: Binding<Int>, _ points: Int) -> some View {
         Button { record.continuous = nil } label: {
-            Text("原版").frame(width: 44, height: 44).contentShape(Rectangle())
+            PaperCommand(icon: "book", title: "原版")
         }
             .accessibilityIdentifier("flow-original")
         Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-            Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+            PaperCommand(icon: "chevron.left", title: "上一页")
         }
         .disabled(window.previous == nil)
         .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
         Button { if let next = window.next { selection.wrappedValue = next } } label: {
-            Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+            PaperCommand(icon: "chevron.right", title: "下一页")
         }
         .disabled(window.next == nil)
         .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
         Button { openDesk() } label: {
-            Text("设置").frame(width: 44, height: 44).contentShape(Rectangle())
+            PaperCommand(icon: "textformat.size", title: "设置")
         }
             .accessibilityIdentifier("flow-settings").accessibilityValue("\(points)")
 

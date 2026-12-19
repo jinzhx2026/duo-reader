@@ -973,7 +973,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["flow-restore"].waitForExistence(timeout: 30))
         app.buttons["flow-restore"].tap()
         check(["page=1", "offset=0", "spread=true", "font=20", "tools=horizontal"])
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: true)
+        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
         app.buttons["flow-next"].tap()
         let turned = check(["page=3"])
         guard let anchor = turned["offset"], let original = turned["original"] else {
@@ -999,7 +999,7 @@ final class ReadingModeVideoTests: XCTestCase {
             let result = check(same + ["posture=" + posture, "stacked=\(stacked)",
                                        "spread=\(posture != "closed")", "pins=1"])
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-            XCTAssertEqual(result["tools"], stacked ? "horizontal" : "side")
+            XCTAssertEqual(result["tools"], "horizontal")
             checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
             return result
         }

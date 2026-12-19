@@ -32,6 +32,7 @@ final class ProgressVideoTests: XCTestCase {
             XCTAssertTrue(slider.waitForNonExistence(timeout: 8))
         }
         func verifyAtlas(_ count: Int) {
+            if !app.buttons["星图"].exists { dot.tap() }
             app.buttons["星图"].tap()
             let scope = app.staticTexts["atlas-scope"]
             XCTAssertTrue(scope.waitForExistence(timeout: 10))
