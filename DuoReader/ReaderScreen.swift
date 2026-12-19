@@ -760,7 +760,10 @@ struct ReaderScreen: View {
             panel = nil
         } label: {
             HStack {
-                Text("第 \(i + 1) 页")
+                Text("第 \(i + 1) 页").monospacedDigit()
+                if let title = book.pages[i].components(separatedBy: "\n\n").first, title != book.pages[i] {
+                    Text(title).lineLimit(1).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if record.notes[i] != nil {
                     Image(systemName: record.importantNotes.contains(i) ? "star.fill" : "pencil")
@@ -774,11 +777,13 @@ struct ReaderScreen: View {
     }
 
     private var progress: some View {
-        VStack(spacing: 22) {
-            Text(book.title).font(.headline)
-            Text("第 \(pendingPage + 1) / \(book.pages.count) 页").monospacedDigit()
-            Text("点“完成”跳到所选页。途经的页面不计入已翻阅。")
-                .font(.footnote).foregroundStyle(.secondary)
+        VStack(spacing: 6) {
+            HStack {
+                Text(book.title).font(.headline).lineLimit(1)
+                Spacer()
+                Text("第 \(pendingPage + 1) / \(book.pages.count) 页").monospacedDigit()
+            }
+            Text("拖动预览，点“完成”跳转").font(.caption).foregroundStyle(.secondary)
             if book.pages.count > 1 {
                 Slider(value: Binding(get: { Double(pendingPage) },
                                       set: { pendingPage = Int($0.rounded()) }),
@@ -793,7 +798,7 @@ struct ReaderScreen: View {
                 #endif
             }
         }
-        .tint(.teal).padding(24)
+        .tint(.teal).padding(.horizontal, 16).padding(.vertical, 10)
     }
 }
 

@@ -1187,8 +1187,12 @@ final class ReadingModeVideoTests: XCTestCase {
         dot.tap()
         app.buttons["目录"].tap()
         let target = app.buttons["jump-7"]
-        XCTAssertTrue(target.waitForExistence(timeout: 8))
-        if !target.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.sliders["阅读进度"].waitForExistence(timeout: 12))
+        for _ in 0..<3 {
+            if target.exists && target.isHittable { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(target.waitForExistence(timeout: 8) && target.isHittable)
         target.tap()
         XCTAssertTrue(target.waitForNonExistence(timeout: 8))
         if !app.buttons["返回书架"].exists { dot.tap() }
