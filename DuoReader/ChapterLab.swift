@@ -162,7 +162,7 @@ struct ChapterLab: View {
                         map(inline, embedded: true)
                     }
                 } printed: {
-                    resting.pageSlot(page - page % 2 + (layout.stacked ? 1 : 0))
+                    resting.pageSlot(page - page % 2 + 1)
                 }
             }
             .frame(width: size.width, height: size.height)

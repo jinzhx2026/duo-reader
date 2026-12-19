@@ -149,6 +149,10 @@ struct StarAtlas: View {
         }
         .foregroundStyle(palette.text)
         .preferredColorScheme(companion == nil ? (palette.printed ? .light : .dark) : nil)
+        .onChange(of: companion?.mode.wrappedValue) {
+            if companion?.mode.wrappedValue == .notes { tab = .notes }
+            else if companion?.mode.wrappedValue == .atlas && tab == .notes { tab = .sky }
+        }
         .onChange(of: tab) {
             partnerIndex = nil
             companion?.mode.wrappedValue = tab == .notes ? .notes : .atlas
@@ -291,7 +295,8 @@ struct StarAtlas: View {
 
     private func sourceTitle(_ hit: KnowledgeMap.Passage) -> some View {
         HStack(spacing: 6) {
-            let label = evidence?.entries[hit.address.page].label ?? "第 \(hit.address.page + 1) 页"
+            let unit = hit.address.book.hasPrefix("owned.") ? "段" : "页"
+            let label = evidence?.entries[hit.address.page].label ?? "第 \(hit.address.page + 1) \(unit)"
             Text("《\(hit.book)》 · \(label)")
             if hit.bookmarked { Image(systemName: "bookmark.fill") }
         }

@@ -174,7 +174,7 @@ struct ReaderScreen: View {
             } partner: {
                 companion(layout, insets: insets)
             } printed: {
-                resting.pageSlot(full.base + (layout.stacked ? 1 : 0))
+                resting.pageSlot(full.base + 1)
             }
             .frame(width: layout.size.width, height: layout.size.height)
             Group {
@@ -269,7 +269,7 @@ struct ReaderScreen: View {
             record.page = destination.address.page
             controlsVisible = false
         }
-        .padding(.leading, max(0, insets.leading - 18))
+        .padding(.trailing, max(0, insets.trailing - 18))
         .padding(.top, layout.stacked ? 0 : max(0, insets.top - 20))
         .padding(.bottom, max(0, insets.bottom - 20))
         .clipped()
@@ -552,7 +552,7 @@ struct ReaderScreen: View {
 
     @ToolbarContentBuilder
     private func readerBar(_ window: ReadingWindow, feedback: String) -> some ToolbarContent {
-        DuoBarItem(placement: .topBarLeading) {
+        DuoBarItem(placement: .bottomBar) {
             Button { controlsVisible.toggle() } label: {
                 Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
             }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")

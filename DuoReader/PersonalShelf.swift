@@ -1,4 +1,5 @@
 import SwiftUI
+import NaturalLanguage
 import UniformTypeIdentifiers
 
 // The catalog recreates Book.id on launch. Persist edition keys only.
@@ -449,6 +450,22 @@ struct VolumeText: View {
     let viewport: BookViewport
     let insets: EdgeInsets
     let prepared: [String]?
+    var citedParagraph: Int? = nil
+
+    nonisolated private static func subjects(_ excerpt: String) -> [String] {
+        let tagger = NLTagger(tagSchemes: [.lexicalClass])
+        tagger.string = excerpt
+        var result = [String]()
+        tagger.enumerateTags(in: excerpt.startIndex..<excerpt.endIndex, unit: .word, scheme: .lexicalClass,
+                             options: [.omitWhitespace, .omitPunctuation]) { tag, range in
+            let word = String(excerpt[range])
+            if (tag == .noun || tag == .otherWord || tag == nil), (2...16).contains(word.count),
+               !result.contains(word) { result.append(word) }
+            return result.count >= 6
+        }
+        return result
+    }
+
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
     @State private var paragraphs: [String] = []
@@ -541,6 +558,16 @@ struct VolumeText: View {
             do { try await Task.sleep(for: .milliseconds(reduced ? 150 : 620)) } catch { return }
             close()
         }
+        .task(id: position) {
+            guard let i = position, paragraphs.indices.contains(i) else { return }
+            try? await Task.sleep(for: .milliseconds(1400))
+            guard !Task.isCancelled, !closing, position == i else { return }
+            let excerpt = String(paragraphs[i].prefix(240))
+            let terms = await Task.detached(priority: .utility) { Self.subjects(excerpt) }.value
+            guard !Task.isCancelled, !closing, position == i else { return }
+            reading.remember(i, text: excerpt, terms: terms)
+            reading.save(key: volume.storageKey, store: .standard)
+        }
         .sheet(item: $annotation) { anchor in
             let i = anchor.page
             let old = reading.notes[i]
@@ -557,7 +584,7 @@ struct VolumeText: View {
                 else { paragraphs = try await Task.detached { try ImportedBook.open(url).paragraphs }.value }
                 guard !paragraphs.isEmpty else { failed = true; return }
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
-                position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+                position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
                 if let position { keep(position) }
             } catch { failed = true }
         }

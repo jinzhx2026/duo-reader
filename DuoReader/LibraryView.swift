@@ -363,7 +363,7 @@ struct LibraryView: View {
         .onChange(of: autoTour) { resumeDeskTour = autoTour }
         .fullScreenCover(isPresented: $showAtlas, onDismiss: {
             refreshShelf()
-            if let destination, let book = sampleBooks.first(where: { $0.storageKey == destination.address.book }) {
+            if let destination, let book = collection.edition(for: destination.address.book) {
                 fly(book)
             } else if resumeTour {
                 cruiseStart = Date()
@@ -371,7 +371,7 @@ struct LibraryView: View {
         }) {
             StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources)) { id, annotation in
                 guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }
-                var record = ReadingRecord.load(key: id.book, count: source.text.pages.count, store: .standard)
+                var record = ReadingRecord.load(key: id.book, count: source.record.paragraphCount ?? source.text.pages.count, store: .standard)
                 record.annotate(id.page, annotation)
                 record.save(key: id.book, store: .standard)
             } open: { link in
@@ -406,6 +406,12 @@ struct LibraryView: View {
         atlasSources = sampleBooks.map { book in
             let saved = ReadingRecord.load(key: book.storageKey, count: book.pages.count, store: .standard)
             return ReadingSource(key: book.storageKey, title: book.title, text: book.text, record: saved)
+        }
+        let vocabulary = Array(Set(sampleBooks.flatMap { $0.text.subjects }))
+        atlasSources += collection.index.volumes.compactMap { volume in
+            let saved = ReadingRecord.load(key: volume.storageKey, count: Int.max, store: .standard)
+            return ReadingSource.imported(key: volume.storageKey, title: volume.title,
+                                          record: saved, vocabulary: vocabulary)
         }
         showAtlas = true
     }

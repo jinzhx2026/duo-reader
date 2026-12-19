@@ -103,7 +103,8 @@ struct ContentView: View {
                             VolumeText(close: {
                                 guard closing == nil else { return }
                                 closing = book
-                            }, volume: volume, viewport: viewport, insets: insets, prepared: book.preparedImport ? book.pages : nil)
+                            }, volume: volume, viewport: viewport, insets: insets, prepared: book.preparedImport ? book.pages : nil,
+                               citedParagraph: destination?.address.book == book.storageKey ? destination?.address.page : nil)
                             .allowsHitTesting(closing == nil)
                         } else {
                             ReaderScreen(book: book, destination: destination,

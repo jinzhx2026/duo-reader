@@ -77,7 +77,7 @@ struct ReaderLayout: Equatable {
     func comparison(_ mode: ReadingMode) -> Bool { spread && mode != .book }
 
     // The binding belongs to the book, not the display divider.
-    var readingSecond: Bool { !stacked }
+    var readingSecond: Bool { false }
 
     func pages(for mode: ReadingMode) -> Self {
         comparison(mode) ? ReaderLayout(single: leafSize(second: readingSecond)) : self

@@ -1,6 +1,20 @@
 import Foundation
 
 func testKnowledgeMap() {
+    var imported = ReadingRecord()
+    imported.paragraphCount = 120_000
+    imported.remember(110_000, text: "灯塔照亮了海面。", terms: ["灯塔"])
+    imported.annotate(110_000, ReadingAnnotation(text: "", important: true, quote: "灯塔照亮了海面。", subject: nil))
+    precondition(imported.importantNotes == [110_000])
+    let first = ReadingSource.imported(key: "owned.x", title: "航行", record: imported, vocabulary: [])!
+    imported.remember(99, text: "岸上的灯塔。", terms: ["灯塔"])
+    let other = ReadingSource.imported(key: "owned.y", title: "港口", record: imported, vocabulary: [])!
+    let tree = KnowledgeMap([first, other])
+    precondition(tree.topics.first?.crossesBooks == true && tree.passages.count == 3)
+    precondition(first.text.pages.count == 1 && tree.passages.first?.address.page == 110_000)
+    precondition(KnowledgeMap([first]).topics.first?.crossesBooks == false)
+    for index in 0..<40 { imported.remember(index, text: "河流", terms: ["河流"]) }
+    precondition(imported.extracts?.count == 32 && imported.extracts?.first?.index == 8)
     let editions: [LibraryText] = [.harbor, .river, .night, .maps]
     precondition(Set(editions.flatMap(\.pages)).count == 48)
     let old = try! JSONDecoder().decode(ReadingRecord.self, from: Data(#"{"page":4,"bookmarks":[4]}"#.utf8))

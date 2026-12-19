@@ -140,7 +140,7 @@ func testHingeLayout() {
     for anchor in 0..<12 {
         for layout in [closed, half, open, rotated, closed] {
             for mode in [ReadingMode.book, .notes, .atlas] {
-                let second = !layout.stacked
+                let second = false
                 let pages = layout.pages(for: mode)
                 precondition(pages.spread == (layout.spread && mode == .book))
                 let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)

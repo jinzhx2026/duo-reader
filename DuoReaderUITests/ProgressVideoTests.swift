@@ -23,7 +23,7 @@ final class ProgressVideoTests: XCTestCase {
             XCTAssertTrue(state.contains("anchor=\(page) pages=\(page)"))
         }
         func scrub(_ confirmation: String) {
-            app.buttons["进度"].tap()
+            app.buttons["目录"].tap()
             let slider = app.sliders["阅读进度"]
             XCTAssertTrue(slider.waitForExistence(timeout: 8))
             slider.adjust(toNormalizedSliderPosition: 1)

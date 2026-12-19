@@ -12,6 +12,24 @@ struct ReadingSource {
     let title: String
     let text: LibraryText
     var record: ReadingRecord
+    var paragraphIDs: [Int]? = nil
+
+    static func imported(key: String, title: String, record: ReadingRecord, vocabulary: [String]) -> Self? {
+        var contents = [Int: String]()
+        var words = Set(vocabulary)
+        for extract in record.extracts ?? [] {
+            contents[extract.index] = extract.text
+            words.formUnion(extract.terms)
+        }
+        for (id,note) in record.notes where !note.quote.isEmpty {
+            contents[id] = note.quote
+            if let subject = note.subject { words.insert(subject) }
+        }
+        let ids = contents.keys.sorted()
+        guard !ids.isEmpty else { return nil }
+        let text = LibraryText(subjects: words.sorted(), pages: ids.compactMap { contents[$0] })
+        return Self(key: key, title: title, text: text, record: record, paragraphIDs: ids)
+    }
 }
 
 struct KnowledgeMap {
@@ -65,7 +83,7 @@ struct KnowledgeMap {
 
     let passages: [Passage]
     var notes: [Passage] {
-        passages.filter { !$0.note.isEmpty }.sorted { $0.priority > $1.priority }
+        passages.filter { !$0.note.isEmpty || $0.important }.sorted { $0.priority > $1.priority }
     }
     let topics: [Topic]
     let links: [Link]
@@ -75,10 +93,11 @@ struct KnowledgeMap {
         var documents = [Passage]()
         for book in books {
             let record = book.record
-            for (page, text) in book.text.pages.enumerated() {
-                guard includeUnseen || record.seen.contains(page) ||
+            for (offset, text) in book.text.pages.enumerated() {
+                let page = book.paragraphIDs?[offset] ?? offset
+                guard book.paragraphIDs != nil || includeUnseen || record.seen.contains(page) ||
                         record.bookmarks.contains(page) || record.notes[page] != nil else { continue }
-                let parts = text.components(separatedBy: "\n\n")
+                let parts = book.paragraphIDs != nil ? [text] : text.components(separatedBy: "\n\n")
                 let heading = parts.count > 1 ? parts[0] : ""
                 let body = parts.count > 1 ? parts.dropFirst().joined(separator: "\n") : text
                 let lines = Self.sentences(body)
@@ -90,11 +109,15 @@ struct KnowledgeMap {
             }
         }
         passages = documents
+        var hitsByTerm = [String: [Passage]]()
+        for document in documents {
+            for word in document.subjects { hitsByTerm[word, default: []].append(document) }
+        }
         let ranking = Self.rank(documents)
         let ranked = ranking.keys.sorted { a, b in
             ranking[a]! == ranking[b]! ? a < b : ranking[a]! > ranking[b]!
         }.map { name in
-            let hits = documents.filter { $0.subjects.contains(name) }.sorted {
+            let hits = (hitsByTerm[name] ?? []).sorted {
                 $0.priority(for: name) > $1.priority(for: name)
             }
             return Topic(name: name, sources: hits)
@@ -149,15 +172,17 @@ struct KnowledgeMap {
         var scores = seed
         for _ in 0..<16 {
             var next = seed.mapValues { $0 * 0.15 }
+            var unlinked = 0.0
             for a in names {
                 let out = matrix[a] ?? [:]
                 let mass = 0.85 * (scores[a] ?? 0)
-                let degree = names.reduce(0.0) { $0 + (out[$1] ?? 0) }
-                for b in names {
-                    let share = degree > 0 ? (out[b] ?? 0) / degree : (seed[b] ?? 0)
-                    next[b, default: 0] += mass * share
+                let degree = out.values.reduce(0,+)
+                if degree == 0 { unlinked += mass; continue }
+                for (b, weight) in out {
+                    next[b, default: 0] += mass * weight / degree
                 }
             }
+            for b in names { next[b, default: 0] += unlinked * (seed[b] ?? 0) }
             scores = next
         }
         return scores

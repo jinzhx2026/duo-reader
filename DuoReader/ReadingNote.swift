@@ -11,6 +11,7 @@ struct ReadingNote: View {
     @State private var starred: Bool
     @State private var confirmRemoval = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
     private let existing: Bool
 
     init(title: String, page: Int, unit: String = "页", passage: String, lines: [String] = [], initial: String, starred: Bool,
@@ -21,7 +22,7 @@ struct ReadingNote: View {
         _passage = State(initialValue: passage)
         self.lines = lines
         self.onSave = onSave
-        existing = !initial.isEmpty
+        existing = !initial.isEmpty || starred
         _text = State(initialValue: initial)
         _starred = State(initialValue: starred)
     }
@@ -43,10 +44,21 @@ struct ReadingNote: View {
                     Text(passage).font(.system(.body, design: .serif))
                         .foregroundStyle(AtlasInk.silver).lineLimit(4)
                         .padding(.leading, 14).overlay(alignment: .leading) {
-                            Capsule().fill(AtlasInk.ice).frame(width: 2)
+                            Capsule().fill(starred ? AtlasInk.gold : AtlasInk.ice).frame(width: starred ? 4 : 2)
+                        }
+                        .background(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 6).fill(AtlasInk.gold.opacity(0.14))
+                                .scaleEffect(x: starred ? 1 : 0, anchor: .leading)
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            if starred {
+                                Image(systemName: "sparkles").foregroundStyle(AtlasInk.gold)
+                                    .offset(x: 6, y: -12)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
                         }
                     Button {
-                        starred.toggle()
+                        withAnimation(reduced ? nil : .spring(duration: 0.46)) { starred.toggle() }
                     } label: {
                         Label(starred ? "已标为重点" : "标为重点", systemImage: starred ? "star.fill" : "star")
                             .foregroundStyle(AtlasInk.gold)
@@ -85,7 +97,7 @@ struct ReadingNote: View {
                         onSave(text, starred, passage)
                         dismiss()
                     }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!starred && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("note-save")
                 }
             }

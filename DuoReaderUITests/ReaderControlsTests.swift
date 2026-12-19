@@ -52,7 +52,7 @@ final class ReaderControlsTests: XCTestCase {
         XCTAssertNotEqual(brightness.normalizedSliderPosition, oldBrightness)
         try tap("appearance-done")
         XCTAssertTrue(app.staticTexts["page-3"].waitForExistence(timeout: 5))
-        try tap("进度")
+        try tap("目录")
         let slider = app.sliders["阅读进度"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
         slider.adjust(toNormalizedSliderPosition: 0)

@@ -18,6 +18,19 @@ struct ReadingRecord: Codable, Equatable {
     var flowPosition: Data?
     var flowPoints: Int?
     var paragraphCount: Int?
+    struct Extract: Codable, Equatable {
+        let index: Int
+        let text: String
+        let terms: [String]
+    }
+    private(set) var extracts: [Extract]?
+
+    mutating func remember(_ index: Int, text: String, terms: [String]) {
+        guard index >= 0, index < (paragraphCount ?? 0), !text.isEmpty else { return }
+        var recent = (extracts ?? []).filter { $0.index != index }
+        recent.append(Extract(index: index, text: String(text.prefix(240)), terms: Array(terms.prefix(6))))
+        extracts = Array(recent.suffix(32))
+    }
     private var savedPassages: [PassageLocation]?
     var passageBookmarks: [PassageLocation] { savedPassages ?? [] }
 
@@ -95,7 +108,7 @@ struct ReadingRecord: Codable, Equatable {
         var values = notes
         var value = annotation
         value.text = String(annotation.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800))
-        values[page] = value.text.isEmpty ? nil : value
+        values[page] = value.text.isEmpty && !value.important ? nil : value
         annotations = values.isEmpty ? nil : values
     }
 
@@ -107,6 +120,7 @@ struct ReadingRecord: Codable, Equatable {
         guard let data = store.data(forKey: key),
               var record = try? JSONDecoder().decode(Self.self, from: data)
         else { return Self() }
+        record.extracts = record.extracts?.filter { $0.index >= 0 && $0.index < count }
         record.page = min(max(0, record.page), max(0, count - 1))
         record.bookmarks = record.bookmarks.filter { $0 >= 0 && $0 < count }
         record.visited = record.visited?.filter { $0 >= 0 && $0 < count }

@@ -13,7 +13,7 @@ func closeLeaves(_ ticket: Binding<UUID?>, reduced: Bool, finish: @escaping () -
         return
     }
     let token = UUID()
-    withAnimation(.easeInOut(duration: 1.46), completionCriteria: .removed) {
+    withAnimation(.easeInOut(duration: 0.78), completionCriteria: .removed) {
         ticket.wrappedValue = token
     } completion: {
         guard ticket.wrappedValue == token else { return }
@@ -49,7 +49,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
         }
         .onChange(of: showing, initial: true) {
             if showing && !reduced {
-                withAnimation(.easeInOut(duration: 1.46)) { deployed = true }
+                withAnimation(.easeInOut(duration: 0.78)) { deployed = true }
             } else { deployed = showing }
         }
     }
@@ -72,64 +72,31 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
 
     var body: some View {
         let stacked = layout.stacked
-        let other = layout.leafSize(second: stacked)
+        let other = layout.leafSize(second: true)
+        let first = layout.leafSize(second: false)
         let phase = ComparisonPhase(progress: progress, reduced: reduced)
-        let fold = phase.fold
-        let reveal = phase.cardOpacity
-        let cross = destinationSecond == stacked && !reduced ? 1 - phase.interval(0.06, 0.61) : 0
+        let reveal = reduced ? 1 : phase.interval(0.08, 1)
         let gap = layout.foldInset
-        let w = other.width - 36 - (stacked ? 0 : gap)
-        let h = other.height - 40 - (stacked ? gap : 0)
-        let card = RoundedRectangle(cornerRadius: 29, style: .continuous)
+        let w = other.width - 24 - (stacked ? 0 : gap)
+        let h = other.height - 24 - (stacked ? gap : 0)
+        let card = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ZStack {
-            LinearGradient(colors: [paper.color, Color(red: 0.48, green: 0.60, blue: 0.60),
-                                    Color(red: 0.19, green: 0.28, blue: 0.32)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .overlay { RadialGradient(colors: [paper.color.opacity(0.54), .clear],
-                                          center: .center, startRadius: 2, endRadius: 550) }
-                .allowsHitTesting(false)
-            if !reduced && fold < 1 {
-                // When the active page travels across the spine its ink
-                // already moves with reading. Never print it a second time.
-                FoldingLeaves(progress: fold, depth: depth, stock: paper.color, cover: paper.color) {
-                    if destinationSecond != stacked {
-                        printed
-                            .frame(width: other.width, height: other.height)
-                            .clipped()
-                            .rotationEffect(.degrees(stacked ? 90 : 0))
-                            .frame(width: stacked ? other.height : other.width,
-                                   height: stacked ? other.width : other.height)
-                    }
-                }
-                    .frame(width: stacked ? other.height : other.width,
-                           height: stacked ? other.width : other.height)
-                    .rotationEffect(.degrees(stacked ? -90 : 0))
-                    .frame(width: other.width, height: other.height)
-                    .shadow(color: .black.opacity(0.27), radius: 12, y: 9)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
-                    .allowsHitTesting(false)
+            // One continuous sheet remains opaque beneath both panes, including
+            // during a reversal. Never expose a rotated back face at the fold.
+            paper.color.allowsHitTesting(false)
+            reading.frame(width: first.width, height: first.height).clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if !reduced && reveal < 1 && !destinationSecond {
+                printed.frame(width: other.width, height: other.height).clipped()
+                    .opacity(Double(1 - reveal))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .allowsHitTesting(false).accessibilityHidden(true)
             }
-            reading
-                .environment(\.bindingFold, fold)
-                .background(alignment: .leading) {
-                    if !stacked {
-                        WrappedJoint(progress: fold, depth: depth, width: layout.pageSize.width * 0.32,
-                                     stock: paper.color, cover: paper.color,
-                                     limit: min(11, layout.pageSize.width * 0.023))
-                    }
-                }
-                .shadow(color: .black.opacity(0.31 * Double(fold)), radius: 11, x: -4, y: 7)
-                .scaleEffect(1 - 0.028 * fold, anchor: stacked ? .top : .trailing)
-                .rotation3DEffect(.degrees(reduced ? 0 : -6 * sin(Double.pi * Double(fold))),
-                                  axis: (x: stacked ? 1 : 0, y: stacked ? 0 : 1, z: 0), anchor: stacked ? .bottom : .leading, perspective: 0.35)
-                .offset(x: stacked ? 0 : -cross * layout.spine,
-                        y: stacked ? cross * layout.spine : 0)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .top : .trailing)
             partner
                 .frame(width: max(1, w - 16), height: max(1, h - 18))
                 .padding(.horizontal, 8).padding(.vertical, 9)
                 .background {
-                    card.fill(.ultraThinMaterial)
+                    card.fill(paper.color)
                     card.fill(LinearGradient(colors: [paper.color.opacity(0.94),
                                paper.color.opacity(0.73), Color.cyan.opacity(0.09)],
                                startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -140,20 +107,22 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                         .white.opacity(0.85), .orange.opacity(0.3)], startPoint: .topLeading,
                         endPoint: .bottomTrailing), lineWidth: 1.6).allowsHitTesting(false)
                 }
-                .shadow(color: .black.opacity(0.24), radius: 13, x: 2, y: 10)
+                .rotation3DEffect(.degrees(Double(1 - reveal) * (stacked ? -18 : 18)),
+                                  axis: (x: stacked ? 1 : 0, y: stacked ? 0 : 1, z: 0),
+                                  anchor: stacked ? .top : .leading, perspective: 0.22)
                 .shadow(color: .cyan.opacity(0.13), radius: 5, y: -2)
                 .scaleEffect(reduced ? 1 : 0.87 + 0.13 * reveal)
-                .offset(x: stacked ? 0 : -gap / 2, y: (stacked ? gap / 2 : 0) + (reduced ? 0 : 19 * (1 - reveal)))
+                .offset(x: stacked ? 0 : gap / 2, y: (stacked ? gap / 2 : 0) + (reduced ? 0 : 19 * (1 - reveal)))
                 .opacity(Double(reveal))
                 .frame(width: other.width, height: other.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .trailing)
             if !reduced && reveal > 0 && reveal < 1 {
                 GatheringLight(t: reveal, stacked: stacked)
                     .frame(width: max(1, w), height: max(1, h))
                     .clipped()
-                    .offset(x: stacked ? 0 : -gap / 2, y: stacked ? gap / 2 : 0)
+                    .offset(x: stacked ? 0 : gap / 2, y: stacked ? gap / 2 : 0)
                     .frame(width: other.width, height: other.height)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .trailing)
                     .allowsHitTesting(false)
             }
         }
