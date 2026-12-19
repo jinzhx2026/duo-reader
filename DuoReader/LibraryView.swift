@@ -35,6 +35,8 @@ struct LibraryView: View {
     var onPick: (Book, ReadingDestination?) -> Void
     @AppStorage("desk.autoTour") private var autoTour = true
     @AppStorage(PersonalShelf.key) private var shelfData = Data()
+    @State private var levelsOpen = false
+    @State private var resumeLevelsTour = false
     @State private var personalOpen = false
     @State private var holdingRacks = false
     @State private var beforeEdit = 0
@@ -176,6 +178,20 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack { gallery }
+            .sheet(isPresented: $levelsOpen, onDismiss: {
+                if resumeLevelsTour && autoTour && !reduceMotion { cruiseStart = Date() }
+            }) {
+                HallNavigator(reduced: reduceMotion) { floor, direction in
+                    resumeLevelsTour = false
+                    levelsOpen = false
+                    stopRotation()
+                    collection.showFloor(floor)
+                    if let direction { visit(direction) }
+                    let title = direction.map { collection.label($0) } ?? "全层"
+                    plaqueCue = "第 " + String(collection.floor + 1) + " 层 · " + title
+                    ArchiveAudit.record("navigate-" + String(collection.floor + 1) + "-" + (direction?.code ?? "all"))
+                }
+            }
     }
 
     private var gallery: some View {
@@ -430,27 +446,6 @@ struct LibraryView: View {
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
     }
 
-    @ViewBuilder private var levelChoices: some View {
-        let levels = (collection.racks.count + 3) / 4
-        if collection.floor > 0 {
-            Button("下楼", systemImage: "arrow.down") { stopRotation(); collection.showFloor(collection.floor - 1) }
-        }
-        if collection.floor + 1 < levels {
-            Button("上楼", systemImage: "arrow.up") { stopRotation(); collection.showFloor(collection.floor + 1) }
-        }
-        Divider()
-        ForEach(0..<levels, id: \.self) { i in
-            let racks = collection.racks.dropFirst(i * 4).prefix(4)
-            let names = racks.map(\.title).joined(separator: " · ")
-            let count = racks.reduce(0) { $0 + $1.books.count }
-            let title = "第 \(i + 1) 层 · 藏书 \(count) 册 · " + names
-            Button { stopRotation(); collection.showFloor(i) } label: {
-                if i == collection.floor { Label(title, systemImage: "checkmark") }
-                else { Text(title) }
-            }.accessibilityIdentifier("floor-" + String(i))
-        }
-    }
-
     private var volumes: some View {
         HStack(spacing: 0) {
             Button {
@@ -472,8 +467,11 @@ struct LibraryView: View {
             ScrollView(.horizontal, showsIndicators:false) {
                 HStack(spacing:12) {
                     if collection.racks.count > 4 {
-                        Menu {
-                            levelChoices
+                        Button {
+                            editing = false
+                            resumeLevelsTour = cruising
+                            if cruising { stopRotation() }
+                            levelsOpen = true
                         } label: {
                             Label("\(collection.floor + 1) / \((collection.racks.count + 3) / 4) 层", systemImage: "square.3.layers.3d")
                                 .font(.caption).foregroundStyle(.cyan).padding(10).glassPill(radius: 12)
@@ -683,5 +681,133 @@ struct LibraryView: View {
         ArchiveAudit.record("picked")
         launchTime = Date()
         flying = book
+    }
+}
+
+private struct HallNavigator: View {
+    @EnvironmentObject private var store: CollectionStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var term = ""
+    let reduced: Bool
+    let go: (Int, LibrarySection?) -> Void
+
+    var body: some View {
+        let levels = HallLevel.matching(store.racks, query: term)
+        VStack(spacing: 12) {
+            HStack {
+                Image(systemName: "square.3.layers.3d").foregroundStyle(AtlasInk.gold)
+                Text("楼层导航").font(.headline)
+                Spacer()
+                Button("关闭") { dismiss() }.frame(minHeight: 44)
+                    .accessibilityIdentifier("levels-close")
+            }
+            HStack {
+                Image(systemName: "magnifyingglass")
+                TextField("楼层、分类、书名、作者或书位", text: $term)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("levels-filter")
+                if !term.isEmpty {
+                    Button { term = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .accessibilityLabel("清空筛选")
+                }
+            }.font(.subheadline).padding(.horizontal, 12).frame(minHeight: 44)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+            HStack {
+                Button("下楼", systemImage: "arrow.down") { go(store.floor - 1, nil) }
+                    .disabled(store.floor == 0)
+                Spacer()
+                Text("当前第 \(store.floor + 1) 层 · 共 \((store.racks.count + 3) / 4) 层")
+                    .font(.caption).monospacedDigit()
+                Spacer()
+                Button("上楼", systemImage: "arrow.up") { go(store.floor + 1, nil) }
+                    .disabled((store.floor + 1) * 4 >= store.racks.count)
+            }.font(.subheadline).frame(minHeight: 44)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 20) {
+                        ForEach(levels) { level in
+                            deck(level).id(level.id)
+                        }
+                    }.padding(.vertical, 10)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onAppear { proxy.scrollTo(store.floor, anchor: .center) }
+                .onChange(of: term) {
+                    if let first = levels.first { proxy.scrollTo(first.id, anchor: .top) }
+                }
+                .overlay {
+                    if levels.isEmpty {
+                        ContentUnavailableView("没有匹配的书架", systemImage: "books.vertical",
+                                               description: Text("换个关键词，或清空筛选查看全部楼层"))
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 12)
+        .background(LinearGradient(colors: [Color(red: 0.04, green: 0.13, blue: 0.19), .black],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+        .preferredColorScheme(.dark).tint(AtlasInk.ice)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func deck(_ level: HallLevel) -> some View {
+        let current = store.floor == level.id
+        let accent = current ? AtlasInk.gold : AtlasInk.ice
+        let tilt = reduced ? 0.0 : -14.0
+        return VStack(spacing: 10) {
+            Button { go(level.id, nil) } label: {
+                HStack {
+                    Text(String(format: "%02d", level.id + 1)).font(.system(.title2, design: .monospaced).bold())
+                    Text(current ? "层 · 当前" : "层").font(.subheadline)
+                    Spacer()
+                    Text("全层 \(level.count) 册").font(.caption)
+                    Image(systemName: "chevron.right")
+                }.foregroundStyle(accent).frame(minHeight: 44).contentShape(Rectangle())
+            }.accessibilityIdentifier("floor-" + String(level.id))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 10)], spacing: 10) {
+                ForEach(level.racks, id: \.self) { index in
+                    if store.racks.indices.contains(index) {
+                        rackTile(store.racks[index], at: index)
+                    }
+                }
+            }
+            if level.id == 0 {
+                Text("另有 4 册样书 · 每架最多 6 册个人藏书")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .background(Color(red: 0.045, green: 0.10, blue: 0.15), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(accent.opacity(current ? 0.75 : 0.24)))
+        .background(RoundedRectangle(cornerRadius: 20).fill(accent.opacity(0.18)).offset(y: 5))
+        .scrollTransition(.interactive, axis: .vertical) { view, phase in
+            view.rotation3DEffect(.degrees(phase.value * tilt), axis: (x: 1, y: 0, z: 0))
+        }
+    }
+
+    private func rackTile(_ rack: HallRack, at index: Int) -> some View {
+        let direction = LibrarySection.allCases[index % 4]
+        let count = rack.books.count
+        return Button { go(index / 4, direction) } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text(direction.code).font(.system(.caption, design: .monospaced).bold()).foregroundStyle(AtlasInk.gold)
+                    Spacer()
+                    Text("\(count) / 6").font(.caption2.monospacedDigit()).foregroundStyle(AtlasInk.ice)
+                }
+                Text(rack.title).lineLimit(2).font(.subheadline.bold()).foregroundStyle(.white)
+                HStack(spacing: 3) {
+                    ForEach(0..<6, id: \.self) { i in
+                        Capsule().fill(i < count ? AtlasInk.ice : Color.white.opacity(0.15))
+                            .frame(height: 4)
+                    }
+                }
+            }.padding(10)
+            .background(.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(direction.code + " 架，" + rack.title + "，藏书 " + String(count) + " 册")
+        .accessibilityIdentifier("level-rack-" + String(index))
     }
 }

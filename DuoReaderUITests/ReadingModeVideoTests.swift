@@ -279,6 +279,14 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [address], timeout: 25), .completed)
         reveal("upstairs")
         tap("hall-levels")
+        let technology = app.buttons["level-rack-4"]
+        XCTAssertTrue(technology.waitForExistence(timeout: 20))
+        XCTAssertTrue(technology.label.contains("技术") && technology.label.contains("1 册"))
+        if !technology.isHittable { app.swipeUp() }
+        technology.tap()
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        tap("hall-levels")
         tap("下楼")
         let downstairs = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "文学"),
                                                    object: app.buttons["zone-0"])
@@ -290,6 +298,24 @@ final class ReadingModeVideoTests: XCTestCase {
         let upstairs = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "技术"),
                                                  object: app.buttons["zone-0"])
         XCTAssertEqual(XCTWaiter.wait(for: [upstairs], timeout: 25), .completed)
+        RunLoop.current.run(until: Date().addingTimeInterval(5))
+        tap("hall-levels")
+        tap("下楼")
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        let input = app.textFields["book-query"]
+        XCTAssertTrue(input.waitForExistence(timeout: 15))
+        input.tap()
+        var typed = ""
+        for letter in "2-A01" {
+            input.typeText(String(letter))
+            typed.append(letter)
+            let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", typed), object: input)
+            XCTAssertEqual(XCTWaiter.wait(for: [value], timeout: 12), .completed)
+        }
+        tap("定位")
+        let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "技术"),
+                                              object: app.buttons["zone-0"])
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 25), .completed)
         RunLoop.current.run(until: Date().addingTimeInterval(5))
         tap("personal-shelf")
         tap("move-陋室铭")
