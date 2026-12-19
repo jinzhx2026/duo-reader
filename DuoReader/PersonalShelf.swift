@@ -523,10 +523,16 @@ struct VolumeText: View {
             }
             .navigationTitle(volume.title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let source = volume.source {
-                    ToolbarItem(placement: .topBarLeading) { Link("来源", destination: source.page) }
+                DuoBarItem(placement: .topBarLeading) {
+                    Button(action: closeBook) {
+                        Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("返回书架").accessibilityIdentifier("owned-close")
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                if let source = volume.source {
+                    DuoBarItem(placement: .bottomBar) { Link("来源", destination: source.page) }
+                }
+                DuoBarItem(placement: .topBarTrailing) {
                     Button {
                         let i = position ?? reading.page
                         if paragraphs.indices.contains(i) {
@@ -536,7 +542,6 @@ struct VolumeText: View {
                     } label: { Image(systemName: "headphones") }
                     .accessibilityLabel("听书").accessibilityIdentifier("listen-now")
                     .disabled(paragraphs.isEmpty)
-                    Button("返回书架", action: closeBook).accessibilityIdentifier("owned-close")
                 }
             }
         }

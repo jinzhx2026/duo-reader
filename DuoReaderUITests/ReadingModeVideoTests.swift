@@ -483,11 +483,15 @@ final class ReadingModeVideoTests: XCTestCase {
         if !first.isHittable { app.swipeUp() }
         first.tap()
         XCTAssertTrue(app.buttons["listen-now"].waitForExistence(timeout: 45))
+        let exit = app.buttons["owned-close"]
+        XCTAssertTrue(exit.waitForExistence(timeout: 12))
+        XCTAssertFalse(exit.frame.intersects(app.buttons["listen-now"].frame))
         let ink = app.staticTexts["owned-ink-0"]
         XCTAssertTrue(ink.waitForExistence(timeout: 30))
         ink.doubleTap()
         XCTAssertTrue(app.textViews["note-text"].waitForExistence(timeout: 30))
         tap("取消")
+        XCTAssertTrue(app.textViews["note-text"].waitForNonExistence(timeout: 12))
         tap("owned-close")
         XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 45))
         app.terminate()
