@@ -10,6 +10,16 @@ on:
 permissions:
   contents: read
 jobs:
+  catalog-check:
+    if: contains(github.event.head_commit.message, '[catalog-check]')
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check catalog rules and one public EPUB per provider
+        run: bash ci/test_collection.sh
   native-probe:
     if: contains(github.event.head_commit.message, '[native-probe]')
     runs-on: ${{ contains(github.event.head_commit.message, '[shape-trial]') && 'macos-26' || 'xcode-27' }}
@@ -351,7 +361,7 @@ jobs:
           path: audition
           if-no-files-found: error
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:

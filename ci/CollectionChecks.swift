@@ -1,0 +1,42 @@
+import Foundation
+
+@main
+enum CollectionChecks {
+    static func main() throws {
+        precondition(SourcePolicy.domestic(.automatic, country: "CN", system: "US"))
+        precondition(!SourcePolicy.domestic(.automatic, country: "JP", system: "CN"))
+        precondition(SourcePolicy.domestic(.automatic, country: nil, system: nil))
+        precondition(SourcePolicy.domestic(.automatic, country: nil, system: "CN"))
+        precondition(!SourcePolicy.domestic(.international, country: "CN", system: "CN"))
+        precondition(SourcePolicy.domestic(.mainland, country: "GB", system: "US"))
+        precondition(SourcePolicy.language(.automatic, preferences: ["zh-Hans-CN"], country: "US") == .chinese)
+        precondition(SourcePolicy.language(.english, preferences: ["zh-Hant"], country: "CN") == .english)
+        var data = CollectionIndex()
+        precondition(HallRack.layout(data).count == 4)
+        precondition(data.suggest("算法设计") == "tech")
+        precondition(data.suggest("星系与天文") == "astronomy")
+        precondition(data.suggest("Unknown") == "inbox")
+        data.groups.insert(StackGroup(id: "mine", name: "我的专题", words: ["星系"]), at: 0)
+        precondition(data.suggest("星系") == "mine")
+        for id in 0..<200 {
+            data.volumes.append(OwnedVolume(id: String(id), title: "星系", author: "A", file: "b.txt",
+                                            source: nil, hints: "星系", group: "literature", manual: id % 2 == 0))
+        }
+        data.groups[0].name = "深空"
+        data.organize()
+        precondition(data.volumes[0].group == "literature" && data.volumes[1].group == "mine")
+        let persisted = try JSONDecoder().decode(CollectionIndex.self, from: JSONEncoder().encode(data))
+        let racks = HallRack.layout(persisted)
+        precondition(racks.contains { $0.title == "深空" })
+        let physical = racks.flatMap(\.books)
+        precondition(Set(physical.map(\.storageKey)).count == 200 && physical.count == 200)
+        for (i, rack) in racks.enumerated() {
+            var slots: Set<Int> = i < 4 ? [25] : []
+            for book in rack.books {
+                precondition(book.address.section.rawValue == i % 4)
+                precondition((0...50).contains(book.address.slot) && slots.insert(book.address.slot).inserted)
+            }
+        }
+        for source in BookSource.catalog { print(source.download.absoluteString) }
+    }
+}
