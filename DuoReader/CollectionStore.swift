@@ -65,10 +65,43 @@ struct OwnedVolume: Identifiable, Codable, Hashable {
     var storageKey: String { "owned." + id }
 }
 
+struct RemovedVolume: Identifiable, Codable {
+    let book: OwnedVolume
+    let position: Int
+    let batch: UUID
+    var id: String { book.id }
+}
+
 struct CollectionIndex: Codable {
     var groups = StackGroup.defaults
     var volumes: [OwnedVolume] = []
     var automatic = true
+    // Optional so manifests written before the recycle bin still decode.
+    var removed: [RemovedVolume]?
+    var bin: [RemovedVolume] { removed ?? [] }
+
+    mutating func archive(_ ids: Set<String>) {
+        let batch = UUID()
+        let entries = volumes.enumerated().compactMap { offset, book in
+            ids.contains(book.id) ? RemovedVolume(book: book, position: offset, batch: batch) : nil
+        }
+        guard !entries.isEmpty else { return }
+        removed = entries + bin
+        volumes.removeAll { ids.contains($0.id) }
+    }
+
+    mutating func recover(_ ids: Set<String>) {
+        var live = Set(volumes.map(\.id))
+        for entry in bin where ids.contains(entry.id) && live.insert(entry.id).inserted {
+            var book = entry.book
+            if !groups.contains(where: { $0.id == book.group }) {
+                book.group = "inbox"
+                book.manual = false
+            }
+            volumes.insert(book, at: min(volumes.count, max(0, entry.position)))
+        }
+        removed = bin.filter { !ids.contains($0.id) }
+    }
 
     func suggest(_ hints: String) -> String {
         let lines = hints.components(separatedBy: "\n")
@@ -193,7 +226,9 @@ final class CollectionStore: ObservableObject {
                 if let original = old[item.id] { action = original.title == item.title ? "移架" : "更新书名" }
                 else { action = "入馆" }
                 let name = next.groups.first(where: { $0.id == item.group })?.name ?? "待整理"
-                if changed.count > 1 {
+                if previous.bin.contains(where: { $0.id == item.id }) {
+                    cue = "恢复上架 · " + (changed.count > 1 ? String(changed.count) + " 册" : item.title)
+                } else if changed.count > 1 {
                     let same = changed.allSatisfy { $0.group == item.group }
                     cue = "重新归架 · " + String(changed.count) + " 册" + (same ? " → " + name : "")
                 }
@@ -202,7 +237,8 @@ final class CollectionStore: ObservableObject {
                 let left = Set(next.volumes.map(\.id))
                 if let removed = previous.volumes.first(where: { !left.contains($0.id) }) {
                     focus = prior.first(where: { $0.storageKey == removed.storageKey })?.address.section
-                    cue = "移出 · " + removed.title
+                    let count = previous.volumes.count - next.volumes.count
+                    cue = "移出 · " + (count > 1 ? String(count) + " 册" : removed.title)
                 }
             } else if let group = next.groups.first(where: { value in
                 !previous.groups.contains(where: { $0.id == value.id && $0.name == value.name })
@@ -247,11 +283,47 @@ final class CollectionStore: ObservableObject {
         }
     }
 
-    func remove(_ book: OwnedVolume) {
-        guard change({ $0.volumes.removeAll { $0.id == book.id } }) else { return }
-        try? FileManager.default.removeItem(at: url(book))
+    @Published private(set) var lastRemoval: UUID?
+
+    func archive(_ ids: Set<String>) -> Bool {
+        guard index.volumes.contains(where: { ids.contains($0.id) }),
+              change({ $0.archive(ids) }) else { return false }
+        lastRemoval = index.bin.first?.batch
+        if let arrival, ids.contains(arrival) { self.arrival = nil }
+        message = nil
+        return true
+    }
+
+    @discardableResult func recover(_ ids: Set<String>) -> Bool {
+        let entries = index.bin.filter { ids.contains($0.id) }
+        guard !entries.isEmpty else { return false }
+        guard entries.allSatisfy({ FileManager.default.fileExists(atPath: url($0.book).path) }) else {
+            message = "部分文件缺失，请单独恢复其余图书。"
+            return false
+        }
+        guard change({ $0.recover(ids) }) else { return false }
+        message = nil
+        return true
+    }
+
+    func purge(_ book: OwnedVolume) -> Bool {
+        guard !busy, index.bin.contains(where: { $0.book == book }),
+              !index.volumes.contains(where: { $0.id == book.id }),
+              book.file == book.id + ".txt" || book.file == book.id + ".epub",
+              book.file == url(book).lastPathComponent else { return false }
+        let prior = index.bin
+        guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }
+        do {
+            if FileManager.default.fileExists(atPath: url(book).path) {
+                try FileManager.default.removeItem(at: url(book))
+            }
+        } catch {
+            if change({ $0.removed = prior }) { message = "未能删除本机文件，请重试。" }
+            return false
+        }
         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
-        if arrival == book.id { arrival = nil }
+        message = "已永久删除《" + book.title + "》的本机副本"
+        return true
     }
 
     func receive(_ urls: [URL]) {
@@ -308,6 +380,17 @@ final class CollectionStore: ObservableObject {
                     message = "《" + old.title + "》已在馆中"
                     arrival = id
                     try? FileManager.default.removeItem(at: url)
+                    return
+                }
+                if let entry = index.bin.first(where: { $0.id == id }) {
+                    if !FileManager.default.fileExists(atPath: self.url(entry.book).path) {
+                        try FileManager.default.copyItem(at: url, to: self.url(entry.book))
+                    }
+                    if recover([id]) {
+                        message = "已从回收站恢复《" + entry.book.title + "》"
+                        arrival = id
+                        try? FileManager.default.removeItem(at: url)
+                    }
                     return
                 }
                 let fallback = String(book.name.dropFirst(37))
