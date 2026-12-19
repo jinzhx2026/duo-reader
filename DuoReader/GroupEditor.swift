@@ -75,11 +75,16 @@ private struct GroupForm: View {
     let group: StackGroup
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
+    @State private var name: String
     @FocusState private var editingName: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("desk.quiet") private var quiet = false
-    @State private var keywords = ""
+    @State private var keywords: String
+    init(group: StackGroup) {
+        self.group = group
+        _name = State(initialValue: group.name)
+        _keywords = State(initialValue: group.words.joined(separator: "，"))
+    }
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var duplicate: Bool {
         store.index.groups.contains { $0.id != group.id && $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }
@@ -87,11 +92,30 @@ private struct GroupForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("分类名称", text: $name)
-                    .focused($editingName)
-                    .frame(minHeight: 44).contentShape(Rectangle())
-                    .onTapGesture { editingName = true }
-                    .accessibilityIdentifier("category-name")
+                HStack {
+                    TextField("分类名称", text: $name)
+                        .focused($editingName)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .submitLabel(.done)
+                        .onSubmit { editingName = false }
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                        .onTapGesture { editingName = true }
+                        .accessibilityIdentifier("category-name")
+                    if !name.isEmpty {
+                        Button {
+                            name = ""
+                            editingName = true
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("清空分类名称")
+                        .accessibilityIdentifier("category-clear")
+                    }
+                }
                 Section("馆牌预览 · 轻点下方名称试用") {
                     Text(trimmed.isEmpty ? "未命名" : trimmed)
                         .font(.title3.bold()).foregroundStyle(.cyan)
@@ -136,6 +160,6 @@ private struct GroupForm: View {
                 }
             }
         }
-        .onAppear { name = group.name; keywords = group.words.joined(separator: "，") }
+        .onAppear { if group.name.isEmpty { editingName = true } }
     }
 }
