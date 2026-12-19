@@ -13,6 +13,17 @@ enum CollectionChecks {
         precondition(SourcePolicy.language(.english, preferences: ["zh-Hant"], country: "CN") == .english)
         var data = CollectionIndex()
         precondition(HallRack.layout(data).count == 4)
+        for first in [true,false] {
+            for section in LibrarySection.allCases {
+                let all = ShelfAddress.emptySlots(section, firstFloor: first, occupied: [])
+                precondition(Set(all).count == 6 && all.contains(25) == !first)
+                for mask in 0..<64 {
+                    let occupied = Set(all.indices.filter { (mask & (1 << $0)) != 0 }.map { all[$0] })
+                    let free = ShelfAddress.emptySlots(section, firstFloor: first, occupied: occupied)
+                    precondition(Set(free).isDisjoint(with: occupied) && occupied.count + free.count == 6)
+                }
+            }
+        }
         precondition(data.suggest("算法设计") == "tech")
         precondition(data.suggest("星系与天文") == "astronomy")
         precondition(data.suggest("Unknown") == "inbox")
