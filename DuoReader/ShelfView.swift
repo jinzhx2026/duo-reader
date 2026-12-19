@@ -141,12 +141,17 @@ struct ContentView: View {
         .overlay {
             if splash {
                 LibraryThreshold(started: entranceStarted, ready: hallReady != nil, prewarm: { prewarm = true }) {
+                    ArchiveAudit.record("threshold-tap")
                     entranceStarted = true
                 } finish: {
-                    withAnimation(.easeOut(duration: 0.32)) { splash = false }
+                    // Keep bar installation and RealityKit layout out of
+                    // the canopy transition transaction on vertical displays.
+                    var handoff = Transaction(animation: nil)
+                    handoff.disablesAnimations = true
+                    withTransaction(handoff) { splash = false }
+                    ArchiveAudit.record("threshold-dismissed")
                 }
-                .transition(.opacity)
-
+                .transition(.identity)
             }
         }
     }

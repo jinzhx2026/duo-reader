@@ -9,11 +9,10 @@ struct LibraryThreshold: View {
     let finish: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var growth = 0.0
-    @State private var lastFrame: Date?
+    @State private var fading = false
     // Shader compilation on cold launch can take longer than the entire
     // reveal. Advance by at most one branch subdivision per display tick.
     private var progress: Double { reduced || started ? 1 : growth }
-    @State private var lift = false
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width * 0.88, geo.size.height * 0.63, 470)
@@ -27,7 +26,6 @@ struct LibraryThreshold: View {
                     }
                     Canopy(progress: progress)
                         .frame(width: iconSide, height: iconSide)
-                        .scaleEffect(lift && !reduced ? 1.16 : 1)
                         .opacity(reduced ? 1 : min(1, progress * 3))
                         .offset(y: reduced ? -32 : -32 * progress)
                     VStack(spacing: 9) {
@@ -45,31 +43,33 @@ struct LibraryThreshold: View {
                                            center: .center, startRadius: 0, endRadius: side * 0.82))
                 .contentShape(Rectangle())
             }
+            .opacity(fading ? 0 : 1)
             .buttonStyle(ThresholdPress()).allowsHitTesting(!started)
             .accessibilityIdentifier("enter-library")
-            .background {
-                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: progress >= 1)) { frame in
-                    Color.clear.onChange(of: frame.date, initial: true) { _, now in
-                        guard progress < 1 else { return }
-                        defer { lastFrame = now }
-                        guard let previous = lastFrame else { return }
-                        let delta = min(0.05, max(0, now.timeIntervalSince(previous)))
-                        let next = min(1, growth + delta / 1.15)
-                        if growth < 0.5 && next >= 0.5 { ArchiveAudit.record("canopy-midpoint") }
-                        growth = next
-                    }
+            .task(id: reduced || started) {
+                guard !started else { return }
+                // End the finite reveal before mounting RealityKit. A cold
+                // frame can cost seconds, so bound how much of the tree it skips.
+                var last = ProcessInfo.processInfo.systemUptime
+                while !reduced && growth < 1 {
+                    do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+                    let now = ProcessInfo.processInfo.systemUptime
+                    let next = min(1, growth + min(0.05, now - last) / 1.15)
+                    last = now
+                    if growth < 0.5 && next >= 0.5 { ArchiveAudit.record("canopy-midpoint") }
+                    growth = next
                 }
-            }
-            .onChange(of: progress >= 1, initial: true) { _, done in
-                if done && !started {
-                    ArchiveAudit.record("canopy-complete")
-                    prewarm()
-                }
+                ArchiveAudit.record("canopy-complete")
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                if !Task.isCancelled { prewarm() }
             }
             .task(id: started && ready) {
                 guard started && ready else { return }
-                withAnimation(.easeIn(duration: 0.36)) { lift = true }
-                try? await Task.sleep(for: .milliseconds(reduced ? 30 : 360))
+                ArchiveAudit.record("threshold-ready")
+                if !reduced {
+                    withAnimation(.easeOut(duration: 0.22)) { fading = true }
+                    do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                }
                 if !Task.isCancelled { finish() }
             }
         }.ignoresSafeArea()
