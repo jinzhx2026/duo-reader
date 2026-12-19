@@ -159,6 +159,8 @@ struct CollectionIndex: Codable {
 final class CollectionStore: ObservableObject {
     @Published private(set) var index = CollectionIndex()
     @Published private(set) var racks = [HallRack]()
+    private(set) var directory = RackDirectory([])
+    private(set) var beaconKey: String?
     @Published private(set) var floor = 0
     @Published private(set) var revision = 0
     var display: [Book] {
@@ -174,28 +176,34 @@ final class CollectionStore: ObservableObject {
             showFloor(0)
             return sample
         }
-        for (i, rack) in racks.enumerated() {
-            if let book = rack.books.first(where: { $0.storageKey == key }) {
-                showFloor(i / 4)
-                return book
-            }
-        }
-        return nil
+        guard let place = directory.byBook[key] else { return nil }
+        showFloor(place.floor)
+        return place.book
     }
 
     func locate(_ book: OwnedVolume) {
-        guard let edition = edition(for: book.storageKey) else { return }
-        focus = edition.address.section
-        cue = "第 " + String(floor + 1) + " 层 · " + book.title
+        guard let place = directory.byBook[book.storageKey] else { return }
+        showFloor(place.floor)
+        beaconKey = book.storageKey
+        focus = place.book.address.section
+        cue = place.code + " · " + racks[place.rack].title + " · " + book.title
         revision += 1
     }
 
     func showFloor(_ n: Int) {
         let next = max(0, min(n, max(0, racks.count - 1) / 4))
-        if next != floor { floor = next; revision += 1 }
+        if next != floor {
+            beaconKey = nil
+            focus = nil
+            cue = ""
+            floor = next
+            revision += 1
+        }
     }
     private func arrange() {
+        beaconKey = nil
         racks = HallRack.layout(index)
+        directory = RackDirectory(racks)
         showFloor(floor)
         revision += 1
     }
@@ -290,7 +298,7 @@ final class CollectionStore: ObservableObject {
             } else if let group = next.groups.first(where: { value in
                 !previous.groups.contains(where: { $0.id == value.id && $0.name == value.name })
             }) {
-                if let i = racks.firstIndex(where: { $0.title == group.name }) {
+                if let i = racks.firstIndex(where: { $0.groupID == group.id }) {
                     showFloor(i/4)
                     focus = LibrarySection.allCases[i%4]
                 }
@@ -534,6 +542,7 @@ final class CollectionStore: ObservableObject {
 
 // Four physical directions per level. Leave the centre of each original bay for its sample.
 struct HallRack {
+    let groupID: String
     let title: String
     let books: [Book]
     static func layout(_ index: CollectionIndex) -> [HallRack] {
@@ -564,7 +573,35 @@ struct HallRack {
                             owned: item, placement: ShelfAddress(section: section, ordinal: n + (position < 4 ? 1 : 0)))
             }
             let suffix = start == 0 ? "" : " · " + String(start / 6 + 1)
-            return HallRack(title: name + suffix, books: books)
+            return HallRack(groupID: id, title: name + suffix, books: books)
         }
+    }
+}
+
+// Physical coordinates are valid only for this layout. Persist book IDs, never codes.
+struct RackDirectory {
+    struct Place {
+        let rack: Int
+        let book: Book
+        var floor: Int { rack / 4 }
+        var code: String { String(floor + 1) + "-" + book.address.number }
+    }
+
+    private(set) var byBook = [String: Place]()
+    private var keys = [String: String]()
+    init(_ racks: [HallRack]) {
+        for (rack, row) in racks.enumerated() {
+            for book in row.books {
+                let place = Place(rack: rack, book: book)
+                byBook[book.storageKey] = place
+                keys[place.code] = book.storageKey
+            }
+        }
+    }
+
+    func lookup(_ input: String) -> Place? {
+        let code = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard let key = keys[code] else { return nil }
+        return byBook[key]
     }
 }

@@ -49,6 +49,24 @@ enum CollectionChecks {
             }
         }
         precondition(racks.allSatisfy { $0.books.count <= 6 })
+        func verifyDirectory(_ index: CollectionIndex) {
+            let rows = HallRack.layout(index)
+            let directory = RackDirectory(rows)
+            precondition(directory.byBook.count == index.volumes.count)
+            for item in index.volumes {
+                let place = directory.byBook[item.storageKey]!
+                precondition(rows[place.rack].groupID == item.group)
+                precondition(directory.lookup(" " + place.code.lowercased() + " ")?.book.storageKey == item.storageKey)
+                precondition(place.book.address.section.rawValue == place.rack % 4)
+                precondition(place.floor == place.rack / 4)
+            }
+            precondition(directory.lookup("1-A01") == nil && directory.lookup("0-B03") == nil)
+        }
+        verifyDirectory(data)
+        let directory = RackDirectory(racks)
+        precondition(directory.lookup("1-A02")?.book.storageKey == data.volumes[0].storageKey)
+        precondition(directory.lookup("2-A01")?.book.storageKey == data.volumes[1].storageKey)
+        precondition(directory.lookup("2-B01")?.book.storageKey == data.volumes[13].storageKey)
         var batch = data
         let selected = Set(batch.volumes.prefix(137).map(\.id))
         var trash = try JSONDecoder().decode(CollectionIndex.self, from: JSONEncoder().encode(data))
@@ -59,7 +77,10 @@ enum CollectionChecks {
         precondition(Set(trash.bin.map(\.batch)).count == 1)
         precondition(HallRack.layout(trash).flatMap(\.books).count == 63)
         trash = try JSONDecoder().decode(CollectionIndex.self, from: JSONEncoder().encode(trash))
+        verifyDirectory(trash)
+        precondition(RackDirectory(HallRack.layout(trash)).byBook[data.volumes[0].storageKey] == nil)
         trash.recover(selected)
+        verifyDirectory(trash)
         trash.recover(selected)
         precondition(trash.bin.isEmpty && trash.volumes == data.volumes)
         trash.archive(["0","1","7"])
@@ -75,6 +96,7 @@ enum CollectionChecks {
         precondition(batch.volumes == data.volumes)
         batch.assign(selected, to: "tech")
         batch.organize()
+        verifyDirectory(batch)
         precondition(batch.volumes.prefix(137).allSatisfy { $0.manual && $0.group == "tech" })
         precondition(batch.volumes.dropFirst(137).elementsEqual(data.volumes.dropFirst(137)))
         batch.shiftGroup("mine", by: -1)
@@ -99,6 +121,7 @@ enum CollectionChecks {
         precondition(HallRack.layout(data).first?.books.isEmpty == true)
         precondition(Set(HallRack.layout(data).flatMap(\.books).map(\.storageKey)) == Set(physical.map(\.storageKey)))
         data.volumes.removeAll()
+        verifyDirectory(data)
         precondition(HallRack.layout(data).count == 4)
         precondition(Set(BookSource.catalog.map(\.id)).count == BookSource.catalog.count)
         for source in BookSource.catalog { print(source.download.absoluteString) }
