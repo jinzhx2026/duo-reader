@@ -83,6 +83,21 @@ struct CollectionIndex: Codable {
         return best
     }
 
+    mutating func assign(_ ids: Set<String>, to target: String?) {
+        if let target, !groups.contains(where: { $0.id == target }) { return }
+        for i in volumes.indices where ids.contains(volumes[i].id) {
+            let destination = target ?? suggest(volumes[i].hints)
+            volumes[i].group = destination
+            volumes[i].manual = target != nil
+        }
+    }
+
+    mutating func shiftGroup(_ id: String, by step: Int) {
+        guard step == -1 || step == 1, let i = groups.firstIndex(where: { $0.id == id }),
+              groups.indices.contains(i + step) else { return }
+        groups.swapAt(i, i + step)
+    }
+
     mutating func deleteGroup(_ id: String) {
         guard id != "inbox", groups.contains(where: { $0.id == id }) else { return }
         groups.removeAll { $0.id == id }
@@ -178,7 +193,10 @@ final class CollectionStore: ObservableObject {
                 if let original = old[item.id] { action = original.title == item.title ? "移架" : "更新书名" }
                 else { action = "入馆" }
                 let name = next.groups.first(where: { $0.id == item.group })?.name ?? "待整理"
-                if changed.count > 1 { cue = "重新归架 · " + String(changed.count) + " 册" }
+                if changed.count > 1 {
+                    let same = changed.allSatisfy { $0.group == item.group }
+                    cue = "重新归架 · " + String(changed.count) + " 册" + (same ? " → " + name : "")
+                }
                 else { cue = action + " · " + item.title + " → " + name }
             } else if previous.volumes.count > next.volumes.count {
                 let left = Set(next.volumes.map(\.id))
@@ -200,6 +218,8 @@ final class CollectionStore: ObservableObject {
                 cue = "撤下馆牌 · " + removed.name
             } else if next.automatic != previous.automatic {
                 cue = next.automatic ? "新书自动分类已开启" : "新书将进入待整理区"
+            } else if next.groups.map(\.id) != previous.groups.map(\.id) {
+                cue = "馆牌顺序已更新"
             } else if next.groups != previous.groups {
                 cue = "分类关键词已更新"
             }
@@ -210,12 +230,7 @@ final class CollectionStore: ObservableObject {
     func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }
 
     func move(_ book: OwnedVolume, to target: String?) {
-        change { data in
-            guard let i = data.volumes.firstIndex(where: { $0.id == book.id }) else { return }
-            let category = target ?? data.suggest(book.hints)
-            data.volumes[i].group = category
-            data.volumes[i].manual = target != nil
-        }
+        change { $0.assign([book.id], to: target) }
     }
 
     func rename(_ book: OwnedVolume, to name: String) {
