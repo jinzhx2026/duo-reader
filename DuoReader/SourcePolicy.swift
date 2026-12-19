@@ -127,7 +127,7 @@ struct SourceLibrary: View {
                 Text("仅导入您有权使用的版本。免费阅览不等于允许复制或传播。原著、译本、注释与插图的权利可能不同，请遵守所在地法律与来源许可。第三方内容及可用性由来源方维护，本应用不授予额外权利，不提供解密或绕过访问限制的服务。")
                     .font(.footnote)
             }
-            if let message = store.message { Text(message).foregroundStyle(.cyan) }
+            if let message = store.message { Text(message).foregroundStyle(.cyan).accessibilityIdentifier("source-message") }
             if !locator.checking {
                 if language != .english {
                     Section("离线典藏 · 无需联网") {

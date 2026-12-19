@@ -46,6 +46,8 @@ struct PersonalShelfView: View {
     @EnvironmentObject private var store: CollectionStore
     @State private var picking = false
 
+    @State private var renaming: OwnedVolume?
+    @State private var newTitle = ""
     @State private var deleting: OwnedVolume?
     @State private var groupID = ""
     @State private var search = ""
@@ -104,6 +106,13 @@ struct PersonalShelfView: View {
                 }
             }
 
+            .alert("修改馆内书名", isPresented: Binding(
+                get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { book in
+                TextField("书名", text: $newTitle)
+                Button("取消", role: .cancel) {}
+                Button("保存") { store.rename(book, to: newTitle) }
+                    .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || newTitle.count > 120)
+            } message: { _ in Text("仅修改馆内显示名称，原文件和阅读位置会保留。") }
             .alert("从本机移除这本书和进度？原始来源文件不会改动。", isPresented: Binding(
                 get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { book in
                 Button("取消", role: .cancel) {}
@@ -228,6 +237,7 @@ struct PersonalShelfView: View {
                     .foregroundStyle(saved ? Color.pink : Color.secondary).frame(width: 44, height: 44)
             }.buttonStyle(.plain).accessibilityLabel(saved ? "取消收藏" : "收藏")
             Menu {
+                Button("修改书名") { newTitle = book.title; renaming = book }
                 Button("按关键词重新分类") { store.move(book, to: nil) }
                 Section("手动指定后保留") {
                     ForEach(store.index.groups) { group in

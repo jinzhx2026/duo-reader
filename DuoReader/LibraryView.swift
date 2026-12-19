@@ -36,6 +36,9 @@ struct LibraryView: View {
     @AppStorage("desk.autoTour") private var autoTour = true
     @AppStorage(PersonalShelf.key) private var shelfData = Data()
     @State private var personalOpen = false
+    @State private var holdingRacks = false
+    @State private var beforeEdit = 0
+    @State private var plaqueCue = ""
     @State private var personalSelection: Book?
     @State private var resumePersonalTour = false
     @State private var deskOpen = false
@@ -124,7 +127,7 @@ struct LibraryView: View {
                        checkpoint: TimeInterval? = nil) -> some View {
         let index = selected?.address.section.rawValue ?? 0
         let viewpoint = view.aimed(at: index, fraction: transit.focus)
-        return Shelf3DView(onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
+        return Shelf3DView(managing: holdingRacks, reduced: reduceMotion, onPick: fly, onInstalled: revealHall, course: viewpoint, selected: selected,
                            flight: transit.progress, resting: reading || showAtlas, marks: shelfBookmarks,
                            checkpoint: checkpoint)
             .frame(width: size.width, height: size.height)
@@ -235,7 +238,7 @@ struct LibraryView: View {
                 if autoTour && !arriving { cruiseStart = Date() }
             }
             .onChange(of: collection.arrival) {
-                if selected == nil, let id = collection.arrival,
+                if !holdingRacks, selected == nil, let id = collection.arrival,
                    let edition = collection.edition(for: "owned." + id) {
                     visit(edition.address.section)
                 }
@@ -294,9 +297,13 @@ struct LibraryView: View {
             }
         }
         .sheet(isPresented: $personalOpen, onDismiss: {
+            holdingRacks = false
             if let book = personalSelection {
                 personalSelection = nil
                 if let edition = collection.edition(for: book.storageKey) { fly(edition) }
+            } else if beforeEdit != collection.revision && !collection.cue.isEmpty {
+                if let direction = collection.focus { visit(direction) }
+                plaqueCue = collection.cue
             } else if resumePersonalTour && autoTour && !reduceMotion {
                 cruiseStart = Date()
             }
@@ -429,6 +436,8 @@ struct LibraryView: View {
                 editing = false
                 resumePersonalTour = cruising
                 if cruising { stopRotation() }
+                beforeEdit = collection.revision
+                holdingRacks = true
                 personalOpen = true
             } label: {
                 Image(systemName: "books.vertical.fill")
@@ -490,6 +499,16 @@ struct LibraryView: View {
                         .frame(maxWidth: 540)
                         .padding(.horizontal, compact ? 10 : 16)
                         .padding(.top, short ? 4 : 12)
+                    if !plaqueCue.isEmpty {
+                        Label(plaqueCue, systemImage: "sparkles")
+                            .font(.callout).lineLimit(1).foregroundStyle(AtlasInk.ice)
+                            .padding(10).glassPill(radius: 18)
+                            .allowsHitTesting(false)
+                            .task(id: plaqueCue) {
+                                do { try await Task.sleep(for: .seconds(2.3)) } catch { return }
+                                plaqueCue = ""
+                            }
+                    }
                     if let message = searchMessage {
                         Text(message).font(.callout).foregroundStyle(.white)
                             .padding(10).background(.black.opacity(0.8), in: Capsule())

@@ -32,12 +32,12 @@ if __name__ == "__main__":
             host = urlparse(url).hostname
             if host in tested:
                 continue
-            if host not in {"ws-export.wmcloud.org", "eloquentjavascript.net", "do1.dr-chuck.com"}:
+            if host not in {"ws-export.wmcloud.org", "eloquentjavascript.net", "do1.dr-chuck.com", "github.com"}:
                 raise ValueError("Unexpected source")
             tested.add(host)
             try:
                 check(url, Path(temp)/"probe.epub")
             except Exception as error:
                 print(f"::warning::No confirmed EPUB from {host} ({type(error).__name__})")
-        if len(tested) != 3:
+        if len(tested) != 4:
             raise ValueError("Missing source")

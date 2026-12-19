@@ -223,6 +223,61 @@ final class ReadingModeVideoTests: XCTestCase {
         }
     }
 
+    func testCollectionMotion() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash", "-shelfAudit", "-collection.region", "中国大陆",
+                               "-collection.language", "中文"]
+        func tap(_ id: String) {
+            let b = app.buttons[id]
+            XCTAssertTrue(b.waitForExistence(timeout: 65), id)
+            b.tap()
+        }
+        func reveal(_ tag: String) {
+            tap("personal-close")
+            XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+            print("HALL REVEAL", tag)
+            RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        }
+        func back() { app.navigationBars.buttons.firstMatch.tap() }
+        app.launch()
+        tap("personal-shelf")
+        tap("collection-web")
+        let classic = app.buttons["classic-陋室铭"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 18))
+        if !classic.isHittable { app.swipeUp() }
+        classic.tap()
+        XCTAssertTrue(app.staticTexts["source-message"].waitForExistence(timeout: 20))
+        back()
+        XCTAssertTrue(app.buttons["owned-陋室铭"].waitForExistence(timeout: 15))
+        reveal("add")
+        tap("personal-shelf")
+        tap("move-陋室铭")
+        tap("天文")
+        reveal("move")
+        tap("personal-shelf")
+        tap("collection-groups")
+        tap("edit-astronomy")
+        let field = app.textFields["category-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 12))
+        field.tap()
+        field.typeText("X")
+        tap("category-save")
+        XCTAssertTrue(app.buttons["category-save"].waitForNonExistence(timeout: 10))
+        back()
+        reveal("rename")
+        XCTAssertTrue(app.buttons["zone-2"].label.contains("X"))
+        tap("personal-shelf")
+        tap("move-陋室铭")
+        tap("移除藏书")
+        let confirm = app.alerts.buttons["移除"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["owned-陋室铭"].waitForNonExistence(timeout: 12))
+        reveal("remove")
+        app.terminate()
+    }
+
     func testUnifiedCollection() {
         continueAfterFailure = false
         let app = XCUIApplication()

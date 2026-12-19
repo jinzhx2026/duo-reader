@@ -10,7 +10,7 @@ struct BookSource: Identifiable, Codable, Hashable {
     let download: URL
     let rights: String
     var id: String { download.absoluteString }
-    var language: CatalogLanguage { site == "中文维基文库" ? .chinese : .english }
+    var language: CatalogLanguage { (site == "中文维基文库" || site == "Pro Git 中文版") ? .chinese : .english }
 
     static func wiki(_ title: String, _ author: String) -> Self {
         let path = title.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? title
@@ -22,6 +22,10 @@ struct BookSource: Identifiable, Codable, Hashable {
     static let catalog: [Self] = [
         .wiki("桃花源記", "陶淵明"), .wiki("陋室銘", "劉禹錫"),
         .wiki("岳陽樓記", "范仲淹"),
+        Self(title: "Pro Git 中文版", author: "Scott Chacon · Ben Straub", site: "Pro Git 中文版",
+             page: URL(string: "https://git-scm.com/book/zh/v2")!,
+             download: URL(string: "https://github.com/progit/progit2-zh/releases/download/2.1.81/progit.epub")!,
+             rights: "CC BY-NC-SA · 署名、非商业、相同方式共享"),
         Self(title: "Python for Everybody", author: "Charles R. Severance", site: "PY4E",
              page: URL(string: "https://www.py4e.com/book.php")!,
              download: URL(string: "https://do1.dr-chuck.com/pythonlearn/EN_us/pythonlearn.epub")!,
@@ -44,14 +48,14 @@ struct StackGroup: Identifiable, Codable, Hashable {
         StackGroup(id: "maps", name: "地图", words: ["地图","航海图","测绘","cartography"]),
         StackGroup(id: "history", name: "历史", words: ["历史","史记","朝代","传记","history","biography"]),
         StackGroup(id: "science", name: "自然科学", words: ["科学","生物","物理","science"]),
-        StackGroup(id: "tech", name: "技术", words: ["编程","程序设计","算法","计算机","programming","javascript","python"]),
+        StackGroup(id: "tech", name: "技术", words: ["编程","程序设计","算法","计算机","pro git","programming","javascript","python"]),
         StackGroup(id: "inbox", name: "待整理", words: [])
     ]
 }
 
 struct OwnedVolume: Identifiable, Codable, Hashable {
     let id: String
-    let title: String
+    var title: String
     let author: String
     let file: String
     let source: BookSource?
@@ -124,6 +128,8 @@ final class CollectionStore: ObservableObject {
         showFloor(floor)
         revision += 1
     }
+    @Published private(set) var focus: LibrarySection?
+    @Published private(set) var cue = ""
     @Published var message: String?
     @Published var busy = false
     @Published var arrival: String?
@@ -149,8 +155,34 @@ final class CollectionStore: ObservableObject {
         edit(&next)
         do {
             try JSONEncoder().encode(next).write(to: manifest, options: .atomic)
+            let previous = index
+            let prior = display
             index = next
             arrange()
+            focus = nil
+            cue = ""
+            let old = Dictionary(uniqueKeysWithValues: previous.volumes.map { ($0.id, $0) })
+            if let item = next.volumes.first(where: { old[$0.id] != $0 }) {
+                focus = edition(for: item.storageKey)?.address.section
+                let action: String
+                if let original = old[item.id] { action = original.title == item.title ? "移架" : "更新书名" }
+                else { action = "入馆" }
+                cue = action + " · " + item.title
+            } else if previous.volumes.count > next.volumes.count {
+                let left = Set(next.volumes.map(\.id))
+                if let removed = previous.volumes.first(where: { !left.contains($0.id) }) {
+                    focus = prior.first(where: { $0.storageKey == removed.storageKey })?.address.section
+                    cue = "移出 · " + removed.title
+                }
+            } else if let group = next.groups.first(where: { value in
+                !previous.groups.contains(where: { $0.id == value.id && $0.name == value.name })
+            }) {
+                if let i = racks.firstIndex(where: { $0.title == group.name }) {
+                    showFloor(i/4)
+                    focus = LibrarySection.allCases[i%4]
+                }
+                cue = "分馆 · " + group.name
+            }
             return true
         } catch { message = "保存失败，请检查可用空间。"; return false }
     }
@@ -163,6 +195,15 @@ final class CollectionStore: ObservableObject {
             let category = target ?? data.suggest(book.hints)
             data.volumes[i].group = category
             data.volumes[i].manual = target != nil
+        }
+    }
+
+    func rename(_ book: OwnedVolume, to name: String) {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, title.count <= 120 else { return }
+        change { data in
+            guard let i = data.volumes.firstIndex(where: { $0.id == book.id }) else { return }
+            data.volumes[i].title = title
         }
     }
 
@@ -323,6 +364,9 @@ struct HallRack {
             paths.append((key, index.groups.first(where: { $0.id == key })?.name ?? LibrarySection.allCases[i].name, 0))
         }
         for group in index.groups {
+            if !anchors.contains(group.id), !StackGroup.defaults.contains(where: { $0.id == group.id }), grouped[group.id] == nil {
+                paths.append((group.id, group.name, 0))
+            }
             let count = grouped[group.id]?.count ?? 0
             for offset in stride(from: anchors.contains(group.id) ? 6 : 0, to: count, by: 6) {
                 paths.append((group.id, group.name, offset))

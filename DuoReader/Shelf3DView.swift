@@ -41,6 +41,9 @@ private final class ArchiveCheckpoint {
 /// galleries and image-based light receiver never need to be reoriented.
 struct Shelf3DView: View {
     @EnvironmentObject private var store: CollectionStore
+    @State private var transition = HallTransition()
+    var managing: Bool
+    var reduced: Bool
     var onPick: (Book) -> Void
     var onInstalled: () -> Void
     var course: ArchiveCourse
@@ -137,12 +140,14 @@ struct Shelf3DView: View {
                 if root.isEnabled == resting { root.isEnabled = !resting }
                 guard !resting else { return }
                 let revision = store.revision
-                if archive.children.first(where: { $0.name == "racks-\(revision)" }) == nil,
+                if selected != nil || reduced {
+                    if transition.active { transition.finish() }
+                }
+                if !managing, archive.children.first(where: { $0.name == "racks-\(revision)" }) == nil,
                    selected == nil || flight < 0.01 {
-                    for old in archive.children.filter({ $0.name == "gallery" || $0.name.hasPrefix("racks-") }) {
-                        old.removeFromParent()
+                    transition.replace(in: archive, animated: !reduced && selected == nil) {
+                        buildGalleries(root: archive)
                     }
-                    buildGalleries(root: archive)
                 }
                 let view = course.camera
                 let rotation = view.observerOrientation
@@ -163,10 +168,11 @@ struct Shelf3DView: View {
                 #endif
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
-                guard let book = store.display.first(where: { $0.storageKey == hit.entity.name }) else { return }
+                guard !transition.active, let book = store.display.first(where: { $0.storageKey == hit.entity.name }) else { return }
                 onPick(book)
             })
         }
+        .onDisappear { transition.finish() }
         .ignoresSafeArea()
     }
 
@@ -241,6 +247,7 @@ struct Shelf3DView: View {
             strip.position = position(0, radius - 0.18, y + 0.012)
             gallery.addChild(strip)
             let sign = ArchiveBinding.plaque(for: section, label: store.label(section))
+            sign.name = "plate|\(row)|" + store.label(section)
             sign.scale = [0.396, 0.396, 1]
             sign.position = position(0, radius - 0.19, y - 0.069)
             gallery.addChild(sign)
@@ -256,6 +263,9 @@ struct Shelf3DView: View {
                     slot.addChild(ShelfVolume.make(book: books[index], size: [w, h, depth],
                                                    back: spineMesh, pages: pages))
                     ShelfVolume.installLightWell(in: slot, size: [w, h, depth])
+                    let editionLabel = Entity()
+                    editionLabel.name = "edition-title|" + books[index].title
+                    slot.addChild(editionLabel)
                     gallery.addChild(slot)
                     continue
                 }
