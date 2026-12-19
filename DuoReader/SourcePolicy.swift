@@ -100,7 +100,8 @@ struct SourceLibrary: View {
         SourcePolicy.domestic(mode, country: locator.country, system: Locale.autoupdatingCurrent.region?.identifier)
     }
     private var language: CatalogLanguage {
-        SourcePolicy.language(preference, preferences: Locale.preferredLanguages, country: country)
+        if mainland && preference == .automatic { return .chinese }
+        return SourcePolicy.language(preference, preferences: Locale.preferredLanguages, country: country)
     }
 
     var body: some View {
@@ -164,6 +165,8 @@ struct SourceLibrary: View {
             }
         }
         .navigationTitle("免费书源")
+        .navigationBarBackButtonHidden()
+        .toolbar { ToolbarItem(placement: .topBarLeading) { CollectionBack() } }
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode, initial: true) { locator.refresh(automatic: mode == .automatic) }
         .onChange(of: phase) { if phase == .active { locator.refresh(automatic: mode == .automatic) } }

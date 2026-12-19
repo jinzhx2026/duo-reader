@@ -1,5 +1,13 @@
 import SwiftUI
 
+struct CollectionBack: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        Button { dismiss() } label: { Label("馆藏", systemImage: "chevron.backward") }
+            .accessibilityIdentifier("collection-back")
+    }
+}
+
 struct GroupEditor: View {
     @EnvironmentObject private var store: CollectionStore
     @State private var draft: StackGroup?
@@ -40,6 +48,9 @@ struct GroupEditor: View {
             }
         }
         .navigationTitle("整理分馆")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .toolbar { ToolbarItem(placement: .topBarLeading) { CollectionBack() } }
         .sheet(item: $draft) { group in GroupForm(group: group) }
         .alert("删除分类？书籍将移到待整理区，文件会保留。", isPresented: Binding(
             get: { erase != nil }, set: { if !$0 { erase = nil } }), presenting: erase) { group in
@@ -62,6 +73,8 @@ private struct GroupForm: View {
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    @FocusState private var editingName: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var keywords = ""
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var duplicate: Bool {
@@ -70,7 +83,26 @@ private struct GroupForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("分类名称", text: $name).accessibilityIdentifier("category-name")
+                TextField("分类名称", text: $name)
+                    .focused($editingName)
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                    .onTapGesture { editingName = true }
+                    .accessibilityIdentifier("category-name")
+                Section("馆牌预览 · 轻点下方名称试用") {
+                    Text(trimmed.isEmpty ? "未命名" : trimmed)
+                        .font(.title3.bold()).foregroundStyle(.cyan)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(.cyan.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.cyan.opacity(0.5)))
+                        .id(trimmed)
+                        .transition(reduceMotion ? .identity : .scale(scale: 0.9).combined(with: .opacity))
+                    ForEach(["深空观测", "故事长廊", "时间档案"], id: \.self) { preset in
+                        Button(preset) {
+                            editingName = false
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { name = preset }
+                        }.accessibilityIdentifier("preset-" + preset)
+                    }
+                }
                 if duplicate { Text("这个名称已被使用").foregroundStyle(.orange) }
                 if trimmed.count > 24 { Text("最多 24 个字符").foregroundStyle(.orange) }
                 if group.id != "inbox" {

@@ -239,7 +239,7 @@ final class ReadingModeVideoTests: XCTestCase {
             print("HALL REVEAL", tag)
             RunLoop.current.run(until: Date().addingTimeInterval(3.5))
         }
-        func back() { app.navigationBars.buttons.firstMatch.tap() }
+        func back() { tap("collection-back") }
         app.launch()
         tap("personal-shelf")
         tap("collection-web")
@@ -254,19 +254,19 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("personal-shelf")
         tap("move-陋室铭")
         tap("天文")
+        XCTAssertTrue(app.buttons["owned-陋室铭"].label.contains("天文"))
         reveal("move")
         tap("personal-shelf")
         tap("collection-groups")
         tap("edit-astronomy")
         let field = app.textFields["category-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 12))
-        field.tap()
-        field.typeText("X")
+        tap("preset-深空观测")
         tap("category-save")
         XCTAssertTrue(app.buttons["category-save"].waitForNonExistence(timeout: 10))
         back()
         reveal("rename")
-        XCTAssertTrue(app.buttons["zone-2"].label.contains("X"))
+        XCTAssertTrue(app.buttons["zone-2"].label.contains("深空观测"))
         tap("personal-shelf")
         tap("move-陋室铭")
         tap("移除藏书")
@@ -294,7 +294,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
         }
         func back() {
-            app.navigationBars.buttons.firstMatch.tap()
+            tap("collection-back")
         }
         app.launch()
         tap("personal-shelf")
@@ -311,17 +311,17 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("edit-literature")
         let name = app.textFields["category-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 12))
-        name.tap()
-        name.typeText("A")
+        tap("preset-故事长廊")
         tap("category-save")
         XCTAssertTrue(app.buttons["category-save"].waitForNonExistence(timeout: 10))
         back()
         tap("personal-close")
-        XCTAssertTrue(app.buttons["hall-levels"].waitForExistence(timeout: 45))
+        XCTAssertTrue(app.buttons["zone-0"].waitForExistence(timeout: 45) && app.buttons["zone-0"].label.contains("故事长廊"))
         tap("personal-shelf")
         count(2)
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'owned-'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20))
+        if !first.isHittable { app.swipeUp() }
         first.tap()
         tap("owned-close")
         XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 45))
@@ -331,7 +331,7 @@ final class ReadingModeVideoTests: XCTestCase {
         count(2)
         tap("collection-groups")
         XCTAssertTrue(app.buttons["edit-literature"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["edit-literature"].label.contains("A"))
+        XCTAssertTrue(app.buttons["edit-literature"].label.contains("故事长廊"))
         back()
         tap("personal-close")
         app.terminate()

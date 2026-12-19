@@ -228,6 +228,7 @@ struct PersonalShelfView: View {
                     if let source = book.source { Text(source.site).font(.caption2).foregroundStyle(.cyan) }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("owned-" + book.title)
+            .accessibilityLabel(book.title + "，" + book.author + "，" + category)
             Button {
                 var marks = shelf
                 marks.toggle(book.storageKey)
