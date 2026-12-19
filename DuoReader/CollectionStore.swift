@@ -553,9 +553,7 @@ struct HallRack {
             paths.append((key, index.groups.first(where: { $0.id == key })?.name ?? LibrarySection.allCases[i].name, 0))
         }
         for group in index.groups {
-            if !anchors.contains(group.id), !StackGroup.defaults.contains(where: { $0.id == group.id }), grouped[group.id] == nil {
-                paths.append((group.id, group.name, 0))
-            }
+            // Empty custom categories stay in the catalogue until their first book.
             let count = grouped[group.id]?.count ?? 0
             for offset in stride(from: anchors.contains(group.id) ? 6 : 0, to: count, by: 6) {
                 paths.append((group.id, group.name, offset))

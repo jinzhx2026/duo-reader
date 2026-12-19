@@ -33,6 +33,21 @@ enum CollectionChecks {
             data.volumes.append(OwnedVolume(id: String(id), title: "星系", author: "A", file: "b.txt",
                                             source: nil, hints: "星系", group: "literature", manual: id % 2 == 0))
         }
+        // Empty custom categories, expansion, overflow and removing the last copy.
+        var growing = data
+        growing.volumes = []
+        precondition(HallRack.layout(growing).count == 4)
+        growing.volumes = Array(data.volumes.prefix(6))
+        precondition(HallRack.layout(growing).count == 4)
+        growing.volumes.append(data.volumes[6])
+        precondition(HallRack.layout(growing).count == 5)
+        growing.volumes.removeLast()
+        precondition(HallRack.layout(growing).count == 4)
+        growing.volumes[0].group = "mine"
+        let added = HallRack.layout(growing)
+        precondition(added.count == 5 && added.last?.groupID == "mine")
+        growing.volumes.removeFirst()
+        precondition(HallRack.layout(growing).count == 4)
         data.groups[0].name = "深空"
         data.organize()
         precondition(data.volumes[0].group == "literature" && data.volumes[1].group == "mine")
