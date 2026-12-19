@@ -438,7 +438,7 @@ jobs:
         if: matrix.suite == 'phone' || matrix.suite == 'hall'
         env:
           STANDARD_PHONE: ${{ matrix.suite == 'phone' && '1' || '0' }}
-          TOOL_CASE: ${{ matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
+          TOOL_CASE: ${{ contains(github.event.head_commit.message, '[collection-video]') && 'testUnifiedCollection' || matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \

@@ -86,9 +86,9 @@ enum BoundEdition {
             c.setLineWidth(1.6)
             c.stroke(frame.insetBy(dx: -2, dy: -2))
             let mid = frame.midX
-            type(book.title, center: mid + 1, top: 734, size: 114, ink: .black, tracking: 14, title: true)
-            type(book.title, center: mid, top: 731, size: 114, ink: foil, tracking: 14, title: true)
-            type(book.author, center: mid, top: 924, size: 48, ink: foil, tracking: 12)
+            type(String(book.title.prefix(12)), center: mid + 1, top: 734, size: min(114, 520 / CGFloat(max(1, min(12, book.title.count)))), ink: .black, tracking: 14, title: true)
+            type(String(book.title.prefix(12)), center: mid, top: 731, size: min(114, 520 / CGFloat(max(1, min(12, book.title.count)))), ink: foil, tracking: 14, title: true)
+            type(String(book.author.prefix(10)), center: mid, top: 924, size: 48, ink: foil, tracking: 12)
             c.setFillColor(foil.withAlphaComponent(0.72).cgColor)
             c.fill(CGRect(x: mid - 36, y: 1053, width: 72, height: 2))
             type("知树文库", center: mid, top: 1101, size: 28, ink: foil, tracking: 7)
@@ -101,7 +101,7 @@ enum BoundEdition {
                 c.drawLinearGradient(g, start: .zero, end: CGPoint(x: bounds.width, y: 0), options: [])
             }
         }
-        boards[book.storageKey] = image
+        if book.owned == nil { boards[book.storageKey] = image }
         return image
     }
 
@@ -156,10 +156,10 @@ enum BoundEdition {
             c.translateBy(x: 128, y: 0)
             c.scaleBy(x: 0.84, y: 1)
             c.translateBy(x: -128, y: 0)
-            for (i, ch) in book.title.enumerated() {
+            for (i, ch) in book.title.prefix(5).enumerated() {
                 type(String(ch), center: 128, top: 116 + 107 * CGFloat(i), size: 91, ink: foil, title: true)
             }
-            for (i, ch) in book.author.enumerated() {
+            for (i, ch) in book.author.prefix(4).enumerated() {
                 type(String(ch), center: 128, top: 623 + 53 * CGFloat(i), size: 40, ink: foil)
             }
             c.setFillColor(foil.cgColor)

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // The catalog recreates Book.id on launch. Persist edition keys only.
 struct PersonalShelf: Codable, Equatable {
@@ -42,6 +43,32 @@ struct PersonalShelfView: View {
         }
     }
 
+    @EnvironmentObject private var store: CollectionStore
+    @State private var picking = false
+
+    @State private var deleting: OwnedVolume?
+    @State private var groupID = ""
+    @State private var search = ""
+
+
+    private var owned: [OwnedVolume] {
+        let all = store.index.volumes
+        let marks = shelf
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch filter {
+        case .all:
+            return all.filter { book in
+                (groupID.isEmpty || book.group == groupID) &&
+                (query.isEmpty || book.title.localizedCaseInsensitiveContains(query) ||
+                    book.author.localizedCaseInsensitiveContains(query))
+            }
+        case .favorites: return all.filter { marks.favorites.contains($0.storageKey) }
+        case .recent:
+            let lookup = Dictionary(uniqueKeysWithValues: all.map { ($0.storageKey, $0) })
+            return marks.recent.compactMap { lookup[$0] }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -49,38 +76,172 @@ struct PersonalShelfView: View {
                     ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .padding()
-                if books.isEmpty {
+                .padding(.horizontal).padding(.vertical, 8)
+                if filter == .all { actions }
+                if filter != .all && books.isEmpty && owned.isEmpty {
                     ContentUnavailableView(
                         filter == .favorites ? "还没有收藏" : "还没有打开过书",
                         systemImage: filter == .favorites ? "heart" : "clock",
                         description: Text(filter == .favorites
                             ? "在「全部」中轻点书名旁的爱心，即可收藏。" : "打开过的书会按时间排列在这里。")
                     )
-                } else {
-                    List(books, id: \.storageKey) { book in
-                        row(book)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                if filter == .recent {
-                                    Button("移出最近", systemImage: "clock.badge.xmark") {
-                                        var saved = shelf
-                                        saved.recent.removeAll { $0 == book.storageKey }
-                                        save(saved)
-                                    }.tint(.orange)
-                                }
-                            }
-                    }
-                    .listStyle(.plain)
-                }
+                } else { inventory }
             }
-            .navigationTitle("我的书架")
+            .background(LinearGradient(colors: [Color(red: 0.04, green: 0.12, blue: 0.19), .black],
+                                       startPoint: .top, endPoint: .bottom))
+            .navigationTitle("馆藏管理")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }.accessibilityIdentifier("personal-close")
                 }
             }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data, .plainText],
+                          allowsMultipleSelection: true) { result in
+                switch result {
+                case .success(let urls): store.receive(urls)
+                case .failure: store.message = "文件未能打开，请检查文件权限。"
+                }
+            }
+
+            .alert("从本机移除这本书和进度？原始来源文件不会改动。", isPresented: Binding(
+                get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { book in
+                Button("取消", role: .cancel) {}
+                Button("移除", role: .destructive) {
+                    store.remove(book)
+                    if !store.index.volumes.contains(where: { $0.id == book.id }) {
+                        var saved = shelf
+                        saved.favorites.remove(book.storageKey)
+                        saved.recent.removeAll { $0 == book.storageKey }
+                        save(saved)
+                    }
+                }
+            }
+
+
+            .onChange(of: store.index.groups) {
+                if !store.index.groups.contains(where: { $0.id == groupID }) { groupID = "" }
+            }
+            .onChange(of: store.arrival) { groupID = ""; search = "" }
         }
+        .preferredColorScheme(.dark)
+        .tint(.cyan)
+    }
+
+    private var actions: some View {
+        HStack {
+            Button { picking = true } label: { Label("本地", systemImage: "folder.badge.plus") }
+                .accessibilityIdentifier("collection-local")
+            Spacer()
+            NavigationLink { SourceLibrary() } label: { Label("书源", systemImage: "globe.asia.australia") }
+                .accessibilityIdentifier("collection-web")
+            Spacer()
+            NavigationLink { GroupEditor() } label: { Label("分类", systemImage: "square.grid.2x2") }
+                .accessibilityIdentifier("collection-groups")
+        }
+        .font(.subheadline.bold()).padding(.horizontal, 22).frame(minHeight: 44)
+    }
+
+    private var inventory: some View {
+        let items = owned
+        return List {
+            if filter == .all {
+                Section {
+                    Text("藏书 \(store.index.volumes.count) 册 · 样书 \(sampleBooks.count) 册")
+                        .foregroundStyle(AtlasInk.gold).accessibilityIdentifier("owned-count")
+                    if store.index.volumes.isEmpty {
+                        Text("馆中现有四本样书。选择本地 EPUB、TXT，或从其他 App 分享到知树阅读。新书会出现在原馆的立体书架上。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }
+                    if store.busy { ProgressView("正在入馆…") }
+                    #if targetEnvironment(simulator)
+                    if ProcessInfo.processInfo.arguments.contains("-collectionFixture") {
+                        Button("导入测试文件") {
+                            if let txt = Bundle.main.url(forResource: "ImportProof", withExtension: "txt"),
+                               let epub = Bundle.main.url(forResource: "ImportProof", withExtension: "epub") {
+                                store.receive([txt, epub, txt])
+                            }
+                        }.accessibilityIdentifier("import-fixture")
+                    }
+                    #endif
+                    if !store.index.volumes.isEmpty {
+                        HStack {
+                            TextField("书名或作者", text: $search)
+                            Picker("分类", selection: $groupID) {
+                                Text("全馆").tag("")
+                                ForEach(store.index.groups) { Text($0.name).tag($0.id) }
+                            }.labelsHidden().accessibilityIdentifier("group-filter")
+                        }
+                    }
+                }.listRowBackground(Color.clear)
+            }
+            if !items.isEmpty {
+                Section("个人藏书 · " + String(items.count)) {
+                    ForEach(items) { book in ownedRow(book) }
+                }
+            } else if filter == .all && !store.index.volumes.isEmpty {
+                Text("没有匹配的藏书").foregroundStyle(.secondary)
+            }
+            if !books.isEmpty && (filter != .all || (groupID.isEmpty && search.isEmpty)) {
+                Section("馆内样书 · 不计入个人藏书") {
+                    ForEach(books, id: \.storageKey) { book in
+                        row(book).swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if filter == .recent { forget(book.storageKey) }
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.plain).scrollContentBackground(.hidden)
+    }
+
+    private func forget(_ key: String) -> some View {
+        Button("移出最近", systemImage: "clock.badge.xmark") {
+            var saved = shelf
+            saved.recent.removeAll { $0 == key }
+            save(saved)
+        }.tint(.orange)
+    }
+
+    private func browse(_ book: OwnedVolume) {
+        if let edition = store.edition(for: book.storageKey) { open(edition) }
+    }
+
+    private func ownedRow(_ book: OwnedVolume) -> some View {
+        let saved = shelf.favorites.contains(book.storageKey)
+        let category = store.index.groups.first { $0.id == book.group }?.name ?? "待整理"
+        return HStack {
+            Button { browse(book) } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(book.title).font(.system(.headline, design: .serif))
+                    Text(book.author + " · " + category).font(.caption).foregroundStyle(.secondary)
+                    if let source = book.source { Text(source.site).font(.caption2).foregroundStyle(.cyan) }
+                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("owned-" + book.title)
+            Button {
+                var marks = shelf
+                marks.toggle(book.storageKey)
+                save(marks)
+            } label: {
+                Image(systemName: saved ? "heart.fill" : "heart")
+                    .foregroundStyle(saved ? Color.pink : Color.secondary).frame(width: 44, height: 44)
+            }.buttonStyle(.plain).accessibilityLabel(saved ? "取消收藏" : "收藏")
+            Menu {
+                Button("按关键词重新分类") { store.move(book, to: nil) }
+                Section("手动指定后保留") {
+                    ForEach(store.index.groups) { group in
+                        Button { store.move(book, to: group.id) } label: {
+                            if group.id == book.group { Label(group.name, systemImage: "checkmark") }
+                            else { Text(group.name) }
+                        }
+                    }
+                }
+                Button("移除藏书", role: .destructive) { deleting = book }
+            } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
+            .accessibilityIdentifier("move-" + book.title)
+        }
+        .swipeActions(allowsFullSwipe: false) { if filter == .recent { forget(book.storageKey) } }
     }
 
     private func save(_ saved: PersonalShelf) {
@@ -125,5 +286,53 @@ struct PersonalShelfView: View {
             .accessibilityIdentifier((favorite ? "unfavorite-" : "favorite-") + key)
         }
         .padding(.vertical, 5)
+    }
+}
+
+struct VolumeText: View {
+    let close: () -> Void
+    let volume: OwnedVolume
+    @EnvironmentObject private var store: CollectionStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var paragraphs: [String] = []
+    @State private var failed = false
+    @State private var position: Int?
+    private var key: String { volume.storageKey + ".paragraph" }
+    var body: some View {
+        NavigationStack {
+            Group {
+                if failed {
+                    ContentUnavailableView("无法打开馆内副本", systemImage: "doc.badge.ellipsis")
+                } else if paragraphs.isEmpty { ProgressView() }
+                else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 16) {
+                            ForEach(paragraphs.indices, id: \.self) { i in
+                                Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6).id(i)
+                            }
+                        }.scrollTargetLayout().padding()
+                    }
+                    .scrollPosition(id: $position, anchor: .top)
+                    .onChange(of: position) { if let position { UserDefaults.standard.set(position, forKey: key) } }
+                }
+            }
+            .navigationTitle(volume.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let source = volume.source {
+                    ToolbarItem(placement: .topBarLeading) { Link("来源", destination: source.page) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("返回书架", action: close).accessibilityIdentifier("owned-close")
+                }
+            }
+        }
+        .task {
+            let url = store.url(volume)
+            do {
+                let result = try await Task.detached { try ImportedBook.open(url) }.value
+                paragraphs = result.paragraphs
+                position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+            } catch { failed = true }
+        }
     }
 }

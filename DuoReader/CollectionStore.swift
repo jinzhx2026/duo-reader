@@ -1,0 +1,347 @@
+import Foundation
+import SwiftUI
+import CryptoKit
+
+struct BookSource: Identifiable, Codable, Hashable {
+    let title: String
+    let author: String
+    let site: String
+    let page: URL
+    let download: URL
+    let rights: String
+    var id: String { download.absoluteString }
+    var language: CatalogLanguage { site == "中文维基文库" ? .chinese : .english }
+
+    static func wiki(_ title: String, _ author: String) -> Self {
+        let path = title.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? title
+        return Self(title: title, author: author, site: "中文维基文库",
+                    page: URL(string: "https://zh.wikisource.org/wiki/" + path)!,
+                    download: URL(string: "https://ws-export.wmcloud.org/?format=epub&lang=zh&page=" + path)!,
+                    rights: "古籍原文 · 校注、排版及版本许可见来源页")
+    }
+    static let catalog: [Self] = [
+        .wiki("桃花源記", "陶淵明"), .wiki("陋室銘", "劉禹錫"),
+        .wiki("岳陽樓記", "范仲淹"),
+        Self(title: "Python for Everybody", author: "Charles R. Severance", site: "PY4E",
+             page: URL(string: "https://www.py4e.com/book.php")!,
+             download: URL(string: "https://do1.dr-chuck.com/pythonlearn/EN_us/pythonlearn.epub")!,
+             rights: "作者提供免费 EPUB · 许可及署名要求见原书"),
+        Self(title: "Eloquent JavaScript", author: "Marijn Haverbeke", site: "Eloquent JavaScript",
+             page: URL(string: "https://eloquentjavascript.net/")!,
+             download: URL(string: "https://eloquentjavascript.net/Eloquent_JavaScript.epub")!,
+             rights: "CC BY-NC · 署名、非商业使用")
+    ]
+}
+
+struct StackGroup: Identifiable, Codable, Hashable {
+    var id: String
+    var name: String
+    var words: [String]
+    static let defaults = [
+        StackGroup(id: "literature", name: "文学", words: ["文学","小说","散文","诗词","桃花源","陋室","岳陽樓","登鹳雀楼","静夜思","novel","fiction","poetry"]),
+        StackGroup(id: "geography", name: "地理", words: ["河流","地理","地貌","geography"]),
+        StackGroup(id: "astronomy", name: "天文", words: ["星系","星空","天文","astronomy"]),
+        StackGroup(id: "maps", name: "地图", words: ["地图","航海图","测绘","cartography"]),
+        StackGroup(id: "history", name: "历史", words: ["历史","史记","朝代","传记","history","biography"]),
+        StackGroup(id: "science", name: "自然科学", words: ["科学","生物","物理","science"]),
+        StackGroup(id: "tech", name: "技术", words: ["编程","程序设计","算法","计算机","programming","javascript","python"]),
+        StackGroup(id: "inbox", name: "待整理", words: [])
+    ]
+}
+
+struct OwnedVolume: Identifiable, Codable, Hashable {
+    let id: String
+    let title: String
+    let author: String
+    let file: String
+    let source: BookSource?
+    let hints: String
+    var group: String
+    var manual: Bool
+    var storageKey: String { "owned." + id }
+}
+
+struct CollectionIndex: Codable {
+    var groups = StackGroup.defaults
+    var volumes: [OwnedVolume] = []
+    var automatic = true
+
+    func suggest(_ hints: String) -> String {
+        let lines = hints.components(separatedBy: "\n")
+        var best = "inbox", score = 0
+        for group in groups where group.id != "inbox" {
+            let points = group.words.reduce(0) { total, word in
+                total + (lines.first?.localizedCaseInsensitiveContains(word) == true ? 5 :
+                            (hints.localizedCaseInsensitiveContains(word) ? 1 : 0))
+            }
+            if points > score { score = points; best = group.id }
+        }
+        return best
+    }
+
+    mutating func organize() {
+        for i in volumes.indices where !volumes[i].manual {
+            let target = suggest(volumes[i].hints)
+            volumes[i].group = target
+        }
+    }
+}
+
+@MainActor
+final class CollectionStore: ObservableObject {
+    @Published private(set) var index = CollectionIndex()
+    @Published private(set) var racks = [HallRack]()
+    @Published private(set) var floor = 0
+    @Published private(set) var revision = 0
+    var display: [Book] {
+        let range = racks.dropFirst(floor * 4).prefix(4)
+        return (floor == 0 ? sampleBooks : []) + range.flatMap(\.books)
+    }
+    func label(_ section: LibrarySection) -> String {
+        let i = floor * 4 + section.rawValue
+        return racks.indices.contains(i) ? racks[i].title : "空位"
+    }
+    func edition(for key: String) -> Book? {
+        if let sample = sampleBooks.first(where: { $0.storageKey == key }) {
+            showFloor(0)
+            return sample
+        }
+        for (i, rack) in racks.enumerated() {
+            if let book = rack.books.first(where: { $0.storageKey == key }) {
+                showFloor(i / 4)
+                return book
+            }
+        }
+        return nil
+    }
+
+    func showFloor(_ n: Int) {
+        let next = max(0, min(n, max(0, racks.count - 1) / 4))
+        if next != floor { floor = next; revision += 1 }
+    }
+    private func arrange() {
+        racks = HallRack.layout(index)
+        showFloor(floor)
+        revision += 1
+    }
+    @Published var message: String?
+    @Published var busy = false
+    @Published var arrival: String?
+    private let root = URL.applicationSupportDirectory.appendingPathComponent("Collection", isDirectory: true)
+    private var manifest: URL { root.appendingPathComponent("index.json") }
+    private var locked = false
+    private var pending = [(URL, BookSource?)]()
+    private var active = Set<URL>()
+
+    init() {
+        defer { arrange() }
+        do {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: manifest.path) {
+                index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
+            }
+        } catch { locked = true; message = "无法读取书目，已停止写入以保护原文件。" }
+    }
+
+    @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {
+        guard !locked else { message = "书目暂时不可写"; return false }
+        var next = index
+        edit(&next)
+        do {
+            try JSONEncoder().encode(next).write(to: manifest, options: .atomic)
+            index = next
+            arrange()
+            return true
+        } catch { message = "保存失败，请检查可用空间。"; return false }
+    }
+
+    func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }
+
+    func move(_ book: OwnedVolume, to target: String?) {
+        change { data in
+            guard let i = data.volumes.firstIndex(where: { $0.id == book.id }) else { return }
+            let category = target ?? data.suggest(book.hints)
+            data.volumes[i].group = category
+            data.volumes[i].manual = target != nil
+        }
+    }
+
+    func remove(_ book: OwnedVolume) {
+        guard change({ $0.volumes.removeAll { $0.id == book.id } }) else { return }
+        try? FileManager.default.removeItem(at: url(book))
+        UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
+        if arrival == book.id { arrival = nil }
+    }
+
+    func receive(_ urls: [URL]) {
+        for url in urls where url.isFileURL {
+            guard url.startAccessingSecurityScopedResource() else {
+                copyLocal(url, scoped: false)
+                continue
+            }
+            copyLocal(url, scoped: true)
+        }
+    }
+
+    private func copyLocal(_ url: URL, scoped: Bool) {
+        let folder = root.appendingPathComponent("Incoming")
+        Task {
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let local = try await Task.detached {
+                    try BookInbox.stage(url, into: folder)
+                }.value
+                enqueue(local)
+            } catch { message = "导入失败。请选择有效的 TXT（8 MB 内）或 EPUB（128 MB 内）。" }
+        }
+    }
+
+    func collect() {
+        for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
+                                                                      options: .skipsHiddenFiles)) ?? []
+            for url in files where ["epub","txt"].contains(url.pathExtension) { enqueue(url) }
+        }
+    }
+
+    private func enqueue(_ url: URL, source: BookSource? = nil) {
+        guard active.insert(url).inserted else { return }
+        pending.append((url, source))
+        drain()
+    }
+
+    private func drain() {
+        guard !busy, !pending.isEmpty, !locked else { return }
+        let (url, source) = pending.removeFirst()
+        busy = true
+        Task {
+            defer { active.remove(url); busy = false; drain() }
+            do {
+                let (id, book) = try await Task.detached(priority: .userInitiated) {
+                    let book = try ImportedBook.open(url)
+                    let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+                    let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+                    return (hash, book)
+                }.value
+                if let old = index.volumes.first(where: { $0.id == id }) {
+                    message = "《" + old.title + "》已在馆中"
+                    arrival = id
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
+                let fallback = String(book.name.dropFirst(37))
+                let title = source?.title ?? book.publicationTitle ?? (fallback.isEmpty ? "未命名" : fallback)
+                let hints = ([title] + book.subjects).joined(separator: " ") + "\n" +
+                    String(book.paragraphs.prefix(10).joined(separator: " ").prefix(1200))
+                let name = id + "." + url.pathExtension
+                let volume = OwnedVolume(id: id, title: title, author: source?.author ?? book.creator ?? OfflineClassic.works.first(where: { $0.title == title && book.paragraphs.dropFirst().first == $0.author })?.author ?? "作者未标注",
+                                         file: name, source: source, hints: hints,
+                                         group: index.automatic ? index.suggest(hints) : "inbox", manual: false)
+                let dest = root.appendingPathComponent(name)
+                try await Task.detached {
+                    if !FileManager.default.fileExists(atPath: dest.path) {
+                        try FileManager.default.copyItem(at: url, to: dest)
+                    }
+                }.value
+                if change({ $0.volumes.insert(volume, at: 0) }) {
+                    try? FileManager.default.removeItem(at: url)
+                    arrival = id
+                    message = "已入馆 · " + title
+                }
+            } catch {
+                if error is ImportedBook.Failure || url.pathExtension == "epub" {
+                    try? FileManager.default.removeItem(at: url)
+                }
+                message = "无法入馆，请核对文件格式、可用空间及是否有加密保护。"
+            }
+        }
+    }
+
+    func install(_ work: OfflineClassic) {
+        let target = root.appendingPathComponent("Incoming")
+        do {
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            let url = target.appendingPathComponent(UUID().uuidString + "-" + work.title + ".txt")
+            try (work.title + "\n" + work.author + "\n\n" + work.text).write(to: url, atomically: true, encoding: .utf8)
+            enqueue(url)
+        } catch { message = "请检查可用空间。" }
+    }
+
+    func download(_ source: BookSource) {
+        guard !busy else { return }
+        busy = true
+        message = "正在从" + source.site + "下载…"
+        let target = root.appendingPathComponent("Incoming").appendingPathComponent(UUID().uuidString + "-download.epub")
+        Task {
+            defer { busy = false; drain() }
+            do {
+                try await Self.fetch(source, to: target)
+                enqueue(target, source: source)
+            } catch {
+                message = "书源暂不可用或文件不符合要求。可从来源页保存后导入。"
+            }
+        }
+    }
+
+    nonisolated private static func fetch(_ source: BookSource, to url: URL) async throws {
+        let request = URLRequest(url: source.download, timeoutInterval: 45)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let (stream, response) = try await session.bytes(for: request)
+        let limit = 128 << 20
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              http.url?.scheme == "https", http.expectedContentLength <= Int64(limit) else { throw URLError(.badServerResponse) }
+        let fm = FileManager.default
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let temp = url.deletingLastPathComponent().appendingPathComponent("." + UUID().uuidString)
+        defer { try? fm.removeItem(at: temp) }
+        guard fm.createFile(atPath: temp.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+        let file = try FileHandle(forWritingTo: temp)
+        var chunk = Data(), count = 0
+        for try await byte in stream {
+            count += 1
+            guard count <= limit else { throw CocoaError(.fileReadTooLarge) }
+            chunk.append(byte)
+            if count == 4 && !chunk.starts(with: [80,75,3,4]) { throw URLError(.cannotDecodeContentData) }
+            if chunk.count == 65536 { try file.write(contentsOf: chunk); chunk.removeAll(keepingCapacity: true) }
+        }
+        try file.write(contentsOf: chunk)
+        try file.close()
+        try fm.moveItem(at: temp, to: url)
+    }
+}
+
+// Four physical directions per level. Leave the centre of each original bay for its sample.
+struct HallRack {
+    let title: String
+    let books: [Book]
+    static func layout(_ index: CollectionIndex) -> [HallRack] {
+        let anchors = ["literature", "geography", "astronomy", "maps"]
+        let grouped = Dictionary(grouping: index.volumes, by: \.group)
+        var paths = [(String, String, Int)]()
+        for (i, key) in anchors.enumerated() {
+            paths.append((key, index.groups.first(where: { $0.id == key })?.name ?? LibrarySection.allCases[i].name, 0))
+        }
+        for group in index.groups {
+            let count = grouped[group.id]?.count ?? 0
+            for offset in stride(from: anchors.contains(group.id) ? 6 : 0, to: count, by: 6) {
+                paths.append((group.id, group.name, offset))
+            }
+        }
+        return paths.enumerated().map { position, path in
+            let (id, name, start) = path
+            let section = LibrarySection.allCases[position % 4]
+            let items = (grouped[id] ?? []).dropFirst(start).prefix(6)
+            let books = items.enumerated().map { n, item -> Book in
+                let color = Color(hue: Double(item.id.utf8.prefix(6).reduce(0) { $0 + Int($1) } % 360) / 360,
+                                  saturation: 0.55, brightness: 0.42)
+                let preview = String(item.hints.drop(while: { $0 != "\n" }).dropFirst().prefix(90))
+                return Book(storageKey: item.storageKey, title: item.title, author: item.author,
+                            color: color, text: LibraryText(subjects: [], pages: [preview.isEmpty ? item.title : preview]),
+                            owned: item, placement: ShelfAddress(section: section, ordinal: n + (position < 4 ? 1 : 0)))
+            }
+            let suffix = start == 0 ? "" : " · " + String(start / 6 + 1)
+            return HallRack(title: name + suffix, books: books)
+        }
+    }
+}

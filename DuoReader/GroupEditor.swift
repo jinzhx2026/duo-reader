@@ -1,0 +1,105 @@
+import SwiftUI
+
+struct GroupEditor: View {
+    @EnvironmentObject private var store: CollectionStore
+    @State private var draft: StackGroup?
+    @State private var erase: StackGroup?
+    var body: some View {
+        List {
+            Section {
+                Toggle("新书自动分类", isOn: Binding(get: { store.index.automatic }, set: { value in
+                    store.change { $0.automatic = value }
+                })).accessibilityIdentifier("auto-sort")
+                Button("重新整理未手动指定的书") { store.change { $0.organize() } }
+            } footer: {
+                Text("优先匹配书名和 EPUB 主题，再看正文开头。同分时排在前面的分类优先。无匹配或关闭自动分类时，新书进入待整理区。手动指定的书不会被覆盖。")
+            }
+            Section("分类与关键词") {
+                ForEach(store.index.groups) { group in
+                    Button { draft = group } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(group.name).foregroundStyle(.primary)
+                                Text(group.id == "inbox" ? "未分类书籍的默认位置" : group.words.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                            Spacer()
+                            Text(String(store.index.volumes.filter { $0.group == group.id }.count))
+                            Image(systemName: "pencil")
+                        }
+                    }.accessibilityIdentifier("edit-" + group.id)
+                    .swipeActions(allowsFullSwipe: false) {
+                        if group.id != "inbox" {
+                            Button("删除", role: .destructive) { erase = group }
+                        }
+                    }
+                }
+                Button("新建分类", systemImage: "plus") {
+                    draft = StackGroup(id: UUID().uuidString, name: "", words: [])
+                }.accessibilityIdentifier("add-category")
+            }
+        }
+        .navigationTitle("整理分馆")
+        .sheet(item: $draft) { group in GroupForm(group: group) }
+        .alert("删除分类？书籍将移到待整理区，文件会保留。", isPresented: Binding(
+            get: { erase != nil }, set: { if !$0 { erase = nil } }), presenting: erase) { group in
+            Button("取消", role: .cancel) {}
+            Button("删除分类", role: .destructive) {
+                store.change { data in
+                    data.groups.removeAll { $0.id == group.id }
+                    for i in data.volumes.indices where data.volumes[i].group == group.id {
+                        data.volumes[i].group = "inbox"
+                        data.volumes[i].manual = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct GroupForm: View {
+    let group: StackGroup
+    @EnvironmentObject private var store: CollectionStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var keywords = ""
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var duplicate: Bool {
+        store.index.groups.contains { $0.id != group.id && $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("分类名称", text: $name).accessibilityIdentifier("category-name")
+                if duplicate { Text("这个名称已被使用").foregroundStyle(.orange) }
+                if trimmed.count > 24 { Text("最多 24 个字符").foregroundStyle(.orange) }
+                if group.id != "inbox" {
+                    Section("自动分类关键词 · 用逗号分隔") {
+                        TextField("例如，科幻，太空，行星", text: $keywords, axis: .vertical)
+                            .accessibilityIdentifier("category-words")
+                    }
+                }
+            }
+            .navigationTitle(group.name.isEmpty ? "新建分类" : "编辑分类")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        var words = [String]()
+                        for raw in keywords.components(separatedBy: CharacterSet(charactersIn: "，,、;；\n")) {
+                            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                            if !value.isEmpty && !words.contains(value) { words.append(value) }
+                        }
+                        let updated = StackGroup(id: group.id, name: trimmed, words: words)
+                        if store.change({ data in
+                            if let i = data.groups.firstIndex(where: { $0.id == group.id }) { data.groups[i] = updated }
+                            else { data.groups.insert(updated, at: 0) }
+                        }) { dismiss() }
+                    }.disabled(trimmed.isEmpty || trimmed.count > 24 || duplicate)
+                    .accessibilityIdentifier("category-save")
+                }
+            }
+        }
+        .onAppear { name = group.name; keywords = group.words.joined(separator: "，") }
+    }
+}

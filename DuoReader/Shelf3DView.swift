@@ -40,6 +40,7 @@ private final class ArchiveCheckpoint {
 /// One moving observer carries the lens, key, fill and studio. The grid,
 /// galleries and image-based light receiver never need to be reoriented.
 struct Shelf3DView: View {
+    @EnvironmentObject private var store: CollectionStore
     var onPick: (Book) -> Void
     var onInstalled: () -> Void
     var course: ArchiveCourse
@@ -104,9 +105,8 @@ struct Shelf3DView: View {
                 let archive = Entity()
                 archive.name = "archive"
                 root.addChild(archive)
-                let bindings = ArchiveBinding.materials()
-                LibraryHall.install(in: archive, bindings: bindings)
-                buildGalleries(root: archive, bindings: bindings)
+                LibraryHall.install(in: archive, bindings: [])
+                buildGalleries(root: archive)
                 await lightArchive(archive, in: observer)
                 #if targetEnvironment(simulator)
                 ArchiveAudit.record("assembled")
@@ -136,6 +136,14 @@ struct Shelf3DView: View {
                       let archive = root.children.first(where: { $0.name == "archive" }) else { return }
                 if root.isEnabled == resting { root.isEnabled = !resting }
                 guard !resting else { return }
+                let revision = store.revision
+                if archive.children.first(where: { $0.name == "racks-\(revision)" }) == nil,
+                   selected == nil || flight < 0.01 {
+                    for old in archive.children.filter({ $0.name == "gallery" || $0.name.hasPrefix("racks-") }) {
+                        old.removeFromParent()
+                    }
+                    buildGalleries(root: archive)
+                }
                 let view = course.camera
                 let rotation = view.observerOrientation
                 if observer.orientation.vector != rotation.vector { observer.orientation = rotation }
@@ -155,7 +163,7 @@ struct Shelf3DView: View {
                 #endif
             }
             .simultaneousGesture(TapGesture().targetedToAnyEntity().onEnded { hit in
-                guard let book = sampleBooks.first(where: { $0.storageKey == hit.entity.name }) else { return }
+                guard let book = store.display.first(where: { $0.storageKey == hit.entity.name }) else { return }
                 onPick(book)
             })
         }
@@ -197,7 +205,11 @@ struct Shelf3DView: View {
     }
     #endif
 
-    func buildGalleries(root: Entity, bindings: [ArchiveBinding.Style]) {
+    func buildGalleries(root: Entity) {
+        let books = store.display
+        let stamp = Entity()
+        stamp.name = "racks-\(store.revision)"
+        root.addChild(stamp)
         // The lip and printed volumes sit directly on the lattice crosspieces.
         let radius = ArchiveLattice.pitch
         func position(_ x: Float, _ r: Float, _ y: Float) -> SIMD3<Float> {
@@ -208,15 +220,13 @@ struct Shelf3DView: View {
 
         // No cabinet, solid back or floor. Split rails let light from the
         // perpendicular book galleries pass through the foreground.
-        let boardMesh = MeshResource.generateBox(size: [1, 1, 1], cornerRadius: 0.028)
         let spineMesh = BoundEdition.roundBack()
-        let cube = MeshResource.generateBox(size: 1)
         let rail = LibraryHall.Ledge()
         let guide = MeshResource.generateBox(size: [4.4, 0.005, 0.012])
         for section in LibrarySection.allCases {
             let row = section.rawValue
-            let indices = sampleBooks.indices.filter { sampleBooks[$0].address.section == section }
-            let slots = Dictionary(uniqueKeysWithValues: indices.map { (sampleBooks[$0].address.slot, $0) })
+            let indices = books.indices.filter { books[$0].address.section == section }
+            let slots = Dictionary(uniqueKeysWithValues: indices.map { (books[$0].address.slot, $0) })
             let gallery = Entity()
             gallery.name = "gallery"
             gallery.orientation = simd_quatf(angle: -ArchiveCourse.bearing(row), axis: [0, 1, 0])
@@ -224,13 +234,13 @@ struct Shelf3DView: View {
             let y = ArchiveLattice.ledge
             let plankTop = y + 0.0185
             let rowLayout = GalleryPacking(section, slots: Array(slots.keys))
-            let plank = rail.make(row: rowLayout)
+            let plank = rail.make(row: rowLayout, occupiedOnly: true)
             plank.position = position(0, radius, y - 0.002)
             gallery.addChild(plank)
             let strip = ModelEntity(mesh: guide, materials: [trim])
             strip.position = position(0, radius - 0.18, y + 0.012)
             gallery.addChild(strip)
-            let sign = ArchiveBinding.plaque(for: section)
+            let sign = ArchiveBinding.plaque(for: section, label: store.label(section))
             sign.scale = [0.396, 0.396, 1]
             sign.position = position(0, radius - 0.19, y - 0.069)
             gallery.addChild(sign)
@@ -243,32 +253,12 @@ struct Shelf3DView: View {
                     let slot = Entity()
                     slot.name = "book-slot"
                     slot.position = pos
-                    slot.addChild(ShelfVolume.make(book: sampleBooks[index], size: [w, h, depth],
+                    slot.addChild(ShelfVolume.make(book: books[index], size: [w, h, depth],
                                                    back: spineMesh, pages: pages))
                     ShelfVolume.installLightWell(in: slot, size: [w, h, depth])
                     gallery.addChild(slot)
                     continue
                 }
-                // Neighbouring volumes use distinct editions across a full close-up.
-                let dye = section.binding(7 * i + row)
-                let style = bindings[dye]
-                let book = Entity()
-                book.position = pos
-                book.orientation = simd_quatf(angle: lean, axis: [0, 0, 1])
-                gallery.addChild(book)
-                let volume = ModelEntity(mesh: boardMesh, materials: [style.board])
-                volume.scale = [w, h, depth]
-                book.addChild(volume)
-                let ink = ArchiveBinding.placed(style, contact: rowLayout.contact(at: i))
-                let print = ModelEntity(mesh: spineMesh, materials: [ink])
-                print.scale = [w * 0.985, h * 0.995, w]
-                print.position.z = depth / 2 + 0.0001
-                book.addChild(print)
-                // The head of the inset page block sits between two projecting boards.
-                let head = ModelEntity(mesh: cube, materials: [pages])
-                head.scale = [w * 0.77, 0.006, depth * 0.88]
-                head.position = [0, h / 2, -0.007]
-                book.addChild(head)
             }
         }
     }

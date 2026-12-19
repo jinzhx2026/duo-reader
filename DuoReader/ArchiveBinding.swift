@@ -93,7 +93,7 @@ enum ArchiveBinding {
         }
     }
 
-    static func plaque(for section: LibrarySection) -> ModelEntity {
+    static func plaque(for section: LibrarySection, label: String? = nil) -> ModelEntity {
         let bounds = CGRect(x: 0, y: 0, width: 960, height: 148)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -122,11 +122,12 @@ enum ArchiveBinding {
             glyph(section.code, center: 156, font: .monospacedSystemFont(ofSize: 88, weight: .medium), color: accent)
             c.setFillColor(accent.withAlphaComponent(0.65).cgColor)
             c.fill(CGRect(x: 265, y: 36, width: 3, height: 76))
-            let count = CGFloat(section.title.count)
+            let title = label ?? section.title
+            let count = CGFloat(title.count)
             let step = min(133, 590 / count)
             let font = UIFont.systemFont(ofSize: min(86, step * 0.78), weight: .medium)
             let cream = UIColor(red: 0.93, green: 0.89, blue: 0.78, alpha: 1)
-            for (i, character) in section.title.enumerated() {
+            for (i, character) in title.enumerated() {
                 let x = 590 + (CGFloat(i) - (count - 1) / 2) * step
                 glyph(String(character), center: x, font: font, color: cream)
             }

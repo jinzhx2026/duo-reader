@@ -99,6 +99,12 @@ struct ContentView: View {
                                 }
                             }
                             .transition(.identity)
+                        } else if let volume = book.owned {
+                            VolumeText(close: {
+                                guard closing == nil else { return }
+                                closing = book
+                            }, volume: volume)
+                            .allowsHitTesting(closing == nil)
                         } else {
                             ReaderScreen(book: book, destination: destination,
                                          viewport: viewport, insets: insets) {

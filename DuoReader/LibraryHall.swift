@@ -129,11 +129,11 @@ enum LibraryHall {
             metal = finish
         }
 
-        @MainActor func make(row: GalleryPacking) -> Entity {
+        @MainActor func make(row: GalleryPacking, occupiedOnly: Bool = false) -> Entity {
             let body = ModelEntity(mesh: core, materials: [metal])
             typealias Map = GalleryPacking.Ledge
             var top = metal
-            if let map = ArchiveBinding.scalar(Map(row: row).visibility, width: Map.width, height: Map.height) {
+            if !occupiedOnly, let map = ArchiveBinding.scalar(Map(row: row).visibility, width: Map.width, height: Map.height) {
                 top.ambientOcclusion = .init(texture: .init(map))
             }
             let lip = ModelEntity(mesh: cap, materials: [top])
@@ -149,28 +149,10 @@ enum LibraryHall {
         root.addChild(hall)
         let geometry = ArchiveLattice()
         let finishes = ArchiveLattice.Surface.allCases
-        let edge = finishes.count
-        let printStart = edge + 1
-        var batches = Array(repeating: ArchiveMesh(), count: printStart + bindings.count)
-        for (id, solid) in geometry.solids.enumerated() {
-            var batch = solid.surface.rawValue
-            // On the banks around the observer the page heads, spines and
-            // boards have different grain, foil, and reflectance. Reuse the
-            // same printed materials as the active books across all axes.
-            let close = solid.isBook && simd_length_squared(solid.center) < 100
-            for axis in 0..<3 {
-                if close {
-                    if solid.size[axis] == 0.29 {
-                        let section = LibrarySection.nearest(x: solid.center.x, z: solid.center.z)
-                        batch = printStart + section.binding((id * 13 + solid.surface.rawValue) % 5)
-                    } else if solid.size[axis] > 0.24 {
-                        batch = edge
-                    } else {
-                        batch = solid.surface.rawValue
-                    }
-                }
-                batches[batch].append(solid, faceAxis: axis)
-            }
+        var batches = Array(repeating: ArchiveMesh(), count: finishes.count)
+        // Only real editions occupy the ledges. Keep the luminous structure and landmarks.
+        for solid in geometry.solids where !solid.isBook {
+            for axis in 0..<3 { batches[solid.surface.rawValue].append(solid, faceAxis: axis) }
         }
         // Reuse material batches, with no per-frame rebuild or independent
         // overlay. Real bindings in front can occlude the distant exhibits.
@@ -181,14 +163,7 @@ enum LibraryHall {
         }
         for index in batches.indices {
             guard let mesh = batches[index].resource() else { continue }
-            let material: RealityKit.Material
-            if index == edge {
-                material = ArchiveBinding.paperEdge()
-            } else if index >= printStart {
-                material = bindings[index - printStart].print
-            } else {
-                material = finish(finishes[index])
-            }
+            let material = finish(finishes[index])
             hall.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
     }

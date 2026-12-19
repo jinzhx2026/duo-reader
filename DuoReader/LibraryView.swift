@@ -21,6 +21,7 @@ enum ArchiveAudit {
 }
 
 struct LibraryView: View {
+    @EnvironmentObject private var collection: CollectionStore
     var arriving: Bool
     @Binding var hallReady: Date?
     var reading: Bool
@@ -233,6 +234,12 @@ struct LibraryView: View {
             .onChange(of: arriving) {
                 if autoTour && !arriving { cruiseStart = Date() }
             }
+            .onChange(of: collection.arrival) {
+                if selected == nil, let id = collection.arrival,
+                   let edition = collection.edition(for: "owned." + id) {
+                    visit(edition.address.section)
+                }
+            }
             .onChange(of: editing) {
                 if editing { stopRotation() }
             }
@@ -289,7 +296,7 @@ struct LibraryView: View {
         .sheet(isPresented: $personalOpen, onDismiss: {
             if let book = personalSelection {
                 personalSelection = nil
-                fly(book)
+                if let edition = collection.edition(for: book.storageKey) { fly(edition) }
             } else if resumePersonalTour && autoTour && !reduceMotion {
                 cruiseStart = Date()
             }
@@ -429,18 +436,29 @@ struct LibraryView: View {
                     .frame(width: 44, height: 44).contentShape(Rectangle())
                     .glassPill(radius: 22)
             }
-            .accessibilityLabel("我的书架")
+            .accessibilityLabel("馆藏管理与导入")
             .accessibilityIdentifier("personal-shelf")
             .padding(.leading, 10)
             ScrollView(.horizontal, showsIndicators:false) {
                 HStack(spacing:12) {
+                    if collection.racks.count > 4 {
+                        Menu {
+                            ForEach(0...((collection.racks.count - 1) / 4), id: \.self) { i in
+                                let names = collection.racks.dropFirst(i * 4).prefix(4).map(\.title).joined(separator: " · ")
+                                Button("第 \(i + 1) 层 · " + names) { stopRotation(); collection.showFloor(i) }
+                            }
+                        } label: {
+                            Label("第 \(collection.floor + 1) 层", systemImage: "square.3.layers.3d")
+                                .font(.caption).foregroundStyle(.cyan).padding(10).glassPill(radius: 12)
+                        }.accessibilityIdentifier("hall-levels")
+                    }
                     ForEach(visibleBooks, id: \.element.id) { index, book in
                         Button { fly(book) } label: {
                             VStack(alignment:.leading,spacing:4){
                                 shelfLabel(book)
-                                Text(book.title).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
-                                Text(book.author).font(.caption).foregroundColor(.white.opacity(0.75))
-                            }.padding(.horizontal, 13).padding(.vertical, 9)
+                                Text(book.title).lineLimit(1).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
+                                Text(book.author).lineLimit(1).font(.caption).foregroundColor(.white.opacity(0.75))
+                            }.frame(maxWidth: 180, alignment: .leading).padding(.horizontal, 13).padding(.vertical, 9)
                             .glassPill(radius: 10)
                         }
                         .accessibilityIdentifier("volume-\(index)")
@@ -491,7 +509,7 @@ struct LibraryView: View {
                             volumes
                         }
                         if !short {
-                            Text("拖动环视 · 双指旋转或缩放 · 轻点书脊取书")
+                            Text(collection.index.volumes.isEmpty ? "四本样书 · 点左侧书架导入第一本书" : "藏书 \(collection.index.volumes.count) 册 · 拖动环视 · 轻点书脊取书")
                                 .font(.caption).foregroundColor(.white.opacity(0.85))
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .opacity(section == nil && course.inspection < 0.1 ? 1 : 0)
@@ -519,7 +537,7 @@ struct LibraryView: View {
     }
 
     private var visibleBooks: [(offset: Int, element: Book)] {
-        sampleBooks.enumerated().filter { section == nil || $0.element.address.section == section }
+        collection.display.enumerated().filter { section == nil || $0.element.address.section == section }
     }
 
     @available(iOS 27.1, *)
@@ -536,14 +554,14 @@ struct LibraryView: View {
         return Button {
             if current { stopRotation() } else { visit(zone) }
         } label: {
-            Text(zone.name).font(.system(size: 14, weight: .medium))
+            Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))
                 .foregroundStyle(current ? Color.black : Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .background(current ? AtlasInk.ice : Color.clear, in: Circle())
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier("zone-\(zone.rawValue)")
-        .accessibilityLabel(zone.title)
+        .accessibilityLabel(collection.label(zone))
         .accessibilityValue(current ? (steering == nil ? "已到馆" : "转向中") : "前往")
         .accessibilityHint(current ? "再次轻点显示全馆书目" : "转到该馆并筛选书目")
     }
@@ -577,7 +595,7 @@ struct LibraryView: View {
         return Group {
             switch record.shelfMark {
             case .unopened:
-                Text("\(book.address.number) · \(book.address.section.name)")
+                Text("\(book.address.number) · " + (book.owned == nil ? "样书" : collection.label(book.address.section)))
                     .tracking(1).foregroundStyle(AtlasInk.silver)
             case .visited:
                 Label("翻过 \(record.seen.count) 页", systemImage: "book").foregroundStyle(AtlasInk.ice)
@@ -596,14 +614,21 @@ struct LibraryView: View {
             ArchiveAudit.record("empty-search")
             return
         }
+        if let i = collection.racks.firstIndex(where: { $0.title == q }) {
+            collection.showFloor(i / 4)
+            visit(LibrarySection.allCases[i % 4])
+            return
+        }
         if let zone = LibrarySection.find(q) {
+            collection.showFloor(0)
             visit(zone)
             return
         }
-        let matches = sampleBooks.filter { $0.title.contains(q) || $0.author.contains(q) }
+        let all = sampleBooks + collection.racks.flatMap(\.books)
+        let matches = all.filter { $0.title.localizedCaseInsensitiveContains(q) || $0.author.localizedCaseInsensitiveContains(q) }
         guard let match = matches.first else { searchMessage = "没有找到这本书"; return }
         guard matches.count == 1 else { searchMessage = "找到多本书，请补充书名"; return }
-        fly(match)
+        if let book = collection.edition(for: match.storageKey) { fly(book) }
     }
 
     private func fly(_ book: Book) {

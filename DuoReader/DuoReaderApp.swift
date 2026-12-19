@@ -2,7 +2,32 @@ import SwiftUI
 
 @main
 struct DuoReaderApp: App {
+    @StateObject private var collection = CollectionStore()
+    @Environment(\.scenePhase) private var phase
     init() { LampVoice.warmImport() }
+
+    private var libraryRoot: some View {
+        ContentView()
+            .environmentObject(collection)
+            .onOpenURL { collection.receive([$0]) }
+            .onChange(of: phase, initial: true) {
+                if phase == .active { collection.collect() }
+            }
+            .overlay(alignment: .top) {
+                if let note = collection.message {
+                    Button {
+                        collection.message = nil
+                    } label: {
+                        Label(note, systemImage: "books.vertical.fill")
+                            .font(.callout).padding(12).background(.regularMaterial, in: Capsule())
+                    }
+                    .task(id: note) {
+                        try? await Task.sleep(for: .seconds(5))
+                        if !Task.isCancelled && collection.message == note { collection.message = nil }
+                    }
+                }
+            }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -10,10 +35,10 @@ struct DuoReaderApp: App {
             if ProcessInfo.processInfo.arguments.contains("-staticFacingPages") {
                 StaticFacingPages()
             } else {
-                ContentView()
+                libraryRoot
             }
             #else
-            ContentView()
+            libraryRoot
             #endif
         }
     }
@@ -26,7 +51,10 @@ struct Book: Identifiable {
     let author: String
     let color: Color
     let text: LibraryText
+    var owned: OwnedVolume? = nil
+    var placement: ShelfAddress? = nil
     var address: ShelfAddress {
+        if let placement { return placement }
         guard let entry = catalog.addresses[storageKey] else {
             preconditionFailure("Bundled edition needs cataloguing: \(storageKey)")
         }

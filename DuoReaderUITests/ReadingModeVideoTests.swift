@@ -223,6 +223,65 @@ final class ReadingModeVideoTests: XCTestCase {
         }
     }
 
+    func testUnifiedCollection() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-nosplash", "-shelfAudit", "-collectionFixture"]
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 45), id)
+            button.tap()
+        }
+        func count(_ n: Int) {
+            let label = app.staticTexts["owned-count"]
+            let predicate = NSPredicate(format: "label CONTAINS %@", "藏书 \(n) 册")
+            let ready = XCTNSPredicateExpectation(predicate: predicate, object: label)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
+        }
+        func back() {
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        app.launch()
+        tap("personal-shelf")
+        count(0)
+        tap("collection-web")
+        app.segmentedControls.buttons["中国大陆"].tap()
+        XCTAssertFalse(app.buttons["Eloquent JavaScript"].exists)
+        app.segmentedControls.buttons["国际"].tap()
+        app.segmentedControls.buttons["中国大陆"].tap()
+        back()
+        tap("import-fixture")
+        count(2)
+        tap("collection-groups")
+        tap("edit-literature")
+        let name = app.textFields["category-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 12))
+        name.tap()
+        name.typeText("A")
+        tap("category-save")
+        XCTAssertTrue(app.buttons["category-save"].waitForNonExistence(timeout: 10))
+        back()
+        tap("personal-close")
+        XCTAssertTrue(app.buttons["hall-levels"].waitForExistence(timeout: 45))
+        tap("personal-shelf")
+        count(2)
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'owned-'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        first.tap()
+        tap("owned-close")
+        XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 45))
+        app.terminate()
+        app.launch()
+        tap("personal-shelf")
+        count(2)
+        tap("collection-groups")
+        XCTAssertTrue(app.buttons["edit-literature"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["edit-literature"].label.contains("A"))
+        back()
+        tap("personal-close")
+        app.terminate()
+    }
+
     func testPhoneShelf() { exerciseLibrary(side: false) }
     func testDuoShelf() { exerciseLibrary(side: true) }
 

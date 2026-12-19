@@ -8,6 +8,9 @@ struct ImportedBook: Sendable {
     let name: String
     let paragraphs: [String]
     let language: String?
+    var publicationTitle: String? = nil
+    var creator: String? = nil
+    var subjects: [String] = []
 
     enum Failure: Error { case invalid, tooLarge, empty }
     static func open(_ url: URL) throws -> ImportedBook {
@@ -20,6 +23,7 @@ struct ImportedBook: Sendable {
         guard size <= 128 << 20 else { throw Failure.tooLarge }
         var blocks = [String]()
         var language: String?
+        var metadata = [String:[String]]()
         if url.pathExtension.lowercased() == "epub" {
             let archive = try Archive(url: url, accessMode: .read)
             var remaining = 32 << 20
@@ -39,6 +43,7 @@ struct ImportedBook: Sendable {
             guard let path = container.package else { throw Failure.invalid }
             let opf = try BookXML(read(path))
             language = opf.language
+            metadata = opf.metadata
             let base = URL(fileURLWithPath: "/" + path).deletingLastPathComponent()
             guard opf.spine.count <= 4096 else { throw Failure.tooLarge }
             for id in opf.spine {
@@ -75,7 +80,9 @@ struct ImportedBook: Sendable {
             }
         }
         guard !paragraphs.isEmpty else { throw Failure.empty }
-        return ImportedBook(name: name, paragraphs: paragraphs, language: language)
+        return ImportedBook(name: name, paragraphs: paragraphs, language: language,
+                            publicationTitle: metadata["title"]?.first, creator: metadata["creator"]?.first,
+                            subjects: metadata["subject"] ?? [])
     }
 }
 
@@ -88,6 +95,9 @@ private final class BookXML: NSObject, XMLParserDelegate {
     private var body = false
     private var ignore = 0
     private var buffer = ""
+    var metadata = [String:[String]]()
+    private var field: String?
+    private var fieldText = ""
     private var locale = ""
     private var readingLocale = false
     private let breaks: Set<String> = ["p","div","br","li","h1","h2","h3","h4","h5","h6","section","blockquote","tr","body"]
@@ -112,6 +122,8 @@ private final class BookXML: NSObject, XMLParserDelegate {
         case "rootfile": if package == nil { package = a["full-path"] }
         case "item": if let id = a["id"] { items[id] = a["href"] }
         case "itemref": if a["linear"] != "no", let id = a["idref"] { spine.append(id) }
+        case "title", "creator", "subject":
+            if !body { field = name; fieldText = "" }
         case "language": readingLocale = true
         case "body": body = true
         default: break
@@ -120,12 +132,20 @@ private final class BookXML: NSObject, XMLParserDelegate {
     }
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard ignore == 0 else { return }
+        if field != nil { fieldText.append(string) }
         if body { buffer.append(string) }
         if readingLocale { locale.append(string) }
     }
     func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
         if ignore > 0 { ignore -= 1; return }
         if breaks.contains(name) { flush() }
+        if field == name {
+            let value = fieldText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty, (metadata[name]?.count ?? 0) < 12 {
+                metadata[name, default: []].append(String(value.prefix(160)))
+            }
+            field = nil
+        }
         if name == "body" { body = false }
         if name == "language" {
             if language == nil { language = locale.trimmingCharacters(in: .whitespacesAndNewlines) }
