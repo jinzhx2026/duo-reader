@@ -1194,7 +1194,14 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(ink.waitForExistence(timeout: 20))
         ink.doubleTap()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20))
-
+        app.buttons["note-priority"].tap()
+        XCTAssertTrue(app.buttons["note-save"].isEnabled)
+        app.buttons["note-save"].tap()
+        XCTAssertTrue(app.textViews["note-text"].waitForNonExistence(timeout: 8))
+        ink.doubleTap()
+        XCTAssertTrue(app.buttons["note-priority"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["note-priority"].label.contains("已标为重点"))
+        app.buttons["取消"].tap()
     }
 
     func testTopicFlight() {

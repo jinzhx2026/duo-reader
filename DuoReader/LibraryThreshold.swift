@@ -13,17 +13,27 @@ struct LibraryThreshold: View {
         GeometryReader { geo in
             let side = min(geo.size.width * 0.88, geo.size.height * 0.63, 470)
             Button(action: enter) {
-                VStack(spacing: 10) {
+                ZStack {
+                    if !reduced {
+                        Image("BookCanopy").resizable().scaledToFit().frame(width: 240, height: 240)
+                            .opacity(1 - min(1, growth * 3))
+                    }
                     Canopy(progress: reduced ? 1 : growth)
                         .frame(width: side, height: side)
                         .scaleEffect(lift && !reduced ? 1.16 : 1)
+                        .opacity(reduced ? 1 : min(1, growth * 3))
+                        .offset(y: reduced ? -32 : -32 * growth)
+                    VStack(spacing: 9) {
                     Text("知树阅读").font(.system(size: 26, weight: .medium, design: .serif)).tracking(7)
                     Text(started ? "正在连接藏书" : "轻触开启图书馆")
                         .font(.footnote).tracking(3).foregroundStyle(.cyan.opacity(0.85))
+                    }
+                    .opacity(reduced ? 1 : growth)
+                    .offset(y: side * 0.50 + 10)
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RadialGradient(colors: [Color(red: 0.035, green: 0.155, blue: 0.21),
+                .background(RadialGradient(colors: [Color(red: 0.009 + 0.026 * (reduced ? 1 : growth), green: 0.025 + 0.13 * (reduced ? 1 : growth), blue: 0.06 + 0.15 * (reduced ? 1 : growth)),
                                                      Color(red: 0.009, green: 0.025, blue: 0.06)],
                                            center: .center, startRadius: 0, endRadius: side * 0.82))
                 .contentShape(Rectangle())

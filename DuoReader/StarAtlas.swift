@@ -173,7 +173,7 @@ struct StarAtlas: View {
             let address = PageAddress(book: companion.source.key, page: companion.source.record.page)
             refresh(all: whole, term: name, address: address)
         }
-        .statusBarHidden(true)
+        .statusBarHidden(companion != nil || closeLeaf != nil)
         .alert("查看全书内容？", isPresented: $confirmScope) {
             Button("仅看已翻页", role: .cancel) {}
             Button("显示全书") { refresh(all: true) }
@@ -182,7 +182,7 @@ struct StarAtlas: View {
         }
         .sheet(item: $editing) { draft in
             let hit = draft.hit
-            ReadingNote(title: hit.book, page: hit.address.page,
+            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix("owned.") ? "段" : "页",
                         passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in
                 let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)
                 let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil
@@ -411,7 +411,7 @@ struct StarAtlas: View {
                     .foregroundStyle(palette.ice).padding(.horizontal, 13)
                     .frame(height: 42).background(palette.ice.opacity(0.12), in: Capsule())
             }
-            .accessibilityLabel(evidence == nil ? "回到第 \(hit.address.page + 1) 页" : "回到原文")
+            .accessibilityLabel(evidence == nil && !hit.address.book.hasPrefix("owned.") ? "回到第 \(hit.address.page + 1) 页" : "回到原文")
             .accessibilityIdentifier(evidence.map { "citation-\($0.entries[hit.address.page].location.offset)" } ?? "source-\(hit.address.page + 1)")
         }.font(.subheadline)
     }
@@ -420,7 +420,7 @@ struct StarAtlas: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(hit.important ? "重点笔记" : "我的笔记", systemImage: hit.important ? "star.fill" : "pencil")
                 .font(.caption.bold()).foregroundStyle(palette.gold)
-            Text(hit.note).font(.body).foregroundStyle(palette.text)
+            Text(hit.note.isEmpty ? "已标记原文" : hit.note).font(.body).foregroundStyle(palette.text)
                 .lineLimit(compact ? 2 : nil).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

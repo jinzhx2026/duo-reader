@@ -384,6 +384,7 @@ struct ReaderScreen: View {
         guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }
         record.page = index
         tappedQuote = quote
+        if viewport.layout.spread && record.continuous != true { enter(.notes) }
         writingPage = PageAddress(book: book.storageKey, page: index)
     }
 
@@ -452,18 +453,24 @@ struct ReaderScreen: View {
                 showAtlas = false
             }
         }
-        .sheet(item: $writingPage, onDismiss: { tappedQuote = nil }) { anchor in
-            let index = anchor.page
-            let passage = graph.passages.first { $0.address.page == index }
-            let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)
-            let selectedQuote = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]
-            ReadingNote(title: book.title, page: index,
-                        passage: selectedQuote,
-                        lines: passage?.lines ?? [],
-                        initial: passage?.note ?? "", starred: passage?.important ?? false) { text, important, quote in
-                let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
-                    ?? passage?.subjects.first { quote.contains($0) } ?? passage?.subjects.first
-                record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))
+        .allowsHitTesting(writingPage == nil)
+        .accessibilityHidden(writingPage != nil)
+        .overlay(alignment: .bottomTrailing) {
+            if let anchor = writingPage {
+                let layout = viewport.layout
+                let size = layout.leafSize(second: true)
+                editor(anchor)
+                    .id(anchor)
+                    .frame(width: layout.spread && !layout.stacked ? size.width : nil,
+                           height: layout.spread && layout.stacked ? size.height : nil)
+                    .transition(reduceMotion ? .opacity : .move(edge: layout.stacked ? .bottom : .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: writingPage)
+        .onChange(of: writingPage) {
+            if let anchor = writingPage, viewport.layout.spread, record.continuous != true {
+                record.page = anchor.page
+                enter(.notes)
             }
         }
         .sheet(item: $panel) { panel in
@@ -486,6 +493,20 @@ struct ReaderScreen: View {
                 }
             }
             .presentationDetents([.large])
+        }
+    }
+
+    private func editor(_ anchor: PageAddress) -> some View {
+        let index = anchor.page
+        let passage = graph.passages.first { $0.address.page == index }
+        let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)
+        let selected = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]
+        return ReadingNote(title: book.title, page: index, passage: selected, lines: passage?.lines ?? [],
+                           initial: passage?.note ?? "", starred: passage?.important ?? false,
+                           onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in
+            let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
+                ?? passage?.subjects.first { quote.contains($0) }
+            record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))
         }
     }
 

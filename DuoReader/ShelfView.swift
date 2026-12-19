@@ -227,7 +227,6 @@ struct OpenBookView: View {
             let openP = ease((t - 0.55) / 0.85)
             let fade = looping ? clamp01((t - 3.05) / 0.3) : 0
             GeometryReader { geo in
-                // 展开后双页总宽≈1.93*bookW（含 158° 透视与 1.05 放大），取 0.40 屏宽使封二+内页完整入画不裁切
                 let bookW = min(geo.size.width * 0.425, geo.size.height * 0.52, 284)
                 let bookH = bookW * 1.60
                 ZStack {
@@ -262,13 +261,12 @@ struct OpenBookView: View {
 
     private func focus(spread: Bool) {
         ArchiveAudit.record(spread ? "spread-fit" : "fold-back")
-        withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : (spread ? 0.32 : 0.84)),
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.12 : (spread ? 0.24 : 0.12)),
                       completionCriteria: .removed) {
             folding = true
         } completion: {
             ArchiveAudit.record("expanding")
-            let settle = spread || reduceMotion ? 0.0 : 0.19
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.78).delay(settle), completionCriteria: .removed) {
+            withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.62), completionCriteria: .removed) {
                 expanded = true
             } completion: {
                 onDone()

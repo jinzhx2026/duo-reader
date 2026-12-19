@@ -13,15 +13,21 @@ struct ReadingNote: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduced
     private let existing: Bool
+    private let onClose: (() -> Void)?
+
+    private func finish() {
+        if let onClose { onClose() } else { dismiss() }
+    }
 
     init(title: String, page: Int, unit: String = "页", passage: String, lines: [String] = [], initial: String, starred: Bool,
-         onSave: @escaping (String, Bool, String) -> Void) {
+         onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {
         self.title = title
         self.unit = unit
         number = page + 1
         _passage = State(initialValue: passage)
         self.lines = lines
         self.onSave = onSave
+        self.onClose = onClose
         existing = !initial.isEmpty || starred
         _text = State(initialValue: initial)
         _starred = State(initialValue: starred)
@@ -90,12 +96,12 @@ struct ReadingNote: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("取消") { finish() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
                         onSave(text, starred, passage)
-                        dismiss()
+                        finish()
                     }
                     .disabled(!starred && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("note-save")
@@ -104,7 +110,7 @@ struct ReadingNote: View {
             .confirmationDialog("删除这条笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
                 Button("删除笔记", role: .destructive) {
                     onSave("", false, passage)
-                    dismiss()
+                    finish()
                 }
             }
         }
