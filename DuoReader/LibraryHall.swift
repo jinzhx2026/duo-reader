@@ -154,6 +154,11 @@ enum LibraryHall {
         for solid in geometry.solids where !solid.isBook {
             for axis in 0..<3 { batches[solid.surface.rawValue].append(solid, faceAxis: axis) }
         }
+        var chart = ArchiveMesh()
+        chart.chartPanels()
+        if let mesh = chart.resource() {
+            hall.addChild(ModelEntity(mesh: mesh, materials: [chartFinish()]))
+        }
         // Reuse material batches, with no per-frame rebuild or independent
         // overlay. Real bindings in front can occlude the distant exhibits.
         for section in LibrarySection.allCases {
@@ -279,5 +284,103 @@ enum LibraryHall {
         }
         let color = UIColor(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1)
         return brushed(color, metal: surface == .steel || surface == .bronze)
+    }
+}
+
+// The far gallery has eight tiers on either side of the open sight line.
+// Bind a single star chart across their separate boards. No collision or text.
+private extension ArchiveMesh {
+    mutating func chartPanels() {
+        let heights: [Float] = [0.355, 0.386, 0.324, 0.372, 0.346, 0.381]
+        for axis in [0, 2] {
+            for direction: Float in [-1, 1] {
+                for side: Float in [-1, 1] {
+                    let z = ArchiveLattice.pitch * 2 + 0.37 * side * direction
+                    var n = SIMD3<Float>.zero
+                    n[axis] = -direction
+                    let right = simd_cross(SIMD3<Float>(0, 1, 0), n)
+                    for row in 0..<8 {
+                        for col in 0..<6 {
+                            let seed = row * 7 + col * 5 + (side < 0 ? 1 : 0)
+                            let height = heights[seed % heights.count]
+                            let base = -1.78 + Float(row) * 0.445 + 0.022
+                            var center = SIMD3<Float>(0, base + height / 2, 0)
+                            center[axis] = direction * (z - 0.13 - 0.009 * Float(seed % 5))
+                            center[2-axis] = side * 1.28
+                            center += right * ((Float(col) - 2.5) * 0.196)
+                            let lean: Float = seed.isMultiple(of: 2) ? 0.007 : -0.007
+                            let u = right * 0.092 + n * lean
+                            let v = SIMD3<Float>(0, height / 2, 0)
+                            let i = UInt32(positions.count)
+                            positions += [center-u-v, center+u-v, center+u+v, center-u+v]
+                            normals += [n,n,n,n]
+                            let column = (side < 0 ? 0 : 6) + col
+                            let a = Float(column) / 12, b = Float(column+1) / 12
+                            let c = Float(row) / 8, d = Float(row+1) / 8
+                            coordinates += [[a,c],[b,c],[b,d],[a,d]]
+                            triangles += [i,i+1,i+2,i,i+2,i+3]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private extension LibraryHall {
+    static func chartFinish() -> UnlitMaterial {
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = true
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 768, height: 1024), format: format)
+        let image = renderer.image { ctx in
+            let c = ctx.cgContext
+            let gold = UIColor(red: 0.81, green: 0.62, blue: 0.34, alpha: 1)
+            let blue = UIColor(red: 0.32, green: 0.69, blue: 0.77, alpha: 1)
+            let hues: [CGFloat] = [0.54, 0.61, 0.51, 0.57, 0.62, 0.55, 0.58]
+            for row in 0..<8 {
+                for col in 0..<12 {
+                    let cell = CGRect(x: CGFloat(col*64), y: CGFloat(row*128), width: 64, height: 128)
+                    let seed = row * 13 + col * 7 + col * col
+                    let color = UIColor(hue: hues[seed % hues.count], saturation: 0.57,
+                                        brightness: 0.19 + CGFloat(seed % 5) * 0.031, alpha: 1)
+                    c.setFillColor(color.cgColor)
+                    c.fill(cell)
+                    c.setStrokeColor(gold.withAlphaComponent(0.45).cgColor)
+                    c.setLineWidth(2)
+                    c.stroke(cell.insetBy(dx: 5, dy: 5))
+                    c.setFillColor(UIColor.black.withAlphaComponent(0.26).cgColor)
+                    c.fill(CGRect(x: cell.minX, y: cell.minY, width: 7, height: 128))
+                }
+            }
+            for x: CGFloat in [192, 576] {
+                c.saveGState()
+                c.translateBy(x: x, y: x < 384 ? 410 : 595)
+                c.rotate(by: x < 384 ? -0.38 : 0.47)
+                for radius: CGFloat in [67, 120, 188, 271, 365, 485] {
+                    c.setStrokeColor(blue.withAlphaComponent(0.72).cgColor)
+                    c.setLineWidth(3)
+                    c.strokeEllipse(in: CGRect(x: -radius, y: -radius, width: radius*2, height: radius*2))
+                }
+                c.setStrokeColor(gold.cgColor)
+                c.setLineWidth(5)
+                c.strokeEllipse(in: CGRect(x: -134, y: -315, width: 268, height: 630))
+                c.setFillColor(gold.cgColor)
+                c.fillEllipse(in: CGRect(x: -31, y: -31, width: 62, height: 62))
+                c.restoreGState()
+            }
+            for i in 0..<190 {
+                let x = (i * 107 + i*i * 3) % 768, y = (i * 173 + 31) % 1024
+                let r = i.isMultiple(of: 11) ? 11 : 4
+                c.setFillColor((i.isMultiple(of: 3) ? gold : blue).cgColor)
+                c.fillEllipse(in: CGRect(x: CGFloat(x), y: CGFloat(y), width: CGFloat(r), height: CGFloat(r)))
+            }
+        }
+        var material = UnlitMaterial(color: .darkGray)
+        if let cg = image.cgImage,
+           let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            material.color = .init(tint: .white, texture: .init(texture))
+        }
+        return material
     }
 }
