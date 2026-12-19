@@ -4,45 +4,67 @@ import SwiftUI
 struct LibraryThreshold: View {
     let started: Bool
     let ready: Bool
+    let prewarm: () -> Void
     let enter: () -> Void
     let finish: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var growth = 0.0
+    @State private var lastFrame: Date?
+    // Shader compilation on cold launch can take longer than the entire
+    // reveal. Advance by at most one branch subdivision per display tick.
+    private var progress: Double { reduced || started ? 1 : growth }
     @State private var lift = false
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width * 0.88, geo.size.height * 0.63, 470)
+            let iconSide = 240 + (side - 240) * progress
             Button(action: enter) {
                 ZStack {
                     if !reduced {
-                        Image("BookCanopy").resizable().scaledToFit().frame(width: 240, height: 240)
-                            .opacity(1 - min(1, growth * 3))
+                        Image("BookCanopy").resizable().scaledToFit().frame(width: iconSide, height: iconSide)
+                            .offset(y: -32 * progress)
+                            .opacity(1 - min(1, progress * 3))
                     }
-                    Canopy(progress: reduced ? 1 : growth)
-                        .frame(width: side, height: side)
+                    Canopy(progress: progress)
+                        .frame(width: iconSide, height: iconSide)
                         .scaleEffect(lift && !reduced ? 1.16 : 1)
-                        .opacity(reduced ? 1 : min(1, growth * 3))
-                        .offset(y: reduced ? -32 : -32 * growth)
+                        .opacity(reduced ? 1 : min(1, progress * 3))
+                        .offset(y: reduced ? -32 : -32 * progress)
                     VStack(spacing: 9) {
                     Text("知树阅读").font(.system(size: 26, weight: .medium, design: .serif)).tracking(7)
                     Text(started ? "正在连接藏书" : "轻触开启图书馆")
                         .font(.footnote).tracking(3).foregroundStyle(.cyan.opacity(0.85))
                     }
-                    .opacity(reduced ? 1 : growth)
+                    .opacity(progress)
                     .offset(y: side * 0.50 + 10)
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RadialGradient(colors: [Color(red: 0.009 + 0.026 * (reduced ? 1 : growth), green: 0.025 + 0.13 * (reduced ? 1 : growth), blue: 0.06 + 0.15 * (reduced ? 1 : growth)),
+                .background(RadialGradient(colors: [Color(red: 0.009 + 0.026 * progress, green: 0.025 + 0.13 * progress, blue: 0.06 + 0.15 * progress),
                                                      Color(red: 0.009, green: 0.025, blue: 0.06)],
                                            center: .center, startRadius: 0, endRadius: side * 0.82))
                 .contentShape(Rectangle())
             }
             .buttonStyle(ThresholdPress()).allowsHitTesting(!started)
             .accessibilityIdentifier("enter-library")
-            .task {
-                guard !reduced else { return }
-                withAnimation(.easeOut(duration: 1.3)) { growth = 1 }
+            .background {
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: progress >= 1)) { frame in
+                    Color.clear.onChange(of: frame.date, initial: true) { _, now in
+                        guard progress < 1 else { return }
+                        defer { lastFrame = now }
+                        guard let previous = lastFrame else { return }
+                        let delta = min(0.05, max(0, now.timeIntervalSince(previous)))
+                        let next = min(1, growth + delta / 1.15)
+                        if growth < 0.5 && next >= 0.5 { ArchiveAudit.record("canopy-midpoint") }
+                        growth = next
+                    }
+                }
+            }
+            .onChange(of: progress >= 1, initial: true) { _, done in
+                if done && !started {
+                    ArchiveAudit.record("canopy-complete")
+                    prewarm()
+                }
             }
             .task(id: started && ready) {
                 guard started && ready else { return }

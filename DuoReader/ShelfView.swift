@@ -140,17 +140,13 @@ struct ContentView: View {
         }
         .overlay {
             if splash {
-                LibraryThreshold(started: entranceStarted, ready: hallReady != nil) {
+                LibraryThreshold(started: entranceStarted, ready: hallReady != nil, prewarm: { prewarm = true }) {
                     entranceStarted = true
                 } finish: {
                     withAnimation(.easeOut(duration: 0.32)) { splash = false }
                 }
                 .transition(.opacity)
-                .task {
-                    try? await Task.sleep(for: .milliseconds(1450))
-                    guard !Task.isCancelled, !entranceStarted else { return }
-                    prewarm = true
-                }
+
             }
         }
     }
