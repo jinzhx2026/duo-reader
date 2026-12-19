@@ -44,6 +44,8 @@ struct LibraryView: View {
     @State private var personalSelection: Book?
     @State private var resumePersonalTour = false
     @State private var deskOpen = false
+    @State private var categoriesOpen = false
+    @State private var bookstoreOpen = false
     @State private var resumeDeskTour = false
     @State private var showAtlas = false
     @State private var records: [String: ReadingRecord] = [:]
@@ -231,12 +233,19 @@ struct LibraryView: View {
                     DuoBarItem(placement: .topBarLeading) { focusButton }
                     if !browsingOnly {
                         DuoBarItem(placement: .topBarTrailing) { rotationButton }
-                        if #available(iOS 27.1, *) {
-                            verticalZone(.literature)
-                            verticalZone(.geography)
-                            verticalZone(.astronomy)
-                            verticalZone(.cartography)
+                        DuoBarItem(placement: .bottomBar) {
+                            Button {
+                                withAnimation(reduceMotion ? nil : .spring(duration: 0.32)) { categoriesOpen.toggle() }
+                            } label: { Image(systemName: "books.vertical") }
+                            .accessibilityLabel("分馆").accessibilityIdentifier("library-categories")
                         }
+                        DuoBarItem(placement: .bottomBar) { bookstoreButton }
+                        DuoBarItem(placement: .bottomBar) {
+                            Button { editing = true; categoriesOpen = false; stopRotation() } label: {
+                                Image(systemName: "magnifyingglass")
+                            }.accessibilityLabel("搜索").accessibilityIdentifier("library-search")
+                        }
+                        DuoBarItem(placement: .bottomBar) { settingsButton }
                         DuoBarItem(placement: .bottomBar) {
                             Button(action: visitAtlas) {
                                 Image(systemName: "sparkles").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -355,6 +364,15 @@ struct LibraryView: View {
                 personalOpen = false
             }, data: $shelfData)
         }
+        .sheet(isPresented: $bookstoreOpen, onDismiss: {
+            holdingRacks = false
+            if beforeEdit != collection.revision {
+                if let direction = collection.focus { visit(direction) }
+                plaqueCue = collection.cue
+            } else if resumePersonalTour && autoTour && !reduceMotion { cruiseStart = Date() }
+        }) {
+            NavigationStack { SourceLibrary() }
+        }
         .sheet(isPresented: $deskOpen, onDismiss: {
             if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }
         }) {
@@ -448,7 +466,35 @@ struct LibraryView: View {
         .accessibilityIdentifier(browsingOnly ? "library-restore" : "library-focus")
     }
 
-    private func searchBar(side: Bool, compact: Bool) -> some View {
+    private var settingsButton: some View {
+            Button {
+                editing = false
+                resumeDeskTour = cruising
+                stopRotation()
+                deskOpen = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.53))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("读者服务台").accessibilityIdentifier("library-settings")
+    }
+
+    private var bookstoreButton: some View {
+        Button {
+            editing = false
+            categoriesOpen = false
+            resumePersonalTour = cruising
+            stopRotation()
+            beforeEdit = collection.revision
+            holdingRacks = true
+            bookstoreOpen = true
+        } label: {
+            Image(systemName: "storefront").frame(width: 44, height: 44).contentShape(Rectangle())
+        }.accessibilityLabel("书店").accessibilityIdentifier("library-store")
+    }
+
+    private func searchBar(side: Bool, compact: Bool, native: Bool) -> some View {
         HStack(spacing: compact ? 4 : 10) {
             if !side { rotationButton }
             TextField("", text:$query, prompt:Text("书名、作者、分馆或书位").foregroundColor(.white.opacity(0.65)))
@@ -465,17 +511,7 @@ struct LibraryView: View {
                 Text(collection.directory.lookup(query) == nil ? "飞出" : "定位").foregroundColor(.cyan).bold()
                     .frame(width: 52, height: 44).contentShape(Rectangle())
             }
-            Button {
-                editing = false
-                resumeDeskTour = cruising
-                stopRotation()
-                deskOpen = true
-            } label: {
-                Image(systemName: "person.text.rectangle")
-                    .font(.title3).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.53))
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("读者服务台").accessibilityIdentifier("library-settings")
+            if !native { settingsButton }
             if !side { focusButton }
         }
         .padding(.horizontal, compact ? 8 : 14).frame(height: 48).glassPill(radius: 14)
@@ -516,11 +552,11 @@ struct LibraryView: View {
                         Button {
                             if let current = collection.edition(for: book.storageKey) { fly(current) }
                         } label: {
-                            VStack(alignment:.leading,spacing:4){
+                            VStack(alignment:.leading,spacing:2){
                                 shelfLabel(book)
                                 Text(book.title).lineLimit(1).font(.system(size: 16, weight: .medium, design: .serif)).foregroundColor(.white)
-                                Text(book.author).lineLimit(1).font(.caption).foregroundColor(.white.opacity(0.75))
-                            }.frame(maxWidth: 180, alignment: .leading).padding(.horizontal, 13).padding(.vertical, 9)
+
+                            }.frame(maxWidth: 144, minHeight: 44, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 3)
                             .glassPill(radius: 10)
                         }
                         .accessibilityIdentifier("volume-\(index)")
@@ -536,7 +572,7 @@ struct LibraryView: View {
         let height = layout.size.height - insets.top - insets.bottom
         let width = layout.shelfWidth(leading: insets.leading, trailing: insets.trailing)
         let side = viewport.sideTools(insets)
-        let compact = width < 360
+        let compact = width < 395
         let short = height < 440
         return ZStack(alignment: .trailing) {
             if browsingOnly {
@@ -548,7 +584,7 @@ struct LibraryView: View {
                 }
             } else {
                 VStack(spacing: 8) {
-                    searchBar(side: side, compact: compact)
+                    searchBar(side: side, compact: compact, native: viewport.systemTools)
                         .frame(maxWidth: 540)
                         .padding(.horizontal, compact ? 10 : 16)
                         .padding(.top, short ? 4 : 12)
@@ -568,6 +604,17 @@ struct LibraryView: View {
                             .accessibilityIdentifier("search-result")
                     }
                     Spacer(minLength: 0).allowsHitTesting(false)
+                    if viewport.systemTools && categoriesOpen {
+                        HStack(spacing: 0) {
+                            ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
+                                zoneButton(zone, vertical: false).environment(\.colorScheme, .dark)
+                            }
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 10).glassPill(radius: 30)
+                        .frame(maxWidth: .infinity, alignment: viewport.leadingTools ? .leading : .trailing)
+                        .padding(.horizontal, 14)
+                        .transition(.move(edge: viewport.leadingTools ? .leading : .trailing).combined(with: .opacity))
+                    }
                     if !editing || height >= 350 {
                         if short && width >= 540 && !side {
                             // Keep the central shelf inscription above a single bottom row.
@@ -631,15 +678,6 @@ struct LibraryView: View {
         }
     }
 
-    @available(iOS 27.1, *)
-    private func verticalZone(_ zone: LibrarySection) -> some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
-            ZStack { zoneButton(zone).buttonStyle(.plain) }
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .axisBehavior(.verticalPreferred)
-    }
-
     private func zoneButton(_ zone: LibrarySection, vertical: Bool = true) -> some View {
         let magnified = lensZone == zone
         let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)
@@ -691,6 +729,7 @@ struct LibraryView: View {
                     zoneButton(zone, vertical: side).environment(\.colorScheme, .dark)
                 }
             }.glassPill(radius: 22)
+            bookstoreButton.glassOrb()
             Button(action: visitAtlas) {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")

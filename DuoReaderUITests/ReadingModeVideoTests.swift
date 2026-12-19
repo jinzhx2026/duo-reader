@@ -51,10 +51,14 @@ final class ReadingModeVideoTests: XCTestCase {
             verify("book", "1,2")
         }
         dot.tap()
-        let tone = app.buttons["纸色"]
+        app.buttons["reading-appearance"].tap()
+        let tone = app.buttons["desk-stock-薄荷"]
+        XCTAssertTrue(tone.waitForExistence(timeout: 8))
         tone.tap()
-        tone.tap()
-        XCTAssertEqual(tone.value as? String, "薄荷")
+        XCTAssertTrue(tone.isSelected)
+        XCTAssertFalse(app.buttons["desk-书馆"].exists || app.buttons["desk-听读"].exists)
+        app.buttons["appearance-done"].tap()
+        XCTAssertTrue(tone.waitForNonExistence(timeout: 8))
         app.buttons["compare-atlas"].tap()
         XCTAssertTrue(app.buttons["atlas-close"].waitForExistence(timeout: 10))
         verify("atlas", "2")
@@ -93,7 +97,7 @@ final class ReadingModeVideoTests: XCTestCase {
             if mode != "book" {
                 let page = app.staticTexts["page-\(anchor)"].frame
                 if axis == "horizontal" { XCTAssertLessThan(page.maxY, partner.frame.minY) }
-                else { XCTAssertGreaterThan(page.minX, partner.frame.maxX) }
+                else { XCTAssertLessThan(page.maxX, partner.frame.minX) }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.45))
         }
@@ -269,6 +273,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["category-save"].waitForNonExistence(timeout: 10))
         back()
         reveal("rename")
+        if app.buttons["library-categories"].exists { tap("library-categories") }
         XCTAssertTrue(app.buttons["zone-2"].label.contains("深空观测"))
         tap("personal-shelf")
         tap("move-陋室铭")
@@ -505,6 +510,7 @@ final class ReadingModeVideoTests: XCTestCase {
         enter.tap()
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
         let zones = ["zone-0","zone-1","zone-2","zone-3","library-atlas"]
+        let rail = ["library-categories", "library-store", "library-search", "library-settings", "library-atlas"]
         func validate() {
             // Collect every geometry violation in the same recording.
             continueAfterFailure = true
@@ -515,7 +521,10 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(first.waitForExistence(timeout: 20))
             if side {
                 print("NATIVE BAR", (zones + ["archive-rotation", "library-focus"]).map { app.buttons[$0].frame })
-                checkTools(app, names: zones, side: true)
+                checkTools(app, names: rail, side: true)
+                if !app.buttons["zone-0"].exists { app.buttons["library-categories"].tap() }
+                XCTAssertTrue(app.buttons["zone-0"].waitForExistence(timeout: 8))
+                checkTools(app, names: Array(zones.prefix(4)), side: false)
                 for id in ["library-focus", "archive-rotation"] {
                     checkTools(app, names: [id], side: true)
                 }
@@ -537,7 +546,7 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertTrue(window.contains(focus) && !focus.intersects(field))
             XCTAssertFalse(focus.intersects(cards))
             if side {
-                let ids = zones + ["archive-rotation", "library-focus"]
+                let ids = rail + ["archive-rotation", "library-focus"]
                 let frames = ids.map { app.buttons[$0].frame }
                 for (index, rect) in frames.enumerated() {
                     XCTAssertFalse(rect.intersects(field) || rect.intersects(cards))
@@ -597,6 +606,7 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["library-restore"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.textFields["book-query"].waitForNonExistence(timeout: 10))
         touch("library-restore")
+        if side && !app.buttons["zone-0"].exists { touch("library-categories") }
         XCTAssertTrue(app.buttons["zone-0"].waitForExistence(timeout: 12))
         let volumes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'"))
         for zone in zones.prefix(4) {
@@ -1174,7 +1184,11 @@ final class ReadingModeVideoTests: XCTestCase {
         listen.tap()
         let back = app.buttons["lamp-close"]
         XCTAssertTrue(back.waitForExistence(timeout: 25))
-        back.tap()
+        app.buttons["lamp-settings"].tap()
+        let finish = app.buttons["listen-return"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["desk-书馆"].exists || app.buttons["desk-阅读"].exists)
+        finish.tap()
         XCTAssertTrue(dot.waitForExistence(timeout: 25))
         let ink = app.staticTexts["ink-6-0"]
         XCTAssertTrue(ink.waitForExistence(timeout: 20))

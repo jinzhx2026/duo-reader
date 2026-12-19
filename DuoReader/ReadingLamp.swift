@@ -223,6 +223,47 @@ final class LampVoice: ObservableObject {
         }
     }
 
+    private var volumeObservation: NSKeyValueObservation?
+    private var mediaActive = false
+
+    private func releaseMedia() {
+        volumeObservation?.invalidate()
+        volumeObservation = nil
+        guard mediaActive else { return }
+        mediaActive = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    // Only an explicit play request can arm this observer. Never modify the
+    // user's media level or take over a physical volume button.
+    private func readyForMedia() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        if !mediaActive {
+            do {
+                try session.setCategory(.playback, mode: .spokenAudio)
+                try session.setActive(true)
+                mediaActive = true
+            } catch {
+                playing = false
+                notice = "暂时无法使用媒体声音，请稍后重试"
+                return false
+            }
+        }
+        guard session.outputVolume == 0 else { return true }
+        playing = true
+        notice = "媒体音量为零，调高后开始朗读"
+        volumeObservation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.playing, self.volumeObservation != nil,
+                      AVAudioSession.sharedInstance().outputVolume > 0 else { return }
+                self.volumeObservation?.invalidate()
+                self.volumeObservation = nil
+                self.speak()
+            }
+        }
+        return false
+    }
+
     func stop() {
         notice = ""
         active?.cancel()
@@ -231,6 +272,7 @@ final class LampVoice: ObservableObject {
         highlight = nil
         studio.stop(reset: false)
         speaker.stop()
+        releaseMedia()
     }
 
     func move(to next: Int) {
@@ -273,7 +315,7 @@ final class LampVoice: ObservableObject {
     }
 
     private func speak() {
-        guard lines.indices.contains(index) else { return }
+        guard lines.indices.contains(index), readyForMedia() else { return }
         let request = LampRequest()
         let start = offset
         let line = (lines[index] as NSString).substring(from: start)
@@ -306,12 +348,21 @@ final class LampVoice: ObservableObject {
                         self.index += 1
                         let pause = LampRequest()
                         self.active = pause
-                        DispatchQueue.main.asyncAfter(deadline: .now() + self.profile.pause) { [weak self] in
+                        let punctuation = line.last(where: { !"”’」』\"".contains($0) })
+                        let factor: Double
+                        switch punctuation {
+                        case "；", ";", "，", ",": factor = 0.48
+                        case "？", "?", "！", "!": factor = 1.32
+                        case "…", "—": factor = 1.65
+                        default: factor = 1
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + self.profile.pause * factor) { [weak self] in
                             guard let self, self.active === pause else { return }
                             self.speak()
                         }
                     } else {
                         self.playing = false
+                        self.releaseMedia()
                         self.notice = "本页已读完"
                         self.pageCompletions += 1
                     }
@@ -518,6 +569,9 @@ struct ReadingLamp: View {
                     heading
                         .padding(.leading, centered ? insets.leading : 0)
                         .padding(.trailing, centered ? insets.trailing : 0)
+                    if !wide && layout.size.height <= 490 {
+                        Text(bookTitle + " · " + chapterLabel).font(.caption).lineLimit(1)
+                    }
                     if wide {
                         HStack(spacing: 14) {
                             exhibit.frame(width: min(145, layout.size.width * 0.2))
@@ -604,6 +658,11 @@ struct ReadingLamp: View {
             if phase == .background { voice.stop() }
         }
         .onDisappear { voice.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
+            if event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                voice.stop()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
             if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { voice.stop() }
         }
@@ -639,9 +698,11 @@ struct ReadingLamp: View {
             else {
                 heading
                 Spacer()
-                Image(systemName: "lamp.desk.fill").font(.largeTitle).foregroundStyle(gold)
+                orbit.frame(maxHeight: 154)
+                Text("第 \(page) / \(pages.count) \(localImport ? "段" : "页")  ·  \(voice.index + 1) / \(text.lines.count) 句")
+                    .font(.caption.monospacedDigit()).foregroundStyle(gold)
                 Text(bookTitle).font(.headline).lineLimit(1).accessibilityIdentifier("listening-book")
-                Text(text.title).font(.title2.weight(.medium))
+                Text(chapterLabel).font(.title2.weight(.medium)).lineLimit(2)
                 Spacer()
                 controls
             }
@@ -664,10 +725,30 @@ struct ReadingLamp: View {
         #endif
     }
 
+    private var chapterLabel: String {
+        if !text.title.isEmpty { return text.title }
+        return localImport ? "第 \(page) 段" : "第 \(page) 页"
+    }
+
+    private var orbit: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .trim(from: 0, to: 0.79)
+                    .stroke(i == 1 ? gold : Color.cyan.opacity(0.68), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                    .rotationEffect(.degrees(Double(i * 95) + (reduced ? 0 : Double(progress)*360)))
+                    .rotation3DEffect(.degrees(64), axis: (x: 1, y: 0, z: 0))
+                    .rotationEffect(.degrees(Double(i * 48 - 48)))
+            }
+            LampExhibit(section: section).equatable().scaleEffect(0.66)
+        }
+        .animation(reduced ? nil : .easeOut(duration: 0.36), value: progress)
+        .accessibilityHidden(true)
+    }
+
     private var exhibit: some View {
         VStack(spacing: 4) {
-            LampExhibit(section: section)
-                .equatable()
+            orbit
                 .background {
                     RadialGradient(colors: [gold.opacity(voice.highlight == nil ? 0.08 : 0.24), .clear],
                                    center: .center, startRadius: 2, endRadius: 66)
@@ -675,7 +756,7 @@ struct ReadingLamp: View {
                 }
                 .frame(maxHeight: 120)
             Text(bookTitle).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.72)
-            Text(text.title)
+            Text(chapterLabel)
                 .font(.caption.weight(.medium))
                 .tracking(1.6)
                 .lineLimit(1)

@@ -90,6 +90,14 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
 }
 
 struct SourceLibrary: View {
+    private static let americanSelection: [(id: Int, title: String, author: String)] = [
+        (11, "Alice’s Adventures in Wonderland", "Lewis Carroll"),
+        (84, "Frankenstein", "Mary Shelley"),
+        (1342, "Pride and Prejudice", "Jane Austen"),
+        (1661, "The Adventures of Sherlock Holmes", "Arthur Conan Doyle"),
+        (2701, "Moby Dick", "Herman Melville"),
+        (2600, "War and Peace", "Leo Tolstoy")
+    ]
     @EnvironmentObject private var store: CollectionStore
     @StateObject private var locator = RegionLocator()
     @AppStorage("collection.region") private var mode = Territory.automatic
@@ -156,6 +164,21 @@ struct SourceLibrary: View {
                                 Text(source.author + " · " + source.rights).font(.caption)
                                 Link(source.site + " ↗", destination: source.page).buttonStyle(.borderless).font(.caption)
                             }
+                        }
+                    }
+                    if country == "US" && language != .chinese {
+                        Section("美国 · 英文经典选读") {
+                            ForEach(Self.americanSelection, id: \.id) { item in
+                                if let url = URL(string: "https://www.gutenberg.org/ebooks/\(item.id)") {
+                                    Link(destination: url) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(item.title)
+                                            Text(item.author + " · Project Gutenberg").font(.caption)
+                                        }
+                                    }
+                                }
+                            }
+                            Text("来源页将这些版本列为美国公版。打开详情选择 EPUB，下载后分享到知树阅读。").font(.caption)
                         }
                     }
                     Section("官网选书") {

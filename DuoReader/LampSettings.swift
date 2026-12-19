@@ -11,7 +11,10 @@ struct LampProfile: Equatable {
         let item = AVSpeechUtterance(string: line)
         item.voice = voice
         item.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
-        item.pitchMultiplier = Float(pitch)
+        let rising = line.contains("？") || line.contains("?")
+        let reflective = line.hasSuffix("…") || line.hasSuffix("……")
+        let contour = rising ? 1.025 : (reflective ? 0.975 : 1.0)
+        item.pitchMultiplier = Float(min(2.0, max(0.5, pitch * contour)))
         return item
     }
 }
