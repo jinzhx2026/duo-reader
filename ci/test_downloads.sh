@@ -6,6 +6,8 @@ trap 'rm -rf "$build"' EXIT
 bash ci/test_collection.sh "$build/catalog"
 mkdir -p "$build/Sources/Probe"
 cp DuoReader/ImportedBook.swift "$build/Sources/Probe/"
+mkdir -p "$build/DuoReader"
+cp ci/import_fixture.py "$build/"
 cat > "$build/Package.swift" <<'SPEC'
 // swift-tools-version: 5.10
 import PackageDescription
@@ -18,12 +20,33 @@ import Foundation
 for name in CommandLine.arguments.dropFirst() {
     do {
         let book = try ImportedBook.open(URL(fileURLWithPath: name))
-        print("PARSED", name, book.paragraphs.count, "paragraphs", book.language ?? "?")
+        let data = ImportedBook.coverJPEG(at: URL(fileURLWithPath: name))
+        if name.hasPrefix("with-") { precondition(data?.starts(with: [255,216]) == true) }
+        if name.hasPrefix("without-") { precondition(data == nil) }
+        print("PARSED", name, book.paragraphs.count, "paragraphs", book.language ?? "?", "art bytes", data?.count ?? 0)
     } catch { print("REJECTED",name,error); exit(1) }
 }
 CODE
 cd "$build"
 swift build
+python3 import_fixture.py
+python3 - <<'PY'
+from zipfile import ZipFile
+with ZipFile("DuoReader/ImportProof.epub") as z:
+    files = {n:z.read(n) for n in z.namelist()}
+for case in ("with-modern", "with-legacy", "without-missing", "without-broken", "without-remote"):
+    clone = files.copy()
+    opf = clone["OPS/book.opf"]
+    if case == "with-legacy":
+        opf = opf.replace(b'properties="cover-image"', b'').replace(b'</metadata>', b'<meta name="cover" content="art"/></metadata>')
+    if case == "without-missing": del clone["OPS/art/front board.png"]
+    if case == "without-broken": clone["OPS/art/front board.png"] = b"not a png"
+    if case == "without-remote": opf = opf.replace(b'art/front%20board.png', b'https://example.invalid/front.png')
+    clone["OPS/book.opf"] = opf
+    with ZipFile(case + ".epub", "w") as out:
+        for k,v in clone.items(): out.writestr(k,v)
+PY
+.build/debug/Probe with-*.epub without-*.epub
 failed=0
 n=0
 while IFS= read -r url; do

@@ -1,5 +1,8 @@
 import Foundation
 import ZIPFoundation
+#if canImport(ImageIO)
+import ImageIO
+#endif
 #if os(Linux)
 import FoundationXML
 #endif
@@ -13,6 +16,57 @@ struct ImportedBook: Sendable {
     var subjects: [String] = []
 
     enum Failure: Error { case invalid, tooLarge, empty }
+    private static func extract(_ path: String, from archive: Archive, remaining: inout Int) throws -> Data {
+        guard let entry = archive[path], entry.type == .file else { throw Failure.invalid }
+        guard entry.uncompressedSize <= UInt64(min(remaining, 8 << 20)) else { throw Failure.tooLarge }
+        var data = Data()
+        var budget = remaining
+        defer { remaining = budget }
+        let crc = try archive.extract(entry) { chunk in
+            guard chunk.count <= budget, data.count + chunk.count <= 8 << 20 else { throw Failure.tooLarge }
+            budget -= chunk.count
+            data.append(chunk)
+        }
+        guard crc == entry.checksum else { throw Failure.invalid }
+        return data
+    }
+
+    // Artwork is optional. Never use a network URL or spend the text budget on an image.
+    static func coverJPEG(at url: URL) -> Data? {
+        #if canImport(ImageIO)
+        guard url.pathExtension.lowercased() == "epub",
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= 128 << 20, let archive = try? Archive(url: url, accessMode: .read) else { return nil }
+        var remaining = 12 << 20
+        func xml(_ path: String) -> BookXML? {
+            try? BookXML(extract(path, from: archive, remaining: &remaining))
+        }
+        guard let path = xml("META-INF/container.xml")?.package, let opf = xml(path) else { return nil }
+        let base = URL(fileURLWithPath: "/" + path).deletingLastPathComponent()
+        for id in [opf.modernCover, opf.legacyCover].compactMap({ $0 }) {
+            guard let href = opf.items[id], let link = URL(string: href, relativeTo: base),
+                  link.isFileURL, link.host?.isEmpty != false,
+                  let data = try? extract(String(link.standardizedFileURL.path.dropFirst()), from: archive, remaining: &remaining),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let kind = CGImageSourceGetType(source) as String?,
+                  ["public.jpeg", "public.png", "org.webmproject.webp"].contains(kind),
+                  let meta = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = meta[kCGImagePropertyPixelWidth] as? Int,
+                  let height = meta[kCGImagePropertyPixelHeight] as? Int,
+                  (1...16384).contains(width), (1...16384).contains(height),
+                  width * height <= 40_000_000 else { continue }
+            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 960]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { continue }
+            let bytes = NSMutableData()
+            guard let writer = CGImageDestinationCreateWithData(bytes, "public.jpeg" as CFString, 1, nil) else { continue }
+            CGImageDestinationAddImage(writer, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
+            if CGImageDestinationFinalize(writer) { return bytes as Data }
+        }
+        #endif
+        return nil
+    }
+
     static func open(_ url: URL) throws -> ImportedBook {
         #if !os(Linux)
         let scoped = url.startAccessingSecurityScopedResource()
@@ -28,16 +82,7 @@ struct ImportedBook: Sendable {
             let archive = try Archive(url: url, accessMode: .read)
             var remaining = 32 << 20
             func read(_ path: String) throws -> Data {
-                guard let entry = archive[path], entry.type == .file else { throw Failure.invalid }
-                guard entry.uncompressedSize <= UInt64(min(remaining, 8 << 20)) else { throw Failure.tooLarge }
-                var data = Data()
-                let crc = try archive.extract(entry) { chunk in
-                    guard chunk.count <= remaining, data.count + chunk.count <= 8 << 20 else { throw Failure.tooLarge }
-                    remaining -= chunk.count
-                    data.append(chunk)
-                }
-                guard crc == entry.checksum else { throw Failure.invalid }
-                return data
+                try Self.extract(path, from: archive, remaining: &remaining)
             }
             let container = try BookXML(read("META-INF/container.xml"))
             guard let path = container.package else { throw Failure.invalid }
@@ -87,6 +132,8 @@ struct ImportedBook: Sendable {
 }
 
 private final class BookXML: NSObject, XMLParserDelegate {
+    var modernCover: String?
+    var legacyCover: String?
     var package: String?
     var items = [String:String]()
     var spine = [String]()
@@ -120,7 +167,14 @@ private final class BookXML: NSObject, XMLParserDelegate {
         if ignore > 0 || ["script","style","rt","rp","nav"].contains(name) { ignore += 1; return }
         switch name {
         case "rootfile": if package == nil { package = a["full-path"] }
-        case "item": if let id = a["id"] { items[id] = a["href"] }
+        case "meta": if a["name"]?.lowercased() == "cover" { legacyCover = a["content"] }
+        case "item":
+            if let id = a["id"] {
+                items[id] = a["href"]
+                if a["properties"]?.split(whereSeparator: { $0.isWhitespace }).contains("cover-image") == true {
+                    modernCover = id
+                }
+            }
         case "itemref": if a["linear"] != "no", let id = a["idref"] { spine.append(id) }
         case "title", "creator", "subject":
             if !body { field = name; fieldText = "" }
