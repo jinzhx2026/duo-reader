@@ -58,6 +58,7 @@ final class HallTransition {
         let next = parts(root)
         var apply = [(Float) -> Void]()
         var cleanup = [() -> Void]()
+        var crossesAisle = false
         for (key, item) in next {
             let origin = old[key]
             let to = item.pose
@@ -92,6 +93,7 @@ final class HallTransition {
             let a = atan2(from.point.x, -from.point.z)
             let b = atan2(to.point.x, -to.point.z)
             let arc = atan2(sin(b-a), cos(b-a))
+            if origin != nil && abs(arc) > 0.7 { crossesAisle = true }
             let r0 = hypot(from.point.x, from.point.z)
             let r1 = hypot(to.point.x, to.point.z)
             let glow = Self.beacon(node, warm: false)
@@ -129,8 +131,15 @@ final class HallTransition {
         active = true
         settle = { for action in cleanup { action() } }
         for action in apply { action(0) }
-        ArchiveAudit.record("rack-motion-start")
+        // Track books while changing aisles. For a single destination, let the
+        // camera turn towards the shelf before revealing the new spine or sign.
+        let approach = crossesAisle ? 0 : 920
         motion = Task { @MainActor [weak self] in
+            if approach > 0 {
+                do { try await Task.sleep(for: .milliseconds(approach)) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            ArchiveAudit.record("rack-motion-start")
             let start = ProcessInfo.processInfo.systemUptime
             while !Task.isCancelled {
                 let elapsed = ProcessInfo.processInfo.systemUptime - start

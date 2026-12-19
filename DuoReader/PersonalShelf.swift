@@ -133,6 +133,7 @@ struct PersonalShelfView: View {
             }
             .onChange(of: store.arrival) { groupID = ""; search = "" }
         }
+        .overlay(alignment: .bottom) { CollectionReceipt() }
         .preferredColorScheme(.dark)
         .tint(.cyan)
     }

@@ -166,7 +166,8 @@ struct SourceLibrary: View {
         }
         .navigationTitle("免费书源")
         .navigationBarBackButtonHidden()
-        .toolbar { ToolbarItem(placement: .topBarLeading) { CollectionBack() } }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "免费书源") }
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mode, initial: true) { locator.refresh(automatic: mode == .automatic) }
         .onChange(of: phase) { if phase == .active { locator.refresh(automatic: mode == .automatic) } }

@@ -341,7 +341,13 @@ final class CollectionStore: ObservableObject {
         Task {
             defer { busy = false; drain() }
             do {
-                try await Self.fetch(source, to: target)
+                do {
+                    try await Self.fetch(source, to: target)
+                } catch let error as URLError where [.timedOut, .networkConnectionLost].contains(error.code) {
+                    message = "连接中断，正在重试一次…"
+                    try await Task.sleep(for: .seconds(1))
+                    try await Self.fetch(source, to: target)
+                }
                 enqueue(target, source: source)
             } catch {
                 message = "书源暂不可用或文件不符合要求。可从来源页保存后导入。"
@@ -350,8 +356,10 @@ final class CollectionStore: ObservableObject {
     }
 
     nonisolated private static func fetch(_ source: BookSource, to url: URL) async throws {
-        let request = URLRequest(url: source.download, timeoutInterval: 45)
-        let session = URLSession(configuration: .ephemeral)
+        let request = URLRequest(url: source.download, timeoutInterval: 75)
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 120
+        let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         let (stream, response) = try await session.bytes(for: request)
         let limit = 128 << 20

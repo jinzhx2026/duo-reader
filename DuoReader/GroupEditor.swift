@@ -1,10 +1,18 @@
 import SwiftUI
 
 struct CollectionBack: View {
+    let title: String
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        Button { dismiss() } label: { Label("馆藏", systemImage: "chevron.backward") }
-            .accessibilityIdentifier("collection-back")
+        HStack {
+            Button { dismiss() } label: {
+                Label("馆藏", systemImage: "chevron.backward").frame(minHeight: 44)
+            }.accessibilityIdentifier("collection-back")
+            Spacer()
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Spacer()
+            Image(systemName: "books.vertical").foregroundStyle(.cyan).frame(width: 44).accessibilityHidden(true)
+        }.padding(.horizontal, 16).background(.ultraThinMaterial)
     }
 }
 
@@ -50,7 +58,8 @@ struct GroupEditor: View {
         .navigationTitle("整理分馆")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-        .toolbar { ToolbarItem(placement: .topBarLeading) { CollectionBack() } }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "整理分馆") }
         .sheet(item: $draft) { group in GroupForm(group: group) }
         .alert("删除分类？书籍将移到待整理区，文件会保留。", isPresented: Binding(
             get: { erase != nil }, set: { if !$0 { erase = nil } }), presenting: erase) { group in

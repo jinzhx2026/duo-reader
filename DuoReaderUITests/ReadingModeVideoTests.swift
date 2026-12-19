@@ -253,8 +253,12 @@ final class ReadingModeVideoTests: XCTestCase {
         reveal("add")
         tap("personal-shelf")
         tap("move-陋室铭")
-        tap("天文")
-        XCTAssertTrue(app.buttons["owned-陋室铭"].label.contains("天文"))
+        let destination = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "天文", "zone-2")).firstMatch
+        XCTAssertTrue(destination.waitForExistence(timeout: 15))
+        destination.tap()
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "天文"),
+                                              object: app.buttons["owned-陋室铭"])
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 20), .completed)
         reveal("move")
         tap("personal-shelf")
         tap("collection-groups")
@@ -270,7 +274,7 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("personal-shelf")
         tap("move-陋室铭")
         tap("移除藏书")
-        let confirm = app.alerts.buttons["移除"]
+        let confirm = app.buttons["移除"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(app.buttons["owned-陋室铭"].waitForNonExistence(timeout: 12))
