@@ -61,6 +61,19 @@ final class HallTransition {
         var apply = [(Float) -> Void]()
         var cleanup = [() -> Void]()
         var crossesAisle = false
+        // Stable angular order keeps neighbouring spines in one short wave.
+        let arriving = next.filter { key, part in
+            guard part.node.name == "book-slot" else { return false }
+            guard let prior = old[key] else { return true }
+            return prior.label != part.label || simd_distance(prior.pose.point, part.pose.point) >= 0.001
+        }.sorted { lhs, rhs in
+            let a = lhs.value.pose.point, b = rhs.value.pose.point
+            let x = atan2(a.x, -a.z), y = atan2(b.x, -b.z)
+            return x == y ? lhs.key < rhs.key : x < y
+        }
+        let ranks = Dictionary(uniqueKeysWithValues: arriving.enumerated().map { ($0.element.key, $0.offset) })
+        let spread = min(Float(0.25), Float(max(0, arriving.count - 1)) * 0.075)
+        if arriving.count > 1 { ArchiveAudit.record("rack-wave-" + String(arriving.count)) }
         for (key, item) in next {
             let origin = old[key]
             let to = item.pose
@@ -106,13 +119,17 @@ final class HallTransition {
             let r0 = hypot(from.point.x, from.point.z)
             let r1 = hypot(to.point.x, to.point.z)
             let glow = Self.beacon(node, warm: false)
+            let rank = ranks[key] ?? 0
+            let delay = spread * Float(rank) / Float(max(1, arriving.count - 1))
+            let lane = arriving.count > 1 ? Float(rank % 3) * 0.055 : 0
             cleanup.append { glow.removeFromParent() }
-            apply.append { t in
+            apply.append { progress in
+                let t = max(0, (progress - delay) / (1 - spread))
                 let f = Self.ease((t - 0.12) / 0.80)
                 let lift = sin(Float.pi * f)
                 let angle = a + arc * f
                 let radius = r0 + (r1-r0)*f - (fresh ? 0.54 * (1-f) : 0.48 * lift)
-                let height = from.point.y + (to.point.y - from.point.y) * f + 0.22 * lift
+                let height = from.point.y + (to.point.y - from.point.y) * f + (0.22 + lane) * lift
                 node.setPosition([radius*sin(angle), height, -radius*cos(angle)], relativeTo: root)
                 let turn = simd_slerp(from.turn, to.turn, f)
                 node.setOrientation(turn * simd_quatf(angle: (fresh ? 1.25 * (1-f) : 0.33 * lift), axis: [0,1,0]), relativeTo: root)
@@ -158,7 +175,7 @@ final class HallTransition {
             let start = ProcessInfo.processInfo.systemUptime
             while !Task.isCancelled {
                 let elapsed = ProcessInfo.processInfo.systemUptime - start
-                let progress = min(Float(elapsed / 1.72), 1)
+                let progress = min(Float(elapsed / 1.72) * (1 - spread), 1)
                 for action in apply { action(progress) }
                 if progress >= 1 { break }
                 try? await Task.sleep(for: .milliseconds(16))

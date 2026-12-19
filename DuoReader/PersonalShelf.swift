@@ -51,6 +51,69 @@ struct PersonalShelfView: View {
     @State private var deleting: OwnedVolume?
     @State private var groupID = ""
     @State private var search = ""
+    @State private var selecting = false
+    @State private var selected: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("desk.quiet") private var quiet = false
+
+    private func finishSelection() {
+        selected.removeAll()
+        selecting = false
+    }
+
+    private func place(_ target: String?) {
+        let ids = selected.intersection(owned.map(\.id))
+        guard !ids.isEmpty else { return }
+        if store.change({ $0.assign(ids, to: target) }) { finishSelection() }
+    }
+
+    private var selectionBar: some View {
+        let ids = Set(owned.map(\.id))
+        let full = ids.isSubset(of: selected)
+        return HStack {
+            Button(full ? "取消全选" : "全选") {
+                selected = full ? [] : ids
+            }.accessibilityIdentifier("batch-all")
+            Spacer()
+            Text("已选 \(selected.count) 册").monospacedDigit()
+                .accessibilityIdentifier("batch-count")
+            Spacer()
+            Menu {
+                ForEach(store.index.groups) { group in
+                    Button(group.name) { place(group.id) }
+                        .accessibilityIdentifier("batch-to-" + group.id)
+                }
+                Divider()
+                Button("恢复自动分类") { place(nil) }
+            } label: { Label("移至", systemImage: "tray.and.arrow.down") }
+                .accessibilityIdentifier("batch-move")
+                .disabled(selected.isEmpty)
+        }.font(.subheadline.bold()).padding(.horizontal).frame(minHeight: 48)
+            .background(.cyan.opacity(0.08))
+    }
+
+    private func selectionRow(_ book: OwnedVolume) -> some View {
+        let marked = selected.contains(book.id)
+        return Button {
+            if !selected.insert(book.id).inserted { selected.remove(book.id) }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: marked ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .rotation3DEffect(.degrees(marked ? 360 : 0), axis: (x: 0, y: 1, z: 0))
+                VStack(alignment: .leading) {
+                    Text(book.title).foregroundStyle(.white)
+                    Text(store.index.groups.first { $0.id == book.group }?.name ?? "待整理")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }.frame(minHeight: 48).contentShape(Rectangle())
+        }
+        .accessibilityValue(marked ? "已选" : "未选")
+        .accessibilityIdentifier("batch-item-" + book.id)
+        .listRowBackground(Color.cyan.opacity(marked ? 0.14 : 0))
+        .animation(reduced || quiet ? nil : .easeOut(duration: 0.34), value: marked)
+    }
 
 
     private var owned: [OwnedVolume] {
@@ -74,12 +137,14 @@ struct PersonalShelfView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("书目范围", selection: $filter) {
-                    ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                if selecting { selectionBar } else {
+                    Picker("书目范围", selection: $filter) {
+                        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal).padding(.vertical, 8)
+                    if filter == .all { actions }
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal).padding(.vertical, 8)
-                if filter == .all { actions }
                 if filter != .all && books.isEmpty && owned.isEmpty {
                     ContentUnavailableView(
                         filter == .favorites ? "还没有收藏" : "还没有打开过书",
@@ -94,8 +159,17 @@ struct PersonalShelfView: View {
             .navigationTitle("馆藏管理")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if selecting {
+                        Button("取消") { finishSelection() }.accessibilityIdentifier("batch-cancel")
+                    } else if !owned.isEmpty && !store.busy {
+                        Button("多选") { selecting = true }.accessibilityIdentifier("batch-start")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }.accessibilityIdentifier("personal-close")
+                    if !selecting {
+                        Button("完成") { dismiss() }.accessibilityIdentifier("personal-close")
+                    }
                 }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data, .plainText],
@@ -131,7 +205,9 @@ struct PersonalShelfView: View {
             .onChange(of: store.index.groups) {
                 if !store.index.groups.contains(where: { $0.id == groupID }) { groupID = "" }
             }
-            .onChange(of: store.arrival) { groupID = ""; search = "" }
+            .onChange(of: store.arrival) {
+                if !selecting { groupID = ""; search = "" }
+            }
         }
         .overlay(alignment: .bottom) { CollectionReceipt() }
         .preferredColorScheme(.dark)
@@ -155,7 +231,7 @@ struct PersonalShelfView: View {
     private var inventory: some View {
         let items = owned
         return List {
-            if filter == .all {
+            if filter == .all && !selecting {
                 Section {
                     Text("藏书 \(store.index.volumes.count) 册 · 样书 \(sampleBooks.count) 册")
                         .foregroundStyle(AtlasInk.gold).accessibilityIdentifier("owned-count")
@@ -188,12 +264,14 @@ struct PersonalShelfView: View {
             }
             if !items.isEmpty {
                 Section("个人藏书 · " + String(items.count)) {
-                    ForEach(items) { book in ownedRow(book) }
+                    ForEach(items) { book in
+                        if selecting { selectionRow(book) } else { ownedRow(book) }
+                    }
                 }
             } else if filter == .all && !store.index.volumes.isEmpty {
                 Text("没有匹配的藏书").foregroundStyle(.secondary)
             }
-            if !books.isEmpty && (filter != .all || (groupID.isEmpty && search.isEmpty)) {
+            if !selecting && !books.isEmpty && (filter != .all || (groupID.isEmpty && search.isEmpty)) {
                 Section("馆内样书 · 不计入个人藏书") {
                     ForEach(books, id: \.storageKey) { book in
                         row(book).swipeActions(edge: .trailing, allowsFullSwipe: false) {

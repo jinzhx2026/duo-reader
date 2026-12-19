@@ -20,6 +20,24 @@ struct GroupEditor: View {
     @EnvironmentObject private var store: CollectionStore
     @State private var draft: StackGroup?
     @State private var erase: StackGroup?
+    @State private var sorting = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("desk.quiet") private var quiet = false
+
+    private func shift(_ group: StackGroup, up: Bool) -> some View {
+        Button {
+            withAnimation(reduced || quiet ? nil : .easeInOut(duration: 0.38)) {
+                _ = store.change { $0.shiftGroup(group.id, by: up ? -1 : 1) }
+            }
+        } label: {
+            Image(systemName: up ? "arrow.up.circle" : "arrow.down.circle")
+                .font(.title2).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(group.id == (up ? store.index.groups.first?.id : store.index.groups.last?.id))
+        .accessibilityLabel((up ? "上移" : "下移") + group.name)
+        .accessibilityIdentifier((up ? "up-" : "down-") + group.id)
+    }
     var body: some View {
         List {
             Section {
@@ -27,26 +45,41 @@ struct GroupEditor: View {
                     store.change { $0.automatic = value }
                 })).accessibilityIdentifier("auto-sort")
                 Button("重新整理未手动指定的书") { store.change { $0.organize() } }
+                Button(sorting ? "完成排序" : "调整分类顺序") { sorting.toggle() }
+                    .accessibilityIdentifier("category-sort")
             } footer: {
                 Text("优先匹配书名和 EPUB 主题，再看正文开头。同分时排在前面的分类优先。无匹配或关闭自动分类时，新书进入待整理区。手动指定的书不会被覆盖。")
             }
             Section("分类与关键词") {
+                if sorting {
+                    Text("每次移动立即保存。排序影响同分优先级和楼上架位，首层四个方位固定。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 ForEach(store.index.groups) { group in
-                    Button { draft = group } label: {
+                    if sorting {
                         HStack {
-                            VStack(alignment: .leading) {
-                                Text(group.name).foregroundStyle(.primary)
-                                Text(group.id == "inbox" ? "未分类书籍的默认位置" : group.words.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            }
+                            Text(group.name)
                             Spacer()
-                            Text(String(store.index.volumes.filter { $0.group == group.id }.count))
-                            Image(systemName: "pencil")
+                            shift(group, up: true)
+                            shift(group, up: false)
                         }
-                    }.accessibilityIdentifier("edit-" + group.id)
-                    .swipeActions(allowsFullSwipe: false) {
-                        if group.id != "inbox" {
-                            Button("删除", role: .destructive) { erase = group }
+                    } else {
+                        Button { draft = group } label: {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(group.name).foregroundStyle(.primary)
+                                    Text(group.id == "inbox" ? "未分类书籍的默认位置" : group.words.joined(separator: " · "))
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                }
+                                Spacer()
+                                Text(String(store.index.volumes.filter { $0.group == group.id }.count))
+                                Image(systemName: "pencil")
+                            }
+                        }.accessibilityIdentifier("edit-" + group.id)
+                        .swipeActions(allowsFullSwipe: false) {
+                            if group.id != "inbox" {
+                                Button("删除", role: .destructive) { erase = group }
+                            }
                         }
                     }
                 }
