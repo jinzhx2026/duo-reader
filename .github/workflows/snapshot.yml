@@ -19,7 +19,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Check catalog rules and one public EPUB per provider
+        if: ${{ !contains(github.event.head_commit.message, '[check-downloads]') }}
         run: bash ci/test_collection.sh
+      - name: Open published EPUBs with the real application parser
+        if: contains(github.event.head_commit.message, '[check-downloads]')
+        run: bash ci/test_downloads.sh
   native-probe:
     if: contains(github.event.head_commit.message, '[native-probe]')
     runs-on: ${{ contains(github.event.head_commit.message, '[shape-trial]') && 'macos-26' || 'xcode-27' }}
