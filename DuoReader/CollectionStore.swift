@@ -59,7 +59,7 @@ struct OwnedVolume: Identifiable, Codable, Hashable {
     let author: String
     let file: String
     let source: BookSource?
-    let hints: String
+    var hints: String
     var group: String
     var manual: Bool
     var storageKey: String { "owned." + id }
@@ -81,6 +81,15 @@ struct CollectionIndex: Codable {
             if points > score { score = points; best = group.id }
         }
         return best
+    }
+
+    mutating func deleteGroup(_ id: String) {
+        guard id != "inbox", groups.contains(where: { $0.id == id }) else { return }
+        groups.removeAll { $0.id == id }
+        for i in volumes.indices where volumes[i].group == id {
+            volumes[i].group = "inbox"
+            volumes[i].manual = false
+        }
     }
 
     mutating func organize() {
@@ -162,12 +171,15 @@ final class CollectionStore: ObservableObject {
             focus = nil
             cue = ""
             let old = Dictionary(uniqueKeysWithValues: previous.volumes.map { ($0.id, $0) })
-            if let item = next.volumes.first(where: { old[$0.id] != $0 }) {
+            let changed = next.volumes.filter { old[$0.id] != $0 }
+            if let item = changed.first {
                 focus = edition(for: item.storageKey)?.address.section
                 let action: String
                 if let original = old[item.id] { action = original.title == item.title ? "移架" : "更新书名" }
                 else { action = "入馆" }
-                cue = action + " · " + item.title
+                let name = next.groups.first(where: { $0.id == item.group })?.name ?? "待整理"
+                if changed.count > 1 { cue = "重新归架 · " + String(changed.count) + " 册" }
+                else { cue = action + " · " + item.title + " → " + name }
             } else if previous.volumes.count > next.volumes.count {
                 let left = Set(next.volumes.map(\.id))
                 if let removed = previous.volumes.first(where: { !left.contains($0.id) }) {
@@ -181,7 +193,15 @@ final class CollectionStore: ObservableObject {
                     showFloor(i/4)
                     focus = LibrarySection.allCases[i%4]
                 }
-                cue = "分馆 · " + group.name
+                cue = "馆牌 · " + group.name
+            } else if let removed = previous.groups.first(where: { oldGroup in
+                !next.groups.contains(where: { $0.id == oldGroup.id })
+            }) {
+                cue = "撤下馆牌 · " + removed.name
+            } else if next.automatic != previous.automatic {
+                cue = next.automatic ? "新书自动分类已开启" : "新书将进入待整理区"
+            } else if next.groups != previous.groups {
+                cue = "分类关键词已更新"
             }
             return true
         } catch { message = "保存失败，请检查可用空间。"; return false }
@@ -203,6 +223,11 @@ final class CollectionStore: ObservableObject {
         guard !title.isEmpty, title.count <= 120 else { return }
         change { data in
             guard let i = data.volumes.firstIndex(where: { $0.id == book.id }) else { return }
+            let previous = data.volumes[i].title
+            let hints = data.volumes[i].hints
+            if hints.hasPrefix(previous) {
+                data.volumes[i].hints = title + String(hints.dropFirst(previous.count))
+            }
             data.volumes[i].title = title
         }
     }

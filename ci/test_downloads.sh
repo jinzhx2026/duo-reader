@@ -3,6 +3,7 @@
 set -euo pipefail
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
+bash ci/test_collection.sh "$build/catalog"
 mkdir -p "$build/Sources/Probe"
 cp DuoReader/ImportedBook.swift "$build/Sources/Probe/"
 cat > "$build/Package.swift" <<'SPEC'
@@ -18,26 +19,25 @@ for name in CommandLine.arguments.dropFirst() {
     do {
         let book = try ImportedBook.open(URL(fileURLWithPath: name))
         print("PARSED", name, book.paragraphs.count, "paragraphs", book.language ?? "?")
-    } catch { print("REJECTED",name,error) }
+    } catch { print("REJECTED",name,error); exit(1) }
 }
 CODE
 cd "$build"
 swift build
-function probe_book() {
-    if curl --max-time 75 --connect-timeout 15 -fsSL --proto '=https' --proto-redir '=https' --max-filesize 134217728 "$2" -o "$1.epub"; then
-        .build/debug/Probe "$1.epub"
+failed=0
+n=0
+while IFS= read -r url; do
+    n=$((n+1))
+    case "$url" in
+        https://ws-export.wmcloud.org/*|https://eloquentjavascript.net/*|https://do1.dr-chuck.com/*|https://github.com/progit/progit2-zh/releases/download/*) ;;
+        *) echo "Unknown catalog host"; exit 1 ;;
+    esac
+    echo "Checking $n $url"
+    if curl --retry 1 --max-time 54 --connect-timeout 12 -fsSL --proto '=https' --proto-redir '=https' --max-filesize 134217728 "$url" -o "$n.epub"; then
+        .build/debug/Probe "$n.epub" || failed=1
     else
-        echo "UNAVAILABLE $1"
+        echo "UNAVAILABLE $n"
+        failed=1
     fi
-}
-probe_book py4e https://do1.dr-chuck.com/pythonlearn/EN_us/pythonlearn.epub
-probe_book eloquent https://eloquentjavascript.net/Eloquent_JavaScript.epub
-probe_book wiki 'https://ws-export.wmcloud.org/?format=epub&lang=zh&page=%E6%A1%83%E8%8A%B1%E6%BA%90%E8%A8%98'
-probe_book austen 'https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice/downloads/jane-austen_pride-and-prejudice.epub'
-if curl -fsS --max-time 20 https://api.github.com/repos/progit/progit2-zh/releases/latest -o release.json; then
-    url=$(python3 -c 'import json; print(next((a["browser_download_url"] for a in json.load(open("release.json"))["assets"] if a["name"].endswith(".epub")), ""))')
-    if [[ "$url" == https://github.com/progit/progit2-zh/releases/download/* ]]; then
-        echo "Published by Pro Git: $url"
-        probe_book progit "$url"
-    fi
-fi
+done < catalog
+[[ "$n" -gt 0 && "$failed" == 0 ]]

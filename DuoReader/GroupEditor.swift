@@ -56,13 +56,7 @@ struct GroupEditor: View {
             get: { erase != nil }, set: { if !$0 { erase = nil } }), presenting: erase) { group in
             Button("取消", role: .cancel) {}
             Button("删除分类", role: .destructive) {
-                store.change { data in
-                    data.groups.removeAll { $0.id == group.id }
-                    for i in data.volumes.indices where data.volumes[i].group == group.id {
-                        data.volumes[i].group = "inbox"
-                        data.volumes[i].manual = false
-                    }
-                }
+                store.change { $0.deleteGroup(group.id) }
             }
         }
     }
@@ -75,6 +69,7 @@ private struct GroupForm: View {
     @State private var name = ""
     @FocusState private var editingName: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("desk.quiet") private var quiet = false
     @State private var keywords = ""
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var duplicate: Bool {
@@ -95,11 +90,11 @@ private struct GroupForm: View {
                         .background(.cyan.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(.cyan.opacity(0.5)))
                         .id(trimmed)
-                        .transition(reduceMotion ? .identity : .scale(scale: 0.9).combined(with: .opacity))
+                        .transition((reduceMotion || quiet) ? .identity : .scale(scale: 0.9).combined(with: .opacity))
                     ForEach(["深空观测", "故事长廊", "时间档案"], id: \.self) { preset in
                         Button(preset) {
                             editingName = false
-                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { name = preset }
+                            withAnimation((reduceMotion || quiet) ? nil : .easeOut(duration: 0.3)) { name = preset }
                         }.accessibilityIdentifier("preset-" + preset)
                     }
                 }

@@ -37,6 +37,20 @@ enum CollectionChecks {
                 precondition((0...50).contains(book.address.slot) && slots.insert(book.address.slot).inserted)
             }
         }
+        precondition(racks.allSatisfy { $0.books.count <= 6 })
+        data.deleteGroup("mine")
+        data.deleteGroup("inbox")
+        precondition(data.groups.contains { $0.id == "inbox" })
+        precondition(data.volumes.filter { $0.group == "inbox" && !$0.manual }.count == 100)
+        precondition(data.volumes.filter { $0.group == "literature" && $0.manual }.count == 100)
+        data.organize()
+        precondition(data.volumes.filter { $0.group == "astronomy" }.count == 100)
+        data.deleteGroup("literature")
+        precondition(HallRack.layout(data).first?.books.isEmpty == true)
+        precondition(Set(HallRack.layout(data).flatMap(\.books).map(\.storageKey)) == Set(physical.map(\.storageKey)))
+        data.volumes.removeAll()
+        precondition(HallRack.layout(data).count == 4)
+        precondition(Set(BookSource.catalog.map(\.id)).count == BookSource.catalog.count)
         for source in BookSource.catalog { print(source.download.absoluteString) }
     }
 }
