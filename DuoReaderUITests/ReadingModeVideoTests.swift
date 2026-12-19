@@ -1224,6 +1224,21 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["note-priority"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["note-priority"].label.contains("已标为重点"))
         app.buttons["取消"].tap()
+        XCTAssertTrue(app.textViews["note-text"].waitForNonExistence(timeout: 8))
+        if !app.buttons["返回书架"].exists { dot.tap() }
+        app.buttons["返回书架"].tap()
+        let atlas = app.buttons["library-atlas"]
+        XCTAssertTrue(atlas.waitForExistence(timeout: 45))
+        atlas.tap()
+        let topics = app.buttons["topic-index"]
+        XCTAssertTrue(topics.waitForExistence(timeout: 20))
+        topics.tap()
+        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tree-entry-'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        let name = String(item.identifier.dropFirst("tree-entry-".count))
+        item.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["selected-topic"].firstMatch.label, name)
     }
 
     func testTopicFlight() {

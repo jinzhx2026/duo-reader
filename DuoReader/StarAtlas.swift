@@ -27,6 +27,8 @@ struct StarAtlas: View {
     @State private var offset = 0
     @State private var partnerIndex: Int?
     @State private var showCard = false
+    @State private var showIndex = false
+    @State private var topicFilter: String?
     private let closeLeaf: (() -> Void)?
     @State private var whole = false
     @State private var confirmScope = false
@@ -180,6 +182,17 @@ struct StarAtlas: View {
         } message: {
             Text("将显示尚未翻到的情节和要点，不会改变阅读进度。")
         }
+        .sheet(isPresented: $showIndex) {
+            TopicDirectory(topics: graph.index) { name in
+                topicFilter = name
+                graph.focus(on: name)
+                selection = 0
+                offset = 0
+                partnerIndex = nil
+                tab = .sky
+                showIndex = false
+            }
+        }
         .sheet(item: $editing) { draft in
             let hit = draft.hit
             ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix("owned.") ? "段" : "页",
@@ -196,7 +209,8 @@ struct StarAtlas: View {
 
     private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {
         partnerIndex = nil
-        let new = KnowledgeMap(sources, includeUnseen: all)
+        var new = KnowledgeMap(sources, includeUnseen: all)
+        if let topicFilter { new.focus(on: topicFilter) }
         let index = new.topics.firstIndex { $0.name == term } ?? 0
         selection = index
         if new.topics.indices.contains(index) {
@@ -216,6 +230,13 @@ struct StarAtlas: View {
                     .accessibilityIdentifier("atlas-scope")
             }
             Spacer(minLength: 0)
+            if sources.count > 1 && !graph.index.isEmpty {
+                Button { showIndex = true } label: {
+                    Image(systemName: "list.bullet.indent")
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("主题索引").accessibilityIdentifier("topic-index")
+            }
             if !useBar && hasUnseen {
                 Button(whole ? "仅已翻页" : "全书") {
                     if whole { refresh(all: false) } else { confirmScope = true }
@@ -310,13 +331,13 @@ struct StarAtlas: View {
         let quote = hit.quote(for: topic.name)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(topic.name).font(.title3.bold()).accessibilityIdentifier("selected-topic")
+                Text(topic.name).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.68).accessibilityIdentifier("selected-topic")
                 if topic.crossesBooks {
                     Text("跨书").font(.caption).foregroundStyle(palette.gold)
                 }
                 Spacer(minLength: 0)
                 if count > 1 {
-                    Button("对照") { partnerIndex = (i + 1) % count }
+                    Button("对照") { partnerIndex = topic.comparison(to: i) }
                         .font(.subheadline.weight(.medium)).foregroundStyle(palette.ice)
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityIdentifier("pair-sources")
@@ -482,6 +503,52 @@ struct StarAtlas: View {
                     }.padding(16).background(palette.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
                 }
             }.padding(18)
+        }
+    }
+}
+
+
+private struct TopicDirectory: View {
+    let topics: [KnowledgeMap.Topic]
+    let choose: (String?) -> Void
+    @State private var query = ""
+    @State private var commonOnly = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var filtered: [KnowledgeMap.Topic] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return topics.filter { topic in
+            (!commonOnly || topic.crossesBooks) && (term.isEmpty ||
+                topic.name.localizedCaseInsensitiveContains(term) ||
+                topic.sources.contains { $0.book.localizedCaseInsensitiveContains(term) })
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button("回到全馆星图") { choose(nil) }
+                    Toggle("只看跨书主题", isOn: $commonOnly)
+                } footer: {
+                    Text("选中主题后，星图只显示它和同段或同页出现的主题。相同词语可能有不同含义，请对照原文。")
+                }
+                ForEach(filtered) { topic in
+                    Button { choose(topic.name) } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(topic.name).font(.headline)
+                            Text("\(topic.bookCount) 本书 · \(topic.sources.count) 处原文")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("tree-entry-" + topic.name)
+                }
+            }
+            .navigationTitle("主题索引")
+            .searchable(text: $query, prompt: "搜索主题或书名")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+            }
         }
     }
 }

@@ -579,7 +579,9 @@ struct VolumeText: View {
             let old = reading.notes[i]
             ReadingNote(title: volume.title, page: i, unit: "段", passage: paragraphs[i], lines: [],
                         initial: old?.text ?? "", starred: old?.important ?? false) { text, important, quote in
-                reading.annotate(i, ReadingAnnotation(text: text, important: important, quote: quote, subject: nil))
+                let terms = Self.subjects(String(quote.prefix(240)))
+                reading.remember(i, text: quote, terms: terms)
+                reading.annotate(i, ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first))
                 reading.save(key: volume.storageKey, store: .standard)
             }
         }

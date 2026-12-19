@@ -286,7 +286,7 @@ struct OpenBookView: View {
         let size = layout.size
         let spread = layout.spread
         let fullWidth = spread ? 2 * w : w
-        let rest = (0.82 + 0.18 * appear) * (1 + 0.05 * open)
+        let rest = (0.96 + 0.04 * appear) * (1 + 0.05 * open)
         let extensionRatio = max(0.0, -cos(Double.pi * open))
         let origin = spread ? -w * (1 - extensionRatio) * rest * 0.5 : 0
         let flow = flowCache.resolve(book, record: record, viewport: viewport, insets: insets)
@@ -324,7 +324,7 @@ struct OpenBookView: View {
                 .mask(alignment: .trailing) {
                     Rectangle().frame(width: spread && !folding && !withdrawing ? w : fullWidth)
                 }
-            cover(bookW: w, bookH: h, shineP: shine, openP: open)
+            cover(bookW: w, bookH: h, shineP: shine, inside: spread && open > 0.5)
                 .rotation3DEffect(.degrees((spread ? -180.0 : -90.0) * open), axis: (x: 0, y: 1, z: 0),
                                   anchor: .leading, perspective: 0.16)
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
@@ -334,11 +334,10 @@ struct OpenBookView: View {
         .frame(width: fullWidth, height: h)
         .scaleEffect(x: expanded ? size.width / fullWidth : rest,
                      y: expanded ? size.height / h : rest)
-        .offset(x: origin, y: 34 * (1 - appear))
+        .offset(x: origin)
     }
 
-    private func cover(bookW: CGFloat, bookH: CGFloat, shineP: Double, openP: Double) -> some View {
-        let inside = openP > 0.5
+    private func cover(bookW: CGFloat, bookH: CGFloat, shineP: Double, inside: Bool) -> some View {
         return ZStack {
             // 封面底色必须不透明：渐变压暗用黑叠加，避免 book.color.opacity 透出内页正文
             RoundedRectangle(cornerRadius: 10)
@@ -357,7 +356,7 @@ struct OpenBookView: View {
                         .frame(width: bookW, height: bookH)
                 }
                 // 对角扫光（Pow shine 原理：左上→右下，约 1s）
-                LinearGradient(colors: [.clear, .white.opacity(0.42), .clear],
+                LinearGradient(colors: [.clear, .white.opacity(0.14), .clear],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                     .frame(width: bookW * 0.55, height: bookH * 1.5)
                     .rotationEffect(.degrees(24))

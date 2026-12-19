@@ -384,7 +384,6 @@ struct ReaderScreen: View {
         guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }
         record.page = index
         tappedQuote = quote
-        if viewport.layout.spread && record.continuous != true { enter(.notes) }
         writingPage = PageAddress(book: book.storageKey, page: index)
     }
 

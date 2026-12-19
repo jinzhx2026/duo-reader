@@ -67,7 +67,13 @@ struct KnowledgeMap {
         let sources: [Passage]
         var id: String { name }
         var priority: Int { sources.map { $0.priority(for: name) }.max() ?? 0 }
-        var crossesBooks: Bool { Set(sources.map { $0.address.book }).count > 1 }
+        var bookCount: Int { Set(sources.map { $0.address.book }).count }
+        var crossesBooks: Bool { bookCount > 1 }
+        func comparison(to i: Int) -> Int {
+            guard sources.indices.contains(i) else { return 0 }
+            return sources.firstIndex { $0.address.book != sources[i].address.book }
+                ?? ((i + 1) % sources.count)
+        }
     }
     struct Link: Identifiable {
         let a: Int
@@ -85,8 +91,24 @@ struct KnowledgeMap {
     var notes: [Passage] {
         passages.filter { !$0.note.isEmpty || $0.important }.sorted { $0.priority > $1.priority }
     }
-    let topics: [Topic]
-    let links: [Link]
+    let index: [Topic]
+    private(set) var topics: [Topic]
+    private(set) var links: [Link]
+
+    // Keep one index of evidence. Selecting a subject reveals its local
+    // neighbourhood without re-reading documents or inventing relationships.
+    mutating func focus(on name: String?) {
+        guard let name, let root = index.first(where: { $0.name == name }) else {
+            topics = Array(index.prefix(7))
+            links = Self.edges(among: topics)
+            return
+        }
+        let neighbours = Set(root.sources.flatMap(\.subjects)).subtracting([name])
+        let adjacent = index.lazy.filter { neighbours.contains($0.name) }.prefix(6)
+        topics = [root] + Array(adjacent)
+        links = Self.edges(among: topics)
+    }
+
     let takeaways: [Takeaway]
 
     init(_ books: [ReadingSource], includeUnseen: Bool = false) {
@@ -124,8 +146,13 @@ struct KnowledgeMap {
         }
         // A multi-book atlas surfaces common subjects before isolated clusters.
         let candidates = ranked.filter(\.crossesBooks) + ranked.filter { !$0.crossesBooks }
-        let visible = Array(candidates.sorted { $0.priority > $1.priority }.prefix(7))
-        topics = visible
+        index = candidates.sorted { $0.priority > $1.priority }
+        topics = Array(index.prefix(7))
+        links = Self.edges(among: topics)
+        takeaways = Self.extract(documents, scores: ranking)
+    }
+
+    private static func edges(among visible: [Topic]) -> [Link] {
         var edges = [Link]()
         for a in visible.indices {
             for b in visible.indices where a < b {
@@ -133,8 +160,7 @@ struct KnowledgeMap {
                 if !common.isEmpty { edges.append(Link(a: a, b: b, sources: common)) }
             }
         }
-        links = edges
-        takeaways = Self.extract(documents, scores: ranking)
+        return edges
     }
 
     /// Respect Chinese sentence endings and keep quotations literal.

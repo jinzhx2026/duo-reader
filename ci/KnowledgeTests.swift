@@ -13,6 +13,10 @@ func testKnowledgeMap() {
     precondition(tree.topics.first?.crossesBooks == true && tree.passages.count == 3)
     precondition(first.text.pages.count == 1 && tree.passages.first?.address.page == 110_000)
     precondition(KnowledgeMap([first]).topics.first?.crossesBooks == false)
+    let shared = tree.index[0]
+    for i in shared.sources.indices {
+        precondition(shared.sources[shared.comparison(to: i)].address.book != shared.sources[i].address.book)
+    }
     for index in 0..<40 { imported.remember(index, text: "河流", terms: ["河流"]) }
     precondition(imported.extracts?.count == 32 && imported.extracts?.first?.index == 8)
     let editions: [LibraryText] = [.harbor, .river, .night, .maps]
@@ -30,6 +34,15 @@ func testKnowledgeMap() {
         let full = KnowledgeMap([source], includeUnseen: true)
         precondition(full.passages.count == 12 && source.record.seen.count == 3)
         precondition(full.topics.count == 7 && !full.links.isEmpty)
+        var focused = full
+        let target = full.index.last!
+        focused.focus(on: target.name)
+        precondition(focused.topics.first?.name == target.name && focused.topics.count <= 7)
+        for related in focused.topics.dropFirst() {
+            precondition(target.sources.contains { $0.subjects.contains(related.name) })
+        }
+        focused.focus(on: nil)
+        precondition(focused.topics.map(\.name) == full.topics.map(\.name))
         precondition(full.takeaways.count == 5 && Set(full.takeaways.map(\.quote)).count == 5)
         for link in full.links {
             precondition(!link.sources.isEmpty)
