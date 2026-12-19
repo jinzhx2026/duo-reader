@@ -31,7 +31,7 @@ final class HallTransition {
         for row in root.children where row.name == "gallery" {
             for node in row.children {
                 if node.name == "book-slot", let volume = node.children.first {
-                    result[volume.name] = Part(node: node, pose: Pose(node, in: root), label: node.children.last?.name ?? volume.name)
+                    result[volume.name] = Part(node: node, pose: Pose(node, in: root), label: node.children.first(where: { $0.name.hasPrefix("edition-title|") })?.name ?? volume.name)
                 } else if node.name.hasPrefix("plate|") {
                     let key = node.name.components(separatedBy: "|").prefix(2).joined(separator: "|")
                     result[key] = Part(node: node, pose: Pose(node, in: root), label: node.name)

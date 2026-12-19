@@ -31,7 +31,7 @@ enum SourcePolicy {
 }
 
 @MainActor
-final class RegionLocator: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published private(set) var country: String?
     @Published private(set) var checking = false
     private let manager = CLLocationManager()
