@@ -330,6 +330,18 @@ struct PersonalShelfView: View {
         if let edition = store.edition(for: book.storageKey) { open(edition) }
     }
 
+    private func shelfCaption(_ book: OwnedVolume, category: String, code: String) -> some View {
+        let byline = book.author + " · " + category
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(book.title).font(.system(.headline, design: .serif))
+            Text(byline).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Text(code).font(.caption2.monospaced().bold()).foregroundStyle(.cyan).fixedSize()
+                if let source = book.source { Text(source.site).font(.caption2).lineLimit(1) }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+    }
+
     private func ownedRow(_ book: OwnedVolume) -> some View {
         let saved = shelf.favorites.contains(book.storageKey)
         let category = store.index.groups.first { $0.id == book.group }?.name ?? "待整理"
@@ -342,17 +354,9 @@ struct PersonalShelfView: View {
             .accessibilityLabel("查看《" + book.title + "》封面")
             .accessibilityIdentifier("jacket-" + book.title)
             Button { browse(book) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(book.title).font(.system(.headline, design: .serif))
-                    Text(book.author + " · " + category).font(.caption).foregroundStyle(.secondary)
-                    HStack(spacing: 6) {
-                        Text(code).font(.system(.caption2, design: .monospaced).bold())
-                            .foregroundStyle(.cyan).fixedSize()
-                        if let source = book.source { Text(source.site).font(.caption2).lineLimit(1) }
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                shelfCaption(book, category: category, code: code)
             }.buttonStyle(.plain).accessibilityIdentifier("owned-" + book.title)
-            .accessibilityLabel(book.title + "，" + book.author + "，" + category + "，" + code)
+            .accessibilityLabel([book.title, book.author, category, code].joined(separator: "，"))
             Button {
                 var marks = shelf
                 marks.toggle(book.storageKey)
