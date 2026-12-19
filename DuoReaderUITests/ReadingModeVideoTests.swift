@@ -361,6 +361,8 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("owned-close")
         XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 45))
         app.terminate()
+        // Keep the first process's motion trace. The second launch only verifies persistence.
+        app.launchArguments.removeAll { $0 == "-shelfAudit" }
         app.launch()
         tap("personal-shelf")
         count(2)
