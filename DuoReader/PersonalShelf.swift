@@ -496,9 +496,11 @@ struct VolumeText: View {
         keep(position ?? reading.page)
         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
     }
+    @State private var visibleTools = false
     private var key: String { volume.storageKey + ".paragraph" }
     var body: some View {
-        NavigationStack {
+        ZStack(alignment: .bottom) {
+            BookPaper(tone: .white).ignoresSafeArea()
             Group {
                 if failed {
                     ContentUnavailableView("无法打开馆内副本", systemImage: "doc.badge.ellipsis")
@@ -521,30 +523,43 @@ struct VolumeText: View {
                     .onChange(of: position) { if let position, !closing { keep(position) } }
                 }
             }
-            .navigationTitle(volume.title).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                DuoBarItem(placement: .topBarLeading) {
-                    Button(action: closeBook) {
-                        Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("返回书架").accessibilityIdentifier("owned-close")
-                }
-                if let source = volume.source {
-                    DuoBarItem(placement: .bottomBar) { Link("来源", destination: source.page) }
-                }
-                DuoBarItem(placement: .topBarTrailing) {
-                    Button {
-                        let i = position ?? reading.page
-                        if paragraphs.indices.contains(i) {
-                            let next = LampText(paragraphs[i])
-                            if !next.lines.isEmpty { lamp = next }
+            .foregroundStyle(Color(red: 0.14, green: 0.12, blue: 0.10))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(insets)
+            .paperPress { visibleTools.toggle() }
+            if !closing {
+                if visibleTools || failed {
+                    if !failed { Color.clear.contentShape(Rectangle()).onTapGesture { visibleTools = false } }
+                    PaperTools(width: viewport.layout.size.width - 2 * abs(viewport.layout.controlsOffset) - insets.leading - insets.trailing) {
+                        Button(action: closeBook) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                            .accessibilityLabel("返回书架").accessibilityIdentifier("owned-close")
+                        if !failed {
+                            Button {
+                                let i = position ?? reading.page
+                                if paragraphs.indices.contains(i) {
+                                    let next = LampText(paragraphs[i])
+                                    if !next.lines.isEmpty { visibleTools = false; lamp = next }
+                                }
+                            } label: { PaperCommand(icon: "headphones", title: "听书") }
+                            .accessibilityIdentifier("listen-now").disabled(paragraphs.isEmpty)
                         }
-                    } label: { Image(systemName: "headphones") }
-                    .accessibilityLabel("听书").accessibilityIdentifier("listen-now")
-                    .disabled(paragraphs.isEmpty)
+                        if let source = volume.source {
+                            Link(destination: source.page) { PaperCommand(icon: "link", title: "来源") }
+                        }
+                        if !failed {
+                            Button { visibleTools = false } label: { PaperCommand(icon: "chevron.down", title: "收起") }
+                        }
+                    }
+                    .padding(.bottom, max(insets.bottom, 8))
+                    .offset(x: viewport.layout.controlsOffset)
+                } else {
+                    PaperMargin(id: "owned-tools", value: volume.title) { visibleTools = true }
+                        .padding(.bottom, max(insets.bottom, 8))
+                        .offset(x: viewport.layout.controlsOffset)
                 }
             }
         }
+        .persistentSystemOverlays(.hidden)
         .allowsHitTesting(!closing && lamp == nil)
         .overlay {
             if let lamp {

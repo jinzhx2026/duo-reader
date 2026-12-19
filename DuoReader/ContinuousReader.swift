@@ -110,21 +110,17 @@ struct ContinuousReader: View {
     @State private var cache = Cache()
     @State private var cueOffset: Int?
     @State private var showingPins = false
-    @State private var focusReading = false
+    @State private var focusReading = true
     @State private var pendingPin: Int?
     @State private var cueID = UUID()
     private static func metrics(_ viewport: BookViewport, insets: EdgeInsets, record: ReadingRecord) -> Metrics {
         let layout = viewport.layout
-        let side = viewport.sideTools(insets)
         let a = layout.leafSize(second: false)
         let b = layout.leafSize(second: true)
-        // A right-hand column consumes space only on its own side.
-        // Both leaves must still share one pagination grid.
         let gutter = max(24, layout.stacked ? 0 : layout.foldInset + 14)
-        let horizontal = max(gutter, insets.leading, insets.trailing)
-        let left = side ? max(gutter, insets.leading + (viewport.leadingTools && !viewport.systemTools ? 64 : 0), 26) : horizontal
-        let right = side ? max(gutter, insets.trailing + (viewport.leadingTools || viewport.systemTools ? 0 : 64), 26) : horizontal
-        let vertical = max(16, insets.top, insets.bottom + (side ? 14 : 52), layout.stacked ? layout.foldInset + 10 : 0)
+        let left = max(gutter, insets.leading)
+        let right = max(gutter, insets.trailing)
+        let vertical = max(16, insets.top, insets.bottom, layout.stacked ? layout.foldInset + 10 : 0)
         let width = floor(min(a.width, b.width) - left - right)
         let height = floor(min(a.height, b.height) - 2 * vertical - 72)
         let points = min(28, max(16, record.flowPoints ?? 20))
@@ -184,12 +180,6 @@ struct ContinuousReader: View {
 
     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
         let layout = viewport.layout
-        let side = viewport.sideTools(insets)
-        let left = side && viewport.leadingTools
-        let topCorner: Alignment = left ? .topLeading : .topTrailing
-        let edge: Edge.Set = left ? .leading : .trailing
-        let inset = left ? insets.leading : insets.trailing
-        let tools = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         let points = edition.metrics.points
         let pages = edition.chapter.pages
         let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
@@ -203,7 +193,7 @@ struct ContinuousReader: View {
         var info = "pins=\(record.passageBookmarks.count) offset=\(offset) font=\(points) page=\(page + 1) total=\(pages.count) spread=\(layout.spread) original=\(record.page + 1)"
         #if targetEnvironment(simulator)
         if trace && (ProcessInfo.processInfo.arguments.contains("-flowTest") || ProcessInfo.processInfo.arguments.contains("-shelfFlow")) {
-            info += side ? " tools=side" : " tools=horizontal"
+            info += " tools=horizontal"
             info += " book=\(source.storageKey)"
             info += " posture=\(viewport.hinge.status.rawValue) stacked=\(layout.stacked)"
             info += Self.openingEvidence
@@ -248,115 +238,36 @@ struct ContinuousReader: View {
             .onChange(of: offset) {
                 if cueOffset != offset { cueOffset = nil }
             }
-            .overlay(alignment: topCorner) {
-                if !focusReading && !viewport.systemTools {
-                    pinButton(edition, window: window, offset: offset)
-                        .padding(.top, side ? 52 : 0)
-                }
-            }
-            .overlay(alignment: side ? topCorner : .topLeading) {
-                if !focusReading && !viewport.systemTools {
-                    Button(action: returnToShelf) {
-                        Image(systemName: "chevron.left")
-                            .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
-                    }
-                    .buttonStyle(DockPressStyle())
-                    .accessibilityLabel("返回书架")
-                    .accessibilityIdentifier("flow-shelf")
-                    .padding(side ? edge : .leading, (side ? inset : insets.leading) + 8)
-                    .padding(.top, insets.top + 4)
-                    .opacity(inserting ? 0 : 1)
-                }
-            }
-            .overlay(alignment: side ? (left ? .bottomLeading : .bottomTrailing) : .bottom) {
-                if !focusReading && !viewport.systemTools {
-                    tools {
-                        flowActions(window, selection, points, page, pages.count, info, side)
-                    }
-                    .font(.system(size: 14, weight: .medium))
-                    .buttonStyle(.plain).foregroundStyle(.white)
-                    .padding(.horizontal, side ? 4 : 10).padding(.vertical, side ? 6 : 0)
-                    .glassPill(radius: 22)
-                    .padding(edge, side ? inset + 4 : 0)
-                    .padding(.bottom, insets.bottom + 4)
-                    .offset(x: side ? 0 : layout.controlsOffset)
-                    .opacity(inserting ? 0 : 1)
-                }
-            }
-            .overlay(alignment: topCorner) {
-                if !viewport.systemTools { Button {
-                    withAnimation(reduced ? nil : .easeOut(duration: 0.16)) { focusReading.toggle() }
-                } label: {
-                    Image(systemName: focusReading ? "ellipsis" : "viewfinder")
-                        .font(.system(size: 16, weight: .medium)).foregroundStyle(.white)
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                        .glassOrb()
-                }
-                .buttonStyle(DockPressStyle())
-                .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
-                .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
-                .padding(edge, inset + (side ? 8 : 60))
-                .padding(.top, insets.top + (side ? 108 : 4))
-                .opacity(inserting ? 0 : 1)
-                }
-            }
-            .toolbar {
-                if viewport.systemTools && !inserting {
-                    if !focusReading {
-                        DuoBarItem(placement: .topBarTrailing) {
-                            Button(action: returnToShelf) {
-                                Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
-                            }.accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
-                        }
-                        DuoBarItem(placement: .topBarTrailing) {
-                            pinButton(edition, window: window, offset: offset)
-                        }
-                        if #available(iOS 27.1, *) {
-                            DuoBarItem(placement: .bottomBar) {
-                                Button { record.continuous = nil } label: {
-                                    Image(systemName: "book").frame(width: 44, height: 44).contentShape(Rectangle())
-                                }.accessibilityLabel("原版").accessibilityIdentifier("flow-original")
+            .paperPress { focusReading.toggle() }
+            .overlay(alignment: .bottom) {
+                if !inserting {
+                    if !focusReading { Color.clear.contentShape(Rectangle()).onTapGesture { focusReading = true } }
+                    Group {
+                        if focusReading {
+                            PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具") { focusReading = false }
+                        } else {
+                            VStack(spacing: 5) {
+                            Text("\(page + 1) / \(pages.count)")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.white)
+                                .padding(.horizontal, 12).padding(.vertical, 4).background(.black.opacity(0.72), in: Capsule())
+                                .accessibilityIdentifier("flow-position")
+                                .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+                            PaperTools(width: layout.size.width - 2 * abs(layout.controlsOffset) - insets.leading - insets.trailing) {
+                                Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                                    .accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
+                                Button { focusReading = true; listen() } label: {
+                                    PaperCommand(icon: "headphones", title: "听书")
+                                }.accessibilityIdentifier("listen-now")
+                                pinButton(edition, window: window, offset: offset)
+                                flowActions(window, selection, points, page, pages.count, info, false)
+                                Button { focusReading = true } label: { PaperCommand(icon: "chevron.down", title: "收起") }
+                                    .accessibilityIdentifier("flow-focus")
                             }
-                            DuoBarItem(placement: .bottomBar) {
-                                Button { if let previous = window.previous { selection.wrappedValue = previous } } label: {
-                                    Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
-                                }
-                                .disabled(window.previous == nil)
-                                .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
-                            }
-                            DuoBarItem(placement: .bottomBar) {
-                                Text("\(page + 1) / \(pages.count)")
-                                    .font(.caption).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                                    .frame(width: 44, height: 36).accessibilityIdentifier("flow-position")
-                                    .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
-                            }
-                            DuoBarItem(placement: .bottomBar) {
-                                Button { if let next = window.next { selection.wrappedValue = next } } label: {
-                                    Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
-                                }
-                                .disabled(window.next == nil)
-                                .accessibilityLabel("下一页").accessibilityIdentifier("flow-next")
-                            }
-                            DuoBarItem(placement: .bottomBar) {
-                                Button { openDesk() } label: {
-                                    Image(systemName: "person.text.rectangle").frame(width: 44, height: 44).contentShape(Rectangle())
-                                }.accessibilityLabel("读者服务台").accessibilityIdentifier("flow-settings").accessibilityValue("\(points)")
                             }
                         }
                     }
-                    DuoBarItem(placement: .bottomBar) {
-                        Button(action: listen) {
-                            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }.accessibilityLabel("听书").accessibilityIdentifier("listen-now")
-                    }
-                    DuoBarItem(placement: .bottomBar) {
-                        Button { focusReading.toggle() } label: {
-                            Image(systemName: focusReading ? "ellipsis" : "viewfinder")
-                                .frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .accessibilityLabel(focusReading ? "显示阅读控件" : "收起阅读控件")
-                        .accessibilityIdentifier(focusReading ? "flow-restore" : "flow-focus")
-                    }
+                    .padding(.bottom, max(8, insets.bottom))
+                    .offset(x: layout.controlsOffset)
                 }
             }
             .overlay {
@@ -379,10 +290,6 @@ private extension ContinuousReader {
         }
         .disabled(window.previous == nil)
         .accessibilityLabel("上一页").accessibilityIdentifier("flow-previous")
-        Text("\(page + 1) / \(total)")
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            .frame(width: side ? 44 : nil).accessibilityIdentifier("flow-position")
-            .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(total) 页")
         Button { if let next = window.next { selection.wrappedValue = next } } label: {
             Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
         }
@@ -398,16 +305,11 @@ private extension ContinuousReader {
     func pinButton(_ edition: Edition, window: ReadingWindow, offset: Int) -> some View {
         let pins = record.passageBookmarks
         return Button { showingPins = true } label: {
-            Image(systemName: "list.bullet")
-                .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
+            PaperCommand(icon: "list.bullet", title: "目录")
         }
-        .buttonStyle(DockPressStyle())
         .accessibilityLabel("阅读目录与历史标记")
         .accessibilityValue("共 \(pins.count) 枚")
         .accessibilityIdentifier("flow-pins")
-        .padding(viewport.leadingTools ? .leading : .trailing,
-                 viewport.systemTools ? 0 : (viewport.leadingTools ? insets.leading : insets.trailing) + 8)
-        .padding(.top, viewport.systemTools ? 0 : insets.top + 4)
         .opacity(inserting ? 0 : 1)
         .sheet(isPresented: $showingPins, onDismiss: {
             guard let target = pendingPin else { return }

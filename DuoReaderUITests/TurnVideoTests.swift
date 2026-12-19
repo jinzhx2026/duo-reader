@@ -123,6 +123,8 @@ final class TurnVideoTests: XCTestCase {
             checkLamp(app, spread: spread)
         } else {
             let listen = app.buttons["listen-now"]
+            XCTAssertFalse(listen.exists)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.55)).press(forDuration: 0.65)
             guard listen.waitForExistence(timeout: 20) else { XCTFail("Missing one-tap listening"); return }
             listen.tap()
             let back = app.buttons["lamp-close"]

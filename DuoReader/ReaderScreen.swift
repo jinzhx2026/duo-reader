@@ -131,36 +131,36 @@ struct ReaderScreen: View {
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
-        let side = viewport.sideTools(insets)
-        let reserve: CGFloat = !viewport.systemTools && side && controlsVisible ? 62 : 0
-        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + (side ? " tools=side" : " tools=horizontal") + (pulse.map { " topic=" + $0.term } ?? "")
+        let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + " tools=horizontal" + (pulse.map { " topic=" + $0.term } ?? "")
         let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
         return ZStack {
             // Keep the original ink under the reveal. The resting backing
             // has no gestures, visit side effects, or second Metal renderer.
             let resting = SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                         format: layout, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
+                         format: layout, hinge: viewport.hinge, controlsVisible: false,
                          topInset: insets.top, bottomInset: insets.bottom,
-                         leadingInset: insets.leading + (viewport.leadingTools ? reserve : 0),
-                         trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
+                         leadingInset: insets.leading,
+                         trailingInset: insets.trailing,
                          citation: citation, annotations: record.notes, previewOnly: compare,
                          bindingLayout: compare ? layout : nil, onQuote: editQuote)
             resting
+                .paperPress(toggleTools)
                 .accessibilityHidden(compare)
                 .allowsHitTesting(!compare)
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion,
                              depth: window.foldedDepth()) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
-                             format: pages, hinge: viewport.hinge, controlsVisible: controlsVisible && !side,
+                             format: pages, hinge: viewport.hinge, controlsVisible: false,
                              topInset: insets.top, bottomInset: insets.bottom,
-                             leadingInset: insets.leading + (viewport.leadingTools ? reserve : 0),
-                         trailingInset: insets.trailing + (viewport.leadingTools ? 0 : reserve),
+                             leadingInset: insets.leading,
+                         trailingInset: insets.trailing,
                              citation: citation, annotations: record.notes,
                              bindingLayout: layout, boundSecond: textSecond,
                              studyTerms: mode == .atlas ? graph.topics.map(\.name) : [], onQuote: editQuote)
                     .frame(width: pages.size.width, height: pages.size.height)
                     .clipped()
+                    .paperPress(toggleTools)
                     .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("study-area"))
                         .onEnded { touch = $0.location })
                     .environment(\.openURL, OpenURLAction { url in
@@ -177,10 +177,7 @@ struct ReaderScreen: View {
                 resting.pageSlot(full.base + 1)
             }
             .frame(width: layout.size.width, height: layout.size.height)
-            Group {
-                if viewport.systemTools { Color.clear.allowsHitTesting(false) }
-                else { chrome(layout: pages, insets: padding, window: window, feedback: feedback, side: side) }
-            }
+            chrome(layout: pages, insets: padding, window: window, feedback: feedback)
                 .frame(width: pages.size.width, height: pages.size.height)
                 .overlay {
                     ReadingRibbon(layout: pages, second: window.anchor != window.base,
@@ -191,9 +188,7 @@ struct ReaderScreen: View {
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .background(paper.color)
-        .toolbar {
-            if viewport.systemTools && !inserting { readerBar(window, feedback: feedback) }
-        }
+        .onChange(of: record.page) { controlsVisible = false }
         .coordinateSpace(name: "study-area")
         .overlayPreferenceValue(TopicLocations.self) { locations in
             if compare, mode == .atlas, let pulse, let target = locations[pulse.term],
@@ -283,60 +278,41 @@ struct ReaderScreen: View {
         #endif
     }
 
+    private func toggleTools() {
+        guard !inserting, lamp == nil, writingPage == nil else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { controlsVisible.toggle() }
+    }
+
     private func chrome(layout: ReaderLayout, insets: EdgeInsets,
-                        window: ReadingWindow, feedback: String, side: Bool) -> some View {
-        VStack(spacing: 2) {
+                        window: ReadingWindow, feedback: String) -> some View {
+        let width = layout.size.width - abs(layout.controlsOffset) * 2 - insets.leading - insets.trailing
+        return ZStack(alignment: .bottom) {
             if controlsVisible {
-                header(showTitle: !layout.spread && !side, window: window, side: side)
-                    .padding(.leading, side ? 0 : insets.leading)
-                    .padding(.trailing, side ? 0 : insets.trailing)
-                    .padding(.top, insets.top)
-                    .transition(.opacity)
+                Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggleTools)
             }
-            Spacer(minLength: 0).allowsHitTesting(false)
-            if controlsVisible {
-                dock(window: window, side: side).offset(x: side ? 0 : layout.controlsOffset).transition(.opacity)
-            }
-            Button {
-                withAnimation(.easeOut(duration: 0.16)) { controlsVisible.toggle() }
-            } label: {
-                Image(systemName: controlsVisible ? (side ? (viewport.leadingTools ? "chevron.left" : "chevron.right") : "chevron.down") : "ellipsis")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.11, green: 0.36, blue: 0.40))
-                    .frame(width: 26, height: 26)
-                    .background(.teal.opacity(0.10), in: Circle())
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(DockPressStyle())
-            .accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
-            .accessibilityIdentifier("controls")
-            .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
-            .overlay(alignment: .trailing) {
-                if !window.spread && mode == .book && window.next == nil &&
-                    !controlsVisible && !graph.passages.isEmpty {
-                    Button { showAtlas = true } label: {
-                        Label("卷末星图", systemImage: "sparkles")
-                            .font(.system(size: 13, weight: .medium)).foregroundStyle(Color(red: 0.10, green: 0.32, blue: 0.39))
-                            .frame(width: 90, height: 44).contentShape(Rectangle())
+            Group {
+                if controlsVisible {
+                    PaperTools(width: width) {
+                        header(window: window)
+                        readingActions(window)
+                        Button(action: toggleTools) { PaperCommand(icon: "chevron.down", title: "收起") }
+                            .accessibilityLabel("收起控件")
+                            .accessibilityIdentifier("controls")
+                            .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
                     }
-                    .accessibilityIdentifier("atlas-end")
-                    .offset(x: side ? (viewport.leadingTools ? 96 : -50) : 95)
+                } else if !inserting {
+                    PaperMargin(id: "controls", value: trace ? feedback : "第 \(record.page + 1) 页", reveal: toggleTools)
                 }
             }
-            .offset(x: side ? 0 : layout.controlsOffset)
+            .padding(.bottom, max(8, insets.bottom))
+            .offset(x: layout.controlsOffset)
         }
-        .frame(width: side ? 52 : nil)
-        .padding(viewport.leadingTools ? .leading : .trailing,
-                 side ? (viewport.leadingTools ? insets.leading : insets.trailing) + 8 : 0)
-        .frame(maxWidth: .infinity, alignment: side ? (viewport.leadingTools ? .leading : .trailing) : .center)
-        .padding(.bottom, insets.bottom + (side ? 6 : 0))
-        .padding(.top, controlsVisible ? 0 : insets.top + 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     var body: some View {
         ZStack {
-            bookSurface
+            readerBody
                 .allowsHitTesting(lamp == nil)
                 .accessibilityHidden(lamp != nil)
             if let lamp {
@@ -348,13 +324,6 @@ struct ReaderScreen: View {
                 }) {
                     self.lamp = nil
                 }
-            } else if !inserting && mode == .book &&
-                        !viewport.systemTools && (record.continuous == true || !controlsVisible) {
-                listenButton
-                    .background(.ultraThinMaterial, in: Circle())
-                    .padding(.trailing, insets.trailing + 7)
-                    .padding(.top, insets.top + (record.continuous == true && viewport.sideTools(insets) ? 160 : 60))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
         .sheet(isPresented: $showAppearance) {
@@ -374,7 +343,7 @@ struct ReaderScreen: View {
 
     private var listenButton: some View {
         Button { openLamp(autoplay: true) } label: {
-            Image(systemName: "headphones").frame(width: 44, height: 44).contentShape(Rectangle())
+            PaperCommand(icon: "headphones", title: "听书")
         }
         .accessibilityLabel("听书")
         .accessibilityIdentifier("listen-now")
@@ -395,24 +364,6 @@ struct ReaderScreen: View {
         controlsVisible = false
         quickListen = autoplay
         lamp = text
-    }
-
-    @ViewBuilder private var bookSurface: some View {
-        if viewport.systemTools {
-            NavigationStack {
-                // NavigationStack proposes the safe content rectangle. The book
-                // already applies both outer insets when setting the type.
-                GeometryReader { host in
-                    let origin = host.frame(in: .named("reader-window")).origin
-                    readerBody
-                        .frame(width: viewport.layout.size.width, height: viewport.layout.size.height)
-                        .offset(x: -origin.x, y: -origin.y)
-                }
-                .navigationBarTitleDisplayMode(.inline)
-                .ignoresSafeArea(.container)
-            }
-            .coordinateSpace(name: "reader-window")
-        } else { readerBody }
     }
 
     private var readerBody: some View {
@@ -521,22 +472,10 @@ struct ReaderScreen: View {
         }
     }
 
-    private func header(showTitle: Bool, window: ReadingWindow, side: Bool) -> some View {
-        let group = side ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout())
-        return group {
-            Button {
-                returnToShelf()
-            } label: {
-                Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("返回书架")
-            if !side { Spacer() }
-            if showTitle {
-                Text(book.title).font(.subheadline.bold()).lineLimit(1)
-                    .padding(.horizontal, 14).padding(.vertical, 8).glassPill()
-                Spacer()
-            }
+    @ViewBuilder private func header(window: ReadingWindow) -> some View {
+            Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                .accessibilityLabel("返回书架")
+            listenButton
             Button {
                 if window.spread && window.base + 1 < window.count {
                     choosePage = true
@@ -544,11 +483,7 @@ struct ReaderScreen: View {
                     writingPage = PageAddress(book: book.storageKey, page: record.page)
                 }
             } label: {
-                let noted = record.notes[record.page] != nil
-                let important = record.importantNotes.contains(record.page)
-                Image(systemName: important ? "star.fill" : "square.and.pencil")
-                    .foregroundColor(noted ? AtlasInk.gold : .white)
-                    .frame(width: 44, height: 44).contentShape(Rectangle()).glassOrb()
+                PaperCommand(icon: record.importantNotes.contains(record.page) ? "star.fill" : "square.and.pencil", title: "批注")
             }
             .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
             .accessibilityIdentifier("page-note")
@@ -559,88 +494,11 @@ struct ReaderScreen: View {
                     }
                 }
             }
-            listenButton.glassOrb()
-        }
-        .foregroundColor(.white).buttonStyle(DockPressStyle())
-        .padding(.horizontal, side ? 0 : 16).padding(.top, 6)
     }
 
     private func enter(_ requested: ReadingMode) {
         controlsVisible = false
         mode = requested
-    }
-
-    @ToolbarContentBuilder
-    private func readerBar(_ window: ReadingWindow, feedback: String) -> some ToolbarContent {
-        if !controlsVisible && mode == .book {
-            DuoBarItem(placement: .topBarTrailing) { listenButton }
-        }
-        if controlsVisible {
-            DuoBarItem(placement: .topBarTrailing) {
-                Button(action: returnToShelf) {
-                    Image(systemName: "chevron.backward").frame(width: 44, height: 44).contentShape(Rectangle())
-                }.accessibilityLabel("返回书架")
-            }
-            DuoBarItem(placement: .topBarTrailing) {
-                Button {
-                    if window.spread && window.base + 1 < window.count { choosePage = true }
-                    else { writingPage = PageAddress(book: book.storageKey, page: record.page) }
-                } label: {
-                    Image(systemName: record.importantNotes.contains(record.page) ? "star.fill" : "square.and.pencil")
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel(record.notes[record.page] == nil ? "写笔记" : "编辑本页笔记")
-                .accessibilityIdentifier("page-note")
-                .confirmationDialog("选择笔记所在页", isPresented: $choosePage) {
-                    ForEach(window.base..<min(window.base + window.step, window.count), id: \.self) { index in
-                        Button("第 \(index + 1) 页") {
-                            writingPage = PageAddress(book: book.storageKey, page: index)
-                        }
-                    }
-                }
-            }
-            DuoBarItem(placement: .topBarTrailing) {
-                listenButton
-            }
-            DuoBarItem(placement: .bottomBar) {
-                dockItem("list.bullet", "目录") { pendingPage = record.page; panel = .contents }
-            }
-            DuoBarItem(placement: .bottomBar) {
-                Button { showAppearance = true } label: {
-                    Image(systemName: "person.text.rectangle").frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
-
-            }
-            if window.spread {
-                DuoBarItem(placement: .bottomBar) {
-                    dockItem("note.text", "笔记") { enter(.notes) }
-                        .accessibilityLabel("对照笔记").accessibilityIdentifier("compare-notes")
-                }
-                DuoBarItem(placement: .bottomBar) {
-                    dockItem("sparkles", "星图") { enter(.atlas) }
-                        .accessibilityLabel("对照星图").accessibilityIdentifier("compare-atlas")
-                }
-            } else if mode == .book {
-                DuoBarItem(placement: .bottomBar) { dockItem("sparkles", "星图") { showAtlas = true } }
-            } else {
-                DuoBarItem(placement: .bottomBar) {
-                    dockItem("book", "双页") { restoreSpread() }.accessibilityIdentifier("resume-spread")
-                }
-            }
-        } else if !window.spread && mode == .book && window.next == nil && !graph.passages.isEmpty {
-            DuoBarItem(placement: .bottomBar) {
-                Button { showAtlas = true } label: { Image(systemName: "sparkles").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .accessibilityLabel("卷末星图").accessibilityIdentifier("atlas-end")
-            }
-        }
-        DuoBarItem(placement: .bottomBar) {
-            Button { controlsVisible.toggle() } label: {
-                Image(systemName: controlsVisible ? "xmark" : "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
-            }.accessibilityLabel(controlsVisible ? "收起控件" : "展开控件")
-                .accessibilityIdentifier("controls")
-                .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
-        }
     }
 
     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
@@ -662,26 +520,8 @@ struct ReaderScreen: View {
             }
     }
 
-    private func dock(window: ReadingWindow, side: Bool) -> some View {
-        let group = side ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-        return group {
-            readingActions(window)
-        }
-        .padding(.horizontal, side ? 4 : 10).padding(.vertical, 6).glassPill(radius: 24)
-    }
-
     private func dockItem(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            if viewport.systemTools {
-                Image(systemName: icon).frame(width: 44, height: 44).contentShape(Rectangle())
-            } else { VStack(spacing: 3) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(.cyan).shadow(color: .cyan.opacity(0.55), radius: 5)
-                Text(label).font(.caption2).foregroundColor(.white.opacity(0.92))
-            }.frame(width: 44, height: 44).contentShape(Rectangle()) }
-        }
-        .buttonStyle(DockPressStyle())
-        .accessibilityLabel(label)
+        Button(action: action) { PaperCommand(icon: icon, title: label) }.accessibilityLabel(label)
     }
 
     private var contents: some View {
