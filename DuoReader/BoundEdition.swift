@@ -63,6 +63,7 @@ enum BoundEdition {
     }
 
     static func jacket(_ book: Book) -> UIImage {
+        if let item = book.owned { return ownedJacket(item).image }
         if let board = boards[book.storageKey] { return board }
         let image = printImage(size: CGSize(width: 768, height: 1228)) { c, bounds in
             c.setFillColor(UIColor(book.color).cgColor)
@@ -103,6 +104,68 @@ enum BoundEdition {
         }
         if book.owned == nil { boards[book.storageKey] = image }
         return image
+    }
+
+    static func ownedJacket(_ item: OwnedVolume, small: Bool = false) -> (image: UIImage, original: Bool) {
+        let art = item.file.hasSuffix(".epub") ? UIImage(contentsOfFile: item.jacketURL.path) : nil
+        let scale: CGFloat = small ? 0.1875 : 1
+        let image = printImage(size: CGSize(width: 768 * scale, height: 1228 * scale)) { c, _ in
+            c.scaleBy(x: scale, y: scale)
+            let bounds = CGRect(x: 0, y: 0, width: 768, height: 1228)
+            let gold = UIColor(red: 1, green: 0.87, blue: 0.61, alpha: 1)
+            c.setFillColor(UIColor(item.jacketColor).cgColor)
+            c.fill(bounds)
+            weave(bounds)
+            c.setStrokeColor(gold.withAlphaComponent(0.72).cgColor)
+            c.setLineWidth(2)
+            c.stroke(CGRect(x: 53, y: 26, width: 688, height: 1176))
+            if let art, art.size.width > 0, art.size.height > 0 {
+                let fit = min(672 / art.size.width, 1160 / art.size.height)
+                let w = art.size.width * fit, h = art.size.height * fit
+                art.draw(in: CGRect(x: 397 - w / 2, y: 614 - h / 2, width: w, height: h))
+            } else {
+                let seed = Int(item.id.prefix(7), radix: 16) ?? 0
+                type("知 树    /    星 图 文 库", center: 397, top: 82, size: 28, ink: gold, tracking: 4)
+                c.saveGState()
+                c.translateBy(x: 397, y: 449)
+                c.setFillColor(gold.cgColor)
+                for i in 0..<(4 + seed % 4) {
+                    c.rotate(by: .pi / CGFloat(4 + seed % 4))
+                    let r = CGFloat(85 + (seed >> (i * 2)) % 90)
+                    c.strokeEllipse(in: CGRect(x: -259, y: -r, width: 518, height: r * 2))
+                    c.fillEllipse(in: CGRect(x: 251, y: -8, width: 16, height: 16))
+                }
+                c.setLineWidth(4)
+                c.strokeEllipse(in: CGRect(x: -61, y: -61, width: 122, height: 122))
+                c.fillEllipse(in: CGRect(x: -36, y: -36, width: 72, height: 72))
+                c.restoreGState()
+                func line(_ text: String, y: CGFloat, limit: CGFloat, bold: Bool) {
+                    let attributes: [NSAttributedString.Key: Any] = [
+                        .font: UIFont.systemFont(ofSize: limit, weight: bold ? .semibold : .regular),
+                        .foregroundColor: gold]
+                    let width = (text as NSString).size(withAttributes: attributes).width
+                    let ratio = min(1, 595 / max(1, width))
+                    c.saveGState()
+                    c.translateBy(x: 397, y: y)
+                    c.scaleBy(x: ratio, y: ratio)
+                    (text as NSString).draw(at: CGPoint(x: -width / 2, y: 0), withAttributes: attributes)
+                    c.restoreGState()
+                }
+                let title = item.title
+                let split = title.count > 12 ? min(12, (title.count + 1) / 2) : title.count
+                line(String(title.prefix(split)), y: 785, limit: 82, bold: true)
+                if split < title.count {
+                    line(String(title.dropFirst(split).prefix(12)) + (title.count > 24 ? "…" : ""), y: 887, limit: 75, bold: true)
+                }
+                line(String(item.author.prefix(24)), y: 1014, limit: 38, bold: false)
+                type("№  " + item.id.prefix(6).uppercased(), center: 397, top: 1124, size: 22, ink: gold, tracking: 6)
+            }
+            c.setFillColor(UIColor.black.withAlphaComponent(0.3).cgColor)
+            c.fill(CGRect(x: 23, y: 0, width: 14, height: 1228))
+            c.setFillColor(gold.withAlphaComponent(0.48).cgColor)
+            c.fill(CGRect(x: 37, y: 0, width: 3, height: 1228))
+        }
+        return (image, art != nil)
     }
 
     /// Unit-height, unit-width convex spine in the local +Z direction.
@@ -156,6 +219,18 @@ enum BoundEdition {
             c.translateBy(x: 128, y: 0)
             c.scaleBy(x: 0.84, y: 1)
             c.translateBy(x: -128, y: 0)
+            if let item = book.owned {
+                let seed = Int(item.id.prefix(4), radix: 16) ?? 0
+                c.setStrokeColor(foil.cgColor)
+                c.setLineWidth(3)
+                c.saveGState()
+                c.translateBy(x: 128, y: 70)
+                for _ in 0..<(3 + seed % 3) {
+                    c.rotate(by: .pi / CGFloat(3 + seed % 3))
+                    c.strokeEllipse(in: CGRect(x: -36, y: -14, width: 72, height: 28))
+                }
+                c.restoreGState()
+            }
             for (i, ch) in book.title.prefix(5).enumerated() {
                 type(String(ch), center: 128, top: 116 + 107 * CGFloat(i), size: 91, ink: foil, title: true)
             }

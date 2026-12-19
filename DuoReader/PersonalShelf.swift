@@ -47,6 +47,7 @@ struct PersonalShelfView: View {
     @State private var picking = false
 
     @State private var renaming: OwnedVolume?
+    @State private var inspecting: OwnedVolume?
     @State private var newTitle = ""
     @State private var deleting: Set<String>?
     @State private var groupID = ""
@@ -186,6 +187,9 @@ struct PersonalShelfView: View {
                 }
             }
 
+            .sheet(item: $inspecting) { item in
+                JacketInspection(item: item)
+            }
             .alert("修改馆内书名", isPresented: Binding(
                 get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { book in
                 TextField("书名", text: $newTitle)
@@ -330,6 +334,12 @@ struct PersonalShelfView: View {
         let saved = shelf.favorites.contains(book.storageKey)
         let category = store.index.groups.first { $0.id == book.group }?.name ?? "待整理"
         return HStack {
+            Button { inspecting = book } label: {
+                JacketThumbnail(item: book, revision: store.jacketRevision)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("查看《" + book.title + "》封面")
+            .accessibilityIdentifier("jacket-" + book.title)
             Button { browse(book) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(book.title).font(.system(.headline, design: .serif))
@@ -468,6 +478,78 @@ struct VolumeText: View {
                 paragraphs = result.paragraphs
                 position = min(max(0, UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
             } catch { failed = true }
+        }
+    }
+}
+
+private struct JacketThumbnail: View {
+    let item: OwnedVolume
+    let revision: Int
+    @State private var board: UIImage?
+
+    var body: some View {
+        ZStack {
+            item.jacketColor
+            if let board { Image(uiImage: board).resizable() }
+        }
+        .frame(width: 44, height: 70)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .rotation3DEffect(.degrees(-12), axis: (x: 0, y: 1, z: 0))
+        .shadow(color: .black.opacity(0.45), radius: 3, x: 2, y: 3)
+        .task(id: String(revision) + "|" + item.title) {
+            board = BoundEdition.ownedJacket(item, small: true).image
+        }
+    }
+}
+
+private struct JacketInspection: View {
+    let item: OwnedVolume
+    @EnvironmentObject private var store: CollectionStore
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("desk.quiet") private var quiet = false
+    @State private var board: UIImage?
+    @State private var original = false
+    @State private var angle: Double = -38
+    private var still: Bool { reduced || quiet }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack {
+                Text("装帧预览").font(.headline)
+                Spacer()
+                Button("完成") { dismiss() }.frame(minHeight: 44).accessibilityIdentifier("jacket-close")
+            }
+            if let board {
+                Text(original ? "EPUB 原封面" : "星图装帧")
+                    .font(.caption.bold()).foregroundStyle(AtlasInk.gold)
+                    .accessibilityIdentifier(original ? "jacket-embedded" : "jacket-generated")
+                Image(uiImage: board).resizable().scaledToFit()
+                    .shadow(color: .black.opacity(0.75), radius: 16, x: 9, y: 12)
+                    .rotation3DEffect(.degrees(still ? 0 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.55)
+                    .padding(.horizontal, 24).padding(.vertical, 10)
+                    .gesture(DragGesture(minimumDistance: 5)
+                        .onChanged { value in
+                            if !still { angle = min(46, max(-46, Double(value.translation.width) / 3)) }
+                        }
+                        .onEnded { _ in
+                            withAnimation(still ? nil : .spring(duration: 0.46)) { angle = 0 }
+                        })
+                    .accessibilityHidden(true)
+                    .onAppear {
+                        withAnimation(still ? nil : .easeOut(duration: 0.56)) { angle = 0 }
+                    }
+            } else { ProgressView().frame(maxHeight: .infinity) }
+            Text(item.title).font(.title3.bold()).lineLimit(2).multilineTextAlignment(.center)
+            Text(item.author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(22).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RadialGradient(colors: [item.jacketColor, .black], center: .center, startRadius: 5, endRadius: 430))
+        .preferredColorScheme(.dark)
+        .task(id: store.jacketRevision) {
+            let jacket = BoundEdition.ownedJacket(item)
+            original = jacket.original
+            board = jacket.image
         }
     }
 }

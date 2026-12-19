@@ -317,6 +317,21 @@ final class ReadingModeVideoTests: XCTestCase {
         back()
         tap("import-fixture")
         count(2)
+        func inspect(_ name: String, kind: String) {
+            let button = app.buttons["jacket-" + name]
+            XCTAssertTrue(button.waitForExistence(timeout: 25))
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+            XCTAssertTrue(app.staticTexts[kind].waitForExistence(timeout: 20))
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52))
+            center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 105, dy: 0)))
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            tap("jacket-close")
+            XCTAssertTrue(app.buttons["jacket-close"].waitForNonExistence(timeout: 12))
+        }
+        inspect("远方的钟声", kind: "jacket-embedded")
+        inspect("ImportProof", kind: "jacket-generated")
         func removeBoth() {
             tap("batch-start")
             tap("batch-all")

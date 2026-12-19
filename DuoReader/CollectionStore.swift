@@ -63,6 +63,13 @@ struct OwnedVolume: Identifiable, Codable, Hashable {
     var group: String
     var manual: Bool
     var storageKey: String { "owned." + id }
+    var jacketColor: Color {
+        let hue = UInt32(id.prefix(6), radix: 16) ?? 0
+        return Color(hue: Double(hue % 360) / 360, saturation: 0.58, brightness: 0.36)
+    }
+    var jacketURL: URL {
+        URL.cachesDirectory.appendingPathComponent("duo-board-v1-" + String(id.prefix(64).filter(\.isHexDigit)) + ".jpg")
+    }
 }
 
 struct RemovedVolume: Identifiable, Codable {
@@ -197,6 +204,7 @@ final class CollectionStore: ObservableObject {
     @Published var message: String?
     @Published var busy = false
     @Published var arrival: String?
+    @Published private(set) var jacketRevision = 0
     private let root = URL.applicationSupportDirectory.appendingPathComponent("Collection", isDirectory: true)
     private var manifest: URL { root.appendingPathComponent("index.json") }
     private var locked = false
@@ -209,8 +217,40 @@ final class CollectionStore: ObservableObject {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: manifest.path) {
                 index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
+                let existing = index.volumes + index.bin.map(\.book)
+                Task(priority: .utility) { [weak self] in
+                    var updated = false
+                    for item in existing where item.file.hasSuffix(".epub") {
+                        guard let source = self?.url(item) else { return }
+                        let added = await Task.detached(priority: .utility) {
+                            Self.prepareJacket(item, from: source)
+                        }.value
+                        if added {
+                            guard let self else { return }
+                            if self.index.volumes.contains(where: { $0.id == item.id }) || self.index.bin.contains(where: { $0.id == item.id }) {
+                                updated = true
+                            } else { try? FileManager.default.removeItem(at: item.jacketURL) }
+                        }
+                    }
+                    if updated {
+                        self?.jacketRevision += 1
+                        self?.revision += 1
+                    }
+                }
             }
         } catch { locked = true; message = "无法读取书目，已停止写入以保护原文件。" }
+    }
+
+    nonisolated private static func prepareJacket(_ item: OwnedVolume, from source: URL) -> Bool {
+        let fm = FileManager.default
+        guard item.file.hasSuffix(".epub"), !fm.fileExists(atPath: item.jacketURL.path),
+              fm.isReadableFile(atPath: source.path) else { return false }
+        let bytes = ImportedBook.coverJPEG(at: source) ?? Data()
+        // Empty marker avoids reparsing books with no designated image on each launch.
+        do {
+            try bytes.write(to: item.jacketURL, options: .atomic)
+            return !bytes.isEmpty
+        } catch { return false }
     }
 
     @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {
@@ -328,6 +368,7 @@ final class CollectionStore: ObservableObject {
             if change({ $0.removed = prior }) { message = "未能删除本机文件，请重试。" }
             return false
         }
+        try? FileManager.default.removeItem(at: book.jacketURL)
         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
         message = "已永久删除《" + book.title + "》的本机副本"
         return true
@@ -413,6 +454,7 @@ final class CollectionStore: ObservableObject {
                     if !FileManager.default.fileExists(atPath: dest.path) {
                         try FileManager.default.copyItem(at: url, to: dest)
                     }
+                    _ = Self.prepareJacket(volume, from: dest)
                 }.value
                 if change({ $0.volumes.insert(volume, at: 0) }) {
                     try? FileManager.default.removeItem(at: url)
@@ -515,8 +557,7 @@ struct HallRack {
             let section = LibrarySection.allCases[position % 4]
             let items = (grouped[id] ?? []).dropFirst(start).prefix(6)
             let books = items.enumerated().map { n, item -> Book in
-                let color = Color(hue: Double(item.id.utf8.prefix(6).reduce(0) { $0 + Int($1) } % 360) / 360,
-                                  saturation: 0.55, brightness: 0.42)
+                let color = item.jacketColor
                 let preview = String(item.hints.drop(while: { $0 != "\n" }).dropFirst().prefix(90))
                 return Book(storageKey: item.storageKey, title: item.title, author: item.author,
                             color: color, text: LibraryText(subjects: [], pages: [preview.isEmpty ? item.title : preview]),
