@@ -52,6 +52,18 @@ func testCurl() {
     }
     let topTip = cols
     let bottomTip = CurlMesh.vertexCount - 1
+    for layout in layouts {
+        let axis = layout.stacked ? 1 : 0
+        for back in [false, true] {
+            func skew(_ grip: CGFloat) -> Float {
+                let paper = CurlMesh(progress: 0.5, grab: grip, layout: layout, backward: back)
+                return paper.vertices[topTip].position[axis] - paper.vertices[bottomTip].position[axis]
+            }
+            precondition(abs(skew(0.5)) < 0.0001)
+            precondition(abs(skew(0) + skew(1)) < 0.0001)
+            precondition(abs(skew(0)) > 0.06 && abs(skew(0)) < 0.34)
+        }
+    }
     var touches = 0
     for layout in layouts {
         let axis = layout.stacked ? 1 : 0

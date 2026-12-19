@@ -22,6 +22,9 @@ struct SpreadReader: View {
     @State private var drag: CGFloat = 0
     @State private var pickup: TurnPickup?
     @State private var landing: PageLanding?
+    @State private var pageImpact = 0
+    @Environment(\.accessibilityReduceMotion) private var motionOff
+    @AppStorage("desk.quiet") private var silentDesk = false
     @State private var grabYNorm: CGFloat = 0.85
     @Environment(\.displayScale) private var displayScale
     @State private var renderer: PaperRenderer?
@@ -105,6 +108,7 @@ struct SpreadReader: View {
         }
         .contentShape(Rectangle())
         .simultaneousGesture(turnGesture(window), including: studyTerms.isEmpty ? .subviews : .all)
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.48), trigger: pageImpact)
         // Committing a turn must not depend on a particular display tick.
         // A re-grab or layout change cancels this exact landing.
         .task(id: landing?.start) { @MainActor in
@@ -114,7 +118,10 @@ struct SpreadReader: View {
             guard !Task.isCancelled, landing?.start == current.start else { return }
             drag = 0
             landing = nil
-            if let target = current.target { page = target }
+            if let target = current.target {
+                if !motionOff && !silentDesk { pageImpact += 1 }
+                page = target
+            }
         }
         .onChange(of: layout, initial: true) {
             drag = 0
@@ -148,7 +155,9 @@ struct SpreadReader: View {
                     pickup = current.pickup(at: value.time, translation: value.translation, corner: grabYNorm)
                     landing = nil
                 }
-                let cross = format.stacked ? value.location.x : value.location.y
+                let initial = format.stacked ? value.startLocation.x : value.startLocation.y
+                let travel = format.stacked ? value.translation.width : value.translation.height
+                let cross = initial + min(64, max(-64, travel)) * 0.38
                 let location = min(1, max(0, cross / max(format.crossLength, 1)))
                 grabYNorm = pickup?.grip(location, translation: value.translation) ?? location
                 let amount = min(1, max(-1, turnAmount(value.translation)))

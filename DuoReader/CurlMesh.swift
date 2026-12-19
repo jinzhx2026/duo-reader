@@ -37,7 +37,9 @@ struct CurlMesh {
         // A return spans one width from the stack to the fore-edge.
         let p = Float(max(0, min(1, pull ? 1 - progress : progress)))
         let wave = max(0, sin(Float.pi * p))
-        let curlLength = Float.pi * 0.17 * pow(wave, 0.7)
+        let finger = min(1, max(0, Float(grab)))
+        let corner = abs(2 * finger - 1)
+        let curlLength = Float.pi * (0.213 - 0.027 * corner) * pow(wave, 0.74)
         let ds = 1 / Float(Self.columns)
         let stacked = layout.stacked
         var points = [Vertex]()
@@ -62,19 +64,17 @@ struct CurlMesh {
             let v = Float(r) / Float(Self.rows)
             // Delay rows away from the fingertip on either corner. Reverse the
             // delay on a back turn so the grabbed row leads in both directions.
-            let finger = min(1, max(0, Float(grab)))
             let distance = abs(finger - v)
-            let corner = abs(2 * finger - 1)
-            // A corner pull gradually engages neighbouring rows. The far
-            // corner lags most at lift-off, then catches up before landing.
-            let local = distance * (2 - distance)
-            let delay = wave * (0.19 * distance * distance + 0.105 * corner * local)
+            // A broad central lift has little twist. Corner drag produces
+            // a diagonal fold, relaxing as the page settles onto the block.
+            let local = distance * (1.25 - 0.25 * distance)
+            let delay = wave * (0.034 * distance * distance + 0.125 * corner * local)
             if pull {
                 // Integrate from the held fore-edge back toward the stack.
                 // The unexposed length stays left of the book clip. Keep
                 // every segment inextensible, including during a reversal.
                 let tip = max(0, p - delay)
-                let height = max(0, sin(.pi * tip)) * (0.13 + 0.04 * corner)
+                let height = max(0, sin(.pi * tip)) * (0.108 + 0.028 * corner)
                 let start = points.count
                 var x = tip, z: Float = 0
                 var projected = tip
@@ -96,7 +96,7 @@ struct CurlMesh {
                 right.append(point(tip, v))
                 continue
             }
-            let radiusScale = 1 - 0.25 * corner * wave * (1 - local)
+            let radiusScale = 1 - 0.12 * corner * wave * (1 - local)
             let center = 1 - p + (backward ? -delay : delay)
             let arc = max(0.0001, min(curlLength * radiusScale, 2 * min(center, 1 - center)))
             let start = center - arc / 2
@@ -106,7 +106,7 @@ struct CurlMesh {
                 if s <= start { return 0 }
                 if s >= start + arc { return .pi }
                 let t = (s - start) / arc
-                return .pi * t * t * (3 - 2 * t)
+                return .pi * (0.58 * t + 0.42 * t * t * (3 - 2 * t))
             }
             var x: Float = 0, z: Float = 0, maxX: Float = 0
             var low: Float = 0, high: Float = 0

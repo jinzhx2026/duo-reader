@@ -44,6 +44,6 @@ fragment half4 paperFragment(PaperVaryings in [[stage_in]],
     float3 cold = float3(0.26, 0.74, 1.0) * glint(in.facing, 0.31, 0.12);
     float lift = smoothstep(0.0, 0.055, in.lift);
     float stock = smoothstep(0.18, 0.84, dot(ink, float3(0.21, 0.72, 0.07)));
-    sheet += (warm * 0.26 + cold * 0.34) * lift * stock * grazing;
+    sheet += (warm * 0.105 + cold * 0.125) * lift * stock * grazing;
     return half4(half3(saturate(sheet)), 1.0h);
 }
