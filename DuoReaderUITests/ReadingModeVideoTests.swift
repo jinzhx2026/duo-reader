@@ -384,7 +384,13 @@ final class ReadingModeVideoTests: XCTestCase {
         tap("category-clear")
         XCTAssertFalse(app.buttons["category-save"].isEnabled)
         name.tap()
-        name.typeText("Orbit 27")
+        var typed = ""
+        for letter in "Orbit 27" {
+            name.typeText(String(letter))
+            typed.append(letter)
+            let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", typed), object: name)
+            XCTAssertEqual(XCTWaiter.wait(for: [value], timeout: 12), .completed)
+        }
         XCTAssertEqual(name.value as? String, "Orbit 27")
         XCTAssertTrue(app.buttons["category-save"].isEnabled)
         tap("category-save")

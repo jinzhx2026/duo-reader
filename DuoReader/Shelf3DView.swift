@@ -42,6 +42,7 @@ private final class ArchiveCheckpoint {
 struct Shelf3DView: View {
     @EnvironmentObject private var store: CollectionStore
     @State private var transition = HallTransition()
+    @State private var readiness: EventSubscription?
     var managing: Bool
     var reduced: Bool
     var onPick: (Book) -> Void
@@ -108,8 +109,10 @@ struct Shelf3DView: View {
                 let archive = Entity()
                 archive.name = "archive"
                 root.addChild(archive)
-                LibraryHall.install(in: archive, bindings: [])
-                buildGalleries(root: archive)
+                await Task.yield()
+                autoreleasepool { LibraryHall.install(in: archive, bindings: []) }
+                await Task.yield()
+                autoreleasepool { buildGalleries(root: archive) }
                 await lightArchive(archive, in: observer)
                 #if targetEnvironment(simulator)
                 ArchiveAudit.record("assembled")
@@ -120,17 +123,20 @@ struct Shelf3DView: View {
                     }
                 }
                 #endif
-                // Let RealityKit commit the camera and complete assembly before
-                // starting the door clock. Slow simulator startup must not eat
-                // the entire entrance or expose a tappable, empty library.
-                Task { @MainActor in
-                    await Task.yield()
-                    onInstalled()
-                    #if targetEnvironment(simulator)
-                    let tmp = FileManager.default.temporaryDirectory
-                    let ready = tmp.appendingPathComponent("archive-ready")
-                    try? Data([1]).write(to: ready, options: .atomic)
-                    #endif
+                // Wait for the scene to advance after assembly, rather than a main queue tick.
+                readiness = content.subscribe(to: SceneEvents.Update.self, on: nil) { _ in
+                    Task { @MainActor in
+                        guard let readiness else { return }
+                        readiness.cancel()
+                        self.readiness = nil
+                        ArchiveAudit.record("scene-ready")
+                        onInstalled()
+                        #if targetEnvironment(simulator)
+                        let tmp = FileManager.default.temporaryDirectory
+                        let ready = tmp.appendingPathComponent("archive-ready")
+                        try? Data([1]).write(to: ready, options: .atomic)
+                        #endif
+                    }
                 }
             } update: { content in
                 guard let root = content.entities.first(where: { $0.name == "root" }),
@@ -172,7 +178,7 @@ struct Shelf3DView: View {
                 onPick(book)
             })
         }
-        .onDisappear { transition.finish() }
+        .onDisappear { readiness?.cancel(); readiness = nil; transition.finish() }
         .ignoresSafeArea()
     }
 
