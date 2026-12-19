@@ -400,7 +400,7 @@ struct LibraryView: View {
     private func searchBar(side: Bool, compact: Bool) -> some View {
         HStack(spacing: compact ? 4 : 10) {
             if !side { rotationButton }
-            TextField("", text:$query, prompt:Text("书名、作者或分馆").foregroundColor(.white.opacity(0.65)))
+            TextField("", text:$query, prompt:Text("书名、作者、分馆或书位").foregroundColor(.white.opacity(0.65)))
                 .foregroundColor(.white).autocorrectionDisabled()
                 .focused($editing)
                 .frame(minHeight: 44)
@@ -411,7 +411,7 @@ struct LibraryView: View {
                 .onChange(of: query) { searchMessage = nil }
                 .onSubmit { retrieve() }
             Button(action: retrieve) {
-                Text("飞出").foregroundColor(.cyan).bold()
+                Text(collection.directory.lookup(query) == nil ? "飞出" : "定位").foregroundColor(.cyan).bold()
                     .frame(width: 52, height: 44).contentShape(Rectangle())
             }
             Button {
@@ -632,7 +632,7 @@ struct LibraryView: View {
         return Group {
             switch record.shelfMark {
             case .unopened:
-                Text("\(book.address.number) · " + (book.owned == nil ? "样书" : collection.label(book.address.section)))
+                Text((collection.directory.byBook[book.storageKey]?.code ?? book.address.number) + " · " + (book.owned == nil ? "样书" : collection.label(book.address.section)))
                     .tracking(1).foregroundStyle(AtlasInk.silver)
             case .visited:
                 Label("翻过 \(record.seen.count) 页", systemImage: "book").foregroundStyle(AtlasInk.ice)
@@ -649,6 +649,12 @@ struct LibraryView: View {
         guard !q.isEmpty else {
             searchMessage = "请输入书名或作者"
             ArchiveAudit.record("empty-search")
+            return
+        }
+        if let place = collection.directory.lookup(q), let item = place.book.owned {
+            collection.locate(item)
+            visit(place.book.address.section)
+            plaqueCue = collection.cue
             return
         }
         if let i = collection.racks.firstIndex(where: { $0.title == q }) {

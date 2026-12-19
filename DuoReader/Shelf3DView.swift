@@ -217,6 +217,41 @@ struct Shelf3DView: View {
     }
     #endif
 
+    // Attach to the stationary slot, outside the spine and its hit target.
+    private func markSlot(_ slot: Entity, size: SIMD3<Float>) {
+        let frame = Entity()
+        frame.name = "location-frame"
+        frame.position.z = size.z * 0.5 + 0.018
+        let ice = UnlitMaterial(color: UIColor(red: 0.29, green: 0.92, blue: 1, alpha: 1))
+        let gold = UnlitMaterial(color: UIColor(red: 1, green: 0.75, blue: 0.32, alpha: 1))
+        let bar = MeshResource.generateBox(size: [0.008, 0.056, 0.006], cornerRadius: 0.002)
+        let cap = MeshResource.generateBox(size: [size.x * 0.33, 0.008, 0.006], cornerRadius: 0.002)
+        for x: Float in [-1, 1] {
+            for y: Float in [-1, 1] {
+                let side = ModelEntity(mesh: bar, materials: [ice])
+                side.position = [x * (size.x / 2 + 0.009), y * (size.y / 2 - 0.028), 0]
+                frame.addChild(side)
+                let tip = ModelEntity(mesh: cap, materials: [gold])
+                tip.position = [x * (size.x * 0.335 + 0.009), y * (size.y / 2 - 0.004), 0]
+                frame.addChild(tip)
+            }
+        }
+        slot.addChild(frame)
+        let still = reduced
+        if !still { frame.scale = [1.55, 1.18, 1] }
+        Task { @MainActor [weak frame] in
+            defer { frame?.removeFromParent() }
+            if !still {
+                try? await Task.sleep(for: .milliseconds(850))
+                guard let target = frame, let parent = target.parent else { return }
+                var pose = target.transform
+                pose.scale = [1, 1, 1]
+                target.move(to: pose, relativeTo: parent, duration: 0.55, timingFunction: .easeOut)
+            }
+            try? await Task.sleep(for: .seconds(4))
+        }
+    }
+
     func buildGalleries(root: Entity) {
         let books = store.display
         let stamp = Entity()
@@ -279,6 +314,10 @@ struct Shelf3DView: View {
                     let editionLabel = Entity()
                     editionLabel.name = "edition-title|" + books[index].title
                     slot.addChild(editionLabel)
+                    if books[index].storageKey == store.beaconKey {
+                        markSlot(slot, size: [w, h, depth])
+                        ArchiveAudit.record("located-" + String(store.floor + 1) + "-" + books[index].address.number)
+                    }
                     gallery.addChild(slot)
                     continue
                 }

@@ -273,6 +273,26 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(app.buttons["zone-2"].label.contains("深空观测"))
         tap("personal-shelf")
         tap("move-陋室铭")
+        tap("技术")
+        let row = app.buttons["owned-陋室铭"]
+        let address = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "2-A01"), object: row)
+        XCTAssertEqual(XCTWaiter.wait(for: [address], timeout: 25), .completed)
+        reveal("upstairs")
+        tap("hall-levels")
+        tap("下楼")
+        let downstairs = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "文学"),
+                                                   object: app.buttons["zone-0"])
+        XCTAssertEqual(XCTWaiter.wait(for: [downstairs], timeout: 25), .completed)
+        tap("personal-shelf")
+        tap("move-陋室铭")
+        tap("定位书架 · 2-A01")
+        XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+        let upstairs = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "技术"),
+                                                 object: app.buttons["zone-0"])
+        XCTAssertEqual(XCTWaiter.wait(for: [upstairs], timeout: 25), .completed)
+        RunLoop.current.run(until: Date().addingTimeInterval(5))
+        tap("personal-shelf")
+        tap("move-陋室铭")
         tap("移除藏书")
         let confirm = app.buttons["移除"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))

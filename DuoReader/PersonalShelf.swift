@@ -333,6 +333,7 @@ struct PersonalShelfView: View {
     private func ownedRow(_ book: OwnedVolume) -> some View {
         let saved = shelf.favorites.contains(book.storageKey)
         let category = store.index.groups.first { $0.id == book.group }?.name ?? "待整理"
+        let code = store.directory.byBook[book.storageKey]?.code ?? ""
         return HStack {
             Button { inspecting = book } label: {
                 JacketThumbnail(item: book, revision: store.jacketRevision)
@@ -344,10 +345,14 @@ struct PersonalShelfView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(book.title).font(.system(.headline, design: .serif))
                     Text(book.author + " · " + category).font(.caption).foregroundStyle(.secondary)
-                    if let source = book.source { Text(source.site).font(.caption2).foregroundStyle(.cyan) }
+                    HStack(spacing: 6) {
+                        Text(code).font(.system(.caption2, design: .monospaced).bold())
+                            .foregroundStyle(.cyan).fixedSize()
+                        if let source = book.source { Text(source.site).font(.caption2).lineLimit(1) }
+                    }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("owned-" + book.title)
-            .accessibilityLabel(book.title + "，" + book.author + "，" + category)
+            .accessibilityLabel(book.title + "，" + book.author + "，" + category + "，" + code)
             Button {
                 var marks = shelf
                 marks.toggle(book.storageKey)
@@ -368,8 +373,8 @@ struct PersonalShelfView: View {
                 } else if book.manual || suggested != book.group {
                     Button("按关键词重新分类") { store.move(book, to: nil) }
                 }
-                if let rack = store.racks.firstIndex(where: { $0.books.contains(where: { $0.storageKey == book.storageKey }) }) {
-                    Button("定位书架 · 第 " + String(rack / 4 + 1) + " 层") {
+                if !code.isEmpty {
+                    Button("定位书架 · " + code, systemImage: "scope") {
                         store.locate(book)
                         dismiss()
                     }.accessibilityIdentifier("locate-" + book.id)
