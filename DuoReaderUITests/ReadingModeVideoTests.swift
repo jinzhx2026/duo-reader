@@ -237,7 +237,7 @@ final class ReadingModeVideoTests: XCTestCase {
             tap("personal-close")
             XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
             print("HALL REVEAL", tag)
-            RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+            RunLoop.current.run(until: Date().addingTimeInterval(4.5))
         }
         func back() { tap("collection-back") }
         app.launch()
@@ -279,6 +279,12 @@ final class ReadingModeVideoTests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(app.buttons["owned-陋室铭"].waitForNonExistence(timeout: 12))
         reveal("remove")
+        tap("personal-shelf")
+        let count = app.staticTexts["owned-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 15))
+        XCTAssertTrue(count.label.contains("藏书 0 册") && count.label.contains("样书 4 册"))
+        tap("personal-close")
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
         app.terminate()
     }
 
