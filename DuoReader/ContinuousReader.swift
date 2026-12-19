@@ -241,33 +241,35 @@ struct ContinuousReader: View {
             .paperPress { focusReading.toggle() }
             .overlay(alignment: .bottom) {
                 if !inserting {
-                    if !focusReading { Color.clear.contentShape(Rectangle()).onTapGesture { focusReading = true } }
-                    Group {
-                        if focusReading {
-                            PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具") { focusReading = false }
-                        } else {
-                            VStack(spacing: 5) {
-                            Text("\(page + 1) / \(pages.count)")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.white)
-                                .padding(.horizontal, 12).padding(.vertical, 4).background(.black.opacity(0.72), in: Capsule())
-                                .accessibilityIdentifier("flow-position")
-                                .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
-                            PaperTools(width: layout.size.width - 2 * abs(layout.controlsOffset) - insets.leading - insets.trailing) {
-                                Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
-                                    .accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
-                                Button { focusReading = true; listen() } label: {
-                                    PaperCommand(icon: "headphones", title: "听书")
-                                }.accessibilityIdentifier("listen-now")
-                                pinButton(edition, window: window, offset: offset)
-                                flowActions(window, selection, points)
-                                Button { focusReading = true } label: { PaperCommand(icon: "chevron.down", title: "收起") }
-                                    .accessibilityIdentifier("flow-focus")
-                            }
+                    ZStack(alignment: .bottom) {
+                        if !focusReading { Color.clear.contentShape(Rectangle()).onTapGesture { focusReading = true } }
+                        Group {
+                            if focusReading {
+                                PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具") { focusReading = false }
+                            } else {
+                                VStack(spacing: 5) {
+                                Text("\(page + 1) / \(pages.count)")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.white)
+                                    .padding(.horizontal, 12).padding(.vertical, 4).background(.black.opacity(0.72), in: Capsule())
+                                    .accessibilityIdentifier("flow-position")
+                                    .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+                                PaperTools(width: layout.size.width - 2 * abs(layout.controlsOffset) - insets.leading - insets.trailing) {
+                                    Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                                        .accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
+                                    Button { focusReading = true; listen() } label: {
+                                        PaperCommand(icon: "headphones", title: "听书")
+                                    }.accessibilityIdentifier("listen-now")
+                                    pinButton(edition, window: window, offset: offset)
+                                    flowActions(window, selection, points)
+                                    Button { focusReading = true } label: { PaperCommand(icon: "chevron.down", title: "收起") }
+                                        .accessibilityIdentifier("flow-focus")
+                                }
+                                }
                             }
                         }
+                        .padding(.bottom, max(8, insets.bottom))
+                        .offset(x: layout.controlsOffset)
                     }
-                    .padding(.bottom, max(8, insets.bottom))
-                    .offset(x: layout.controlsOffset)
                 }
             }
             .overlay {

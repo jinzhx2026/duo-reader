@@ -209,6 +209,8 @@ final class ReadingModeVideoTests: XCTestCase {
     private func checkTools(_ app: XCUIApplication, names: [String], side: Bool) {
         RunLoop.current.run(until: Date().addingTimeInterval(0.45))
         var previous: CGRect?
+        let paper = !side && names.contains("flow-original")
+        var occupied: [CGRect] = []
         for name in names {
             let item = app.buttons[name]
             XCTAssertTrue(item.exists || item.waitForExistence(timeout: 12), name)
@@ -219,11 +221,19 @@ final class ReadingModeVideoTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(rect.width, 43.9, name)
                 XCTAssertGreaterThanOrEqual(rect.height, 43.9, name)
             }
+            if paper {
+                XCTAssertGreaterThan(rect.minY, app.frame.minY + app.frame.height * 0.55, name)
+                XCTAssertFalse(occupied.contains { $0.intersects(rect.insetBy(dx: 0.5, dy: 0.5)) }, name)
+                occupied.append(rect)
+            }
             if side { XCTAssertGreaterThan(rect.midX, app.frame.midX) }
             if let prior = previous {
                 if side {
                     XCTAssertEqual(prior.midX, rect.midX, accuracy: 3)
                     XCTAssertLessThanOrEqual(prior.maxY, rect.minY + 1)
+                } else if paper && rect.minY >= prior.maxY {
+                    XCTAssertEqual(rect.midY - prior.midY, 50, accuracy: 2, name)
+                    XCTAssertLessThan(rect.midX, prior.midX, name)
                 } else {
                     XCTAssertEqual(prior.midY, rect.midY, accuracy: 3)
                     XCTAssertLessThanOrEqual(prior.maxX, rect.minX + 1)
@@ -524,6 +534,8 @@ final class ReadingModeVideoTests: XCTestCase {
         let enter = app.buttons["enter-library"]
         XCTAssertTrue(enter.waitForExistence(timeout: 45))
         enter.tap()
+        // Avoid querying the accessibility tree during the 3D scene handoff.
+        RunLoop.current.run(until: Date().addingTimeInterval(12))
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
         let zones = ["zone-0","zone-1","zone-2","zone-3","library-atlas"]
         let rail = ["library-categories", "library-store", "library-search", "library-settings", "library-atlas"]
@@ -740,7 +752,7 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["flow-restore"].tap()
         let focus = app.buttons["flow-focus"]
         XCTAssertTrue(focus.waitForExistence(timeout: 30))
-        checkTools(app, names: ["flow-original","flow-previous","flow-next","flow-settings"], side: false)
+        checkTools(app, names: ["flow-shelf","listen-now","flow-pins","flow-original","flow-previous","flow-next","flow-settings","flow-focus"], side: false)
         XCTAssertFalse(focus.frame.intersects(app.buttons["flow-pins"].frame))
         XCTAssertTrue(app.buttons["listen-now"].exists)
         XCTAssertFalse(focus.frame.intersects(app.buttons["listen-now"].frame))
