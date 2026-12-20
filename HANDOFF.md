@@ -2,6 +2,35 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · #333 / #334 离线复核与下一断点
+
+按作业日志中含 entry-source-programmatic 的 PID 筛选 tab 分隔事件，取第二列 systemUptime 相减。排除 #334 另一进程的静置记录，不用日志上传时间。原始数据也在下方四份录屏附件的 timed-events.tsv。表内单位秒，每列一次，不跨段重复加总。
+
+|相邻事件|[#333 手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/job/156109313621)|[#333 Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/job/156109313867)|[#334 手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50593825947/job/156113349569)|[#334 Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50593825947/job/156113349763)|
+|---|---:|---:|---:|---:|
+|threshold-shown → threshold-tap|0.431|0.365|0.388|0.422|
+|threshold-tap → canopy-skipped|3.700|4.718|4.795|5.362|
+|canopy-skipped → assembling|0.017|0.009|0.017|0.041|
+|assembling → hall-start|0.321|0.577|0.444|1.001|
+|hall-start → hall-end|2.819|4.199|3.293|4.664|
+|hall-end → racks-start|0.016|0.027|0.026|0.161|
+|racks-start → racks-end|2.021|2.766|2.368|3.313|
+|racks-end → assembled|0.031|0.060|0.024|0.041|
+|assembled → first-update|1.500|2.124|1.860|2.580|
+|first-update → scene-ready|0.002|0.013|0.002|0.002|
+|scene-ready → controls-ready|0.001|0.011|0.001|0.008|
+|controls-ready → threshold-ready|0.006|0.017|0.009|0.119|
+|threshold-ready → threshold-dismissed|3.367|4.649|4.389|5.242|
+|threshold-dismissed → controls-enabled|0.257|0.478|0.336|0.506|
+|controls-enabled → bookstore-tap|4.546|8.501|6.457|7.282|
+|bookstore-tap → bookstore-visible|0.319|0.630|0.593|0.752|
+
+1. [ShelfView](DuoReader/ShelfView.swift#L75) 的 entranceStarted 使大厅进入视图树。[LibraryThreshold](DuoReader/LibraryThreshold.swift#L120) 的 canopy-skipped 在 started 任务设置 revealed 后记录，距动作 3.700–5.362 秒。随后仅 9–41 毫秒就进入 RealityView 创建闭包。此顺序不足以归因于播放器、SwiftUI 构建或主线程阻塞。场馆、书架同步构造本身耗时显著，灯光与之重叠，书架结束至 assembled 仅 24–60 毫秒，不能把灯光总时长另加。
+2. [Shelf3DView](DuoReader/Shelf3DView.swift#L133) 在 assembled 后订阅两次 SceneEvents.Update，两条路径都转交 MainActor。first-update 与 scene-ready 相差 2–13 毫秒，前面 1.500–2.580 秒混合了订阅、场景推进和任务排队。两条记录均不能证明首帧已呈现。
+3. [LibraryView](DuoReader/LibraryView.swift#L228) 在 arriving 结束后才挂载 console。controls-ready 是设置 hallReady 前的通知，controls-enabled 是条件变化通知，二者均不测实际可点击时刻。退场前后 3.367–5.242 秒与随后 0.257–0.506 秒应分列，后者也不等于纯控件构造耗时。书店点击前还含 XCTest 查询。#334 仅证明替换睡眠未消除间隔。现有记录没有线程栈或 GPU 呈现时间。
+
+**下个断点**：保留 [候选诊断补丁](ci/b03-early-probe.patch)，基于 770b2ba，仅在临时副本做过正反向应用检查。未应用到产品，未编译，未触发 CI。复核入口为 `git apply --check ci/b03-early-probe.patch`。后续若另行启动诊断，沿用 #333 两个开关和同一套断言。新事件使用 probe- 前缀，随下一次原有记录写入，异常退出可能缺末尾样本。先核对同步审计写入耗时、状态设置和 library-appear 顺序，不假定 onAppear 先于场景创建。动作与退场各安排一次后台 100 毫秒计时，比较 worker−start−0.100 与 main−worker。前者长提示后台调度也滞后，后者长提示主队列延迟，需 Time Profiler 或主线程栈辨别忙算、阻塞或调度。单点采样不能排除其他时段卡顿。比较 subscribe、scene-main-received 内嵌回调时间与该行时间，拆分场景等待和主执行器排队。比较 sleep-start 至 sleep-resumed 扣除 250 毫秒后的余量及 console-appear。首帧真正上屏仍需 Core Animation / Metal 时间线和录屏交叉核对。D09 保持需修复，未复测。
+
 ### B03 · [#334 退场实验](https://github.com/jinzhx2026/duo-reader/actions/runs/50593825947) 未显示提速，恢复 #333 实现
 
 [a8e7e33](https://github.com/jinzhx2026/duo-reader/commit/a8e7e33a77ce4b28e1a858343345b45aacb9fdb8) 手机与 Duo 构建、早触发事件顺序、实际书店点击、独立静置 20 秒后仍可进入的断言均通过。静置只检查开屏可点及书店隐藏。原速录像与日志 [手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50593825947/artifacts/17353785009) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50593825947/artifacts/17353840213)。已解码并抽查开屏、大厅、书店，未原速观看，无法据此确认淡出平滑。未跑阅读和 D09，未测真机。
