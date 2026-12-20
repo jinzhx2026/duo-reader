@@ -520,6 +520,42 @@ final class ReadingModeVideoTests: XCTestCase {
         app.terminate()
     }
 
+    // Run separately from the long recording. The simulator records actual
+    // dispatch latency in threshold-shown -> threshold-tap, including XCTest idle waits.
+    func testTimedLibraryEntry() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let enter = app.buttons["enter-library"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 45))
+        let observed = ProcessInfo.processInfo.systemUptime
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        print("ENTRY requested after", ProcessInfo.processInfo.systemUptime - observed)
+        enter.tap()
+        XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
+        let store = app.buttons["library-store"]
+        XCTAssertTrue(store.waitForExistence(timeout: 30))
+        XCTAssertTrue(store.isHittable)
+        store.tap()
+        XCTAssertTrue(app.buttons["collection-back"].waitForExistence(timeout: 30))
+        print("ENTRY store confirmed", ProcessInfo.processInfo.systemUptime)
+    }
+
+    func testLibraryWithoutTap() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let enter = app.buttons["enter-library"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 45))
+        RunLoop.current.run(until: Date().addingTimeInterval(20))
+        XCTAssertTrue(enter.isHittable)
+        XCTAssertFalse(app.buttons["library-store"].exists)
+    }
+
     func testPhoneShelf() { exerciseLibrary(side: false) }
     func testDuoShelf() { exerciseLibrary(side: true) }
 

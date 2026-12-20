@@ -260,7 +260,8 @@ struct LibraryView: View {
                 refreshShelf()
             }
             .onChange(of: collection.revision) { refreshShelf() }
-            .onChange(of: reading, initial: true) {
+            // shelfData already populates records on first appearance.
+            .onChange(of: reading, initial: true) { wasReading, reading in
                 if reading {
                     ArchiveAudit.record("reading")
                     if let flying {
@@ -269,7 +270,7 @@ struct LibraryView: View {
                         if let data = try? JSONEncoder().encode(saved) { shelfData = data }
                     }
                 }
-                if !reading { refreshShelf() }
+                if wasReading && !reading { refreshShelf() }
             }
             .onChange(of: arriving) {
                 if autoTour && !arriving { cruiseStart = Date() }
@@ -291,6 +292,9 @@ struct LibraryView: View {
             }
             .allowsHitTesting(controlsReady)
             .accessibilityHidden(!controlsReady)
+            .onChange(of: controlsReady) { _, enabled in
+                if enabled { ArchiveAudit.record("controls-enabled") }
+            }
             .task(id: steering) {
                 guard let steering, let section else { return }
                 do { try await Task.sleep(for: .seconds(turnDuration)) } catch { return }
@@ -372,6 +376,7 @@ struct LibraryView: View {
             } else if resumePersonalTour && autoTour && !reduceMotion { cruiseStart = Date() }
         }) {
             NavigationStack { SourceLibrary(closeStore: { bookstoreOpen = false }) }
+                .onAppear { ArchiveAudit.record("bookstore-visible") }
         }
         .sheet(isPresented: $deskOpen, onDismiss: {
             if resumeDeskTour && autoTour && !reduceMotion { cruiseStart = Date() }

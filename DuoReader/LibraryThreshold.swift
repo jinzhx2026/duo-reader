@@ -104,6 +104,7 @@ struct LibraryThreshold: View {
             .buttonStyle(ThresholdPress()).allowsHitTesting(!started)
             .accessibilityIdentifier("enter-library")
             .accessibilityLabel("知树阅读，轻触进入图书馆")
+            .onAppear { ArchiveAudit.record("threshold-shown") }
             .task(id: started) {
                 if started {
                     // A tap skips the film even when the gallery is still loading.

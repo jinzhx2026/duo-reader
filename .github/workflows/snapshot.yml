@@ -452,8 +452,12 @@ jobs:
         if: matrix.suite == 'phone' || matrix.suite == 'hall'
         env:
           STANDARD_PHONE: ${{ matrix.suite == 'phone' && '1' || '0' }}
+          ENTRY_REGRESSION: ${{ contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
           TOOL_CASE: ${{ contains(github.event.head_commit.message, '[hall-regression]') && (matrix.suite == 'hall' && 'testCollectionMotion' || 'testUnifiedCollection') || contains(github.event.head_commit.message, '[rack-video]') && 'testCollectionMotion' || contains(github.event.head_commit.message, '[collection-video]') && 'testUnifiedCollection' || matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
+          if [[ "$ENTRY_REGRESSION" == true ]]; then
+            TOOL_CASE=testTimedLibraryEntry
+          fi
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
             -only-testing:DuoReaderUITests/ReadingModeVideoTests/$TOOL_CASE \
@@ -467,6 +471,13 @@ jobs:
           if [[ -f "$container/tmp/shelf-events.tsv" ]]; then
             cat "$container/tmp/shelf-events.tsv"
           fi
+      - name: Check untouched threshold after recording the timed launch
+        if: success() && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]')
+        run: |
+          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testLibraryWithoutTap \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
       - if: always() && (matrix.suite == 'phone' || matrix.suite == 'hall') && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
