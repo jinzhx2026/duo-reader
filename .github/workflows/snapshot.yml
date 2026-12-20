@@ -395,7 +395,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[entry-states]') && '["phone"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     env:
       IMPORT_PROOF: ${{ (contains(github.event.head_commit.message, '[import-proof]') || (matrix.suite == 'phone' && contains(github.event.head_commit.message, '[reader-return]'))) && '1' || '0' }}
       DESK_PROOF: ${{ contains(github.event.head_commit.message, '[desk-proof]') && '1' || '0' }}
@@ -515,6 +515,10 @@ jobs:
             cat "$container/tmp/shelf-events.tsv"
             echo
           fi
+          if [[ -f "$container/tmp/entry-states.tsv" ]]; then
+            mkdir -p shelf
+            cp "$container/tmp/entry-states.tsv" shelf/entry-states.tsv
+          fi
           if [[ -d Entry.xcresult ]]; then
             mkdir -p shelf
             xcrun xcresulttool export attachments --path Entry.xcresult --output-path shelf/entry-attachments
@@ -537,6 +541,9 @@ jobs:
           assert 0 < times[2] - times[0] < 0.65
           assert not any(r[3] == "prewarm-start" for r in rows)
           PY
+      - name: Summarize main thread states
+        if: success() && contains(github.event.head_commit.message, '[entry-states]')
+        run: python3 ci/b03_states.py
       - name: Validate main thread profiles independently
         if: ${{ !cancelled() && steps.boot.outcome == 'success' && matrix.suite == 'phone' && contains(github.event.head_commit.message, '[entry-profile]') }}
         run: python3 ci/profile_entry.py

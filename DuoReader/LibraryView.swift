@@ -1,4 +1,7 @@
 import SwiftUI
+#if targetEnvironment(simulator)
+import Darwin
+#endif
 
 /// Low-frequency milestones survive an app termination. A scene update
 /// reports CPU progress only. XCUIScreen samples establish visible content.
@@ -12,6 +15,37 @@ enum ArchiveAudit {
 
     #if targetEnvironment(simulator)
     private static let probing = enabled && ProcessInfo.processInfo.arguments.contains("-earlyEntryProbe")
+    private static var stateProbe: Task<Void, Never>?
+
+    // Observe this simulator process only. No suspension, stack unwinding or per-tick I/O.
+    private static func startStates() {
+        guard Thread.isMainThread, stateProbe == nil else { return }
+        let port = mach_thread_self()
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("entry-states.tsv")
+        stateProbe = Task.detached(priority: .utility) {
+            defer { mach_port_deallocate(mach_task_self_, port) }
+            let process = ProcessInfo.processInfo
+            var rows = [String]()
+            let limit = process.systemUptime + 65
+            let capacity = MemoryLayout<thread_basic_info_data_t>.size / MemoryLayout<integer_t>.size
+            while !Task.isCancelled && process.systemUptime < limit {
+                var info = thread_basic_info_data_t()
+                var count = mach_msg_type_number_t(capacity)
+                let before = process.systemUptime
+                let result = withUnsafeMutablePointer(to: &info) { ptr in
+                    ptr.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                        thread_info(port, thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
+                    }
+                }
+                let after = process.systemUptime
+                rows.append("\(pid)\t\(before)\t\(after)\t\(result)\t\(info.run_state)")
+                do { try await Task.sleep(for: .milliseconds(10)) } catch { break }
+            }
+            try? rows.joined(separator: "\n").write(to: output, atomically: true, encoding: .utf8)
+        }
+    }
+
     private static func sampleCPU(_ label: String) {
         guard probing, Thread.isMainThread else { return }
         var value = timespec()
@@ -44,6 +78,8 @@ enum ArchiveAudit {
     static func record(_ stage: String) {
         #if targetEnvironment(simulator)
         guard enabled else { return }
+        if probing && stage == "threshold-tap" { startStates() }
+        if probing && stage == "controls-enabled" { stateProbe?.cancel() }
         sampleCPU(stage)
         let process = ProcessInfo.processInfo
         events.append("\(process.processIdentifier)\t\(process.systemUptime)\t\(Date().timeIntervalSince1970)\t\(stage)")

@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · iPhone 主线程状态验证
+
+#339 导出只含 Running。改在模拟器早入馆审计中使用 thread_info 查询本进程主线程，每次查询后休眠 10 ms，解除点击限制时取消并批量写出。按 PID、单调时钟和阶段内完整查询归类。状态 1 含可运行，3 为等待。采样次数不能等同精确时间，无调用栈。保留原入口和书店断言，单手机，不用旧 sample。
+
 ### B03 · [#339 macOS 独立程序](https://github.com/jinzhx2026/duo-reader/actions/runs/50610795761/job/156166456517) 录制成功，原解析失败，离线复核通过
 
 [8af3f0a](https://github.com/jinzhx2026/duo-reader/commit/8af3f0a0008def329fdf1b1c78b520d46c754215) · [原始 XML 与标记](https://github.com/jinzhx2026/duo-reader/actions/runs/50610795761/artifacts/17359329266)。Xcode 26.6 导出 tagged-backtrace 内嵌 backtrace，旧解析器只读直接子项。修订 ci/b03_fixture.py 后按 PID 1490、主线程 7878 筛选并解析引用，直接在内存复核原附件。可解压至 evidence/ 后执行 python3 ci/b03_fixture.py。未重跑，原作业仍为失败。
