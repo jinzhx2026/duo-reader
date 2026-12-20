@@ -37,7 +37,27 @@ final class DuoPoseTests: XCTestCase {
             } while Date() < deadline
             // Let the OS finish its display transition, then re-read the state.
             Thread.sleep(forTimeInterval: 0.6)
-            let shot = XCUIScreen.main.screenshot()
+            var shot = XCUIScreen.main.screenshot()
+            // The accessibility tree can move before the compositor (#349).
+            // Match either orientation, without selecting by image content.
+            let displayDeadline = Date().addingTimeInterval(5)
+            func matchesWindow(_ size: CGSize) -> Bool {
+                let window = app.frame.size
+                return abs(min(size.width, size.height) - min(window.width, window.height)) < 1
+                    && abs(max(size.width, size.height) - max(window.width, window.height)) < 1
+            }
+            var retry = 0
+            while !matchesWindow(shot.image.size), Date() < displayDeadline {
+                let stale = XCTAttachment(screenshot: shot)
+                stale.name = "transition-\(name)-\(retry)"
+                stale.lifetime = .keepAlways
+                add(stale)
+                retry += 1
+                Thread.sleep(forTimeInterval: 0.25)
+                shot = XCUIScreen.main.screenshot()
+            }
+            print("Display transition \(name) mismatches=\(retry)")
+            XCTAssertTrue(matchesWindow(shot.image.size), name)
             let attachment = XCTAttachment(data: shot.pngRepresentation, uniformTypeIdentifier: "public.png")
             attachment.name = "pose-\(name).png"
             attachment.lifetime = .keepAlways

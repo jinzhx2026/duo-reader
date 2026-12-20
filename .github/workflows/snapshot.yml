@@ -417,7 +417,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[paper-rim]') && '["rim-duo","rim-phone"]' || contains(github.event.head_commit.message, '[entry-states]') && '["hall","phone"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[rim-displays]') && '["rim-duo"]' || contains(github.event.head_commit.message, '[paper-rim]') && '["rim-duo","rim-phone"]' || contains(github.event.head_commit.message, '[entry-states]') && '["hall","phone"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     env:
       IMPORT_PROOF: ${{ (contains(github.event.head_commit.message, '[import-proof]') || (matrix.suite == 'phone' && contains(github.event.head_commit.message, '[reader-return]'))) && '1' || '0' }}
       DESK_PROOF: ${{ contains(github.event.head_commit.message, '[desk-proof]') && '1' || '0' }}
@@ -499,9 +499,26 @@ jobs:
                     -only-testing:DuoReaderUITests/FolioTests/testFoldingPreservesRightPage
                     -only-testing:DuoReaderUITests/FolioTests/testOptionalStudyAndCitation)
           fi
-          xcrun simctl io "$DUO_UDID" recordVideo --codec=h264 rim/active.mp4 >rim/video.log 2>&1 &
-          pid=$!
-          stop_video() { kill -INT "$pid" || true; wait "$pid" || true; }
+          pids=()
+          record_panel() {
+            local name=$1
+            shift
+            xcrun simctl io "$DUO_UDID" recordVideo "$@" --codec=h264 "rim/$name.mp4" >"rim/$name.log" 2>&1 &
+            pids+=("$!")
+          }
+          stop_video() {
+            for pid in "${pids[@]}"; do kill -INT "$pid" || true; done
+            for pid in "${pids[@]}"; do wait "$pid" || true; done
+          }
+          if [[ "$SUITE" == rim-duo ]]; then
+            outer=$(sed -nE 's/.*\(([0-9]+)\) LCD:.*/\1/p' shots/displays.txt)
+            inner=$(sed -nE 's/.*\(([0-9]+)\) LCD-1:.*/\1/p' shots/displays.txt)
+            test -n "$outer" && test -n "$inner" || exit 1
+            record_panel active --display="$outer"
+            record_panel inner --display="$inner"
+          else
+            record_panel active
+          fi
           trap stop_video EXIT
           set -o pipefail
           xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
@@ -511,6 +528,7 @@ jobs:
           stop_video
           trap - EXIT
           test -s rim/active.mp4
+          if [[ "$SUITE" == rim-duo ]]; then test -s rim/inner.mp4; fi
           grep -F 'FOLIO native' rim/test.log
       - name: Verify binding evidence
         if: always() && startsWith(matrix.suite, 'rim-') && steps.boot.outcome == 'success'
