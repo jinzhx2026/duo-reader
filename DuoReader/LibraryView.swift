@@ -346,6 +346,11 @@ struct LibraryView: View {
                     if let flying {
                         var saved = PersonalShelf.decode(shelfData)
                         #if targetEnvironment(simulator)
+                        if PersonalShelf.orderRun != nil {
+                            ArchiveAudit.record("D01-order-\(collection.floor + 1)-\(flying.title)-prior-\(saved.recent.count)")
+                            try? FileManager.default.copyItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("shelf-events.tsv"),
+                                to: FileManager.default.temporaryDirectory.appendingPathComponent("order-first-" + (PersonalShelf.orderRun ?? "") + ".tsv"))
+                        }
                         if ProcessInfo.processInfo.arguments.contains("-emptyRecents") {
                             ArchiveAudit.record("D01-read-\(flying.storageKey)-floor-\(collection.floor + 1)-prior-\(saved.recent.count)")
                         }
@@ -761,17 +766,7 @@ struct LibraryView: View {
         .padding(insets)
     }
 
-    private var recentBooks: [Book] {
-        var seen = Set<String>()
-        var result: [Book] = []
-        for key in history where seen.insert(key).inserted {
-            if let item = collection.directory.byBook[key]?.book ?? sampleBooks.first(where: { $0.storageKey == key }) {
-                result.append(item)
-                if result.count == 4 { break }
-            }
-        }
-        return result
-    }
+    private var recentBooks: [Book] { collection.recentBooks(history) }
 
     private var visibleBooks: [(offset: Int, element: Book)] {
         if let section {

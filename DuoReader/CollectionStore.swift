@@ -163,6 +163,18 @@ final class CollectionStore: ObservableObject {
     private(set) var beaconKey: String?
     @Published private(set) var floor = 0
     @Published private(set) var revision = 0
+    func recentBooks(_ history: [String]) -> [Book] {
+        var seen = Set<String>()
+        var result: [Book] = []
+        for key in history where seen.insert(key).inserted {
+            if let item = directory.byBook[key]?.book ?? sampleBooks.first(where: { $0.storageKey == key }) {
+                result.append(item)
+                if result.count == 4 { break }
+            }
+        }
+        return result
+    }
+
     var display: [Book] {
         let range = racks.dropFirst(floor * 4).prefix(4)
         return (floor == 0 ? sampleBooks : []) + range.flatMap(\.books)
@@ -216,6 +228,9 @@ final class CollectionStore: ObservableObject {
     private let root: URL = {
         #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-orbitPicker") { return FileManager.default.temporaryDirectory.appendingPathComponent("Orbit-" + UUID().uuidString) }
+        if let run = PersonalShelf.orderRun {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("FiveRacks-" + run)
+        }
         if CollectionStore.fiveRackTest {
             return FileManager.default.temporaryDirectory.appendingPathComponent("FiveRacks-" + UUID().uuidString)
         }
@@ -257,6 +272,48 @@ final class CollectionStore: ObservableObject {
             precondition(directory.byBook.count == base && directory.lookup("2-A01") == nil)
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
+        }
+        if PersonalShelf.orderRun != nil {
+            if ProcessInfo.processInfo.arguments.contains("-orderReload") {
+                index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
+                let saved = PersonalShelf.decode(UserDefaults.standard.data(forKey: PersonalShelf.key) ?? Data())
+                let keys = index.volumes.map(\.storageKey)
+                precondition(keys.count == 5 && saved.recent == [keys[4],keys[3],keys[2],keys[1],keys[0]])
+                ArchiveAudit.record("D01-reloaded-54321")
+                return
+            }
+            var items = (1...5).map { book($0, $0 == 5 ? "tech" : "literature") }
+            items[4].title = "星河观测日志与远方灯塔的漫长冬夜"
+            index.volumes = items
+            arrange()
+            var shelf = PersonalShelf()
+            let keys = items.map(\.storageKey)
+            func check(_ order: [Int]) {
+                let actual = self.recentBooks(shelf.recent).map(\.storageKey)
+                precondition(actual == order.map { keys[$0 - 1] })
+            }
+            check([])
+            for n in 1...5 {
+                shelf.opened(keys[n-1])
+                check(Array((1...n).reversed().prefix(4)))
+            }
+            shelf.opened(keys[3])
+            check([4,5,3,2])
+            precondition(shelf.recent.count == 5)
+            index.archive([items[4].id, items[2].id])
+            arrange()
+            check([4,2,1])
+            index.recover([items[4].id, items[2].id])
+            arrange()
+            check([4,5,3,2])
+            precondition(directory.byBook[keys[4]]?.floor == 1)
+            for item in items {
+                try (item.title + "\n夜深了，灯塔的光扫过海面。").write(to: url(item), atomically: true, encoding: .utf8)
+            }
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            UserDefaults.standard.set(try JSONEncoder().encode(shelf), forKey: PersonalShelf.key)
+            try "D01 model 0-5 repeat 4532 archive 421 recover 4532".write(to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
+            return
         }
         if ProcessInfo.processInfo.arguments.contains("-shelfCycleTest") {
             index = CollectionIndex()

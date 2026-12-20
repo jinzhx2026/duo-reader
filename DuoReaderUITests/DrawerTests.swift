@@ -606,4 +606,73 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func ordered(_ stage: String, restarted: Bool = false) throws {
+        let names = ["文学4","星河观测日志与远方灯塔的漫长冬夜","文学3","文学2"]
+        let bounds = capture(stage)
+        let order = restarted ? [1,0,2,3] : [0,1,2,3]
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'"))
+        XCTAssertEqual(cards.count, 4)
+        var right = app.buttons["hall-levels"].frame.maxX
+        for (n, index) in order.enumerated() {
+            let card = app.buttons["volume-\(4+n)"]
+            XCTAssertEqual(card.label, names[index])
+            let rect = card.frame
+            print("ORDER \(stage) \(n) \(card.label) \(rect)")
+            XCTAssertGreaterThanOrEqual(rect.minX, right - 0.5)
+            right = rect.maxX
+            if n < 2 || stage == "open" {
+                XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(rect))
+                XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 12))
+            }
+        }
+    }
+
+    private func orderHistory(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchEnvironment["D01_RUN"] = UUID().uuidString
+        app.launchArguments = ["-shelfAudit","-hingeFeedback","-fiveRackTest"]
+        func enter() throws {
+            app.launch()
+            let gate = app.buttons["enter-library"]
+            XCTAssertTrue(gate.waitForExistence(timeout: 60))
+            try tap(gate)
+            XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+            XCTAssertTrue(app.buttons["hall-levels"].waitForExistence(timeout: 45))
+        }
+        try enter()
+        try ordered("initial")
+        try hinge()
+        try tap(app.buttons["volume-5"])
+        XCTAssertTrue(app.buttons["hall-levels"].waitForNonExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 9)
+        _ = capture("cross-floor-reader")
+        app.terminate()
+        app.launchArguments.append("-orderReload")
+        try enter()
+        try ordered("restart", restarted: true)
+        print("ORDER reopened 5432")
+    }
+
+    func testPhoneOrder() throws { try orderHistory {} }
+    func testDuoOrder() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let saved = h.angle
+        defer { h.angle = saved }
+        h.angle = 0
+        try orderHistory {
+            let outer = app.frame.size
+            for angle in [CGFloat.pi,0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == outer, angle == 0)
+                try ordered(angle == 0 ? "cover" : "open")
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

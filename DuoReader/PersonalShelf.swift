@@ -7,8 +7,16 @@ struct PersonalShelf: Codable, Equatable {
     var favorites = Set<String>()
     var recent = [String]()
 
+    #if targetEnvironment(simulator)
+    static let orderRun: String? = {
+        guard ProcessInfo.processInfo.arguments.contains("-fiveRackTest"),
+              let run = ProcessInfo.processInfo.environment["D01_RUN"] else { return nil }
+        return UUID(uuidString: run)?.uuidString
+    }()
+    #endif
     static let key: String = {
         #if targetEnvironment(simulator)
+        if let run = orderRun { return "test.order." + run }
         if ProcessInfo.processInfo.arguments.contains("-emptyRecents") {
             return "test.recents." + UUID().uuidString
         }

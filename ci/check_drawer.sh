@@ -15,6 +15,7 @@ if [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
   if [[ "${RECENT:-false}" == true ]]; then testcase=${testcase%Floors}Recent; fi
+  if [[ "${ORDER:-false}" == true ]]; then testcase=${testcase%Recent}Order; fi
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
@@ -44,6 +45,11 @@ finish_capture() {
   if [[ "${FIVE_RACKS:-false}" == true ]]; then
     container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
     if [[ "${RECENT:-false}" == true ]]; then cp "$container/tmp/shelf-events.tsv" drawer/events.txt || true; fi
+    if [[ "${ORDER:-false}" == true ]]; then
+      for report in "$container"/tmp/order-first-*.tsv; do
+        if [[ -f "$report" ]]; then cp "$report" drawer/order-first.txt; fi
+      done
+    fi
     for report in "$container"/tmp/FiveRacks-*/cycles.txt; do
       if [[ -f "$report" ]]; then cp "$report" drawer/cycles.txt; fi
     done
@@ -74,6 +80,13 @@ elif [[ "${CYCLE:-false}" == true ]]; then
   grep -F "seed=two-literature" drawer/cycles.txt
   grep -F "CYCLE moved archived recovered 2-A01" drawer/test.log
 elif [[ "${FIVE_RACKS:-false}" == true ]]; then
+  if [[ "${ORDER:-false}" == true ]]; then
+    grep -F "D01 model 0-5 repeat 4532 archive 421 recover 4532" drawer/cycles.txt
+    grep -F "D01-order-2-星河观测日志与远方灯塔的漫长冬夜-prior-5" drawer/order-first.txt
+    grep -F "D01-reloaded-54321" drawer/events.txt
+    grep -F "ORDER reopened 5432" drawer/test.log
+    exit 0
+  fi
   if [[ "${NINTH:-false}" == true ]]; then
     grep -F "books=169 racks=33 floors=9 target=9-A01" drawer/cycles.txt
     grep -F "book=九层定位校验册" drawer/test.log
