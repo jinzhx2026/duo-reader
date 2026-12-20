@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### C06 · [#348](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866) · ccd564f · 已完成
+- [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866/job/156246802449) 与 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866/job/156246802754) 均为 Xcode、模拟器 SDK、实际运行时 27.3。两端独立 Swift 探针编译启动通过，均输出 gate=passed viewBound=true available=false fresh=false cleared=true。SDK 头文件 CMMotionManager.h 第 343 行确认 deviceMotionBody 可用。UIView 绑定后属性非空，清除后为 nil。按 [Apple 说明](https://developer.apple.com/documentation/coremotion/cmmotionmanager/devicemotionbody)，nil 时采用硬件坐标，探针拒用。
+- 人工时间戳与换绑代次断言通过。模拟器未提供运动数据，不能验证重力变换、时间同步、同窗口切屏失效或倒扣方向。仅编译铰链接口，无实际开合，未改正式播放，无新增录像。前次模拟器折展见 #347。
+- 下步在 27.3 Duo 真机验证坐标与重力，记录换屏前后时间戳及两种倒扣轨迹，检查同窗显示面改变时的重新绑定。无硬件时保持未知，不重复本轮。普通手机仅对照，无折叠。
+
 ### C06 · 76913a4 后的独立 Swift 探针
 Duo 优先，iPhone 17 对照。ci/MotionProbe.swift 与正式 target 隔离，沿用 HingeBookWindow 的 onHingeChange 接口，挂窗后绑定 UIView，未绑定不使用硬件坐标。模拟时间戳测试覆盖乱序、过期、未来和换绑。离线 Python 5 组、脚本语法及工作流解析通过。待查本提交 motion-check 两端的 gate、viewBound、available、fresh、cleared 字段。无听书动作，无录屏，真机仍待校准。
 
