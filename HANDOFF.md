@@ -2,6 +2,8 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+- [#331](https://github.com/jinzhx2026/duo-reader/actions/runs/50589184587) [068d80b](https://github.com/jinzhx2026/duo-reader/commit/068d80bff58ea7993381f10f563aad0183ff08b9) [原速录像与失败附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50589184587/artifacts/17351158605)。XCTest 在处理中断后报告开屏按钮引用失效，应用有 controls-ready 无 threshold-tap，未进入书架，不能判断修补有效。最后一次重开复测改为确认开屏存在及应用在前台后点击全屏中央，仍检查开屏消失、前台状态及个人书架可点击。
+
 - [#330](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679) [22881bc](https://github.com/jinzhx2026/duo-reader/commit/22881bc164e4c3541a3629ffac3ca60ce106c06d) [手机原速录像和 44 份附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679/artifacts/17350632379)。已导入两册，EPUB《远方的钟声》打开、长按听书、第 1 页第 1 句、设置返回首段文字一致、工具隐藏均通过。合书后出现独立故障，已记录 returned 与 controls-enabled，个人书架按钮可查但持续 15 秒不可点，未完成重开。下一轮只修个人书架入口，装饰外指定点击形状，在预览转为可交互时更新按钮身份。保持 15 秒断言并留存失败几何。
 
 - [#329](https://github.com/jinzhx2026/duo-reader/actions/runs/50586472370) [4a23a4b](https://github.com/jinzhx2026/duo-reader/commit/4a23a4b98bf418cd6432a63121e3361a1d84911b) [手机录像与附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50586472370/artifacts/17349578759)。等待藏书两册超时。#328 和 #329 的 IMPORT_PROOF 均为 0，测试导入按钮缺少两份资源，未调用导入。问题在测试配置，未证明应用导入失败。已将手机阅读返回用例接入样书生成并在生成工程前校验两份文件非空。下一轮仅复测手机，达到本故障自动重试上限后不再重跑。

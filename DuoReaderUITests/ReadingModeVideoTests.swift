@@ -567,8 +567,13 @@ final class ReadingModeVideoTests: XCTestCase {
             XCTAssertEqual(tokens.count, 3, value)
             return tokens.sorted()
         }
-        tap("enter-library")
-        XCTAssertTrue(app.buttons["enter-library"].waitForNonExistence(timeout: 95))
+        // The threshold fills the window. Avoid retaining a button snapshot
+        // across scene setup, which invalidated the target during interruption checks.
+        let threshold = app.buttons["enter-library"]
+        XCTAssertTrue(threshold.waitForExistence(timeout: 60))
+        XCTAssertEqual(app.state, .runningForeground)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(threshold.waitForNonExistence(timeout: 95))
         XCTAssertEqual(app.state, .runningForeground)
         let ink = app.staticTexts["owned-ink-0"]
         var firstText = ""
