@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · [#371](https://github.com/jinzhx2026/duo-reader/actions/runs/50694881647) 662748b 失败，封存本路径
+Duo 27.3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50694881647/artifacts/17394411988) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50694881647/artifacts/17393773531) 157.74 秒，152.77–157.62 秒近黑。初始 4532 四卡通过。96.53 秒设 180°，角度检查通过并报告 Landscape Left，但 DrawerTests.swift:677 的 app.frame.size 仍等于 outer。未走到后台重启，无 .ips。不能由此判定布局再现或 GPU 恢复。#370 外屏 472.73 秒，110.20–130.82 秒近黑，五张截图缩略复核含一张黑图、正常内屏和 TXT 正文。黑段采用宽 160、98% 近黑、≥0.25 秒检测。未全程人工原速复看。模型及跨层打开、五条重读有证，Duo 重启后 UI 待验。手机复用 #370。半折、倒扣及真机待验。不重复 CI。
+下一独立项 D03 已查 LibraryView.zoneButton，横向 44、纵向 46 点按位移取整并钳制到 0…3，未判断正交移出。减少动态效果关闭缩放、弹簧及偏移。先在 Duo 核实实际抽屉排列、滑过再撤回与首尾误选，再做手机横向对照，尚无 UI 结论。
+
 ### D01 · [#370](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174) 933c10e 整轮失败，跨层和重读证据保留
 Duo [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17392724792) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393466973)。四卡 4532，外屏 56×44、展开 79×44 点，全部在界内且命中。17392 实点长名阅读二层，19894 重读 54321 后再次入馆前退出。23:20:23.2925 UTC 宿主 13880 METAL 101 明指 19894 工作负载 GPU error 4 SubmissionsIgnored；23:20:24.2544 替代宿主 20792 newBuffer EXC_BAD_ACCESS，24.5325 应用 METAL 102。宿主五份报告及 metal.log、memory.txt 已存。首个 GPU 错误来源未知，不能排除渲染负载。仅 Duo 改为按 Home 确认后台、等待释放后再终止重启，保留全部断言，单独验证此路径，不证明直接重启已修。
 手机 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393346197) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393173450) 85.055 秒通过，61×44 点，重启显示 5432。109.085 秒录像未检出持续近黑段，抽看三张截图。两端模型 0–5、重复、回收 421、恢复 4532 通过，未逐本真实打开。
