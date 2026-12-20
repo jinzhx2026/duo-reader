@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 场馆单项优化
+
+仅改 LibraryHall.swift 中 ArchiveMesh.face，把每面四个数组拼接改为按顺序追加。逐项重构原表达式核对通过，顶点、UV、法线、索引数量为 4、4、4、6，顺序和算式不变。场馆材质、书架布局、动画、入口及测试配置未改。按 #341 相同状态探针和早入馆条件做手机对照。
+
 ### B03 · [#341 iPhone 验证通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50613438918/job/156174793587) · 结论与优化顺序
 
 [758f632 探针](https://github.com/jinzhx2026/duo-reader/commit/758f63297859b10b39dd94ecba01bf9e0be09ff6) 和 [0ab4cd4 测试修正](https://github.com/jinzhx2026/duo-reader/commit/0ab4cd4189f87205b20a3ea2685af1a8d962ee82)。[原速录屏和两份 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50613438918/artifacts/17361481218) 已核 ZIP，CI 解码通过，未原速观看。PID 11807，开屏显示 0.425 秒后程序入馆，无旧预载。动作至场景就绪 14.480 秒、开屏移除 19.220 秒、控件启用 19.719 秒。XCTest 在动作后 26.699 秒点击书店，0.592 秒后显示，collection-back 通过。控件启用至点击含测试等待，不能等同于用户等待。

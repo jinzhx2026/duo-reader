@@ -48,10 +48,25 @@ private struct ArchiveMesh {
     private mutating func face(center c: SIMD3<Float>, u: SIMD3<Float>, v: SIMD3<Float>,
                                normal: SIMD3<Float>) {
         let i = UInt32(positions.count)
-        positions += [c-u-v, c+u-v, c+u+v, c-u+v]
-        coordinates += [[0, 0], [1, 0], [1, 1], [0, 1]]
-        normals += [normal, normal, normal, normal]
-        triangles += [i, i+1, i+2, i, i+2, i+3]
+        // Write the four vertices and two triangles directly, in winding order.
+        positions.append(c-u-v)
+        positions.append(c+u-v)
+        positions.append(c+u+v)
+        positions.append(c-u+v)
+        coordinates.append([0, 0])
+        coordinates.append([1, 0])
+        coordinates.append([1, 1])
+        coordinates.append([0, 1])
+        normals.append(normal)
+        normals.append(normal)
+        normals.append(normal)
+        normals.append(normal)
+        triangles.append(i)
+        triangles.append(i+1)
+        triangles.append(i+2)
+        triangles.append(i)
+        triangles.append(i+2)
+        triangles.append(i+3)
     }
 
     @MainActor func resource() -> MeshResource? {
