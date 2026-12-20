@@ -163,32 +163,72 @@ enum LibraryHall {
         hall.name = "atrium"
         root.addChild(hall)
         let count = min(8, max(1, tiers))
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-lattice")
+        #endif
         let geometry = ArchiveLattice(tiers: count, includePlaceholderBooks: false)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-setup")
+        #endif
         let stamp = Entity()
         stamp.name = "tiers-\(count)"
         hall.addChild(stamp)
         let finishes = ArchiveLattice.Surface.allCases
         var batches = Array(repeating: ArchiveMesh(), count: finishes.count)
         // Only real editions occupy the ledges. Keep the luminous structure and landmarks.
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-faces")
+        #endif
         for solid in geometry.solids where !solid.isBook {
             for axis in 0..<3 { batches[solid.surface.rawValue].append(solid, faceAxis: axis) }
         }
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-chart-panels")
+        #endif
         var chart = ArchiveMesh()
         chart.chartPanels(tiers: count)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-chart-mesh")
+        #endif
         if let mesh = chart.resource() {
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("atrium-chart-material")
+            let chartMaterial = chartFinish()
+            ArchiveAudit.mark("atrium-chart-entity")
+            hall.addChild(ModelEntity(mesh: mesh, materials: [chartMaterial]))
+            #else
             hall.addChild(ModelEntity(mesh: mesh, materials: [chartFinish()]))
+            #endif
         }
         // Reuse material batches, with no per-frame rebuild or independent
         // overlay. Real bindings in front can occlude the distant exhibits.
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-landmarks")
+        #endif
         for section in LibrarySection.allCases {
             for rod in GalleryLandmark(section).rods {
                 batches[rod.finish.rawValue].append(rod)
             }
         }
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("atrium-batch-start")
+        #endif
         for index in batches.indices {
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("atrium-mesh-\(index)")
+            #endif
             guard let mesh = batches[index].resource() else { continue }
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("atrium-material-\(index)")
+            #endif
             let material = finish(finishes[index])
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("atrium-entity-\(index)")
+            #endif
             hall.addChild(ModelEntity(mesh: mesh, materials: [material]))
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("atrium-done-\(index)")
+            #endif
         }
     }
 

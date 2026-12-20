@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 同次入馆拆分场馆成本
+
+LibraryHall.install 仅模拟器插入 ArchiveAudit.mark，复用已有主线程 CPU 和 uptime 缓冲记录，随 hall-end 落盘。按相邻 atrium 标记归属前一段，批次按 Surface.rawValue。单独辨认星图、装饰、场馆面数据与资源构建。去除模拟器条件分支后与原生产函数逐字一致。继续沿用 #343 的几何检查、早入馆和书店断言。
+
 ### B03 · [#343 iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50616469256/job/156184312213) 几何与入口通过，未见提速
 
 [7206d0b](https://github.com/jinzhx2026/duo-reader/commit/7206d0b1c0addefcf492dcf22fe6afee18a1c555) · [#343 原始录屏与 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50616469256/artifacts/17362607763) · [#342 对照](https://github.com/jinzhx2026/duo-reader/actions/runs/50614841143/artifacts/17362246232)。Swift 构建前 1–8 层完整生成再过滤与直接跳过逐项相等，含坐标和尺寸的浮点位模式、材质、顺序、最终随机状态。每层配置少构造 10706–11601 个无条件过滤的 Solid，八层保留 12176 个。本次保留已证实的中间数据削减，未测峰值内存。未改可见样书、命中和装饰路径。
