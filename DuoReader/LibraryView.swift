@@ -547,9 +547,13 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: "plus.square.on.square")
                     .font(.title3).foregroundStyle(AtlasInk.gold)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .frame(width: 44, height: 44)
                     .glassPill(radius: 22)
+                    .contentShape(Rectangle())
             }
+            // The returning book previews the controls before interaction resumes.
+            // Give the live target a fresh identity after that disabled preview.
+            .id(controlsReady)
             .accessibilityLabel("馆藏管理与导入")
             .accessibilityIdentifier("personal-shelf")
             .padding(.leading, 10)

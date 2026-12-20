@@ -534,7 +534,14 @@ final class ReadingModeVideoTests: XCTestCase {
         func tap(_ id: String) {
             let control = app.buttons[id]
             XCTAssertTrue(control.waitForExistence(timeout: 60), id)
-            XCTAssertTrue(control.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
+            if !control.wait(for: \.isHittable, toEqual: true, timeout: 15) {
+                print("ROUNDTRIP blocked", id, control.frame, control.isEnabled, app.frame)
+                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shot.lifetime = .keepAlways
+                add(shot)
+                XCTFail("Not hittable: " + id)
+                return
+            }
             control.tap()
         }
         func hold() {
