@@ -14,6 +14,7 @@ class Discovery(unittest.TestCase):
     def setUp(self):
         self.stop = Mock()
         self.stop.wait.return_value = self.stop.is_set.return_value = False
+        self.stop.wait.side_effect = [False] * 20 + [True]
         self.timeout = subprocess.TimeoutExpired("simctl", 10)
 
     def test_timeout_limit(self):
@@ -54,6 +55,7 @@ class Discovery(unittest.TestCase):
         rows = "12986\t676\t1797759927.772214\tthreshold-tap"
         output = Mock()
         with patch.object(Path, "stat", return_value=Mock(st_mtime=1e12)), \
+             patch.object(Path, "exists", return_value=True), \
              patch.object(Path, "read_text", return_value=rows), \
              patch.object(subprocess, "run", side_effect=[
                  Mock(returncode=0, stdout="/tmp"), Mock(stdout="DuoReader"),

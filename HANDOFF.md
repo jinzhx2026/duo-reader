@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 验证环境修正
+
+[#340](https://github.com/jinzhx2026/duo-reader/actions/runs/50611467050/job/156168559200) 在 Prepare verification environment 超过 20 分钟，未进入构建。模拟 Path.exists 独立于 stat 时复现 test_sample_timeout 无法进入采样，原模拟等待永远返回 False。显式模拟文件存在并限制测试轮询，11 项离线通过。只改测试，保留原应用和断言，重新验证一次。
+
 ### B03 · iPhone 主线程状态验证
 
 #339 导出只含 Running。改在模拟器早入馆审计中使用 thread_info 查询本进程主线程，每次查询后休眠 10 ms，解除点击限制时取消并批量写出。按 PID、单调时钟和阶段内完整查询归类。状态 1 含可运行，3 为等待。采样次数不能等同精确时间，无调用栈。保留原入口和书店断言，单手机，不用旧 sample。
