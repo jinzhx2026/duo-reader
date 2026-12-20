@@ -2,6 +2,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+- [#332](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924) [85e9227](https://github.com/jinzhx2026/duo-reader/commit/85e922762723cbcb23f178772efea731c10d416f) [手机原速录像和 40 份附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/artifacts/17352131301) · [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/job/156103269460)。开屏后 16.39 秒才收到轻触，不能作为冷启动计时。手机测试导入两册，EPUB 长按听书进入第 1 页第 1 句，设置返回后首段一致、工具隐藏。合书后 returned 至 controls-enabled 相隔 0.030 秒，但 personal-shelf 的激活点无效，XCTest 无法从控件边界计算点击位置。#331 的身份刷新和点击形状调整未解决问题。D09 需修复，不能判断原段落持久化是否有误。此故障两次自动复测已用完，停止重跑。
+- 下一步先对照 #330 与 #332 的失败截图、层级和按钮边界，检查归架过渡是否有遮挡或无效布局。保留命中断言，不用强制坐标代替书架按钮。#328 Duo 连续阅读返回和重开已过。未核验系统导入入口、非首段 EPUB 恢复、四边逐像素覆盖、实际声音、原速流畅度及真机。
+
 - [#331](https://github.com/jinzhx2026/duo-reader/actions/runs/50589184587) [068d80b](https://github.com/jinzhx2026/duo-reader/commit/068d80bff58ea7993381f10f563aad0183ff08b9) [原速录像与失败附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50589184587/artifacts/17351158605)。XCTest 在处理中断后报告开屏按钮引用失效，应用有 controls-ready 无 threshold-tap，未进入书架，不能判断修补有效。最后一次重开复测改为确认开屏存在及应用在前台后点击全屏中央，仍检查开屏消失、前台状态及个人书架可点击。
 
 - [#330](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679) [22881bc](https://github.com/jinzhx2026/duo-reader/commit/22881bc164e4c3541a3629ffac3ca60ce106c06d) [手机原速录像和 44 份附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679/artifacts/17350632379)。已导入两册，EPUB《远方的钟声》打开、长按听书、第 1 页第 1 句、设置返回首段文字一致、工具隐藏均通过。合书后出现独立故障，已记录 returned 与 controls-enabled，个人书架按钮可查但持续 15 秒不可点，未完成重开。下一轮只修个人书架入口，装饰外指定点击形状，在预览转为可交互时更新按钮身份。保持 15 秒断言并留存失败几何。
