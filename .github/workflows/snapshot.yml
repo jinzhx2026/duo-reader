@@ -455,12 +455,14 @@ jobs:
           ENTRY_REGRESSION: ${{ contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
           TOOL_CASE: ${{ contains(github.event.head_commit.message, '[hall-regression]') && (matrix.suite == 'hall' && 'testCollectionMotion' || 'testUnifiedCollection') || contains(github.event.head_commit.message, '[rack-video]') && 'testCollectionMotion' || contains(github.event.head_commit.message, '[collection-video]') && 'testUnifiedCollection' || matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
+          entryArgs=()
           if [[ "$ENTRY_REGRESSION" == true ]]; then
+            entryArgs=(-resultBundlePath Entry.xcresult)
             TOOL_CASE=testTimedLibraryEntry
           fi
           python ci/record_shelf.py xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
-            -only-testing:DuoReaderUITests/ReadingModeVideoTests/$TOOL_CASE \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/$TOOL_CASE "${entryArgs[@]}" \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
           python -m pip install 'imageio-ffmpeg==0.6.0'
           python ci/record_shelf.py --verify
@@ -469,10 +471,16 @@ jobs:
         run: |
           container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
           if [[ -f "$container/tmp/shelf-events.tsv" ]]; then
+            mkdir -p shelf
+            cp "$container/tmp/shelf-events.tsv" shelf/timed-events.tsv
             cat "$container/tmp/shelf-events.tsv"
           fi
+          if [[ -d Entry.xcresult ]]; then
+            mkdir -p shelf
+            xcrun xcresulttool export attachments --path Entry.xcresult --output-path shelf/entry-attachments
+          fi
       - name: Check untouched threshold after recording the timed launch
-        if: success() && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]')
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
         run: |
           xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \

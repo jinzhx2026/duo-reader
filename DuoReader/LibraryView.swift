@@ -239,7 +239,7 @@ struct LibraryView: View {
                             } label: { Image(systemName: "books.vertical").frame(width: 44, height: 44).contentShape(Rectangle()) }
                             .accessibilityLabel("分馆").accessibilityIdentifier("library-categories")
                         }
-                        DuoBarItem(placement: .bottomBar) { bookstoreButton }
+                        DuoBarItem(placement: .bottomBar) { bookstoreButton(native: true) }
                         DuoBarItem(placement: .bottomBar) {
                             Button { editing = true; categoriesOpen = false; stopRotation() } label: {
                                 Image(systemName: "magnifyingglass").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -485,7 +485,7 @@ struct LibraryView: View {
             .accessibilityLabel("读者服务台").accessibilityIdentifier("library-settings")
     }
 
-    private var bookstoreButton: some View {
+    private func bookstoreButton(native: Bool) -> some View {
         Button {
             editing = false
             categoriesOpen = false
@@ -493,9 +493,16 @@ struct LibraryView: View {
             stopRotation()
             beforeEdit = collection.revision
             holdingRacks = true
+            ArchiveAudit.record("bookstore-tap")
             bookstoreOpen = true
         } label: {
-            Image(systemName: "storefront").frame(width: 44, height: 44).contentShape(Rectangle())
+            let icon = Image(systemName: "storefront").frame(width: 44, height: 44)
+            if native {
+                icon.contentShape(Rectangle())
+            } else {
+                // Keep the decorative glass inside the label, like the adjacent atlas.
+                icon.glassPill(radius: 22).contentShape(Rectangle())
+            }
         }.accessibilityLabel("书店").accessibilityIdentifier("library-store")
     }
 
@@ -743,7 +750,7 @@ struct LibraryView: View {
                     zoneButton(zone, vertical: side).environment(\.colorScheme, .dark)
                 }
             }.glassPill(radius: 22)
-            bookstoreButton.glassOrb()
+            bookstoreButton(native: false)
             Button(action: visitAtlas) {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")

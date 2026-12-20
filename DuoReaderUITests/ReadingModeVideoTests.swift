@@ -537,7 +537,17 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
         let store = app.buttons["library-store"]
         XCTAssertTrue(store.waitForExistence(timeout: 30))
-        XCTAssertTrue(store.isHittable)
+        let start = ProcessInfo.processInfo.systemUptime
+        guard store.wait(for: \.isHittable, toEqual: true, timeout: 15) else {
+            XCTContext.runActivity(named: "Store hit test timeout") { activity in
+                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shot.lifetime = .keepAlways
+                activity.add(shot)
+            }
+            XCTFail("Store still not hittable. Frame: \(store.frame), enabled: \(store.isEnabled)")
+            return
+        }
+        print("ENTRY store hit test wait", ProcessInfo.processInfo.systemUptime - start)
         store.tap()
         XCTAssertTrue(app.buttons["collection-back"].waitForExistence(timeout: 30))
         print("ENTRY store confirmed", ProcessInfo.processInfo.systemUptime)
