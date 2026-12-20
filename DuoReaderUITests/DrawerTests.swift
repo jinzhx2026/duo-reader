@@ -406,7 +406,8 @@ final class DrawerTests: XCTestCase {
         try tap(app.buttons["collection-local"])
         Thread.sleep(forTimeInterval: 3)
         _ = capture("system-picker")
-        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "OrbitD10")).firstMatch
+        let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", "OrbitD10", "OrbitD10")).firstMatch
+        let folder = app.cells["知树阅读, Container"]
         func choose(_ names: [String]) throws -> Bool {
             let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names as NSArray)).firstMatch
             if entry.waitForExistence(timeout: 2), entry.isHittable {
@@ -418,7 +419,12 @@ final class DrawerTests: XCTestCase {
         }
         for _ in 0..<5 {
             if file.waitForExistence(timeout: 2) { break }
-            if try choose(["知树阅读","DuoReader"]) { continue }
+            if folder.waitForExistence(timeout: 3) {
+                try tap(folder)
+                _ = capture("folder-opened")
+                if !file.waitForExistence(timeout: 12) { print(app.debugDescription) }
+                break
+            }
             if try choose(["On My iPhone","我的 iPhone","On My iPhone Duo"]) { continue }
             if try choose(["Browse","浏览"]) { continue }
             break

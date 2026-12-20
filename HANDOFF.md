@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 / D10 · [#363](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541) 32f0dbc 失败
+Duo iPhone19,4 [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17387604675) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388470810)，iPhone 17 iPhone18,3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388665115) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388301158)。均 27.3，本地 → Browse，点击知树阅读 StaticText 后末态仍是 On My iPhone，系统 Cell 标识为“知树阅读, Container”，内容 1 item。Duo 缩略图可见空架和文件夹，录像未完整复看。未选文件。第一次修订仅改 XCTest，直点系统 Cell，保存进入后截图并等待文档 Cell。
+
 ### D09 / D10 · OrbitD10 系统选取待验
 Duo 优先、iPhone 17 对照，仅 27.3。CI 仅在本专项生成的模拟器 plist 开启文件共享，Documents 新建自制 OrbitD10.txt，-orbitPicker 使用 UUID 临时空馆且跳过共享扫描。走本地多选文件面板，预期文学 1-A02，检索后折展、回收、撤销及复核。未用导入按钮夹具。已检查 YAML 和 shell 语法，待抓系统面板与书架原速，未验证真机、倒扣或合书返回。
 
