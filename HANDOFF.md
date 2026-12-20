@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · 空历史专项通过，五书顺序仍待验
+- Duo 27.3 iPhone19,4 [#368](https://github.com/jinzhx2026/duo-reader/actions/runs/50689163602) 1550cea testDuoRecent 133.617 秒通过。[原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50689163602/artifacts/17391966614) 180.74 秒，125.498–144.323 秒为黑段；[截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50689163602/artifacts/17391847278) 六张缩略复核有展开画面与正文，不能据外屏断言内屏黑屏。XCUIHinge 0→180→0，外屏 466×678，展开 950.67×668.67，首卡 83.67×44 点，等待后可命中且在屏内。#367 瞬时失败原因未定，本次仅改测试取证和等待，未改点击区域。
+- iPhone 17 27.3 iPhone18,3 复用 #367 53844de 同应用结果，四张截图抽看，原速 143.46 秒。两端缩宽 160 检测 ≥0.25 秒近黑段，手机未检出。无连续人工流畅度结论。
+- 模型两端确认原二层来源仅一册未读书，固定样书四本。UI 分别在首层、上楼二层全层及 Duo 折展检查四个书名和编号；实际点击在 Duo 合回后及手机，均有 navigate-2-all → D01-read-reader.sample.mist-floor-1-prior-0。未逐张点其余卡。真机、半折、倒扣待验。下一步独立做五本挤出、重复置顶、移除恢复和跨层重启，重启需同一隔离历史键与临时库。
+
 ### D01 · [#367](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912) 53844de 部分失败
 Duo 27.3 [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391830418) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391716391)：首层及二层四书通过，展开四书匹配后第 547 行首卡 isHittable 失败。两张缩略截图只有外屏。仅 Duo 复验，提前截图和边界日志，等待命中并保留失败层级。iPhone 17 [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17390918278) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391845262) 97.211 秒通过，模型旧来源一册、全层上楼、点样书阅读 mist 首层且历史 0 已核对。未全程复看。
 
