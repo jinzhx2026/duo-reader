@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D04/D10 · [#361](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608) ffc04d1 整轮失败
+- Duo 27.3 iPhone19,4，文学2 从 1-A03 移到技术 2-A01，文学1 仍在 1-A02。搜索及实点第五架后 DrawerTests:196 等 zone-0 已到馆超时，未验后续。LibraryView 仅 systemTools && categoriesOpen 时挂载抽屉，初始关闭。#359 先选地理已打开，此路径未打开。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17385827370) · [失败证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17386401037)。
+- iPhone 17 27.3 iPhone18,3 testPhoneCycle 269.872 秒通过，实点多选移架、查 2-A01、移入回收站、楼层入口消失、单册恢复后重新检索，原书位不变。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17386725385) · [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17385539894)。
+- 仅修正测试，Duo 抽屉未挂载时先断言目标书、留图再实点分馆，保留已到馆与边界断言。第一次 Duo 专项复验待查。录像未通看，书皮动画、黑帧与真机待验。
+
 ### D04/D10 · 基于 e7c4634，移架与回收 UI 专项待验
 临时库仅预置文学1和文学2。testDuoCycle / testPhoneCycle 经开屏、馆藏管理多选移至空技术分类，核对原位、2-A01 检索定位、Duo 展开合回、移入回收站后退层、单册恢复再检索。不进阅读，不触发永久删除，不等于文件导入。仅 27.3，脚本及 YAML 检查通过，UI 和书皮视觉待查。
 

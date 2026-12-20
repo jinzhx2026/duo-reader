@@ -192,6 +192,13 @@ final class DrawerTests: XCTestCase {
         try tap(rack)
         XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
         let active = app.buttons["zone-0"]
+        if cycling && menu.exists && !active.exists {
+            // On Duo the category buttons are mounted only inside the open drawer.
+            XCTAssertTrue(first.waitForExistence(timeout: 15))
+            XCTAssertEqual(first.label, targetTitle)
+            _ = capture("located-before-drawer")
+            try tap(menu)
+        }
         let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: active)
         XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 25), .completed)
         try verifyFloor("upstairs")
