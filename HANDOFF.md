@@ -2,6 +2,14 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 按 #338 事件离线验证连续采样归属
+
+[作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) PID 12986 单调时钟。assembled 到 scene-ready 154.270 ms，其中订阅至回调 87.704 ms、回调至主执行器标记 60.529 ms。其余为两端标记间隔。两个子区间不代表 GPU 呈现。
+
+使用 [原附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/artifacts/17358963100) 的 timed-events.tsv 或 ZIP 执行 python3 ci/b03_windows.py timed-events.tsv。默认只做模拟。假设无丢帧、等间隔、每帧时间误差上限 ±2 ms，10 ms 周期的两个子区间最少分别容纳 8 和 5 个模拟点，20 ms 对应 4 和 2。误差假设未实测。python3 ci/test_b03_windows.py 六项通过，含 0.1 ms 步进扫描起始相位。命令入口用日志及三帧模拟数据复核，分别归属两个窗口各一帧，跨界一帧保留未归类。
+
+--samples samples.jsonl 需要同一进程、主线程、逐帧 systemUptime 秒、误差上界和符号栈，格式见脚本。下一步先确认可导出同一时基的真实逐帧数据及误差，测丢帧与干扰。旧 sample 汇总文件无逐帧时间，不可转换冒充。未接入采集器或替换 CI 验收，未启动模拟器，无新录屏或性能结论。
+
 ### B03 · #338 采样失败离线处置
 
 按 [#338](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) PID 12986 注入 sample 的 12 秒 TimeoutExpired，复现原线程异常。ci/profile_entry.py 现在记录目标进程、事件墙钟、命令起止及错误，超时后停止，不重试。ci/record_shelf.py 将三个窗口的状态写到 shelf/profile.json，未执行项标 not-collected。原始超时原因仍未知。
