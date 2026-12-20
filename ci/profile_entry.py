@@ -18,14 +18,21 @@ def main_stack(report):
 
 def profile(stop):
     root = None
+    started = time.time()
+    status = "container unavailable"
     while not stop.wait(0.5):
         result = subprocess.run(["xcrun", "simctl", "get_app_container",
                                  os.environ["DUO_UDID"], "com.jin.duoreader", "data"],
                                 capture_output=True, text=True, timeout=10)
         if result.returncode == 0 and result.stdout.strip():
             root = Path(result.stdout.strip()) / "tmp/shelf-events.tsv"
-            break
-    if not root:
+            if root.is_file() and root.stat().st_mtime >= started:
+                if any(line.endswith("\tthreshold-tap") for line in root.read_text().splitlines()):
+                    print("PROFILE source found", time.time(), flush=True)
+                    break
+            status = "no fresh threshold-tap"
+    else:
+        print("PROFILE stopped:", status, flush=True)
         return
     pid = None
     for stage, end in [("threshold-tap", "assembling"), ("assembled", "scene-ready"),
@@ -39,6 +46,7 @@ def profile(stop):
                 continue
             proc, _, wall, _ = matches[-1]
             if not proc.isdecimal() or (pid and proc != pid):
+                print("PROFILE invalid or changed PID", flush=True)
                 return
             if any(x[-1] == end for x in rows):
                 print("Missed profile", stage, flush=True)
@@ -61,4 +69,5 @@ def profile(stop):
             print("MAIN", stage, len(graph), "\n" + "\n".join(graph[:90]), flush=True)
             break
         if stop.is_set():
+            print("PROFILE stopped at", stage, flush=True)
             return

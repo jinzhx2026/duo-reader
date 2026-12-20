@@ -2,9 +2,25 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#336 iPhone](https://github.com/jinzhx2026/duo-reader/actions/runs/50605722711/job/156150470828) 功能通过，调用栈缺失
+
+[8b5e936](https://github.com/jinzhx2026/duo-reader/commit/8b5e9365461937a10fb076a7ab90a63880291cd3) · [原速 selection.mp4 和 timed-events.tsv](https://github.com/jinzhx2026/duo-reader/actions/runs/50605722711/artifacts/17357933060)。CI 解码通过，未原速观看。作业日志 PID 12481 经 ci/measure_b03.py 严格检查。开屏后 0.377 秒程序入馆，17.314 秒后解除点击限制，再过 5.414 秒 XCTest 点击书店，0.607 秒后显示，collection-back 断言通过。单次模拟器诊断，无提速结论。未测 Duo、真机、实际触摸入馆、GPU 呈现或 D09。
+
+|相邻边界的独立对照（秒）|经过时间|主线程 CPU 差值|
+|---|---:|---:|
+|entrance-state-set → library-appear|4.626|1.772|
+|hall-start → hall-end|3.231|2.998|
+|racks-start → racks-end|2.540|1.814|
+|assembled → scene-ready|1.898|0.168|
+|threshold-ready → threshold-dismissed|4.272|0.246|
+
+按每个 probe-cpu 的同名边界做差。LibraryHall.install 所在区间主线程计算占约 93%。组装后及退场区间分别约 9% 和 6%，持续主线程计算解释不了大部分时间。订阅至回调 0.152 秒，回调至主执行器标记 1.734 秒。退场主队列延迟 4.167 秒与睡眠至恢复 4.270 秒重叠。不能据此判定具体锁、驱动或调度。
+
+ENTRY_PROFILE=true 但日志无 PROFILE 或 MAIN。工作流先安装应用，原采样器只查询一次成功的容器路径，若测试启动更换容器则可能静默漏采，未确认实际换过。本提交让 ci/profile_entry.py 重新查询直至本次 TSV 出现 threshold-tap，增加停止原因。离线模拟旧路径切换、三次采样及无事件停止通过，未在 macOS 复验。下一断点为验证 PROFILE source found、PID 和三个采样窗口，检查主线程叶栈及线程状态，必要时用 Instruments System Trace 区分阻塞与可运行但未调度。
+
 ### B03 · 单手机采样设计
 
-#335 的 SceneEvents.Update 收到后经 Task @MainActor 才能执行 readiness.cancel 和 onInstalled。LibraryHall.install 和 buildGalleries 位于组装区间，不能直接解释组装前或组装后的等待。检查 RealityView 创建与渲染提交是否在主线程同步等待。新增模拟器主线程 CPU 计数，ci/profile_entry.py 按进程和 TSV 阶段采样三次，各一秒。对照 PROFILE 起止与事件墙钟，跨界栈不归因。CPU 差值低仍需栈证据区分同步等待与调度。Python 语法和模拟栈解析通过，待 CI。
+#335 的 SceneEvents.Update 收到后经 Task @MainActor 才能执行 readiness.cancel 和 onInstalled。LibraryHall.install 和 buildGalleries 位于组装区间，不能直接解释组装前或组装后的等待。检查 RealityView 创建与渲染提交是否在主线程同步等待。新增模拟器主线程 CPU 计数，ci/profile_entry.py 按进程和 TSV 阶段采样三次，各一秒。对照 PROFILE 起止与事件墙钟，跨界栈不归因。CPU 差值低仍需栈证据区分同步等待与调度。Python 语法和模拟栈解析通过，运行结果见上。
 
 ### B03 · [#335 探针诊断已提前完成](https://github.com/jinzhx2026/duo-reader/actions/runs/50599052621)
 
