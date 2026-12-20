@@ -213,7 +213,62 @@ final class CollectionStore: ObservableObject {
     @Published var busy = false
     @Published var arrival: String?
     @Published private(set) var jacketRevision = 0
-    private let root = URL.applicationSupportDirectory.appendingPathComponent("Collection", isDirectory: true)
+    private let root: URL = {
+        #if targetEnvironment(simulator)
+        if CollectionStore.fiveRackTest {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("FiveRacks-" + UUID().uuidString)
+        }
+        #endif
+        return URL.applicationSupportDirectory.appendingPathComponent("Collection", isDirectory: true)
+    }()
+
+    #if targetEnvironment(simulator)
+    private static var fiveRackTest: Bool {
+        ProcessInfo.processInfo.arguments.contains("-fiveRackTest")
+    }
+
+    // Exercise the real index, rack layout, directory and floor clamping before
+    // constructing the independent one-book UI fixture. No external imports.
+    private func prepareFiveRacks() throws {
+        func book(_ n: Int, _ group: String) -> OwnedVolume {
+            OwnedVolume(id: String(format: "%064x", n), title: group == "tech" ? "第五架校验册" : "文学\(n)",
+                        author: "目录测试", file: "sample\(n).txt", source: nil,
+                        hints: "样本\n仅供楼层定位", group: group, manual: true)
+        }
+        func checkCycle(_ group: String, base: Int) {
+            index = CollectionIndex()
+            index.volumes = (0..<base).map { book($0 + 1, group) }
+            arrange()
+            precondition(racks.count == 4 && racks[0].books.count == base && floor == 0)
+            let added = book(base + 1, group)
+            index.volumes.append(added)
+            arrange()
+            precondition(racks.count == 5 && racks[4].groupID == group && racks[4].books.count == 1)
+            precondition(directory.lookup(" 2-a01 ")?.book.storageKey == added.storageKey)
+            precondition(directory.lookup("2-B01") == nil)
+            let hits = HallLevel.matching(racks, query: "2-a01")
+            precondition(hits.count == 1 && hits[0].id == 1 && hits[0].racks == [4])
+            showFloor(1)
+            precondition(floor == 1 && display.map(\.storageKey) == [added.storageKey])
+            index.archive([added.id])
+            arrange()
+            precondition(floor == 0 && racks.count == 4 && racks[0].books.count == base)
+            precondition(directory.byBook.count == base && directory.lookup("2-A01") == nil)
+            precondition(HallLevel.matching(racks, query: "").count == 1)
+            precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
+        }
+        checkCycle("literature", base: 6)
+        checkCycle("tech", base: 0)
+        index = CollectionIndex()
+        let sample = book(99, "tech")
+        index.volumes = [sample]
+        try sample.hints.write(to: root.appendingPathComponent(sample.file), atomically: true, encoding: .utf8)
+        try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+        try "literature=6-7-6 tech=0-1-0 floor=0 directory=removed".write(
+            to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
+    }
+    #endif
+
     private var manifest: URL { root.appendingPathComponent("index.json") }
     private var locked = false
     private var pending = [(URL, BookSource?)]()
@@ -223,6 +278,12 @@ final class CollectionStore: ObservableObject {
         defer { arrange() }
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            #if targetEnvironment(simulator)
+            if Self.fiveRackTest {
+                try prepareFiveRacks()
+                return
+            }
+            #endif
             if FileManager.default.fileExists(atPath: manifest.path) {
                 index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
                 let existing = index.volumes + index.bin.map(\.book)
@@ -384,6 +445,9 @@ final class CollectionStore: ObservableObject {
     }
 
     func receive(_ urls: [URL]) {
+        #if targetEnvironment(simulator)
+        if Self.fiveRackTest { return }
+        #endif
         for url in urls where url.isFileURL {
             guard url.startAccessingSecurityScopedResource() else {
                 copyLocal(url, scoped: false)
@@ -407,6 +471,9 @@ final class CollectionStore: ObservableObject {
     }
 
     func collect() {
+        #if targetEnvironment(simulator)
+        if Self.fiveRackTest { return }
+        #endif
         for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
                                                                       options: .skipsHiddenFiles)) ?? []

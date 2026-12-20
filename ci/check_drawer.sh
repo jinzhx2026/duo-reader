@@ -10,9 +10,19 @@ if [[ "$SUITE" == drawer-duo ]]; then
   test -n "$outer"
   display=(--display="$outer")
 fi
+if [[ "${FIVE_RACKS:-false}" == true ]]; then
+  testcase=testPhoneFloors
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
+fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 drawer/session.mp4 >drawer/video.log 2>&1 &
 pid=$!
 finish_capture() {
+  if [[ "${FIVE_RACKS:-false}" == true ]]; then
+    container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+    for report in "$container"/tmp/FiveRacks-*/cycles.txt; do
+      if [[ -f "$report" ]]; then cp "$report" drawer/cycles.txt; fi
+    done
+  fi
   kill -INT "$pid" || true
   wait "$pid" || true
   if [[ -d Drawer.xcresult ]]; then
@@ -27,4 +37,9 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
-grep -F "DRAWER reset" drawer/test.log
+if [[ "${FIVE_RACKS:-false}" == true ]]; then
+  grep -F "literature=6-7-6 tech=0-1-0 floor=0 directory=removed" drawer/cycles.txt
+  grep -F "FLOORS restored 长河落日" drawer/test.log
+else
+  grep -F "DRAWER reset" drawer/test.log
+fi

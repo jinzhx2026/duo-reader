@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D02/D04 · 1d27da3 后五架专项
+Duo 优先和 iPhone 17 对照仅 27.3。-fiveRackTest 模拟器专用临时根目录，跳过共享收件箱和打开文件。先独立运行文学 6→7→6 与技术 0→1→0，校验实际层数、楼层回落、书位移除并输出 cycles.txt。重新建技术一册独立夹具，从开屏进地理，搜索 2-a01，点击技术架，核对三空位和实书，Duo 半折/展开/合回，显式点回地理。脚本语法、YAML、边界算例通过。待查本提交 drawer-duo/phone 日志、截图及外屏原速；不涉及真机或实际删除操作。
+
 ### D02/D04 · ca92c4e · 多楼层短断点，未运行新 CI
 - 已核对 ROADMAP D10 及 #301 历史摘要（未重新取得原始附件）。ReadingModeVideoTests.testCollectionMotion 经个人书架入库、改名及移动《陋室铭》到技术，再验 2-A01、level-rack-4、下楼和书位检索。可复用这些控件及断言。-collectionFixture 依赖另点 import-fixture，仅验证两册，不保证启动即五架。勿重走 D09 或重跑 #358。
 - 当前 CollectionStore.swift 的 HallRack.layout 保留 literature/geography/astronomy/maps 四架，基础类第七册才扩架，其他类首册扩架。HallLevel.matching 按四架分层，过滤保留绝对索引，count 为全层总数。RackDirectory.lookup 对书位去空格转大写。LibraryView.zoneButton 对不存在的索引标空位并禁用，目录仅为实际架生成 tile。点击下楼调用 go(上一层,nil)，会清除分馆筛选；回原馆须显式点原架。

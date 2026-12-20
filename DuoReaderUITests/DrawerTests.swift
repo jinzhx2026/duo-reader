@@ -19,9 +19,10 @@ final class DrawerTests: XCTestCase {
         item.tap()
     }
 
-    private func start(native: Bool) throws {
+    private func start(native: Bool, levels: Bool = false) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
+        if levels { app.launchArguments.append("-fiveRackTest") }
         app.launch()
         let enter = app.buttons["enter-library"]
         XCTAssertTrue(enter.waitForExistence(timeout: 60))
@@ -32,21 +33,20 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 12))
         title = second.label
         XCTAssertFalse(title.isEmpty)
-        XCTAssertFalse(app.buttons["hall-levels"].exists)
+        XCTAssertEqual(app.buttons["hall-levels"].exists, levels)
         if native {
             XCTAssertFalse(zone.exists)
             try tap(menu)
         } else { XCTAssertFalse(menu.exists) }
-        try inspect("initial", filtered: false)
+        if !levels { try inspect("initial", filtered: false) }
         try tap(zone)
         XCTAssertTrue(first.waitForNonExistence(timeout: 15))
         let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: zone)
         XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 15), .completed)
-        try inspect("filtered", filtered: true)
+        if !levels { try inspect("filtered", filtered: true) }
     }
 
-    private func inspect(_ name: String, filtered: Bool) throws {
-        XCTAssertTrue(zone.waitForExistence(timeout: 12))
+    private func capture(_ name: String) -> CGRect {
         Thread.sleep(forTimeInterval: 0.8)
         // During handoff, XCUIScreen can lag the live app window (#357).
         // Retain each mismatch. Never choose an image by brightness or content.
@@ -79,6 +79,12 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(max(host.width, host.height), max(size.width, size.height), accuracy: 0.5)
         let bounds = CGRect(origin: host.origin, size: size)
         print("DRAWER window=\(host) displayed=\(bounds)")
+        return bounds
+    }
+
+    private func inspect(_ name: String, filtered: Bool) throws {
+        XCTAssertTrue(zone.waitForExistence(timeout: 12))
+        let bounds = capture(name)
         let query = app.textFields["book-query"].frame
         let native = menu.exists
         print("DRAWER \(name) epoch=\(Date().timeIntervalSince1970) host=\(bounds) native=\(native) query=\(query) book=\(second.label) zone=\(zone.value ?? "-")")
@@ -150,5 +156,118 @@ final class DrawerTests: XCTestCase {
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
         try inspect("landscape", filtered: true)
         try resetFilter()
+    }
+
+    private func checkTile(_ item: XCUIElement, _ bounds: CGRect) {
+        print("FLOORS \(item.identifier) label=\(item.label) frame=\(item.frame) hit=\(item.isHittable)")
+        XCTAssertTrue(item.isHittable && bounds.contains(item.frame))
+        XCTAssertGreaterThanOrEqual(item.frame.height, 43.9)
+    }
+
+    private func goUp(native: Bool) throws {
+        try start(native: native, levels: true)
+        XCTAssertEqual(title, "长河落日")
+        XCTAssertEqual(zone.label, "地理")
+        try tap(app.buttons["hall-levels"])
+        let filter = app.textFields["levels-filter"]
+        try tap(filter)
+        filter.typeText("2-a01")
+        let hit = app.buttons["level-book-2-A01"]
+        XCTAssertTrue(hit.waitForExistence(timeout: 16))
+        XCTAssertTrue(hit.label.contains("第五架校验册") && hit.label.contains("2-A01"))
+        XCTAssertFalse(app.buttons["level-book-2-B01"].exists)
+        XCTAssertFalse(app.buttons["floor-0"].exists)
+        let rack = app.buttons["level-rack-4"]
+        XCTAssertTrue(rack.waitForExistence(timeout: 10))
+        XCTAssertTrue(rack.label.contains("技术") && rack.label.contains("1 册"))
+        checkTile(hit, capture("search"))
+        if !rack.isHittable { app.swipeUp() }
+        checkTile(rack, capture("fifth-rack"))
+        try tap(rack)
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        let active = app.buttons["zone-0"]
+        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: active)
+        XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 25), .completed)
+        try verifyFloor("upstairs")
+    }
+
+    private func verifyFloor(_ stage: String) throws {
+        let bounds = capture(stage)
+        let tech = app.buttons["zone-0"]
+        XCTAssertEqual(tech.label, "技术")
+        XCTAssertEqual(tech.value as? String, "已到馆")
+        XCTAssertTrue(first.waitForExistence(timeout: 12))
+        XCTAssertEqual(first.label, "第五架校验册")
+        XCTAssertFalse(second.exists)
+        print("FLOORS \(stage) epoch=\(Date().timeIntervalSince1970) book=\(first.label) display=\(bounds)")
+        checkTile(tech, bounds)
+        checkTile(first, bounds)
+        let levels = app.buttons["hall-levels"]
+        XCTAssertTrue(levels.isHittable && bounds.contains(levels.frame))
+        var frames = [tech.frame]
+        for i in 1...3 {
+            let empty = app.buttons["zone-\(i)"]
+            XCTAssertTrue(empty.exists && !empty.isEnabled)
+            XCTAssertEqual(empty.label, "空位")
+            let r = empty.frame
+            XCTAssertTrue(bounds.contains(r))
+            XCTAssertGreaterThanOrEqual(min(r.width, r.height), 43.9)
+            XCTAssertFalse(frames.contains { $0.insetBy(dx: 1, dy: 1).intersects(r.insetBy(dx: 1, dy: 1)) })
+            frames.append(r)
+        }
+        for frame in frames {
+            XCTAssertFalse(frame.intersects(levels.frame) || frame.intersects(first.frame))
+            if menu.exists { XCTAssertFalse(frame.intersects(menu.frame)) }
+        }
+    }
+
+    private func returnToGeography() throws {
+        try tap(app.buttons["hall-levels"])
+        XCTAssertTrue(app.buttons["上楼"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["上楼"].isEnabled)
+        let geo = app.buttons["level-rack-1"]
+        if !geo.isHittable { app.swipeDown() }
+        XCTAssertTrue(geo.waitForExistence(timeout: 10))
+        XCTAssertTrue(geo.label.contains("地理"))
+        checkTile(geo, capture("downstairs"))
+        try tap(geo)
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: zone)
+        XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 20), .completed)
+        XCTAssertEqual(zone.label, "地理")
+        try inspect("geography-return", filtered: true)
+        try tap(app.buttons["hall-levels"])
+        XCTAssertTrue(app.buttons["下楼"].waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["下楼"].isEnabled)
+        try tap(app.buttons["levels-close"])
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 12))
+        XCTAssertEqual(second.label, title)
+        print("FLOORS restored \(title) epoch=\(Date().timeIntervalSince1970)")
+    }
+
+    func testDuoFloors() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try goUp(native: true)
+        let cover = app.frame.size
+        for (stage, angle) in [("half", CGFloat.pi/2), ("open", .pi), ("cover", 0)] {
+            h.angle = angle
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(app.frame.size == cover, angle == 0)
+            try verifyFloor(stage)
+        }
+        try returnToGeography()
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
+
+    func testPhoneFloors() throws {
+        try goUp(native: false)
+        try returnToGeography()
     }
 }
