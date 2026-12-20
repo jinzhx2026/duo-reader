@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 拉丝材质仅失败时赋纯色
+
+brushed 的 baseColor 原本先设 tint，若 TextureResource.generate 成功则在任何消费者读取前整值覆盖。只保留失败分支的 tint。核对无 CGImage、纹理失败、成功三路径和两种金属参数，最终赋值表达式一致。图像绘制、材质初始化位置、光照参数、实体挂载顺序不变。distantMetal 无此覆盖，生产函数不变。模拟器 finish-* 标记位于各操作之前，区分绘图、纹理资源、构造和属性赋值。同步 API 耗时不能视作 GPU 执行时间。沿用 #344 的手机早入馆测试和几何断言。
+
 ### B03 · [#344 iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50618675096/job/156191109132) 场馆主要耗时集中在两次材质创建
 
 [6024b6c](https://github.com/jinzhx2026/duo-reader/commit/6024b6cdd33821c021bfde2c7e203dc9f8ce2844) · [原速录屏和 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50618675096/artifacts/17363980248)。Xcode 27.3，PID 17962，几何等价、构建、早入馆无预载与书店 collection-back 通过。显示后 0.503 秒程序入馆，动作至场景就绪 20.100 秒，至控件启用 25.365 秒，XCTest 在动作后 33.309 秒点击，0.635 秒后书店显示。录屏 CI 解码通过，未人工原速观看。未测真机、Duo、阅读或 D09。仅诊断单次，不认定性能变化。

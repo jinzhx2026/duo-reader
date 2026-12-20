@@ -236,6 +236,9 @@ enum LibraryHall {
     // in object-space. The metal roughness still responds to real lights as
     // these rails travel through the scene, independent of the camera.
     private static func brushed(_ color: UIColor, metal: Bool) -> PhysicallyBasedMaterial {
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-draw")
+        #endif
         let bounds = CGRect(x: 0, y: 0, width: 128, height: 512)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -259,14 +262,36 @@ enum LibraryHall {
                 c.drawLinearGradient(g, start: .zero, end: CGPoint(x: 128, y: 0), options: [])
             }
         }
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-init")
+        #endif
         var finish = PhysicallyBasedMaterial()
-        finish.baseColor = .init(tint: color)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-texture")
+        #endif
         if let cg = image.cgImage,
            let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("finish-base")
+            #endif
             finish.baseColor = .init(texture: .init(texture))
+        } else {
+            #if targetEnvironment(simulator)
+            ArchiveAudit.mark("finish-fallback")
+            #endif
+            finish.baseColor = .init(tint: color)
         }
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-roughness")
+        #endif
         finish.roughness = .init(floatLiteral: metal ? 0.29 : 0.51)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-metallic")
+        #endif
         finish.metallic = .init(floatLiteral: metal ? 0.68 : 0.12)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-return")
+        #endif
         return finish
     }
 
@@ -310,12 +335,33 @@ enum LibraryHall {
     // The far sections pick up a soft floor of scattered light. Their
     // brighter faces still vary with the angle to the key and window.
     private static func distantMetal(_ rgb: SIMD3<Float>, haze: Float) -> PhysicallyBasedMaterial {
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-init")
+        #endif
         var m = PhysicallyBasedMaterial()
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-base")
+        #endif
         m.baseColor = .init(tint: UIColor(red: CGFloat(rgb.x), green: CGFloat(rgb.y), blue: CGFloat(rgb.z), alpha: 1))
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-roughness")
+        #endif
         m.roughness = .init(floatLiteral: 0.54)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-metallic")
+        #endif
         m.metallic = .init(floatLiteral: 0.43)
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-emissive")
+        #endif
         m.emissiveColor = .init(color: UIColor(red: 0.29, green: 0.34, blue: 0.38, alpha: 1))
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-intensity")
+        #endif
         m.emissiveIntensity = haze
+        #if targetEnvironment(simulator)
+        ArchiveAudit.mark("finish-return")
+        #endif
         return m
     }
 
