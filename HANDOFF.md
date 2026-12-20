@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 / D10 · TXT 服务双端通过，系统入口未通过
+Duo #365 d0cbb49 仅 testDuoService 通过，外屏 301.32–311.13 秒黑段；详见下方。iPhone 17 [#366](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557) a9a630c，iPhone18,3 模拟器 27.3，仅 testPhoneService 首启 177.150 秒通过。与 #365 应用代码相同，独立 CI 入口排除 Picker。直送真实 TXT 文件，导入、检索和撤销移除后均为 OrbitD10，文学 1-A02。[手机原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557/artifacts/17389574986) 217.98 秒，[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557/artifacts/17390995377)。每 5 秒抽看同槽位星图、紫色书脊、移除、恢复。宽 160 检查未见 ≥0.25 秒的 98% 近黑段。两端均未全程原速人工复核，馆藏面板遮住部分过渡，不能判定替换动画流畅。未进入阅读。
+下一断点：保留 #365 手机二次打开退出，取终止报告核实原因。系统选取复验封存，需独立确认首次键盘引导及搜索建议提交。真机折展、倒扣、系统分享和原 D09 合书问题仍待验。
+
 ### D09 / D10 · [#365](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925) d0cbb49 整轮失败
 - Duo 27.3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389811838) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389598522) 452.77 秒。独立 testDuoService 161.467 秒通过，临时空馆直送自制 TXT 到 receive，检索 OrbitD10，文学 1-A02；XCUIHinge 0→180→0 可命中，实际多选移除、确认、撤销后原位恢复。每 5 秒抽看，紫色书脊出现、消失、恢复。缩宽 160 黑段扫描 301.323–311.132 秒，外屏未记录完整交接，不能归因为应用黑屏。连续替换动画、真机、倒扣未验。
 - 手机 27.3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389931110) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389309217) 每 5 秒抽看，第二次开屏后回桌面，点击 enter-library 报应用未运行，尚未调用服务。单独以新环境首启只跑手机服务，对照二次启动，不预判原因。
