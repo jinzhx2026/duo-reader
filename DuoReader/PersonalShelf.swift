@@ -277,6 +277,12 @@ struct PersonalShelfView: View {
                     if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }
                     if store.busy { ProgressView("正在入馆…") }
                     #if targetEnvironment(simulator)
+                    if ProcessInfo.processInfo.arguments.contains("-orbitPicker"),
+                       ProcessInfo.processInfo.arguments.contains("-orbitService"), store.index.volumes.isEmpty, store.index.bin.isEmpty {
+                        Button("仅测试导入服务") {
+                            store.receive([URL.documentsDirectory.appendingPathComponent("OrbitD10.txt")])
+                        }.accessibilityIdentifier("orbit-service-only")
+                    }
                     if ProcessInfo.processInfo.arguments.contains("-collectionFixture") {
                         Button("导入测试文件") {
                             if let txt = Bundle.main.url(forResource: "ImportProof", withExtension: "txt"),

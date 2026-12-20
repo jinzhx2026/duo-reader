@@ -4,6 +4,7 @@ mkdir -p drawer
 cp shots/displays.txt drawer/
 testcase=testPhoneDirectory
 display=()
+extra=()
 if [[ "$SUITE" == drawer-duo ]]; then
   testcase=testDuoDrawer
   outer=$(sed -nE 's/.*\(([0-9]+)\) LCD:.*/\1/p' shots/displays.txt)
@@ -19,6 +20,7 @@ fi
 if [[ "${PICKER:-false}" == true ]]; then
   testcase=testPhonePicker
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPicker; fi
+  extra=("-only-testing:DuoReaderUITests/DrawerTests/${testcase%Picker}Service")
   container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
   test -d "$container/Documents"
   ( set -C; printf '文学小说\n夜色降临，图书馆的小灯依次亮了起来。\n窗边的读者合上散文集，在纸上写下今天的故事。\n' > "$container/Documents/OrbitD10.txt" )
@@ -41,12 +43,13 @@ finish_capture() {
 trap finish_capture EXIT
 xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
   -destination "platform=iOS Simulator,id=$DUO_UDID" -derivedDataPath build \
-  -parallel-testing-enabled NO "-only-testing:DuoReaderUITests/DrawerTests/$testcase" \
+  -parallel-testing-enabled NO ${extra[@]+"${extra[@]}"} "-only-testing:DuoReaderUITests/DrawerTests/$testcase" \
   -resultBundlePath Drawer.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- | tee drawer/test.log
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
 if [[ "${PICKER:-false}" == true ]]; then
+  grep -F "SERVICE imported archived restored OrbitD10 1-A02" drawer/test.log
   grep -F "PICK system imported archived restored OrbitD10 1-A02" drawer/test.log
 elif [[ "${CYCLE:-false}" == true ]]; then
   grep -F "seed=two-literature" drawer/cycles.txt

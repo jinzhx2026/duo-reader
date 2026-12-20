@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 / D10 · [#364](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994) 5c1751e 失败
+Duo [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17389220725) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388174996)，iPhone 17 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388314215) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388747026)。27.3 日志点击文件夹 Cell 后仍见 Container 和 SearchField，文件项未找到。#363 Duo 录像每 5 秒抽查仍在上级目录，#364 手机截图同样，非完整复看。第二次也是最后一次复验改用系统 SearchField。另以独立 XCTest 和另一临时空馆启动 -orbitService 直送同一 TXT 给 receive，仅此用例显示专用测试按钮，系统用例断言无此按钮，两者独立计分。
+
 ### D09 / D10 · [#363](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541) 32f0dbc 失败
 Duo iPhone19,4 [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17387604675) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388470810)，iPhone 17 iPhone18,3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388665115) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50678995541/artifacts/17388301158)。均 27.3，本地 → Browse，点击知树阅读 StaticText 后末态仍是 On My iPhone，系统 Cell 标识为“知树阅读, Container”，内容 1 item。Duo 缩略图可见空架和文件夹，录像未完整复看。未选文件。第一次修订仅改 XCTest，直点系统 Cell，保存进入后截图并等待文档 Cell。
 

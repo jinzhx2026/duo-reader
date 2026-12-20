@@ -420,9 +420,11 @@ final class DrawerTests: XCTestCase {
         for _ in 0..<5 {
             if file.waitForExistence(timeout: 2) { break }
             if folder.waitForExistence(timeout: 3) {
-                try tap(folder)
-                _ = capture("folder-opened")
-                if !file.waitForExistence(timeout: 12) { print(app.debugDescription) }
+                let search = app.searchFields.firstMatch
+                try tap(search)
+                search.typeText("OrbitD10")
+                _ = file.waitForExistence(timeout: 15)
+                _ = capture("system-search")
                 break
             }
             if try choose(["On My iPhone","我的 iPhone","On My iPhone Duo"]) { continue }
@@ -439,9 +441,10 @@ final class DrawerTests: XCTestCase {
         print("PICK selected epoch=\(Date().timeIntervalSince1970)")
     }
 
-    private func importOrbit(hinge: () throws -> Void) throws {
+    private func importOrbit(service: Bool = false, hinge: () throws -> Void) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit","-hingeFeedback","-orbitPicker"]
+        if service { app.launchArguments.append("-orbitService") }
         app.launch()
         let gate = app.buttons["enter-library"]
         XCTAssertTrue(gate.waitForExistence(timeout: 60))
@@ -458,7 +461,13 @@ final class DrawerTests: XCTestCase {
         let count = app.staticTexts["owned-count"]
         XCTAssertTrue(count.waitForExistence(timeout: 15))
         XCTAssertTrue(count.label.contains("藏书 0 册"))
-        try pickOrbit()
+        if service {
+            try tap(app.buttons["orbit-service-only"])
+            print("SERVICE direct receive only")
+        } else {
+            XCTAssertFalse(app.buttons["orbit-service-only"].exists)
+            try pickOrbit()
+        }
         verifyItem("OrbitD10", "文学，1-A02")
         XCTAssertTrue(count.label.contains("藏书 1 册"))
         _ = capture("imported")
@@ -494,17 +503,20 @@ final class DrawerTests: XCTestCase {
         verifyItem("OrbitD10", "文学，1-A02")
         try closeInventory()
         try checkSlot("literature-restored")
-        print("PICK system imported archived restored OrbitD10 1-A02")
+        print(service ? "SERVICE imported archived restored OrbitD10 1-A02" : "PICK system imported archived restored OrbitD10 1-A02")
     }
 
     func testPhonePicker() throws { try importOrbit {} }
-    func testDuoPicker() throws {
+    func testPhoneService() throws { try importOrbit(service: true) {} }
+    func testDuoPicker() throws { try duoOrbit(service: false) }
+    func testDuoService() throws { try duoOrbit(service: true) }
+    private func duoOrbit(service: Bool) throws {
         #if HAS_XCUI_HINGE
         let h = try XCTUnwrap(XCUIDevice.shared.hinge)
         let saved = h.angle
         defer { h.angle = saved }
         h.angle = 0
-        try importOrbit {
+        try importOrbit(service: service) {
             let outer = app.frame.size
             for angle in [CGFloat.pi,0] {
                 h.angle = angle
