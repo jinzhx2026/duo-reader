@@ -2,6 +2,14 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · #337 后离线修补，尚未运行模拟器
+
+已对 4b21e3e 的 profile_entry.profile 注入 TimeoutExpired 复现线程退出。对 #337 PID 11184 日志执行 measure_b03.measure 复现预载拒绝，保留严格断言。修订 ci/profile_entry.py，容器查询单次最多 10 秒、累计三次超时即退出、发现窗口 180 秒，允许安装切换路径，停止后不再发起采样。python3 ci/test_profile_entry.py 的四项模拟测试在 Linux 内存环境通过，覆盖超时上限、取消、截止时间、路径消失后恢复并跳过过期窗口。未证明 macOS 可以获取调用栈。
+
+ShelfView 的 entranceStarted 已能使大厅挂载。#337 标记状态后约 81 ms，LibraryThreshold 的旧定时任务仍写入 prewarm-start。当 started 尚未刷新时，旧任务的取消和 revealed 都可能滞后。按钮和程序入口改为共用 requestEntry，先同步设置 entryRequested，再调用原入馆动作。定时和影片完成路径均检查此状态。未改变 650 ms、静置预载、淡出或书店断言。三种动作、定时、刷新顺序的离线模型通过，尚未编译 Swift，不能据此认定已解决或提速。
+
+本次跳过 CI，无新录屏。后续先验证 iPhone 按钮与静置入口、早入馆无预载及书店可见，再按 PID 和事件时间判断采样窗口。保留 #337 失败证据，不重跑原作业。
+
 ### B03 · [#337 手机失败](https://github.com/jinzhx2026/duo-reader/actions/runs/50607045395/job/156154619320) · 停止复跑
 
 [b816a75](https://github.com/jinzhx2026/duo-reader/commit/b816a755b902103e35a6b96b987fb66eb0a1706e) 仅触发 144fb14 的修订采样器。CI 录屏脚本 ENTRY_PROFILE 控制，生产代码不变。[原速录屏及 timed-events.tsv](https://github.com/jinzhx2026/duo-reader/actions/runs/50607045395/artifacts/17358756348) 已上传，未原速观看。未跑 Duo、D09 或真机。

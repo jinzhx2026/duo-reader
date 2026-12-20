@@ -59,15 +59,23 @@ struct LibraryThreshold: View {
     let finish: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @AppStorage("desk.quiet") private var quiet = false
+    @State private var entryRequested = false
     @State private var revealed = false
     @State private var fading = false
     private var still: Bool { reduced || quiet }
+
+    // The previous .task(id: started) can resume before SwiftUI cancels it.
+    private func requestEntry() {
+        guard !started, !entryRequested else { return }
+        entryRequested = true
+        enter()
+    }
 
     private func complete() {
         guard !revealed else { return }
         revealed = true
         ArchiveAudit.record("canopy-complete")
-        if !started { prewarm() }
+        if !started && !entryRequested { prewarm() }
     }
 
     var body: some View {
@@ -75,7 +83,7 @@ struct LibraryThreshold: View {
             let wide = geo.size.width > geo.size.height * 1.35
             let width = min(geo.size.width * (wide ? 0.57 : 1.0), geo.size.height * (wide ? 0.83 : 0.66), 720)
             let group = wide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
-            Button(action: enter) {
+            Button(action: requestEntry) {
                 group {
                     ZStack {
                         Image(still || revealed ? "CanopyRest" : "BookCanopy")
@@ -114,7 +122,7 @@ struct LibraryThreshold: View {
                 do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
                 guard !Task.isCancelled else { return }
                 ArchiveAudit.record("entry-source-programmatic")
-                enter()
+                requestEntry()
             }
             #endif
             .task(id: started) {
@@ -126,7 +134,7 @@ struct LibraryThreshold: View {
                 guard !still else { return }
                 // Give the decoder the first frames, then assemble behind the opaque film.
                 do { try await Task.sleep(for: .milliseconds(650)) } catch { return }
-                guard !Task.isCancelled, !revealed else { return }
+                guard !Task.isCancelled, !revealed, !entryRequested else { return }
                 ArchiveAudit.record("prewarm-start")
                 prewarm()
             }
