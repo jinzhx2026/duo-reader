@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B12 · 基准 31795b4 · 非空选区专项
+Duo 第 1 页批注输入 31 pencil 42，模拟器只读探针定位单词中心并读取 selectedRange、markedTextRange 和输入语言。由 XCTest 双击，要求范围 3:6，折展往返后输入 86，回读 31 86 42。iPhone 17 退后台对照。未写入选区，未改正式编辑逻辑。脚本 YAML 与文本算例通过。待查本提交两端运行；普通输入不能证明中文组词。
+
 ### B12 · [#354](https://github.com/jinzhx2026/duo-reader/actions/runs/50645373212) · c391225 · 双端通过
 - [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50645373212/job/156274660442) 27.3 模拟器 XCUIHinge 外→展开→半折→外→展开→外。第 1 页未保存 712905 从 epoch 1797781769.575 到 1797781804.640 各检查点 focus=true、cursor=6:0、keyboard=1，未重新点击，内屏编辑框 x≈507.7。续写 84 保存回读 71290584，再次点击实测 0:0，插入 66 后 2:0，取消后 1797781838.518 读回 71290584，页面锚点 1。[内屏原速、截图及时间戳](https://github.com/jinzhx2026/duo-reader/actions/runs/50645373212/artifacts/17374496488) 116.90 秒，2006×2852，有黑段。
 - [iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50645373212/job/156274660147) 27.3 退后台再激活 1797781969.410→1797781977.537，草稿、焦点、光标、键盘保持，保存和取消同结果。[原速及日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50645373212/artifacts/17374341391) 111.43 秒。两端每 4 秒抽查，未连续复看。直接进入阅读器经工具栏编辑，未验证冷启动持久化。未发现需更改正式编辑行为的缺陷。

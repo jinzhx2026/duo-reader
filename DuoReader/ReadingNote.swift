@@ -141,6 +141,17 @@ private struct DraftEvidence: ViewModifier {
                         if let editor {
                             let r = editor.selectedRange
                             next = "focus=\(editor.isFirstResponder) cursor=\(r.location):\(r.length)"
+                            next += " marked=\(editor.markedTextRange != nil) lang=\(editor.textInputMode?.primaryLanguage ?? "unknown")"
+                            // Locate the word for a real XCTest double tap. Never set selectedRange.
+                            if editor.text == "31 pencil 42",
+                               let start = editor.position(from: editor.beginningOfDocument, offset: 3),
+                               let end = editor.position(from: start, offset: 6),
+                               let range = editor.textRange(from: start, to: end) {
+                                let rect = editor.convert(editor.firstRect(for: range), to: editor.window)
+                                if !rect.isEmpty && !rect.isInfinite {
+                                    next += " word=\(rect.midX):\(rect.midY)"
+                                }
+                            }
                         }
                         if next != reading { reading = next }
                         try? await Task.sleep(for: .milliseconds(200))

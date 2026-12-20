@@ -10,6 +10,11 @@ if [[ "$SUITE" == draft-duo ]]; then
   test -n "$inner"
   display=(--display="$inner")
 fi
+last=cancelled
+if [[ "${SELECTION:-false}" == true ]]; then
+  testcase="${testcase%Draft}Selection"
+  last=readback
+fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 draft/session.mp4 >draft/video.log 2>&1 &
 pid=$!
 finish_capture() {
@@ -27,4 +32,4 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s draft/session.mp4
-grep -F "DRAFT cancelled" draft/test.log
+grep -F "DRAFT $last" draft/test.log
