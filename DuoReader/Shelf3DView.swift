@@ -139,9 +139,18 @@ struct Shelf3DView: View {
                 }
                 #endif
                 // Wait for the scene to advance after assembly, rather than a main queue tick.
+                #if targetEnvironment(simulator)
+                ArchiveAudit.mark("subscribe")
+                #endif
                 readiness = content.subscribe(to: SceneEvents.Update.self, on: nil) { _ in
+                    #if targetEnvironment(simulator)
+                    let received = ProcessInfo.processInfo.systemUptime
+                    #endif
                     Task { @MainActor in
                         guard let readiness else { return }
+                        #if targetEnvironment(simulator)
+                        ArchiveAudit.mark("scene-main-received=\(received)")
+                        #endif
                         readiness.cancel()
                         self.readiness = nil
                         ArchiveAudit.record("scene-ready")

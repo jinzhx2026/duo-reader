@@ -142,7 +142,13 @@ struct LibraryThreshold: View {
                 ArchiveAudit.record("threshold-ready")
                 if !still {
                     withAnimation(.easeOut(duration: 0.22)) { fading = true }
+                    #if targetEnvironment(simulator)
+                    ArchiveAudit.mark("sleep-start")
+                    #endif
                     do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                    #if targetEnvironment(simulator)
+                    ArchiveAudit.mark("sleep-resumed")
+                    #endif
                 }
                 if !Task.isCancelled { finish() }
             }

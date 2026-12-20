@@ -82,7 +82,12 @@ struct ContentView: View {
                         destination = target
                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
                     }
-                    .onAppear { shelfMounted = true }
+                    .onAppear {
+                        #if targetEnvironment(simulator)
+                        ArchiveAudit.mark("library-appear")
+                        #endif
+                        shelfMounted = true
+                    }
                     .accessibilityHidden(splash || opened != nil || opening != nil || closing != nil)
                     .allowsHitTesting(!splash && opened == nil && opening == nil && closing == nil)
                 }
@@ -143,6 +148,9 @@ struct ContentView: View {
                 LibraryThreshold(started: entranceStarted, ready: hallReady != nil, prewarm: { prewarm = true }) {
                     ArchiveAudit.record("threshold-tap")
                     entranceStarted = true
+                    #if targetEnvironment(simulator)
+                    ArchiveAudit.mark("entrance-state-set")
+                    #endif
                 } finish: {
                     // Keep bar installation and RealityKit layout out of
                     // the canopy transition transaction on vertical displays.

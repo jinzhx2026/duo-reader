@@ -10,12 +10,37 @@ enum ArchiveAudit {
     private static let file = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-events.tsv")
     #endif
 
+    #if targetEnvironment(simulator)
+    private static let probing = enabled && ProcessInfo.processInfo.arguments.contains("-earlyEntryProbe")
+    // Add to the next normal audit write. Do not add a file write per probe.
+    static func mark(_ name: String) {
+        guard probing else { return }
+        let p = ProcessInfo.processInfo
+        events.append("\(p.processIdentifier)\t\(p.systemUptime)\t\(Date().timeIntervalSince1970)\tprobe-\(name)")
+    }
+
+    private static func sampleQueue(_ stage: String) {
+        let start = ProcessInfo.processInfo.systemUptime
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + .milliseconds(100)) {
+            let fired = ProcessInfo.processInfo.systemUptime
+            DispatchQueue.main.async {
+                let main = ProcessInfo.processInfo.systemUptime
+                mark("\(stage)-queue-start=\(start)-worker=\(fired)-main=\(main)")
+            }
+        }
+    }
+    #endif
+
     static func record(_ stage: String) {
         #if targetEnvironment(simulator)
         guard enabled else { return }
         let process = ProcessInfo.processInfo
         events.append("\(process.processIdentifier)\t\(process.systemUptime)\t\(Date().timeIntervalSince1970)\t\(stage)")
+        if probing && (stage == "threshold-tap" || stage == "threshold-ready") {
+            sampleQueue(stage)
+        }
         try? events.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        if stage == "threshold-tap" || stage == "threshold-ready" { mark(stage + "-write-return") }
         #endif
     }
 }
@@ -227,6 +252,9 @@ struct LibraryView: View {
                 // expose its buttons to accessibility while the threshold is up.
                 if !arriving {
                     console(viewport, insets: insets)
+                        #if targetEnvironment(simulator)
+                        .onAppear { ArchiveAudit.mark("console-appear") }
+                        #endif
                         .opacity(hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
                 }
             }

@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 提前执行诊断
+
+已按 Richard 最新指示提前从 3458305 应用 ci/b03-early-probe.patch，17:00 续跑检查请先核对本轮，勿重复提交或运行。仅在模拟器 -shelfAudit 和 -earlyEntryProbe 下采集。保留 #333 入馆动作、250 毫秒睡眠及书店点击断言，不再试验 #334 回调，不跑 D09。离线分析测试 4 组通过，待回收两端定时日志。
+
 ### B03 · 探针日志离线验算
 
 [分析器](ci/measure_b03.py) 接受原始 ZIP 或单个 timed-events.tsv。下一轮在保留原 CI 断言后另运行 `python3 ci/measure_b03.py phone.zip hall.zip`，每端输出一行 JSON，单位秒。默认要求探针齐全且只有一个早触发进程，忽略 ZIP 内独立的 idle-events.tsv。若缺项，先查原始日志及缓冲写入时点，不用 --baseline 绕过。worker delay incl 100ms 含计划的 100 毫秒，sleep-start 至 sleep-resumed 含计划的 250 毫秒。更新回调与首帧上屏仍要分开。
