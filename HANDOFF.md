@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · [#370](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174) 933c10e 整轮失败，跨层和重读证据保留
+Duo [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17392724792) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393466973)。四卡 4532，外屏 56×44、展开 79×44 点，全部在界内且命中。17392 实点长名阅读二层，19894 重读 54321 后再次入馆前退出。23:20:23.2925 UTC 宿主 13880 METAL 101 明指 19894 工作负载 GPU error 4 SubmissionsIgnored；23:20:24.2544 替代宿主 20792 newBuffer EXC_BAD_ACCESS，24.5325 应用 METAL 102。宿主五份报告及 metal.log、memory.txt 已存。首个 GPU 错误来源未知，不能排除渲染负载。仅 Duo 改为按 Home 确认后台、等待释放后再终止重启，保留全部断言，单独验证此路径，不证明直接重启已修。
+手机 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393346197) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50692633174/artifacts/17393173450) 85.055 秒通过，61×44 点，重启显示 5432。109.085 秒录像未检出持续近黑段，抽看三张截图。两端模型 0–5、重复、回收 421、恢复 4532 通过，未逐本真实打开。
+
 ### D01 · [#369](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387) efcc4c8 布局失败
 Duo [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17393071658) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17393190210) 展开第四卡 x=510 超出底栏，激活点无效。iPhone 17 [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17392597524) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17392339064) 第二卡右缘 408.67 超过 402。两端 27.3 截图确认裁切，未进入阅读。多层全馆有效历史 ≥3 时专用 64 点楼层入口，按底栏剩余空间分配卡宽，保留滚动和完整标签。两端各阶段加强为四卡均须在屏内、可命中、至少 44 点。
 

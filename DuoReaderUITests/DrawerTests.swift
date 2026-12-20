@@ -649,6 +649,11 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(app.buttons["hall-levels"].waitForNonExistence(timeout: 30))
         Thread.sleep(forTimeInterval: 9)
         _ = capture("cross-floor-reader")
+        // Let the simulator detach the foreground rendering surface before termination.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
+        print("ORDER background before restart")
+        Thread.sleep(forTimeInterval: 5)
         app.terminate()
         app.launchArguments.append("-orderReload")
         try enter()
