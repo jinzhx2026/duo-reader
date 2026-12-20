@@ -41,7 +41,7 @@ def paired(files, prefix, key):
 
 def paper_check(im, axis, mode, center=0.5):
     # Inspect the book only. The simulator lab surrounds it with a grey area
-    # and places a 50pt posture selector below it. Never crop native screenshots.
+    # and places a 50pt selector + 44pt bottom padding below it. Never crop native screenshots.
     w, h = im.size
 
     def light(x, y, dx, dy):
@@ -131,8 +131,9 @@ def verify(directory, summary=None):
                     raise ValueError("incorrect fixture angle")
                 width, height = map(int, state["size"].split("x"))
                 w, h = size
-                scale = min(w / width, (h - 52 * w/466) / height)
-                x, y = (w - width * scale)/2, (h - 50 * w/466 - height * scale)/2
+                # Mirror HingeBookWindow.laboratory on the 466pt cover.
+                scale = min(w / width, (h - 100 * w/466) / height)
+                x, y = (w - width * scale)/2, (h - 94 * w/466 - height * scale)/2
                 crop = tuple(round(t) for t in (x, y, x + width * scale, y + height * scale))
                 state["viewport"] = crop
                 extent = height if state["axis"] == "horizontal" else width
