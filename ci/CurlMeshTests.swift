@@ -73,6 +73,34 @@ func testCurl() {
             precondition(abs(skew(0)) > 0.06 && abs(skew(0)) < 0.34)
         }
     }
+    // Perspective affects only raised rows and leaves the held row fixed.
+    // Check the printed grid cannot fold over across the page height.
+    for layout in layouts {
+        let across = layout.stacked ? 0 : 1
+        for back in [false, true] {
+            for held in [0, CurlMesh.rows / 2, CurlMesh.rows] {
+                for step in 0...20 {
+                    let grip = CGFloat(held) / CGFloat(CurlMesh.rows)
+                    let mesh = CurlMesh(progress: CGFloat(step) / 20, grab: grip, layout: layout, backward: back)
+                    var displacement: Float = 0
+                    for row in 0...CurlMesh.rows {
+                        let v = Float(row) / Float(CurlMesh.rows)
+                        for col in 0...cols {
+                            let i = row * (cols + 1) + col
+                            let p = mesh.vertices[i].position
+                            let shift = p[across] - v
+                            if row == held || p.z == 0 { precondition(abs(shift) < 0.00001) }
+                            if row > 0 { precondition(p[across] > mesh.vertices[i - cols - 1].position[across]) }
+                            precondition(abs(shift) < 0.05)
+                            displacement = max(displacement, abs(shift))
+                        }
+                    }
+                    if step == 10 { precondition(displacement > 0.001) }
+                }
+            }
+        }
+    }
+    print("CurlMesh: 378 projected poses preserve grip, row order and resting paper")
     var touches = 0
     for layout in layouts {
         let axis = layout.stacked ? 1 : 0

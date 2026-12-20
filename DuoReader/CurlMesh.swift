@@ -60,10 +60,17 @@ struct CurlMesh {
             return CGPoint(x: CGFloat(xy.x) * layout.size.width, y: CGFloat(xy.y) * layout.size.height)
         }
 
+        // Project height across the sheet around the held row. Along the
+        // drag axis the tip must remain under the finger. The unprojected
+        // coordinates still determine texture sampling and the floor shadow.
+        let parallax = Float(min(0.105, max(0.045, 0.125 * layout.turnLength / max(1, layout.crossLength))))
         for r in 0...Self.rows {
             let v = Float(r) / Float(Self.rows)
             // Delay rows away from the fingertip on either corner. Reverse the
             // delay on a back turn so the grabbed row leads in both directions.
+            func apparentRow(_ height: Float) -> Float {
+                v + (v - finger) * (parallax * height / (1 - parallax * height))
+            }
             let distance = abs(finger - v)
             // A broad central lift has little twist. Corner drag produces
             // a diagonal fold, relaxing as the page settles onto the block.
@@ -89,7 +96,7 @@ struct CurlMesh {
                     if c > 0 { x -= dx }
                     z = nextZ
                     projected = max(projected, x + 0.32 * z)
-                    points.append(Vertex(position: SIMD4(x, v, z, dx / ds), uv: SIMD4(1-u, v, u, v)))
+                    points.append(Vertex(position: SIMD4(x, apparentRow(z), z, dx / ds), uv: SIMD4(1-u, v, u, v)))
                 }
                 points[start...].reverse()
                 peak = max(peak, height)
@@ -111,7 +118,7 @@ struct CurlMesh {
                 let t = (s - start) / arc
                 return .pi * (0.58 * t + 0.42 * t * t * (3 - 2 * t))
             }
-            var x: Float = 0, z: Float = 0, maxX: Float = 0
+            var x: Float = 0, z: Float = 0, maxX: Float = 0, crest: Float = 0
             var low: Float = 0, high: Float = 0
             for c in 0...Self.columns {
                 let s = Float(c) * ds
@@ -125,14 +132,14 @@ struct CurlMesh {
                         x += cos(theta) * ds
                         z += sin(theta) * ds
                     }
-                    maxX = max(maxX, x)
+                    if x > maxX { maxX = x; crest = z }
                     // Project the raised arc onto the stationary paper. The
                     // bound edge stays in contact and casts no displaced shade.
                     let projected = x + z * 0.32
                     low = min(low, projected)
                     high = max(high, projected)
                 }
-                let xy = screen(x, v)
+                let xy = screen(x, apparentRow(z))
                 let normal = angle(s)
                 let facing: Float = normal == 0 ? 1 : (normal == .pi ? -1 : cos(normal))
                 let pos = SIMD4(xy.x, xy.y, z, facing)
@@ -143,8 +150,8 @@ struct CurlMesh {
             peak = max(peak, z)
             near.append(point(low, v))
             far.append(point(high, v))
-            left.append(point(min(0, x), v))
-            right.append(point(maxX, v))
+            left.append(point(min(0, x), x < 0 ? apparentRow(z) : v))
+            right.append(point(maxX, apparentRow(crest)))
         }
         shadow = near + far.reversed()
         lift = CGFloat(peak)
