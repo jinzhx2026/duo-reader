@@ -48,11 +48,19 @@ final class DrawerTests: XCTestCase {
     private func inspect(_ name: String, filtered: Bool) throws {
         XCTAssertTrue(zone.waitForExistence(timeout: 12))
         Thread.sleep(forTimeInterval: 0.8)
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screen = XCUIScreen.main.screenshot()
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-        let bounds = app.frame
+        // A full-screen Duo reports portrait app.frame even when the active
+        // image and accessibility frames are landscape. Require both extents.
+        let host = app.frame
+        let size = screen.image.size
+        XCTAssertEqual(min(host.width, host.height), min(size.width, size.height), accuracy: 0.5)
+        XCTAssertEqual(max(host.width, host.height), max(size.width, size.height), accuracy: 0.5)
+        let bounds = CGRect(origin: host.origin, size: size)
+        print("DRAWER window=\(host) displayed=\(bounds)")
         let query = app.textFields["book-query"].frame
         let native = menu.exists
         print("DRAWER \(name) epoch=\(Date().timeIntervalSince1970) host=\(bounds) native=\(native) query=\(query) book=\(second.label) zone=\(zone.value ?? "-")")
@@ -74,13 +82,13 @@ final class DrawerTests: XCTestCase {
         }
     }
 
-    private func toggleDrawer() throws {
+    private func toggleDrawer(_ label: String = "reopened") throws {
         try tap(menu)
         XCTAssertTrue(zone.waitForNonExistence(timeout: 10))
         XCTAssertFalse(first.exists)
         XCTAssertEqual(second.label, title)
         try tap(menu)
-        try inspect("reopened", filtered: true)
+        try inspect(label, filtered: true)
     }
 
     private func resetFilter() throws {
@@ -106,6 +114,7 @@ final class DrawerTests: XCTestCase {
             XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
             XCTAssertEqual(app.frame.size == cover, angle == 0)
             try inspect(stage, filtered: true)
+            if stage == "half" { try toggleDrawer("half-reopened") }
         }
         XCTAssertTrue(menu.exists)
         try resetFilter()

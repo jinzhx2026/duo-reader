@@ -495,7 +495,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.suite }}
-          path: drawer
+          path: drawer/session.mp4
+      - if: always() && startsWith(matrix.suite, 'drawer-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-evidence
+          path: |
+            drawer/frames
+            drawer/*.txt
+            drawer/*.log
       - name: Check unsaved draft, focus and page after interruption
         if: startsWith(matrix.suite, 'draft-')
         env:
