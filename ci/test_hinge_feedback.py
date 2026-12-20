@@ -24,8 +24,11 @@ class HingeFeedbackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             paper_check(paper, "none", "book")
         ImageDraw.Draw(paper).rectangle((0, 0, 499, 669), fill=22)
-        paper_check(paper, "vertical", "notes")
-        paper_check(paper.transpose(Image.Transpose.TRANSPOSE), "horizontal", "atlas")
+        # Old companion-first fixtures must now fail in both orientations.
+        with self.assertRaises(ValueError):
+            paper_check(paper, "vertical", "notes")
+        with self.assertRaises(ValueError):
+            paper_check(paper.transpose(Image.Transpose.TRANSPOSE), "horizontal", "atlas")
         with self.assertRaises(ValueError):
             paper_check(paper.transpose(Image.Transpose.FLIP_LEFT_RIGHT), "vertical", "notes")
         with self.assertRaises(ValueError):
