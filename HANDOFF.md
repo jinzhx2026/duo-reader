@@ -2,9 +2,17 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#339 macOS 独立程序](https://github.com/jinzhx2026/duo-reader/actions/runs/50610795761/job/156166456517) 录制成功，原解析失败，离线复核通过
+
+[8af3f0a](https://github.com/jinzhx2026/duo-reader/commit/8af3f0a0008def329fdf1b1c78b520d46c754215) · [原始 XML 与标记](https://github.com/jinzhx2026/duo-reader/actions/runs/50610795761/artifacts/17359329266)。Xcode 26.6 导出 tagged-backtrace 内嵌 backtrace，旧解析器只读直接子项。修订 ci/b03_fixture.py 后按 PID 1490、主线程 7878 筛选并解析引用，直接在内存复核原附件。可解压至 evidence/ 后执行 python3 ci/b03_fixture.py。未重跑，原作业仍为失败。
+
+四段 b03_work 依次 397、355、60、399 个样本。短段实际 60.017 ms，首末样本跨度 59.001 ms。四段内最大相邻间隙 15.998 ms，不能假设固定间隔。四段兼容的 uptime 减追踪时间偏移区间 87.857319292–87.857787041 秒，仅在本进程恒定偏移假设下成立，不能用于应用。主线程全部 1214 行均为 Running，睡眠函数 0 行。Time Profiler 在此可查计算热点，无法仅凭空白判定同步阻塞、调度或具体等待点。
+
+下一步优先验证能否在同一受控程序导出调度状态与等待栈，再考虑应用接入。无 DuoReader 构建、录屏、真机或提速结论。
+
 ### B03 · macOS 独立采集试验
 
-ci/b03_fixture.c 仅在 macOS 主机上交替执行计算和睡眠，含一次约 60 ms 计算，记录 PID、主线程 ID 与 uptime。使用 Time Profiler 导出 time-profile 并检查符号及时间序列，原始时间不能直接代入应用时钟。工作流仅选择 b03-trace，排除 snapshot，未改应用或原验收断言。YAML 与 Python 语法通过，等待主机验证。
+ci/b03_fixture.c 仅在 macOS 主机上交替执行计算和睡眠，含一次约 60 ms 计算，记录 PID、主线程 ID 与 uptime。使用 Time Profiler 导出 time-profile 并检查符号及时间序列，原始时间不能直接代入应用时钟。工作流仅选择 b03-trace，排除 snapshot，未改应用或原验收断言。YAML 与 Python 语法通过，主机结果见上。
 
 ### B03 · 按 #338 事件离线验证连续采样归属
 
