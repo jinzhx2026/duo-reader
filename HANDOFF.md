@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### A05/D02 · 基准 3c7be00 · 默认四馆
+#327 已验书店。新专项从开屏点击入馆，Duo 点击原生分馆、筛选第二馆、关闭重开、半折/展开/合回及再次点击取消筛选。检查侧栏及分馆边界、命中、书名和筛选状态。iPhone 17 常驻目录旋转对照。工作流 YAML 和脚本语法通过，未改应用。待查 drawer-duo 外屏视频、内屏截图与 drawer-phone。多楼层、真机和不可控系统换边另验。
+
 ### B12 · [#355](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651) · 805a491 · 两端 27.3 通过
 - [Duo 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/job/156279900016)。第 1 页从阅读工具进入批注，输入 31 pencil 42。只读探针取得单词矩形，XCTest 双击，未设置 selectedRange。epoch 1797783094.125 至 1797783128.157，XCUIHinge 闭合、展开、半折、合回、再展开、再合回各检查点均为 UTF16 3:6、焦点 true、键盘 1、草稿未变。输入 86 后 5:0，保存重开为 31 86 42，页码 1。[内屏原速及各姿态截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/artifacts/17374883166) 149.67 秒，2006×2852，横置且有黑段。
 - [iPhone 17 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/job/156279899766) 退后台再激活后同样保持选区并正确替换回读。[原速及截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/artifacts/17375261576) 80.13 秒。两端每 4 秒抽查，未连续复看。无需改正式应用。
