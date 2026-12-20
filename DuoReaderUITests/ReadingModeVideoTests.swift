@@ -568,9 +568,17 @@ final class ReadingModeVideoTests: XCTestCase {
         var expected: [String] = []
         var original = 1
         func openOwned() {
+            let count = app.staticTexts["owned-count"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "藏书 2 册"), object: count)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 40), .completed)
+            print("ROUNDTRIP imported", count.label)
             let row = app.buttons["owned-远方的钟声"]
-            XCTAssertTrue(row.waitForExistence(timeout: 45))
-            if !row.isHittable { app.swipeUp() }
+            for _ in 0..<4 {
+                if row.waitForExistence(timeout: 2) && row.isHittable { break }
+                print("ROUNDTRIP rows", app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'owned-'")).allElementsBoundByIndex.map { $0.identifier })
+                app.swipeUp()
+            }
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
             tap("owned-远方的钟声")
             XCTAssertTrue(ink.waitForExistence(timeout: 60))
             XCTAssertTrue(ink.frame.intersects(app.frame))
