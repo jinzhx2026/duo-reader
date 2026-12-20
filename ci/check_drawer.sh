@@ -20,7 +20,11 @@ fi
 if [[ "${PICKER:-false}" == true ]]; then
   testcase=testPhonePicker
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPicker; fi
-  extra=("-only-testing:DuoReaderUITests/DrawerTests/${testcase%Picker}Service")
+  if [[ "${SERVICE_ONLY:-false}" == true ]]; then
+    testcase=${testcase%Picker}Service
+  else
+    extra=("-only-testing:DuoReaderUITests/DrawerTests/${testcase%Picker}Service")
+  fi
   container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
   test -d "$container/Documents"
   ( set -C; printf '文学小说\n夜色降临，图书馆的小灯依次亮了起来。\n窗边的读者合上散文集，在纸上写下今天的故事。\n' > "$container/Documents/OrbitD10.txt" )
@@ -50,7 +54,12 @@ trap - EXIT
 test -s drawer/session.mp4
 if [[ "${PICKER:-false}" == true ]]; then
   grep -F "SERVICE imported archived restored OrbitD10 1-A02" drawer/test.log
-  grep -F "PICK system imported archived restored OrbitD10 1-A02" drawer/test.log
+  if [[ "${SERVICE_ONLY:-false}" == true ]]; then
+    ! grep -F "Picker]' started" drawer/test.log || exit 1
+    grep -F "Service]' passed" drawer/test.log
+  else
+    grep -F "PICK system imported archived restored OrbitD10 1-A02" drawer/test.log
+  fi
 elif [[ "${CYCLE:-false}" == true ]]; then
   grep -F "seed=two-literature" drawer/cycles.txt
   grep -F "CYCLE moved archived recovered 2-A01" drawer/test.log

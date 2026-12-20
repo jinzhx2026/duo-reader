@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 / D10 · [#365](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925) d0cbb49 整轮失败
+- Duo 27.3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389811838) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389598522) 452.77 秒。独立 testDuoService 161.467 秒通过，临时空馆直送自制 TXT 到 receive，检索 OrbitD10，文学 1-A02；XCUIHinge 0→180→0 可命中，实际多选移除、确认、撤销后原位恢复。每 5 秒抽看，紫色书脊出现、消失、恢复。缩宽 160 黑段扫描 301.323–311.132 秒，外屏未记录完整交接，不能归因为应用黑屏。连续替换动画、真机、倒扣未验。
+- 手机 27.3 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389931110) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389309217) 每 5 秒抽看，第二次开屏后回桌面，点击 enter-library 报应用未运行，尚未调用服务。单独以新环境首启只跑手机服务，对照二次启动，不预判原因。
+- 两端系统选取均未通过。SearchField 已输入 OrbitD10，键盘引导与 Name Contains 建议可见，未出现目标文件 Cell。两次有变化复验已满，不再触发。后续需人工确认系统引导、搜索提交与文件提供器可见性。独立服务不抵扣此项。
+
 ### D09 / D10 · [#364](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994) 5c1751e 失败
 Duo [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17389220725) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388174996)，iPhone 17 [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388314215) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50680847994/artifacts/17388747026)。27.3 日志点击文件夹 Cell 后仍见 Container 和 SearchField，文件项未找到。#363 Duo 录像每 5 秒抽查仍在上级目录，#364 手机截图同样，非完整复看。第二次也是最后一次复验改用系统 SearchField。另以独立 XCTest 和另一临时空馆启动 -orbitService 直送同一 TXT 给 receive，仅此用例显示专用测试按钮，系统用例断言无此按钮，两者独立计分。
 

@@ -493,6 +493,7 @@ jobs:
         if: startsWith(matrix.suite, 'drawer-')
         env:
           SUITE: ${{ matrix.suite }}
+          SERVICE_ONLY: ${{ contains(github.event.head_commit.message, '[service-only]') }}
           PICKER: ${{ contains(github.event.head_commit.message, '[orbit-picker]') }}
           CYCLE: ${{ contains(github.event.head_commit.message, '[cycle]') }}
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
