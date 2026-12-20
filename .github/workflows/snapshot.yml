@@ -364,8 +364,33 @@ jobs:
           name: mandarin-audition-${{ matrix.sid }}
           path: audition
           if-no-files-found: error
+  b03-trace:
+    if: contains(github.event.head_commit.message, '[b03-trace]')
+    runs-on: macos-26
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Profile isolated host fixture
+        run: |
+          mkdir evidence
+          xcodebuild -version
+          xcrun clang -g -O0 ci/b03_fixture.c -o B03Fixture
+          xcrun xctrace record --template 'Time Profiler' --output fixture.trace --time-limit 10s --launch -- "$PWD/B03Fixture" "$PWD/evidence/marks.tsv"
+          cat evidence/marks.tsv
+          xcrun xctrace export --input fixture.trace --toc --output evidence/toc.xml
+          grep 'time-profile' evidence/toc.xml | head -c 600 || true
+          xcrun xctrace export --input fixture.trace --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' --output evidence/profile.xml
+          head -c 2200 evidence/profile.xml
+          python3 ci/b03_fixture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b03-host
+          path: evidence
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[b03-trace]') && !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:

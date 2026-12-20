@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · macOS 独立采集试验
+
+ci/b03_fixture.c 仅在 macOS 主机上交替执行计算和睡眠，含一次约 60 ms 计算，记录 PID、主线程 ID 与 uptime。使用 Time Profiler 导出 time-profile 并检查符号及时间序列，原始时间不能直接代入应用时钟。工作流仅选择 b03-trace，排除 snapshot，未改应用或原验收断言。YAML 与 Python 语法通过，等待主机验证。
+
 ### B03 · 按 #338 事件离线验证连续采样归属
 
 [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) PID 12986 单调时钟。assembled 到 scene-ready 154.270 ms，其中订阅至回调 87.704 ms、回调至主执行器标记 60.529 ms。其余为两端标记间隔。两个子区间不代表 GPU 呈现。
