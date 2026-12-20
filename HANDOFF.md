@@ -2,6 +2,24 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#344 iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50618675096/job/156191109132) 场馆主要耗时集中在两次材质创建
+
+[6024b6c](https://github.com/jinzhx2026/duo-reader/commit/6024b6cdd33821c021bfde2c7e203dc9f8ce2844) · [原速录屏和 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50618675096/artifacts/17363980248)。Xcode 27.3，PID 17962，几何等价、构建、早入馆无预载与书店 collection-back 通过。显示后 0.503 秒程序入馆，动作至场景就绪 20.100 秒，至控件启用 25.365 秒，XCTest 在动作后 33.309 秒点击，0.635 秒后书店显示。录屏 CI 解码通过，未人工原速观看。未测真机、Duo、阅读或 D09。仅诊断单次，不认定性能变化。
+
+|场馆区间|经过秒|主线程 CPU 秒|
+|---|---:|---:|
+|hall-start 至 hall-end|5.143|4.588|
+|15 批材质合计，星图另计|4.313|3.968|
+|其中 0 coal，首次 brushed|2.343|2.123|
+|其中 9 distant，首次 distantMetal|1.861|1.759|
+|15 批 mesh.resource，星图另计|0.133|0.128|
+|面数据生成|0.277|0.262|
+|ArchiveLattice|0.026|0.026|
+
+复核 timed-events.tsv 中 probe-cpu 行，以 atrium-entity-N 减 atrium-material-N，核对 0–14 各对相邻且完整。0 与 9 合计 3.881 秒，占场馆主线程 CPU 84.6%，已包含在材质合计内。后续五次 brushed 各 10.5–16.4 ms，后续三次 distantMetal 各 4.6–5.2 ms。distantMetal 不绘制纹理，新增发光属性。符合两类材质首次使用代价高的现象，尚不能归因到 shader 编译、具体 setter 或真机。
+
+停止调整几何和淡出。下一步在同一场景内验证首用成本是否随同类调用顺序移动，并区分 PhysicallyBasedMaterial 初始化、纹理赋值和发光属性。保持物件挂载顺序与外观，不能把移到更早阶段的耗时算作节省。
+
 ### B03 · 同次入馆拆分场馆成本
 
 LibraryHall.install 仅模拟器插入 ArchiveAudit.mark，复用已有主线程 CPU 和 uptime 缓冲记录，随 hall-end 落盘。按相邻 atrium 标记归属前一段，批次按 Surface.rawValue。单独辨认星图、装饰、场馆面数据与资源构建。去除模拟器条件分支后与原生产函数逐字一致。继续沿用 #343 的几何检查、早入馆和书店断言。
