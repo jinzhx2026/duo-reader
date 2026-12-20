@@ -2,6 +2,14 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#337 手机失败](https://github.com/jinzhx2026/duo-reader/actions/runs/50607045395/job/156154619320) · 停止复跑
+
+[b816a75](https://github.com/jinzhx2026/duo-reader/commit/b816a755b902103e35a6b96b987fb66eb0a1706e) 仅触发 144fb14 的修订采样器。CI 录屏脚本 ENTRY_PROFILE 控制，生产代码不变。[原速录屏及 timed-events.tsv](https://github.com/jinzhx2026/duo-reader/actions/runs/50607045395/artifacts/17358756348) 已上传，未原速观看。未跑 Duo、D09 或真机。
+
+1. ci/profile_entry.py:24 的 xcrun simctl get_app_container 超过 10 秒，未捕获 TimeoutExpired，采样线程在定位 TSV 时退出，未取得主线程栈。与 #336 的静默缺失不能直接归为同一原因。第一处可修的是此查询的异常处理。离线用 unittest.mock.patch 替换 subprocess.run，第一次抛 subprocess.TimeoutExpired(["xcrun"], 10)，第二次返回新容器，模拟新 TSV 及同 PID 的 ps 和 sample。当前预期首次即退出。修订时限制总等待并响应 stop，检查超时记录、重查、错过窗口跳过以及停止后无采样。仅为后续方案，本轮未改脚本。
+2. testEarlyLibraryAction 通过，书店显示。独立的 Validate early entry action order 第 13 行失败。PID 11184 从开屏到程序动作 0.627 秒，小于 0.65 秒，但 0.083 秒后仍有 prewarm-start。离线执行 python3 ci/measure_b03.py timed-events.tsv 应拒绝此样本。LibraryThreshold.swift 的 650 ms 睡眠恢复只检查取消与 revealed，下一步对照动作状态与该任务的取消顺序。保留原断言，不能推断重复组装或由采样超时导致。
+3. 仅作区间观察。hall-start 至 hall-end 5.114 秒内主线程 CPU 4.650 秒，threshold-ready 至 threshold-dismissed 4.158 秒内 CPU 0.101 秒。与 #336 的计算和等待分布方向相符，但预载介入、单次模拟器且无调用栈，不比较性能，不能定位锁、调度或具体渲染调用。
+
 ### B03 · [#336 iPhone](https://github.com/jinzhx2026/duo-reader/actions/runs/50605722711/job/156150470828) 功能通过，调用栈缺失
 
 [8b5e936](https://github.com/jinzhx2026/duo-reader/commit/8b5e9365461937a10fb076a7ab90a63880291cd3) · [原速 selection.mp4 和 timed-events.tsv](https://github.com/jinzhx2026/duo-reader/actions/runs/50605722711/artifacts/17357933060)。CI 解码通过，未原速观看。作业日志 PID 12481 经 ci/measure_b03.py 严格检查。开屏后 0.377 秒程序入馆，17.314 秒后解除点击限制，再过 5.414 秒 XCTest 点击书店，0.607 秒后显示，collection-back 断言通过。单次模拟器诊断，无提速结论。未测 Duo、真机、实际触摸入馆、GPU 呈现或 D09。
