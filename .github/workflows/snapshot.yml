@@ -395,7 +395,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[duo-345]') && '["hall"]' || contains(github.event.head_commit.message, '[entry-states]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[entry-states]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     env:
       IMPORT_PROOF: ${{ (contains(github.event.head_commit.message, '[import-proof]') || (matrix.suite == 'phone' && contains(github.event.head_commit.message, '[reader-return]'))) && '1' || '0' }}
       DESK_PROOF: ${{ contains(github.event.head_commit.message, '[desk-proof]') && '1' || '0' }}
@@ -405,14 +405,6 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ contains(github.event.head_commit.message, '[duo-345]') && '030b1bd1cb80ab1d5b10707f807663c525cf3a59' || github.sha }}
-          persist-credentials: false
-      - name: Verify paired application revision
-        if: contains(github.event.head_commit.message, '[duo-345]')
-        run: |
-          git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = "030b1bd1cb80ab1d5b10707f807663c525cf3a59"
       - name: Select Xcode and probe public hinge support
         env:
           HINGE_REQUIRED: ${{ (matrix.suite == 'aisle' || contains(github.event.head_commit.message, '[hinge-video]')) && '1' || '0' }}
