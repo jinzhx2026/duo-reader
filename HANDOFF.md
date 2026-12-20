@@ -2,6 +2,8 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+- 阅读主链补测已接入，待回收结果。手机从开屏进入个人书架，用测试导入入口加载 EPUB，核对首段。Duo 从大厅打开样书，在目录切到连续阅读，翻至非零偏移。两端长按听书、设置返回、合书重开，保存原速录像与正文截图。#324 翻页用例不重跑。
+
 - [#323](https://github.com/jinzhx2026/duo-reader/actions/runs/50558927947) 手机与 Duo 在大厅就绪后才轻触，开屏分别在 0.371、0.363 秒后移除。场馆 4.06、4.14 秒，书架 2.31、3.25 秒，灯光与两者并行。首次场景更新晚于组装完成 2.00、0.40 秒。不能据此推算冷启。
 - [#324](https://github.com/jinzhx2026/duo-reader/actions/runs/50559092601) [dba8c7e](https://github.com/jinzhx2026/duo-reader/commit/dba8c7eb887909bfb11d3075cfaa445c90122646) 两端模拟器抓取、取消与回翻落页通过，378 个投影姿态通过。原速录屏附件 [单页](https://github.com/jinzhx2026/duo-reader/actions/runs/50559092601/artifacts/17338668608) · [双页](https://github.com/jinzhx2026/duo-reader/actions/runs/50559092601/artifacts/17338319154)。书签装饰落点、原速观看、真机折叠与触感待验。
 - [#325](https://github.com/jinzhx2026/duo-reader/actions/runs/50578156781) [f9cb681](https://github.com/jinzhx2026/duo-reader/commit/f9cb681496580e75126a652c3bea1d03ccbd717b) 去掉首次重复读取进度，分开记录开屏、点击限制与书店显示。原速录屏附件 [手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50578156781/artifacts/17347180241) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50578156781/artifacts/17346509327)。开屏后 16.16、26.41 秒才收到轻触。轻触后 0.316、0.330 秒移除开屏，0.343、0.409 秒解除点击限制。手机书店按钮存在但即时命中断言失败，未点击，静置跳过。Duo 轻触后 4.91 秒显示书店，静置 20 秒通过。

@@ -522,6 +522,124 @@ final class ReadingModeVideoTests: XCTestCase {
 
     // Run separately from the long recording. The simulator records actual
     // dispatch latency in threshold-shown -> threshold-tap, including XCTest idle waits.
+    func testFlowListeningRoundTrip() { listeningRoundTrip(imported: false) }
+    func testOwnedListeningRoundTrip() { listeningRoundTrip(imported: true) }
+
+    private func listeningRoundTrip(imported: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback"] + (imported ? ["-collectionFixture"] : [])
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        func tap(_ id: String) {
+            let control = app.buttons[id]
+            XCTAssertTrue(control.waitForExistence(timeout: 60), id)
+            XCTAssertTrue(control.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
+            control.tap()
+        }
+        func hold() {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.5)).press(forDuration: 0.7)
+            XCTAssertTrue(app.buttons["listen-now"].waitForExistence(timeout: 15))
+        }
+        let margin = app.buttons[imported ? "owned-tools" : "flow-restore"]
+        let close = imported ? "owned-close" : "flow-shelf"
+        func paper() {
+            XCTAssertTrue(margin.waitForExistence(timeout: 60))
+            XCTAssertFalse(app.buttons["listen-now"].exists)
+            XCTAssertFalse(app.buttons[close].exists)
+            XCTAssertFalse(app.buttons["lamp-close"].exists)
+            let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            capture.lifetime = .keepAlways
+            add(capture)
+        }
+        func anchor(_ element: XCUIElement) -> [String] {
+            let value = element.value as? String ?? ""
+            let tokens = value.components(separatedBy: " ").filter {
+                $0.hasPrefix("page=") || $0.hasPrefix("original=") || $0.hasPrefix("offset=")
+            }
+            XCTAssertEqual(tokens.count, 3, value)
+            return tokens.sorted()
+        }
+        tap("enter-library")
+        XCTAssertTrue(app.buttons["enter-library"].waitForNonExistence(timeout: 95))
+        XCTAssertEqual(app.state, .runningForeground)
+        let ink = app.staticTexts["owned-ink-0"]
+        var firstText = ""
+        var expected: [String] = []
+        var original = 1
+        func openOwned() {
+            let row = app.buttons["owned-远方的钟声"]
+            XCTAssertTrue(row.waitForExistence(timeout: 45))
+            if !row.isHittable { app.swipeUp() }
+            tap("owned-远方的钟声")
+            XCTAssertTrue(ink.waitForExistence(timeout: 60))
+            XCTAssertTrue(ink.frame.intersects(app.frame))
+        }
+        if imported {
+            tap("personal-shelf")
+            tap("import-fixture")
+            openOwned()
+            firstText = ink.label
+            XCTAssertFalse(firstText.isEmpty)
+            paper()
+            hold()
+        } else {
+            tap("volume-0")
+            XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 60))
+            XCTAssertFalse(app.buttons["listen-now"].exists)
+            hold()
+            tap("目录")
+            tap("flow-start")
+            paper()
+            hold()
+            let position = app.staticTexts["flow-position"]
+            XCTAssertTrue(position.waitForExistence(timeout: 15))
+            let initial = anchor(position)
+            tap("flow-next")
+            let until = Date().addingTimeInterval(15)
+            repeat {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+                expected = anchor(position)
+            } while expected == initial && Date() < until
+            XCTAssertNotEqual(expected, initial)
+            XCTAssertFalse(expected.contains("offset=0"))
+            original = expected.compactMap { $0.hasPrefix("original=") ? Int($0.dropFirst(9)) : nil }.first ?? 0
+            XCTAssertGreaterThan(original, 0)
+        }
+        print("ROUNDTRIP before", imported, original, expected)
+        tap("listen-now")
+        let lamp = app.staticTexts["lamp-position"]
+        XCTAssertTrue(lamp.waitForExistence(timeout: 30))
+        let spoken = lamp.value as? String ?? ""
+        print("ROUNDTRIP lamp", spoken)
+        XCTAssertTrue(spoken.hasPrefix("第 \(original) 页，"), spoken)
+        tap("lamp-settings")
+        tap("listen-return")
+        XCTAssertTrue(app.buttons["lamp-close"].waitForNonExistence(timeout: 30))
+        func verify(_ phase: String) {
+            paper()
+            if imported {
+                XCTAssertTrue(ink.waitForExistence(timeout: 30))
+                XCTAssertTrue(ink.frame.intersects(app.frame))
+                XCTAssertEqual(ink.label, firstText)
+            } else {
+                XCTAssertEqual(anchor(margin), expected)
+            }
+            print("ROUNDTRIP", phase, imported, original, expected)
+        }
+        verify("returned")
+        hold()
+        tap(close)
+        XCTAssertTrue(app.buttons["personal-shelf"].waitForExistence(timeout: 60))
+        if imported {
+            tap("personal-shelf")
+            openOwned()
+        } else {
+            tap("volume-0")
+        }
+        verify("reopened")
+    }
+
     func testTimedLibraryEntry() {
         continueAfterFailure = false
         let app = XCUIApplication()

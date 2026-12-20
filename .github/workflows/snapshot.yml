@@ -452,11 +452,16 @@ jobs:
         if: matrix.suite == 'phone' || matrix.suite == 'hall'
         env:
           STANDARD_PHONE: ${{ matrix.suite == 'phone' && '1' || '0' }}
+          READER_RETURN: ${{ contains(github.event.head_commit.message, '[reader-return]') }}
           ENTRY_REGRESSION: ${{ contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
           TOOL_CASE: ${{ contains(github.event.head_commit.message, '[hall-regression]') && (matrix.suite == 'hall' && 'testCollectionMotion' || 'testUnifiedCollection') || contains(github.event.head_commit.message, '[rack-video]') && 'testCollectionMotion' || contains(github.event.head_commit.message, '[collection-video]') && 'testUnifiedCollection' || matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
           entryArgs=()
-          if [[ "$ENTRY_REGRESSION" == true ]]; then
+          if [[ "$READER_RETURN" == true ]]; then
+            entryArgs=(-resultBundlePath Entry.xcresult)
+            TOOL_CASE=testFlowListeningRoundTrip
+            if [[ "$STANDARD_PHONE" == 1 ]]; then TOOL_CASE=testOwnedListeningRoundTrip; fi
+          elif [[ "$ENTRY_REGRESSION" == true ]]; then
             entryArgs=(-resultBundlePath Entry.xcresult)
             TOOL_CASE=testTimedLibraryEntry
           fi
