@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### 双端验收要求 · B03 补测
+
+影响双端的变更必须同时覆盖 iPhone 17 和 iPhone Duo，单端诊断不能结案。#345 仅 phone，本次只跑 hall，检出并校验 030b1bd1cb80ab1d5b10707f807663c525cf3a59。沿用 testEarlyLibraryAction、-earlyEntryProbe、同一场馆配置、几何和书店断言。分别检查模拟器运行时、显示、材质和操作，额外记录窄侧栏、折叠及内外屏的实际覆盖。尺寸或回调不能代替专用运行时和真机。
+
 ### B03 · [#345 手机通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50620290974/job/156196181825) · 首次材质属性赋值成本集中
 
 [030b1bd](https://github.com/jinzhx2026/duo-reader/commit/030b1bd1cb80ab1d5b10707f807663c525cf3a59) 仅在纹理失败时写入备用色。对照 [#344 原速录屏与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50618675096/artifacts/17363980248) 与 [#345 原速录屏与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50620290974/artifacts/17364565676)。均为 Xcode 27.3、iPhone 17、同一早入馆测试。#345 PID 10015，几何等价、无旧预载、XCTest 书店点击及 collection-back 通过。6 个拉丝批次无 fallback，失败路径仅静态核对。抽查两段录屏片尾前 10 秒与 4 秒，均可见大厅金属纹理与控制条，视角不同。未原速连续复看，未验证逐像素反射、真机、Duo、阅读或 D09。
