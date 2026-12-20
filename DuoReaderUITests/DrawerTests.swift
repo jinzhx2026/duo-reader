@@ -48,7 +48,25 @@ final class DrawerTests: XCTestCase {
     private func inspect(_ name: String, filtered: Bool) throws {
         XCTAssertTrue(zone.waitForExistence(timeout: 12))
         Thread.sleep(forTimeInterval: 0.8)
-        let screen = XCUIScreen.main.screenshot()
+        // During handoff, XCUIScreen can lag the live app window (#357).
+        // Retain each mismatch. Never choose an image by brightness or content.
+        var screen = XCUIScreen.main.screenshot()
+        let deadline = Date().addingTimeInterval(6)
+        var retries = 0
+        func samePanel(_ rect: CGRect, _ pixels: CGSize) -> Bool {
+            abs(min(rect.width, rect.height) - min(pixels.width, pixels.height)) <= 0.5 &&
+            abs(max(rect.width, rect.height) - max(pixels.width, pixels.height)) <= 0.5
+        }
+        while !samePanel(app.frame, screen.image.size), Date() < deadline {
+            let stale = XCTAttachment(screenshot: screen)
+            stale.name = "handoff-\(name)-\(retries)"
+            stale.lifetime = .keepAlways
+            add(stale)
+            retries += 1
+            Thread.sleep(forTimeInterval: 0.3)
+            screen = XCUIScreen.main.screenshot()
+        }
+        print("DRAWER \(name) mismatches=\(retries)")
         let shot = XCTAttachment(screenshot: screen)
         shot.name = name
         shot.lifetime = .keepAlways

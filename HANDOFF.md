@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### A05/D02 · [#357](https://github.com/jinzhx2026/duo-reader/actions/runs/50651181235) · c72f986 · Duo 失败
+- [原速外屏 286.85 秒](https://github.com/jinzhx2026/duo-reader/actions/runs/50651181235/artifacts/17375929136) · [截图、日志及 XCTest 录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50651181235/artifacts/17376836919)。27.3 半折实际截图 2852×2006，栏位 x881–925，显示宽 950.67 点，五项可命中。实际收放并重开仍为地理《长河落日》，展开保持。抽看半折与展开截图。
+- 合回时窗口 466×678，截图仍 2006×2852，亮度范围 0–0。XCTest 外屏录像 188、196 秒均可见地理抽屉及原书。参考 DuoPoseTests，同步等待最多 6 秒，只按长短边判断，保留所有过渡图，原尺寸及命中断言不变。最后一次专项复验，不重复手机 #356。
+
 ### A05/D02 · [#356](https://github.com/jinzhx2026/duo-reader/actions/runs/50649262443) · cb62ad8 · Duo 失败
 - [Duo 原速与截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50649262443/artifacts/17375922863) 约 570 MB，连接器下载失败，未复看。27.3 外屏 466×678 右侧五项 x396，y373–605，各 44 点。分馆点击、地理过滤《长河落日》、收起和重开均成功。半折状态仍已到馆，按钮 x881 宽44 可命中，但 app.frame 669×951，越界断言失败。#350/#352 同型号已记录 app.frame 纵向而截图 950.67×668.67。修订只允许同长短边（误差 0.5 点）的实际截图方向，保留边界与命中，半折再实际收放。离线越界负例通过，拆分上传后仅复验 Duo。
 - [iPhone 17 原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50649262443/artifacts/17375788379) 27.3 常驻目录点击、筛选、横屏保持、恢复全馆通过。163.12 秒，每 8 秒抽看。未点其他入口，未验证多楼层。
