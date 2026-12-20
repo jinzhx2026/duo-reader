@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · [#367](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912) 53844de 部分失败
+Duo 27.3 [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391830418) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391716391)：首层及二层四书通过，展开四书匹配后第 547 行首卡 isHittable 失败。两张缩略截图只有外屏。仅 Duo 复验，提前截图和边界日志，等待命中并保留失败层级。iPhone 17 [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17390918278) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50687635912/artifacts/17391845262) 97.211 秒通过，模型旧来源一册、全层上楼、点样书阅读 mist 首层且历史 0 已核对。未全程复看。
+
 ### D01 · 无历史全层兜底修补待验
 97e7ee4 旧路径在二层把 display 的唯一未读技术书作为最近。LibraryView.visibleBooks 空有效历史改取 sampleBooks 前四，保留分馆与有效历史逻辑。模拟器专用随机 PersonalShelf 键与五架临时馆隔离。模型断言旧来源及样书集合，UI 走开屏、目录上楼、二层全层、Duo 展开合回、点雾港来信。CI 独立检查 navigate-2-all 和阅读时书键、首层、原记录数。仅 27.3，手机对照；保留宿主 Metal 日志、资源快照与原速。shell 与 YAML 语法已查。五本排序、重启及真机待验。
 

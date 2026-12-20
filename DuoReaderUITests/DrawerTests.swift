@@ -544,8 +544,15 @@ final class DrawerTests: XCTestCase {
             let card = app.buttons["volume-\(i)"]
             XCTAssertEqual(card.label, name)
         }
-        XCTAssertTrue(first.isHittable)
-        _ = capture(stage)
+        let bounds = capture(stage)
+        print("D01 frames \(stage) screen=\(bounds) first=\(first.frame) levels=\(app.buttons["hall-levels"].frame) menu=\(menu.exists ? menu.frame : .zero)")
+        let ready = first.wait(for: \.isHittable, toEqual: true, timeout: 12)
+        if !ready {
+            _ = capture(stage + "-blocked")
+            print(app.debugDescription)
+        }
+        XCTAssertTrue(ready)
+        XCTAssertTrue(bounds.contains(first.frame))
         print("D01 \(stage) \(titles) \(app.frame)")
     }
 
