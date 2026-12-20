@@ -12,6 +12,13 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D02/D04 · ca92c4e · 多楼层短断点，未运行新 CI
+- 已核对 ROADMAP D10 及 #301 历史摘要（未重新取得原始附件）。ReadingModeVideoTests.testCollectionMotion 经个人书架入库、改名及移动《陋室铭》到技术，再验 2-A01、level-rack-4、下楼和书位检索。可复用这些控件及断言。-collectionFixture 依赖另点 import-fixture，仅验证两册，不保证启动即五架。勿重走 D09 或重跑 #358。
+- 当前 CollectionStore.swift 的 HallRack.layout 保留 literature/geography/astronomy/maps 四架，基础类第七册才扩架，其他类首册扩架。HallLevel.matching 按四架分层，过滤保留绝对索引，count 为全层总数。RackDirectory.lookup 对书位去空格转大写。LibraryView.zoneButton 对不存在的索引标空位并禁用，目录仅为实际架生成 tile。点击下楼调用 go(上一层,nil)，会清除分馆筛选；回原馆须显式点原架。
+- 恢复后先加独立模拟器启动数据，限专用参数、临时空库、不得写现有书库。四基础架外只加 tech 一册独特标题，manual=true，走 arrange()。首层无额外个人书，不混入第七册。单独模型用例验 6→7→6 册、技术 0→1→0 册与目录收缩。此处是拟建数据，尚未实现或编译。
+- Duo 27.3 从开屏→分馆→地理，记录《长河落日》→hall-levels→levels-filter 输入 2-a01，核对 level-book-2-A01 及唯一 level-rack-4 技术 1 册，排除首层结果及 2-B01。点击架并核对实际书名（不要假定各层 volume 下标全局唯一）、zone-0 已到馆，zone-1/2/3 标空位且不可用。半折→展开→合回保留筛选。末层上楼禁用，清筛选点 level-rack-1 返回地理，核对原书及下楼禁用。检查目录、工具栏与抽屉可点击和边界，保留原速录像、截图和时戳。复用 DrawerTests 的显示面尺寸同步，iPhone 17 常驻目录加横屏对照。系统换边、倒扣、真机与连续视觉单列待验。
+- 本次仅静态核对，未触发构建、无新录像。前次 [Duo #358](https://github.com/jinzhx2026/duo-reader/actions/runs/50653528400) 与 [手机 #356](https://github.com/jinzhx2026/duo-reader/actions/runs/50649262443) 只证明默认四馆。
+
 ### A05/D02 · [#358](https://github.com/jinzhx2026/duo-reader/actions/runs/50653528400/job/156300234120) · 0e9903b · 默认四馆通过
 - Duo 27.3 模拟器从开屏点击入馆，系统右栏点分馆，地理筛选→关开抽屉→90° 再关开→180°→0°，仍为已到馆、《长河落日》且 volume-0 不在列表。再次点击后 volume-0 恢复、地理变前往。七处显示尺寸均首次匹配。#357 黑帧本次未复现，不证明已根治。未改产品。
 - [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50653528400/artifacts/17378380810) 已保留，本轮未连续复看。[截图及日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50653528400/artifacts/17377614376) 抽查半折和合回，外屏右栏 x396，内屏 x881，五项均 44 点且可命中。抽屉未挡搜索或书目，靠近场景地理铭牌下沿。只实点分馆和地理，其余图标不算功能通过。#357 外屏录像每 10 秒抽看，切内屏期间外屏有黑段。
