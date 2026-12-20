@@ -273,6 +273,23 @@ final class CollectionStore: ObservableObject {
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
         }
+        if ProcessInfo.processInfo.arguments.contains("-lensProof") {
+            for vertical in [false, true] {
+                let pitch: CGFloat = vertical ? 46 : 44
+                func index(_ a: CGFloat, _ b: CGFloat) -> Int? {
+                    CategoryStrip.index(at: vertical ? CGPoint(x: b, y: a) : CGPoint(x: a, y: b), vertical: vertical)
+                }
+                for n in 0..<4 {
+                    let pos = CGFloat(n) * pitch + 22
+                    precondition(index(pos, 22) == n && index(pos, -1) == nil && index(pos, 44) == nil)
+                }
+                precondition(index(-1,22) == nil && index(3 * pitch + 44,22) == nil)
+                precondition(index(0,0) == 0 && index(3 * pitch + 43,43) == 3)
+            }
+            index.groups[1].name = "地理与世界山川河流图鉴"
+            ArchiveAudit.record("D03-model-ok")
+            return
+        }
         if PersonalShelf.orderRun != nil {
             if ProcessInfo.processInfo.arguments.contains("-orderReload") {
                 index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))

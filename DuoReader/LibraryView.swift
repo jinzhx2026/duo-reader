@@ -728,6 +728,7 @@ struct LibraryView: View {
                                 zoneButton(zone, vertical: false).environment(\.colorScheme, .dark)
                             }
                         }
+                        .coordinateSpace(name: "category-strip")
                         .padding(.horizontal, 12).padding(.vertical, 10).glassPill(radius: 30)
                         .frame(maxWidth: .infinity, alignment: viewport.leadingTools ? .leading : .trailing)
                         .padding(.horizontal, 14)
@@ -789,10 +790,10 @@ struct LibraryView: View {
     private func zoneButton(_ zone: LibrarySection, vertical: Bool = true) -> some View {
         let magnified = lensZone == zone
         let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)
-        func nearest(_ delta: CGSize) -> LibrarySection? {
-            let shift = (vertical ? delta.height : delta.width) / (vertical ? 46 : 44)
-            let index = min(3, max(0, zone.rawValue + Int(shift.rounded())))
-            return collection.racks.indices.contains(collection.floor * 4 + index) ? LibrarySection(rawValue: index) : nil
+        func nearest(_ point: CGPoint) -> LibrarySection? {
+            guard let index = CategoryStrip.index(at: point, vertical: vertical),
+                  collection.racks.indices.contains(collection.floor * 4 + index) else { return nil }
+            return LibrarySection(rawValue: index)
         }
         let current = section == zone
         return Button {
@@ -820,10 +821,16 @@ struct LibraryView: View {
         .offset(x: vertical && magnified && !reduceMotion ? -15 : 0)
         .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: magnified)
         .animation(reduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.68), value: current)
-        .simultaneousGesture(DragGesture(minimumDistance: 7, coordinateSpace: .global)
-            .updating($lensZone) { value, state, _ in state = nearest(value.translation) }
+        .simultaneousGesture(DragGesture(minimumDistance: 7, coordinateSpace: .named("category-strip"))
+            .updating($lensZone) { value, state, _ in state = nearest(value.location) }
             .onEnded { value in
-                if let target = nearest(value.translation) { visit(target) }
+                let target = nearest(value.location)
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-lensProof") {
+                    ArchiveAudit.record("D03-end-\(target?.rawValue ?? -1)-\(value.location)")
+                }
+                #endif
+                if let target { visit(target) }
             })
         .accessibilityIdentifier("zone-\(zone.rawValue)")
         .accessibilityLabel(collection.label(zone))
@@ -839,7 +846,7 @@ struct LibraryView: View {
                 ForEach(LibrarySection.allCases, id: \.rawValue) { zone in
                     zoneButton(zone, vertical: side).environment(\.colorScheme, .dark)
                 }
-            }.glassPill(radius: 22)
+            }.coordinateSpace(name: "category-strip").glassPill(radius: 22)
             bookstoreButton(native: false)
             Button(action: visitAtlas) {
                 HStack(spacing: 5) {
@@ -1089,5 +1096,16 @@ private struct HallNavigator: View {
         .buttonStyle(.plain)
         .accessibilityLabel(direction.code + " 架，" + rack.title + "，藏书 " + String(count) + " 册")
         .accessibilityIdentifier("level-rack-" + String(index))
+    }
+}
+
+enum CategoryStrip {
+    // Positions in the unscaled strip. The vertical stack has two-point gaps.
+    static func index(at point: CGPoint, vertical: Bool) -> Int? {
+        let along = vertical ? point.y : point.x
+        let across = vertical ? point.x : point.y
+        let step: CGFloat = vertical ? 46 : 44
+        guard across >= 0, across < 44, along >= 0, along < 3 * step + 44 else { return nil }
+        return Int((along + (vertical ? 1 : 0)) / step)
     }
 }

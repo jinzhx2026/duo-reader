@@ -682,4 +682,69 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func lensStart(native: Bool) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit","-hingeFeedback","-fiveRackTest","-emptyRecents","-lensProof"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        XCTAssertTrue(first.waitForExistence(timeout: 45))
+        if native { try tap(menu) }
+        XCTAssertTrue(zone.waitForExistence(timeout: 15))
+        XCTAssertEqual(zone.label, "地理与世界山川河流图鉴")
+        title = "长河落日"
+        try inspect("lens-initial", filtered: false)
+        let left = app.buttons["zone-0"], right = app.buttons["zone-3"]
+        XCTAssertGreaterThan(right.frame.midX, left.frame.midX)
+        XCTAssertEqual(left.frame.midY, right.frame.midY, accuracy: 1)
+        func drag(_ from: XCUIElement, _ to: XCUIElement, dx: CGFloat = 0, dy: CGFloat = 0) {
+            let center = CGVector(dx: 0.5, dy: 0.5)
+            let end = to.coordinate(withNormalizedOffset: center).withOffset(CGVector(dx: dx, dy: dy))
+            from.coordinate(withNormalizedOffset: center).press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.7)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        drag(right, zone)
+        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: zone)
+        XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 20), .completed)
+        try inspect("lens-selected", filtered: true)
+        for (name, target, dx, dy) in [("left", left, -28.0, 0.0), ("right", right, 30.0, 0.0), ("outside", right, 0.0, -72.0)] {
+            drag(zone, target, dx: CGFloat(dx), dy: CGFloat(dy))
+            _ = capture("lens-" + name)
+            XCTAssertEqual(zone.value as? String, "已到馆")
+            XCTAssertEqual(second.label, title)
+            XCTAssertFalse(first.exists)
+            print("LENS cancelled \(name) epoch=\(Date().timeIntervalSince1970)")
+        }
+    }
+
+    func testPhoneLens() throws {
+        try lensStart(native: false)
+        try resetFilter()
+    }
+
+    func testDuoLens() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let saved = h.angle
+        defer { h.angle = saved }
+        h.angle = 0
+        try lensStart(native: true)
+        let outer = app.frame.size
+        for angle in [CGFloat.pi,0] {
+            h.angle = angle
+            let deadline = Date().addingTimeInterval(25)
+            repeat { Thread.sleep(forTimeInterval: 1) }
+            while (app.frame.size == outer) != (angle == 0) && Date() < deadline
+            XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(app.frame.size == outer, angle == 0)
+            try inspect(angle == 0 ? "lens-cover" : "lens-open", filtered: true)
+        }
+        try resetFilter()
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

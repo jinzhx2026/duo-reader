@@ -11,7 +11,11 @@ if [[ "$SUITE" == drawer-duo ]]; then
   test -n "$outer"
   display=(--display="$outer")
 fi
-if [[ "${FIVE_RACKS:-false}" == true ]]; then
+if [[ "${LENS:-false}" == true ]]; then
+  testcase=testPhoneLens
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoLens; fi
+  RECENT=true
+elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
   if [[ "${RECENT:-false}" == true ]]; then testcase=${testcase%Floors}Recent; fi
@@ -42,7 +46,7 @@ finish_capture() {
       if [[ -f "$report" ]]; then cp "$report" "drawer/$(basename "$report").txt" || true; fi
     done
   fi
-  if [[ "${FIVE_RACKS:-false}" == true ]]; then
+  if [[ "${FIVE_RACKS:-false}" == true || "${LENS:-false}" == true ]]; then
     container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
     if [[ "${RECENT:-false}" == true ]]; then cp "$container/tmp/shelf-events.tsv" drawer/events.txt || true; fi
     if [[ "${ORDER:-false}" == true ]]; then
@@ -68,6 +72,14 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${LENS:-false}" == true ]]; then
+  grep -F 'D03-model-ok' drawer/events.txt
+  grep -F 'D03-end-1-' drawer/events.txt
+  grep -F 'D03-end--1-' drawer/events.txt
+  test "$(grep -Fc 'D03-end--1-' drawer/events.txt)" = 3
+  grep -F 'DRAWER reset' drawer/test.log
+  exit 0
+fi
 if [[ "${PICKER:-false}" == true ]]; then
   grep -F "SERVICE imported archived restored OrbitD10 1-A02" drawer/test.log
   if [[ "${SERVICE_ONLY:-false}" == true ]]; then
