@@ -223,8 +223,12 @@ struct LibraryView: View {
                 LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .clear, .black.opacity(0.55)],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                console(viewport, insets: insets)
-                    .opacity(!arriving && hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
+                // Prewarm the 3D scene only. A transparent phone console can still
+                // expose its buttons to accessibility while the threshold is up.
+                if !arriving {
+                    console(viewport, insets: insets)
+                        .opacity(hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
+                }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(shown ? .visible : .hidden, for: .navigationBar, .bottomBar)

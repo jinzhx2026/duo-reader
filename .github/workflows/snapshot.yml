@@ -474,6 +474,7 @@ jobs:
             mkdir -p shelf
             cp "$container/tmp/shelf-events.tsv" shelf/timed-events.tsv
             cat "$container/tmp/shelf-events.tsv"
+            echo
           fi
           if [[ -d Entry.xcresult ]]; then
             mkdir -p shelf
@@ -484,8 +485,21 @@ jobs:
         run: |
           xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -derivedDataPath build \
-            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testLibraryWithoutTap \
+            -only-testing:DuoReaderUITests/ReadingModeVideoTests/testLibraryWithoutTap -resultBundlePath Idle.xcresult \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Preserve idle launch evidence
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
+        run: |
+          mkdir -p shelf
+          container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+          if [[ -f "$container/tmp/shelf-events.tsv" ]]; then
+            cp "$container/tmp/shelf-events.tsv" shelf/idle-events.tsv
+            cat shelf/idle-events.tsv
+            echo
+          fi
+          if [[ -d Idle.xcresult ]]; then
+            xcrun xcresulttool export attachments --path Idle.xcresult --output-path shelf/idle-attachments
+          fi
       - if: always() && (matrix.suite == 'phone' || matrix.suite == 'hall') && steps.boot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:

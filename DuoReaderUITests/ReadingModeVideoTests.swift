@@ -534,7 +534,9 @@ final class ReadingModeVideoTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         print("ENTRY requested after", ProcessInfo.processInfo.systemUptime - observed)
         enter.tap()
+        XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
+        XCTAssertEqual(app.state, .runningForeground)
         let store = app.buttons["library-store"]
         XCTAssertTrue(store.waitForExistence(timeout: 30))
         let start = ProcessInfo.processInfo.systemUptime
@@ -562,6 +564,9 @@ final class ReadingModeVideoTests: XCTestCase {
         let enter = app.buttons["enter-library"]
         XCTAssertTrue(enter.waitForExistence(timeout: 45))
         RunLoop.current.run(until: Date().addingTimeInterval(20))
+        let still = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        still.lifetime = .keepAlways
+        add(still)
         XCTAssertTrue(enter.isHittable)
         XCTAssertFalse(app.buttons["library-store"].exists)
     }
