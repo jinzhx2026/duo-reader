@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · [#369](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387) efcc4c8 布局失败
+Duo [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17393071658) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17393190210) 展开第四卡 x=510 超出底栏，激活点无效。iPhone 17 [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17392597524) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50691017387/artifacts/17392339064) 第二卡右缘 408.67 超过 402。两端 27.3 截图确认裁切，未进入阅读。多层全馆有效历史 ≥3 时专用 64 点楼层入口，按底栏剩余空间分配卡宽，保留滚动和完整标签。两端各阶段加强为四卡均须在屏内、可命中、至少 44 点。
+
 ### D01 · 五书隔离排序及跨层重启待验
 基于 06705d2，将最近书目过滤原逻辑移入 CollectionStore 供大厅和模型共用。模拟器专项 UUID 绑定临时库和历史键。模型按 1 至 5 依次记入、重复 4、回收 5 和 3、恢复，预期可见 4532→421→4532。UI 初始历史为注入，Duo 0→180→0、手机对照，实点长书名 5 进入二层 TXT，保留首进程事件，终止重启从磁盘重读，预期原始 54321、可见 5432。不走合书路径。已查 YAML 和 shell 语法。等待 27.3 双端，真机与倒扣未验。
 

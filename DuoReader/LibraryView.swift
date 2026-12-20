@@ -619,8 +619,11 @@ struct LibraryView: View {
     }
 
     private func volumes(width: CGFloat) -> some View {
-        let compact = section == nil && collection.racks.count <= 4 && visibleBooks.count >= 3
-        let cardWidth = max(60, min(104, floor((width - 88) / 4)))
+        let multiRecent = section == nil && collection.racks.count > 4 && recentBooks.count >= 3
+        let compact = multiRecent || (section == nil && collection.racks.count <= 4 && visibleBooks.count >= 3)
+        // Reserve 54 for management, 16 for margins, 24 for gaps and 64 for floors.
+        let cardWidth = multiRecent ? max(48, min(104, floor((width - 158) / CGFloat(visibleBooks.count))))
+                                    : max(60, min(104, floor((width - 88) / 4)))
         return HStack(spacing: 0) {
             Button {
                 editing = false
@@ -652,7 +655,11 @@ struct LibraryView: View {
                             levelsOpen = true
                         } label: {
                             Label("\(collection.floor + 1) / \((collection.racks.count + 3) / 4) 层", systemImage: "square.3.layers.3d")
-                                .font(.caption).foregroundStyle(.cyan).padding(10).glassPill(radius: 12)
+                                .font(.caption).foregroundStyle(.cyan)
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                                .padding(multiRecent ? 4 : 10)
+                                .frame(width: multiRecent ? 64 : nil, height: multiRecent ? 44 : nil)
+                                .glassPill(radius: 12)
                         }.accessibilityIdentifier("hall-levels")
                     }
                     ForEach(visibleBooks, id: \.element.storageKey) { index, book in

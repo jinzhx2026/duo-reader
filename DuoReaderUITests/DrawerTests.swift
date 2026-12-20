@@ -621,7 +621,9 @@ final class DrawerTests: XCTestCase {
             print("ORDER \(stage) \(n) \(card.label) \(rect)")
             XCTAssertGreaterThanOrEqual(rect.minX, right - 0.5)
             right = rect.maxX
-            if n < 2 || stage == "open" {
+            do {
+                XCTAssertGreaterThanOrEqual(rect.width, 44)
+                XCTAssertGreaterThanOrEqual(rect.height, 43.9)
                 XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(rect))
                 XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 12))
             }
