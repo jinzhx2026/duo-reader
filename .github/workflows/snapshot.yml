@@ -389,8 +389,30 @@ jobs:
         with:
           name: b03-host
           path: evidence
+  motion-check:
+    if: contains(github.event.head_commit.message, '[motion-check]')
+    runs-on: xcode-27
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone Duo
+            model: iPhone19,4
+          - device: iPhone 17
+            model: iPhone18,3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ci/select_xcode.sh
+        env:
+          SIM_MODEL: ${{ matrix.device }}
+      - run: bash ci/motion_check.sh
+        env:
+          EXPECTED_MODEL: ${{ matrix.model }}
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[b03-trace]') && !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[motion-check]') && !contains(github.event.head_commit.message, '[b03-trace]') && !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:

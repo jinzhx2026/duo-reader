@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### C06 · 76913a4 后的独立 Swift 探针
+Duo 优先，iPhone 17 对照。ci/MotionProbe.swift 与正式 target 隔离，沿用 HingeBookWindow 的 onHingeChange 接口，挂窗后绑定 UIView，未绑定不使用硬件坐标。模拟时间戳测试覆盖乱序、过期、未来和换绑。离线 Python 5 组、脚本语法及工作流解析通过。待查本提交 motion-check 两端的 gate、viewBound、available、fresh、cleared 字段。无听书动作，无录屏，真机仍待校准。
+
 每阶段提交双文档，记录基准头、运行状态、证据和下一步。等待时说明依赖，恢复前核对分支头与在跑任务。同一故障先诊断，最多两次有变化的复验。阻塞时保留补丁与恢复条件。
 
 ### C06/C07 · Duo 倒扣离线判定模型（基于 f90d7a7）
