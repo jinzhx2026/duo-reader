@@ -2,6 +2,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 探针日志离线验算
+
+[分析器](ci/measure_b03.py) 接受原始 ZIP 或单个 timed-events.tsv。下一轮在保留原 CI 断言后另运行 `python3 ci/measure_b03.py phone.zip hall.zip`，每端输出一行 JSON，单位秒。默认要求探针齐全且只有一个早触发进程，忽略 ZIP 内独立的 idle-events.tsv。若缺项，先查原始日志及缓冲写入时点，不用 --baseline 绕过。worker delay incl 100ms 含计划的 100 毫秒，sleep-start 至 sleep-resumed 含计划的 250 毫秒。更新回调与首帧上屏仍要分开。
+
+本地 `python3 ci/test_measure_b03.py -v` 四组测试通过，包括合成的队列和更新事件、旧格式、异常轨迹、ZIP 隔离。将 #333 和 #334 作业日志按早触发 PID 恢复为 TSV，显式 --baseline 复算动作至启用分别为 14.058 / 19.648、17.563 / 23.041 秒。以上均为历史或合成数据。补丁在 5432433 临时副本正反应用验证通过并已还原。未更改 App 或工作流，未发起 CI。下一断点仍为额度检查后核实分支及在跑作业，再按下文应用诊断补丁并取双端新样本。D09 仍需修复。
+
 ### B03 · #333 / #334 离线复核与下一断点
 
 按作业日志中含 entry-source-programmatic 的 PID 筛选 tab 分隔事件，取第二列 systemUptime 相减。排除 #334 另一进程的静置记录，不用日志上传时间。原始数据也在下方四份录屏附件的 timed-events.tsv。表内单位秒，每列一次，不跨段重复加总。
