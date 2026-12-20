@@ -36,11 +36,11 @@ def verify(directory):
     for pose in POSES:
         try:
             rows[pose] = check_pose(directory, files, pose)
-            print(pose, rows[pose]["pixels"], rows[pose]["deg"], rows[pose]["edgeLuma"])
+            print(pose, rows[pose]["displayPixels"], rows[pose]["deg"], rows[pose]["edgeLuma"])
         except (OSError, ValueError, KeyError) as error:
             errors[pose] = str(error)
     if not errors:
-        sizes = [rows[pose]["pixels"] for pose in POSES]
+        sizes = [rows[pose]["displayPixels"] for pose in POSES]
         if sizes[0] != sizes[-1] or any(size == sizes[0] for size in sizes[1:-1]):
             errors["displays"] = "Expected outer → inner → outer display sizes"
     result = dict(samples=rows, errors=errors)

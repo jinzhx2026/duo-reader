@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageStat, ImageOps
 
 from snapshot import image_info
 
@@ -93,7 +93,8 @@ def active_paper(path, state):
     if not .08 < center < .997 or not 0 <= inset < min(center, 1 - center) * extent:
         raise ValueError("division outside the reading window")
     with Image.open(path) as image:
-        im = image.convert("L")
+        # XCTest keeps the panel pixel order and records the displayed orientation in EXIF.
+        im = ImageOps.exif_transpose(image).convert("L")
     w, h = im.size
     # Window dimensions in the app's feedback are truncated to whole points.
     scale = round(w / width)
@@ -105,7 +106,7 @@ def active_paper(path, state):
     # Single-pixel black bars used to pass the inset corner samples.
     if min(means.values()) < 100:
         raise ValueError(f"dark border on active screen: {means}")
-    return dict(edgeLuma=means, **paper_check(im, axis, "book", center))
+    return dict(displayPixels=(w, h), edgeLuma=means, **paper_check(im, axis, "book", center))
 
 
 def verify(directory, summary=None):

@@ -12,6 +12,13 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#347](https://github.com/jinzhx2026/duo-reader/actions/runs/50623018884) · c2dded0 · 仅 27.3
+Xcode、SDK、实际启动的 iOS 模拟器均为 27.3。以下秒数从程序调用入馆动作起算。书店由 XCTest 点击并验证返回控件，点击前包含测试等待。
+- [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50623018884/job/156204700477) · [原速录像、计时与姿态附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50623018884/artifacts/17365376929)。开屏出现后 0.340 秒触发，场景就绪 16.263，开屏消失 20.646，控件启用 21.173，书店点击 30.357，打开 31.096（点击后 0.740）。场馆 CPU 3.548 秒。抽看大厅金属纹理、窄侧栏及书店，侧栏各项命中待验。
+- Duo 独立阅读入口 XCUIHinge 请求 0→90→180→90→0°，API 回读 0/93/180/87/0°，外屏单页与内屏双页切换，锚点 1 保持。UI 测试通过，截图步骤失败使整轮红灯。三张内屏 PNG 原始 2006×2852，EXIF 6 对应显示 2852×2006，符合 951×669 点三倍屏取整。此次仅修正校验脚本，保留原尺寸并按 EXIF 还原后检查尺寸、边缘和纸面。用原附件副本执行 python3 ci/verify_poses.py <poses目录>，五张离线通过。逐张去除内屏方向标记、另加一像素黑边共六个反例均拒绝。未重跑 CI，下轮有实质变化时复核在线结果。
+- [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50623018884/job/156204700006) · [原速录像与计时](https://github.com/jinzhx2026/duo-reader/actions/runs/50623018884/artifacts/17364194718)。0.309 秒触发，场景就绪 13.445，开屏消失 16.993，控件启用 17.357，书店点击 23.185，打开 23.555（点击后 0.370）。场馆 CPU 4.056 秒。自动化通过，抽看大厅材质。
+- 仅建立同版单样本基线。未连续复看录像、未验证材质逐像素等价或真机流畅性。真机铰链、倒扣两向、重力融合及听书跨屏恢复待验。
+
 ### Duo 倒扣与微开设计 · C06 / C07 / B11 / B12（待实现与真机验证）
 
 **Duo 优先。** 采用完全合拢为 0° 的约定。[UIHinge.angle](https://developer.apple.com/documentation/uikit/uihinge/angle) 以弧度表达，系统决定更新粒度和频率。离散开合优先 status。当前 HingeBookWindow.swift 的 BookHingeObserver 通过 SwiftUI onHingeChange 读取 status 和 angle.degrees，保留 unavailable、unknown。现有 offersListening 不是倒扣识别。未发现对应重力融合或独立倒扣用例。
