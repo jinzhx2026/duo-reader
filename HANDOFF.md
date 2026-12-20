@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 单手机采样设计
+
+#335 的 SceneEvents.Update 收到后经 Task @MainActor 才能执行 readiness.cancel 和 onInstalled。LibraryHall.install 和 buildGalleries 位于组装区间，不能直接解释组装前或组装后的等待。检查 RealityView 创建与渲染提交是否在主线程同步等待。新增模拟器主线程 CPU 计数，ci/profile_entry.py 按进程和 TSV 阶段采样三次，各一秒。对照 PROFILE 起止与事件墙钟，跨界栈不归因。CPU 差值低仍需栈证据区分同步等待与调度。Python 语法和模拟栈解析通过，待 CI。
+
 ### B03 · [#335 探针诊断已提前完成](https://github.com/jinzhx2026/duo-reader/actions/runs/50599052621)
 
 [07ce0c6](https://github.com/jinzhx2026/duo-reader/commit/07ce0c6a3119e92a61a9bf69b97658c15973e088) 已应用 ci/b03-early-probe.patch。两端构建、原时序断言和书店点击通过，从作业日志提取单进程 TSV，measure_b03.py 严格模式通过。17:00 检查勿再应用补丁或重跑同一轮。原速录屏和事件附件 [手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50599052621/artifacts/17355845595) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50599052621/artifacts/17355612314)。CI 解码通过，未原速观看。测量各一次，开屏为程序调用，书店为 XCTest 点击。未测实际触摸、真机冷启或 GPU 呈现，未重跑 D09。

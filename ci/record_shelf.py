@@ -22,6 +22,17 @@ def run(command):
             if recorder.poll() is not None:
                 print(VIDEO.with_suffix(".log").read_text(), flush=True)
             # Even a broken recorder must not suppress the original UI test.
+            if os.environ.get("ENTRY_PROFILE") == "true":
+                import threading
+                from profile_entry import profile
+                stop = threading.Event()
+                worker = threading.Thread(target=profile, args=(stop,), daemon=True)
+                worker.start()
+                try:
+                    return subprocess.run(command).returncode
+                finally:
+                    stop.set()
+                    worker.join(timeout=14)
             return subprocess.run(command).returncode
         finally:
             if recorder.poll() is None:

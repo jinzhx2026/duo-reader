@@ -12,9 +12,19 @@ enum ArchiveAudit {
 
     #if targetEnvironment(simulator)
     private static let probing = enabled && ProcessInfo.processInfo.arguments.contains("-earlyEntryProbe")
+    private static func sampleCPU(_ label: String) {
+        guard probing, Thread.isMainThread else { return }
+        var value = timespec()
+        guard clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value) == 0 else { return }
+        let cpu = Double(value.tv_sec) + Double(value.tv_nsec) / 1e9
+        let p = ProcessInfo.processInfo
+        events.append("\(p.processIdentifier)\t\(p.systemUptime)\t\(Date().timeIntervalSince1970)\tprobe-cpu=\(cpu):\(label)")
+    }
+
     // Add to the next normal audit write. Do not add a file write per probe.
     static func mark(_ name: String) {
         guard probing else { return }
+        sampleCPU(name)
         let p = ProcessInfo.processInfo
         events.append("\(p.processIdentifier)\t\(p.systemUptime)\t\(Date().timeIntervalSince1970)\tprobe-\(name)")
     }
@@ -34,6 +44,7 @@ enum ArchiveAudit {
     static func record(_ stage: String) {
         #if targetEnvironment(simulator)
         guard enabled else { return }
+        sampleCPU(stage)
         let process = ProcessInfo.processInfo
         events.append("\(process.processIdentifier)\t\(process.systemUptime)\t\(Date().timeIntervalSince1970)\t\(stage)")
         if probing && (stage == "threshold-tap" || stage == "threshold-ready") {
