@@ -417,7 +417,7 @@ jobs:
       fail-fast: false
       matrix:
         # The diagnostic pair always runs on separate hosted machines.
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[rim-displays]') && '["rim-duo"]' || contains(github.event.head_commit.message, '[paper-rim]') && '["rim-duo","rim-phone"]' || contains(github.event.head_commit.message, '[entry-states]') && '["hall","phone"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[draft-proof]') && '["draft-duo","draft-phone"]' || contains(github.event.head_commit.message, '[rim-displays]') && '["rim-duo"]' || contains(github.event.head_commit.message, '[paper-rim]') && '["rim-duo","rim-phone"]' || contains(github.event.head_commit.message, '[entry-states]') && '["hall","phone"]' || contains(github.event.head_commit.message, '[entry-profile]') && '["phone"]' || contains(github.event.head_commit.message, '[owned-return]') && '["phone"]' || contains(github.event.head_commit.message, '[aisle-video]') && '["aisle"]' || contains(github.event.head_commit.message, '[hinge-video]') && '["cover"]' || contains(github.event.head_commit.message, '[library-video]') && '["phone","hall"]' || contains(github.event.head_commit.message, '[adaptive-video]') && '["phone","reflow"]' || contains(github.event.head_commit.message, '[phone-video]') && '["phone"]' || contains(github.event.head_commit.message, '[study-video]') && '["chapter","cover","spread"]' || contains(github.event.head_commit.message, '[leather-video]') && '["leather"]' || contains(github.event.head_commit.message, '[chapter-video]') && '["chapter"]' || contains(github.event.head_commit.message, '[reflow-video]') && '["reflow"]' || contains(github.event.head_commit.message, '[switch-video]') && '["switch"]' || contains(github.event.head_commit.message, '[progress-video]') && '["progress"]' || contains(github.event.head_commit.message, '[turn-video]') && '["cover","spread"]' || (inputs.shelf_pair || github.event_name == 'push') && '["direct","rotated"]' || '["controls","gestures","reading","frames"]') }}
     env:
       IMPORT_PROOF: ${{ (contains(github.event.head_commit.message, '[import-proof]') || (matrix.suite == 'phone' && contains(github.event.head_commit.message, '[reader-return]'))) && '1' || '0' }}
       DESK_PROOF: ${{ contains(github.event.head_commit.message, '[desk-proof]') && '1' || '0' }}
@@ -429,7 +429,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Select Xcode and probe public hinge support
         env:
-          SIM_MODEL: ${{ (matrix.suite == 'phone' || matrix.suite == 'rim-phone') && 'iPhone 17' || 'iPhone Duo' }}
+          SIM_MODEL: ${{ (matrix.suite == 'phone' || matrix.suite == 'rim-phone' || matrix.suite == 'draft-phone') && 'iPhone 17' || 'iPhone Duo' }}
         run: bash ci/select_xcode.sh
       - name: Generate project before simulator boot
         timeout-minutes: 5
@@ -482,10 +482,20 @@ jobs:
           model=$(xcrun simctl getenv "$UDID" SIMULATOR_MODEL_IDENTIFIER)
           echo "Booted iOS $version model $model"
           test "$version" = 27.3
-          test "$model" = "${{ (matrix.suite == 'phone' || matrix.suite == 'rim-phone') && 'iPhone18,3' || 'iPhone19,4' }}"
+          test "$model" = "${{ (matrix.suite == 'phone' || matrix.suite == 'rim-phone' || matrix.suite == 'draft-phone') && 'iPhone18,3' || 'iPhone19,4' }}"
           mkdir -p shots
           xcrun simctl io "$UDID" enumerate > shots/displays.txt 2>&1 || true
           cat shots/displays.txt
+      - name: Check unsaved draft, focus and page after interruption
+        if: startsWith(matrix.suite, 'draft-')
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: bash ci/check_draft.sh
+      - if: always() && startsWith(matrix.suite, 'draft-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}
+          path: draft
       - name: Record binding response on the active display
         if: startsWith(matrix.suite, 'rim-')
         env:

@@ -105,6 +105,9 @@ struct ReadingNote: View {
                     }
                     .disabled(!starred && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("note-save")
+                    #if targetEnvironment(simulator)
+                    .modifier(DraftEvidence(page: number))
+                    #endif
                 }
             }
             .confirmationDialog("删除这条笔记？", isPresented: $confirmRemoval, titleVisibility: .visible) {
@@ -117,3 +120,41 @@ struct ReadingNote: View {
         .preferredColorScheme(.dark)
     }
 }
+
+#if targetEnvironment(simulator)
+// Read the existing UIKit selection without establishing a new focus binding.
+private struct DraftEvidence: ViewModifier {
+    let page: Int
+    @Environment(\.bookHinge) private var hinge
+    @State private var reading = "pending"
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-draftEvidence") {
+            content.accessibilityValue("page=\(page) status=\(hinge.status.rawValue) \(reading)")
+                .task { @MainActor in
+                    while !Task.isCancelled {
+                        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                            .flatMap { $0.windows }.filter { $0.isKeyWindow }
+                        let views = windows.flatMap { editors($0) }
+                        let editor = views.first(where: { $0.isFirstResponder }) ?? views.first
+                        var next = "focus=unknown"
+                        if let editor {
+                            let r = editor.selectedRange
+                            next = "focus=\(editor.isFirstResponder) cursor=\(r.location):\(r.length)"
+                        }
+                        if next != reading { reading = next }
+                        try? await Task.sleep(for: .milliseconds(200))
+                    }
+                }
+        } else {
+            content
+        }
+    }
+
+    @MainActor private func editors(_ view: UIView) -> [UITextView] {
+        guard !view.isHidden, view.alpha > 0 else { return [] }
+        if let editor = view as? UITextView, editor.isEditable { return [editor] }
+        return view.subviews.flatMap { editors($0) }
+    }
+}
+#endif
