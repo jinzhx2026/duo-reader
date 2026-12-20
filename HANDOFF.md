@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D04 · 九层专项待跑，基于 f9479d1
+LibraryHall 远景 min(8, max(1, tiers))，HallLevel.matching 逐四架遍历所有 rows，楼层面板使用 store.racks。新增模拟器独立临时库 169 册技术书，含基础架共 33 架。只跑 testDuoNinth / testPhoneNinth，验证 9-a01、未过滤末层、折展保留（Duo）与滚回地理。仅 27.3。YAML 和 bash 静态检查通过，运行、黑帧与真机结论待分列。
+
 ### D02/D04 · [#359](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338) 双端专项通过 · b237b32
 - Duo 27.3 模拟器 iPhone19,4，testDuoFloors 313.276 秒。开屏入馆选地理，楼层目录搜 2-a01，实点技术 A 架（约 154×70 pt），核对《第五架校验册》及 B/C/D 三空位禁用。XCUIHinge 0→90→180→0，半折和展开约 951×669 pt，合回 466×678 pt，书目和技术按钮可命中。实点地理 B 架返回《长河落日》。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17383979913) · [外屏原速附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17384248017)。
 - iPhone 17 模拟器 27.3 iPhone18,3，无铰链对照同样通过目录筛选、定位和返回。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17383744999) · [原速附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17384606518)。

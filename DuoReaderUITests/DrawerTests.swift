@@ -12,6 +12,8 @@ final class DrawerTests: XCTestCase {
     private var first: XCUIElement { app.buttons["volume-0"] }
     private var second: XCUIElement { app.buttons["volume-1"] }
     private var title = ""
+    private var ninth = false
+    private var targetTitle: String { ninth ? "九层定位校验册" : "第五架校验册" }
 
     private func tap(_ item: XCUIElement) throws {
         let ready = item.waitForExistence(timeout: 20) && item.wait(for: \.isHittable, toEqual: true, timeout: 12)
@@ -22,7 +24,7 @@ final class DrawerTests: XCTestCase {
     private func start(native: Bool, levels: Bool = false) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
-        if levels { app.launchArguments.append("-fiveRackTest") }
+        if levels { app.launchArguments.append(ninth ? "-ninthFloorTest" : "-fiveRackTest") }
         app.launch()
         let enter = app.buttons["enter-library"]
         XCTAssertTrue(enter.waitForExistence(timeout: 60))
@@ -171,18 +173,18 @@ final class DrawerTests: XCTestCase {
         try tap(app.buttons["hall-levels"])
         let filter = app.textFields["levels-filter"]
         try tap(filter)
-        filter.typeText("2-a01")
-        let hit = app.buttons["level-book-2-A01"]
+        filter.typeText(ninth ? "9-a01" : "2-a01")
+        let hit = app.buttons[ninth ? "level-book-9-A01" : "level-book-2-A01"]
         XCTAssertTrue(hit.waitForExistence(timeout: 16))
-        XCTAssertTrue(hit.label.contains("第五架校验册") && hit.label.contains("2-A01"))
-        XCTAssertFalse(app.buttons["level-book-2-B01"].exists)
+        XCTAssertTrue(hit.label.contains(targetTitle) && hit.label.contains(ninth ? "9-A01" : "2-A01"))
+        XCTAssertFalse(app.buttons[ninth ? "level-book-9-B01" : "level-book-2-B01"].exists)
         XCTAssertFalse(app.buttons["floor-0"].exists)
-        let rack = app.buttons["level-rack-4"]
+        let rack = app.buttons[ninth ? "level-rack-32" : "level-rack-4"]
         XCTAssertTrue(rack.waitForExistence(timeout: 10))
         XCTAssertTrue(rack.label.contains("技术") && rack.label.contains("1 册"))
         checkTile(hit, capture("search"))
         if !rack.isHittable { app.swipeUp() }
-        checkTile(rack, capture("fifth-rack"))
+        checkTile(rack, capture(ninth ? "ninth-floor" : "fifth-rack"))
         try tap(rack)
         XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
         let active = app.buttons["zone-0"]
@@ -194,10 +196,10 @@ final class DrawerTests: XCTestCase {
     private func verifyFloor(_ stage: String) throws {
         let bounds = capture(stage)
         let tech = app.buttons["zone-0"]
-        XCTAssertEqual(tech.label, "技术")
+        XCTAssertEqual(tech.label, ninth ? "技术 · 29" : "技术")
         XCTAssertEqual(tech.value as? String, "已到馆")
         XCTAssertTrue(first.waitForExistence(timeout: 12))
-        XCTAssertEqual(first.label, "第五架校验册")
+        XCTAssertEqual(first.label, targetTitle)
         XCTAssertFalse(second.exists)
         print("FLOORS \(stage) epoch=\(Date().timeIntervalSince1970) book=\(first.label) display=\(bounds)")
         checkTile(tech, bounds)
@@ -226,7 +228,14 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(app.buttons["上楼"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["上楼"].isEnabled)
         let geo = app.buttons["level-rack-1"]
-        if !geo.isHittable { app.swipeDown() }
+        if ninth {
+            XCTAssertTrue(app.staticTexts["当前第 9 层 · 共 9 层"].waitForExistence(timeout: 10))
+            checkTile(app.buttons["level-rack-32"], capture("unfiltered-nine"))
+            for _ in 0..<14 {
+                if geo.exists && geo.isHittable && app.frame.contains(geo.frame) { break }
+                app.swipeDown()
+            }
+        } else if !geo.isHittable { app.swipeDown() }
         XCTAssertTrue(geo.waitForExistence(timeout: 10))
         XCTAssertTrue(geo.label.contains("地理"))
         checkTile(geo, capture("downstairs"))
@@ -245,7 +254,10 @@ final class DrawerTests: XCTestCase {
         print("FLOORS restored \(title) epoch=\(Date().timeIntervalSince1970)")
     }
 
-    func testDuoFloors() throws {
+    func testDuoFloors() throws { try duoLevels() }
+    func testDuoNinth() throws { ninth = true; try duoLevels() }
+    func testPhoneNinth() throws { ninth = true; try phoneLevels() }
+    private func duoLevels() throws {
         #if HAS_XCUI_HINGE
         let h = try XCTUnwrap(XCUIDevice.shared.hinge)
         let original = h.angle
@@ -266,7 +278,8 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
-    func testPhoneFloors() throws {
+    func testPhoneFloors() throws { try phoneLevels() }
+    private func phoneLevels() throws {
         try goUp(native: false)
         try returnToGeography()
     }

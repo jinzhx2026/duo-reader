@@ -13,6 +13,7 @@ fi
 if [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
+  if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
 fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 drawer/session.mp4 >drawer/video.log 2>&1 &
 pid=$!
@@ -38,7 +39,12 @@ finish_capture
 trap - EXIT
 test -s drawer/session.mp4
 if [[ "${FIVE_RACKS:-false}" == true ]]; then
-  grep -F "literature=6-7-6 tech=0-1-0 floor=0 directory=removed" drawer/cycles.txt
+  if [[ "${NINTH:-false}" == true ]]; then
+    grep -F "books=169 racks=33 floors=9 target=9-A01" drawer/cycles.txt
+    grep -F "book=九层定位校验册" drawer/test.log
+  else
+    grep -F "literature=6-7-6 tech=0-1-0 floor=0 directory=removed" drawer/cycles.txt
+  fi
   grep -F "FLOORS restored 长河落日" drawer/test.log
 else
   grep -F "DRAWER reset" drawer/test.log

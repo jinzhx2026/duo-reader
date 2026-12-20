@@ -224,7 +224,7 @@ final class CollectionStore: ObservableObject {
 
     #if targetEnvironment(simulator)
     private static var fiveRackTest: Bool {
-        ProcessInfo.processInfo.arguments.contains("-fiveRackTest")
+        ProcessInfo.processInfo.arguments.contains("-fiveRackTest") || ProcessInfo.processInfo.arguments.contains("-ninthFloorTest")
     }
 
     // Exercise the real index, rack layout, directory and floor clamping before
@@ -256,6 +256,28 @@ final class CollectionStore: ObservableObject {
             precondition(directory.byBook.count == base && directory.lookup("2-A01") == nil)
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
+        }
+        if ProcessInfo.processInfo.arguments.contains("-ninthFloorTest") {
+            index = CollectionIndex()
+            for n in 1...169 {
+                let item = OwnedVolume(id: String(format: "%064x", n),
+                    title: n == 169 ? "九层定位校验册" : "技术样本\(n)",
+                    author: "目录测试", file: "sample\(n).txt", source: nil,
+                    hints: "样本\n第\(n)册", group: "tech", manual: true)
+                index.volumes.append(item)
+                try item.hints.write(to: root.appendingPathComponent(item.file), atomically: true, encoding: .utf8)
+            }
+            arrange()
+            precondition(racks.count == 33 && directory.byBook.count == 169)
+            precondition(HallLevel.matching(racks, query: "").map(\.id) == Array(0...8))
+            let hits = HallLevel.matching(racks, query: "9-a01")
+            precondition(hits.count == 1 && hits[0].id == 8 && hits[0].racks == [32])
+            precondition(directory.lookup("9-A01")?.book.storageKey == index.volumes[168].storageKey)
+            precondition(directory.lookup("9-B01") == nil && directory.lookup("10-A01") == nil)
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            try "books=169 racks=33 floors=9 target=9-A01".write(
+                to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
+            return
         }
         checkCycle("literature", base: 6)
         checkCycle("tech", base: 0)
