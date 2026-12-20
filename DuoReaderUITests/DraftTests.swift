@@ -27,7 +27,7 @@ final class DraftTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 12))
     }
 
-    private func check(_ stage: String, _ text: String, status: String? = nil) throws {
+    private func check(_ stage: String, _ text: String, status: String? = nil, cursor: Int? = nil) throws {
         let until = Date().addingTimeInterval(12)
         repeat {
             if field.exists && save.exists && evidence.contains("page=1 ") &&
@@ -47,7 +47,7 @@ final class DraftTests: XCTestCase {
         if let status { XCTAssertTrue(state.contains("status=" + status), state) }
         XCTAssertEqual(value, text, stage)
         if state.contains("focus=true") {
-            XCTAssertTrue(state.contains("cursor=\(text.utf16.count):0"), state)
+            XCTAssertTrue(state.contains("cursor=\(cursor ?? text.utf16.count):0"), state)
         }
     }
 
@@ -75,8 +75,23 @@ final class DraftTests: XCTestCase {
         try open()
         try check("saved", draft + "84")
         try tap(field)
+        // A tap in an existing note can place the caret at either end or inside.
+        // Measure it before editing. Never derive the expected string from the result.
+        Thread.sleep(forTimeInterval: 0.8)
+        let before = evidence
+        XCTAssertTrue(before.contains("focus=true"))
+        let raw = try XCTUnwrap(before.split(separator: " ").first { $0.hasPrefix("cursor=") })
+        let parts = raw.dropFirst(7).split(separator: ":")
+        XCTAssertEqual(parts.count, 2)
+        let start = try XCTUnwrap(Int(parts[0]))
+        let length = try XCTUnwrap(Int(parts[1]))
+        let saved = (draft + "84") as NSString
+        XCTAssertTrue((0...saved.length).contains(start))
+        XCTAssertTrue((0...(saved.length - start)).contains(length))
+        let expected = saved.replacingCharacters(in: NSRange(location: start, length: length), with: "66")
+        print("DRAFT preEdit epoch=\(Date().timeIntervalSince1970) \(before) expected=\(expected)")
         field.typeText("66")
-        try check("unsaved", draft + "8466")
+        try check("unsaved", expected, cursor: start + 2)
         try tap(app.buttons["取消"])
         XCTAssertTrue(field.waitForNonExistence(timeout: 10))
         try open()
