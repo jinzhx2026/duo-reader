@@ -81,7 +81,7 @@ final class DuoPoseTests: XCTestCase {
             if spread && left.exists && right.exists {
                 XCTAssertTrue(left.frame.maxX < right.frame.minX || left.frame.maxY < right.frame.minY, name)
             }
-            print("\(name) radians=\(hinge.angle) screen=\(size) app=\(app.frame)")
+            print("\(name) radians=\(hinge.angle) screen=\(size) app=\(app.frame) epoch=\(Date().timeIntervalSince1970)")
         }
         #else
         throw XCTSkip("The selected simulator SDK does not support automated hinge movement")

@@ -499,44 +499,51 @@ jobs:
                     -only-testing:DuoReaderUITests/FolioTests/testFoldingPreservesRightPage
                     -only-testing:DuoReaderUITests/FolioTests/testOptionalStudyAndCitation)
           fi
-          pids=()
-          record_panel() {
-            local name=$1
-            shift
+          record_pass() (
+            set -euo pipefail
+            name=$1
+            result=$2
+            shift 2
+            echo "$name start $(date -u +%FT%TZ)" >>rim/events.log
             xcrun simctl io "$DUO_UDID" recordVideo "$@" --codec=h264 "rim/$name.mp4" >"rim/$name.log" 2>&1 &
-            pids+=("$!")
-          }
-          stop_video() {
-            for pid in "${pids[@]}"; do kill -INT "$pid" || true; done
-            for pid in "${pids[@]}"; do wait "$pid" || true; done
-          }
+            pid=$!
+            stop_video() { kill -INT "$pid" || true; wait "$pid" || true; }
+            trap stop_video EXIT
+            xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
+              -destination "platform=iOS Simulator,id=$DUO_UDID" -derivedDataPath build \
+              -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$result.xcresult" \
+              CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- | tee "rim/$name-test.log"
+            kill -0 "$pid"
+            stop_video
+            trap - EXIT
+            test -s "rim/$name.mp4"
+            echo "$name end $(date -u +%FT%TZ)" >>rim/events.log
+            if [[ "$SUITE" == rim-duo ]]; then
+              grep ' radians=.* epoch=' "rim/$name-test.log" | sed "s/^/$name /" >>rim/events.log
+            fi
+          )
           if [[ "$SUITE" == rim-duo ]]; then
             outer=$(sed -nE 's/.*\(([0-9]+)\) LCD:.*/\1/p' shots/displays.txt)
             inner=$(sed -nE 's/.*\(([0-9]+)\) LCD-1:.*/\1/p' shots/displays.txt)
             test -n "$outer" && test -n "$inner" || exit 1
-            record_panel active --display="$outer"
-            record_panel inner --display="$inner"
+
+            record_pass active Rim --display="$outer"
+            tests=(-only-testing:DuoReaderUITests/DuoPoseTests/testReaderThroughHingeChanges)
+            record_pass inner Inner --display="$inner"
           else
-            record_panel active
+            record_pass active Rim
           fi
-          trap stop_video EXIT
-          set -o pipefail
-          xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader \
-            -destination "platform=iOS Simulator,id=$DUO_UDID" -derivedDataPath build \
-            -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath Rim.xcresult \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- | tee rim/test.log
-          stop_video
-          trap - EXIT
-          test -s rim/active.mp4
-          if [[ "$SUITE" == rim-duo ]]; then test -s rim/inner.mp4; fi
-          grep -F 'FOLIO native' rim/test.log
+          grep -F 'FOLIO native' rim/active-test.log
       - name: Verify binding evidence
         if: always() && startsWith(matrix.suite, 'rim-') && steps.boot.outcome == 'success'
         run: |
           xcrun xcresulttool export attachments --path Rim.xcresult --output-path rim/poses
           cp shots/displays.txt rim/poses/
           if [[ "${{ matrix.suite }}" == rim-duo ]]; then
+            xcrun xcresulttool export attachments --path Inner.xcresult --output-path rim/inner-poses
+            python ci/verify_poses.py rim/inner-poses
             python ci/verify_poses.py rim/poses
+            python ci/pair_passes.py rim
             python ci/hinge_feedback.py rim/poses "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v4

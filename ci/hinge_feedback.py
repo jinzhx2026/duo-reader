@@ -50,10 +50,22 @@ def paper_check(im, axis, mode, center=0.5):
 
     corners = [light(x, y, .03, .03) for y in (.02, .95) for x in (.02, .95)]
     if mode != "book":
-        companion, paper = (corners[:2], corners[2:]) if axis == "horizontal" else (corners[::2], corners[1::2])
-        if max(companion) > 140 or min(paper) < 165:
-            raise ValueError("expected companion first and reading page second")
-        return {}
+        # B12, fixed study sample. Both surfaces are light. Distinguish prose
+        # from the companion title and its controls, not by theme alone.
+        if axis != "vertical" or mode not in ("notes", "atlas") or min(corners) < 165:
+            raise ValueError("missing light study surfaces")
+        def ink(left, top, right, bottom):
+            box = (round(left*w), round(top*h), round(right*w), round(bottom*h))
+            hist = im.crop(box).histogram()
+            return sum(hist[:145]) / sum(hist)
+        lines = [ink(.025, y/100, .475, (y+6)/100) for y in (12, 18, 24, 30)]
+        title = ink(.525, .05, .975, .105)
+        controls = ink(.525, .16, .975, .55)
+        if not all(.035 <= v <= .32 for v in lines) or ink(.025, .05, .475, .10) > .02:
+            raise ValueError("left reading text missing, obscured or reversed")
+        if not .025 <= title <= .20 or not .006 <= controls <= .18:
+            raise ValueError("missing right companion title or content")
+        return dict(textBands=lines, companionTitle=title, companionContent=controls)
     if min(corners) < 165:
         raise ValueError("missing paper corners")
     if axis == "horizontal":

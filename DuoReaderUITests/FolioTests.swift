@@ -33,6 +33,19 @@ final class FolioTests: XCTestCase {
         } while Date() < limit
         Thread.sleep(forTimeInterval: 0.55)
         line = dot.value as? String ?? ""
+        if ["notes", "citation", "atlas"].contains(name) {
+            let page = app.staticTexts[name == "notes" ? "page-2" : "page-1"]
+            let tool = app.buttons[name == "atlas" ? "topic-0" : "paired-note"]
+            XCTAssertTrue(page.exists && tool.exists, name)
+            let bounds = app.frame
+            print("B12 \(name) paper=\(page.frame) tool=\(tool.frame) host=\(bounds)")
+            XCTAssertFalse(page.frame.isEmpty || tool.frame.isEmpty)
+            XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(page.frame))
+            XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(tool.frame))
+            XCTAssertLessThanOrEqual(page.frame.maxX, bounds.midX + 1)
+            XCTAssertGreaterThanOrEqual(tool.frame.minX, bounds.midX - 1)
+            XCTAssertTrue(tool.isHittable, name)
+        }
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "folio-\(name)"
         let info = XCTAttachment(string: line)
