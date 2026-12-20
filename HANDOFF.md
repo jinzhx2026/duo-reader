@@ -2,6 +2,24 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#341 iPhone 验证通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50613438918/job/156174793587) · 结论与优化顺序
+
+[758f632 探针](https://github.com/jinzhx2026/duo-reader/commit/758f63297859b10b39dd94ecba01bf9e0be09ff6) 和 [0ab4cd4 测试修正](https://github.com/jinzhx2026/duo-reader/commit/0ab4cd4189f87205b20a3ea2685af1a8d962ee82)。[原速录屏和两份 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50613438918/artifacts/17361481218) 已核 ZIP，CI 解码通过，未原速观看。PID 11807，开屏显示 0.425 秒后程序入馆，无旧预载。动作至场景就绪 14.480 秒、开屏移除 19.220 秒、控件启用 19.719 秒。XCTest 在动作后 26.699 秒点击书店，0.592 秒后显示，collection-back 通过。控件启用至点击含测试等待，不能等同于用户等待。
+
+|独立阶段|经过秒|主线程 CPU 秒|
+|---|---:|---:|
+|入馆至组装开始|5.035|2.158|
+|场馆 LibraryHall.install 所在区间|4.103|3.781|
+|书架 buildGalleries 所在区间|2.852|2.070|
+|组装完成至场景就绪|2.048|0.162|
+|退场开始至开屏移除|4.719|0.213|
+
+第一优先是减少 Shelf3DView 中 LibraryHall.install 及其自动释放池的同步工作，其次是 buildGalleries。两段互不重叠，合计 5.852 秒主线程 CPU。应先拆分场馆内部构建成本，验证可复用几何与材质，保留书架可操作性和视觉。此数值不等于可节省时长。
+
+停止缩短 250 ms 淡出等待的尝试。退场后台定时器 100.23 ms 触发，随后主队列 4.618 秒才执行，与睡眠恢复相距 0.161 ms，时间重叠。退场 279 次观测中 270 次等待、4 次不可中断、5 次运行或可运行。按半秒分桶，0.5–4.0 秒内七桶均只见等待。首段最长空白 736 ms，禁止把次数折算为时长。证据支持退场主要在等待，不支持认定具体锁或 GPU。场景回调到主执行器仅 11 次观测，最长空白 1.459 秒，不能细分归因。解压到 shelf 后用 python3 ci/b03_states.py 复核。
+
+本轮结束采样工具探索。B03 功能通过，性能仍未验收。仅一个带探针的模拟器样本，无真机冷启、实际触摸入馆、Duo 或 D09 结论。
+
 ### B03 · 验证环境修正
 
 [#340](https://github.com/jinzhx2026/duo-reader/actions/runs/50611467050/job/156168559200) 在 Prepare verification environment 超过 20 分钟，未进入构建。模拟 Path.exists 独立于 stat 时复现 test_sample_timeout 无法进入采样，原模拟等待永远返回 False。显式模拟文件存在并限制测试轮询，11 项离线通过。只改测试，保留原应用和断言，重新验证一次。
