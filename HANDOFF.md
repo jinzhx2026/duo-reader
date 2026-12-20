@@ -2,6 +2,15 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#338 iPhone 作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) 功能通过，主线程栈失败，停止同类复测
+
+[7047a93 修补](https://github.com/jinzhx2026/duo-reader/commit/7047a93) 经 [ebd71f0 触发](https://github.com/jinzhx2026/duo-reader/commit/ebd71f0a8eed53a4738e1354fe7458c6bd8c2443)。[附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/artifacts/17358963100) 已核 ZIP，含原速 selection.mp4 与 timed-events.tsv，无 stack- 文件。录屏通过 CI 解码，未原速观看。
+
+- Swift 和 UI 测试构建通过。PID 12986 在开屏显示 0.382 秒后程序入馆，无 prewarm-start，原时序断言通过。动作至场景就绪 11.802 秒，开屏移除 13.173 秒，控件启用 13.747 秒。
+- XCTest 在动作后 19.548 秒点击书店，0.445 秒后显示，collection-back 断言通过。仅一次模拟器样本，未测真实触摸入馆、静置、Duo、D09 或真机，不推断提速。
+- 找到应用容器，但 ci/profile_entry.py 第 82 行 sample 12986 1 20 在 12 秒后超时，线程退出，后续两段没有采样。日志 PID 42 的 MAIN 仅来自模拟测试。后台线程异常未改变 XCTest 退出码，Actions 成功不能证明采样成功。场馆 5.281 秒内主线程 CPU 2.607 秒，退场 1.366 秒内 CPU 0.016 秒，采样可能干扰时序，无法据此定位阻塞调用。
+- 下一步仅离线模拟 sample 子进程超时，检查阶段、PID、起止、错误及未采集状态是否留存，独立判定栈有效性，避免误读作业状态。
+
 ### B03 · #337 后离线修补，尚未运行模拟器
 
 已对 4b21e3e 的 profile_entry.profile 注入 TimeoutExpired 复现线程退出。对 #337 PID 11184 日志执行 measure_b03.measure 复现预载拒绝，保留严格断言。修订 ci/profile_entry.py，容器查询单次最多 10 秒、累计三次超时即退出、发现窗口 180 秒，允许安装切换路径，停止后不再发起采样。python3 ci/test_profile_entry.py 的四项模拟测试在 Linux 内存环境通过，覆盖超时上限、取消、截止时间、路径消失后恢复并跳过过期窗口。未证明 macOS 可以获取调用栈。
