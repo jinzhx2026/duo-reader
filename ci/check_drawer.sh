@@ -16,6 +16,13 @@ if [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
+if [[ "${PICKER:-false}" == true ]]; then
+  testcase=testPhonePicker
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPicker; fi
+  container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+  test -d "$container/Documents"
+  ( set -C; printf '文学小说\n夜色降临，图书馆的小灯依次亮了起来。\n窗边的读者合上散文集，在纸上写下今天的故事。\n' > "$container/Documents/OrbitD10.txt" )
+fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 drawer/session.mp4 >drawer/video.log 2>&1 &
 pid=$!
 finish_capture() {
@@ -39,7 +46,9 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
-if [[ "${CYCLE:-false}" == true ]]; then
+if [[ "${PICKER:-false}" == true ]]; then
+  grep -F "PICK system imported archived restored OrbitD10 1-A02" drawer/test.log
+elif [[ "${CYCLE:-false}" == true ]]; then
   grep -F "seed=two-literature" drawer/cycles.txt
   grep -F "CYCLE moved archived recovered 2-A01" drawer/test.log
 elif [[ "${FIVE_RACKS:-false}" == true ]]; then

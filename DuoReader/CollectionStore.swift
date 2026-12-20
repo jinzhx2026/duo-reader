@@ -215,6 +215,7 @@ final class CollectionStore: ObservableObject {
     @Published private(set) var jacketRevision = 0
     private let root: URL = {
         #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") { return FileManager.default.temporaryDirectory.appendingPathComponent("Orbit-" + UUID().uuidString) }
         if CollectionStore.fiveRackTest {
             return FileManager.default.temporaryDirectory.appendingPathComponent("FiveRacks-" + UUID().uuidString)
         }
@@ -504,6 +505,7 @@ final class CollectionStore: ObservableObject {
 
     func collect() {
         #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") { return }
         if Self.fiveRackTest { return }
         #endif
         for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {

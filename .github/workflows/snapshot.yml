@@ -463,6 +463,9 @@ jobs:
           xcrun swift "$RUNNER_TEMP/check_hall.swift"
       - name: Build simulator and UI tests
         run: |
+          if [[ "${{ contains(github.event.head_commit.message, '[orbit-picker]') }}" == true ]]; then
+            plutil -insert UIFileSharingEnabled -bool YES Config/Reader.plist
+          fi
           simulator_options=()
           if [[ -n "$HINGE_TEST_MIN" ]]; then
             simulator_options+=("IPHONEOS_DEPLOYMENT_TARGET=$HINGE_TEST_MIN")
@@ -490,6 +493,7 @@ jobs:
         if: startsWith(matrix.suite, 'drawer-')
         env:
           SUITE: ${{ matrix.suite }}
+          PICKER: ${{ contains(github.event.head_commit.message, '[orbit-picker]') }}
           CYCLE: ${{ contains(github.event.head_commit.message, '[cycle]') }}
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}

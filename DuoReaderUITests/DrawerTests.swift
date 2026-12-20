@@ -401,4 +401,119 @@ final class DrawerTests: XCTestCase {
     }
 
     func testPhoneCycle() throws { try cycleInventory {} }
+
+    private func pickOrbit() throws {
+        try tap(app.buttons["collection-local"])
+        Thread.sleep(forTimeInterval: 3)
+        _ = capture("system-picker")
+        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "OrbitD10")).firstMatch
+        func choose(_ names: [String]) throws -> Bool {
+            let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names as NSArray)).firstMatch
+            if entry.waitForExistence(timeout: 2), entry.isHittable {
+                try tap(entry)
+                Thread.sleep(forTimeInterval: 1)
+                return true
+            }
+            return false
+        }
+        for _ in 0..<5 {
+            if file.waitForExistence(timeout: 2) { break }
+            if try choose(["知树阅读","DuoReader"]) { continue }
+            if try choose(["On My iPhone","我的 iPhone","On My iPhone Duo"]) { continue }
+            if try choose(["Browse","浏览"]) { continue }
+            break
+        }
+        _ = capture("files-location")
+        if !file.exists { print(app.debugDescription) }
+        try tap(file)
+        Thread.sleep(forTimeInterval: 1)
+        if !app.buttons["owned-OrbitD10"].exists {
+            _ = try choose(["Open","打开","选择","Done","完成"])
+        }
+        print("PICK selected epoch=\(Date().timeIntervalSince1970)")
+    }
+
+    private func importOrbit(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit","-hingeFeedback","-orbitPicker"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        let manage = app.buttons["personal-shelf"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 45))
+        if menu.exists { try tap(menu) }
+        try tap(app.buttons["zone-0"])
+        let slot = app.buttons["volume-4"]
+        XCTAssertFalse(slot.exists)
+        _ = capture("literature-empty")
+        try tap(manage)
+        let count = app.staticTexts["owned-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 15))
+        XCTAssertTrue(count.label.contains("藏书 0 册"))
+        try pickOrbit()
+        verifyItem("OrbitD10", "文学，1-A02")
+        XCTAssertTrue(count.label.contains("藏书 1 册"))
+        _ = capture("imported")
+        let query = app.textFields["书名或作者"]
+        try tap(query)
+        query.typeText("OrbitD10")
+        verifyItem("OrbitD10", "文学，1-A02")
+        _ = capture("found")
+        try closeInventory()
+        func checkSlot(_ stage: String) throws {
+            XCTAssertTrue(slot.waitForExistence(timeout: 15))
+            XCTAssertEqual(slot.label, "OrbitD10")
+            XCTAssertTrue(slot.wait(for: \.isHittable, toEqual: true, timeout: 12))
+            _ = capture(stage)
+        }
+        try checkSlot("literature-added")
+        try hinge()
+        try checkSlot("literature-return")
+        try tap(manage)
+        try tap(app.buttons["batch-start"])
+        let only = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'batch-item-'"))
+        XCTAssertEqual(only.count, 1)
+        try tap(only.element)
+        try tap(app.buttons["batch-trash"])
+        try tap(app.alerts.buttons["移除"])
+        XCTAssertTrue(app.buttons["undo-removal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(count.label.contains("藏书 0 册"))
+        try closeInventory()
+        XCTAssertTrue(slot.waitForNonExistence(timeout: 15))
+        _ = capture("literature-removed")
+        try tap(manage)
+        try tap(app.buttons["undo-removal"])
+        verifyItem("OrbitD10", "文学，1-A02")
+        try closeInventory()
+        try checkSlot("literature-restored")
+        print("PICK system imported archived restored OrbitD10 1-A02")
+    }
+
+    func testPhonePicker() throws { try importOrbit {} }
+    func testDuoPicker() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let saved = h.angle
+        defer { h.angle = saved }
+        h.angle = 0
+        try importOrbit {
+            let outer = app.frame.size
+            for angle in [CGFloat.pi,0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == outer, angle == 0)
+                let slot = app.buttons["volume-4"]
+                XCTAssertTrue(slot.waitForExistence(timeout: 15))
+                XCTAssertEqual(slot.label, "OrbitD10")
+                XCTAssertTrue(slot.isHittable)
+                _ = capture(angle == 0 ? "orbit-cover" : "orbit-open")
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }
