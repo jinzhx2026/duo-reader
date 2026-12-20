@@ -138,17 +138,13 @@ struct LibraryThreshold: View {
                 if !Task.isCancelled { complete() }
             }
             .task(id: started && ready) {
-                guard started && ready, !Task.isCancelled else { return }
+                guard started && ready else { return }
                 ArchiveAudit.record("threshold-ready")
-                guard !still else { finish(); return }
-                // Release the overlay when the fade leaves the render tree.
-                // A fixed sleep cannot tell whether the animation has finished.
-                withAnimation(.easeOut(duration: 0.22), completionCriteria: .removed) {
-                    fading = true
-                } completion: {
-                    ArchiveAudit.record("threshold-fade-complete")
-                    finish()
+                if !still {
+                    withAnimation(.easeOut(duration: 0.22)) { fading = true }
+                    do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
                 }
+                if !Task.isCancelled { finish() }
             }
         }.ignoresSafeArea()
     }
