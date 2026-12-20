@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 退场等待
+
+#333 手机与 Duo 从 scene-ready 到 threshold-ready 仅 0.007、0.028 秒，后者至开屏移除 3.367、4.649 秒，再到控件启用 0.257、0.478 秒。固定睡眠 250 毫秒只规定最短等待，旧日志无法区分主线程调度、渲染与实际淡出时长。只改 LibraryThreshold，用 SwiftUI 动画移除回调取代计时猜测，保留 220 毫秒淡出、静态模式直接结束、预热和入口。新增 threshold-fade-complete。沿用 #333 提前程序触发和书店点击，附加独立静置 20 秒检查。待取结果。
+
 ### B03 · [#333 双端提前入馆测量](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405)
 
 [123b470](https://github.com/jinzhx2026/duo-reader/commit/123b4701dea19bc6f00958fc9f524b37e41b21da) 两个模拟器各一次，时序校验及实际打开书店均通过。原速录屏与 timed-events.tsv 已归档，[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/artifacts/17352192880) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/artifacts/17352576996)。已检查日志和 CI 视频解码结果，未原速观看。开屏由程序调用入馆闭包，书店由 XCTest 点击。无先行预热，无触摸延迟和真机冷启结论。本次为测量，未优化性能。
