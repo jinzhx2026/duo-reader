@@ -2,6 +2,16 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 · #330 与 #332 归架命中离线诊断
+
+- [#330 手机 ZIP](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679/artifacts/17350632379) 与 [#332 手机 ZIP](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/artifacts/17352131301) 已解包核对。复现命令为 `python3 ci/inspect_shelf_return.py 330.zip 332.zip`，使用原始 ZIP，两个样本均通过离线证据检查。未触发新 CI，未改应用，未放宽断言。
+- 两轮 XCTest 内置录像分别取 47.0 / 118.6 秒、30.0 / 84.6 秒的底栏对照。首次打开个人书架和归架后左下按钮均可见，后者旁边多了楼层入口。未见可见遮挡。独立截图附件记录的是阅读过程，失败画面来自录像。抽帧只定位布局。
+- 两轮首次成功触摸均在 (32, 783.67)。失败层级只有一个 personal-shelf，框 (10, 761.7, 44, 44) 位于 402 × 874 点主窗内，中心与首次点击相符。相邻滚动区从 x=54 开始。归架至 controls-enabled 分别 0.026 / 0.030 秒，归架后 13.653 / 1.349 秒采集的层级对应 UI Snapshot 均 enabled=true。两次均无归架后的合成点击，失败在 XCTest 判定命中阶段，不能断言实际触摸被应用吞掉。
+- ShelfView 在关闭封面落位后解除外层限制，LibraryView 在 returning 和 flying 清空后恢复内层命中。两份失败层级均有覆盖全窗的 Toolbar 和 Other 节点，未见弹窗。无障碍节点边界不能证明拦截，缺少成功时完整层级、实际激活点和 UIKit 命中接收者。现有资料不足以区分透明层、辅助功能桥接与 XCTest 取点错误。暂不继续改按钮样式或强设激活点。
+- 后续仅在允许新增诊断运行时，于首次成功和归架后、访问 isHittable 之前分别留存前台状态、窗口与控件边界、完整层级、截图，记录应用侧无障碍激活点和同位置 window.hitTest 的接收视图及祖先，不派发坐标点击。#332 的失败处理位于 wait 之后，XCTest 抛错可能先于自定义截图。维持 D09 需修复及现有重试上限。
+
+### 运行记录
+
 - [#332](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924) [85e9227](https://github.com/jinzhx2026/duo-reader/commit/85e922762723cbcb23f178772efea731c10d416f) [手机原速录像和 40 份附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/artifacts/17352131301) · [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/job/156103269460)。开屏后 16.39 秒才收到轻触，不能作为冷启动计时。手机测试导入两册，EPUB 长按听书进入第 1 页第 1 句，设置返回后首段一致、工具隐藏。合书后 returned 至 controls-enabled 相隔 0.030 秒，但 personal-shelf 的激活点无效，XCTest 无法从控件边界计算点击位置。#331 的身份刷新和点击形状调整未解决问题。D09 需修复，不能判断原段落持久化是否有误。此故障两次自动复测已用完，停止重跑。
 - 下一步先对照 #330 与 #332 的失败截图、层级和按钮边界，检查归架过渡是否有遮挡或无效布局。保留命中断言，不用强制坐标代替书架按钮。#328 Duo 连续阅读返回和重开已过。未核验系统导入入口、非首段 EPUB 恢复、四边逐像素覆盖、实际声音、原速流畅度及真机。
 
