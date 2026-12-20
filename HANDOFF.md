@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D02/D04 · [#359](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338) 双端专项通过 · b237b32
+- Duo 27.3 模拟器 iPhone19,4，testDuoFloors 313.276 秒。开屏入馆选地理，楼层目录搜 2-a01，实点技术 A 架（约 154×70 pt），核对《第五架校验册》及 B/C/D 三空位禁用。XCUIHinge 0→90→180→0，半折和展开约 951×669 pt，合回 466×678 pt，书目和技术按钮可命中。实点地理 B 架返回《长河落日》。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17383979913) · [外屏原速附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17384248017)。
+- iPhone 17 模拟器 27.3 iPhone18,3，无铰链对照同样通过目录筛选、定位和返回。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17383744999) · [原速附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50670242338/artifacts/17384606518)。
+- 双端隔离模型记录 literature=6-7-6 tech=0-1-0 floor=0 directory=removed。仅模型验证收缩和清理，未走用户导入/删除。已复看截图缩略图，Duo handoff-half-0 与 handoff-cover-0 至 5 为黑帧，稳定态可见。未确定黑帧来源，原速未通看，非双屏连续验收。真机折展、倒扣、系统换边待验。
+- 下一步单独核对超过八层时目录末架可达及返回，保留本轮证据，不重复五架用例。
+
 ### D02/D04 · 1d27da3 后五架专项
 Duo 优先和 iPhone 17 对照仅 27.3。-fiveRackTest 模拟器专用临时根目录，跳过共享收件箱和打开文件。先独立运行文学 6→7→6 与技术 0→1→0，校验实际层数、楼层回落、书位移除并输出 cycles.txt。重新建技术一册独立夹具，从开屏进地理，搜索 2-a01，点击技术架，核对三空位和实书，Duo 半折/展开/合回，显式点回地理。脚本语法、YAML、边界算例通过。待查本提交 drawer-duo/phone 日志、截图及外屏原速；不涉及真机或实际删除操作。
 
