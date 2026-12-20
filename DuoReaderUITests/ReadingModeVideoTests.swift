@@ -660,18 +660,24 @@ final class ReadingModeVideoTests: XCTestCase {
         verify("reopened")
     }
 
-    func testTimedLibraryEntry() {
+    func testTimedLibraryEntry() { timedLibraryEntry(early: false) }
+    func testEarlyLibraryAction() { timedLibraryEntry(early: true) }
+
+    private func timedLibraryEntry(early: Bool) {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-shelfAudit", "-hingeFeedback"]
+        if early { app.launchArguments.append("-earlyEntryProbe") }
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         let enter = app.buttons["enter-library"]
-        XCTAssertTrue(enter.waitForExistence(timeout: 45))
-        let observed = ProcessInfo.processInfo.systemUptime
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        print("ENTRY requested after", ProcessInfo.processInfo.systemUptime - observed)
-        enter.tap()
+        if !early {
+            XCTAssertTrue(enter.waitForExistence(timeout: 45))
+            let observed = ProcessInfo.processInfo.systemUptime
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            print("ENTRY requested after", ProcessInfo.processInfo.systemUptime - observed)
+            enter.tap()
+        }
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(enter.waitForNonExistence(timeout: 95))
         XCTAssertEqual(app.state, .runningForeground)

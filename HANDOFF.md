@@ -2,6 +2,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 提前触发测量
+
+- [#327 手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50582845796/job/156079598852) 与 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50582845796/job/156079599066) 的 0.5 秒从 XCTest 找到按钮后起算。启动等待、查询和中断检查使实际动作滞后，Tap 到 Synthesize event 又分别用了 8.16、6.29 秒。
+- 新增仅模拟器且有 -shelfAudit 与 -earlyEntryProbe 才运行的测量任务。目标 300 毫秒后调用原按钮闭包，记录 entry-source-programmatic，threshold-tap 在此表示闭包执行。未更改预热、渲染或正式版交互。保留原触摸用例。CI 校验同一进程、无预热启动、开屏至动作小于 650 毫秒、动作早于组装以及实际进入书店。待取双端证据。
+
 ### D09 · #330 与 #332 归架命中离线诊断
 
 - [#330 手机 ZIP](https://github.com/jinzhx2026/duo-reader/actions/runs/50587606679/artifacts/17350632379) 与 [#332 手机 ZIP](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/artifacts/17352131301) 已解包核对。复现命令为 `python3 ci/inspect_shelf_return.py 330.zip 332.zip`，使用原始 ZIP，两个样本均通过离线证据检查。未触发新 CI，未改应用，未放宽断言。

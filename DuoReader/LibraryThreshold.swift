@@ -105,6 +105,18 @@ struct LibraryThreshold: View {
             .accessibilityIdentifier("enter-library")
             .accessibilityLabel("知树阅读，轻触进入图书馆")
             .onAppear { ArchiveAudit.record("threshold-shown") }
+            #if targetEnvironment(simulator)
+            // Measure the button action independently of XCTest launch/idle latency.
+            // Do not delay prewarming. The trace must prove the action won the race.
+            .task(id: started) {
+                guard !started, ArchiveAudit.enabled,
+                      ProcessInfo.processInfo.arguments.contains("-earlyEntryProbe") else { return }
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                guard !Task.isCancelled else { return }
+                ArchiveAudit.record("entry-source-programmatic")
+                enter()
+            }
+            #endif
             .task(id: started) {
                 if started {
                     // A tap skips the film even when the gallery is still loading.

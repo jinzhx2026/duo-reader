@@ -457,11 +457,15 @@ jobs:
         env:
           STANDARD_PHONE: ${{ matrix.suite == 'phone' && '1' || '0' }}
           READER_RETURN: ${{ contains(github.event.head_commit.message, '[reader-return]') }}
+          EARLY_ENTRY: ${{ contains(github.event.head_commit.message, '[early-entry]') }}
           ENTRY_REGRESSION: ${{ contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
           TOOL_CASE: ${{ contains(github.event.head_commit.message, '[hall-regression]') && (matrix.suite == 'hall' && 'testCollectionMotion' || 'testUnifiedCollection') || contains(github.event.head_commit.message, '[rack-video]') && 'testCollectionMotion' || contains(github.event.head_commit.message, '[collection-video]') && 'testUnifiedCollection' || matrix.suite == 'hall' && 'testDuoShelf' || contains(github.event.head_commit.message, '[library-video]') && 'testPhoneShelf' || 'testStandardPhoneControls' }}
         run: |
           entryArgs=()
-          if [[ "$READER_RETURN" == true ]]; then
+          if [[ "$EARLY_ENTRY" == true ]]; then
+            entryArgs=(-resultBundlePath Entry.xcresult)
+            TOOL_CASE=testEarlyLibraryAction
+          elif [[ "$READER_RETURN" == true ]]; then
             entryArgs=(-resultBundlePath Entry.xcresult)
             TOOL_CASE=testFlowListeningRoundTrip
             if [[ "$STANDARD_PHONE" == 1 ]]; then TOOL_CASE=testOwnedListeningRoundTrip; fi
@@ -489,6 +493,24 @@ jobs:
             mkdir -p shelf
             xcrun xcresulttool export attachments --path Entry.xcresult --output-path shelf/entry-attachments
           fi
+      - name: Validate early entry action order
+        if: success() && contains(github.event.head_commit.message, '[early-entry]') && contains(github.event.head_commit.message, '[library-video]')
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          rows = [line.split("\t") for line in Path("shelf/timed-events.tsv").read_text().splitlines()]
+          assert len({r[0] for r in rows}) == 1
+          stages = "threshold-shown entry-source-programmatic threshold-tap assembling assembled scene-ready controls-ready threshold-dismissed controls-enabled bookstore-tap bookstore-visible".split()
+          times = []
+          for stage in stages:
+              matches = [float(r[1]) for r in rows if r[3] == stage]
+              assert len(matches) == 1, (stage, matches)
+              times.extend(matches)
+          print("Programmatic entry seconds from action", dict(zip(stages, [round(t-times[2], 4) for t in times])))
+          assert times == sorted(times)
+          assert 0 < times[2] - times[0] < 0.65
+          assert not any(r[3] == "prewarm-start" for r in rows)
+          PY
       - name: Check untouched threshold after recording the timed launch
         if: ${{ !cancelled() && steps.boot.outcome == 'success' && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
         run: |
