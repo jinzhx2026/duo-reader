@@ -512,6 +512,9 @@ jobs:
           assert 0 < times[2] - times[0] < 0.65
           assert not any(r[3] == "prewarm-start" for r in rows)
           PY
+      - name: Validate main thread profiles independently
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' && matrix.suite == 'phone' && contains(github.event.head_commit.message, '[entry-profile]') }}
+        run: python3 ci/profile_entry.py
       - name: Check untouched threshold after recording the timed launch
         if: ${{ !cancelled() && steps.boot.outcome == 'success' && contains(github.event.head_commit.message, '[entry-regression]') && contains(github.event.head_commit.message, '[library-video]') }}
         run: |

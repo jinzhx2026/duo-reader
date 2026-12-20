@@ -2,6 +2,14 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · #338 采样失败离线处置
+
+按 [#338](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) PID 12986 注入 sample 的 12 秒 TimeoutExpired，复现原线程异常。ci/profile_entry.py 现在记录目标进程、事件墙钟、命令起止及错误，超时后停止，不重试。ci/record_shelf.py 将三个窗口的状态写到 shelf/profile.json，未执行项标 not-collected。原始超时原因仍未知。
+
+仅 [entry-profile] 手机任务在原功能断言之后独立运行 python3 ci/profile_entry.py，缺报告、进程不符、无主线程栈帧、超时或命令起止越过事件区间均不通过。保留原附件上传及测试断言。严格按整条 sample 命令的时间保守判断，符号解析耗时可能导致有效片段被排除。#338 assembled 到 scene-ready 约 154 ms，容不下 1 秒采样，不能用延长超时解决。后续应先在离线样本上验证带单帧时间戳的连续采样方案，避免原样复跑。
+
+Linux 离线运行 ci/test_profile_entry.py 的 11 项测试通过，录屏脚本语法及工作流 YAML 解析通过。未改应用，本次无 CI 或新录屏。尚未验证 macOS sample 格式、实际栈或真机性能。
+
 ### B03 · [#338 iPhone 作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/job/156159454214) 功能通过，主线程栈失败，停止同类复测
 
 [7047a93 修补](https://github.com/jinzhx2026/duo-reader/commit/7047a93) 经 [ebd71f0 触发](https://github.com/jinzhx2026/duo-reader/commit/ebd71f0a8eed53a4738e1354fe7458c6bd8c2443)。[附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50608560589/artifacts/17358963100) 已核 ZIP，含原速 selection.mp4 与 timed-events.tsv，无 stack- 文件。录屏通过 CI 解码，未原速观看。

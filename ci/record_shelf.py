@@ -26,7 +26,7 @@ def run(command):
                 import threading
                 from profile_entry import profile
                 stop = threading.Event()
-                worker = threading.Thread(target=profile, args=(stop,), daemon=True)
+                worker = threading.Thread(target=profile, args=(stop, VIDEO.parent / "profile.json"), daemon=True)
                 worker.start()
                 try:
                     return subprocess.run(command).returncode
