@@ -297,6 +297,14 @@ final class CollectionStore: ObservableObject {
         index.volumes = [sample]
         try sample.hints.write(to: root.appendingPathComponent(sample.file), atomically: true, encoding: .utf8)
         try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+        if ProcessInfo.processInfo.arguments.contains("-emptyRecents") {
+            arrange()
+            showFloor(1)
+            precondition(floor == 1 && display.map(\.storageKey) == [sample.storageKey])
+            precondition(sampleBooks.count == 4 && !sampleBooks.contains { $0.storageKey == sample.storageKey })
+            showFloor(0)
+            ArchiveAudit.record("D01-model-old-upper-unread-1-samples-4")
+        }
         try "literature=6-7-6 tech=0-1-0 floor=0 directory=removed".write(
             to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
     }

@@ -7,7 +7,14 @@ struct PersonalShelf: Codable, Equatable {
     var favorites = Set<String>()
     var recent = [String]()
 
-    static let key = "library.personalShelf.v1"
+    static let key: String = {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-emptyRecents") {
+            return "test.recents." + UUID().uuidString
+        }
+        #endif
+        return "library.personalShelf.v1"
+    }()
     static func decode(_ data: Data) -> Self {
         (try? JSONDecoder().decode(Self.self, from: data)) ?? Self()
     }

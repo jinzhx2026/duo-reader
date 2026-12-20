@@ -497,6 +497,7 @@ jobs:
           PICKER: ${{ contains(github.event.head_commit.message, '[orbit-picker]') }}
           CYCLE: ${{ contains(github.event.head_commit.message, '[cycle]') }}
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
+          RECENT: ${{ contains(github.event.head_commit.message, '[recent-empty]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}
         run: bash ci/check_drawer.sh
       - if: always() && startsWith(matrix.suite, 'drawer-')

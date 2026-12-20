@@ -345,6 +345,11 @@ struct LibraryView: View {
                     ArchiveAudit.record("reading")
                     if let flying {
                         var saved = PersonalShelf.decode(shelfData)
+                        #if targetEnvironment(simulator)
+                        if ProcessInfo.processInfo.arguments.contains("-emptyRecents") {
+                            ArchiveAudit.record("D01-read-\(flying.storageKey)-floor-\(collection.floor + 1)-prior-\(saved.recent.count)")
+                        }
+                        #endif
                         saved.opened(flying.storageKey)
                         if let data = try? JSONEncoder().encode(saved) { shelfData = data }
                     }
@@ -773,7 +778,7 @@ struct LibraryView: View {
             return collection.display.enumerated().filter { $0.element.address.section == section }
         }
         let recent = recentBooks
-        let books = recent.isEmpty ? Array(collection.display.prefix(4)) : recent
+        let books = recent.isEmpty ? Array(sampleBooks.prefix(4)) : recent
         return books.enumerated().map { index, book in
             (sampleBooks.firstIndex(where: { $0.storageKey == book.storageKey }) ?? (4 + index), book)
         }

@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D01 · 无历史全层兜底修补待验
+97e7ee4 旧路径在二层把 display 的唯一未读技术书作为最近。LibraryView.visibleBooks 空有效历史改取 sampleBooks 前四，保留分馆与有效历史逻辑。模拟器专用随机 PersonalShelf 键与五架临时馆隔离。模型断言旧来源及样书集合，UI 走开屏、目录上楼、二层全层、Duo 展开合回、点雾港来信。CI 独立检查 navigate-2-all 和阅读时书键、首层、原记录数。仅 27.3，手机对照；保留宿主 Metal 日志、资源快照与原速。shell 与 YAML 语法已查。五本排序、重启及真机待验。
+
 ### D09 · #365 退出归因复核 / D01 独立断点
 - Duo 27.3 服务通过，系统面板未通过，折展外屏黑段见下；未将手机进程报告外推至 Duo。iPhone 17 [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/job/156392120236) 与 [xcresult 导出附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389931110) 中 E0B4072D-2501-487B-B69E-911384D04AE5.ips 对应两次不同退出。XCTest 在服务用例 0.11 秒终止上轮 PID 19645。新 DuoReader PID 23416 于 21:46:54.5497 UTC 启动，21:47:21.3986 捕获 EXC_CRASH / SIGABRT，termination METAL 102，SimMetalHost XPC_ERROR_CONNECTION_INTERRUPTED；线程 0 为 CoreRE ImageBasedLightReceiverManager.updateIBLData → MTLSimDevice newBuffer → MTLSimulator_encountered_XPC_error → abort。21:47:24 XCTest 才报应用未运行。新进程为模拟器驱动中止，报告未指向 XCTest 主动终止或 Jetsam。不能据此归咎灯光代码。缺宿主 SimMetalHost 同时段诊断和资源记录，下次独立复现时同步留存。#366 首启不证明修复。未重跑、未改渲染。
 - D01：#265–267 涉及最近打开，没有确认五本跨层验收。PersonalShelf.opened 去重置顶保留 20，LibraryView.recentBooks 过滤失效项取四。静态反例：楼层目录“上楼”传 nil，stopRotation 清 section，visibleBooks 在无有效历史时使用 collection.display.prefix(4)，而 CollectionStore.display 仅首层包含样书。五架库二层会回退到第五架实书。下一步隔离历史与馆藏，用全层上楼核验四本样书，勿用点架后的分馆模式。验证点击样书是否回首层，再测重复、第五本挤出、删除、重启；避免旧 EPUB 合书路径。Duo 先折展、手机对照，仅 27.3。静态推导未计 UI 通过，未新增录像，倒扣及真机未验。

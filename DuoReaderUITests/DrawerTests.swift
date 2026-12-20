@@ -534,4 +534,69 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func fourSamples(_ stage: String) {
+        let titles = ["雾港来信","长河落日","夜行手记","纸上山河"]
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'"))
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        XCTAssertEqual(cards.count, 4)
+        for (i, name) in titles.enumerated() {
+            let card = app.buttons["volume-\(i)"]
+            XCTAssertEqual(card.label, name)
+        }
+        XCTAssertTrue(first.isHittable)
+        _ = capture(stage)
+        print("D01 \(stage) \(titles) \(app.frame)")
+    }
+
+    private func emptyHistory(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit","-hingeFeedback","-fiveRackTest","-emptyRecents"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        let levels = app.buttons["hall-levels"]
+        XCTAssertTrue(levels.waitForExistence(timeout: 45))
+        fourSamples("ground")
+        try tap(levels)
+        try tap(app.buttons["上楼"])
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 20))
+        fourSamples("upper")
+        try tap(levels)
+        XCTAssertTrue(app.staticTexts["当前第 2 层 · 共 2 层"].waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["上楼"].isEnabled)
+        try tap(app.buttons["levels-close"])
+        XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+        try hinge()
+        fourSamples("before-open")
+        try tap(first)
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 25))
+        Thread.sleep(forTimeInterval: 6)
+        _ = capture("sample-reader")
+        print("D01 tapped 雾港来信")
+    }
+
+    func testPhoneRecent() throws { try emptyHistory {} }
+    func testDuoRecent() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let saved = h.angle
+        defer { h.angle = saved }
+        h.angle = 0
+        try emptyHistory {
+            let outer = app.frame.size
+            for angle in [CGFloat.pi,0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == outer, angle == 0)
+                fourSamples(angle == 0 ? "cover" : "open")
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

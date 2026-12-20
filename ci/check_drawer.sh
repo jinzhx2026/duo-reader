@@ -14,6 +14,7 @@ fi
 if [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
+  if [[ "${RECENT:-false}" == true ]]; then testcase=${testcase%Floors}Recent; fi
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
@@ -32,8 +33,17 @@ fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 drawer/session.mp4 >drawer/video.log 2>&1 &
 pid=$!
 finish_capture() {
+  if [[ "${RECENT:-false}" == true ]]; then
+    vm_stat > drawer/memory.txt || true
+    ps -axo pid,rss,%cpu,comm | grep -E 'SimMetalHost|DuoReader' >> drawer/memory.txt || true
+    /usr/bin/log show --last 10m --predicate 'process == "SimMetalHost"' --style compact > drawer/metal.log 2>&1 || true
+    for report in "$HOME"/Library/Logs/DiagnosticReports/SimMetalHost*.ips; do
+      if [[ -f "$report" ]]; then cp "$report" "drawer/$(basename "$report").txt" || true; fi
+    done
+  fi
   if [[ "${FIVE_RACKS:-false}" == true ]]; then
     container=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data)
+    if [[ "${RECENT:-false}" == true ]]; then cp "$container/tmp/shelf-events.tsv" drawer/events.txt || true; fi
     for report in "$container"/tmp/FiveRacks-*/cycles.txt; do
       if [[ -f "$report" ]]; then cp "$report" drawer/cycles.txt; fi
     done
@@ -70,7 +80,14 @@ elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   else
     grep -F "literature=6-7-6 tech=0-1-0 floor=0 directory=removed" drawer/cycles.txt
   fi
-  grep -F "FLOORS restored 长河落日" drawer/test.log
+  if [[ "${RECENT:-false}" == true ]]; then
+    grep -F "D01 tapped 雾港来信" drawer/test.log
+    grep -F "D01-model-old-upper-unread-1-samples-4" drawer/events.txt
+    grep -F "navigate-2-all" drawer/events.txt
+    grep -F "D01-read-reader.sample.mist-floor-1-prior-0" drawer/events.txt
+  else
+    grep -F "FLOORS restored 长河落日" drawer/test.log
+  fi
 else
   grep -F "DRAWER reset" drawer/test.log
 fi
