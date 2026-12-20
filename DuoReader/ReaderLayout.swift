@@ -16,9 +16,16 @@ struct ReaderHinge: Equatable {
         self.degrees = degrees.flatMap { $0.isFinite ? min(180, max(0, $0)) : nil }
     }
 
+    // A static binding remains when the system cannot supply a reliable angle.
+    func relief(reduced: Bool) -> Double {
+        guard !reduced, status == .partial, let degrees else { return 0 }
+        let t = 1 - degrees / 180
+        return t * t * (3 - 2 * t)
+    }
+
     func shadow(active: Bool) -> Double {
         if status == .closed { return 0 }
-        if let degrees { return max(0, cos(degrees * .pi / 360)) }
+        if status == .partial || status == .open, let degrees { return max(0, cos(degrees * .pi / 360)) }
         return active ? 0.7 : 0
     }
 }

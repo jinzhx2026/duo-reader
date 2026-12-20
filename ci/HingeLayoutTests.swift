@@ -4,6 +4,18 @@ import CoreGraphics
 #endif
 
 func testHingeLayout() {
+    let curve = (0...180).map { ReaderHinge(.partial, degrees: Double($0)).relief(reduced: false) }
+    precondition(curve[0] == 1 && curve[90] == 0.5 && curve[180] == 0)
+    for (a, b) in zip(curve, curve.dropFirst()) {
+        precondition(a >= b && a - b < 0.009)
+    }
+    for state in [ReaderHinge.unavailable, ReaderHinge(.unknown, degrees: 45),
+                  ReaderHinge(.closed, degrees: 0), ReaderHinge(.open, degrees: 180),
+                  ReaderHinge(.partial, degrees: .nan), ReaderHinge(.partial, degrees: nil)] {
+        precondition(state.relief(reduced: false) == 0)
+    }
+    precondition(ReaderHinge(.partial, degrees: 30).relief(reduced: true) == 0)
+    print("Binding relief: 181 angles, static fallbacks and reduced motion passed")
     let headings = LampText.headings(["第一章 归来", "第三章的故事还没写完。", "CHAPTER IV", "Chapter 12: Night"])
     precondition(headings == [0: "第一章 归来", 2: "CHAPTER IV", 3: "Chapter 12: Night"])
     let lamp = LampText("灯塔\n\n他说：“看那束光！”海面亮了。\n\n🌊又暗下来")

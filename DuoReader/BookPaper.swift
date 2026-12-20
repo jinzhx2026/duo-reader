@@ -38,12 +38,14 @@ struct BookPaper: View {
 /// catching oblique light. No perspective transform shrinks the paper.
 struct OpenBinding: View {
     let layout: ReaderLayout
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
     let hinge: ReaderHinge
     let depth: CGFloat
     var fold: CGFloat = 1
 
     var body: some View {
-        let bend = hinge.shadow(active: layout.fold != nil)
+        let relief = hinge.relief(reduced: reducedMotion)
+        let bend = reducedMotion ? 0 : hinge.shadow(active: layout.fold != nil)
         let stock = min(11, layout.extent * 0.021)
         let length = layout.extent
         let breadth = min(length * 0.16, 100 + 46 * CGFloat(bend))
@@ -76,6 +78,16 @@ struct OpenBinding: View {
                 LinearGradient(gradient: binding, startPoint: .leading, endPoint: .trailing)
                     .frame(width: breadth)
                     .offset(x: layout.spine - breadth / 2)
+                if relief > 0 {
+                    // Stay inside the unprinted gutter, including on the rotated axis.
+                    let width = 3 + 3 * CGFloat(relief)
+                    let rim = LinearGradient(colors: [shade.opacity(0.32), .white.opacity(0.54),
+                        shade.opacity(0.24), .white.opacity(0.36), .clear],
+                        startPoint: .leading, endPoint: .trailing)
+                        .frame(width: width).opacity(relief)
+                    rim.scaleEffect(x: -1).offset(x: layout.spine - layout.foldInset - width)
+                    rim.offset(x: layout.spine + layout.foldInset)
+                }
             }
             let right = layout.spread ? 1.5 + (1 - depth) * stock
                 : ReturnBend(width: length, depth: depth, fold: fold).remaining

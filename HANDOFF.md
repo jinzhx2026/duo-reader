@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B11/B12 · 基准 4f76a4b · 微开纸边
+Duo OpenBinding 沿折轴两侧添加 3–6 点渐变，随展开平滑消退，不参加命中，不改变分页。减少动态效果时静态，状态未知无新增层。离线算例 181 个角度、双轴及三种折轴留白通过。待查本提交 rim-duo 五姿态、布局与对照编辑及 rim-phone 静态阅读，录像限模拟器录制显示面，不能证明跨屏连续性。
+
 ### C06 · [#348](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866) · ccd564f · 已完成
 - [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866/job/156246802449) 与 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50636490866/job/156246802754) 均为 Xcode、模拟器 SDK、实际运行时 27.3。两端独立 Swift 探针编译启动通过，均输出 gate=passed viewBound=true available=false fresh=false cleared=true。SDK 头文件 CMMotionManager.h 第 343 行确认 deviceMotionBody 可用。UIView 绑定后属性非空，清除后为 nil。按 [Apple 说明](https://developer.apple.com/documentation/coremotion/cmmotionmanager/devicemotionbody)，nil 时采用硬件坐标，探针拒用。
 - 人工时间戳与换绑代次断言通过。模拟器未提供运动数据，不能验证重力变换、时间同步、同窗口切屏失效或倒扣方向。仅编译铰链接口，无实际开合，未改正式播放，无新增录像。前次模拟器折展见 #347。
