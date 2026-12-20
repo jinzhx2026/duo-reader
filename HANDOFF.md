@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D09 · #365 退出归因复核 / D01 独立断点
+- Duo 27.3 服务通过，系统面板未通过，折展外屏黑段见下；未将手机进程报告外推至 Duo。iPhone 17 [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/job/156392120236) 与 [xcresult 导出附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50682843925/artifacts/17389931110) 中 E0B4072D-2501-487B-B69E-911384D04AE5.ips 对应两次不同退出。XCTest 在服务用例 0.11 秒终止上轮 PID 19645。新 DuoReader PID 23416 于 21:46:54.5497 UTC 启动，21:47:21.3986 捕获 EXC_CRASH / SIGABRT，termination METAL 102，SimMetalHost XPC_ERROR_CONNECTION_INTERRUPTED；线程 0 为 CoreRE ImageBasedLightReceiverManager.updateIBLData → MTLSimDevice newBuffer → MTLSimulator_encountered_XPC_error → abort。21:47:24 XCTest 才报应用未运行。新进程为模拟器驱动中止，报告未指向 XCTest 主动终止或 Jetsam。不能据此归咎灯光代码。缺宿主 SimMetalHost 同时段诊断和资源记录，下次独立复现时同步留存。#366 首启不证明修复。未重跑、未改渲染。
+- D01：#265–267 涉及最近打开，没有确认五本跨层验收。PersonalShelf.opened 去重置顶保留 20，LibraryView.recentBooks 过滤失效项取四。静态反例：楼层目录“上楼”传 nil，stopRotation 清 section，visibleBooks 在无有效历史时使用 collection.display.prefix(4)，而 CollectionStore.display 仅首层包含样书。五架库二层会回退到第五架实书。下一步隔离历史与馆藏，用全层上楼核验四本样书，勿用点架后的分馆模式。验证点击样书是否回首层，再测重复、第五本挤出、删除、重启；避免旧 EPUB 合书路径。Duo 先折展、手机对照，仅 27.3。静态推导未计 UI 通过，未新增录像，倒扣及真机未验。
+
 ### D09 / D10 · TXT 服务双端通过，系统入口未通过
 Duo #365 d0cbb49 仅 testDuoService 通过，外屏 301.32–311.13 秒黑段；详见下方。iPhone 17 [#366](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557) a9a630c，iPhone18,3 模拟器 27.3，仅 testPhoneService 首启 177.150 秒通过。与 #365 应用代码相同，独立 CI 入口排除 Picker。直送真实 TXT 文件，导入、检索和撤销移除后均为 OrbitD10，文学 1-A02。[手机原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557/artifacts/17389574986) 217.98 秒，[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50685202557/artifacts/17390995377)。每 5 秒抽看同槽位星图、紫色书脊、移除、恢复。宽 160 检查未见 ≥0.25 秒的 98% 近黑段。两端均未全程原速人工复核，馆藏面板遮住部分过渡，不能判定替换动画流畅。未进入阅读。
 下一断点：保留 #365 手机二次打开退出，取终止报告核实原因。系统选取复验封存，需独立确认首次键盘引导及搜索建议提交。真机折展、倒扣、系统分享和原 D09 合书问题仍待验。
