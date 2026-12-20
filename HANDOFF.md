@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D04 · [#360](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840) · d4352c5 九层专项通过
+- Duo 27.3 模拟器 iPhone19,4，testDuoNinth 317.109 秒。开屏进地理，搜 9-a01，结果行可命中，实点第 33 架技术 · 29，唯一《九层定位校验册》，其余三个空位禁用。XCUIHinge 0→90→180→0，466×678 → 951×669 → 466×678 pt，书目保留且可命中。重开未筛选目录当前第 9 层共 9 层，末架 154×70 pt 可命中，上楼禁用。滚回首层点地理，恢复《长河落日》，下楼禁用。[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17385870655) · [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17385303575)。
+- iPhone 17 模拟器 27.3 iPhone18,3，testPhoneNinth 187.511 秒，同路径无铰链对照通过。[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17384778296) · [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17384394212)。
+- 两端报告 books=169 racks=33 floors=9 target=9-A01。八层远景上限未截断本例目录和搜索。复看 Duo 9 张、手机 6 张截图缩略图，无全黑图。未通看原速，不证明双屏连续过渡，#359 黑帧仍待查。真机、倒扣和系统换边待验。时长为测试总耗时，不衡量导航延迟。下一步隔离库验证实际新增/移除末册与目录同步，勿把模型扩缩当作 UI 证据。
+
 ### D04 · 九层专项待跑，基于 f9479d1
 LibraryHall 远景 min(8, max(1, tiers))，HallLevel.matching 逐四架遍历所有 rows，楼层面板使用 store.racks。新增模拟器独立临时库 169 册技术书，含基础架共 33 架。只跑 testDuoNinth / testPhoneNinth，验证 9-a01、未过滤末层、折展保留（Duo）与滚回地理。仅 27.3。YAML 和 bash 静态检查通过，运行、黑帧与真机结论待分列。
 
