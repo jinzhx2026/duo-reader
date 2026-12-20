@@ -2,6 +2,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · 仅跳过大厅已过滤的占位实体
+
+LibraryHall.install 的 geometry 只用于 where !solid.isBook。只在此处关闭占位书构建，其他调用默认不变。stacks 每本依次取高度、宽度、深度、材质四个随机数，bank 每本取高度、偏移、宽度、材质四次。跳过时照旧推进四次，带装饰条的 bank 仍保留原坐标、宽度、材质计算及装饰。未修改真实书架、命中区域、样书、动画、空架及入口。新增 ci/check_hall.swift 在模拟器构建前比对 1–8 层全部保留物件顺序、表面、坐标与尺寸各分量位模式、最终随机状态。有差异即停止。
+
 ### B03 · [#342 iPhone 通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50614841143/job/156179178391) · 局部略降，整段未提速
 
 [d7edd55](https://github.com/jinzhx2026/duo-reader/commit/d7edd5506f8c528d91d8cbd03ba2432b375fa3cc) 只调整面数据写入。对照 [#341 录屏与 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50613438918/artifacts/17361481218) 和 [#342 录屏与 TSV](https://github.com/jinzhx2026/duo-reader/actions/runs/50614841143/artifacts/17362246232)，均为 Xcode 27.3、iPhone 17、testEarlyLibraryAction、相同场景和状态探针。程序动作距开屏 0.425 / 0.390 秒，均无旧预载。#340 已取消，不计样本。

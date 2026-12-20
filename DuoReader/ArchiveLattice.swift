@@ -22,7 +22,10 @@ struct ArchiveLattice {
     private(set) var solids: [Solid] = []
     private var random: UInt32 = 87119
 
-    init(tiers: Int = 8) {
+    private let includePlaceholderBooks: Bool
+
+    init(tiers: Int = 8, includePlaceholderBooks: Bool = true) {
+        self.includePlaceholderBooks = includePlaceholderBooks
         for axis in 0..<3 {
             for u in -3..<3 {
                 for v in -3..<3 {
@@ -98,6 +101,10 @@ struct ArchiveLattice {
                 add(whereAt(x,base,z-0.191), extent(1.25,0.009,0.012), .patina)
                 if level == first + tiers { break }
                 let count = 14 + Int(unit() * 5)
+                if !includePlaceholderBooks {
+                    for _ in 0..<count { skipBookDraws() }
+                    continue
+                }
                 let step = 1.196 / Float(count)
                 for j in 0..<count {
                     let h = 0.248 + unit() * 0.144
@@ -223,21 +230,33 @@ struct ArchiveLattice {
         }
     }
 
+    // Preserve the sequence for every later rail, fixture and decorative band.
+    private mutating func skipBookDraws() {
+        for _ in 0..<4 { _ = unit() }
+    }
+
     private mutating func bank(_ axis: Int, _ origin: SIMD3<Float>, side: Bool,
                                direction: Float, detailed: Bool) {
         let count = detailed ? 43 : 25
         let step = (Self.pitch - 0.84) / Float(count)
         for i in 0..<count {
+            let hasBand = detailed && !i.isMultiple(of: 3)
+            if !includePlaceholderBooks && !hasBand {
+                skipBookDraws()
+                continue
+            }
             let height = 0.27 + 0.24 * unit()
             let x = (Float(i) - Float(count - 1) / 2) * step
             let y = direction * (0.372 + height / 2)
             let z = (unit() - 0.5) * 0.13
             let width = step * (0.76 + 0.21 * unit())
             let p = origin + coordinates(axis, x, side ? z : y, side ? y : z)
-            let s = coordinates(axis, width, side ? 0.29 : height, side ? height : 0.29)
             let style = rib(Int(unit() * 12))
-            add(p, s, style, book: true)
-            if detailed && !i.isMultiple(of: 3) {
+            if includePlaceholderBooks {
+                let s = coordinates(axis, width, side ? 0.29 : height, side ? height : 0.29)
+                add(p, s, style, book: true)
+            }
+            if hasBand {
                 let line = direction * height * 0.26
                 let band = coordinates(axis, 0, side ? 0 : line, side ? line : 0)
                 let edge = coordinates(axis, width * 0.93, side ? 0.295 : 0.012, side ? 0.012 : 0.295)

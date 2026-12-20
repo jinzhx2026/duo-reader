@@ -456,6 +456,11 @@ jobs:
           echo "$RUNNER_TEMP/frames/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/frames/bin/python" -m pip install 'Pillow>=11,<13'
           "$RUNNER_TEMP/frames/bin/python" -m unittest discover -s ci
+      - name: Verify ordered hall geometry before simulator build
+        if: contains(github.event.head_commit.message, '[entry-states]')
+        run: |
+          cat DuoReader/ArchiveLattice.swift ci/check_hall.swift > "$RUNNER_TEMP/check_hall.swift"
+          xcrun swift "$RUNNER_TEMP/check_hall.swift"
       - name: Build simulator and UI tests
         run: |
           simulator_options=()

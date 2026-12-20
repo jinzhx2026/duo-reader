@@ -163,7 +163,7 @@ enum LibraryHall {
         hall.name = "atrium"
         root.addChild(hall)
         let count = min(8, max(1, tiers))
-        let geometry = ArchiveLattice(tiers: count)
+        let geometry = ArchiveLattice(tiers: count, includePlaceholderBooks: false)
         let stamp = Entity()
         stamp.name = "tiers-\(count)"
         hall.addChild(stamp)
