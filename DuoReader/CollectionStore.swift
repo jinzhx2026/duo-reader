@@ -224,7 +224,7 @@ final class CollectionStore: ObservableObject {
 
     #if targetEnvironment(simulator)
     private static var fiveRackTest: Bool {
-        ProcessInfo.processInfo.arguments.contains("-fiveRackTest") || ProcessInfo.processInfo.arguments.contains("-ninthFloorTest")
+        ProcessInfo.processInfo.arguments.contains("-fiveRackTest") || ProcessInfo.processInfo.arguments.contains("-ninthFloorTest") || ProcessInfo.processInfo.arguments.contains("-shelfCycleTest")
     }
 
     // Exercise the real index, rack layout, directory and floor clamping before
@@ -256,6 +256,16 @@ final class CollectionStore: ObservableObject {
             precondition(directory.byBook.count == base && directory.lookup("2-A01") == nil)
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
+        }
+        if ProcessInfo.processInfo.arguments.contains("-shelfCycleTest") {
+            index = CollectionIndex()
+            index.volumes = [book(1, "literature"), book(2, "literature")]
+            for item in index.volumes {
+                try item.hints.write(to: root.appendingPathComponent(item.file), atomically: true, encoding: .utf8)
+            }
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            try "seed=two-literature".write(to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
+            return
         }
         if ProcessInfo.processInfo.arguments.contains("-ninthFloorTest") {
             index = CollectionIndex()

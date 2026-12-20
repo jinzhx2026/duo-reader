@@ -490,6 +490,7 @@ jobs:
         if: startsWith(matrix.suite, 'drawer-')
         env:
           SUITE: ${{ matrix.suite }}
+          CYCLE: ${{ contains(github.event.head_commit.message, '[cycle]') }}
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}
         run: bash ci/check_drawer.sh

@@ -13,7 +13,7 @@ final class DrawerTests: XCTestCase {
     private var second: XCUIElement { app.buttons["volume-1"] }
     private var title = ""
     private var ninth = false
-    private var targetTitle: String { ninth ? "九层定位校验册" : "第五架校验册" }
+    private var targetTitle: String { cycling ? "文学2" : (ninth ? "九层定位校验册" : "第五架校验册") }
 
     private func tap(_ item: XCUIElement) throws {
         let ready = item.waitForExistence(timeout: 20) && item.wait(for: \.isHittable, toEqual: true, timeout: 12)
@@ -170,6 +170,10 @@ final class DrawerTests: XCTestCase {
         try start(native: native, levels: true)
         XCTAssertEqual(title, "长河落日")
         XCTAssertEqual(zone.label, "地理")
+        try findUpperRack()
+    }
+
+    private func findUpperRack() throws {
         try tap(app.buttons["hall-levels"])
         let filter = app.textFields["levels-filter"]
         try tap(filter)
@@ -283,4 +287,111 @@ final class DrawerTests: XCTestCase {
         try goUp(native: false)
         try returnToGeography()
     }
+    private var cycling = false
+    private var cycleID: String { String(repeating: "0", count: 63) + "2" }
+
+    private func verifyItem(_ name: String, _ suffix: String) {
+        let row = app.buttons["owned-" + name]
+        XCTAssertTrue(row.waitForExistence(timeout: 12))
+        let correct = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", suffix), object: row)
+        XCTAssertEqual(XCTWaiter.wait(for: [correct], timeout: 12), .completed, row.label)
+        print("CYCLE \(row.label) epoch=\(Date().timeIntervalSince1970)")
+    }
+
+    private func selectSecond() throws {
+        try tap(app.buttons["batch-start"])
+        let target = app.buttons["batch-item-" + cycleID]
+        try tap(target)
+        XCTAssertEqual(target.value as? String, "已选")
+    }
+
+    private func closeInventory() throws {
+        try tap(app.buttons["personal-close"])
+        XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+    }
+
+    private func cycleInventory(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        cycling = true
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        let manage = app.buttons["personal-shelf"]
+        let levels = app.buttons["hall-levels"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 45))
+        XCTAssertFalse(levels.exists)
+        _ = capture("initial-four")
+        try tap(manage)
+        verifyItem("文学1", "文学，1-A02")
+        verifyItem("文学2", "文学，1-A03")
+        _ = capture("before-move")
+        try selectSecond()
+        try tap(app.buttons["batch-move"])
+        try tap(app.buttons["batch-to-tech"])
+        verifyItem("文学2", "技术，2-A01")
+        verifyItem("文学1", "文学，1-A02")
+        _ = capture("after-move")
+        try closeInventory()
+        try findUpperRack()
+        try hinge()
+        try tap(manage)
+        try selectSecond()
+        try tap(app.buttons["batch-trash"])
+        try tap(app.alerts.buttons["移除"])
+        let bin = app.buttons["collection-trash"]
+        XCTAssertTrue(bin.waitForExistence(timeout: 12))
+        XCTAssertEqual(bin.label, "回收站 1 册")
+        XCTAssertFalse(app.buttons["owned-文学2"].exists)
+        verifyItem("文学1", "文学，1-A02")
+        _ = capture("archived")
+        try closeInventory()
+        XCTAssertTrue(manage.waitForExistence(timeout: 15))
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 15))
+        XCTAssertFalse(first.label.isEmpty)
+        XCTAssertNotEqual(first.label, "文学2")
+        _ = capture("back-to-four")
+        try tap(manage)
+        try tap(bin)
+        let restore = app.buttons["restore-" + cycleID]
+        XCTAssertTrue(restore.waitForExistence(timeout: 12))
+        _ = capture("bin")
+        try tap(restore)
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 12))
+        try tap(app.buttons["collection-back"])
+        verifyItem("文学1", "文学，1-A02")
+        verifyItem("文学2", "技术，2-A01")
+        XCTAssertEqual(bin.label, "回收站 0 册")
+        _ = capture("recovered")
+        try closeInventory()
+        try findUpperRack()
+        _ = capture("restored-rack")
+        print("CYCLE moved archived recovered 2-A01")
+    }
+
+    func testDuoCycle() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try cycleInventory {
+            let outer = app.frame.size
+            for angle in [CGFloat.pi, 0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == outer, angle == 0)
+                try verifyFloor(angle == 0 ? "cover" : "open")
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
+
+    func testPhoneCycle() throws { try cycleInventory {} }
 }

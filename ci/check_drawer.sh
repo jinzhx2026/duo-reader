@@ -14,6 +14,7 @@ if [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoFloors; fi
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
+  if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
 xcrun simctl io "$DUO_UDID" recordVideo ${display[@]+"${display[@]}"} --codec=h264 drawer/session.mp4 >drawer/video.log 2>&1 &
 pid=$!
@@ -38,7 +39,10 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
-if [[ "${FIVE_RACKS:-false}" == true ]]; then
+if [[ "${CYCLE:-false}" == true ]]; then
+  grep -F "seed=two-literature" drawer/cycles.txt
+  grep -F "CYCLE moved archived recovered 2-A01" drawer/test.log
+elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then
     grep -F "books=169 racks=33 floors=9 target=9-A01" drawer/cycles.txt
     grep -F "book=九层定位校验册" drawer/test.log

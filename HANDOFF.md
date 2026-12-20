@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D04/D10 · 基于 e7c4634，移架与回收 UI 专项待验
+临时库仅预置文学1和文学2。testDuoCycle / testPhoneCycle 经开屏、馆藏管理多选移至空技术分类，核对原位、2-A01 检索定位、Duo 展开合回、移入回收站后退层、单册恢复再检索。不进阅读，不触发永久删除，不等于文件导入。仅 27.3，脚本及 YAML 检查通过，UI 和书皮视觉待查。
+
 ### D04 · [#360](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840) · d4352c5 九层专项通过
 - Duo 27.3 模拟器 iPhone19,4，testDuoNinth 317.109 秒。开屏进地理，搜 9-a01，结果行可命中，实点第 33 架技术 · 29，唯一《九层定位校验册》，其余三个空位禁用。XCUIHinge 0→90→180→0，466×678 → 951×669 → 466×678 pt，书目保留且可命中。重开未筛选目录当前第 9 层共 9 层，末架 154×70 pt 可命中，上楼禁用。滚回首层点地理，恢复《长河落日》，下楼禁用。[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17385870655) · [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17385303575)。
 - iPhone 17 模拟器 27.3 iPhone18,3，testPhoneNinth 187.511 秒，同路径无铰链对照通过。[证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17384778296) · [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50672387840/artifacts/17384394212)。
