@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D04 / D10 · 27.3 空分类首册与末册回收
+- Duo [#362](https://github.com/jinzhx2026/duo-reader/actions/runs/50676490923) 722723c，iPhone19,4 模拟器 testDuoCycle 412.732 秒通过。修正 #361 测试读取已收起分馆项的时机，实际打开抽屉，未改产品界面。ffc04d1 仅为模拟器隔离库预置两本文学样本，禁用收件箱导入。经个人书架多选将《文学2》从 1-A03 移入原空技术馆，搜 2-a01 实点第五架，核对唯一书目与三个禁用空位。XCUIHinge 0→180→0，展开和合回均可命中。实际确认回收，回收站 1 册、楼层入口消失、首层有书。单册恢复后回收站清零，再搜并打开 2-A01。各检查点《文学1》仍在 1-A02。
+- [Duo 外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50676490923/artifacts/17386169248) 458.495 秒，[截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50676490923/artifacts/17387875160) 缩略复核 19 张，展开书架可见，77B27A、7AF852 两张黑图，原因未定。外屏无法证明内外屏连续交接。半折、倒扣、真机待验。
+- iPhone 17 模拟器 [#361](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608) 单项通过 269.872 秒，整轮因 Duo 失败。复用同一应用。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17386725385) 311.277 秒，[截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17385539894) 缩略复核 14 张，可见星图占位间的红棕书脊。两端录像缩至宽 160 扫描均未检出连续 ≥0.25 秒、≥98% 像素低于 3% 亮度的黑段，未全程人工原速复看。
+- 下一步独立验证外部导入与同槽位书皮替换、回收和恢复连续动画。此次未新建分类，未验真实文件导入。
+
 ### D04/D10 · [#361](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608) ffc04d1 整轮失败
 - Duo 27.3 iPhone19,4，文学2 从 1-A03 移到技术 2-A01，文学1 仍在 1-A02。搜索及实点第五架后 DrawerTests:196 等 zone-0 已到馆超时，未验后续。LibraryView 仅 systemTools && categoriesOpen 时挂载抽屉，初始关闭。#359 先选地理已打开，此路径未打开。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17385827370) · [失败证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17386401037)。
 - iPhone 17 27.3 iPhone18,3 testPhoneCycle 269.872 秒通过，实点多选移架、查 2-A01、移入回收站、楼层入口消失、单册恢复后重新检索，原书位不变。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17386725385) · [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50674717608/artifacts/17385539894)。
