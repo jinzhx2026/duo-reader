@@ -73,7 +73,7 @@ struct ContentView: View {
     private var main: some View {
         ZStack {
             if splash && !entranceStarted && !prewarm {
-                // Let the finite canopy animation finish before constructing the gallery.
+                // Reserve the initial frame for the poster and video decoder.
                 Color(red: 0.008, green: 0.016, blue: 0.065).ignoresSafeArea()
             } else {
                 if ContentView.openingLab { Color.black.ignoresSafeArea() }

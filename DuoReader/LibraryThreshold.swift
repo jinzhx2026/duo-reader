@@ -104,6 +104,19 @@ struct LibraryThreshold: View {
             .buttonStyle(ThresholdPress()).allowsHitTesting(!started)
             .accessibilityIdentifier("enter-library")
             .accessibilityLabel("知树阅读，轻触进入图书馆")
+            .task(id: started) {
+                if started {
+                    // A tap skips the film even when the gallery is still loading.
+                    if !revealed { revealed = true; ArchiveAudit.record("canopy-skipped") }
+                    return
+                }
+                guard !still else { return }
+                // Give the decoder the first frames, then assemble behind the opaque film.
+                do { try await Task.sleep(for: .milliseconds(650)) } catch { return }
+                guard !Task.isCancelled, !revealed else { return }
+                ArchiveAudit.record("prewarm-start")
+                prewarm()
+            }
             .task(id: still) {
                 // A missing frame or decoder error must never block entry.
                 if !still {

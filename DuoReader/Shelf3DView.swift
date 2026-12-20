@@ -109,11 +109,26 @@ struct Shelf3DView: View {
                 let archive = Entity()
                 archive.name = "archive"
                 root.addChild(archive)
+                // Begin environment conversion before building geometry. The renderer
+                // can prepare the light while scene mutations stay on the main actor.
+                let lighting = Task { @MainActor in
+                    ArchiveAudit.record("studio-start")
+                    await lightArchive(archive, in: observer)
+                    ArchiveAudit.record("studio-end")
+                }
+                defer { lighting.cancel() }
                 await Task.yield()
+                guard !Task.isCancelled else { return }
+                ArchiveAudit.record("hall-start")
                 autoreleasepool { LibraryHall.install(in: archive, bindings: [], tiers: tierCount) }
+                ArchiveAudit.record("hall-end")
                 await Task.yield()
+                guard !Task.isCancelled else { return }
+                ArchiveAudit.record("racks-start")
                 autoreleasepool { buildGalleries(root: archive) }
-                await lightArchive(archive, in: observer)
+                ArchiveAudit.record("racks-end")
+                await lighting.value
+                guard !Task.isCancelled else { return }
                 #if targetEnvironment(simulator)
                 ArchiveAudit.record("assembled")
                 if ArchiveAudit.enabled || (checkpoint != nil && ProcessInfo.processInfo.arguments.contains("-sampleClock")) {
@@ -195,6 +210,7 @@ struct Shelf3DView: View {
             #endif
             return
         }
+        guard !Task.isCancelled else { return }
         let emitter = Entity()
         observer.addChild(emitter)
         var studio = ImageBasedLightComponent(source: .single(light), intensityExponent: 0.55)
