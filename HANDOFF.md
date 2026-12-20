@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B12 · [#355](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651) · 805a491 · 两端 27.3 通过
+- [Duo 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/job/156279900016)。第 1 页从阅读工具进入批注，输入 31 pencil 42。只读探针取得单词矩形，XCTest 双击，未设置 selectedRange。epoch 1797783094.125 至 1797783128.157，XCUIHinge 闭合、展开、半折、合回、再展开、再合回各检查点均为 UTF16 3:6、焦点 true、键盘 1、草稿未变。输入 86 后 5:0，保存重开为 31 86 42，页码 1。[内屏原速及各姿态截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/artifacts/17374883166) 149.67 秒，2006×2852，横置且有黑段。
+- [iPhone 17 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/job/156279899766) 退后台再激活后同样保持选区并正确替换回读。[原速及截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50647044651/artifacts/17375261576) 80.13 秒。两端每 4 秒抽查，未连续复看。无需改正式应用。
+- 仅证实英文实词选择。两端 lang=en-US、marked=false，不能据此推断模拟器支持或不支持中文组词。下一步须在已启用中文键盘的 27.3 环境观察 markedTextRange 非空后再折展并确认候选、提交及取消。真机姿态、跨屏连续画面仍待验。
+
 ### B12 · 基准 31795b4 · 非空选区专项
 Duo 第 1 页批注输入 31 pencil 42，模拟器只读探针定位单词中心并读取 selectedRange、markedTextRange 和输入语言。由 XCTest 双击，要求范围 3:6，折展往返后输入 86，回读 31 86 42。iPhone 17 退后台对照。未写入选区，未改正式编辑逻辑。脚本 YAML 与文本算例通过。待查本提交两端运行；普通输入不能证明中文组词。
 
