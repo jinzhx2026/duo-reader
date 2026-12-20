@@ -2,10 +2,28 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### B03 · [#333 双端提前入馆测量](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405)
+
+[123b470](https://github.com/jinzhx2026/duo-reader/commit/123b4701dea19bc6f00958fc9f524b37e41b21da) 两个模拟器各一次，时序校验及实际打开书店均通过。原速录屏与 timed-events.tsv 已归档，[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/artifacts/17352192880) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50592508405/artifacts/17352576996)。已检查日志和 CI 视频解码结果，未原速观看。开屏由程序调用入馆闭包，书店由 XCTest 点击。无先行预热，无触摸延迟和真机冷启结论。本次为测量，未优化性能。
+
+|事件相对 threshold-tap 的秒数|手机|Duo|
+|---|---:|---:|
+|threshold-shown|-0.431|-0.364|
+|assembling|3.717|4.727|
+|assembled|8.925|12.356|
+|scene-ready|10.427|14.493|
+|controls-ready|10.428|14.504|
+|threshold-dismissed|13.801|19.170|
+|controls-enabled|14.058|19.648|
+|bookstore-tap|18.604|28.149|
+|bookstore-visible|18.923|28.778|
+
+场馆分别耗时 2.819、4.199 秒，书架 2.021、2.766 秒，灯光并行，书架结束到组装结束仅 0.031、0.060 秒。场景就绪至解除点击限制仍需 3.631、5.155 秒。书店收到点击后 0.319、0.630 秒显示，之前包含 XCTest 等待，不能视作最早可操作时刻。下一步分别记录场景创建前初始化、退场任务唤醒、首帧提交及操作区创建，核对 0.25 秒退场等待为何超时，不先归因于动画。D09 仍需修复，本轮未运行个人书架用例。
+
 ### B03 · 提前触发测量
 
 - [#327 手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50582845796/job/156079598852) 与 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50582845796/job/156079599066) 的 0.5 秒从 XCTest 找到按钮后起算。启动等待、查询和中断检查使实际动作滞后，Tap 到 Synthesize event 又分别用了 8.16、6.29 秒。
-- 新增仅模拟器且有 -shelfAudit 与 -earlyEntryProbe 才运行的测量任务。目标 300 毫秒后调用原按钮闭包，记录 entry-source-programmatic，threshold-tap 在此表示闭包执行。未更改预热、渲染或正式版交互。保留原触摸用例。CI 校验同一进程、无预热启动、开屏至动作小于 650 毫秒、动作早于组装以及实际进入书店。待取双端证据。
+- 新增仅模拟器且有 -shelfAudit 与 -earlyEntryProbe 才运行的测量任务。目标 300 毫秒后调用原按钮闭包，记录 entry-source-programmatic，threshold-tap 在此表示闭包执行。未更改预热、渲染或正式版交互。保留原触摸用例。CI 校验同一进程、无预热启动、开屏至动作小于 650 毫秒、动作早于组装以及实际进入书店。双端结果见上。
 
 ### D09 · #330 与 #332 归架命中离线诊断
 
