@@ -15,6 +15,17 @@ final class BookSourceTests: XCTestCase {
                 XCTFail("Missing " + id)
                 return
             }
+            if id == "library-atlas" {
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+                XCTAssertTrue(item.wait(for: \.isEnabled, toEqual: true, timeout: 25))
+                let limit = Date().addingTimeInterval(20)
+                while item.frame.isEmpty && Date() < limit && app.state == .runningForeground {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+                }
+                XCTAssertFalse(item.frame.isEmpty || item.frame.isInfinite)
+                print("F05 launch geometry", app.state.rawValue, app.frame, item.frame, item.isEnabled)
+                XCTAssertTrue(app.frame.intersects(item.frame))
+            }
             XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
             item.tap()
         }

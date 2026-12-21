@@ -203,6 +203,25 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     function citation_test_summary() {
       local result
+      if [[ "${BOOK_SOURCES:-false}" == true ]]; then
+        python3 - <<'PY'
+from pathlib import Path
+import json, os
+marker = Path("citation-proof/displays.txt")
+for path in Path.home().joinpath("Library/Logs/DiagnosticReports").glob("DuoReader*.ips"):
+    if not marker.exists() or path.stat().st_mtime < marker.stat().st_mtime:
+        continue
+    try:
+        raw = path.read_text()
+        if os.environ["DUO_UDID"].lower() not in raw.lower():
+            continue
+        data = json.loads(raw.split("\n", 1)[1])
+        term = data.get("termination", {})
+        print("F05 process exit", data.get("pid"), data.get("captureTime"), term.get("namespace"), term.get("code"))
+    except (ValueError, IndexError):
+        pass
+PY
+      fi
       for result in build/Logs/Test/*.xcresult; do
         if [[ -d "$result" ]]; then
           xcrun xcresulttool get test-results summary --path "$result" | tee citation-proof/test-summary.json || true

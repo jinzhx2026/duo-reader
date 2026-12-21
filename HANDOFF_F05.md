@@ -5,3 +5,5 @@
 
 ## 专项检查点 4360bc4 · 尚未接入
 产品 88ad375。[#427](https://github.com/jinzhx2026/duo-reader/actions/runs/50855237719) 与 [#428](https://github.com/jinzhx2026/duo-reader/actions/runs/50858916349) 均有原片。#428 [Duo 361.10s](https://github.com/jinzhx2026/duo-reader/actions/runs/50858916349/artifacts/17462699917) 系统返回、第二册和退馆隐藏通过，恢复夹具按钮未出现。[手机 745.85s](https://github.com/jinzhx2026/duo-reader/actions/runs/50858916349/artifacts/17463374521) 第二册点击后 XCUI 层级查询超时，原因未证。改用实际退馆清单驱动夹具恢复按钮，查询限定首个原句。无产品变更，不重复启动 3D 进行恢复对照。未人工完整复看。
+
+[#429](https://github.com/jinzhx2026/duo-reader/actions/runs/50864493022) 755cac2 手机 27.3 全流程通过，原片 261.332s，返回 857.667pt 不变，归档与恢复后记录、段落位置未改。Duo 初启按钮存在但激活点无效，原片 196.63s，未证明崩溃。仅 Duo 加前台、启用和窗口几何断言与同模拟器退出码采集，不替换 3D 或坐标点按。
