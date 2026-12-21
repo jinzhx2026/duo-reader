@@ -16,3 +16,6 @@
 只针对短词 find 的逐段解码开销尝试 SQLite 字节预筛，仍需全表扫描，保留原匹配、来源和排序，扫描期间用 progress handler 响应取消。专项构建内交错比较六对，等双端证据。
 
 #419 fa78c14 Duo 完成两个书库点击但首进程被测试过早终止，第二进程还需解析 7296 段，手机第二次门页后失去应用。录制 193.33s / 429.95s，未计通过。下一批只在完成真实点击后等待后台任务信号再终止，分开收集录像和核验结果。#420 45ef0c7 双端检索配对通过，稀有词与无匹配查询见改善，高频未一致改善。
+
+## 恢复点 3435d79 · codex/f03-search-phases
+#421 通知符号不可用，改 CFNotificationCenter 后 [#422](https://github.com/jinzhx2026/duo-reader/actions/runs/50840421839) 双端核验完成。Duo 14142 首次完成入馆与书库点击，重启 15826 已完成摘要核验，门页后 METAL 102；手机 14860 / 16161 两次成功。双端 169 份、2757715 字节，首次 21632 段，重启 0。原速连续 [Duo 355.085s](https://github.com/jinzhx2026/duo-reader/actions/runs/50840421839/artifacts/17455064792) / [手机 183.012s](https://github.com/jinzhx2026/duo-reader/actions/runs/50840421839/artifacts/17456326009)，原画面匹配失败，未人工复看。仅离线核查，不重开 F04。服务提交 45ef0c7 见 [#420](https://github.com/jinzhx2026/duo-reader/actions/runs/50834400091)。

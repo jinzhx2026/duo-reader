@@ -411,6 +411,33 @@ jobs:
       - run: bash ci/motion_check.sh
         env:
           EXPECTED_MODEL: ${{ matrix.model }}
+  hall-replay:
+    if: contains(github.event.head_commit.message, '[hall-replay]')
+    runs-on: xcode-27
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50840421839
+          github-token: ${{ github.token }}
+          pattern: citation-proof-*
+          path: replay
+      - name: Compare recorded frames with the original XCTest references
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+        run: |
+          xcodebuild -version | grep -Fx 'Xcode 27.3'
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
+          for model in iPhone19,4 iPhone18,3; do
+            echo "$model"
+            xcrun swift ci/HallVideo.swift "replay/citation-proof-$model"
+          done
   store-index:
     if: contains(github.event.head_commit.message, '[store-index]')
     runs-on: xcode-27
@@ -477,7 +504,7 @@ jobs:
             -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
   snapshot:
-    if: ${{ !contains(github.event.head_commit.message, '[store-index]') && !contains(github.event.head_commit.message, '[index-check]') && !contains(github.event.head_commit.message, '[motion-check]') && !contains(github.event.head_commit.message, '[b03-trace]') && !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[hall-replay]') && !contains(github.event.head_commit.message, '[store-index]') && !contains(github.event.head_commit.message, '[index-check]') && !contains(github.event.head_commit.message, '[motion-check]') && !contains(github.event.head_commit.message, '[b03-trace]') && !contains(github.event.head_commit.message, '[catalog-check]') && !contains(github.event.head_commit.message, '[shape-review]') && !contains(github.event.head_commit.message, '[native-probe]') && !contains(github.event.head_commit.message, '[local-voice]') && !contains(github.event.head_commit.message, '[narrator-lab]') && !contains(github.event.head_commit.message, '[audition-check]') }}
     strategy:
       fail-fast: false
       matrix:

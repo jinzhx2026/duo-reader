@@ -1,7 +1,8 @@
 import Foundation
 import AVFoundation
 
-let root = URL(fileURLWithPath: "citation-proof")
+let replay = CommandLine.arguments.count == 2
+let root = URL(fileURLWithPath: replay ? CommandLine.arguments[1] : "citation-proof")
 let video = AVURLAsset(url: root.appendingPathComponent("continuous.mp4"))
 let epoch = Double(try String(contentsOf: root.appendingPathComponent("epoch"), encoding: .utf8))!
 let rows = try String(contentsOf: root.appendingPathComponent("grid.txt"), encoding: .utf8).split(separator: "\n").map { $0.split(separator: " ") }
@@ -12,7 +13,10 @@ func distance(_ a: [UInt8], _ b: [UInt8]) -> Double {
 }
 for phase in ["cold", "warm"] {
     let refs = rows.filter { $0[1] == phase }
-    guard refs.count == 2 && refs[0][2] == "door" && refs[1][2] == "hall" else { throw NSError(domain: "Missing reference", code: 2) }
+    guard refs.count == 2 && refs[0][2] == "door" && refs[1][2] == "hall" else {
+        if replay { print("F03 UNVERIFIED missing reference", phase); continue }
+        throw NSError(domain: "Missing reference", code: 2)
+    }
     let door = [UInt8](Data(base64Encoded: String(refs[0][7]))!)
     let hall = [UInt8](Data(base64Encoded: String(refs[1][7]))!)
     let span = distance(door, hall)
@@ -47,6 +51,20 @@ for phase in ["cold", "warm"] {
     precondition(reader.status == .completed)
     try samples.map { "\($0.0) \($0.1) \($0.2)" }.joined(separator: "\n").write(
         to: root.appendingPathComponent(phase + ".distances"), atomically: true, encoding: .utf8)
+    if replay {
+        print("F03 WINDOW", phase, start, stop, "span", span, "frames", samples.count)
+        for item in samples.prefix(1) + samples.suffix(1) { print("F03 boundary", item) }
+        for key in [1,2] {
+            if let best = samples.min(by: { (key == 1 ? $0.1 : $0.2) < (key == 1 ? $1.1 : $1.2) }) {
+                print("F03 closest", key, best)
+            }
+        }
+        for item in samples where min(item.1, item.2) < span * 0.35 {
+            if item.0 > Double(refs[0][4])! - epoch - 1 && item.0 < Double(refs[1][3])! - epoch + 1 {
+                print("F03 match", item)
+            }
+        }
+    }
     let threshold = span * 0.35
     var lastDoor: Double?
     var firstHall: Double?
@@ -59,6 +77,9 @@ for phase in ["cold", "warm"] {
     }
     print("F03 VIDEO", phase, "samples", samples.count, "span", span, "minDoor", samples.map { $0.1 }.min() ?? -1,
           "minHall", samples.map { $0.2 }.min() ?? -1)
-    guard let a = lastDoor, let b = firstHall, a < b else { throw NSError(domain: "No verified transition", code: 1) }
+    guard let a = lastDoor, let b = firstHall, a < b else {
+        if replay { print("F03 UNVERIFIED transition", phase); continue }
+        throw NSError(domain: "No verified transition", code: 1)
+    }
     print("F03 VIDEO", phase, "lastDoorPTS", a, "firstHallLikePTS", b, "transitionMs", (b-a)*1000)
 }
