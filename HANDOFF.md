@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 生命周期接线 · 接 48842b7
+
+CollectionStore 仅在正常启动及清单原子写入成功后核对有效馆藏，损坏清单锁定时不清库。owned.摘要与 import-1:摘要标识版本，后台 actor 串行解析并核对摘要，清单变更取消旧任务，解析结束、逐段写入和提交前检查取消。退馆删除索引，恢复按原文件重建。衍生库排除备份，不调用阅读记录。仅新增/变版时重新解析，已索引文件假设内容不可变。缺文件下次启动再核。
+ 
+ci/store_index.sh 的一次性 CI 构建接入隔离库和暂停点。使用正式 install、archive、recover、同内容重导和启动逻辑，44 段 TXT，模拟缺文件后还原及重启，校验哨兵值。脚本及清单静态检查通过，待 Duo 与手机 27.3 结果。非 UI，无录像。尚未接搜索、回跳或测试完整批注交互。
+
 ### F03 [#384](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877) 17f5309 · 原文索引基础验证通过，整体仍为部分
 
 - [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877/job/156534718364) iPhone19,4 写入进程 12402 → 重启核验 12584。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877/job/156534718048) iPhone18,3 9746 → 9901。均为 Xcode、模拟器 SDK 和 iOS 运行时 27.3。应用 build 步骤均成功，含 deacdcf 书源提示。两端日志各有 10 条 exit code 0 but produced no further output 提示，未见其他 error: 行，不作无警告结论。

@@ -62,6 +62,18 @@ final class PassageIndex {
         }
     }
 
+    func revisions() throws -> [String: String] {
+        try statement("SELECT book,rev FROM passages GROUP BY book,rev") { stmt in
+            var result = [String: String]()
+            while true {
+                let code = sqlite3_step(stmt)
+                if code == SQLITE_DONE { return result }
+                guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
+                result[String(cString: sqlite3_column_text(stmt, 0))] = String(cString: sqlite3_column_text(stmt, 1))
+            }
+        }
+    }
+
     /// Complete ordered snapshot. Revision includes the parser version. A changed
     /// revision invalidates old anchors, even for paragraphs whose text is unchanged.
     @discardableResult
@@ -77,11 +89,13 @@ final class PassageIndex {
                 WHERE rev<>excluded.rev OR body<>excluded.body
                 """) { stmt in
                 for (i, paragraph) in paragraphs.enumerated() {
+                    try Task.checkCancellation()
                     try bind(stmt, [book, revision, String(i), paragraph])
                     guard sqlite3_step(stmt) == SQLITE_DONE else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
                     writes += Int(sqlite3_changes(db))
                 }
             }
+            try Task.checkCancellation()
             try execute("COMMIT")
             return writes
         } catch {

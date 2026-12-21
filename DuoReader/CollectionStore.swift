@@ -423,11 +423,34 @@ final class CollectionStore: ObservableObject {
 
     private var manifest: URL { root.appendingPathComponent("index.json") }
     private var locked = false
+    private let passageWorker = CollectionPassages()
+    private var passageTask: Task<Int, Never>?
+    private var passageSources: [String: CollectionPassages.Source]?
+
+    // Only call with a successfully loaded or committed manifest. A newer
+    // snapshot cancels obsolete parses; the actor drains writes in order.
+    private func syncPassages() {
+        guard !locked else { return }
+        var next: [String: CollectionPassages.Source] = [:]
+        for item in index.volumes where item.id.utf8.count == 64 &&
+            (item.file == item.id + ".txt" || item.file == item.id + ".epub") {
+            let source = CollectionPassages.Source(digest: item.id, file: url(item))
+            next[source.key] = source
+        }
+        guard next != passageSources else { return }
+        passageTask?.cancel()
+        passageSources = next
+        passageTask = Task.detached(priority: .utility) { [passageWorker, root, next] in
+            do { return try await passageWorker.reconcile(root: root, books: next) }
+            catch is CancellationError { return 0 }
+            catch { return -1 } // Derived state is retried on next launch.
+        }
+    }
     private var pending = [(URL, BookSource?)]()
     private var active = Set<URL>()
 
     init() {
-        defer { arrange() }
+        defer { arrange(); syncPassages() }
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             #if targetEnvironment(simulator)
@@ -483,6 +506,7 @@ final class CollectionStore: ObservableObject {
             let previous = index
             let prior = display
             index = next
+            syncPassages()
             arrange()
             focus = nil
             cue = ""
