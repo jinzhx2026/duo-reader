@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03/F02 [#389](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421) 9257bd7 双端 27.3 通过
+- Duo iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/job/156583710897) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413612654) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413792210) 195.77 秒。模拟铰链 0/90/180° 预览 466×678→669×951→669×951，展开后实点“在书中查看”，第 41 段首测与稳定均 (16,28,325,24)，完整在界内且可命中。#388 同处 y≈0 持续不可命中已修复。53.56–59.67、111.15–146.63 秒近黑。
+- iPhone 17 iPhone18,3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/job/156583710265) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17414461558) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413992296) 144.96 秒，未检出 ≥0.25 秒近黑。前后台恢复，正文 (16,62,325,24)，两次可命中。
+- 两端复核 epub-reader 静帧和三条 F03 事件。隔离自编双章 EPUB 直接准备馆藏，正式 archive/recover 模型与旧版本拒绝、恢复重查五段上下文通过。真实 UI 搜索 OrbitLantern，偏移 6，预览保留第 8 段进度与批注，主动打开后保留旧批注。未测系统选取、逐帧连续性、真人倒扣或真机折展。下一项独立验证检索失败重试和文件变动，不重复本用例。F04 另验。
+
 ### F03/F02 [#388](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518) e1ecdd4 Duo 27.3 失败，最后一次针对性修补待验
 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/job/156575930738) [截图和事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/artifacts/17413133263) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/artifacts/17413636532) 153.87 秒，149.09–153.85 秒近黑。复看 epub-first 与 epub-reader 静帧，第 41 段贴首行，首测与等待 12 秒后均 (16,≈0,325,24)，isHittable=false。预览折展、版本拒绝和旧批注通过，未证明具体系统拦截机制。仅引用定位时给导入书滚动视口补足 28pt 顶距，普通打开不变，不改 scrollPosition 与存储。双端同断言对照。若仍失败封存，勿重复。
 
