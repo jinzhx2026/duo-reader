@@ -1014,9 +1014,10 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
-    private func sourceChanges(pose: (Int) throws -> Void) throws {
+    private func sourceChanges(account: Bool = false, pose: (Int) throws -> Void) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest", "-sourceChanges"]
+        if account { app.launchArguments += ["-accountProof", "-collection.region", "国际"] }
         app.launch()
         let gate = app.buttons["enter-library"]
         XCTAssertTrue(gate.waitForExistence(timeout: 60))
@@ -1038,11 +1039,14 @@ final class DrawerTests: XCTestCase {
             let event = app.buttons["signal-\(i)"]
             reveal(event, top: true)
             if i > 0 { try pose(i) }
-            let region = ["美国","中国大陆","本地典藏","本地典藏","本地典藏"][i]
+            let region = account ? ["美国","本地典藏","中国大陆","本地典藏","美国"][i] : ["美国","中国大陆","本地典藏","本地典藏","本地典藏"][i]
             XCTAssertTrue(app.staticTexts["scope-" + region].waitForExistence(timeout: 12))
             XCTAssertFalse(app.segmentedControls.buttons["国际"].exists)
             XCTAssertTrue(picker.label.contains("English") || (picker.value as? String)?.contains("English") == true)
-            if i >= 2 {
+            if account && (i == 1 || i == 3) {
+                XCTAssertTrue(app.staticTexts["正在核对可用书源…"].exists)
+            }
+            if !account && i >= 2 {
                 XCTAssertTrue(app.staticTexts[i == 3 ? "source-offline" : "source-unconfirmed"].exists)
                 XCTAssertEqual(app.staticTexts["source-offline"].exists, i == 3)
             }
@@ -1051,12 +1055,12 @@ final class DrawerTests: XCTestCase {
             let cn = all["source-cn"]
             let direct = all["direct-Python for Everybody"]
             let detail = all["us-detail-11"]
-            if i == 0 {
+            if region == "美国" {
                 reveal(direct)
                 reveal(detail)
                 XCTAssertFalse(cn.exists)
             } else {
-                if i == 1 { reveal(cn) }
+                if region == "中国大陆" { reveal(cn) }
                 else {
                     reveal(app.buttons["classic-陋室铭"])
                     XCTAssertFalse(cn.exists)
@@ -1078,13 +1082,16 @@ final class DrawerTests: XCTestCase {
     }
 
     func testPhoneChanges() throws { try sourceChanges { _ in } }
-    func testDuoChanges() throws {
+    func testPhoneAccount() throws { try sourceChanges(account: true) { _ in } }
+    func testDuoAccount() throws { try duoChanges(account: true) }
+    func testDuoChanges() throws { try duoChanges(account: false) }
+    private func duoChanges(account: Bool) throws {
         #if HAS_XCUI_HINGE
         let h = try XCTUnwrap(XCUIDevice.shared.hinge)
         let original = h.angle
         defer { h.angle = original }
         h.angle = 0
-        try sourceChanges { i in
+        try sourceChanges(account: account) { i in
             if i == 3 { return }
             let angle: CGFloat = i == 1 ? .pi / 2 : (i == 2 ? .pi : 0)
             h.angle = angle

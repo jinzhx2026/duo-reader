@@ -71,7 +71,36 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         step += 1
         inject()
     }
+    private var accountProof: Bool { ProcessInfo.processInfo.arguments.contains("-accountProof") }
+
+    private func injectAccount() {
+        applyPath(true, token: session)
+        if step == 0 {
+            applyStore(nil, token: session)
+            finish("US", request: generation)
+            precondition(shop == nil && SourcePolicy.scope(shop: shop, fix: country, system: "US", online: true) == .general)
+        }
+        let code = (1...2).contains(step) ? "CHN" : "USA"
+        if step < 2 || step == 3 || !shopReady {
+            let previous = generation
+            applyStore(code, token: session)
+            finish("CN", request: previous)
+            precondition(checking && country == nil)
+        }
+        let active = generation
+        applyStore("JPN", token: session - 1)
+        precondition(active == generation && shop == code && checking)
+        if step.isMultiple(of: 2) {
+            finish("US", request: active)
+            finish("CN", request: active)
+            precondition(country == "US" && !checking)
+        }
+        ArchiveAudit.record("D06-account-\(step)-\(code)-checking-\(checking)")
+        ArchiveAudit.record("D06-transition-\(step)-stale-ignored")
+    }
+
     private func inject() {
+        if accountProof { injectAccount(); return }
         shop = "USA"
         shopReady = true
         applyPath(step != 3, token: session)
@@ -167,12 +196,21 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         shopReady = true
         for await value in updates {
             guard token == session, !Task.isCancelled else { return }
-            if online != false { refresh(automatic: true) }
-            shop = value.countryCode
+            applyStore(value.countryCode, token: token)
         }
     }
 
+    private func applyStore(_ code: String?, token: Int) {
+        guard token == session else { return }
+        shopReady = false
+        refresh(automatic: online != false)
+        shop = code
+        shopReady = true
+    }
+
     func clear() {
+        let previous = session
+        let request = generation
         session += 1
         pathMonitor?.cancel()
         pathMonitor = nil
@@ -180,6 +218,14 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         online = nil
         shop = nil
         shopReady = false
+        #if targetEnvironment(simulator)
+        if accountProof && step == 4 && previous > 0 {
+            applyStore("USA", token: previous)
+            finish("US", request: request)
+            precondition(shop == nil && !shopReady && country == nil && !checking)
+            ArchiveAudit.record("D06-account-closed")
+        }
+        #endif
     }
 
     func refresh(automatic: Bool, ask: Bool = false) {
@@ -195,7 +241,7 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         country = nil
         guard automatic else { return }
         #if targetEnvironment(simulator)
-        if testingChanges { return }
+        if testingChanges { checking = accountProof; return }
         #endif
         switch manager.authorizationStatus {
         case .notDetermined:

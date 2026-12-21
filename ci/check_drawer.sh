@@ -27,6 +27,7 @@ fi
 if [[ "${CHANGES:-false}" == true ]]; then
   testcase=testPhoneChanges
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoChanges; fi
+  if [[ "${ACCOUNT:-false}" == true ]]; then testcase=${testcase%Changes}Account; fi
   RECENT=true
 fi
 if [[ "${REGION:-false}" == true ]]; then
@@ -103,6 +104,10 @@ trap - EXIT
 test -s drawer/session.mp4
 if [[ "${CHANGES:-false}" == true ]]; then
   for step in 0 1 2 3 4; do
+    if [[ "${ACCOUNT:-false}" == true ]]; then
+      grep -F "D06-account-$step-" drawer/events.txt
+      grep -F "D06-account-closed" drawer/events.txt
+    fi
     grep -F "D06-transition-$step-stale-ignored" drawer/events.txt
     grep -F "D06 dynamic $step " drawer/test.log
   done

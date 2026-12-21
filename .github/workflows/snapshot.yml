@@ -499,6 +499,7 @@ jobs:
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           RECENT: ${{ contains(github.event.head_commit.message, '[recent-') }}
           QUIET: ${{ contains(github.event.head_commit.message, '[lens-quiet]') }}
+          ACCOUNT: ${{ contains(github.event.head_commit.message, '[account-proof]') }}
           CHANGES: ${{ contains(github.event.head_commit.message, '[source-changes]') }}
           REGION: ${{ contains(github.event.head_commit.message, '[region-proof]') }}
           TWINS: ${{ contains(github.event.head_commit.message, '[twin-proof]') }}
