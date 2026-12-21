@@ -51,7 +51,8 @@ struct Book: Identifiable {
     let author: String
     let color: Color
     var text: LibraryText
-    var preparedImport = false
+    var preparedSnapshot: VolumeSnapshot? = nil
+    var preparedImport: Bool { preparedSnapshot != nil }
     var owned: OwnedVolume? = nil
     var placement: ShelfAddress? = nil
     var address: ShelfAddress {

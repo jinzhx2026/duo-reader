@@ -66,6 +66,10 @@ enum ReadCitationProbe {
         try require(x.paragraphs == original && original == ["夏日。", "番茄又称西红柿。"])
         try require(y.paragraphs == ["秋日。", "西红柿又称番茄。"])
         try require(try read(left) == nil)
+        do {
+            _ = try VolumeSnapshot.open(left)
+            throw NSError(domain: "Accepted replacement", code: #line)
+        } catch ImportedBook.Failure.invalid { }
         var record = ReadingRecord(), notes = ReadingRecord()
         record.paragraphCount = x.paragraphs.count
         notes.paragraphCount = y.paragraphs.count
@@ -79,6 +83,28 @@ enum ReadCitationProbe {
         guard let restored = try read(left),
               let l = eligible(record, storedKey: left.key, current: restored),
               let r = eligible(notes, storedKey: right.key, current: y) else { throw ImportedBook.Failure.invalid }
+        // Use the same entry points as both VolumeText loading paths and writes.
+        let first = try VolumeSnapshot.open(left)
+        let second = try VolumeSnapshot.open(right)
+        var auto = ReadingRecord(), annotated = ReadingRecord()
+        auto.paragraphCount = 2
+        annotated.paragraphCount = 2
+        first.capture(1, key: right.key, quote: x.paragraphs[1], terms: [], into: &auto)
+        try require(auto.extracts?.isEmpty ?? true)
+        first.capture(1, key: left.key, quote: x.paragraphs[1], terms: [], into: &auto)
+        let note = ReadingAnnotation(text: "自编", important: true, quote: y.paragraphs[1], subject: nil)
+        second.capture(1, key: right.key, quote: note.quote, terms: [], annotation: note, into: &annotated)
+        try require(annotated.notes[1]?.capturedRevision == right.revision)
+        let loaded = try JSONDecoder().decode(ReadingRecord.self, from: JSONEncoder().encode(auto))
+        try require(eligible(loaded, storedKey: left.key, current: restored)?.paragraphs == l.paragraphs)
+        try require(eligible(annotated, storedKey: right.key, current: y)?.paragraphs == r.paragraphs)
+        var old = ReadingRecord()
+        old.paragraphCount = 2
+        old.remember(1, text: note.quote, terms: [])
+        old.annotate(1, note)
+        second.capture(1, key: right.key, quote: note.quote, terms: [], annotation: note, into: &old)
+        try require(old.notes[1]?.capturedRevision == nil && old.extracts?.first?.capturedRevision == nil)
+        try require(eligible(old, storedKey: right.key, current: y) == nil)
         let pairs = CitationReview.proposals([left.key: l, right.key: r])
         try require(pairs.count == 1 && pairs.first?.relation == .alias)
         record.remember(1, text: x.paragraphs[1], terms: [], verifiedRevision: "import-0:" + left.digest)

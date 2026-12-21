@@ -6,6 +6,10 @@
 
 ## 本地原件核验
 
-175520c 为 ImportedBook 增加内存解析入口。e9b44cb 在临时应用中写入两份自编 TXT，读取 Data 核验 SHA-256 后用同一份数据解析，读取后替换路径，复查等长篡改、换版同句、还原、旧解析版本和错段。[#397](https://github.com/jinzhx2026/duo-reader/actions/runs/50760817771) 运行中，先核对两端日志再继续，勿重复触发。
+175520c 为 ImportedBook 增加内存解析入口。e9b44cb 在临时应用中写入两份自编 TXT，读取 Data 核验 SHA-256 后用同一份数据解析，读取后替换路径，复查等长篡改、换版同句、还原、旧解析版本和错段。[#397](https://github.com/jinzhx2026/duo-reader/actions/runs/50760817771) 的 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50760817771/job/156639506214) 与 [iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50760817771/job/156639506774) 均确认 27.3 F04 READ CITATION PASS。
 
 本批没有产品采集接线、EPUB 运行证据、界面改动或真机验收。下一步复查验证分支，检查正式阅读打开和摘录、批注写入点能否贯穿同一份已核验快照。旧记录不倒填，无版本不建议，保留两侧出处，不自动合并。
+
+## 阅读采集接线
+
+LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落与来源一起传递，摘要不符拒绝打开。停留与批注共用 capture，仅完整引文可获版本，旧摘录重读和旧批注编辑不补记。专项探针直接调用这些方法，待编译与双端核验。未改界面，无手势录像。尚未验收真实界面操作、真机、EPUB 和建议展示。

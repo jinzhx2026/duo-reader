@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 import NaturalLanguage
 import UniformTypeIdentifiers
 
@@ -473,12 +474,51 @@ struct PersonalShelfView: View {
     }
 }
 
+// Keep the displayed paragraphs and provenance together across the opening transition.
+struct VolumeSnapshot: Sendable {
+    let paragraphs: [String]
+    private let source: CollectionPassages.Source
+
+    static func open(_ source: CollectionPassages.Source) throws -> Self {
+        let url = source.file
+        let limit = url.pathExtension.lowercased() == "epub" ? 128 << 20 : 8 << 20
+        guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= limit else { throw ImportedBook.Failure.tooLarge }
+        let bytes = try Data(contentsOf: url)
+        guard bytes.count <= limit else { throw ImportedBook.Failure.tooLarge }
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        guard digest == source.digest else { throw ImportedBook.Failure.invalid }
+        try Task.checkCancellation()
+        let parsed = try ImportedBook.openSnapshot(bytes, named: url)
+        return Self(paragraphs: parsed.paragraphs, source: source)
+    }
+
+    func capture(_ index: Int, key: String, quote: String, terms: [String],
+                 annotation: ReadingAnnotation? = nil, into record: inout ReadingRecord) {
+        guard key == source.key, record.paragraphCount == paragraphs.count,
+              paragraphs.indices.contains(index) else { return }
+        // Revisiting an existing excerpt or editing a note must never certify
+        // an older item, even if its quote happens to match today's text.
+        let exact = paragraphs[index].utf8.elementsEqual(quote.utf8)
+        let prior = record.extracts?.first { $0.index == index }
+        let canVerify = prior == nil || prior?.capturedRevision == source.revision
+        record.remember(index, text: quote, terms: terms,
+                        verifiedRevision: exact && quote.count <= 240 && canVerify ? source.revision : nil)
+        if let annotation {
+            let fresh = record.notes[index] == nil && exact && annotation.quote.utf8.elementsEqual(quote.utf8)
+            record.annotate(index, annotation, verifiedRevision: fresh ? source.revision : nil)
+        }
+    }
+
+    func belongs(to key: String) -> Bool { source.key == key }
+}
+
 struct VolumeText: View {
     let close: () -> Void
     let volume: OwnedVolume
     let viewport: BookViewport
     let insets: EdgeInsets
-    let prepared: [String]?
+    let prepared: VolumeSnapshot?
     var citedParagraph: Int? = nil
 
     nonisolated private static func subjects(_ excerpt: String) -> [String] {
@@ -497,7 +537,8 @@ struct VolumeText: View {
 
     @EnvironmentObject private var store: CollectionStore
     @Environment(\.dismiss) private var dismiss
-    @State private var paragraphs: [String] = []
+    @State private var snapshot: VolumeSnapshot?
+    private var paragraphs: [String] { snapshot?.paragraphs ?? [] }
     @State private var headings: [Int: String] = [:]
     @State private var failed = false
     @State private var position: Int?
@@ -618,7 +659,7 @@ struct VolumeText: View {
             let excerpt = String(paragraphs[i].prefix(240))
             let terms = await Task.detached(priority: .utility) { Self.subjects(excerpt) }.value
             guard !Task.isCancelled, !closing, position == i else { return }
-            reading.remember(i, text: excerpt, terms: terms)
+            snapshot?.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, into: &reading)
             reading.save(key: volume.storageKey, store: .standard)
         }
         .sheet(item: $annotation) { anchor in
@@ -627,16 +668,21 @@ struct VolumeText: View {
             ReadingNote(title: volume.title, page: i, unit: "段", passage: paragraphs[i], lines: [],
                         initial: old?.text ?? "", starred: old?.important ?? false) { text, important, quote in
                 let terms = Self.subjects(String(quote.prefix(240)))
-                reading.remember(i, text: quote, terms: terms)
-                reading.annotate(i, ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first))
+                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)
+                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)
                 reading.save(key: volume.storageKey, store: .standard)
             }
         }
         .task {
             let url = store.url(volume)
             do {
-                if let prepared { paragraphs = prepared }
-                else { paragraphs = try await Task.detached { try ImportedBook.open(url).paragraphs }.value }
+                if let prepared, prepared.belongs(to: volume.storageKey) { snapshot = prepared }
+                else {
+                    let source = CollectionPassages.Source(digest: volume.id, file: url)
+                    let loaded = try await Task.detached { try VolumeSnapshot.open(source) }.value
+                    try Task.checkCancellation()
+                    snapshot = loaded
+                }
                 guard !paragraphs.isEmpty else { failed = true; return }
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)

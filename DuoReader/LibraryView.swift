@@ -421,17 +421,18 @@ struct LibraryView: View {
                 guard let flying, !retrieveDemo else { return }
                 // Parse once during extraction. Both the opening leaves and the reader
                 // use this same immutable snapshot of the imported paragraphs.
-                let url = flying.owned.map { collection.url($0) }
-                let load = Task.detached(priority: .userInitiated) { () -> [String]? in
-                    guard let url else { return nil }
-                    return try? ImportedBook.open(url).paragraphs
+                let source = flying.owned.map { CollectionPassages.Source(digest: $0.id, file: collection.url($0)) }
+                let load = Task.detached(priority: .userInitiated) { () -> VolumeSnapshot? in
+                    guard let source else { return nil }
+                    return try? VolumeSnapshot.open(source)
                 }
                 do { try await Task.sleep(for: .seconds(BookTransit.duration)) }
                 catch { load.cancel(); return }
                 var copy = flying
-                if let paragraphs = await load.value, !paragraphs.isEmpty {
+                if let snapshot = await load.value, !snapshot.paragraphs.isEmpty {
+                    let paragraphs = snapshot.paragraphs
                     copy.text = LibraryText(subjects: [], pages: paragraphs)
-                    copy.preparedImport = true
+                    copy.preparedSnapshot = snapshot
                 }
                 guard !Task.isCancelled, self.flying?.id == flying.id else { return }
                 held = true
