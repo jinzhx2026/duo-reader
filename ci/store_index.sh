@@ -102,6 +102,9 @@ if os.environ.get("READ_CITATION") == "true":
             with Path("DuoReader/AtlasOverlayProbe.swift").open("x") as out:
                 out.write(Path("ci/AtlasOverlayProbe.swift").read_text())
             inject("DuoReaderApp", "await DecisionProbe.run(collection)", "await AtlasOverlayProbe.run(collection)")
+    if os.environ.get("ATLAS_RELAUNCH") == "true":
+        import runpy
+        runpy.run_path("ci/atlas_trace.py")["instrument"](inject)
     raise SystemExit(0)
 if os.environ.get("BASELINE") == "true":
     inject("DuoReaderApp", "collection.checkPassageLifecycle()", "collection.benchmarkPassages()")
@@ -190,7 +193,11 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
     if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
+    if [[ "${ATLAS_RELAUNCH:-false}" == true ]]; then method=AtlasRelaunchTests/testBothExits; fi
     function citation_test_summary() {
+      if [[ "${ATLAS_RELAUNCH:-false}" == true && ! -f citation-proof/launch-summary.json ]]; then
+        python3 -B ci/atlas_capture.py || true
+      fi
       local result
       for result in build/Logs/Test/*.xcresult; do
         if [[ -d "$result" ]]; then
@@ -205,6 +212,10 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
       -only-testing:DuoReaderUITests/"$method" \
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+    if [[ "${ATLAS_RELAUNCH:-false}" == true ]]; then
+      python3 -B ci/atlas_capture.py --check
+      exit 0
+    fi
     if [[ "${GROUP_UI:-false}" == true ]]; then
       echo 'F04 DISPLAY UI PASS explicit=3 alias=joined translation=joined homonym=split cancel=unchanged restart=retained undo=confirmed progress=unchanged'
       exit 0
