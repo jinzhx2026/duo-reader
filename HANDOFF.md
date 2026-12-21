@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F04 摘录证据边界 · 基于 af72084，未编译、未运行
+- 静态核对 PersonalShelf.swift、ReadingRecord.swift：导入书摘录为 32 条滚动记录，最多 240 字。批注原引文在 notes[i].quote，用户笔记 text、标签和相邻段不能替代。seen 只作访问标志，不代表整本已读。摘录与批注自身没有采集时解析版本，不可用当前版本倒填。
+- ci/ReadCitationProbe.swift 为独立测试源，使用真实 ReadingRecord.remember/annotate 接口构造自编记录。仅接受调用方已核摘要的本地原文快照，需书键、采集版本、段数、零基段号与整段 UTF-8 精确一致，未取证段留空。现阶段只接受整段完整例句，不处理段内短引文。候选仍依赖 #394 的三组规则。夹具书键为模拟值，无用户文件、上传、确认写入或自动合并。
+- 设计反例包括缺版本、改版、错书、移段、伪引文、截断、否定、疑问、单独同名与转述。未纳入 #394；该轮通过不覆盖本次。下一步在临时 27.3 应用测试目标加入 ci/CitationReview.swift 和 ci/ReadCitationProbe.swift，调用 try ReadCitationProbe.check()，Duo 优先、iPhone 17 对照。另验真实文件摘要和采集版本来源，再考虑界面。无新运行或录屏，折展与真机待验。
+
 ### F04 [#394](https://github.com/jinzhx2026/duo-reader/actions/runs/50754467953) 8beb5a5 · 双端 27.3 隔离原型通过
 - [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50754467953/job/156618682139) PID 7587→7626；[iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50754467953/job/156618682494) 7533→7731。两端日志均有 F04 PASS。独立探针，无产品构建、操作界面或录屏，折展、倒扣、真机待验。
 - 三组固定完整例句按原句和段号生成区分、别名、译名建议。单独“苹果”不触发。仅测试别名确认的幂等、重启保留、改版拒绝、改句或退馆隐藏、撤销后仍可建议，同书不配对。默认不合并。严格例句规则不能推断未列出的同义关系，未更改正式知识树。
