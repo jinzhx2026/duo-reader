@@ -33,6 +33,7 @@ fi
 if [[ "${PASSAGE:-false}" == true ]]; then
   testcase=testPhonePassage
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPassage; fi
+  if [[ "${RECOVERY:-false}" == true ]]; then testcase=${testcase%Passage}Recovery; fi
   RECENT=true
 fi
 if [[ "${TRANSFER:-false}" == true ]]; then
@@ -113,6 +114,11 @@ finish_capture
 trap - EXIT
 test -s drawer/session.mp4
 if [[ "${PASSAGE:-false}" == true ]]; then
+  if [[ "${RECOVERY:-false}" == true ]]; then
+    grep -F 'F03-original-40-6-preserved' drawer/events.txt
+    grep -F 'F03 retry wait empty failure restore original' drawer/test.log
+    exit 0
+  fi
   grep -F 'F03-epub-archive-recover-stale-context' drawer/events.txt
   grep -F 'F03-original-40-6-preserved' drawer/events.txt
   grep -F 'F03-reader-40-note-preserved' drawer/events.txt

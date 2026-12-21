@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 检索界面异常恢复 · 接 b0115d2 待验
+临时 CI 构建由 ci/retry_fixture.py 在隔离 EPUB 解析后暂停，测试按钮仅放行、移走和恢复原件。实际大厅→个人书架→全文检索，NoSuchRiver 核对等待和空态，移走后重新进入搜索 OrbitLantern，检查错误、旧摘要隐藏和恢复后正式“重新核对馆藏”，只读上下文回查进度与批注。正式界面只补可访问性标识。Duo 27.3 模拟折展优先，iPhone 17 前后台对照。无大库性能或真机结论。
+
 ### F03 [#390](https://github.com/jinzhx2026/duo-reader/actions/runs/50745923745) a9d54db 双端 27.3 store-index 通过
 - [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50745923745/job/156591572527) PID 9745→9981，[iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50745923745/job/156591572148) 17463→17496。两次进程各有 integrity=checked 与最终 F03 STORE PASS。服务专项未操作屏幕，无视频，折展、倒扣与真机不计通过。
 - 自编 44 段。无匹配为 0 条 0 失败，同路径等长异内容为 0 条 1 失败，旧上下文拒绝，SQLite 旧记录清空，错误原件重试仍失败，恢复原字节并显式重试后 44 条位置完全相同。移走文件、替换为目录均失败，放回后冷启动自修复。进度 19 与批注哨兵保留。覆盖模型、实际文件和 SQLite，未操作系统权限，未模拟真实批注编辑。

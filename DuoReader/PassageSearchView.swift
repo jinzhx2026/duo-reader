@@ -23,8 +23,8 @@ struct PassageSearchView: View {
             List {
                 if let warning {
                     Section {
-                        Text(warning)
-                        Button("重新核对馆藏") { store.retryPassages(); attempt += 1 }
+                        Text(warning).accessibilityIdentifier("passage-warning")
+                        Button("重新核对馆藏") { store.retryPassages(); attempt += 1 }.accessibilityIdentifier("passage-retry")
                     }
                 }
                 if store.index.volumes.isEmpty {
@@ -32,7 +32,7 @@ struct PassageSearchView: View {
                 } else if phrase.isEmpty {
                     Text("搜索个人藏书的原文。查看上下文不会改变阅读进度。")
                 } else if waiting || completed != request {
-                    ProgressView("正在核对索引并检索…")
+                    ProgressView("正在核对索引并检索…").accessibilityIdentifier("passage-pending")
                 } else if matches.isEmpty && warning == nil {
                     Text("未找到匹配的原文").accessibilityIdentifier("passage-empty")
                 } else if !matches.isEmpty {

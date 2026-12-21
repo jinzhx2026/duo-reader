@@ -496,6 +496,9 @@ jobs:
           fi
           if [[ "${{ contains(github.event.head_commit.message, '[passage-ui]') }}" == true ]]; then
             PASSAGE_EPUB=1 python3 ci/import_fixture.py
+            if [[ "${{ contains(github.event.head_commit.message, '[retry-ui]') }}" == true ]]; then
+              python3 ci/retry_fixture.py
+            fi
           fi
           if [[ "$IMPORT_PROOF" == 1 ]]; then
             python3 ci/import_fixture.py
@@ -554,6 +557,7 @@ jobs:
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           RECENT: ${{ contains(github.event.head_commit.message, '[recent-') }}
           QUIET: ${{ contains(github.event.head_commit.message, '[lens-quiet]') }}
+          RECOVERY: ${{ contains(github.event.head_commit.message, '[retry-ui]') }}
           PASSAGE: ${{ contains(github.event.head_commit.message, '[passage-ui]') }}
           TRANSFER: ${{ contains(github.event.head_commit.message, '[transfer-proof]') }}
           ACCOUNT: ${{ contains(github.event.head_commit.message, '[account-proof]') }}

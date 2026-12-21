@@ -1014,6 +1014,86 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
+    private func retryProof(pose: (Int) throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-passageUI", "-retryUI"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try tap(app.buttons["personal-shelf"])
+        try tap(app.buttons["passage-search"])
+        let field = app.textFields["passage-query"]
+        let empty = app.staticTexts["passage-empty"]
+        let failure = app.staticTexts["passage-warning"]
+        let pending = app.descendants(matching: .any)["passage-pending"].firstMatch
+        let hit = app.descendants(matching: .any)["passage-hit-40"].firstMatch
+        try tap(field)
+        field.typeText("NoSuchRiver\n")
+        XCTAssertTrue(pending.waitForExistence(timeout: 15))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(pending.exists && !empty.exists && !failure.exists && !hit.exists)
+        _ = capture("retry-wait")
+        try tap(app.buttons["probe-release"])
+        XCTAssertTrue(empty.waitForExistence(timeout: 30))
+        XCTAssertEqual(empty.label, "未找到匹配的原文")
+        XCTAssertFalse(pending.exists || failure.exists || hit.exists)
+        _ = capture("retry-empty")
+        try tap(app.buttons["probe-park"])
+        try tap(app.navigationBars.buttons.firstMatch)
+        try tap(app.buttons["passage-search"])
+        try tap(field)
+        field.typeText("OrbitLantern\n")
+        for i in 0...2 {
+            try pose(i)
+            XCTAssertTrue(failure.waitForExistence(timeout: 25))
+            XCTAssertTrue(failure.label.contains("1 册暂时无法索引"))
+            XCTAssertFalse(pending.exists || empty.exists || hit.exists)
+            XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "glows at dusk")).firstMatch.exists)
+            _ = capture("retry-error-\(i)")
+        }
+        try tap(app.buttons["probe-restore"])
+        XCTAssertTrue(failure.exists && !hit.exists)
+        let retry = app.buttons["passage-retry"]
+        XCTAssertEqual(retry.label, "重新核对馆藏")
+        try tap(retry)
+        XCTAssertTrue(hit.waitForExistence(timeout: 30))
+        XCTAssertTrue(hit.label.contains("远方的钟声") && hit.label.contains("41"))
+        XCTAssertFalse(pending.exists || failure.exists || empty.exists)
+        _ = capture("retry-restored")
+        try tap(hit)
+        let line = app.staticTexts["passage-original-40"]
+        XCTAssertTrue(line.waitForExistence(timeout: 20))
+        XCTAssertTrue(line.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertEqual(line.label, "河畔 🌙 OrbitLantern glows at dusk.")
+        _ = capture("retry-context")
+        print("F03 retry wait empty failure restore original")
+    }
+
+    func testPhoneRecovery() throws {
+        try retryProof { i in
+            if i == 1 { XCUIDevice.shared.press(.home); self.app.activate() }
+        }
+    }
+
+    func testDuoRecovery() throws {
+        #if HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let start = hinge.angle
+        defer { hinge.angle = start }
+        hinge.angle = 0
+        try retryProof { i in
+            let angle: CGFloat = [0, .pi / 2, .pi][i]
+            if i > 0 { hinge.angle = angle; Thread.sleep(forTimeInterval: 3) }
+            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(min(self.app.frame.width, self.app.frame.height) > 550, i > 0)
+        }
+        #else
+        XCTFail("Duo hinge required")
+        #endif
+    }
+
     private func passageProof(pose: (Int) throws -> Void) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-passageUI"]
