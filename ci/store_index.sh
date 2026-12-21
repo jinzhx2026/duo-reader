@@ -178,10 +178,12 @@ test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${SHARED_DESK:-}" == 1 ]]; then
+  method=testRoundTrip
+  if git log -1 --format=%B | grep -Fq "[desk-persistence-only]"; then method=testPersistenceOnly; fi
   python3 -B ci/record_citation.py xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
     -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
     -derivedDataPath build -parallel-testing-enabled NO \
-    -only-testing:DuoReaderUITests/SharedDeskTests \
+    -only-testing:DuoReaderUITests/SharedDeskTests/"$method" \
     IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
     DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
   exit

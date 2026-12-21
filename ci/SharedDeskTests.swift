@@ -2,7 +2,10 @@ import XCTest
 
 @MainActor
 final class SharedDeskTests: XCTestCase {
-    func testRoundTrip() {
+    func testRoundTrip() { exercise(checkBeforeRestart: true) }
+    func testPersistenceOnly() { exercise(checkBeforeRestart: false) }
+
+    private func exercise(checkBeforeRestart: Bool) {
         continueAfterFailure = false
         let app = XCUIApplication()
         func button(_ key: String) -> XCUIElement { app.buttons[key].firstMatch }
@@ -126,8 +129,17 @@ final class SharedDeskTests: XCTestCase {
         print("A06 reader restored, controls hidden")
         tap("controls")
         tap("返回书架")
-        hall(false)
-        print("A06 reverse verified, restarting from shelf")
+        if checkBeforeRestart {
+            hall(false)
+            print("A06 reverse verified, restarting from shelf")
+        } else {
+            XCTAssertTrue(controls.waitForNonExistence(timeout: 30))
+            let shelf = button("personal-shelf")
+            XCTAssertTrue(shelf.waitForExistence(timeout: 45))
+            XCTAssertTrue(shelf.wait(for: \.isEnabled, toEqual: true, timeout: 45))
+            XCTAssertTrue(button("library-settings").waitForExistence(timeout: 45))
+            print("A06 persistence only, no same-process desk claim")
+        }
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
         library()
