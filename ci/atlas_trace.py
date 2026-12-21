@@ -34,7 +34,7 @@ def instrument(inject):
     @Environment(\.scenePhase) private var atlasPhase
     @State private var atlasMayMount = false''')
         inject("LibraryView", "                    liveScene(geo.size)", '''
-                    if ProcessInfo.processInfo.environment["ATLAS_ARM"] == "after-direct" && !atlasMayMount {
+                    if !atlasMayMount {
                         AtlasMountGate(active: atlasPhase == .active, expected: geo.size) {
                             atlasMayMount = true
                         }

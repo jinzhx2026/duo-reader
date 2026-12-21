@@ -70,11 +70,10 @@ if "--check" in sys.argv:
             assert "DIAGNOSTIC-NO-3D" not in text
             markers = ["reality-assembling", "reality-assembled", "reality-scene-ready",
                        "hall-ready", "shelf-enabled=true", "visitAtlas enabled=true", "open-suggestions"]
-            if phase == "after-direct":
-                markers = ["phase=active", "layout-sample", "mount-ready"] + markers
-                mount = next(row for row in text.splitlines() if "reality-assembling" in row)
-                assert "state=0" in mount and "scene=0,key=true,hidden=false" in mount
-                assert "stable=2 active=true key=true" in text
+            markers = ["phase=active", "layout-sample", "mount-ready"] + markers
+            mount = next(row for row in text.splitlines() if "reality-assembling" in row)
+            assert "state=0" in mount and "scene=0,key=true,hidden=false" in mount
+            assert "stable=2 active=true key=true" in text
             assert text.count("reality-assembling") == 1
             times = [float(next(row for row in text.splitlines() if marker in row).split()[1])
                      for marker in markers]
