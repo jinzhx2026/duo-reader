@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06/D07 [#381](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840) fdedfcd · 双端 27.3 书源状态通过，整轮失败
+
+- Duo [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/job/156510856145) [事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404187230) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404272014)。466×678→669×951→466×678。五状态均正确。返回滚动前后 (24,8,54.67,44) 均可命中，115.81s XCTest 点击后 personal-shelf 存在但不可命中，131.824s 失败。无 D06-account-closed。200.48s 外屏录像 81.885–121.007s 黑段，抽看 136–160s 仍是书店，165s 已回系统桌面。不能据此判崩溃或书架按钮缺陷，闭店和书位未通过。#380 后一次有变化复验，暂不再跑。下一断点先查返回动作是否收到、dismiss 和 onDisappear 顺序，断言书店消失后再查书架，勿绕过点击。
+- iPhone 17 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/job/156510856379) [事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404339161) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404308267)。159.170s 通过，含闭店拒收迟到回调及文学1/2 的 1-A02/03。203.69s 未检出 ≥0.25s 黑段。两端未完整原速人工复看。
+- 注入在线、美国位置、旧国际参数和 English。复用商店更新处理函数，USA→CHN→USA 对应美国、等待仅本地、大陆、等待仅本地、美国，入口与版权断言通过。nil 仅模型。未改真实账号，真实 StoreKit、定位、站点、版权授权、真机折展及倒扣仍待验。
+
 ### D06/D07 #380 双端未完成 · 第一次有变化复验
 
 Duo 见下文。iPhone 17 iOS 27.3 [作业取消](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/job/156494538593)，[附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17404241037) test.log 从 23.43s 查询入馆命中到 1873.03s 请求无障碍树，未进书店。录像包仅 138 字节，无可复核录像。未证实根因。账号专项步骤限 10 分钟，记录末步滚回设置前后返回按钮范围、命中及失败层级。保留正常点击与馆藏断言，不改产品。
