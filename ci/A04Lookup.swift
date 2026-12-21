@@ -248,10 +248,46 @@ enum Checks {
         p.check(["current/chosen", "unavailable", "again/en"])
         print("A04 late request gate, changed manual ID and explicit unavailable recovery PASS")
     }
+    // Same input, different completion order. Keep warmup pending until after
+    // the reader submits. An independent reader could have finished its catalog.
+    static func stalledWarmup(join: Bool) {
+        p.reset(join: join)
+        let warm = LampSpeaker(), reader = LampSpeaker()
+        let warmDone = DispatchSemaphore(value: 0)
+        let readerDone = DispatchSemaphore(value: 0)
+        warm.prepare(loaded: { if $0.count > 1 { warmDone.signal() } }, ready: {})
+        p.expect(1, [Key()])
+        reader.prepare(loaded: { if $0.count > 1 { readerDone.signal() } }, ready: {})
+        p.expect(2, join ? [Key()] : [Key(), Key()])
+        if !join {
+            p.finish(1, "basic")
+            readerDone.wait()
+        }
+        let pending = reader.play("live")
+        if join {
+            // The separate playback miss is still allowed. A default voice
+            // can now win before the delayed list reveals the premium voice.
+            p.expect(3, [Key(), Key(operation: "read", language: "zh-cn")])
+            p.finish(1, "basic")
+        }
+        reader.drain()
+        precondition(pending.didSubmit)
+        p.check([join ? "live/basic" : "live/best"], lists: join ? 0 : 1)
+        p.finish(0, "basic")
+        warmDone.wait()
+        if join { readerDone.wait() }
+        reader.drain()
+        p.check([join ? "live/basic" : "live/best"], lists: 2)
+        print("A04 stalled warmup join=\\(join) selected=\\(join ? \"standard\" : \"premium\")")
+    }
+
     static func main() {
         preparePair(join: false)
         preparePair(join: true)
         isolation()
         staleRead()
+        stalledWarmup(join: false)
+        stalledWarmup(join: true)
+        print("A04 REJECT discovery sharing: catalog timing can change voice quality")
     }
 }
