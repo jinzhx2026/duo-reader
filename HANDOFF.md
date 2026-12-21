@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06/D07 · 用户更新，覆盖先前允许手选国际的要求
+从 c0a5a9f 核查。书店未发现产品账号地区字段；原 collection.region 可绕开大陆限制，ZZ/001 会误判国际。按 [Apple Storefront](https://developer.apple.com/documentation/storekit/storefront) 临时获取商店三字码并监听更新，不保存账号画像、不请求登录。商店与位置、网络、版权分列。取消地区控件，忽略旧值，保留语言和藏书；未知保守，断网本地，失败不跨区。下一步隔离矩阵及 Duo 优先 27.3 书店实点，未读取真实定位或改变账号。
+
 ### D05/D10 · [#377](https://github.com/jinzhx2026/duo-reader/actions/runs/50708238634) 30105fd 双端 27.3 通过
 
 - Duo iPhone19,4，XCUIHinge 外屏 466×678 到展开 669×951，testDuoTwins 239.098s。[内屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50708238634/artifacts/17400185435) 269.73s，黑段 0–67.77、264.24–267.35。仅录内屏。[截图与铭牌原图](https://github.com/jinzhx2026/duo-reader/actions/runs/50708238634/artifacts/17400105655)。
