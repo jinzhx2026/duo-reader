@@ -12,7 +12,7 @@ func distance(_ a: [UInt8], _ b: [UInt8]) -> Double {
 }
 for phase in ["cold", "warm"] {
     let refs = rows.filter { $0[1] == phase }
-    precondition(refs.count == 2 && refs[0][2] == "door" && refs[1][2] == "hall")
+    guard refs.count == 2 && refs[0][2] == "door" && refs[1][2] == "hall" else { throw NSError(domain: "Missing reference", code: 2) }
     let door = [UInt8](Data(base64Encoded: String(refs[0][7]))!)
     let hall = [UInt8](Data(base64Encoded: String(refs[1][7]))!)
     let span = distance(door, hall)

@@ -168,10 +168,11 @@ test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${SCALE_HALL:-false}" == true ]]; then
-  python3 -B ci/record_citation.py bash ci/large_hall.sh
-  python3 -B ci/check_large_hall.py
-  xcrun swift ci/HallVideo.swift
-  exit 0
+  result=0
+  python3 -B ci/record_citation.py bash ci/large_hall.sh || result=1
+  python3 -B ci/check_large_hall.py || result=1
+  xcrun swift ci/HallVideo.swift || result=1
+  exit "$result"
 fi
 if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${DECISION_DISK:-false}" == true ]]; then

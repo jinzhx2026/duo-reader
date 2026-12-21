@@ -16,6 +16,7 @@ sim terminate "$id"
 test ! -e "$db"
 collect_hall() {
   base="$(sim get_app_container "$id" data)/Documents"
+  grep '^F03GRID ' "$RUNNER_TEMP/hall.log" >citation-proof/grid.txt || true
   for file in cold.tsv warm.tsv cold.worker warm.worker; do
     if test -s "$base/$file"; then
       cp "$base/$file" citation-proof/
@@ -23,6 +24,19 @@ collect_hall() {
       cat "$base/$file"; echo
     fi
   done
+  python3 - <<'PY'
+from pathlib import Path
+import json
+pids = {p.read_text().split()[0] for p in Path("citation-proof").glob("*.tsv") if p.stat().st_size}
+for path in (Path.home() / "Library/Logs/DiagnosticReports").glob("DuoReader*.ips"):
+    try:
+        report = json.loads(path.read_text().split("\n", 1)[1])
+        if str(report.get("pid")) in pids:
+            reason = report.get("termination", {})
+            print("F03 EXIT", report["pid"], report.get("captureTime"), reason.get("namespace"), reason.get("code"))
+    except (ValueError, IndexError):
+        pass
+PY
 }
 trap collect_hall EXIT
 xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \

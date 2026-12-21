@@ -1,4 +1,5 @@
 import UIKit
+import Darwin
 import XCTest
 
 @MainActor
@@ -28,6 +29,13 @@ final class LargeHallTests: XCTestCase {
                 print("F03GRID", phase, stage, start, end, image.width, image.height, Data(grid).base64EncodedString())
             }
             app.launchArguments = ["-scaleHall", "-shelfAudit"] + (phase == "warm" ? ["-warmHall"] : [])
+            let signal = "com.jin.duoreader.f03." + UUID().uuidString
+            var token: Int32 = 0
+            XCTAssertEqual(signal.withCString { notify_register_check($0, &token) }, 0)
+            defer { notify_cancel(token) }
+            var changed: Int32 = 0
+            XCTAssertEqual(notify_check(token, &changed), 0)
+            app.launchEnvironment["F03_SIGNAL"] = signal
             app.launch()
             let door = app.buttons["enter-library"]
             XCTAssertTrue(door.waitForExistence(timeout: 60))
@@ -42,6 +50,14 @@ final class LargeHallTests: XCTestCase {
             store.tap()
             XCTAssertTrue(app.buttons["collection-back"].waitForExistence(timeout: 60))
             print("F03STORE", phase, Date().timeIntervalSince1970)
+            // The click and both screen captures precede this barrier.
+            let until = Date().addingTimeInterval(150)
+            repeat {
+                XCTAssertEqual(notify_check(token, &changed), 0)
+                if changed != 0 { break }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            } while Date() < until && app.state == .runningForeground
+            XCTAssertNotEqual(changed, 0, "Reconciliation did not finish")
             app.terminate()
         }
     }
