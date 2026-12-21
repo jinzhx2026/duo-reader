@@ -789,6 +789,10 @@ struct LibraryView: View {
 
     private func zoneButton(_ zone: LibrarySection, vertical: Bool = true) -> some View {
         let magnified = lensZone == zone
+        let scale: CGFloat = reduceMotion ? 1 : (magnified ? 1.42 : section == zone ? 1.06 : 1)
+        let shift: CGFloat = vertical && magnified && !reduceMotion ? -15 : 0
+        let lensSpring: Animation? = reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8)
+        let currentSpring: Animation? = reduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.68)
         let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)
         func nearest(_ point: CGPoint) -> LibrarySection? {
             guard let index = CategoryStrip.index(at: point, vertical: vertical),
@@ -822,10 +826,17 @@ struct LibraryView: View {
         }
         .disabled(!available)
         .zIndex(magnified ? 1 : 0)
-        .scaleEffect(reduceMotion ? 1 : (magnified ? 1.42 : current ? 1.06 : 1))
-        .offset(x: vertical && magnified && !reduceMotion ? -15 : 0)
-        .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: magnified)
-        .animation(reduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.68), value: current)
+        .scaleEffect(scale)
+        .offset(x: shift)
+        .animation(lensSpring, value: magnified)
+        .animation(currentSpring, value: current)
+        #if targetEnvironment(simulator)
+        .onChange(of: magnified) {
+            if magnified && ProcessInfo.processInfo.arguments.contains("-quietLens") {
+                ArchiveAudit.record("D03-style-\(zone.rawValue)-quiet=\(quietDesk)-system=\(deviceReduced)-vertical=\(vertical)-scale=\(scale)-offset=\(shift)-spring=\(lensSpring != nil || currentSpring != nil)")
+            }
+        }
+        #endif
         .highPriorityGesture(DragGesture(minimumDistance: 7, coordinateSpace: .named("category-strip"))
             .updating($lensZone) { value, state, _ in state = nearest(value.location) }
             .onEnded { value in

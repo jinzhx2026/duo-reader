@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D03 · 静态反馈与内屏操作专项待验
+基于 68a7ede，沿用现有视觉参数，模拟器记录实际传给缩放、位移和两处动画的值。启动参数 -desk.quiet YES，检查 quietDesk 读值。Duo 半折、展开各自选择、三次撤销、复位，合回核对状态；普通手机横排对照。模型追加单条路径 0→越界→2→正交移出→1，未冒充连续手势。只 27.3，保留宿主日志。YAML、shell 已查。
+
 ### D03 · 减少动态效果短断点
 基线 fb6d4bd，复用 #373。LibraryView 的 reduceMotion 为系统 accessibilityReduceMotion 或 AppStorage desk.quiet。优先通过隔离模拟器启动参数设置 App 偏好并实测读取值，不冒充操作系统设置。Duo 原生抽屉 HStack；备用纵排需 sideTools 且 barEdge 为空，普通 iPhone 无铰链。下一步在半折与展开实拖、撤销、复位，独立核对静态缩放和偏移。连续出界再回落须区分模型与系统手势。仅 27.3，未新跑 CI。
 

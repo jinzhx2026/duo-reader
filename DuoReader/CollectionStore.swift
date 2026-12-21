@@ -284,6 +284,8 @@ final class CollectionStore: ObservableObject {
                     precondition(index(pos, 22) == n && index(pos, -1) == nil && index(pos, 44) == nil)
                 }
                 precondition(index(-1,22) == nil && index(3 * pitch + 44,22) == nil)
+                let path = [index(22,22), index(-8,22), index(2*pitch+22,22), index(2*pitch+22,60), index(pitch+22,22)]
+                precondition(path == [0,nil,2,nil,1])
                 precondition(index(0,0) == 0 && index(3 * pitch + 43,43) == 3)
             }
             index.groups[1].name = "地理与世界山川河流图鉴"

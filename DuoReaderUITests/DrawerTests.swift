@@ -683,9 +683,10 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
-    private func lensStart(native: Bool) throws {
+    private func lensStart(native: Bool, quiet: Bool = false) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit","-hingeFeedback","-fiveRackTest","-emptyRecents","-lensProof"]
+        if quiet { app.launchArguments += ["-desk.quiet","YES","-quietLens"] }
         app.launch()
         let gate = app.buttons["enter-library"]
         XCTAssertTrue(gate.waitForExistence(timeout: 60))
@@ -696,6 +697,10 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(zone.waitForExistence(timeout: 15))
         XCTAssertEqual(zone.label, "地理与世界山川河流图鉴")
         title = "长河落日"
+        if !quiet { try lensDrag() }
+    }
+
+    private func lensDrag() throws {
         try inspect("lens-initial", filtered: false)
         let left = app.buttons["zone-0"], right = app.buttons["zone-3"]
         XCTAssertGreaterThan(right.frame.midX, left.frame.midX)
@@ -743,6 +748,44 @@ final class DrawerTests: XCTestCase {
             try inspect(angle == 0 ? "lens-cover" : "lens-open", filtered: true)
         }
         try resetFilter()
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
+
+    func testPhoneQuietLens() throws {
+        try lensStart(native: false, quiet: true)
+        try lensDrag()
+        try resetFilter()
+    }
+
+    func testDuoQuietLens() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let saved = h.angle
+        defer { h.angle = saved }
+        h.angle = 0
+        try lensStart(native: true, quiet: true)
+        let outer = app.frame.size
+        for angle in [CGFloat.pi/2, .pi, 0] {
+            h.angle = angle
+            let deadline = Date().addingTimeInterval(25)
+            repeat { Thread.sleep(forTimeInterval: 1) }
+            while (app.frame.size == outer) != (angle == 0) && Date() < deadline
+            XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(app.frame.size == outer, angle == 0)
+            print("QUIET angle=\(angle) size=\(app.frame.size)")
+            if angle == 0 {
+                try inspect("quiet-cover", filtered: true)
+            } else {
+                try lensDrag()
+            }
+            try resetFilter()
+            if angle == .pi {
+                try tap(zone)
+                XCTAssertTrue(first.waitForNonExistence(timeout: 15))
+            }
+        }
         #else
         XCTFail("XCUIHinge required")
         #endif

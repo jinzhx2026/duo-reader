@@ -14,6 +14,7 @@ fi
 if [[ "${LENS:-false}" == true ]]; then
   testcase=testPhoneLens
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoLens; fi
+  if [[ "${QUIET:-false}" == true ]]; then testcase=${testcase%Lens}QuietLens; fi
   RECENT=true
 elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   testcase=testPhoneFloors
@@ -76,7 +77,15 @@ if [[ "${LENS:-false}" == true ]]; then
   grep -F 'D03-model-ok' drawer/events.txt
   grep -F 'D03-end-1-' drawer/events.txt
   grep -F 'D03-end--1-' drawer/events.txt
-  test "$(grep -Fc 'D03-end--1-' drawer/events.txt)" = 3
+  rounds=1
+  if [[ "${QUIET:-false}" == true ]]; then
+    if [[ "$SUITE" == drawer-duo ]]; then rounds=2; fi
+    grep 'D03-style-' drawer/events.txt
+    test "$(grep -c 'D03-style-1-quiet=true-.*vertical=false-scale=1.0-offset=0.0-spring=false' drawer/events.txt)" -ge "$rounds"
+    if grep 'D03-style-' drawer/events.txt | grep -v 'quiet=true-.*scale=1.0-offset=0.0-spring=false'; then exit 1; fi
+  fi
+  test "$(grep -Fc 'D03-end-1-' drawer/events.txt)" = "$rounds"
+  test "$(grep -Fc 'D03-end--1-' drawer/events.txt)" = "$((3*rounds))"
   grep -F 'DRAWER reset' drawer/test.log
   exit 0
 fi
