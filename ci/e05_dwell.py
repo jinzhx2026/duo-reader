@@ -1,5 +1,6 @@
 """Build a Foundation-only probe from the actual imported-reader task, without editing the app."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,13 +75,24 @@ def main():
     if sys.argv[1:] == ["--check-source"]:
         print("E05 source generation passed, rejected 5 seam mutations (no Swift execution)")
         return
-    if sys.argv[1:]:
-        raise SystemExit("usage: python3 ci/e05_dwell.py [--check-source]")
+    if sys.argv[1:] not in ([], ["--swift-container"]):
+        raise SystemExit("usage: python3 ci/e05_dwell.py [--check-source | --swift-container]")
     with tempfile.TemporaryDirectory() as folder:
         probe = Path(folder) / "Probe.swift"
         probe.write_text(code, encoding="utf-8")
         exe = Path(folder) / "dwell"
         files = ["ReadingRecord", "KnowledgeMap", "LibraryTexts"]
+        if sys.argv[1:] == ["--swift-container"]:
+            # Official Swift 6.2.3 noble image. Only the four Swift inputs enter the container.
+            image = "swift:6.2.3-noble@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803"
+            for name in files:
+                shutil.copyfile(ROOT / "DuoReader" / (name + ".swift"), Path(folder) / (name + ".swift"))
+            subprocess.run(["docker", "run", "--rm", "--network=none", "--cap-drop=ALL",
+                            "--security-opt=no-new-privileges", "-v", folder + ":/input:ro",
+                            image, "sh", "-ec", "swiftc --version && "
+                            "swiftc -parse-as-library /input/*.swift -o /tmp/dwell && "
+                            "echo 'E05 Swift compilation passed' && timeout 30 /tmp/dwell"], check=True)
+            return
         subprocess.run(["swiftc", "-parse-as-library", *[str(ROOT / "DuoReader" / (f + ".swift")) for f in files],
                         str(probe), "-o", str(exe)], check=True)
         subprocess.run([str(exe)], check=True, timeout=30)
