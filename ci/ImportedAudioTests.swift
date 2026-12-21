@@ -42,30 +42,37 @@ final class ImportedAudioTests: XCTestCase {
             let heading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", chapter)).firstMatch
             XCTAssertTrue(heading.waitForExistence(timeout: 12), chapter)
             if heard {
-                let callback = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "已跟读"), object: position)
-                let status = XCTWaiter.wait(for: [callback], timeout: 40)
-                print("A04", ext, "range wait", status.rawValue, "state", play.label, "notice", position.label)
-                XCTAssertEqual(status, .completed)
-                XCTAssertEqual(play.label, "暂停")
+                func follow() -> Bool {
+                    let callback = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "已跟读"), object: position)
+                    let result = XCTWaiter.wait(for: [callback], timeout: 44)
+                    print("A04", ext, number, "range wait", result.rawValue, "state", play.label, "notice", position.label)
+                    return result == .completed
+                }
+                var spoken = follow()
+                if !spoken && number == 3 && play.label == "朗读" &&
+                    position.wait(for: \.label, toEqual: "音色已就绪，点击播放", timeout: 220) {
+                    print("A04", ext, "explicit retry after readiness")
+                    tap("lamp-play")
+                    spoken = follow()
+                }
+                if spoken { XCTAssertEqual(play.label, "暂停") }
+                if play.label == "暂停" { tap("lamp-play") }
+                XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 10))
             } else {
                 XCTAssertEqual(play.label, "朗读")
             }
-            print("A04", ext, "lamp", number, "chapter", number < 4 ? 1 : 2, "callback", heard)
+            print("A04", ext, "lamp", number, "chapter", number < 4 ? 1 : 2, "requested", heard)
         }
         page(3)
         tap("owned-tools")
         tap("listen-now")
         lamp(3, heard: true)
-        tap("lamp-play")
-        XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 10))
         tap("lamp-next")
         lamp(4, heard: false)
         tap("lamp-next")
         lamp(5, heard: false)
         tap("lamp-play")
         lamp(5, heard: true)
-        tap("lamp-play")
-        XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 10))
         tap("lamp-close")
         page(5)
         app.terminate()

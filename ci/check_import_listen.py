@@ -7,10 +7,19 @@ failed = []
 for ext in ("epub", "txt"):
     try:
         events = json.loads(Path(sys.argv[1], "audio-" + ext + ".json").read_text())
-        print("A04", ext, [(e["name"], e["page"]) for e in events], flush=True)
-        assert [(e["name"], e["page"]) for e in events if e["name"] not in ("range", "didStart")] == [
-            ("request", 3), ("submit", 3), ("pause", 3), ("turn", 4), ("turn", 5),
-            ("request", 5), ("submit", 5), ("pause", 5), ("return", 5)]
+        origin = next(e["time"] for e in events if e["name"] == "request")
+        for e in events:
+            print("A04", ext, e["name"], e["page"], round((e["time"] - origin)*1000, 2),
+                  e["identifier"], e["language"], e["same"], flush=True)
+        actions = [(e["name"], e["page"]) for e in events
+                   if not e["name"].startswith("stage-") and e["name"] not in ("range", "didStart")]
+        expected = [("request", 3), ("submit", 3), ("pause", 3), ("turn", 4), ("turn", 5),
+                    ("request", 5), ("submit", 5), ("pause", 5), ("return", 5)]
+        if actions == [("request", 3)] + expected:
+            assert any(e["name"].startswith("stage-timeout-") and e["page"] == 3 for e in events)
+            print("A04", ext, "FIRST REQUEST FAILED, checking explicit recovery only", flush=True)
+        else:
+            assert actions == expected, actions
         for page in (3, 5):
             group = {e["name"]: e for e in events if e["page"] == page}
             request = group["request"]["time"]

@@ -62,8 +62,17 @@ final class ListenTrace: @unchecked Sendable {
             events.append(Event(name: name, page: page, time: now))
         }
     }
+    func stage(_ name: String, _ source: AnyObject) {
+        lock.withLock {
+            events.append(Event(name: "stage-\(name)-\(ObjectIdentifier(source))", page: page, time: now))
+        }
+        if name == "timeout" { save() }
+    }
     func finish(_ number: Int) {
         mark("return", number)
+        save()
+    }
+    private func save() {
         let data = lock.withLock { try! JSONEncoder().encode(events) }
         try! data.write(to: ListenPlan.trace, options: .atomic)
     }
@@ -165,9 +174,9 @@ struct ImportedAudioFixture: View {
         }
         let events = try JSONDecoder().decode([ListenTrace.Event].self, from: Data(contentsOf: ListenPlan.trace))
         guard defaults.integer(forKey: key) == 4,
-              ReadingRecord.load(key: book.storageKey, count: ListenPlan.paragraphs.count, store: defaults).page == 4,
-              let first = events.first(where: { $0.name == "submit" && $0.page == 3 }) else {
-            status = "stored anchor or voice missing"
+              ReadingRecord.load(key: book.storageKey, count: ListenPlan.paragraphs.count, store: defaults).page == 4 else { status = "anchor mismatch"; return }
+        guard let first = events.first(where: { $0.name == "submit" && $0.page == 3 }) else {
+            status = "disk=5 no-submit"
             return
         }
         let metric = await ListenPCM().measure(first)
