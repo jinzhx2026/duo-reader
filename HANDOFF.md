@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F04 隔离词条原型 · 接 877219d
+ci/CitationReview.swift、ci/ReviewProbe.swift 仅构建独立探针，未接入正式应用。仅接受三组写明的完整肯定例句，按双侧书键、版本、书名、零基段号和原句关联，水果/公司提示区分，番茄/西红柿提示别名，光合作用/photosynthesis 提示译名。默认不写确认，显式确认单独写本地 JSON，重启交叉核对当前证据，可撤销。无自动合并、无模型语义推断。Duo 与手机 27.3 双进程待测，非 UI 不涉及姿态与视频。
+
 ### 进度同步 · F03 已验证范围与 F04 当前断点（基于 8a62097）
 - F03 [#393](https://github.com/jinzhx2026/duo-reader/actions/runs/50752551954) 双端 27.3 服务基线通过，详见下节。保留短词扫描分解、大库大厅首帧和真机待验，不重复跑基线。非 UI 无录屏。
 - F04 源码核查：KnowledgeMap.swift 的 ReadingSource.imported 从摘录和批注引文恢复原段号，body.contains 筛词后按 hitsByTerm 聚合。PageAddress 只含书键和页段索引。StarAtlas 可回跳与批注，未见按双侧原句和版本持久确认或撤销语义关系的路径。现有同名聚合不可直接当作同义证据。

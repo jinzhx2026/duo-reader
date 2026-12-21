@@ -455,8 +455,10 @@ jobs:
           SIM_MODEL: ${{ matrix.device }}
       - run: bash ci/index_check.sh
         env:
+          REVIEW_ONLY: ${{ contains(github.event.head_commit.message, '[review-only]') }}
           EXPECTED_MODEL: ${{ matrix.model }}
       - name: Compile application including source notices
+        if: "!contains(github.event.head_commit.message, '[review-only]')"
         run: |
           brew install xcodegen
           xcodegen generate

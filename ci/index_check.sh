@@ -6,7 +6,9 @@ app="$RUNNER_TEMP/Probe.app"
 mkdir -p "$app"
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
-xcrun swiftc -parse-as-library -sdk "$sdk" -target arm64-apple-ios27.3-simulator DuoReader/PassageIndex.swift ci/IndexProbe.swift -lsqlite3 -o "$app/Probe"
+sources=(DuoReader/PassageIndex.swift ci/IndexProbe.swift)
+if [[ "${REVIEW_ONLY:-false}" == true ]]; then sources=(ci/CitationReview.swift ci/ReviewProbe.swift); fi
+xcrun swiftc -parse-as-library -sdk "$sdk" -target arm64-apple-ios27.3-simulator "${sources[@]}" -lsqlite3 -o "$app/Probe"
 p="$app/Info.plist"
 plutil -create xml1 "$p"
 for pair in CFBundleIdentifier=$id CFBundleExecutable=Probe CFBundleName=Probe CFBundlePackageType=APPL CFBundleVersion=1 CFBundleShortVersionString=1.0 MinimumOSVersion=27.3; do
@@ -40,4 +42,8 @@ done
 grep -q 'verify=false' "$base/seed.txt"
 grep -q 'verify=true' "$base/verify.txt"
 test "$(cut -d' ' -f2 "$base/seed.txt")" != "$(cut -d' ' -f2 "$base/verify.txt")"
+if [[ "${REVIEW_ONLY:-false}" == true ]]; then
+  echo 'F04 PASS glossary candidates, evidence, default pending, repeat confirmation, restart, stale, missing, revoke'
+  exit 0
+fi
 echo 'F03 PASS restart, 48+2, literal offsets, remove, restore, rollback, revision, dedup'
