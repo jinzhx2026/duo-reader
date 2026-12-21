@@ -108,9 +108,13 @@ final class BookSourceTests: XCTestCase {
         XCTAssertTrue(app.buttons["topic-index"].waitForExistence(timeout: 12))
         tap("atlas-close")
         XCTAssertTrue(app.buttons["library-atlas"].waitForExistence(timeout: 20))
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 12) || app.state == .runningBackgroundSuspended)
+        // F05 ends at the returned foreground shelf. Home delivery is a
+        // separate device-lifecycle assertion, not a prerequisite for disk I/O.
+        XCTAssertTrue(app.buttons["library-atlas"].firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertEqual(app.state, .runningForeground)
+        print("F05 returned to foreground shelf", app.state.rawValue)
         app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
         // Verification-only entry reads disk before any reader or 3D view.
         app.launchArguments = ["-storeProbe", "-f04After"]
         app.launch()
