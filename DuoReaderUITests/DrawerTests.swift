@@ -1041,10 +1041,12 @@ final class DrawerTests: XCTestCase {
         XCTAssertFalse(pending.exists || failure.exists || hit.exists)
         _ = capture("retry-empty")
         try tap(app.buttons["probe-park"])
-        try tap(app.navigationBars.buttons.firstMatch)
-        try tap(app.buttons["passage-search"])
+        // Duo can host Back outside the navigation bar. Edit the same
+        // query in place so the test also exercises request invalidation.
         try tap(field)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "NoSuchRiver".count))
         field.typeText("OrbitLantern\n")
+        XCTAssertEqual(field.value as? String, "OrbitLantern")
         for i in 0...2 {
             try pose(i)
             XCTAssertTrue(failure.waitForExistence(timeout: 25))

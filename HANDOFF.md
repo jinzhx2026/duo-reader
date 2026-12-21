@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 [#391](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808) 51fee51 整轮失败
+- Duo 27.3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/job/156596996402) [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415784162) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17416077630) 294.08 秒。等待、无结果通过，104.29 秒点 Park，随后 app.navigationBars.buttons.firstMatch 不存在，未进入折展或重试。空态截图返回在右侧。改为原框删除 NoSuchRiver 并输入 OrbitLantern，校验字段值，不依赖顶栏或坐标。只复验 Duo。
+- iPhone 17 27.3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/job/156596996786) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415529033) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415743126) 193.59 秒，重新进入搜索、前后台错误提示、无旧摘要、正式重试和第 41 段 UTF-16 偏移 6 原文通过，第 8 段进度与批注保持。两端原速自动检测未见 ≥0.25 秒近黑，已抽查截图，未完整复看。
+
 ### F03 检索界面异常恢复 · 接 b0115d2 待验
 临时 CI 构建由 ci/retry_fixture.py 在隔离 EPUB 解析后暂停，测试按钮仅放行、移走和恢复原件。实际大厅→个人书架→全文检索，NoSuchRiver 核对等待和空态，移走后重新进入搜索 OrbitLantern，检查错误、旧摘要隐藏和恢复后正式“重新核对馆藏”，只读上下文回查进度与批注。正式界面只补可访问性标识。Duo 27.3 模拟折展优先，iPhone 17 前后台对照。无大库性能或真机结论。
 
