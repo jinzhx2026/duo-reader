@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 [#392](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764) 322d508 Duo 27.3 UI 通过
+- [Duo 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/job/156604882061) iPhone19,4，161.212 秒。[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/artifacts/17416945798) 七项 mismatches=0。受控暂停解析后等待可见，放行后空结果。移走隔离 EPUB，原框改查 OrbitLantern，XCUIHinge 0/90/180° 校验尺寸分组、缺一册提示和无旧命中或摘要。恢复原文件后点击正式“重新核对馆藏”，进入第 41 段原文，UTF-16 偏移 6，旧进度第 8 段及批注保留。不是外部文件实时监听测试。
+- [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/artifacts/17416900837) 210.93 秒，135.08–185.19 秒近黑。复看空态、折叠与展开失败提示及高亮静帧，未完整人工复看，不能确认跨屏连续性、倒扣或真机。测试按钮仅临时 CI 构建可见。
+- iPhone 17 复用 [#391 手机作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/job/156596996786)，同产品代码，重进搜索和前后台对照，未跑原框替换。#391 Duo 返回按钮查询失败保留，未验系统栏返回。下一独立项为大库启动 I/O、后台核验和检索耗时基线，未优化。
+
 ### F03 [#391](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808) 51fee51 整轮失败
 - Duo 27.3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/job/156596996402) [截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415784162) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17416077630) 294.08 秒。等待、无结果通过，104.29 秒点 Park，随后 app.navigationBars.buttons.firstMatch 不存在，未进入折展或重试。空态截图返回在右侧。改为原框删除 NoSuchRiver 并输入 OrbitLantern，校验字段值，不依赖顶栏或坐标。只复验 Duo。
 - iPhone 17 27.3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/job/156596996786) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415529033) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50747642808/artifacts/17415743126) 193.59 秒，重新进入搜索、前后台错误提示、无旧摘要、正式重试和第 41 段 UTF-16 偏移 6 原文通过，第 8 段进度与批注保持。两端原速自动检测未见 ≥0.25 秒近黑，已抽查截图，未完整复看。
