@@ -418,7 +418,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(contains(github.event.head_commit.message, '[citation-phone-only]') && '[{"device":"iPhone 17","model":"iPhone18,3"}]' || contains(github.event.head_commit.message, '[citation-duo-only]') && '[{"device":"iPhone Duo","model":"iPhone19,4"}]' || '[{"device":"iPhone Duo","model":"iPhone19,4"},{"device":"iPhone 17","model":"iPhone18,3"}]') }}
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[atlas-pair]') && '[{"device":"iPhone 17","model":"iPhone18,3","arm":"original1"},{"device":"iPhone 17","model":"iPhone18,3","arm":"stable1"},{"device":"iPhone 17","model":"iPhone18,3","arm":"stable2"},{"device":"iPhone 17","model":"iPhone18,3","arm":"original2"}]' || contains(github.event.head_commit.message, '[citation-phone-only]') && '[{"device":"iPhone 17","model":"iPhone18,3"}]' || contains(github.event.head_commit.message, '[citation-duo-only]') && '[{"device":"iPhone Duo","model":"iPhone19,4"}]' || '[{"device":"iPhone Duo","model":"iPhone19,4"},{"device":"iPhone 17","model":"iPhone18,3"}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -429,6 +429,7 @@ jobs:
       - run: bash ci/store_index.sh
         env:
           DECISION_UI: ${{ contains(github.event.head_commit.message, '[decision-ui]') }}
+          ATLAS_PAIR: ${{ matrix.arm || '' }}
           ATLAS_MOUNT: ${{ contains(github.event.head_commit.message, '[atlas-mount]') }}
           ATLAS_NOHALL: ${{ contains(github.event.head_commit.message, '[atlas-nohall]') }}
           ATLAS_RELAUNCH: ${{ contains(github.event.head_commit.message, '[atlas-relaunch]') }}
@@ -442,7 +443,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && contains(github.event.head_commit.message, '[read-citation]') && !contains(github.event.head_commit.message, '[decision-disk]')
         with:
-          name: citation-proof-${{ matrix.model }}
+          name: citation-proof-${{ matrix.model }}${{ matrix.arm || '' }}
           path: citation-proof/
           if-no-files-found: error
   index-check:

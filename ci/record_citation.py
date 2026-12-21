@@ -10,6 +10,46 @@ import time
 
 out = Path("citation-proof")
 out.mkdir(exist_ok=True)
+if os.environ.get("ATLAS_PAIR"):
+    import atexit
+    import json
+    raw = tempfile.TemporaryFile(mode="w+")
+    stream_gpu = subprocess.Popen([
+        "/usr/bin/log", "stream", "--style", "ndjson", "--level", "info",
+        "--predicate", 'process == "SimMetalHost"'
+    ], stdout=raw)
+    print("F04 pair", os.environ["ATLAS_PAIR"], "host stream start", time.time(), flush=True)
+
+    @atexit.register
+    def finish_gpu():
+        early = stream_gpu.poll()
+        if early is None:
+            stream_gpu.send_signal(signal.SIGINT)
+            try:
+                stream_gpu.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                stream_gpu.kill()
+                stream_gpu.wait()
+        raw.seek(0)
+        errors = []
+        hosts = set()
+        for line in raw:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            msg = row.get("eventMessage", "")
+            pid = row.get("processID")
+            if pid:
+                hosts.add(str(pid))
+            if re.search(r"GPU.*(?:error|fault|hang|timeout)|command buffer.*(?:fail|error)|MTLCommandBufferError|execution error|page fault", msg, re.I):
+                errors.append([row.get("timestamp"), pid, msg[:360]])
+        summary = dict(arm=os.environ["ATLAS_PAIR"], earlyExit=early, exitCode=stream_gpu.returncode,
+                       hostPIDs=sorted(hosts), count=len(errors), first=errors[:3])
+        print("F04 GPU host observations", summary, flush=True)
+        (out / "gpu.json").write_text(json.dumps(dict(summary, events=errors[:100])))
+        raw.close()
+
 io = ["xcrun", "simctl", "io", os.environ["DUO_UDID"]]
 displays = subprocess.check_output(io + ["enumerate"], stderr=subprocess.STDOUT, text=True)
 (out / "displays.txt").write_text(displays)

@@ -32,7 +32,8 @@ def instrument(inject):
             out.write(Path("ci/AtlasMountGate.swift").read_text())
         inject("LibraryView", "struct LibraryView: View {", r'''struct LibraryView: View {
     @Environment(\.scenePhase) private var atlasPhase
-    @State private var atlasMayMount = false''')
+    @State private var atlasMayMount = false'''.replace("atlasMayMount = false", "atlasMayMount = " + (
+            "true" if os.environ.get("ATLAS_PAIR", "").startswith("original") else "false")))
         inject("LibraryView", "                    liveScene(geo.size)", '''
                     if !atlasMayMount {
                         AtlasMountGate(active: atlasPhase == .active, expected: geo.size) {
