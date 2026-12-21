@@ -34,7 +34,7 @@ def instrument(inject):
             let result = "\(p.processIdentifier) \(started) \(end) \(baseline.hashed) \(baseline.bytes) \(baseline.rows) \(baseline.main) \(successful)"
             try? result.write(to: file, atomically: true, encoding: .utf8)
             if let signal = p.environment["F03_SIGNAL"] {
-                _ = signal.withCString { notify_post($0) }
+                CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(rawValue: signal as CFString), nil, nil, true)
             }
         }""")
     inject("CollectionPassages", "        return failures", "        successful = failures == 0\n        return failures")

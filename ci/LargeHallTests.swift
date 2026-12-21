@@ -30,11 +30,14 @@ final class LargeHallTests: XCTestCase {
             }
             app.launchArguments = ["-scaleHall", "-shelfAudit"] + (phase == "warm" ? ["-warmHall"] : [])
             let signal = "com.jin.duoreader.f03." + UUID().uuidString
-            var token: Int32 = 0
-            XCTAssertEqual(signal.withCString { notify_register_check($0, &token) }, 0)
-            defer { notify_cancel(token) }
-            var changed: Int32 = 0
-            XCTAssertEqual(notify_check(token, &changed), 0)
+            let ready = expectation(description: "Worker wrote metrics")
+            let observer = Unmanaged.passUnretained(ready).toOpaque()
+            let center = CFNotificationCenterGetDarwinNotifyCenter()
+            CFNotificationCenterAddObserver(center, observer, { _, pointer, _, _, _ in
+                guard let pointer else { return }
+                Unmanaged<XCTestExpectation>.fromOpaque(pointer).takeUnretainedValue().fulfill()
+            }, signal as CFString, nil, .deliverImmediately)
+            defer { CFNotificationCenterRemoveEveryObserver(center, observer) }
             app.launchEnvironment["F03_SIGNAL"] = signal
             app.launch()
             let door = app.buttons["enter-library"]
@@ -51,13 +54,7 @@ final class LargeHallTests: XCTestCase {
             XCTAssertTrue(app.buttons["collection-back"].waitForExistence(timeout: 60))
             print("F03STORE", phase, Date().timeIntervalSince1970)
             // The click and both screen captures precede this barrier.
-            let until = Date().addingTimeInterval(150)
-            repeat {
-                XCTAssertEqual(notify_check(token, &changed), 0)
-                if changed != 0 { break }
-                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-            } while Date() < until && app.state == .runningForeground
-            XCTAssertNotEqual(changed, 0, "Reconciliation did not finish")
+            wait(for: [ready], timeout: 150)
             app.terminate()
         }
     }
