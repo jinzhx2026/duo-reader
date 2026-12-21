@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03/F02 [#388](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518) e1ecdd4 Duo 27.3 失败，最后一次针对性修补待验
+[日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/job/156575930738) [截图和事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/artifacts/17413133263) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50741000518/artifacts/17413636532) 153.87 秒，149.09–153.85 秒近黑。复看 epub-first 与 epub-reader 静帧，第 41 段贴首行，首测与等待 12 秒后均 (16,≈0,325,24)，isHittable=false。预览折展、版本拒绝和旧批注通过，未证明具体系统拦截机制。仅引用定位时给导入书滚动视口补足 28pt 顶距，普通打开不变，不改 scrollPosition 与存储。双端同断言对照。若仍失败封存，勿重复。
+
 ### F03/F02 [#387](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907) 1d11a83 整轮失败
 - Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/job/156569896695) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17412505573) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17411722747) 78.05 秒，65.43–78.04 秒黑段。0/90/180° 模拟预览命中 466×678→669×951→669×951。点击后收到第 41 段且旧批注在，正文标签正确，77.74 秒出现，77.82 秒随后检查 isHittable 失败（DrawerTests:1048），未证明原因。下一轮只测 Duo，捕捉首帧及等待命中后的完整边界，未改产品。
 - iPhone 17 27.3 iPhone18,3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/job/156569896473) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17412176562) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17411678074) 166.02 秒未检出 ≥0.25 秒近全黑。前后台恢复及进入正文命中通过。
