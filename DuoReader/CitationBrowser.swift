@@ -61,7 +61,7 @@ struct CitationBrowser: View {
                     suggestions
                 } else if let pair = rows.first {
                     if case let .source(_, left) = page {
-                        source(left ? pair.left : pair.right)
+                        Self.source(left ? pair.left : pair.right)
                     } else {
                         review(pair)
                     }
@@ -275,7 +275,7 @@ struct CitationBrowser: View {
         }
     }
 
-    private func source(_ side: CitationReview.Evidence) -> some View {
+    static func source(_ side: CitationReview.Evidence) -> some View {
         List {
             Section {
                 Text("《\(side.title)》").font(.headline).accessibilityIdentifier("citation-book")

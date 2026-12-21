@@ -189,7 +189,7 @@ struct StarAtlas: View {
             if let citationStore { CitationBrowser(store: citationStore, atlas: graph) }
         }
         .sheet(isPresented: $showIndex) {
-            TopicDirectory(topics: graph.index) { name in
+            TopicDirectory(topics: graph.index, store: citationStore) { name in
                 topicFilter = name
                 graph.focus(on: name)
                 selection = 0
@@ -242,7 +242,7 @@ struct StarAtlas: View {
                 }
                 .accessibilityLabel("词义建议").accessibilityIdentifier("atlas-citations")
             }
-            if sources.count > 1 && !graph.index.isEmpty {
+            if (sources.count > 1 && !graph.index.isEmpty) || citationStore?.index.volumes.isEmpty == false {
                 Button { showIndex = true } label: {
                     Image(systemName: "list.bullet.indent")
                         .frame(width: 44, height: 44).contentShape(Rectangle())
@@ -522,6 +522,7 @@ struct StarAtlas: View {
 
 private struct TopicDirectory: View {
     let topics: [KnowledgeMap.Topic]
+    let store: CollectionStore?
     let choose: (String?) -> Void
     @State private var query = ""
     @State private var commonOnly = false
@@ -540,6 +541,14 @@ private struct TopicDirectory: View {
         NavigationStack {
             List {
                 Section {
+                    if let store, !store.index.volumes.isEmpty {
+                        NavigationLink {
+                            AtlasBookDirectory(store: store)
+                        } label: {
+                            Label("按书查看出处", systemImage: "books.vertical")
+                        }
+                        .accessibilityIdentifier("atlas-book-directory")
+                    }
                     Button("回到全馆星图") { choose(nil) }
                     Toggle("只看跨书主题", isOn: $commonOnly)
                 } footer: {
@@ -559,7 +568,7 @@ private struct TopicDirectory: View {
             .navigationTitle("主题索引")
             .searchable(text: $query, prompt: "搜索主题或书名")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() }.accessibilityIdentifier("atlas-index-close") }
             }
         }
     }
