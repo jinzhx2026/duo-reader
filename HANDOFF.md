@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F04 [#395](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335) 18ba836 · 27.3 双端临时应用核验通过
+- [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335/job/156624353252) 和 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335/job/156624352750) 均编译、启动，日志确认 F04 READ CITATION PASS。覆盖下方 e762f9d 夹具和新增笔记正文、标签相同但引文不符的拒绝用例。缺少采集版本时拒绝，不倒填当前版本。
+- 使用正式 ReadingRecord 接口和自编快照。没有真实文件摘要验证、产品接线、用户界面或录像，未验真机姿态。F04 产品仍待开发。下一步先明确采集时版本保存与现有旧记录兼容方式，保持无证据不建议，不重复 #394/#395。
+
 ### F04 摘录核验入口 · 基于 e762f9d，待编译运行
 提交标签 [store-index] 和 [read-citation] 选择 ci/store_index.sh 隔离分支。仅在临时 CI 工作区生成工程前复制 CitationReview.swift 与 ReadCitationProbe.swift，启动应用调用 try ReadCitationProbe.check()，要求新的 read-citation.txt 精确通过标记。新增笔记正文和主题完全等于原句、quote 却不匹配时拒绝的反例。Duo 27.3 优先，手机对照。非界面、无录屏，不运行 #394 或 F03 性能路径，不改正式应用。
 
