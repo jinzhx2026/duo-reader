@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F04 摘录核验入口 · 基于 e762f9d，待编译运行
+提交标签 [store-index] 和 [read-citation] 选择 ci/store_index.sh 隔离分支。仅在临时 CI 工作区生成工程前复制 CitationReview.swift 与 ReadCitationProbe.swift，启动应用调用 try ReadCitationProbe.check()，要求新的 read-citation.txt 精确通过标记。新增笔记正文和主题完全等于原句、quote 却不匹配时拒绝的反例。Duo 27.3 优先，手机对照。非界面、无录屏，不运行 #394 或 F03 性能路径，不改正式应用。
+
 ### F04 摘录证据边界 · 基于 af72084，未编译、未运行
 - 静态核对 PersonalShelf.swift、ReadingRecord.swift：导入书摘录为 32 条滚动记录，最多 240 字。批注原引文在 notes[i].quote，用户笔记 text、标签和相邻段不能替代。seen 只作访问标志，不代表整本已读。摘录与批注自身没有采集时解析版本，不可用当前版本倒填。
 - ci/ReadCitationProbe.swift 为独立测试源，使用真实 ReadingRecord.remember/annotate 接口构造自编记录。仅接受调用方已核摘要的本地原文快照，需书键、采集版本、段数、零基段号与整段 UTF-8 精确一致，未取证段留空。现阶段只接受整段完整例句，不处理段内短引文。候选仍依赖 #394 的三组规则。夹具书键为模拟值，无用户文件、上传、确认写入或自动合并。

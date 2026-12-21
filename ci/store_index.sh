@@ -17,6 +17,22 @@ inject("CollectionStore",'private let root: URL = {','''private let root: URL = 
             return URL.applicationSupportDirectory.appendingPathComponent("IsolatedF03")
         }''')
 import os
+if os.environ.get("READ_CITATION") == "true":
+    for name in ("CitationReview.swift", "ReadCitationProbe.swift"):
+        with Path("DuoReader", name).open("x") as out:
+            out.write(Path("ci", name).read_text())
+    inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }', '''
+        Text("F04").task {
+            let report = URL.documentsDirectory.appendingPathComponent("read-citation.txt")
+            do {
+                try ReadCitationProbe.check()
+                try "F04 READ CITATION PASS".write(to: report, atomically: true, encoding: .utf8)
+            } catch {
+                try? String(describing: error).write(to: report, atomically: true, encoding: .utf8)
+            }
+        }
+    ''')
+    raise SystemExit(0)
 if os.environ.get("BASELINE") == "true":
     inject("DuoReaderApp", "collection.checkPassageLifecycle()", "collection.benchmarkPassages()")
     inject("CollectionStore", "    private func syncPassages(force: Bool = false) {", """
@@ -75,6 +91,19 @@ test "$version" = 27.3
 test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
+if [[ "${READ_CITATION:-false}" == true ]]; then
+  file="$base/read-citation.txt"
+  test ! -e "$file"
+  sim launch "$id" -storeProbe
+  for n in {1..60}; do
+    if test -s "$file"; then break; fi
+    sleep 1
+  done
+  cat "$file"; echo
+  grep -Fxq 'F04 READ CITATION PASS' "$file"
+  sim terminate "$id"
+  exit 0
+fi
 limit=60
 if [[ "${BASELINE:-false}" == true ]]; then limit=240; fi
 for phase in seed verify; do

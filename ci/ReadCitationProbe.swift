@@ -51,6 +51,10 @@ enum ReadCitationProbe {
         var r = ReadingRecord()
         r.paragraphCount = 2
         r.remember(1, text: alias, terms: ["番茄"])
+        var noteOnly = ReadingRecord()
+        noteOnly.paragraphCount = 2
+        noteOnly.annotate(1, ReadingAnnotation(text: inverse, important: true, quote: "非原文", subject: inverse))
+        try expect(eligible(noteOnly, storedKey: right.key, capturedRevision: right.revision, current: right) == nil)
         var n = ReadingRecord()
         n.paragraphCount = 2
         n.annotate(1, ReadingAnnotation(text: "苹果是一家科技公司。", important: true,

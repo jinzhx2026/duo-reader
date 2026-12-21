@@ -432,6 +432,7 @@ jobs:
           SIM_MODEL: ${{ matrix.device }}
       - run: bash ci/store_index.sh
         env:
+          READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
           BASELINE: ${{ contains(github.event.head_commit.message, '[passage-scale]') }}
           EXPECTED_MODEL: ${{ matrix.model }}
   index-check:
