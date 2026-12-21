@@ -24,6 +24,11 @@ elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
+if [[ "${PLAQUE:-false}" == true ]]; then
+  testcase=testPhonePlaque
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPlaque; fi
+  RECENT=true
+fi
 if [[ "${PICKER:-false}" == true ]]; then
   testcase=testPhonePicker
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPicker; fi
@@ -73,6 +78,13 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${PLAQUE:-false}" == true ]]; then
+  grep -F 'D05 model 8-7-8' drawer/cycles.txt
+  grep -F 'D05-orbit-d05-hexagon-cyan-星港' drawer/events.txt
+  grep -F 'D05-orbit-d05-hexagon-cyan-OrbitalArchiveDelta' drawer/events.txt
+  grep -F 'D05 orbit-d05 renamed 2-A01' drawer/test.log
+  exit 0
+fi
 if [[ "${LENS:-false}" == true ]]; then
   grep -F 'D03-model-ok' drawer/events.txt
   grep -F 'D03-end-1-' drawer/events.txt

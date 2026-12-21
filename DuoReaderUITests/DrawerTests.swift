@@ -185,7 +185,7 @@ final class DrawerTests: XCTestCase {
         XCTAssertFalse(app.buttons["floor-0"].exists)
         let rack = app.buttons[ninth ? "level-rack-32" : "level-rack-4"]
         XCTAssertTrue(rack.waitForExistence(timeout: 10))
-        XCTAssertTrue(rack.label.contains("技术") && rack.label.contains("1 册"))
+        XCTAssertTrue(rack.label.contains(plaqueName ?? "技术") && rack.label.contains("1 册"))
         checkTile(hit, capture("search"))
         if !rack.isHittable { app.swipeUp() }
         checkTile(rack, capture(ninth ? "ninth-floor" : "fifth-rack"))
@@ -207,7 +207,7 @@ final class DrawerTests: XCTestCase {
     private func verifyFloor(_ stage: String) throws {
         let bounds = capture(stage)
         let tech = app.buttons["zone-0"]
-        XCTAssertEqual(tech.label, ninth ? "技术 · 29" : "技术")
+        XCTAssertEqual(tech.label, plaqueName ?? (ninth ? "技术 · 29" : "技术"))
         XCTAssertEqual(tech.value as? String, "已到馆")
         XCTAssertTrue(first.waitForExistence(timeout: 12))
         XCTAssertEqual(first.label, targetTitle)
@@ -294,6 +294,7 @@ final class DrawerTests: XCTestCase {
         try goUp(native: false)
         try returnToGeography()
     }
+    private var plaqueName: String?
     private var cycling = false
     private var cycleID: String { String(repeating: "0", count: 63) + "2" }
 
@@ -784,6 +785,66 @@ final class DrawerTests: XCTestCase {
             if angle == .pi {
                 try tap(zone)
                 XCTAssertTrue(first.waitForNonExistence(timeout: 15))
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
+
+    private func plaqueProof(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        cycling = true
+        plaqueName = "星港"
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-fiveRackTest", "-plaqueProof"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try findUpperRack()
+        try tap(app.buttons["personal-shelf"])
+        verifyItem("文学2", "星港，2-A01")
+        try tap(app.buttons["collection-groups"])
+        let edit = app.buttons["edit-orbit-d05"]
+        try tap(edit)
+        try tap(app.buttons["category-clear"])
+        let field = app.textFields["category-name"]
+        try tap(field)
+        let name = "OrbitalArchiveDelta"
+        field.typeText(name)
+        XCTAssertEqual(field.value as? String, name)
+        _ = capture("rename")
+        try tap(app.buttons["category-save"])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(edit.waitForExistence(timeout: 15))
+        XCTAssertTrue(edit.label.contains(name), edit.label)
+        _ = capture("same-id")
+        try tap(app.buttons["collection-back"])
+        verifyItem("文学2", name + "，2-A01")
+        try closeInventory()
+        plaqueName = name
+        try findUpperRack()
+        try hinge()
+        print("D05 orbit-d05 renamed 2-A01")
+    }
+
+    func testPhonePlaque() throws { try plaqueProof {} }
+    func testDuoPlaque() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try plaqueProof {
+            let outer = app.frame.size
+            for angle in [CGFloat.pi / 2, CGFloat.pi, 0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == outer, angle == 0)
+                if menu.exists && !app.buttons["zone-0"].exists { try tap(menu) }
+                try verifyFloor("plaque-\(angle)")
             }
         }
         #else

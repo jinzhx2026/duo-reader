@@ -114,6 +114,12 @@ enum ArchiveBinding {
             ]
             let seed = motif.utf8.reduce(0) { ($0 * 31 + Int($1)) % 65521 }
             let style = styles[motif] ?? custom[seed % custom.count]
+            #if targetEnvironment(simulator)
+            if motif == "orbit-d05", ProcessInfo.processInfo.arguments.contains("-plaqueProof") {
+                precondition(style.1.isEqual(UIColor.systemCyan) && UIImage(systemName: style.0) != nil)
+                ArchiveAudit.record("D05-\(motif)-\(style.0)-cyan-\(label ?? "")")
+            }
+            #endif
             let accent = style.1
             c.setFillColor(UIColor(red: 0.045, green: 0.081, blue: 0.108, alpha: 1).cgColor)
             c.fill(bounds)

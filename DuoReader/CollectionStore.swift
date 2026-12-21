@@ -273,6 +273,28 @@ final class CollectionStore: ObservableObject {
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
         }
+        if ProcessInfo.processInfo.arguments.contains("-plaqueProof") {
+            let id = "orbit-d05"
+            index.groups.insert(StackGroup(id: id, name: "星港", words: []), at: 0)
+            let item = book(2, id)
+            index.volumes = [item]
+            // Reorder across a floor boundary in a separate model only.
+            var copy = index
+            for n in 3...6 {
+                let other = "other-\(n)"
+                copy.groups.insert(StackGroup(id: other, name: other, words: []), at: 0)
+                copy.volumes.append(book(n, other))
+            }
+            for (slot, step) in [(8,-1), (7,1), (8,0)] {
+                let rows = HallRack.layout(copy)
+                precondition(rows[slot].groupID == id && rows[slot].books.first?.storageKey == item.storageKey)
+                if step != 0 { copy.shiftGroup(id, by: step) }
+            }
+            try item.hints.write(to: root.appendingPathComponent(item.file), atomically: true, encoding: .utf8)
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            try "D05 model 8-7-8".write(to: root.appendingPathComponent("cycles.txt"), atomically: true, encoding: .utf8)
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-lensProof") {
             for vertical in [false, true] {
                 let pitch: CGFloat = vertical ? 46 : 44

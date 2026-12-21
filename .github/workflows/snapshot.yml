@@ -499,6 +499,7 @@ jobs:
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           RECENT: ${{ contains(github.event.head_commit.message, '[recent-') }}
           QUIET: ${{ contains(github.event.head_commit.message, '[lens-quiet]') }}
+          PLAQUE: ${{ contains(github.event.head_commit.message, '[plaque-proof]') }}
           LENS: ${{ contains(github.event.head_commit.message, '[lens-proof]') }}
           ORDER: ${{ contains(github.event.head_commit.message, '[recent-order]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}

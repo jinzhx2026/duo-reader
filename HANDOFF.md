@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D05/D10 · 从 bbc3d0f 启动专项
+GroupEditor 保存沿用 group.id，HallRack 按 ID 归类，Shelf3DView 将 groupID 传给 ArchiveBinding.plaque。八种内置主题优先，自定义按 UTF8 累乘 31 模 65521 后取余 6，叶、月星、菱形、波形、太阳、六边形。可碰撞，未见混淆证据，保留原视觉。隔离模型移架 8→7→8；界面用固定 ID orbit-d05，星港改 OrbitalArchiveDelta，重查 2-A01 与实际铭牌绘制参数。Duo 先验半折展开合回，iPhone 17 对照。只 27.3。待查 CI、原速、弱光；非真机、非真实跨层拖移。
+
 ### D03 · [#374](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459) 双端 27.3 专项通过，仍有手势和真机待验
 
 断点 68a7ede，测试与模拟器观测 f1a506c。保留原视觉表达式。启动参数 -desk.quiet YES 读取 App 偏好，系统减弱动态为关。两端实际横排拖动高亮日志均为 scale=1、offset=0、spring=false，保留静态反光。未操作设置页或系统开关。
