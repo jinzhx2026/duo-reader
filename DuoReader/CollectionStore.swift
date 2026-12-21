@@ -273,6 +273,19 @@ final class CollectionStore: ObservableObject {
             precondition(HallLevel.matching(racks, query: "").count == 1)
             precondition(HallLevel.matching(racks, query: "2-a01").isEmpty)
         }
+        if ProcessInfo.processInfo.arguments.contains("-twinProof") {
+            let pair = [StackGroup(id: "orbit-d05", name: "星港深空观测与航行档案甲", words: []),
+                        StackGroup(id: "orbit-d14", name: "星港深空观测与航行档案乙", words: [])]
+            index.groups.insert(contentsOf: pair, at: 0)
+            index.volumes = [book(1, pair[0].id), book(2, pair[1].id)]
+            for i in 0..<2 {
+                index.volumes[i].title = "Orbit" + String(i+1)
+                let item = index.volumes[i]
+                try item.hints.write(to: root.appendingPathComponent(item.file), atomically: true, encoding: .utf8)
+            }
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-plaqueProof") {
             let id = "orbit-d05"
             index.groups.insert(StackGroup(id: id, name: "星港", words: []), at: 0)

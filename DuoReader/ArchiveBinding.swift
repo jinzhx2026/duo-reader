@@ -156,6 +156,14 @@ enum ArchiveBinding {
                 glyph(String(character), center: x, font: font, color: cream)
             }
         }
+        #if targetEnvironment(simulator)
+        if ["orbit-d05", "orbit-d14"].contains(motif), ProcessInfo.processInfo.arguments.contains("-twinProof") {
+            let key = motif + "-" + String(section.rawValue)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("twin-" + key + ".png")
+            try? image.pngData()?.write(to: url, options: .atomic)
+            ArchiveAudit.record("twin-\(key)-\(label ?? "")")
+        }
+        #endif
         var ink = UnlitMaterial(color: .darkGray)
         if let cg = image.cgImage,
            let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {

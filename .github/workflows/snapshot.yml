@@ -499,6 +499,7 @@ jobs:
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           RECENT: ${{ contains(github.event.head_commit.message, '[recent-') }}
           QUIET: ${{ contains(github.event.head_commit.message, '[lens-quiet]') }}
+          TWINS: ${{ contains(github.event.head_commit.message, '[twin-proof]') }}
           PLAQUE: ${{ contains(github.event.head_commit.message, '[plaque-proof]') }}
           LENS: ${{ contains(github.event.head_commit.message, '[lens-proof]') }}
           ORDER: ${{ contains(github.event.head_commit.message, '[recent-order]') }}
@@ -514,6 +515,7 @@ jobs:
         with:
           name: ${{ matrix.suite }}-evidence
           path: |
+            drawer/twin-*.png
             drawer/frames
             drawer/*.txt
             drawer/*.log

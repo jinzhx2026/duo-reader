@@ -851,4 +851,94 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func twinProof(expand: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-fiveRackTest", "-twinProof"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try expand()
+        let names = ["星港深空观测与航行档案甲", "星港深空观测与航行档案乙"]
+        let books = ["Orbit1", "Orbit2"]
+        let codes = ["2-A01", "2-B01"]
+        for pass in 0...1 {
+            try tap(app.buttons["hall-levels"])
+            let field = app.textFields["levels-filter"]
+            try tap(field)
+            field.typeText("Orbit")
+            for i in 0...1 {
+                let hit = app.buttons["level-book-" + codes[i]]
+                XCTAssertTrue(hit.waitForExistence(timeout: 15))
+                XCTAssertTrue(hit.label.contains(books[i ^ pass]) && hit.label.contains(codes[i]), hit.label)
+                print("TWIN \(pass) \(hit.label)")
+            }
+            let left = app.buttons["level-rack-4"]
+            let right = app.buttons["level-rack-5"]
+            for _ in 0..<3 {
+                if left.isHittable && right.isHittable && app.frame.contains(right.frame) { break }
+                app.swipeUp()
+            }
+            let bounds = capture("directory-\(pass)")
+            for (i, button) in [left,right].enumerated() {
+                XCTAssertTrue(button.label.contains(names[i ^ pass]), button.label)
+                checkTile(button, bounds)
+            }
+            XCTAssertFalse(left.frame.intersects(right.frame))
+            try tap(left)
+            XCTAssertTrue(app.buttons["levels-close"].waitForNonExistence(timeout: 15))
+            XCTAssertTrue(first.waitForExistence(timeout: 20))
+            if menu.exists && !app.buttons["zone-0"].exists { try tap(menu) }
+            let active = app.buttons["zone-0"]
+            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"), object: active)
+            XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 25), .completed)
+            XCTAssertEqual(active.label, names[pass])
+            XCTAssertEqual(first.label, books[pass])
+            let hall = capture("twins-\(pass)")
+            checkTile(first, hall)
+            checkTile(active, hall)
+            XCTAssertFalse(active.frame.intersects(first.frame))
+            if pass == 1 { break }
+            try tap(app.buttons["personal-shelf"])
+            for i in 0...1 { verifyItem(books[i], names[i] + "，" + codes[i]) }
+            try tap(app.buttons["collection-groups"])
+            try tap(app.buttons["category-sort"])
+            let down = app.buttons["down-orbit-d05"]
+            let other = app.buttons["up-orbit-d14"]
+            if !other.isHittable { app.swipeUp() }
+            XCTAssertEqual(down.label, "下移" + names[0])
+            XCTAssertEqual(other.label, "上移" + names[1])
+            XCTAssertTrue(other.isEnabled)
+            try tap(down)
+            XCTAssertTrue(other.wait(for: \.isEnabled, toEqual: false, timeout: 12))
+            XCTAssertTrue(other.exists && down.exists)
+            _ = capture("swapped")
+            try tap(app.buttons["collection-back"])
+            for i in 0...1 { verifyItem(books[i], names[i] + "，" + codes[1-i]) }
+            try closeInventory()
+        }
+        print("TWIN swapped 2-A01 2-B01")
+    }
+
+    func testPhoneTwins() throws { try twinProof {} }
+    func testDuoTwins() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try twinProof {
+            let cover = app.frame.size
+            h.angle = .pi
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertEqual(h.angle, .pi, accuracy: 0.05)
+            XCTAssertNotEqual(cover, app.frame.size)
+            print("TWIN expanded \(cover) -> \(app.frame.size)")
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

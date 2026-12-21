@@ -24,6 +24,16 @@ elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
+if [[ "${TWINS:-false}" == true ]]; then
+  testcase=testPhoneTwins
+  RECENT=true
+  if [[ "$SUITE" == drawer-duo ]]; then
+    testcase=testDuoTwins
+    inner=$(sed -nE 's/.*\(([0-9]+)\) LCD-1:.*/\1/p' shots/displays.txt)
+    test -n "$inner"
+    display=(--display="$inner")
+  fi
+fi
 if [[ "${PLAQUE:-false}" == true ]]; then
   testcase=testPhonePlaque
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPlaque; fi
@@ -60,6 +70,9 @@ finish_capture() {
         if [[ -f "$report" ]]; then cp "$report" drawer/order-first.txt; fi
       done
     fi
+    if [[ "${TWINS:-false}" == true ]]; then
+      cp "$container"/tmp/twin-*.png drawer/ || true
+    fi
     for report in "$container"/tmp/FiveRacks-*/cycles.txt; do
       if [[ -f "$report" ]]; then cp "$report" drawer/cycles.txt; fi
     done
@@ -78,6 +91,15 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${TWINS:-false}" == true ]]; then
+  grep -F 'TWIN swapped 2-A01 2-B01' drawer/test.log
+  for slot in 0 1; do
+    grep -F "twin-orbit-d05-$slot-星港深空观测与航行档案甲" drawer/events.txt
+    grep -F "twin-orbit-d14-$slot-星港深空观测与航行档案乙" drawer/events.txt
+    for id in d05 d14; do test -s "drawer/twin-orbit-$id-$slot.png"; done
+  done
+  exit 0
+fi
 if [[ "${PLAQUE:-false}" == true ]]; then
   grep -F 'D05 model 8-7-8' drawer/cycles.txt
   grep -F 'D05-orbit-d05-hexagon-cyan-星港' drawer/events.txt

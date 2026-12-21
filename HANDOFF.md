@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D05/D10 · 从 19aadae 继续，双分类调序
+隔离库 orbit-d05 / orbit-d14 种子 22847 / 22877，均余 5。甲乙仅末字不同，实点管理下移，查两书 2-A01/2-B01 互换、搜索与同架位原图。Duo 27.3 展开后仅录内屏，手机对照。待核对原图缩小和暗化，非真机弱光。无产品视觉改动。
+
 ### D05/D10 · [#375](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604) 双端 27.3 通过 · a56c851
 
 - Duo iPhone19,4 testDuoPlaque 251.662s。隔离单书，经馆藏管理→分类→清空→输入→保存，星港改 OrbitalArchiveDelta，编辑按钮仍为 edit-orbit-d05，《文学2》前后 2-A01。目录重新定位成功。XCUIHinge 0→90→180→0，内屏约 951×669、外屏 466×678，选中分类全名、唯一书目、空位禁用与边界断言通过，分类按钮约 46.64 点可命中。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17398222323) 复看 12 张缩略图。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17398575623) 301.04 秒，207.45–243.11 秒黑段，无法判断内屏连续画面。
