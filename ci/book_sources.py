@@ -36,7 +36,12 @@ def prepare(controls, epub, inject):
                 record.visit(ReadingWindow(count: 2, spread: false, anchor: 0))
                 opened.capture(0, key: source.key, quote: opened.paragraphs[0], terms: ["番茄"], into: &record)
             } else """ + needle)
-    inject("AtlasBookDirectory", "        .task(id: request) {", """
-        .safeAreaInset(edge: .bottom) { CitationFaultControls(store: store) }
-        .task(id: request) {""")
+    controls = controls.replace("    let store: CollectionStore", "    let store: CollectionStore\n    let onSource: Bool")
+    controls = controls.replace('Button("替换左册")', 'if !onSource { Button("替换左册")')
+    controls = controls.replace('Button("右册退馆")', '} else { Button("右册退馆")')
+    controls = controls.replace('.accessibilityIdentifier("fixture-archive")', '.accessibilityIdentifier("fixture-archive") }')
+    for label, flag in [("volume.title", "false"), ('"原文出处"', "true")]:
+        title = ".navigationTitle(" + label + ")"
+        inject("AtlasBookDirectory", title,
+               ".safeAreaInset(edge: .bottom) { CitationFaultControls(store: store, onSource: " + flag + ") }\n        " + title)
     return controls

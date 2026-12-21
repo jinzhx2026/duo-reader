@@ -15,9 +15,18 @@ final class BookSourceTests: XCTestCase {
             item.tap()
         }
         func back() {
-            let button = app.navigationBars.buttons.element(boundBy: 0)
-            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 10))
-            button.tap()
+            let until = Date().addingTimeInterval(12)
+            repeat {
+                let candidates = app.buttons.matching(identifier: "BackButton").allElementsBoundByIndex
+                if let button = candidates.first(where: { $0.isHittable }) {
+                    print("F05 system back", button.label, button.frame)
+                    button.tap()
+                    return
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            } while Date() < until
+            print("F05 navigation", app.navigationBars.debugDescription)
+            XCTFail("No hittable system back button")
         }
         func original(_ title: String, _ text: String, _ number: Int, _ key: String) {
             let quote = app.staticTexts["citation-original"]
