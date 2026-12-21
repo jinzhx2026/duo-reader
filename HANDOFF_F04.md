@@ -39,3 +39,5 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 ## 馆藏星图只读界面 · 待双端核验
 
 馆藏星图右上引号按钮打开词义建议，点建议核对两侧原句，点各自出处看书名、原段号和采集版本。列表、建议和任一侧打开时重新核对，退馆或失效时拒绝。界面不提供合并和确认。临时应用通过正式 LibraryView、StarAtlas 进入，进程重启比对两册记录。要求 F04 ATLAS UI PASS 与两端各自原速连续录像。本轮不切屏，不验收真机。
+
+[#402](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012) 6bda9da：[Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/job/156682336537) 默认录制进程提前退出，未执行星图 UI 验证，仅两个诊断文件。[iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/job/156682336954) 27.3 星图双侧出处与重启进度检查通过，[原速录像包](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/artifacts/17427670083) 未人工复看。后续提交改为 Duo 先复现默认录制，再按实际 LCD 映射录制。记录退出码与 stderr，校验存活、大小和时长。
