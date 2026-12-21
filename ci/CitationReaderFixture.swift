@@ -126,3 +126,43 @@ struct CitationReaderFixture: View {
         return volume
     }
 }
+
+struct CitationAtlasFixture: View {
+    @EnvironmentObject private var collection: CollectionStore
+    @State private var ready = false
+    @State private var finished = false
+    @State private var hall: Date?
+    @State private var returning: Book?
+
+    var body: some View {
+        Group {
+            if finished {
+                Text("Progress verified").accessibilityIdentifier("citation-unchanged")
+            } else if ready {
+                LibraryView(arriving: false, hallReady: $hall, reading: false, returning: $returning) { _, _ in
+                    preconditionFailure("Read-only citation entered the reader")
+                }
+            } else {
+                ProgressView().task {
+                    let snapshot = URL.documentsDirectory.appendingPathComponent("citation-before.plist")
+                    let store = UserDefaults.standard
+                    var saved = [String: Data]()
+                    for book in collection.index.volumes {
+                        let key = book.storageKey
+                        saved[key] = store.data(forKey: key)
+                        saved[key + ".paragraph"] = Data(String(describing: store.object(forKey: key + ".paragraph")).utf8)
+                    }
+                    precondition(collection.index.volumes.count == 2 && saved.count == 4)
+                    if ProcessInfo.processInfo.arguments.contains("-f04After") {
+                        let prior = try! PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: snapshot))
+                        precondition(prior == saved)
+                        finished = true
+                    } else {
+                        try! PropertyListEncoder().encode(saved).write(to: snapshot, options: .atomic)
+                        ready = true
+                    }
+                }
+            }
+        }
+    }
+}

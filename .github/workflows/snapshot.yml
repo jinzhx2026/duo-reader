@@ -435,6 +435,12 @@ jobs:
           READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
           BASELINE: ${{ contains(github.event.head_commit.message, '[passage-scale]') }}
           EXPECTED_MODEL: ${{ matrix.model }}
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(github.event.head_commit.message, '[read-citation]')
+        with:
+          name: citation-proof-${{ matrix.model }}
+          path: citation-proof/
+          if-no-files-found: error
   index-check:
     if: contains(github.event.head_commit.message, '[index-check]')
     runs-on: xcode-27

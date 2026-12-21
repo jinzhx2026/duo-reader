@@ -29,5 +29,35 @@ final class CitationRestartTests: XCTestCase {
             }
             app.terminate()
         }
+        app.launchArguments = ["-storeProbe", "-f04Atlas"]
+        app.launch()
+        func tap(_ name: String) {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 35), app.debugDescription)
+            button.tap()
+        }
+        tap("library-atlas")
+        tap("atlas-citations")
+        tap("citation-pair")
+        for (side, title, line) in [("left", "菜园", "番茄又称西红柿。"), ("right", "词典", "西红柿又称番茄。")] {
+            let quote = app.staticTexts["quote-" + side]
+            XCTAssertTrue(quote.waitForExistence(timeout: 15))
+            XCTAssertEqual(quote.label, line)
+            tap("source-" + side)
+            let original = app.staticTexts["citation-original"]
+            XCTAssertTrue(original.waitForExistence(timeout: 15))
+            XCTAssertEqual(original.label, line)
+            XCTAssertEqual(app.staticTexts["citation-book"].label, "《" + title + "》")
+            Thread.sleep(forTimeInterval: 1)
+            tap("citation-back")
+        }
+        XCTAssertTrue(app.staticTexts["quote-left"].waitForExistence(timeout: 15))
+        tap("citation-close")
+        XCTAssertTrue(app.buttons["atlas-citations"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = ["-storeProbe", "-f04After"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["citation-unchanged"].waitForExistence(timeout: 25))
+        app.terminate()
     }
 }

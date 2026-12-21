@@ -14,6 +14,8 @@ struct StarAtlas: View {
         let close: () -> Void
     }
 
+    private let citationStore: CollectionStore?
+    @State private var showCitations = false
     private let companion: Companion?
     private let evidence: ChapterEvidence?
     private let palette: AtlasPalette
@@ -43,9 +45,10 @@ struct StarAtlas: View {
     private let save: (PageAddress, ReadingAnnotation) -> Void
     private let open: (ReadingDestination) -> Void
 
-    init(sources: [ReadingSource], graph: KnowledgeMap, companion: Companion? = nil, evidence: ChapterEvidence? = nil, paper: PaperTone? = nil, closeLeaf: (() -> Void)? = nil,
+    init(sources: [ReadingSource], graph: KnowledgeMap, citationStore: CollectionStore? = nil, companion: Companion? = nil, evidence: ChapterEvidence? = nil, paper: PaperTone? = nil, closeLeaf: (() -> Void)? = nil,
          save: @escaping (PageAddress, ReadingAnnotation) -> Void,
          open: @escaping (ReadingDestination) -> Void) {
+        self.citationStore = citationStore
         self.companion = companion
         self.closeLeaf = closeLeaf
         self.evidence = evidence
@@ -182,6 +185,9 @@ struct StarAtlas: View {
         } message: {
             Text("将显示尚未翻到的情节和要点，不会改变阅读进度。")
         }
+        .sheet(isPresented: $showCitations) {
+            if let citationStore { CitationBrowser(store: citationStore) }
+        }
         .sheet(isPresented: $showIndex) {
             TopicDirectory(topics: graph.index) { name in
                 topicFilter = name
@@ -230,6 +236,12 @@ struct StarAtlas: View {
                     .accessibilityIdentifier("atlas-scope")
             }
             Spacer(minLength: 0)
+            if citationStore != nil {
+                Button { showCitations = true } label: {
+                    Image(systemName: "quote.bubble").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("词义建议").accessibilityIdentifier("atlas-citations")
+            }
             if sources.count > 1 && !graph.index.isEmpty {
                 Button { showIndex = true } label: {
                     Image(systemName: "list.bullet.indent")

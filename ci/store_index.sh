@@ -42,7 +42,9 @@ if os.environ.get("READ_CITATION") == "true":
         with Path("DuoReader", name).open("x") as out:
             out.write(Path("ci", name).read_text())
     inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }', '''
-        if ProcessInfo.processInfo.arguments.contains("-f04Seed") || ProcessInfo.processInfo.arguments.contains("-f04Verify") {
+        if ProcessInfo.processInfo.arguments.contains("-f04Atlas") || ProcessInfo.processInfo.arguments.contains("-f04After") {
+            CitationAtlasFixture().environmentObject(collection)
+        } else if ProcessInfo.processInfo.arguments.contains("-f04Seed") || ProcessInfo.processInfo.arguments.contains("-f04Verify") {
             CitationReaderFixture().environmentObject(collection)
         } else {
         Text("F04").task {
@@ -126,12 +128,28 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   cat "$file"; echo
   grep -Fxq 'F04 READ CITATION PASS' "$file"
   sim terminate "$id"
+  mkdir -p citation-proof
+  xcrun simctl io "$DUO_UDID" enumerate >citation-proof/displays.txt 2>&1
+  xcrun simctl io "$DUO_UDID" recordVideo --codec=h264 citation-proof/continuous.mp4 >citation-proof/record.log 2>&1 &
+  video_pid=$!
+  stop_citation_video() {
+    kill -INT "$video_pid" || true
+    wait "$video_pid" || true
+  }
+  trap stop_citation_video EXIT
+  sleep 2
+  kill -0 "$video_pid"
   xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
     -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
     -derivedDataPath build -parallel-testing-enabled NO \
     -only-testing:DuoReaderUITests/CitationRestartTests/testReadingEvidence \
     IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
     DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+  kill -0 "$video_pid"
+  stop_citation_video
+  trap - EXIT
+  test -s citation-proof/continuous.mp4
+  echo 'F04 ATLAS UI PASS both source sheets verified, progress unchanged after restart'
   base="$(sim get_app_container "$id" data)/Documents"
   cat "$base/f04-verify.txt"; echo
   grep -Eq '^F04 EPUB PASS seed=[0-9]+ verify=[0-9]+ disk=1 proposals=1/0/0/1$' "$base/f04-verify.txt"

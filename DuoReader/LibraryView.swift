@@ -498,7 +498,7 @@ struct LibraryView: View {
                 cruiseStart = Date()
             }
         }) {
-            StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources)) { id, annotation in
+            StarAtlas(sources: atlasSources, graph: KnowledgeMap(atlasSources), citationStore: collection) { id, annotation in
                 guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }
                 var record = ReadingRecord.load(key: id.book, count: source.record.paragraphCount ?? source.text.pages.count, store: .standard)
                 record.annotate(id.page, annotation)

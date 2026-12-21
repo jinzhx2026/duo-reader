@@ -34,4 +34,8 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 
 ## 星图只读适配器 · c97e02d
 
-[#401](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178) 待核验。CitationReview.review 针对当前在馆册与持久记录重读原件，仅按原三组完整语句返回建议，指定建议重开时复核两端；不调用阅读进度写入或合并。临时应用用两本自编 EPUB 核对等长替换、退馆、过期采集版本和恢复，要求 F04 ATLAS READONLY PASS。此提交仅适配器，无产品界面验收。下一步接馆藏星图只读列表、依据、左右出处，保留原速连续录像。
+[#401](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178) [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178/job/156669319047) 与 [iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178/job/156669318500) 均已在 27.3 模拟器通过 F04 ATLAS READONLY PASS。CitationReview.review 针对当前在馆册与持久记录重读原件，仅按原三组完整语句返回建议，指定建议重开时复核两端；不调用阅读进度写入或合并。临时应用用两本自编 EPUB 核对等长替换、退馆、过期采集版本和恢复，要求 F04 ATLAS READONLY PASS。此提交仅适配器，无产品界面验收。下一步接馆藏星图只读列表、依据、左右出处，保留原速连续录像。
+
+## 馆藏星图只读界面 · 待双端核验
+
+馆藏星图右上引号按钮打开词义建议，点建议核对两侧原句，点各自出处看书名、原段号和采集版本。列表、建议和任一侧打开时重新核对，退馆或失效时拒绝。界面不提供合并和确认。临时应用通过正式 LibraryView、StarAtlas 进入，进程重启比对两册记录。要求 F04 ATLAS UI PASS 与两端各自原速连续录像。本轮不切屏，不验收真机。
