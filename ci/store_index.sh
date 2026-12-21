@@ -130,6 +130,8 @@ if os.environ.get("BASELINE") == "true":
         assert os.environ.get("SEARCH_PHASES") != "true"
         import runpy
         runpy.run_path("ci/worker_instrument.py")["instrument"](inject)
+        if os.environ.get("DB_PHASES") == "true":
+            runpy.run_path("ci/db_phases.py")["instrument"](inject)
     if os.environ.get("SEARCH_PHASES") == "true":
         import runpy
         runpy.run_path("ci/search_phases.py")["instrument"](inject)

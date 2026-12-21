@@ -59,6 +59,45 @@ def check_db(db):
 
 assert "prepared=169" in run("prepare", "-pairPrepare", "-pairDB0")
 source = sources()
+if os.environ.get("DB_PHASES") == "true":
+    # Two newly built databases, then two counterbalanced pairs per database.
+    # Every restart uses the exact same file as its adjacent partner.
+    for phase, runs in [
+        ("build", [(1, False), (2, True)]),
+        ("restart", [(1, False), (1, True), (2, True), (2, False),
+                     (1, True), (1, False), (2, False), (2, True)]),
+        ("faults", [(1, False), (2, True)])
+    ]:
+        for seq, (slot, distinct) in enumerate(runs, 1):
+            args = ["-pairDB" + str(slot)]
+            db = root / args[0] / "index.sqlite"
+            assert db.exists() == (phase != "build")
+            before = db.stat().st_ino if db.exists() else None
+            if phase != "build":
+                args.append("-verify")
+            if distinct:
+                args.append("-dbDistinct")
+            if phase == "faults":
+                args.append("-pairFaults")
+            label = f"{phase}-{seq}-db{slot}-" + ("distinct" if distinct else "group")
+            text = run(label, *args)
+            values = dict(re.findall(r"(\w+)=([^ ]+)", text))
+            assert values["priority"] == "17,17" and values["workerMain"] == "false"
+            assert values["distinct"] == str(distinct).lower() and values["hashed"] == "169"
+            assert int(values["versions"]) == (0 if phase == "build" else 169)
+            assert int(values["parsedRows"]) == (21632 if phase == "build" else 0)
+            if phase != "build":
+                assert db.stat().st_ino == before
+                assert all(int(values[n]) == 0 for n in ["parseUs", "writeUs", "beginUs", "trimUs", "upsertUs", "commitUs"])
+            if phase == "faults":
+                assert values["faults"] == values["compatibility"] == "verified"
+            check_db(db)
+        assert sources() == source
+        print("F03 DB verified", phase, fingerprint, flush=True)
+    assert len(pids) == 13
+    print("F03 DB PAIRS PASS", len(pids), flush=True)
+    sys.exit(0)
+
 # Adjacent pairs alternate order. Warm here means indexed, new process.
 for phase, order in [("build", "1234"), ("restart", "2143"), ("faults", "12")]:
     for slot in order:
