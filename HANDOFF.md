@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D05/D10 · [#375](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604) 双端 27.3 通过 · a56c851
+
+- Duo iPhone19,4 testDuoPlaque 251.662s。隔离单书，经馆藏管理→分类→清空→输入→保存，星港改 OrbitalArchiveDelta，编辑按钮仍为 edit-orbit-d05，《文学2》前后 2-A01。目录重新定位成功。XCUIHinge 0→90→180→0，内屏约 951×669、外屏 466×678，选中分类全名、唯一书目、空位禁用与边界断言通过，分类按钮约 46.64 点可命中。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17398222323) 复看 12 张缩略图。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17398575623) 301.04 秒，207.45–243.11 秒黑段，无法判断内屏连续画面。
+- iPhone 17 iPhone18,3 testPhonePlaque 210.187s，同路径改名与定位通过。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17397873061) 复看 8 张缩略图。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50703878604/artifacts/17397404617) 253.43 秒，同 #374 黑段扫描未报。两端未人工完整原速复看。
+- 两端绘制探针均记录 orbit-d05、hexagon、systemCyan 和前后名称，符号可加载。仅覆盖一种实际主题；独立模型跨层索引 8→7→8 保留 ID 与书键。未改变产品视觉。下次用同图案双分类在界面实调排序，比对两侧铭牌像素与长名辨识，弱光、真机、倒扣、连续动画待验。
+
 ### D05/D10 · 从 bbc3d0f 启动专项
 GroupEditor 保存沿用 group.id，HallRack 按 ID 归类，Shelf3DView 将 groupID 传给 ArchiveBinding.plaque。八种内置主题优先，自定义按 UTF8 累乘 31 模 65521 后取余 6，叶、月星、菱形、波形、太阳、六边形。可碰撞，未见混淆证据，保留原视觉。隔离模型移架 8→7→8；界面用固定 ID orbit-d05，星港改 OrbitalArchiveDelta，重查 2-A01 与实际铭牌绘制参数。Duo 先验半折展开合回，iPhone 17 对照。只 27.3。待查 CI、原速、弱光；非真机、非真实跨层拖移。
 
