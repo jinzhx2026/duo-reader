@@ -67,6 +67,12 @@ final class Provider: @unchecked Sendable {
             condition.broadcast()
         }
     }
+    func trace(_ phase: String, join: Bool) {
+        condition.withLock {
+            let lookups = flights.map { $0.key.operation + "/" + $0.key.language }
+            print("A04", phase, "join", join, "queries", lookups, "enumerations", enumerations, "sink", output)
+        }
+    }
     func enumerated() { condition.withLock { enumerations += 1 } }
     func emit(_ item: String) { condition.withLock { output.append(item) } }
     func check(_ expected: [String], lists: Int = 0) {
@@ -170,7 +176,7 @@ enum Checks {
         reader.drain()
         p.check(["auto/best", "selected/basic", "forced/island"], lists: 2)
         p.expect(2, join ? [Key()] : [Key(), Key()])
-        print("A04 prepare join=\(join) raw=\(join ? 1 : 2) enumeration=2 catalog and manual priority PASS")
+        p.trace("catalog-ready", join: join)
     }
 
     static func isolation() {
@@ -273,12 +279,12 @@ enum Checks {
         reader.drain()
         precondition(pending.didSubmit)
         p.check([join ? "live/basic" : "live/best"], lists: join ? 0 : 1)
+        p.trace("warm-still-pending", join: join)
         p.finish(0, "basic")
         warmDone.wait()
         if join { readerDone.wait() }
         reader.drain()
         p.check([join ? "live/basic" : "live/best"], lists: 2)
-        print("A04 stalled warmup join=\\(join) selected=\\(join ? \"standard\" : \"premium\")")
     }
 
     static func main() {
