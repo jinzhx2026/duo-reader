@@ -797,6 +797,11 @@ struct LibraryView: View {
         }
         let current = section == zone
         return Button {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-lensProof") {
+                ArchiveAudit.record("D03-button-" + String(zone.rawValue))
+            }
+            #endif
             if lensZone == nil { if current { stopRotation() } else { visit(zone) } }
         } label: {
             Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))
@@ -821,7 +826,7 @@ struct LibraryView: View {
         .offset(x: vertical && magnified && !reduceMotion ? -15 : 0)
         .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: magnified)
         .animation(reduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.68), value: current)
-        .simultaneousGesture(DragGesture(minimumDistance: 7, coordinateSpace: .named("category-strip"))
+        .highPriorityGesture(DragGesture(minimumDistance: 7, coordinateSpace: .named("category-strip"))
             .updating($lensZone) { value, state, _ in state = nearest(value.location) }
             .onEnded { value in
                 let target = nearest(value.location)

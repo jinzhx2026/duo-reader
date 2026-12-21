@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D03 · [#372](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355) 2485d8f 双端失败
+Duo 27.3 [附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17395716921) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17395686804)，首启入馆即宿主 METAL 101 指 PID 20903 GPU error 4，应用 METAL 102，未拖动。iPhone 17 [附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17394858737) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17394829025)，四格横排各 44，events.txt 落点 1 (66,22)，等待地理已到馆超时。每五秒抽帧见地图馆，疑起点 Button 同时响应。改 highPriorityGesture 并加起点事件日志，仍须通过轻点复位和三次拖出。保留 3D。
+
 ### D03 · 分类拖动修补待验
 基于 c2b3e3d。Duo 原生抽屉与手机竖屏为横排 44 点，侧栏纵排为 44+2。旧 nearest 将越界钳到首尾且忽略正交位移；改用固定分类栏命名坐标系，越界返回 nil。保留可用性检查、1.42 镜面、回弹与减少动态效果。隔离空馆长分类名，模型检验横纵边界，UI 从地图滑至地理并分别向左、右、正交拖出，核对取消事件、选馆与书目。Duo 展开合回检查保持，手机对照。仅 27.3，保留 Metal 诊断。YAML/shell 已查，真机、倒扣、连续动画待验。
 
