@@ -138,3 +138,12 @@ Duo 本批不适用，未改共享产品，仍沿用 #409 局部分组单屏范�
 
 ## #414 结果与下一步
 61480e0，iPhone 17 27.3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50817516452/job/156831255883) [原片与诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/50817516452/artifacts/17446696959) 374.86s，未人工复看。正常退出后 PID 16867 比 active 早 2.684s 开始装配；SimMetalHost 9672 METAL 101 GPU error 4 指向 16867，约 1.1s 后应用在 IBL 更新时 METAL 102 XPC 中断。第三进程未执行，不能评价仅第三次延后挂载。下一批把同一条件和断言用于全部三次冷启，仍只改 CI 临时目标，保留真实 3D。
+
+## 2026-12-21 · F04 正式 3D 挂载时序诊断，产品仍未修
+
+- Duo 27.3 本批未跑。只改手机诊断临时目标，验证分支保留 3129b2e。若移入共享代码须补 Duo 对照。
+- iPhone 17 27.3 模拟器 [#414 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50817516452/job/156831255883) [原片 374.86s](https://github.com/jinzhx2026/duo-reader/actions/runs/50817516452/artifacts/17446696959)。61480e0 原计划仅第三次延后，前两次装配分别早于 active 9.556s、2.684s。正常退出后第二进程书架已启用，未完成点击。14:16:20.162 UTC SimMetalHost 9672 报 METAL 101，GPU error 4 提及此前或过多 GPU 错误，指向 PID 16867。14:16:21.266 应用 16867 报 METAL 102，XPC 中断时正在更新 IBL 缓冲。栈只能定位断连现场，首个 GPU 错误原因未知。第三次未执行。
+- [#415 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50821904251/job/156846335602) [原片 122.45s](https://github.com/jinzhx2026/duo-reader/actions/runs/50821904251/artifacts/17447931333)。2da1a04 三次均在 active、前台可见 key 窗口、连续两次刷新几何稳定后挂载，无固定延时。初启 7568、关闭弹层和星图退后台再终止后 8405、建议弹层前台直接终止后 9063 分别在 active 后 2.693、1.053、1.005s 开始正式 RealityKit 装配，各一次。三次均场景就绪、书架启用，前台窗口 402×874，library-atlas frame (267,709.67,100.33,44)，实际点击 library-atlas 和 atlas-citations 到达建议页，无匹配崩溃报告。
+- 两段原速连续录像均为 1206×2622，仅核对自动时长、尺寸与归档，当前无可用连续播放器，人工完整复看、跨屏及真机均待验。#413 静态对照不计修复。
+- 一次通过仍可能是模拟器宿主差异。下一步在同一 27.3 配置、各自全新宿主做配对对照，仅切换首次挂载条件，从首个进程之前捕获按 PID 关联的 SimMetalHost 统一日志，检查首次 GPU 错误是否在 active 前提交时出现、是否早于 error 4。若两组均发生则挂载条件不足。未取得因果证据前不改共享产品，不盲重跑。
+
