@@ -421,6 +421,7 @@ final class CollectionStore: ObservableObject {
     }
     #endif
 
+    var citationDecisionFile: URL { root.appendingPathComponent("citation-decisions-v1.json") }
     private var manifest: URL { root.appendingPathComponent("index.json") }
     private var locked = false
     private let passageWorker = CollectionPassages()

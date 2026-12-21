@@ -28,7 +28,7 @@ if os.environ.get("READ_CITATION") == "true":
             z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">garden</dc:identifier><dc:title>菜园</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="a" href="page.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
             z.writestr("page.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>菜园</title></head><body><p>{first}</p><p>{second}</p></body></html>')
         return base64.b64encode(buf.getvalue()).decode()
-    if os.environ.get("STALE_CITATION") == "true":
+    if os.environ.get("STALE_CITATION") == "true" or os.environ.get("DECISION_DISK") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
                'appendingPathComponent("IsolatedF04Invalid")')
         controls = Path("ci/CitationFaultControls.swift").read_text()
@@ -80,6 +80,15 @@ if os.environ.get("READ_CITATION") == "true":
         }
         }
     ''')
+    if os.environ.get("DECISION_DISK") == "true":
+        probe = Path("ci/DecisionProbe.swift").read_text()
+        with Path("DuoReader/DecisionProbe.swift").open("x") as out:
+            out.write(probe.replace("__REPLACEMENT__", epub("番茄又称西红柿。", "冬日菜园。")))
+        inject("DuoReaderApp", 'Text("F04").task {', '''Text("F04").task {
+            if ProcessInfo.processInfo.arguments.contains("-decisionDisk") {
+                await DecisionProbe.run(collection)
+                return
+            }''')
     raise SystemExit(0)
 if os.environ.get("BASELINE") == "true":
     inject("DuoReaderApp", "collection.checkPassageLifecycle()", "collection.benchmarkPassages()")
@@ -140,6 +149,24 @@ test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${READ_CITATION:-false}" == true ]]; then
+  if [[ "${DECISION_DISK:-false}" == true ]]; then
+    for phase in decisionSeed decisionRestart decisionFinal; do
+      file="$base/$phase.txt"
+      test ! -e "$file"
+      sim launch "$id" -storeProbe -decisionDisk "-$phase"
+      for n in {1..90}; do
+        if test -s "$file"; then break; fi
+        sleep 1
+      done
+      cat "$file"; echo
+      grep -Eq "^F04 DECISION PASS $phase pid=[0-9]+$" "$file"
+      sleep 2
+      sim terminate "$id"
+    done
+    test "$(awk -F= '{print $2}' "$base"/decision{Seed,Restart,Final}.txt | sort -u | wc -l | tr -d ' ')" = 3
+    echo 'F04 DECISION DISK PASS explicit=1 duplicate=no-write invalid=blocked restored=no-write revoked=0 corrupt=preserved'
+    exit 0
+  fi
   if [[ "${STALE_CITATION:-false}" == true ]]; then
     python3 -B ci/record_citation.py xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
       -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \

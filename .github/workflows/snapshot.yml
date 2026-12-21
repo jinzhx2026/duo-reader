@@ -428,12 +428,13 @@ jobs:
           SIM_MODEL: ${{ matrix.device }}
       - run: bash ci/store_index.sh
         env:
+          DECISION_DISK: ${{ contains(github.event.head_commit.message, '[decision-disk]') }}
           STALE_CITATION: ${{ contains(github.event.head_commit.message, '[citation-stale]') }}
           READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
           BASELINE: ${{ contains(github.event.head_commit.message, '[passage-scale]') }}
           EXPECTED_MODEL: ${{ matrix.model }}
       - uses: actions/upload-artifact@v4
-        if: always() && contains(github.event.head_commit.message, '[read-citation]')
+        if: always() && contains(github.event.head_commit.message, '[read-citation]') && !contains(github.event.head_commit.message, '[decision-disk]')
         with:
           name: citation-proof-${{ matrix.model }}
           path: citation-proof/
