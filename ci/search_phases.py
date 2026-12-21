@@ -54,3 +54,46 @@ def instrument(inject):
         }
         log += " original=verified stale=refused repair=verified"
         """)
+
+    # Keep the old path callable only inside this temporary test build.
+    inject("PassageIndex", "func find(_ phrase: String, limit: Int = 100)",
+           "func find(_ phrase: String, limit: Int = 100, reference: Bool = false)")
+    inject("PassageIndex", "let prefilter = short &&", "let prefilter = !reference && short &&")
+    inject("CollectionStore", "        let dbSize = try db.resourceValues", r"""
+        let comparison = try await Task.detached(priority: .utility) { [db] in
+            let store = try PassageIndex(file: db)
+            var report = ""
+            for term in ["雾灯", "海马", "波光", "OrbitLanternAcrossTheReef"] {
+                var reference = [UInt64]()
+                var candidate = [UInt64]()
+                for trial in 0..<6 {
+                    var first: [PassageIndex.Hit]?
+                    for old in (trial.isMultiple(of: 2) ? [true, false] : [false, true]) {
+                        let start = DispatchTime.now().uptimeNanoseconds
+                        let hits = try store.find(term, reference: old)
+                        let elapsed = (DispatchTime.now().uptimeNanoseconds - start) / 1000
+                        if old { reference.append(elapsed) } else { candidate.append(elapsed) }
+                        let expected = term == "波光" ? 100 : (term == "海马" ? 0 : 1)
+                        guard hits.count == expected, first == nil || first == hits else {
+                            throw PassageIndex.Failure.invalidInput
+                        }
+                        first = hits
+                    }
+                }
+                report += " \(term)RefUs=\(reference) candidateUs=\(candidate)"
+            }
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: temp) }
+            let tiny = try PassageIndex(file: temp)
+            try tiny.replace(book: "b", revision: "1", paragraphs: ["⚓雾灯雾灯", "😀海", "a%b_","e\u{301}", "é", "ABab"])
+            try tiny.replace(book: "a", revision: "2", paragraphs: ["雾灯", "海", "😀", "AB"])
+            for word in ["雾灯", "海", "😀海", "😀", "AB", "ab", "%", "_", "e\u{301}", "é", "\u{301}", "\u{0}", " "] {
+                for limit in [1, 100] {
+                    guard try tiny.find(word, limit: limit) == tiny.find(word, limit: limit, reference: true)
+                    else { throw PassageIndex.Failure.invalidInput }
+                }
+            }
+            return report + " paired=verified"
+        }.value
+        log += comparison
+        let dbSize = try db.resourceValues""")
