@@ -4,6 +4,10 @@ bash -n "$0"
 python3 -B ci/check_roadmap.py
 # Instrument only this disposable CI checkout. The production parser and store
 # remain in use. No probe source is part of the ordinary application target.
+if git log -1 --format=%B | grep -Fq "[shared-desk]"; then
+  export SHARED_DESK=1
+  cp ci/SharedDeskTests.swift DuoReaderUITests/SharedDeskTests.swift
+else
 python3 -B - <<'PY'
 from pathlib import Path
 def inject(name, needle, replacement):
@@ -154,6 +158,7 @@ inject("CollectionPassages",'try index.replace(book:', '''if Task.isCancelled {
                     }
                     try index.replace(book:''')
 PY
+fi
 brew install xcodegen
 xcodegen generate
 xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader \
@@ -172,6 +177,15 @@ test "$version" = 27.3
 test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
+if [[ "${SHARED_DESK:-}" == 1 ]]; then
+  python3 -B ci/record_citation.py xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
+    -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+    -derivedDataPath build -parallel-testing-enabled NO \
+    -only-testing:DuoReaderUITests/SharedDeskTests \
+    IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+    DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+  exit
+fi
 if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${DECISION_DISK:-false}" == true ]]; then
     marker=DECISION
