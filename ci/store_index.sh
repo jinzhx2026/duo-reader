@@ -28,6 +28,10 @@ if os.environ.get("READ_CITATION") == "true":
             z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">garden</dc:identifier><dc:title>菜园</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="a" href="page.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
             z.writestr("page.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>菜园</title></head><body><p>{first}</p><p>{second}</p></body></html>')
         return base64.b64encode(buf.getvalue()).decode()
+    if os.environ.get("LISTEN_PATH") == "true":
+        import runpy
+        runpy.run_path("ci/import_listen.py")["instrument"](inject, epub)
+        raise SystemExit(0)
     if os.environ.get("STALE_CITATION") == "true" or os.environ.get("DECISION_DISK") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
                'appendingPathComponent("IsolatedF04Invalid")')
@@ -173,6 +177,18 @@ test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${READ_CITATION:-false}" == true ]]; then
+  if [[ "${LISTEN_PATH:-false}" == true ]]; then
+    result=0
+    python3 -B ci/record_citation.py xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
+      -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+      -derivedDataPath build -parallel-testing-enabled NO \
+      -only-testing:DuoReaderUITests/ImportedAudioTests \
+      IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+      DUO_HINGE_FLAG="$DUO_HINGE_FLAG" || result=1
+    base="$(sim get_app_container "$id" data)/Documents"
+    python3 -B ci/check_import_listen.py "$base" || result=1
+    exit "$result"
+  fi
   if [[ "${DECISION_DISK:-false}" == true ]]; then
     marker=DECISION
     if [[ "${ATLAS_OVERLAY:-false}" == true ]]; then marker=OVERLAY; fi

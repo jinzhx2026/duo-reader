@@ -62,7 +62,7 @@ def record(label, path, options, command=None):
             (out / (label + ".status")).write_text(report + "\n")
             print(report, log.read_text(errors="replace"), flush=True)
     if result:
-        if os.environ.get("BOOK_SOURCES") != "true":
+        if os.environ.get("BOOK_SOURCES") != "true" and os.environ.get("LISTEN_PATH") != "true":
             result.check_returncode()
         if not ready or not alive or status != 0 or path.stat().st_size < 20480:
             raise RuntimeError("No complete citation video")
