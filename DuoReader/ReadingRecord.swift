@@ -9,6 +9,8 @@ struct ReadingAnnotation: Codable, Equatable {
     let subject: String?
     // Retain only terms attested by the quote when the rolling excerpt expires.
     var evidenceTerms: [String]? = nil
+    // Optional for backward compatibility. Only set at a verified capture.
+    fileprivate(set) var capturedRevision: String? = nil
 }
 
 /// Sample books currently have fixed page breaks. Keep the selected page and
@@ -24,13 +26,15 @@ struct ReadingRecord: Codable, Equatable {
         let index: Int
         let text: String
         let terms: [String]
+        var capturedRevision: String? = nil
     }
     private(set) var extracts: [Extract]?
 
-    mutating func remember(_ index: Int, text: String, terms: [String]) {
+    mutating func remember(_ index: Int, text: String, terms: [String], verifiedRevision: String? = nil) {
         guard index >= 0, index < (paragraphCount ?? 0), !text.isEmpty else { return }
         var recent = (extracts ?? []).filter { $0.index != index }
-        recent.append(Extract(index: index, text: String(text.prefix(240)), terms: Array(terms.prefix(6))))
+        recent.append(Extract(index: index, text: String(text.prefix(240)), terms: Array(terms.prefix(6)),
+                              capturedRevision: verifiedRevision))
         extracts = Array(recent.suffix(32))
     }
     private var savedPassages: [PassageLocation]?
@@ -106,9 +110,15 @@ struct ReadingRecord: Codable, Equatable {
         if pages != seen { visited = pages }
     }
 
-    mutating func annotate(_ page: Int, _ annotation: ReadingAnnotation) {
+    mutating func annotate(_ page: Int, _ annotation: ReadingAnnotation, verifiedRevision: String? = nil) {
         var values = notes
         var value = annotation
+        // Never carry a caller-supplied annotation's provenance into a new write.
+        // An edit without verification may preserve provenance only for the exact old quote.
+        let old = values[page]
+        value.capturedRevision = verifiedRevision ?? old.flatMap {
+            $0.quote.utf8.elementsEqual(value.quote.utf8) ? $0.capturedRevision : nil
+        }
         value.text = String(annotation.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800))
         if paragraphCount != nil {
             let current = extracts?.first(where: { $0.index == page })?.terms ?? []
