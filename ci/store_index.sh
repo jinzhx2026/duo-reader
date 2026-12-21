@@ -126,6 +126,10 @@ if os.environ.get("BASELINE") == "true":
                     // CollectionStore cancels""")
     with open("DuoReader/CollectionStore.swift","a") as f:
         f.write(Path("ci/PassageBaseline.swift").read_text())
+    if os.environ.get("WORKER_PAIR") == "true":
+        assert os.environ.get("SEARCH_PHASES") != "true"
+        import runpy
+        runpy.run_path("ci/worker_instrument.py")["instrument"](inject)
     if os.environ.get("SEARCH_PHASES") == "true":
         import runpy
         runpy.run_path("ci/search_phases.py")["instrument"](inject)
@@ -242,6 +246,10 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   echo 'F04 EPUB REOPEN UI PASS'
   cat "$base/f04-atlas.txt"; echo
   grep -Fxq 'F04 ATLAS READONLY PASS replacement=0 archive=0 stale=0 progress=unchanged' "$base/f04-atlas.txt"
+  exit 0
+fi
+if [[ "${WORKER_PAIR:-false}" == true ]]; then
+  SIMCTL_CHILD_SWIFT_DETERMINISTIC_HASHING=1 python3 -B ci/worker_pairs.py "$base"
   exit 0
 fi
 limit=60

@@ -434,6 +434,7 @@ jobs:
           DECISION_DISK: ${{ contains(github.event.head_commit.message, '[decision-disk]') }}
           STALE_CITATION: ${{ contains(github.event.head_commit.message, '[citation-stale]') }}
           READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
+          WORKER_PAIR: ${{ contains(github.event.head_commit.message, '[worker-pair]') }}
           SEARCH_PHASES: ${{ contains(github.event.head_commit.message, '[search-phases]') }}
           BASELINE: ${{ contains(github.event.head_commit.message, '[passage-scale]') }}
           EXPECTED_MODEL: ${{ matrix.model }}
