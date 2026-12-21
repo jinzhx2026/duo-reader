@@ -13,6 +13,7 @@ extension CitationReview.Relation {
 struct CitationBrowser: View {
     typealias Pair = CitationReview.Suggestion
     @ObservedObject var store: CollectionStore
+    let atlas: KnowledgeMap
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
 
@@ -40,8 +41,12 @@ struct CitationBrowser: View {
         let id = UUID()
         let pair: Pair
         let confirm: Bool
+        var grouping = false
     }
     @State private var confirmed: Bool?
+    @State private var grouped = false
+    @State private var preview = [AtlasPresentation.Group]()
+    @State private var conflict = false
     @State private var choice: Choice?
     @State private var write: Task<Void, Never>?
     @State private var decisionError: String?
@@ -84,10 +89,19 @@ struct CitationBrowser: View {
         .disabled(write != nil)
         .interactiveDismissDisabled(write != nil)
         .alert(item: $choice) { action in
-            Alert(title: Text(action.confirm ? "确认这条建议？" : "撤销这条确认？"),
+            if action.grouping {
+                let label = action.confirm ? groupLabel(action.pair) : "撤销分组"
+                return Alert(title: Text(label + "？"),
+                             message: Text(action.confirm
+                                ? "仅改变星图中这两条出处的展示分组。原词条、原句和书籍均保留。"
+                                : "恢复原来的展示分组，保留建议确认和原始出处。"),
+                             primaryButton: .default(Text(label)) { apply(action) },
+                             secondaryButton: .cancel(Text("取消")))
+            }
+            return Alert(title: Text(action.confirm ? "确认这条建议？" : "撤销这条确认？"),
                   message: Text(action.confirm
                     ? "仅在本机记录对这两条原句的判断，不会合并词条或改变阅读进度。"
-                    : "移除本机的确认记录。建议仍可查看，两侧摘录和批注会保留。"),
+                    : "移除本机的确认记录及该建议的手动分组。两侧摘录和批注会保留。"),
                   primaryButton: .default(Text(action.confirm ? "确认建议" : "撤销确认")) { apply(action) },
                   secondaryButton: .cancel(Text("取消")))
         }
@@ -96,15 +110,24 @@ struct CitationBrowser: View {
             write?.cancel()
             choice = nil
             confirmed = nil
+            grouped = false
+            preview = []
+            conflict = false
             decisionError = nil
             loaded = nil
             rows = []
             guard request.active else { return }
             if case let .review(pair) = request.page {
                 do {
-                    let value = try await store.citationConfirmed(pair)
+                    let key = try await store.checkedDecision(pair)
                     guard !Task.isCancelled else { return }
-                    confirmed = value
+                    let record = try store.readCitationDecisions().first { $0.basis == key }
+                    confirmed = record != nil
+                    grouped = record?.display != nil
+                    var projection = AtlasPresentation(atlas)
+                    if projection.project(pair) {
+                        preview = projection.groups.filter { $0.manual == pair }
+                    }
                     rows = [pair]
                 } catch CollectionStore.CitationDecisionError.unavailable {
                     guard !Task.isCancelled else { return }
@@ -125,14 +148,29 @@ struct CitationBrowser: View {
 
     private func apply(_ action: Choice) {
         guard page == .review(action.pair), phase == .active,
-              confirmed == !action.confirm, write == nil else { return }
+              write == nil else { return }
+        if action.grouping {
+            guard confirmed == true, grouped != action.confirm else { return }
+        } else if confirmed == action.confirm || confirmed == nil { return }
         write = Task { @MainActor in
             defer { write = nil }
             do {
-                try await store.setCitationConfirmed(action.confirm, for: action.pair)
-                guard !Task.isCancelled else { return }
-                confirmed = action.confirm
+                if action.grouping {
+                    let change = action.confirm ? AtlasDisplayAction.allowed(for: action.pair.relation) : nil
+                    try await store.setAtlasDisplay(change, for: action.pair, in: atlas)
+                    guard !Task.isCancelled else { return }
+                    grouped = action.confirm
+                } else {
+                    try await store.setCitationConfirmed(action.confirm, for: action.pair)
+                    guard !Task.isCancelled else { return }
+                    confirmed = action.confirm
+                    grouped = false
+                }
+                conflict = false
                 decisionError = nil
+            } catch CollectionStore.CitationDecisionError.conflict {
+                guard !Task.isCancelled else { return }
+                conflict = true
             } catch CollectionStore.CitationDecisionError.unavailable {
                 guard !Task.isCancelled else { return }
                 confirmed = nil
@@ -173,6 +211,20 @@ struct CitationBrowser: View {
         }
     }
 
+    private func groupLabel(_ pair: Pair) -> String {
+        pair.relation == .distinguish ? "分开显示" : "归并显示"
+    }
+
+    @ViewBuilder private func original(_ pair: Pair, left: Bool) -> some View {
+        let side = left ? pair.left : pair.right
+        Text("《\(side.title)》 · 第 \(side.paragraph + 1) 段")
+            .font(.caption).foregroundStyle(.secondary)
+        Text(side.sentence).font(.system(.body, design: .serif))
+            .accessibilityIdentifier(left ? "quote-left" : "quote-right")
+        Button("查看出处") { page = .source(pair, left) }
+            .accessibilityIdentifier(left ? "source-left" : "source-right")
+    }
+
     private func review(_ pair: Pair) -> some View {
         List {
             Section {
@@ -191,15 +243,34 @@ struct CitationBrowser: View {
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier(confirmed ? "decision-revoke" : "decision-confirm")
                     }
+                    if confirmed && (grouped || !preview.isEmpty) {
+                        Button(grouped ? "撤销分组" : groupLabel(pair)) {
+                            choice = Choice(pair: pair, confirm: !grouped, grouping: true)
+                        }
+                        .accessibilityIdentifier(grouped ? "group-undo" : "group-apply")
+                    }
+                    if conflict {
+                        Text("出处与已有分组冲突。原分组已保留，请先撤销冲突的分组。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             }
-            ForEach([true, false], id: \.self) { left in
-                let side = left ? pair.left : pair.right
-                Section("《\(side.title)》 · 第 \(side.paragraph + 1) 段") {
-                    Text(side.sentence).font(.system(.body, design: .serif)).accessibilityIdentifier(left ? "quote-left" : "quote-right")
-                    Button("查看出处") { page = .source(pair, left) }
-                        .accessibilityIdentifier(left ? "source-left" : "source-right")
+            if grouped && !preview.isEmpty {
+                ForEach(preview.indices, id: \.self) { i in
+                    let members = preview[i].members
+                    let heading = members.count == 1 ? "分组 \(i + 1) · \(members[0].term)"
+                        : "同组 · " + members.map(\.term).joined(separator: " / ")
+                    Section {
+                        ForEach(members, id: \.passage.address) { member in
+                            original(pair, left: member.passage.address.book == pair.left.key)
+                        }
+                    } header: {
+                        Text(heading).textCase(nil).accessibilityIdentifier("manual-group-\(i)")
+                    }
                 }
+            } else {
+                Section("原句一") { original(pair, left: true) }
+                Section("原句二") { original(pair, left: false) }
             }
         }
     }

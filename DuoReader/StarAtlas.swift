@@ -186,7 +186,7 @@ struct StarAtlas: View {
             Text("将显示尚未翻到的情节和要点，不会改变阅读进度。")
         }
         .sheet(isPresented: $showCitations) {
-            if let citationStore { CitationBrowser(store: citationStore) }
+            if let citationStore { CitationBrowser(store: citationStore, atlas: graph) }
         }
         .sheet(isPresented: $showIndex) {
             TopicDirectory(topics: graph.index) { name in

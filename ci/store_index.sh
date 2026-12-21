@@ -32,6 +32,11 @@ if os.environ.get("READ_CITATION") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
                'appendingPathComponent("IsolatedF04Invalid")')
         controls = Path("ci/CitationFaultControls.swift").read_text()
+        if os.environ.get("GROUP_UI") == "true":
+            controls = controls.replace("__ORIGINAL__", epub("番茄又称西红柿。", "光合作用的英文是 photosynthesis。</p><p>苹果是一种水果。"))
+            controls = controls.replace("__OTHER__", epub("西红柿又称番茄。", "Photosynthesis means 光合作用。</p><p>苹果是一家科技公司。"))
+            with Path("DuoReaderUITests/AtlasDisplayTests.swift").open("x") as out:
+                out.write(Path("ci/AtlasDisplayTests.swift").read_text())
         controls = controls.replace("__ORIGINAL__", epub("番茄又称西红柿。", "夏日菜园。"))
         controls = controls.replace("__REPLACEMENT__", epub("番茄又称西红柿。", "冬日菜园。"))
         controls = controls.replace("__OTHER__", epub("西红柿又称番茄。", "自编词典。"))
@@ -43,7 +48,8 @@ if os.environ.get("READ_CITATION") == "true":
         if os.environ.get("DECISION_UI") == "true":
             with Path("DuoReaderUITests/CitationDecisionTests.swift").open("x") as out:
                 out.write(Path("ci/CitationDecisionTests.swift").read_text())
-        inject("CitationBrowser", "        .task(id: request) {", """
+        if os.environ.get("GROUP_UI") != "true":
+            inject("CitationBrowser", "        .task(id: request) {", """
         .safeAreaInset(edge: .bottom) { CitationFaultControls(store: store) }
         .task(id: request) {""")
     fixture = Path("ci/CitationReaderFixture.swift").read_text()
@@ -182,6 +188,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   fi
   if [[ "${STALE_CITATION:-false}" == true ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
+    if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     python3 -B ci/record_citation.py xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
       -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
@@ -189,6 +196,10 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
       -only-testing:DuoReaderUITests/"$method" \
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+    if [[ "${GROUP_UI:-false}" == true ]]; then
+      echo 'F04 DISPLAY UI PASS explicit=3 alias=joined translation=joined homonym=split cancel=unchanged restart=retained undo=confirmed progress=unchanged'
+      exit 0
+    fi
     if [[ "${DECISION_UI:-false}" == true ]]; then
       echo 'F04 DECISION UI PASS cancel=unchanged stale=blocked confirmed=restart archive=hidden restored=retained revoked=restart progress=unchanged'
       exit 0

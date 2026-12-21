@@ -33,7 +33,15 @@ struct CitationFaultControls: View {
             record.paragraphCount = opened.paragraphs.count
             record.page = 1
             record.bookmarks = [1]
-            opened.capture(0, key: source.key, quote: opened.paragraphs[0], terms: [], into: &record)
+            if ProcessInfo.processInfo.arguments.contains("-f04Groups") {
+                let terms = title == "菜园" ? ["番茄", "光合作用", "苹果"] : ["西红柿", "Photosynthesis", "苹果"]
+                precondition(opened.paragraphs.count == 3)
+                for i in terms.indices {
+                    opened.capture(i, key: source.key, quote: opened.paragraphs[i], terms: [terms[i]], into: &record)
+                }
+            } else {
+                opened.capture(0, key: source.key, quote: opened.paragraphs[0], terms: [], into: &record)
+            }
             record.save(key: source.key, store: .standard)
             UserDefaults.standard.set(1, forKey: source.key + ".paragraph")
             volumes.append(volume)
