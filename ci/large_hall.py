@@ -22,8 +22,8 @@ def instrument(inject):
             syncPassages()
             ArchiveAudit.record("sync-us-\(baselineSync)-books-\(index.volumes.count)")
         }""")
-    inject("LibraryView", 'FileManager.default.temporaryDirectory.appendingPathComponent("shelf-events.tsv")',
-           'URL.documentsDirectory.appendingPathComponent(ProcessInfo.processInfo.arguments.contains("-warmHall") ? "warm.tsv" : "cold.tsv")')
+    inject("LibraryView", 'private static let file = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-events.tsv")',
+           'private static let file = URL.documentsDirectory.appendingPathComponent(ProcessInfo.processInfo.arguments.contains("-warmHall") ? "warm.tsv" : "cold.tsv")')
     inject("CollectionPassages", "        defer { baseline.us = (DispatchTime.now().uptimeNanoseconds - started) / 1000 }", r"""
         var successful = false
         defer {
