@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 文件变化保护 · 接 5c9bb91，双端 27.3 store-index 待验
+旧逻辑仅比对清单版本与文件存在性。同路径替换后旧搜索摘要仍可见。启动和显式重试在后台串行核对摘要，检索前检查普通文件、可读性、inode、长度与状态时间，失效时仅删除派生索引，原文打开仍核对摘要与原段。未变文件不重复解析。代价为每次启动后台读取馆藏字节、每次检索按册核对元数据，大库性能待量化。
+隔离库扩展空结果、等长替换、旧命中拒绝、错误内容重试、原件恢复、缺失及同路径目录、重启与哨兵。Duo 优先，手机对照，非界面无录屏或折展结论。
+
 ### F03/F02 [#389](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421) 9257bd7 双端 27.3 通过
 - Duo iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/job/156583710897) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413612654) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413792210) 195.77 秒。模拟铰链 0/90/180° 预览 466×678→669×951→669×951，展开后实点“在书中查看”，第 41 段首测与稳定均 (16,28,325,24)，完整在界内且可命中。#388 同处 y≈0 持续不可命中已修复。53.56–59.67、111.15–146.63 秒近黑。
 - iPhone 17 iPhone18,3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/job/156583710265) [截图事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17414461558) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50743439421/artifacts/17413992296) 144.96 秒，未检出 ≥0.25 秒近黑。前后台恢复，正文 (16,62,325,24)，两次可命中。

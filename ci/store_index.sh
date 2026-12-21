@@ -65,4 +65,4 @@ done
 grep -q 'verify=false' "$base/seed.txt"
 grep -q 'verify=true' "$base/verify.txt"
 test "$(cut -d' ' -f2 "$base/seed.txt")" != "$(cut -d' ' -f2 "$base/verify.txt")"
-echo 'F03 STORE PASS 44 paragraphs, delayed cancel, archive, identical reimport, restore, missing file, restart repair, sentinel keys'
+echo 'F03 STORE PASS 44 paragraphs, delayed cancel, archive, identical reimport, restore, missing file, restart repair, sentinel keys, empty vs failed, live same-size replacement, stale rejection, retry mismatch and repair'

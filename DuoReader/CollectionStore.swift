@@ -434,7 +434,7 @@ final class CollectionStore: ObservableObject {
         guard failures >= 0, !task.isCancelled else { throw PassageIndex.Failure.invalidInput }
         let matches = try await passageWorker.search(phrase, root: root, sources: sources)
         guard !task.isCancelled, passageSources == sources else { throw PassageIndex.Failure.invalidInput }
-        return (matches, failures)
+        return matches
     }
 
     func originalPassage(_ match: CollectionPassages.Match) async throws -> [Int: String] {
@@ -446,12 +446,12 @@ final class CollectionStore: ObservableObject {
 
     func retryPassages() {
         passageSources = nil
-        syncPassages()
+        syncPassages(force: true)
     }
 
     // Only call with a successfully loaded or committed manifest. A newer
     // snapshot cancels obsolete parses; the actor drains writes in order.
-    private func syncPassages() {
+    private func syncPassages(force: Bool = false) {
         guard !locked else { return }
         var next: [String: CollectionPassages.Source] = [:]
         for item in index.volumes where item.id.utf8.count == 64 &&
@@ -463,7 +463,7 @@ final class CollectionStore: ObservableObject {
         passageTask?.cancel()
         passageSources = next
         passageTask = Task.detached(priority: .utility) { [passageWorker, root, next] in
-            do { return try await passageWorker.reconcile(root: root, books: next) }
+            do { return try await passageWorker.reconcile(root: root, books: next, force: force) }
             catch is CancellationError { return 0 }
             catch { return -1 } // Derived state is retried on next launch.
         }

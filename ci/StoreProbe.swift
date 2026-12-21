@@ -6,7 +6,7 @@ extension CollectionStore {
         let result = URL.documentsDirectory.appending(path: second ? "verify.txt" : "seed.txt")
         do {
             try await exercisePassages(second)
-            try "PASS pid=\(ProcessInfo.processInfo.processIdentifier) verify=\(second)".write(to: result, atomically: true, encoding: .utf8)
+            try "PASS pid=\(ProcessInfo.processInfo.processIdentifier) verify=\(second) integrity=checked".write(to: result, atomically: true, encoding: .utf8)
         } catch {
             try? "FAIL \(error)".write(to: result, atomically: true, encoding: .utf8)
         }
@@ -85,13 +85,48 @@ extension CollectionStore {
         try require(db.find("quiet shore") == hits)
         defaults.set(19, forKey: mark)
         defaults.set("annotation-sentinel", forKey: key)
+        let file = url(item)
+        let bytes = try Data(contentsOf: file)
+        let (live, clean) = try await searchPassages("quiet shore")
+        try require(clean == 0 && live.count == 44)
+        let (empty, noErrors) = try await searchPassages("absent-phrase")
+        try require(empty.isEmpty && noErrors == 0)
+        func unavailable() async throws {
+            let (rows, failed) = try await searchPassages("quiet shore")
+            try require(rows.isEmpty && failed == 1)
+            try require(db.find("quiet shore").isEmpty && db.revisions().isEmpty)
+            do {
+                _ = try await originalPassage(live[0])
+            } catch { return }
+            throw PassageIndex.Failure.database("stale context")
+        }
+        // Atomic replacement, same byte length and name, manifest unchanged.
+        var changed = bytes
+        changed[changed.count - 1] ^= 1
+        try changed.write(to: file, options: .atomic)
+        try await unavailable()
+        retryPassages()
+        try await settled(1)
+        try await unavailable()
+        try bytes.write(to: file, options: .atomic)
+        retryPassages()
+        try await settled()
+        let (repaired, errors) = try await searchPassages("quiet shore")
+        try require(errors == 0 && repaired.map(\.hit) == hits)
+        try require(defaults.integer(forKey: mark) == 19 && defaults.string(forKey: key) == "annotation-sentinel")
         // Simulate a missing file during reconciliation. Return it before restart.
         let parked = root.appendingPathComponent("parked")
         try FileManager.default.moveItem(at: url(item), to: parked)
-        passageSources = nil
-        syncPassages()
+        try await unavailable()
+        retryPassages()
         try await settled(1)
         try require(db.find(name).isEmpty)
+        // A directory at the expected path still passes fileExists.
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        retryPassages()
+        try await settled(1)
+        try await unavailable()
+        try FileManager.default.removeItem(at: file)
         try FileManager.default.moveItem(at: parked, to: url(item))
     }
 }
