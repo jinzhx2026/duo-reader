@@ -27,3 +27,6 @@
 [#429](https://github.com/jinzhx2026/duo-reader/actions/runs/50864493022) 755cac2 手机 27.3 全流程通过，原片 261.332s，返回 857.667pt 不变，归档与恢复后记录、段落位置未改。Duo 初启按钮存在但激活点无效，原片 196.63s，未证明崩溃。仅 Duo 加前台、启用和窗口几何断言与同模拟器退出码采集，不替换 3D 或坐标点按。
 
 [#430](https://github.com/jinzhx2026/duo-reader/actions/runs/50868022026/job/157007176733) Duo f5062ca 双册完整返回，499.667pt 不变，等长替换与退馆隐藏、恢复通过。第 112 行 Home 后未观察到后台，未执行磁盘检查，未确认退出原因。[原片 293.892s](https://github.com/jinzhx2026/duo-reader/actions/runs/50868022026/artifacts/17467109845)。只测 F05 所需的返回前台书架、明确结束后独立进程核对磁盘，Home 未通过另列。不重开 3D。
+
+## 主题往返预设 · codex/f05-topic-return
+从 04555ab 分出。已有 KnowledgeMap.focus 保留七主题和同段/同页邻接规则。馆藏索引选主题后，点击现有邻点进入对应主题群；左上逐级按主题和 PageAddress 回退，不以数组下标恢复。导入证据用访问记录、原件摘要、版本和整段重新核对。未测不接入。F04 冻结。

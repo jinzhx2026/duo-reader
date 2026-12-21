@@ -31,6 +31,7 @@ struct StarAtlas: View {
     @State private var showCard = false
     @State private var showIndex = false
     @State private var topicFilter: String?
+    @State private var trail = [AtlasFocus]()
     private let closeLeaf: (() -> Void)?
     @State private var whole = false
     @State private var confirmScope = false
@@ -136,7 +137,13 @@ struct StarAtlas: View {
                     case .sky:
                         if let partnerIndex, graph.topics.indices.contains(selection),
                            graph.topics[selection].sources.count > 1 {
-                            pairedSources(graph.topics[selection], other: partnerIndex, wide: wide)
+                            let topic = graph.topics[selection]
+                            let first = min(offset, topic.sources.count - 1)
+                            let other = topic.sources.indices.contains(partnerIndex) && partnerIndex != first
+                                ? partnerIndex : (first + 1) % topic.sources.count
+                            checkedTopic(topic.name, [topic.sources[first], topic.sources[other]], comparing: true) {
+                                pairedSources(topic, other: other, wide: wide)
+                            }
                         } else {
                             chart(size: geo.size, wide: wide)
                         }
@@ -190,10 +197,7 @@ struct StarAtlas: View {
         }
         .sheet(isPresented: $showIndex) {
             TopicDirectory(topics: graph.index, store: citationStore) { name in
-                topicFilter = name
-                graph.focus(on: name)
-                selection = 0
-                offset = 0
+                enterGroup(name)
                 partnerIndex = nil
                 tab = .sky
                 showIndex = false
@@ -226,14 +230,82 @@ struct StarAtlas: View {
         whole = all
     }
 
+    private var currentFocus: AtlasFocus? {
+        guard graph.topics.indices.contains(selection) else { return nil }
+        let topic = graph.topics[selection]
+        guard topic.sources.indices.contains(offset) else { return nil }
+        return AtlasFocus(root: topicFilter, topic: topic.name, address: topic.sources[offset].address)
+    }
+
+    private func enterGroup(_ name: String?, fromNode: Bool = false) {
+        let prior = currentFocus
+        if citationStore != nil, let prior {
+            if name == nil, let global = trail.first {
+                trail.removeAll()
+                restore(global)
+                return
+            }
+            if name != nil && name != prior.root { trail.append(prior) }
+        }
+        let previous = graph.topics.indices.contains(selection) ? graph.topics[selection].sources : []
+        topicFilter = name
+        graph.focus(on: name)
+        selection = 0
+        offset = 0
+        guard let prior, let next = graph.topics.first else { return }
+        if let same = next.sources.firstIndex(where: { $0.address == prior.address }) {
+            offset = same
+        } else if fromNode, let shared = next.sources.firstIndex(where: { candidate in
+            previous.contains { $0.address == candidate.address }
+        }) {
+            offset = shared
+        }
+    }
+
+    private func restore(_ focus: AtlasFocus) {
+        partnerIndex = nil
+        topicFilter = focus.root
+        graph.focus(on: focus.root)
+        guard let index = graph.topics.firstIndex(where: { $0.name == focus.topic }),
+              let source = graph.topics[index].sources.firstIndex(where: { $0.address == focus.address }) else {
+            selection = -1
+            offset = 0
+            return
+        }
+        selection = index
+        offset = source
+    }
+
+    @ViewBuilder private func checkedTopic<C: View>(_ name: String, _ hits: [KnowledgeMap.Passage],
+                                                     comparing: Bool = false, @ViewBuilder content: () -> C) -> some View {
+        if let citationStore, hits.contains(where: { $0.address.book.hasPrefix("owned.") }) {
+            AtlasTopicCheck(store: citationStore, sources: sources, hits: hits, topic: name,
+                            root: topicFilter, leavePair: comparing ? { partnerIndex = nil } : nil,
+                            content: content)
+        } else {
+            content()
+        }
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
-                    .accessibilityIdentifier("atlas-title")
-                Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
-                    .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
-                    .accessibilityIdentifier("atlas-scope")
+            if tab == .sky, let previous = trail.last, partnerIndex == nil {
+                Button {
+                    if let saved = trail.popLast() { restore(saved) }
+                } label: {
+                    Label(previous.root.map { "返回「" + $0 + "」" } ?? "返回全馆", systemImage: "chevron.backward")
+                        .font(.headline).lineLimit(1).frame(minHeight: 44)
+                }
+                .foregroundStyle(palette.ice)
+                .accessibilityIdentifier("atlas-focus-back")
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                        .accessibilityIdentifier("atlas-title")
+                    Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
+                        .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
+                        .accessibilityIdentifier("atlas-scope")
+                }
             }
             Spacer(minLength: 0)
             if citationStore != nil {
@@ -299,8 +371,12 @@ struct StarAtlas: View {
             let content = layout {
                 VStack(spacing: 0) {
                     Constellation(graph: graph, active: selection, palette: palette, sentenceCount: evidence != nil, currentPage: companion?.source.record.page) { i in
-                        selection = i
-                        offset = 0
+                        if citationStore != nil, topicFilter != nil {
+                            if i != selection { enterGroup(graph.topics[i].name, fromNode: true) }
+                        } else {
+                            selection = i
+                            offset = 0
+                        }
                     }
                     .frame(minHeight: 220)
                     HStack(spacing: 13) {
@@ -321,6 +397,8 @@ struct StarAtlas: View {
             } else {
                 ScrollView { content }
             }
+        } else if selection < 0 {
+            Text("此处暂无可核对的原文").accessibilityIdentifier("topic-unavailable")
         } else {
             excerpts
         }
@@ -362,11 +440,14 @@ struct StarAtlas: View {
                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
                 }
             }
-            if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
-            sourceTitle(hit)
-            Text(quote).font(.system(size: 15, design: .serif))
-                .lineSpacing(3).foregroundStyle(palette.printed ? palette.text : palette.silver).lineLimit(3)
-            actions(hit, quote, subject: topic.name)
+            checkedTopic(topic.name, [hit]) {
+                if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
+                sourceTitle(hit)
+                Text(quote).font(.system(size: 15, design: .serif))
+                    .lineSpacing(3).foregroundStyle(palette.printed ? palette.text : palette.silver).lineLimit(3)
+                    .accessibilityIdentifier("atlas-topic-quote")
+                actions(hit, quote, subject: topic.name)
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))

@@ -2,7 +2,7 @@ import SwiftUI
 
 // Only a local import with a committed visit AND a versioned, exact quotation
 // can contribute a paragraph. No reader navigation or progress writes.
-private enum AtlasSourceCheck {
+enum AtlasSourceCheck {
     @MainActor static func load(_ volume: OwnedVolume, in store: CollectionStore) async -> [CitationReview.Evidence]? {
         guard store.index.volumes.contains(volume),
               volume.file == volume.id + ".epub" || volume.file == volume.id + ".txt" else { return nil }
