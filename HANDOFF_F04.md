@@ -93,10 +93,21 @@ AtlasPresentation 从原 KnowledgeMap.index 生成临时展示组。仅已确认
 
 [#408](https://github.com/jinzhx2026/duo-reader/actions/runs/50793934068) 8036b84 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50793934068/job/156750867150) 与 [iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50793934068/job/156750867558) 27.3 模拟器各三个进程通过，含不确认不分组、冲突拒绝、损坏数据保留、退馆与还原、撤销后重启。环路通过拒绝共用端点预防，不构建传递闭包。
 
-## 星图建议依据页 · 局部分组待验
+## 星图建议依据页 · 局部分组用例
 
 仅在星图的建议依据页使用原主题索引生成展示分组。两侧词条都存在且建议已确认，才提供另一步归并显示或分开显示。变更和撤销均弹窗，原星图节点、连线和全馆索引保持不变。两册自编 EPUB，三组固定原句。须验证双端操作、重启和原速录屏。
 
 #409 7cfc101 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/job/156758184574) F04 DISPLAY UI PASS，[原速录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/artifacts/17435894968) 430.103 秒。iPhone 17 测试方法失败，静默日志未显示具体断言。下一批仅手机补测，等待转场后按钮可点击和旧标题消失，输出 XCTest 步骤与结果摘要，不改产品逻辑。
 
 [#410 手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50800719102/job/156773861917) 首进程三组操作完成，直接终止时仍在建议列表。第二进程 library-atlas 存在但 activation point invalid，未进入第二轮星图。后续仅手机验证显式关闭建议、关闭星图、回到书架、退后台终止、重启的路径，保留可点击断言与几何日志，不改产品，不将该路径算作弹层中断恢复通过。
+
+## 2026-12-21 · F04 星图建议依据页局部分组
+
+两侧原词条均在主题索引且原件与采集证据有效，确认建议后才可另行选择归并显示或分开显示。操作与撤销均需明确选择。仅影响该建议页的两处展示。撤销分组保留确认，撤销确认清除对应分组，重新确认不复建。原有无分组字段的决定继续按未分组处理。未改星图原节点、连线、词条、全馆索引或阅读记录。未扩大三组固定例句。
+
+[模型 #408](https://github.com/jinzhx2026/duo-reader/actions/runs/50793934068) 两端各三个独立进程，自编四册。核对别名、跨语言、同名异义、其他同名出处、冲突与错误原件、退馆恢复、重启和撤销。每个版本化出处最多参与一对，不允许链式或闭环连接。拒绝时核对原文件未改。下列两端使用同一产品代码 7cfc101，自编双册 EPUB，操作三组关系、取消、重新打开、撤销、再重启并核对进度。
+
+- [Duo 27.3 · #409](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/job/156758184574) 通过，[连续原速录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/artifacts/17435894968) 430.103 秒，1398×2034，LCD 1。
+- [iPhone 17 27.3 · #411](https://github.com/jinzhx2026/duo-reader/actions/runs/50804583613/job/156786993272) 3570cc0 正常关闭建议与星图、返回书架、退后台终止后重开通过，[连续原速录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50804583613/artifacts/17440914184) 438.428 秒，1206×2622。三次均实际点击星图入口。
+
+手机 #409 失败。[#410](https://github.com/jinzhx2026/duo-reader/actions/runs/50800719102/job/156773861917) 在建议列表直接终止后，第二进程 library-atlas 存在但无法获取有效点击位置。#411 未修改产品或绕过点击，验证了另一条退出路径。中断路径仍待定位，下一步保留弹层终止现场，核对重启窗口、工具栏几何和崩溃日志。两端均为模拟器，无跨屏与真机验收。无连续播放通道，两份录像人工复看均为 0 秒。
