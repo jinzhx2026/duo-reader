@@ -16,6 +16,31 @@ inject("CollectionStore",'private let root: URL = {','''private let root: URL = 
         if ProcessInfo.processInfo.arguments.contains("-storeProbe") {
             return URL.applicationSupportDirectory.appendingPathComponent("IsolatedF03")
         }''')
+import os
+if os.environ.get("BASELINE") == "true":
+    inject("DuoReaderApp", "collection.checkPassageLifecycle()", "collection.benchmarkPassages()")
+    inject("CollectionStore", "    private func syncPassages(force: Bool = false) {", """
+    private var baselineSync: UInt64 = 0
+    private func syncPassages(force: Bool = false) {
+        let started = DispatchTime.now().uptimeNanoseconds
+        defer { baselineSync = (DispatchTime.now().uptimeNanoseconds - started) / 1000 }
+        precondition(Thread.isMainThread)""")
+    inject("CollectionPassages", "    func reconcile(root:", """
+    private(set) var baseline = (hashed: 0, bytes: 0, rows: 0, main: false, us: UInt64(0))
+    func reconcile(root:""")
+    inject("CollectionPassages", "        verified = verified.filter", """
+        let started = DispatchTime.now().uptimeNanoseconds
+        baseline = (0, 0, 0, Thread.isMainThread, 0)
+        defer { baseline.us = (DispatchTime.now().uptimeNanoseconds - started) / 1000 }
+        verified = verified.filter""")
+    inject("CollectionPassages", "                    let id = SHA256", """                    baseline.hashed += 1
+                    baseline.bytes += bytes.count
+                    let id = SHA256""")
+    inject("CollectionPassages", "                    // CollectionStore cancels", """                    baseline.rows += paragraphs.count
+                    // CollectionStore cancels""")
+    with open("DuoReader/CollectionStore.swift","a") as f:
+        f.write(Path("ci/PassageBaseline.swift").read_text())
+    raise SystemExit(0)
 with open("DuoReader/CollectionStore.swift","a") as f:
     f.write(Path("ci/StoreProbe.swift").read_text())
 inject("CollectionPassages",'// CollectionStore cancels', '''let hold = root.appendingPathComponent("hold")
@@ -50,19 +75,31 @@ test "$version" = 27.3
 test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
+limit=60
+if [[ "${BASELINE:-false}" == true ]]; then limit=240; fi
 for phase in seed verify; do
   file="$base/$phase.txt"
   test ! -e "$file"
   sim launch "$id" -storeProbe "-$phase"
-  for n in {1..60}; do
+  for n in $(seq 1 "$limit"); do
     if test -s "$file"; then break; fi
     sleep 1
   done
   cat "$file"; echo
   grep -q '^PASS pid=' "$file"
+  if [[ "${BASELINE:-false}" == true ]]; then
+    db="$base/../Library/Application Support/IsolatedF03/PassageCache/index.sqlite"
+    test "$(sqlite3 -readonly "$db" 'SELECT COUNT(DISTINCT book),COUNT(*) FROM passages;')" = '169|21632'
+  fi
   sim terminate "$id"
 done
 grep -q 'verify=false' "$base/seed.txt"
 grep -q 'verify=true' "$base/verify.txt"
 test "$(cut -d' ' -f2 "$base/seed.txt")" != "$(cut -d' ' -f2 "$base/verify.txt")"
+if [[ "${BASELINE:-false}" == true ]]; then
+  grep -q 'hashed=169 parsedRows=21632 workerMain=false' "$base/seed.txt"
+  grep -q 'hashed=169 parsedRows=0 workerMain=false' "$base/verify.txt"
+  echo 'F03 BASELINE PASS'
+  exit 0
+fi
 echo 'F03 STORE PASS 44 paragraphs, delayed cancel, archive, identical reimport, restore, missing file, restart repair, sentinel keys, empty vs failed, live same-size replacement, stale rejection, retry mismatch and repair'

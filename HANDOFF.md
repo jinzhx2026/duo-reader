@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 大馆服务基线 · 接 43d0a1e，双端 27.3 待验
+ci/PassageBaseline.swift 仅注入临时 store-index 工程，隔离 169 册 × 128 段自编 TXT。首进程批量准备文件并提交清单，次进程按正式启动加载。记录主线程 syncPassages 生成来源并提交任务、后台 reconcile 墙钟微秒、实读摘要字节及解析段数、DB 主文件长度。SQLite 只读核对 169/21632。两字“雾灯”和长词 OrbitLanternAcrossTheReef 字面检索各五次，校验唯一命中第 169 册第 118 段与 UTF-16 范围。Duo 优先、手机对照。非 UI 无录屏，不涵盖大厅首帧、折展与真机，不改生产行为。
+
 ### F03 [#392](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764) 322d508 Duo 27.3 UI 通过
 - [Duo 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/job/156604882061) iPhone19,4，161.212 秒。[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/artifacts/17416945798) 七项 mismatches=0。受控暂停解析后等待可见，放行后空结果。移走隔离 EPUB，原框改查 OrbitLantern，XCUIHinge 0/90/180° 校验尺寸分组、缺一册提示和无旧命中或摘要。恢复原文件后点击正式“重新核对馆藏”，进入第 41 段原文，UTF-16 偏移 6，旧进度第 8 段及批注保留。不是外部文件实时监听测试。
 - [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50750114764/artifacts/17416900837) 210.93 秒，135.08–185.19 秒近黑。复看空态、折叠与展开失败提示及高亮静帧，未完整人工复看，不能确认跨屏连续性、倒扣或真机。测试按钮仅临时 CI 构建可见。
