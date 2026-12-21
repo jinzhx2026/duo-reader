@@ -175,6 +175,10 @@ struct ImportedAudioFixture: View {
         let events = try JSONDecoder().decode([ListenTrace.Event].self, from: Data(contentsOf: ListenPlan.trace))
         guard defaults.integer(forKey: key) == 4,
               ReadingRecord.load(key: book.storageKey, count: ListenPlan.paragraphs.count, store: defaults).page == 4 else { status = "anchor mismatch"; return }
+        if ProcessInfo.processInfo.arguments.contains("-anchorOnly") {
+            status = "disk=5 navigation only"
+            return
+        }
         guard let first = events.first(where: { $0.name == "submit" && $0.page == 3 }) else {
             status = "disk=5 no-submit"
             return

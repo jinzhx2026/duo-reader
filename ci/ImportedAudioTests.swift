@@ -5,7 +5,9 @@ final class ImportedAudioTests: XCTestCase {
     func testEPUB() { runFormat("epub") }
     func testTXT() { runFormat("txt") }
 
-    private func runFormat(_ ext: String) {
+    func testEPUBReturn() { runFormat("epub", navigation: true) }
+
+    private func runFormat(_ ext: String, navigation: Bool = false) {
         continueAfterFailure = false
         let lines = __LINES__
         let app = XCUIApplication()
@@ -41,7 +43,7 @@ final class ImportedAudioTests: XCTestCase {
             let chapter = number < 4 ? lines[0] : lines[3]
             let heading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", chapter)).firstMatch
             XCTAssertTrue(heading.waitForExistence(timeout: 12), chapter)
-            if heard {
+            if heard && !navigation {
                 func follow() -> Bool {
                     let callback = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "已跟读"), object: position)
                     let result = XCTWaiter.wait(for: [callback], timeout: 44)
@@ -70,21 +72,35 @@ final class ImportedAudioTests: XCTestCase {
         page(3)
         tap("owned-tools")
         tap("listen-now")
-        lamp(3, heard: true)
+        if navigation {
+            let cancel = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "lamp-play", "暂停")).firstMatch
+            if cancel.waitForExistence(timeout: 5) { cancel.tap() }
+            XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 12))
+        }
+        lamp(3, heard: !navigation)
         tap("lamp-next")
         lamp(4, heard: false)
         tap("lamp-next")
         lamp(5, heard: false)
-        tap("lamp-play")
-        lamp(5, heard: true)
+        if !navigation {
+            tap("lamp-play")
+            lamp(5, heard: true)
+        }
         tap("lamp-close")
         page(5)
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
+        if navigation { app.launchArguments.append("-anchorOnly") }
         app.launchArguments.append("-audioCheck")
         app.launch()
         let proof = app.staticTexts["audio-proof"].firstMatch
         XCTAssertTrue(proof.waitForExistence(timeout: 65))
+        if navigation {
+            print("A04 NAV", proof.label)
+            XCTAssertEqual(proof.label, "disk=5 navigation only")
+            app.terminate()
+            return
+        }
         print("A04", ext, "separate write control", proof.label)
         XCTAssertTrue(proof.label.hasPrefix("disk=5 firstBufferMs="), proof.label)
         XCTAssertTrue(proof.label.contains("signalBufferMs="))

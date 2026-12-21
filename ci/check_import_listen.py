@@ -14,6 +14,13 @@ for ext in (("epub",) if os.getenv("AUDIO_EPUB_ONLY") == "1" else ("epub", "txt"
                   e["identifier"], e["language"], e["same"], flush=True)
         actions = [(e["name"], e["page"]) for e in events
                    if not e["name"].startswith("stage-") and e["name"] not in ("range", "didStart", "finished")]
+        if os.getenv("AUDIO_NAV") == "1":
+            assert actions[0] == ("request", 3)
+            assert actions[1:-3] in [[("pause", 3)], [("submit", 3), ("pause", 3)], []], actions
+            assert actions[-3:] == [("turn", 4), ("turn", 5), ("return", 5)], actions
+            assert all(e["same"] for e in events if e["name"] == "submit")
+            print("A04 NAV ONLY", actions, flush=True)
+            continue
         expected = [("request", 3), ("submit", 3), ("pause", 3), ("turn", 4), ("turn", 5),
                     ("request", 5), ("submit", 5), ("pause", 5), ("return", 5)]
         if actions == [("request", 3)] + expected:
