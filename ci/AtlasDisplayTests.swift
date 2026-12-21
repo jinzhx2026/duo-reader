@@ -17,9 +17,29 @@ final class AtlasDisplayTests: XCTestCase {
             alert.buttons[text].tap()
             XCTAssertTrue(alert.waitForNonExistence(timeout: 10))
         }
+        func closeToShelf() {
+            tap("citation-close")
+            tap("atlas-close")
+            let atlas = app.buttons["library-atlas"].firstMatch
+            XCTAssertTrue(atlas.waitForExistence(timeout: 30))
+            XCTAssertTrue(atlas.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15) || app.state == .runningBackgroundSuspended)
+            app.terminate()
+            XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
+        }
         func open(_ seed: Bool) {
             app.launchArguments = ["-storeProbe", "-f04Atlas", "-f04Groups", seed ? "-f04Invalid" : "-f04ResumeDecision"]
             app.launch()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 25))
+            let button = app.buttons["library-atlas"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 35))
+            let ready = NSPredicate { _, _ in
+                let frame = button.frame
+                print("F04 atlas geometry \(frame) window=\(app.frame) state=\(app.state.rawValue)")
+                return !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: button)], timeout: 20), .completed)
             tap("library-atlas")
             tap("atlas-citations")
         }
@@ -68,7 +88,7 @@ final class AtlasDisplayTests: XCTestCase {
             verifyGroups(i)
             tap("citation-back")
         }
-        app.terminate()
+        closeToShelf()
 
         open(false)
         for i in 0...2 {
@@ -86,7 +106,7 @@ final class AtlasDisplayTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["manual-group-0"].waitForNonExistence(timeout: 10))
             tap("citation-back")
         }
-        app.terminate()
+        closeToShelf()
         open(false)
         for i in 0...2 {
             select(i)
@@ -95,7 +115,7 @@ final class AtlasDisplayTests: XCTestCase {
             XCTAssertFalse(app.buttons["group-undo"].exists)
             tap("citation-back")
         }
-        app.terminate()
+        closeToShelf()
         app.launchArguments = ["-storeProbe", "-f04After"]
         app.launch()
         XCTAssertTrue(app.staticTexts["citation-unchanged"].waitForExistence(timeout: 25))
