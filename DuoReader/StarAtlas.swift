@@ -277,7 +277,7 @@ struct StarAtlas: View {
     }
 
     @ViewBuilder private func checkedTopic<C: View>(_ name: String, _ hits: [KnowledgeMap.Passage],
-                                                     comparing: Bool = false, @ViewBuilder content: () -> C) -> some View {
+                                                     comparing: Bool = false, @ViewBuilder content: @escaping () -> C) -> some View {
         if let citationStore, hits.contains(where: { $0.address.book.hasPrefix("owned.") }) {
             AtlasTopicCheck(store: citationStore, sources: sources, hits: hits, topic: name,
                             root: topicFilter, leavePair: comparing ? { partnerIndex = nil } : nil,
