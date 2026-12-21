@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D03 · 减少动态效果短断点
+基线 fb6d4bd，复用 #373。LibraryView 的 reduceMotion 为系统 accessibilityReduceMotion 或 AppStorage desk.quiet。优先通过隔离模拟器启动参数设置 App 偏好并实测读取值，不冒充操作系统设置。Duo 原生抽屉 HStack；备用纵排需 sideTools 且 barEdge 为空，普通 iPhone 无铰链。下一步在半折与展开实拖、撤销、复位，独立核对静态缩放和偏移。连续出界再回落须区分模型与系统手势。仅 27.3，未新跑 CI。
+
 ### D03 · [#373](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578) bbd942b 双端横排通过
 - Duo 模拟器 iPhone19,4 27.3 testDuoLens 128.570 秒。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17396391227) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17396058523) 166.44 秒，127.535–144.280 秒近黑。折叠实际拖动，XCUIHinge 展开、合回后复查地理、长河落日、边界与可命中性，合回轻点恢复。未在内屏重复拖动。外屏录像无法证明连续交接。
 - iPhone 17 模拟器 iPhone18,3 27.3 testPhoneLens 78.026 秒。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17395783337) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17395902238) 127.08 秒，无 ≥0.25 秒近黑段。两端以宽 160、98% 近黑检测。
