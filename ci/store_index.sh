@@ -32,6 +32,9 @@ if os.environ.get("READ_CITATION") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
                'appendingPathComponent("IsolatedF04Invalid")')
         controls = Path("ci/CitationFaultControls.swift").read_text()
+        if os.environ.get("BOOK_SOURCES") == "true":
+            import runpy
+            controls = runpy.run_path("ci/book_sources.py")["prepare"](controls, epub, inject)
         if os.environ.get("GROUP_UI") == "true":
             controls = controls.replace("__ORIGINAL__", epub("番茄又称西红柿。", "光合作用的英文是 photosynthesis。</p><p>苹果是一种水果。"))
             controls = controls.replace("__OTHER__", epub("西红柿又称番茄。", "Photosynthesis means 光合作用。</p><p>苹果是一家科技公司。"))
@@ -48,7 +51,7 @@ if os.environ.get("READ_CITATION") == "true":
         if os.environ.get("DECISION_UI") == "true":
             with Path("DuoReaderUITests/CitationDecisionTests.swift").open("x") as out:
                 out.write(Path("ci/CitationDecisionTests.swift").read_text())
-        if os.environ.get("GROUP_UI") != "true":
+        if os.environ.get("GROUP_UI") != "true" and os.environ.get("BOOK_SOURCES") != "true":
             inject("CitationBrowser", "        .task(id: request) {", """
         .safeAreaInset(edge: .bottom) { CitationFaultControls(store: store) }
         .task(id: request) {""")
@@ -130,8 +133,6 @@ if os.environ.get("BASELINE") == "true":
         assert os.environ.get("SEARCH_PHASES") != "true"
         import runpy
         runpy.run_path("ci/worker_instrument.py")["instrument"](inject)
-        if os.environ.get("DB_PHASES") == "true":
-            runpy.run_path("ci/db_phases.py")["instrument"](inject)
     if os.environ.get("SEARCH_PHASES") == "true":
         import runpy
         runpy.run_path("ci/search_phases.py")["instrument"](inject)
@@ -197,6 +198,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   fi
   if [[ "${STALE_CITATION:-false}" == true ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
+    if [[ "${BOOK_SOURCES:-false}" == true ]]; then method=BookSourceTests/testRoundTrip; fi
     if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     function citation_test_summary() {
@@ -220,6 +222,10 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     fi
     if [[ "${DECISION_UI:-false}" == true ]]; then
       echo 'F04 DECISION UI PASS cancel=unchanged stale=blocked confirmed=restart archive=hidden restored=retained revoked=restart progress=unchanged'
+      exit 0
+    fi
+    if [[ "${BOOK_SOURCES:-false}" == true ]]; then
+      echo 'F05 BOOK SOURCES PASS two-books visited-only exact=true position=restored replacement=blocked archive=blocked progress=unchanged'
       exit 0
     fi
     echo 'F04 STALE UI PASS opposite-replacement=left+right blocked=source+review restored=rechecked archive=hidden recovered=visible progress=unchanged'
