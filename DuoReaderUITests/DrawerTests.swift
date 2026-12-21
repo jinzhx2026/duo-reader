@@ -1013,4 +1013,87 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func sourceChanges(pose: (Int) throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest", "-sourceChanges"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try tap(app.buttons["library-store"])
+        let picker = app.buttons["source-language"]
+        try tap(picker)
+        try tap(app.buttons["English"])
+        let all = app.descendants(matching: .any)
+        func reveal(_ item: XCUIElement, top: Bool = false) {
+            for _ in 0..<5 {
+                if item.exists && item.isHittable { return }
+                if top { app.swipeDown() } else { app.swipeUp() }
+            }
+            XCTAssertTrue(item.exists && item.isHittable, item.debugDescription)
+        }
+        for i in 0...4 {
+            let event = app.buttons["signal-\(i)"]
+            reveal(event, top: true)
+            if i > 0 { try pose(i) }
+            let region = ["美国","中国大陆","本地典藏","本地典藏","本地典藏"][i]
+            XCTAssertTrue(app.staticTexts["scope-" + region].waitForExistence(timeout: 12))
+            XCTAssertFalse(app.segmentedControls.buttons["国际"].exists)
+            XCTAssertTrue(picker.label.contains("English") || (picker.value as? String)?.contains("English") == true)
+            if i >= 2 {
+                XCTAssertTrue(app.staticTexts[i == 3 ? "source-offline" : "source-unconfirmed"].exists)
+                XCTAssertEqual(app.staticTexts["source-offline"].exists, i == 3)
+            }
+            _ = capture("policy-\(i)")
+            reveal(app.staticTexts["source-rights"])
+            let cn = all["source-cn"]
+            let direct = all["direct-Python for Everybody"]
+            let detail = all["us-detail-11"]
+            if i == 0 {
+                reveal(direct)
+                reveal(detail)
+                XCTAssertFalse(cn.exists)
+            } else {
+                if i == 1 { reveal(cn) }
+                else {
+                    reveal(app.buttons["classic-陋室铭"])
+                    XCTAssertFalse(cn.exists)
+                }
+                XCTAssertFalse(direct.exists || detail.exists)
+            }
+            _ = capture("entries-\(i)")
+            print("D06 dynamic \(i) \(region) \(app.frame.size)")
+            if i < 4 {
+                reveal(event, top: true)
+                try tap(event)
+            }
+        }
+        try tap(app.buttons["collection-back"])
+        try tap(app.buttons["personal-shelf"])
+        verifyItem("文学1", "文学，1-A02")
+        verifyItem("文学2", "文学，1-A03")
+        print("D06 inventory intact")
+    }
+
+    func testPhoneChanges() throws { try sourceChanges { _ in } }
+    func testDuoChanges() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try sourceChanges { i in
+            if i == 3 { return }
+            let angle: CGFloat = i == 1 ? .pi / 2 : (i == 2 ? .pi : 0)
+            h.angle = angle
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(min(app.frame.width, app.frame.height) > 550, i != 4)
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

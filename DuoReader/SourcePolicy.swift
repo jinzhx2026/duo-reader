@@ -56,6 +56,40 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
     private let coder = CLGeocoder()
     private var enabled = false
     private var generation = 0
+    private var requestedAt = Date.distantFuture
+    private var session = 0
+    private var pathMonitor: NWPathMonitor?
+    private var expiry: Task<Void, Never>?
+    private var authorized: Bool {
+        manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways
+    }
+    #if targetEnvironment(simulator)
+    let testingChanges = ProcessInfo.processInfo.arguments.contains("-sourceChanges")
+    @Published private(set) var step = 0
+    func advance() {
+        guard testingChanges, step < 4 else { return }
+        step += 1
+        inject()
+    }
+    private func inject() {
+        shop = "USA"
+        shopReady = true
+        applyPath(step != 3, token: session)
+        let stale = generation
+        refresh(automatic: true)
+        checking = true
+        finish("JP", request: stale)
+        precondition(checking && country == nil)
+        if step <= 1 {
+            finish(step == 0 ? "US" : "CN", request: generation)
+        } else { finish(nil, request: generation) }
+        finish("US", request: stale)
+        applyPath(false, token: session - 1)
+        precondition(country == (step == 0 ? "US" : step == 1 ? "CN" : nil))
+        precondition(online == (step != 3))
+        ArchiveAudit.record("D06-transition-\(step)-stale-ignored")
+    }
+    #endif
 
     override init() {
         super.init()
@@ -86,7 +120,26 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
     }
     #endif
 
+    private func applyPath(_ available: Bool, token: Int) {
+        guard session == token else { return }
+        if !available || online == false { refresh(automatic: available) }
+        online = available
+    }
+
+    private func finish(_ code: String?, request: Int) {
+        guard enabled, checking, request == generation else { return }
+        generation += 1
+        country = SourcePolicy.valid(code)
+        checking = false
+    }
+
     func observe() async {
+        guard !Task.isCancelled else { return }
+        clear()
+        let token = session
+        #if targetEnvironment(simulator)
+        if testingChanges { inject(); return }
+        #endif
         #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-regionProof") {
             verifySourceRules()
@@ -99,31 +152,30 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         #endif
         shopReady = false
         let monitor = NWPathMonitor()
-        let paths = AsyncStream<Bool> { continuation in
-            monitor.pathUpdateHandler = { continuation.yield($0.status == .satisfied) }
+        pathMonitor = monitor
+        monitor.pathUpdateHandler = { [weak self] path in
+            let available = path.status == .satisfied
+            Task { @MainActor in self?.applyPath(available, token: token) }
         }
         monitor.start(queue: DispatchQueue(label: "reader.source.path"))
-        let network = Task {
-            for await available in paths {
-                guard !Task.isCancelled else { break }
-                if online == false && available { refresh(automatic: true) }
-                online = available
-            }
-        }
-        defer { network.cancel(); monitor.cancel() }
+        defer { if token == session { clear() } }
         refresh(automatic: true)
         let updates = StoreKit.Storefront.updates
         let current = await StoreKit.Storefront.current
-        guard !Task.isCancelled else { return }
+        guard token == session, !Task.isCancelled else { return }
         shop = current?.countryCode
         shopReady = true
         for await value in updates {
-            guard !Task.isCancelled else { return }
+            guard token == session, !Task.isCancelled else { return }
+            if online != false { refresh(automatic: true) }
             shop = value.countryCode
         }
     }
 
     func clear() {
+        session += 1
+        pathMonitor?.cancel()
+        pathMonitor = nil
         refresh(automatic: false)
         online = nil
         shop = nil
@@ -136,16 +188,21 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         #endif
         enabled = automatic
         generation += 1
+        expiry?.cancel()
         manager.stopUpdatingLocation()
         coder.cancelGeocode()
         checking = false
         country = nil
         guard automatic else { return }
+        #if targetEnvironment(simulator)
+        if testingChanges { return }
+        #endif
         switch manager.authorizationStatus {
         case .notDetermined:
             if ask { manager.requestWhenInUseAuthorization() }
         case .authorizedAlways, .authorizedWhenInUse:
             checking = true
+            requestedAt = Date()
             manager.requestLocation()
             let request = generation
             Task {
@@ -162,17 +219,33 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        #if targetEnvironment(simulator)
+        if testingChanges { return }
+        #endif
         if enabled { refresh(automatic: true) }
     }
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { checking = false }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard enabled, checking else { return }
+        finish(nil, request: generation)
+        coder.cancelGeocode()
+    }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard enabled, checking, let fix = locations.last, abs(fix.timestamp.timeIntervalSinceNow) < 600 else { return }
+        guard enabled, checking, authorized, let fix = locations.last,
+              fix.horizontalAccuracy >= 0, fix.timestamp >= requestedAt,
+              abs(fix.timestamp.timeIntervalSinceNow) < 15 else { return }
         let request = generation
         Task {
+            guard enabled, checking, authorized, generation == request else { return }
             let code = try? await coder.reverseGeocodeLocation(fix).first?.isoCountryCode
-            guard enabled, generation == request else { return }
-            country = SourcePolicy.valid(code)
-            checking = false
+            guard enabled, checking, generation == request else { return }
+            finish(authorized ? code : nil, request: request)
+            guard country != nil else { return }
+            let accepted = generation
+            expiry = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(300)) } catch { return }
+                guard let self, self.generation == accepted, self.enabled else { return }
+                self.refresh(automatic: true)
+            }
         }
     }
 }
@@ -193,9 +266,15 @@ struct SourceLibrary: View {
     @AppStorage("collection.language") private var preference = CatalogLanguage.automatic
     @Environment(\.scenePhase) private var phase
     private var country: String? { locator.country ?? SourcePolicy.valid(locale.region?.identifier) }
+    private var fallbackRegion: String? {
+        #if targetEnvironment(simulator)
+        if locator.testingChanges { return "US" }
+        #endif
+        return locale.region?.identifier
+    }
     private var scope: CatalogScope {
         guard phase == .active, locator.shopReady, !locator.checking else { return .local }
-        return SourcePolicy.scope(shop: locator.shop, fix: locator.country, system: locale.region?.identifier,
+        return SourcePolicy.scope(shop: locator.shop, fix: locator.country, system: fallbackRegion,
                                   online: locator.online == true)
     }
     private var language: CatalogLanguage {
@@ -206,15 +285,23 @@ struct SourceLibrary: View {
     var body: some View {
         List {
             Section {
+                #if targetEnvironment(simulator)
+                if locator.testingChanges {
+                    Button("模拟事件 \(locator.step)") {
+                        precondition(store.index.volumes.map(\.title) == ["文学1", "文学2"])
+                        locator.advance()
+                    }.accessibilityIdentifier("signal-\(locator.step)")
+                }
+                #endif
                 Text("自动书源 · " + scope.rawValue).accessibilityIdentifier("scope-" + scope.rawValue)
                 Button("使用大致位置判断地区") { locator.refresh(automatic: true, ask: true) }
                     .disabled(locator.checking || store.busy)
                 if locator.online == false {
-                    Text("当前离线，已入馆的书可在书架阅读。联网后自动更新，也可重新打开书店重试。")
+                    Text("当前离线，已入馆的书可在书架阅读。联网后自动更新，也可重新打开书店重试。").accessibilityIdentifier("source-offline")
                 } else if locator.checking || !locator.shopReady {
                     Text("正在核对可用书源…")
                 } else if scope == .local {
-                    Text("暂时无法确认地区，先显示本地内容。已入馆的书仍可在书架阅读。")
+                    Text("暂时无法确认地区，先显示本地内容。已入馆的书仍可在书架阅读。").accessibilityIdentifier("source-unconfirmed")
                 }
                 Picker("图书语言", selection: $preference) {
                     ForEach(CatalogLanguage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -224,7 +311,7 @@ struct SourceLibrary: View {
             }
             Section("版权与使用说明") {
                 Text("仅导入您有权使用的版本。免费阅览不等于允许复制或传播。原著、译本、注释与插图的权利可能不同，请遵守所在地法律与来源许可。第三方内容及可用性由来源方维护，本应用不授予额外权利，不提供解密或绕过访问限制的服务。")
-                    .font(.footnote)
+                    .font(.footnote).accessibilityIdentifier("source-rights")
             }
             if let message = store.message { Text(message).foregroundStyle(.cyan).accessibilityIdentifier("source-message") }
             Group {
@@ -250,7 +337,7 @@ struct SourceLibrary: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 Button { store.download(source) } label: {
                                     Label(source.title, systemImage: "arrow.down.circle")
-                                }.buttonStyle(.borderless).disabled(store.busy)
+                                }.buttonStyle(.borderless).disabled(store.busy).accessibilityIdentifier("direct-" + source.title)
                                 Text(source.author + " · " + source.rights).font(.caption)
                                 Link(source.site + " ↗", destination: source.page).buttonStyle(.borderless).font(.caption)
                             }
@@ -265,7 +352,7 @@ struct SourceLibrary: View {
                                             Text(item.title)
                                             Text(item.author + " · Project Gutenberg").font(.caption)
                                         }
-                                    }
+                                    }.accessibilityIdentifier("us-detail-\(item.id)")
                                 }
                             }
                             Text("来源页将这些版本列为美国公版。打开详情选择 EPUB，下载后分享到知树阅读。").font(.caption)

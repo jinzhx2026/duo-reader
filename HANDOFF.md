@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06/D07 · 接 43f7d59，书店动态更新专项
+旧代码容许 600 秒缓存，Storefront.updates 沿用旧定位，失败后编码可回写。增加会话与请求校验，退出取消网络观察和刷新，位置须为本次请求、授权仍有效，最多 5 分钟后重查。商店变化及复网重新定位，断网清除。保留自动限制，无手选。
+隔离脚本 USA/US→USA/CN→拒绝→离线→复网仍拒绝，逐步注入过期回调；实点 English，查版权、直下/详情/官网/预装入口、返回两册书位。Duo 27.3 半折展开合回、手机对照待跑。模拟信号不等同系统撤权、商店切换或实网。
+
 ### D06/D07 · [#378](https://github.com/jinzhx2026/duo-reader/actions/runs/50710667543) 58513b7 双端 27.3 通过
 - Duo iPhone19,4 104.750s。XCUIHinge 466×678→669×951→466×678，合回再开。旧国际参数、模拟美区商店与大陆粗略位置冲突，真实大厅书店切 English，四次均锁大陆、识典可命中，无手选国际。复看[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50710667543/artifacts/17400771727) 8 张缩略图，版权提示和大陆官网保留。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50710667543/artifacts/17399864403) 130.59s，70.26–83.86s 黑段，内屏截图单列。
 - iPhone 17 iPhone18,3 86.732s，同路径打开、重开通过。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50710667543/artifacts/17400543397) 4 张缩略图已看。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50710667543/artifacts/17400208681) 132.36s 未检出黑段。两端均未人工全速通看。

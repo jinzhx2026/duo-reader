@@ -24,6 +24,11 @@ elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
+if [[ "${CHANGES:-false}" == true ]]; then
+  testcase=testPhoneChanges
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoChanges; fi
+  RECENT=true
+fi
 if [[ "${REGION:-false}" == true ]]; then
   testcase=testPhoneRegion
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoRegion; fi
@@ -96,6 +101,14 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${CHANGES:-false}" == true ]]; then
+  for step in 0 1 2 3 4; do
+    grep -F "D06-transition-$step-stale-ignored" drawer/events.txt
+    grep -F "D06 dynamic $step " drawer/test.log
+  done
+  grep -F "D06 inventory intact" drawer/test.log
+  exit 0
+fi
 if [[ "${REGION:-false}" == true ]]; then
   grep -F 'D06-matrix-14x2-language-3' drawer/events.txt
   grep -F 'D06 locked cover' drawer/test.log
