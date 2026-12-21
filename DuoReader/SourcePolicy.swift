@@ -1,20 +1,35 @@
 import SwiftUI
 import CoreLocation
 
-enum Territory: String, CaseIterable {
-    case automatic = "自动", mainland = "中国大陆", international = "国际"
+import StoreKit
+import Network
+
+enum CatalogScope: String {
+    case local = "本地典藏", mainland = "中国大陆", general = "通用书源", us = "美国"
 }
 enum CatalogLanguage: String, CaseIterable {
     case automatic = "跟随系统", chinese = "中文", english = "English", all = "全部语言"
 }
 
 enum SourcePolicy {
-    static func domestic(_ mode: Territory, country: String?, system: String?) -> Bool {
-        switch mode {
-        case .mainland: return true
-        case .international: return false
-        case .automatic: return ["CN", ""].contains((country ?? system ?? "").uppercased())
-        }
+    private static let countries = Set(Locale.Region.isoRegions.map { $0.identifier })
+    static func valid(_ value: String?) -> String? {
+        guard let code = value?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+              code.utf8.count == 2, !["ZZ","EU","UN","QO","XA","XB"].contains(code),
+              countries.contains(code) else { return nil }
+        return code
+    }
+
+    // StoreKit supplies alpha-3. Never promote a system locale to proof of US rights.
+    static func scope(shop: String?, fix: String?, system: String?, online: Bool) -> CatalogScope {
+        guard online else { return .local }
+        let location = valid(fix)
+        let fallback = valid(system)
+        let account = shop?.uppercased()
+        if location == "CN" || account == "CHN" || (location == nil && fallback == "CN") { return .mainland }
+        guard let location else { return .local }
+        if location == "US" && account == "USA" { return .us }
+        return .general
     }
 
     static func language(_ setting: CatalogLanguage, preferences: [String], country: String?) -> CatalogLanguage {
@@ -34,6 +49,9 @@ enum SourcePolicy {
 final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published private(set) var country: String?
     @Published private(set) var checking = false
+    @Published private(set) var shop: String?
+    @Published private(set) var online: Bool?
+    @Published private(set) var shopReady = false
     private let manager = CLLocationManager()
     private let coder = CLGeocoder()
     private var enabled = false
@@ -45,7 +63,77 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         manager.delegate = self
     }
 
+    #if targetEnvironment(simulator)
+    private func verifySourceRules() {
+        let rows: [(String?,String?,String?,CatalogScope)] = [
+            ("USA","CN","US",.mainland), ("CHN","US","US",.mainland),
+            ("USA","US","CN",.us), ("JPN","JP","US",.general),
+            ("USA","DE","US",.general), ("FRA","US","US",.general),
+            (nil,"CN","US",.mainland), (nil,"US","US",.general),
+            ("USA",nil,"CN",.mainland), ("USA",nil,"US",.local),
+            (nil,nil,nil,.local), (nil,"ZZ","001",.local),
+            ("CHN",nil,nil,.mainland), ("USA"," cn ","US",.mainland)
+        ]
+        for (shop, fix, system, expected) in rows {
+            precondition(SourcePolicy.scope(shop: shop, fix: fix, system: system, online: true) == expected)
+            precondition(SourcePolicy.scope(shop: shop, fix: fix, system: system, online: false) == .local)
+        }
+        precondition(SourcePolicy.language(.automatic, preferences: ["ja","en-US"], country: "US") == .english)
+        precondition(SourcePolicy.language(.english, preferences: ["zh"], country: "CN") == .english)
+        precondition(SourcePolicy.language(.automatic, preferences: ["zh-Hans"], country: "JP") == .chinese)
+        precondition(OfflineClassic.works.count == 3 && BookSource.catalog.count == 6)
+        ArchiveAudit.record("D06-matrix-14x2-language-3")
+    }
+    #endif
+
+    func observe() async {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-regionProof") {
+            verifySourceRules()
+            shop = "USA"
+            country = "CN"
+            online = true
+            shopReady = true
+            return
+        }
+        #endif
+        shopReady = false
+        let monitor = NWPathMonitor()
+        let paths = AsyncStream<Bool> { continuation in
+            monitor.pathUpdateHandler = { continuation.yield($0.status == .satisfied) }
+        }
+        monitor.start(queue: DispatchQueue(label: "reader.source.path"))
+        let network = Task {
+            for await available in paths {
+                guard !Task.isCancelled else { break }
+                if online == false && available { refresh(automatic: true) }
+                online = available
+            }
+        }
+        defer { network.cancel(); monitor.cancel() }
+        refresh(automatic: true)
+        let updates = StoreKit.Storefront.updates
+        let current = await StoreKit.Storefront.current
+        guard !Task.isCancelled else { return }
+        shop = current?.countryCode
+        shopReady = true
+        for await value in updates {
+            guard !Task.isCancelled else { return }
+            shop = value.countryCode
+        }
+    }
+
+    func clear() {
+        refresh(automatic: false)
+        online = nil
+        shop = nil
+        shopReady = false
+    }
+
     func refresh(automatic: Bool, ask: Bool = false) {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-regionProof") { return }
+        #endif
         enabled = automatic
         generation += 1
         manager.stopUpdatingLocation()
@@ -83,7 +171,7 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
         Task {
             let code = try? await coder.reverseGeocodeLocation(fix).first?.isoCountryCode
             guard enabled, generation == request else { return }
-            country = code
+            country = SourcePolicy.valid(code)
             checking = false
         }
     }
@@ -101,45 +189,46 @@ struct SourceLibrary: View {
     ]
     @EnvironmentObject private var store: CollectionStore
     @StateObject private var locator = RegionLocator()
-    @AppStorage("collection.region") private var mode = Territory.automatic
+    @Environment(\.locale) private var locale
     @AppStorage("collection.language") private var preference = CatalogLanguage.automatic
     @Environment(\.scenePhase) private var phase
-    private var country: String? { locator.country ?? Locale.autoupdatingCurrent.region?.identifier }
-    private var mainland: Bool {
-        SourcePolicy.domestic(mode, country: locator.country, system: Locale.autoupdatingCurrent.region?.identifier)
+    private var country: String? { locator.country ?? SourcePolicy.valid(locale.region?.identifier) }
+    private var scope: CatalogScope {
+        guard phase == .active, locator.shopReady, !locator.checking else { return .local }
+        return SourcePolicy.scope(shop: locator.shop, fix: locator.country, system: locale.region?.identifier,
+                                  online: locator.online == true)
     }
     private var language: CatalogLanguage {
-        if mainland && preference == .automatic { return .chinese }
+        if scope == .mainland && preference == .automatic { return .chinese }
         return SourcePolicy.language(preference, preferences: Locale.preferredLanguages, country: country)
     }
 
     var body: some View {
         List {
             Section {
-                Picker("书源地区", selection: $mode) {
-                    ForEach(Territory.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented).disabled(store.busy)
-                if mode == .automatic {
-                    Button("使用大致位置判断地区") { locator.refresh(automatic: true, ask: true) }
-                        .disabled(locator.checking || store.busy)
-                    Text(locator.checking ? "正在判断地区…" :
-                            (locator.country == nil ? "按系统地区 · " : "按当前定位 · ") +
-                            (mainland ? "中国大陆" : "国际") + "（" + (country ?? "未知") + "）")
-                        .font(.caption).foregroundStyle(.secondary)
+                Text("自动书源 · " + scope.rawValue).accessibilityIdentifier("scope-" + scope.rawValue)
+                Button("使用大致位置判断地区") { locator.refresh(automatic: true, ask: true) }
+                    .disabled(locator.checking || store.busy)
+                if locator.online == false {
+                    Text("当前离线，已入馆的书可在书架阅读。联网后自动更新，也可重新打开书店重试。")
+                } else if locator.checking || !locator.shopReady {
+                    Text("正在核对可用书源…")
+                } else if scope == .local {
+                    Text("暂时无法确认地区，先显示本地内容。已入馆的书仍可在书架阅读。")
                 }
                 Picker("图书语言", selection: $preference) {
                     ForEach(CatalogLanguage.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
+                }.pickerStyle(.menu).accessibilityIdentifier("source-language")
             } header: { Text("书源设置") } footer: {
-                Text("自动模式仅使用已授权的大致位置。无法定位时按系统地区，未知时使用大陆书源。不会保存坐标或探测境外站点。当前书目语言 · " + language.rawValue)
+                Text("按 App Store 商店地区、已授权的大致位置和网络状态自动更新。系统地区仅用于限制来源。语言不改变地区，站点实际可用性以访问结果为准。当前书目语言 · " + language.rawValue)
             }
             Section("版权与使用说明") {
                 Text("仅导入您有权使用的版本。免费阅览不等于允许复制或传播。原著、译本、注释与插图的权利可能不同，请遵守所在地法律与来源许可。第三方内容及可用性由来源方维护，本应用不授予额外权利，不提供解密或绕过访问限制的服务。")
                     .font(.footnote)
             }
             if let message = store.message { Text(message).foregroundStyle(.cyan).accessibilityIdentifier("source-message") }
-            if !locator.checking {
-                if language != .english {
+            Group {
+                if language != .english || scope == .local {
                     Section("离线典藏 · 无需联网") {
                         ForEach(OfflineClassic.works, id: \.title) { work in
                             Button { store.install(work) } label: {
@@ -149,13 +238,13 @@ struct SourceLibrary: View {
                         Text("古代诗文原作，自行录入标点，无现代译注。轻点即可入馆。").font(.caption)
                     }
                 }
-                if mainland {
+                if scope == .mainland {
                     Section("大陆站点 · 官网阅览") {
-                        Link("识典古籍", destination: URL(string: "https://www.shidianguji.com/")!)
+                        Link("识典古籍", destination: URL(string: "https://www.shidianguji.com/")!).accessibilityIdentifier("source-cn")
                         Link("中国国家图书馆", destination: URL(string: "https://www.nlc.cn/")!)
                         Text("部分资源需登录。若官网允许下载，请在「文件」中选择已保存的 EPUB 或 TXT。").font(.caption)
                     }
-                } else {
+                } else if scope == .general || scope == .us {
                     Section("免费书源 · 轻点下载") {
                         ForEach(BookSource.catalog.filter { language == .all || $0.language == language }) { source in
                             VStack(alignment: .leading, spacing: 7) {
@@ -167,7 +256,7 @@ struct SourceLibrary: View {
                             }
                         }
                     }
-                    if country == "US" && language != .chinese {
+                    if scope == .us && language != .chinese {
                         Section("美国 · 英文经典选读") {
                             ForEach(Self.americanSelection, id: \.id) { item in
                                 if let url = URL(string: "https://www.gutenberg.org/ebooks/\(item.id)") {
@@ -193,9 +282,11 @@ struct SourceLibrary: View {
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "免费书源", close: closeStore) }
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: mode, initial: true) { locator.refresh(automatic: mode == .automatic) }
-        .onChange(of: phase) { if phase == .active { locator.refresh(automatic: mode == .automatic) } }
-        .onDisappear { locator.refresh(automatic: false) }
+        .task(id: phase) {
+            if phase == .active { await locator.observe() }
+            else { locator.clear() }
+        }
+        .onDisappear { locator.clear() }
     }
 }
 

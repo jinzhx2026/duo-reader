@@ -3,14 +3,22 @@ import Foundation
 @main
 enum CollectionChecks {
     static func main() throws {
-        precondition(SourcePolicy.domestic(.automatic, country: "CN", system: "US"))
-        precondition(!SourcePolicy.domestic(.automatic, country: "JP", system: "CN"))
-        precondition(SourcePolicy.domestic(.automatic, country: nil, system: nil))
-        precondition(SourcePolicy.domestic(.automatic, country: nil, system: "CN"))
-        precondition(!SourcePolicy.domestic(.international, country: "CN", system: "CN"))
-        precondition(SourcePolicy.domestic(.mainland, country: "GB", system: "US"))
-        precondition(SourcePolicy.language(.automatic, preferences: ["zh-Hans-CN"], country: "US") == .chinese)
-        precondition(SourcePolicy.language(.english, preferences: ["zh-Hant"], country: "CN") == .english)
+        let rows: [(String?,String?,String?,CatalogScope)] = [
+            ("USA","CN","US",.mainland), ("CHN","US","US",.mainland),
+            ("USA","US","CN",.us), ("JPN","JP","US",.general),
+            ("USA","DE","US",.general), ("FRA","US","US",.general),
+            (nil,"CN","US",.mainland), (nil,"US","US",.general),
+            ("USA",nil,"CN",.mainland), ("USA",nil,"US",.local),
+            (nil,nil,nil,.local), (nil,"ZZ","001",.local),
+            ("CHN",nil,nil,.mainland), ("USA"," cn ","US",.mainland)
+        ]
+        for (shop, fix, system, expected) in rows {
+            precondition(SourcePolicy.scope(shop: shop, fix: fix, system: system, online: true) == expected)
+            precondition(SourcePolicy.scope(shop: shop, fix: fix, system: system, online: false) == .local)
+        }
+        precondition(SourcePolicy.language(.automatic, preferences: ["ja","en-US"], country: "US") == .english)
+        precondition(SourcePolicy.language(.english, preferences: ["zh"], country: "CN") == .english)
+        precondition(SourcePolicy.language(.automatic, preferences: ["zh-Hans"], country: "JP") == .chinese)
         var data = CollectionIndex()
         precondition(HallRack.layout(data).count == 4)
         for first in [true,false] {

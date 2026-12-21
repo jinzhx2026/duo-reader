@@ -942,4 +942,75 @@ final class DrawerTests: XCTestCase {
         XCTFail("XCUIHinge required")
         #endif
     }
+
+    private func checkLockedStore(_ stage: String) throws {
+        let scope = app.staticTexts["scope-中国大陆"]
+        let cn = app.descendants(matching: .any)["source-cn"]
+        for _ in 0..<3 {
+            if scope.exists && scope.isHittable { break }
+            app.swipeDown()
+        }
+        XCTAssertTrue(scope.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.segmentedControls.buttons["国际"].exists)
+        let picker = app.buttons["source-language"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        XCTAssertTrue(picker.label.contains("English") || (picker.value as? String)?.contains("English") == true,
+                      picker.debugDescription)
+        _ = capture(stage + "-scope")
+        for _ in 0..<3 {
+            if cn.exists && cn.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(cn.waitForExistence(timeout: 10))
+        XCTAssertTrue(cn.isHittable)
+        XCTAssertFalse(app.buttons["Python for Everybody"].exists)
+        XCTAssertFalse(app.staticTexts["Frankenstein"].exists)
+        _ = capture(stage + "-cn")
+        print("D06 locked \(stage) \(app.frame.size)")
+    }
+
+    private func sourceProof(hinge: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-fiveRackTest", "-regionProof",
+                               "-collection.region", "国际"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        let store = app.buttons["library-store"]
+        XCTAssertTrue(store.waitForExistence(timeout: 45))
+        try tap(store)
+        XCTAssertTrue(app.staticTexts["scope-中国大陆"].waitForExistence(timeout: 15))
+        try tap(app.buttons["source-language"])
+        try tap(app.buttons["English"])
+        try checkLockedStore("cover")
+        try hinge()
+        try tap(app.buttons["collection-back"])
+        XCTAssertTrue(app.buttons["collection-back"].waitForNonExistence(timeout: 12))
+        try tap(store)
+        try checkLockedStore("reopen")
+    }
+
+    func testPhoneRegion() throws { try sourceProof {} }
+    func testDuoRegion() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try sourceProof {
+            let cover = app.frame.size
+            for angle in [CGFloat.pi, 0] {
+                h.angle = angle
+                Thread.sleep(forTimeInterval: 3)
+                XCTAssertEqual(h.angle, angle, accuracy: 0.05)
+                XCTAssertEqual(app.frame.size == cover, angle == 0)
+                try checkLockedStore(angle == 0 ? "return" : "open")
+            }
+        }
+        #else
+        XCTFail("XCUIHinge required")
+        #endif
+    }
 }

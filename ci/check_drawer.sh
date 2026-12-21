@@ -24,6 +24,11 @@ elif [[ "${FIVE_RACKS:-false}" == true ]]; then
   if [[ "${NINTH:-false}" == true ]]; then testcase=${testcase%Floors}Ninth; fi
   if [[ "${CYCLE:-false}" == true ]]; then testcase=${testcase%Floors}Cycle; fi
 fi
+if [[ "${REGION:-false}" == true ]]; then
+  testcase=testPhoneRegion
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoRegion; fi
+  RECENT=true
+fi
 if [[ "${TWINS:-false}" == true ]]; then
   testcase=testPhoneTwins
   RECENT=true
@@ -91,6 +96,16 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${REGION:-false}" == true ]]; then
+  grep -F 'D06-matrix-14x2-language-3' drawer/events.txt
+  grep -F 'D06 locked cover' drawer/test.log
+  if [[ "$SUITE" == drawer-duo ]]; then
+    grep -F 'D06 locked open' drawer/test.log
+    grep -F 'D06 locked return' drawer/test.log
+  fi
+  grep -F 'D06 locked reopen' drawer/test.log
+  exit 0
+fi
 if [[ "${TWINS:-false}" == true ]]; then
   grep -F 'TWIN swapped 2-A01 2-B01' drawer/test.log
   for slot in 0 1; do
