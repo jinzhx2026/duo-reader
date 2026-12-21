@@ -1,5 +1,6 @@
 """Instrument the disposable target only. Leave production layout and actions in place."""
 from pathlib import Path
+import os
 
 
 def instrument(inject):
@@ -25,6 +26,17 @@ def instrument(inject):
            '        AtlasLaunchTrace.log("present-atlas"); showAtlas = true')
     inject("StarAtlas", 'Button { showCitations = true } label: {',
            'Button { AtlasLaunchTrace.log("open-suggestions"); showCitations = true } label: {')
+    if os.environ.get("ATLAS_NOHALL") == "true":
+        inject("LibraryView", "                    liveScene(geo.size)", '''
+                    if ProcessInfo.processInfo.environment["ATLAS_ARM"] == "after-direct" {
+                        Color(white: 0.09).frame(width: geo.size.width, height: geo.size.height)
+                            .onAppear {
+                                AtlasLaunchTrace.log("DIAGNOSTIC-NO-3D")
+                                revealHall()
+                            }
+                    } else {
+                        liveScene(geo.size).onAppear { AtlasLaunchTrace.log("REAL-3D") }
+                    }''')
     path = Path("DuoReader/LibraryView.swift")
     source = path.read_text()
     needle = '.accessibilityIdentifier("library-atlas")'

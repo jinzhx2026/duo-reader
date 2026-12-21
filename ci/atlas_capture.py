@@ -31,6 +31,7 @@ for report in Path.home().joinpath("Library/Logs/DiagnosticReports").glob("DuoRe
         if str(data.get("pid")) not in pids or udid not in data.get("procPath", ""):
             continue
         reports.append({"pid": data["pid"], "signal": data.get("exception", {}).get("signal"),
+                        "code": data.get("termination", {}).get("code"),
                         "namespace": data.get("termination", {}).get("namespace")})
     except (ValueError, KeyError, IndexError):
         print("F04 unreadable simulator diagnostic")
@@ -43,4 +44,10 @@ if "--check" in sys.argv:
         for required in ["cold-init", "phase=active", "shelf-enabled=true", "atlas-frame=",
                          "visitAtlas enabled=true", "present-atlas", "open-suggestions"]:
             assert required in text, (phase, required)
-    print("F04 ATLAS RELAUNCH PASS clean=atlas+suggestions direct=atlas+suggestions cold=3")
+        if os.environ.get("ATLAS_NOHALL") == "true":
+            marker = "DIAGNOSTIC-NO-3D" if phase == "after-direct" else "REAL-3D"
+            assert marker in text, (phase, marker)
+    if os.environ.get("ATLAS_NOHALL") == "true":
+        print("F04 DIAGNOSTIC ONLY clean=3D direct=NO-3D atlas+suggestions cold=3")
+    else:
+        print("F04 ATLAS RELAUNCH PASS clean=atlas+suggestions direct=atlas+suggestions cold=3")

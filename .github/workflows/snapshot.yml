@@ -429,6 +429,7 @@ jobs:
       - run: bash ci/store_index.sh
         env:
           DECISION_UI: ${{ contains(github.event.head_commit.message, '[decision-ui]') }}
+          ATLAS_NOHALL: ${{ contains(github.event.head_commit.message, '[atlas-nohall]') }}
           ATLAS_RELAUNCH: ${{ contains(github.event.head_commit.message, '[atlas-relaunch]') }}
           GROUP_UI: ${{ contains(github.event.head_commit.message, '[group-ui]') }}
           ATLAS_OVERLAY: ${{ contains(github.event.head_commit.message, '[atlas-overlay]') }}

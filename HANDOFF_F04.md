@@ -117,3 +117,5 @@ AtlasPresentation 从原 KnowledgeMap.index 生成临时展示组。仅已确认
 #409 手机静默日志仅知测试方法失败。#410 第二次启动时 library-atlas 存在，判定可点击报激活点无效；当时无失败 frame 和前台状态。#411 三次均前台，窗口 402×874，按钮约 (267,709.67,100.33,44)，从书架正常退出后重开可点击。三份手机录像无连续播放通道，人工复看 0 秒，未据此判断故障。
 
 本批仅临时 CI 工程。自编双册同一模拟器同一安装，首次打开建议并关闭、回书架退后台终止；冷启进入建议，在前台保留建议列表直接终止；再冷启进入建议。三进程分别记录 app 状态、窗口、书架启用、按钮 frame、hittable、访问函数和实际页面。没有坐标点击。最小用例不重复之前的三组编辑，不能代替同样编辑状态下的弹层终止。标签 [store-index] [read-citation] [citation-stale] [group-ui] [atlas-relaunch] [citation-phone-only]。
+
+[#412](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/job/156806280452) a4f3fd8，[原片与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/artifacts/17442527429)。iPhone 17 27.3 同一安装。首进程 13066；正常退出后 PID 14484，前台，按钮 (267,709.67,100.33,44)，窗口 402×874，enabled 和 hittable 均真，实点进入星图与建议。保持建议列表在前台直接终止后 PID 16405，scene active、窗口 key、书架启用，应用侧按钮 (266.83,709.67,100.33,44)，native=false。XCTest 在获取按钮快照时失联，未点击。匹配 UDID 与进程号的 .ips 为 SIGABRT / METAL。未证明 #410 也是此根因，不能推断真机表现。#412 录制进程存活至结束退出码 0，因测试失败未校验资产时长。后续仅诊断第三进程用静态背景替代 3D，保留原入口和点击，不作为产品通过。
