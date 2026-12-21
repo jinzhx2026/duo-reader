@@ -113,7 +113,9 @@ finish_capture
 trap - EXIT
 test -s drawer/session.mp4
 if [[ "${PASSAGE:-false}" == true ]]; then
-  grep -F 'F03-original-40-6-unread' drawer/events.txt
+  grep -F 'F03-epub-archive-recover-stale-context' drawer/events.txt
+  grep -F 'F03-original-40-6-preserved' drawer/events.txt
+  grep -F 'F03-reader-40-note-preserved' drawer/events.txt
   for i in 0 1 2; do grep -F "F03 original $i " drawer/test.log; done
   exit 0
 fi

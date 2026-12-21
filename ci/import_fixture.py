@@ -1,6 +1,7 @@
 """A synthetic book. No narration resources. The manifest order differs from the spine."""
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from pathlib import Path
+import os
 import random
 import argparse
 import struct
@@ -55,5 +56,9 @@ with ZipFile("DuoReader/ImportProof.epub", "w", ZIP_DEFLATED) as book:
     book.writestr("OPS/art/front board.png", clock_png())
     for key, text in [("a", f"第{number}号信箱旁边，一阵风从河岸吹来，<em>树叶</em>落在小路上。我们沿着那条熟悉的小路，慢慢走回老屋。院墙边的那棵桂花树已经长过了屋顶。小时候，每到秋天，外婆就会搬来两把竹椅，让我帮她把落在白布上的花朵拣干净。如今那两把椅子还靠在窗下，椅背被午后的阳光晒得暖洋洋的。我把手里的信放进口袋，轻轻敲了三下门。"),
                       ("b", "门开了，外婆笑着说，快进来吧。桌上的茶还热着呢。")]:
+        if os.getenv("PASSAGE_EPUB"):
+            start = 0 if key == "a" else 32
+            text = "</p><p>".join("河畔 🌙 OrbitLantern glows at dusk." if i == 40
+                                 else f"河岸边第{i}段，归船渐近。" for i in range(start, start + 32))
         book.writestr(f"OPS/{key}.xhtml", f"""<html xmlns="http://www.w3.org/1999/xhtml">
         <head><title>跳过标题</title></head><body><p>{text}</p></body></html>""")

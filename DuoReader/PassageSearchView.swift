@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PassageSearchView: View {
+    let read: (ReadingDestination) -> Void
     @EnvironmentObject private var store: CollectionStore
     @State private var query = ""
     @State private var matches: [CollectionPassages.Match] = []
@@ -39,7 +40,7 @@ struct PassageSearchView: View {
                         ForEach(matches) { item in
                             if let book = store.index.volumes.first(where: { $0.storageKey == item.hit.book }) {
                                 NavigationLink {
-                                    PassageContext(match: item, title: book.title)
+                                    PassageContext(match: item, title: book.title, read: read)
                                 } label: {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text("\(book.title) · 第 \(item.hit.paragraph + 1) 段")
@@ -92,6 +93,8 @@ private struct PassageContext: View {
     @EnvironmentObject private var store: CollectionStore
     let match: CollectionPassages.Match
     let title: String
+    let read: (ReadingDestination) -> Void
+    @State private var opening = false
     @State private var lines: [Int: String] = [:]
     @State private var failed = false
     var body: some View {
@@ -120,6 +123,24 @@ private struct PassageContext: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if !failed && !lines.isEmpty {
+                Button("在书中查看") { opening = true }
+                    .buttonStyle(.borderedProminent).disabled(opening)
+                    .accessibilityIdentifier("passage-read").padding(.vertical, 6)
+            }
+        }
+        .task(id: opening) {
+            guard opening else { return }
+            defer { opening = false }
+            do {
+                let checked = try await store.originalPassage(match)
+                try Task.checkCancellation()
+                guard checked == lines else { failed = true; return }
+                read(ReadingDestination(address: PageAddress(book: match.hit.book, page: match.hit.paragraph),
+                                        quote: match.text))
+            } catch { if !Task.isCancelled { failed = true } }
+        }
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .task(id: store.revision) {
             lines = [:]
@@ -131,9 +152,10 @@ private struct PassageContext: View {
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains("-passageUI") {
                     let key = match.hit.book
-                    precondition(UserDefaults.standard.object(forKey: key) == nil &&
-                                 UserDefaults.standard.object(forKey: key + ".paragraph") == nil)
-                    ArchiveAudit.record("F03-original-\(match.hit.paragraph)-\(match.hit.selection.location)-unread")
+                    let record = ReadingRecord.load(key: key, count: 64, store: .standard)
+                    precondition(record.page == 7 && record.notes[7]?.text == "旧批注" &&
+                                 UserDefaults.standard.integer(forKey: key + ".paragraph") == 7)
+                    ArchiveAudit.record("F03-original-\(match.hit.paragraph)-\(match.hit.selection.location)-preserved")
                 }
                 #endif
             } catch {

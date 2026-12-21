@@ -39,6 +39,7 @@ struct PersonalShelf: Codable, Equatable {
 }
 
 struct PersonalShelfView: View {
+    var readPassage: (ReadingDestination) -> Void = { _ in }
     let records: [String: ReadingRecord]
     let open: (Book) -> Void
     @Binding var data: Data
@@ -191,7 +192,7 @@ struct PersonalShelfView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if !selecting {
-                        NavigationLink { PassageSearchView() } label: {
+                        NavigationLink { PassageSearchView(read: readPassage) } label: {
                             Label("全文检索", systemImage: "doc.text.magnifyingglass")
                         }.accessibilityIdentifier("passage-search")
                     }
@@ -637,6 +638,12 @@ struct VolumeText: View {
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
                 if let position { keep(position) }
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("-passageUI") {
+                    precondition(citedParagraph == 40 && position == 40 && reading.notes[7]?.text == "旧批注")
+                    ArchiveAudit.record("F03-reader-40-note-preserved")
+                }
+                #endif
                 let loaded = paragraphs
                 headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value
             } catch { failed = true }

@@ -1029,7 +1029,7 @@ final class DrawerTests: XCTestCase {
         field.typeText("OrbitLantern\n")
         let hit = app.descendants(matching: .any)["passage-hit-40"].firstMatch
         XCTAssertTrue(hit.waitForExistence(timeout: 25))
-        XCTAssertTrue(hit.label.contains("河岸灯火") && hit.label.contains("41"), hit.label)
+        XCTAssertTrue(hit.label.contains("远方的钟声") && hit.label.contains("41"), hit.label)
         _ = capture("passage-results")
         try tap(hit)
         let line = app.staticTexts["passage-original-40"]
@@ -1041,6 +1041,12 @@ final class DrawerTests: XCTestCase {
             _ = capture("passage-location-\(i)")
             print("F03 original", i, app.frame.size, line.frame)
         }
+        try tap(app.buttons["passage-read"])
+        let ink = app.staticTexts["owned-ink-40"]
+        XCTAssertTrue(ink.waitForExistence(timeout: 30))
+        XCTAssertEqual(ink.label, "河畔 🌙 OrbitLantern glows at dusk.")
+        XCTAssertTrue(ink.isHittable)
+        _ = capture("epub-reader")
     }
 
     func testPhonePassage() throws {

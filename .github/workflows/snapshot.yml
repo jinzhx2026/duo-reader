@@ -494,6 +494,9 @@ jobs:
             "$RUNNER_TEMP/lamp-fixture/bin/python" -m pip install imageio-ffmpeg==0.6.0
             "$RUNNER_TEMP/lamp-fixture/bin/python" ci/lamp_fixture.py
           fi
+          if [[ "${{ contains(github.event.head_commit.message, '[passage-ui]') }}" == true ]]; then
+            PASSAGE_EPUB=1 python3 ci/import_fixture.py
+          fi
           if [[ "$IMPORT_PROOF" == 1 ]]; then
             python3 ci/import_fixture.py
             test -s DuoReader/ImportProof.txt

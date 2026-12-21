@@ -12,6 +12,9 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03/F02 接续 2268a97 · EPUB 验证待跑
+只读预览底部增加“在书中查看”，主动点击再核 ID、摘要、版本与原段，走原有书架和 ReadingDestination。自编双章 EPUB 离线核实 64 段、第 41 段 UTF-16 偏移 6。隔离库写入第 8 段旧批注和进度，模型退馆、拒绝旧命中、恢复重查、错误版本拒绝，UI 检查位置与批注。Duo 27.3 折展优先，iPhone 17 前后台对照。待 CI，非真机或语义检索。
+
 ### F03 [#386](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896) 1869e45 双端 27.3 通过
 - Duo [作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/job/156561494641) 109.788 秒，[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411221253)、[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17410443813) 143.68 秒。XCUIHinge 0→90→180°，466×678→669×951→669×951，原文保持可见可命中。黑帧检测 100.02–118.77 秒，不能确认跨屏连续画面，真机折展和倒扣待验。
 - iPhone 17 [作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/job/156561494295) 89.340 秒，402×874 回桌面再激活通过。[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411490499)、[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411072630) 127 秒，未检出持续 ≥0.25 秒的近全黑段。两端抽查截图见黄色高亮，录像仅自动检测，未完整人工复看。

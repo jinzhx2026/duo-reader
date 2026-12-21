@@ -445,6 +445,7 @@ struct LibraryView: View {
             if let book = personalSelection {
                 personalSelection = nil
                 if let edition = collection.edition(for: book.storageKey) { fly(edition) }
+                else { destination = nil }
             } else if beforeEdit != collection.revision && !collection.cue.isEmpty {
                 if let direction = collection.focus { visit(direction) }
                 plaqueCue = collection.cue
@@ -452,7 +453,13 @@ struct LibraryView: View {
                 cruiseStart = Date()
             }
         }) {
-            PersonalShelfView(records: records, open: { book in
+            PersonalShelfView(readPassage: { link in
+                guard let book = collection.edition(for: link.address.book) else { return }
+                destination = link
+                personalSelection = book
+                personalOpen = false
+            }, records: records, open: { book in
+                destination = nil
                 personalSelection = book
                 personalOpen = false
             }, data: $shelfData)

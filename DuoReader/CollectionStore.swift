@@ -477,8 +477,7 @@ final class CollectionStore: ObservableObject {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             #if targetEnvironment(simulator)
             if ProcessInfo.processInfo.arguments.contains("-passageUI") {
-                let text = (0..<44).map { $0 == 38 ? "河畔 🌙 OrbitLantern glows at dusk." : "河岸边第\($0)段，归船渐近。" }.joined(separator: "\n")
-                install(OfflineClassic(title: "河岸灯火", author: "自编", text: text))
+                Task { try await preparePassageEPUB() }
                 return
             }
             if Self.fiveRackTest {
@@ -659,6 +658,45 @@ final class CollectionStore: ObservableObject {
             copyLocal(url, scoped: true)
         }
     }
+
+    #if targetEnvironment(simulator)
+    private func preparePassageEPUB() async throws {
+        let file = Bundle.main.url(forResource: "ImportProof", withExtension: "epub")!
+        let (digest, lines) = try await Task.detached {
+            let digest = SHA256.hash(data: try Data(contentsOf: file)).map { String(format: "%02x", $0) }.joined()
+            return (digest, try ImportedBook.open(file).paragraphs)
+        }.value
+        precondition(lines.count == 64)
+        let volume = OwnedVolume(id: digest, title: "远方的钟声", author: "自编", file: digest + ".epub",
+                                 source: nil, hints: "河畔", group: "inbox", manual: false)
+        try FileManager.default.copyItem(at: file, to: url(volume))
+        let key = volume.storageKey
+        var record = ReadingRecord()
+        record.paragraphCount = lines.count
+        record.page = 7
+        record.annotate(7, ReadingAnnotation(text: "旧批注", important: true, quote: lines[7], subject: nil))
+        record.save(key: key, store: .standard)
+        UserDefaults.standard.set(7, forKey: key + ".paragraph")
+        guard change({ $0.volumes.append(volume) }) else { preconditionFailure("install") }
+        let (rows, errors) = try await searchPassages("OrbitLantern")
+        precondition(errors == 0 && rows.count == 1)
+        let old = rows[0]
+        guard archive([digest]) else { preconditionFailure("archive") }
+        do { _ = try await originalPassage(old); preconditionFailure("archived") }
+        catch PassageIndex.Failure.invalidInput {}
+        guard recover([digest]) else { preconditionFailure("recover") }
+        let (fresh, failures) = try await searchPassages("OrbitLantern")
+        precondition(failures == 0 && fresh.count == 1 && fresh[0].hit == old.hit)
+        let stale = PassageIndex.Hit(book: key, revision: "obsolete", paragraph: 40, selection: old.hit.selection)
+        do {
+            _ = try await originalPassage(.init(hit: stale, text: old.text, phrase: old.phrase))
+            preconditionFailure("obsolete")
+        } catch PassageIndex.Failure.invalidInput {}
+        let context = try await originalPassage(fresh[0])
+        precondition(context.count == 5 && (38...42).allSatisfy { context[$0] == lines[$0] })
+        ArchiveAudit.record("F03-epub-archive-recover-stale-context")
+    }
+    #endif
 
     private func copyLocal(_ url: URL, scoped: Bool) {
         let folder = root.appendingPathComponent("Incoming")
