@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D03 · [#373](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578) bbd942b 双端横排通过
+- Duo 模拟器 iPhone19,4 27.3 testDuoLens 128.570 秒。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17396391227) [原速外屏](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17396058523) 166.44 秒，127.535–144.280 秒近黑。折叠实际拖动，XCUIHinge 展开、合回后复查地理、长河落日、边界与可命中性，合回轻点恢复。未在内屏重复拖动。外屏录像无法证明连续交接。
+- iPhone 17 模拟器 iPhone18,3 27.3 testPhoneLens 78.026 秒。[截图和日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17395783337) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50699215578/artifacts/17395902238) 127.08 秒，无 ≥0.25 秒近黑段。两端以宽 160、98% 近黑检测。
+- 模型横纵通过。实际均为横排四个 44 点按钮，全名“地理与世界山川河流图鉴”在辅助功能核验，按钮按原设计显示前两字。从地图滑至地理 (66,22)，左 (-6,22)、右 (184,22)、正交 (154,-50) 均返回 nil 并保持选择。4 fps 抽取分类区域按青色面积复看，看到镜面位于字后、放大与恢复；1.42 为代码倍率。未全程人工原速复核。#372 GPU 故障不判修复。
+- 下一步独立验减少动态效果、纵排实际操作、手指遮挡、滑出再滑回。真机、半折、倒扣与流畅性待验。
+
 ### D03 · [#372](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355) 2485d8f 双端失败
 Duo 27.3 [附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17395716921) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17395686804)，首启入馆即宿主 METAL 101 指 PID 20903 GPU error 4，应用 METAL 102，未拖动。iPhone 17 [附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17394858737) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50697001355/artifacts/17394829025)，四格横排各 44，events.txt 落点 1 (66,22)，等待地理已到馆超时。每五秒抽帧见地图馆，疑起点 Button 同时响应。改 highPriorityGesture 并加起点事件日志，仍须通过轻点复位和三次拖出。保留 3D。
 
