@@ -227,7 +227,7 @@ final class CollectionStore: ObservableObject {
     @Published private(set) var jacketRevision = 0
     private let root: URL = {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") { return FileManager.default.temporaryDirectory.appendingPathComponent("Orbit-" + UUID().uuidString) }
+        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") || ProcessInfo.processInfo.arguments.contains("-passageUI") { return FileManager.default.temporaryDirectory.appendingPathComponent("Orbit-" + UUID().uuidString) }
         if let run = PersonalShelf.orderRun {
             return FileManager.default.temporaryDirectory.appendingPathComponent("FiveRacks-" + run)
         }
@@ -427,6 +427,28 @@ final class CollectionStore: ObservableObject {
     private var passageTask: Task<Int, Never>?
     private var passageSources: [String: CollectionPassages.Source]?
 
+    func searchPassages(_ phrase: String) async throws -> ([CollectionPassages.Match], Int) {
+        guard !locked, let sources = passageSources, let task = passageTask else { throw PassageIndex.Failure.invalidInput }
+        let failures = await task.value
+        try Task.checkCancellation()
+        guard failures >= 0, !task.isCancelled else { throw PassageIndex.Failure.invalidInput }
+        let matches = try await passageWorker.search(phrase, root: root, sources: sources)
+        guard !task.isCancelled, passageSources == sources else { throw PassageIndex.Failure.invalidInput }
+        return (matches, failures)
+    }
+
+    func originalPassage(_ match: CollectionPassages.Match) async throws -> [Int: String] {
+        guard let source = passageSources?[match.hit.book], let task = passageTask else { throw PassageIndex.Failure.invalidInput }
+        let lines = try await passageWorker.original(match, source: source)
+        guard !task.isCancelled, passageSources?[match.hit.book] == source else { throw PassageIndex.Failure.invalidInput }
+        return lines
+    }
+
+    func retryPassages() {
+        passageSources = nil
+        syncPassages()
+    }
+
     // Only call with a successfully loaded or committed manifest. A newer
     // snapshot cancels obsolete parses; the actor drains writes in order.
     private func syncPassages() {
@@ -454,6 +476,11 @@ final class CollectionStore: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-passageUI") {
+                let text = (0..<44).map { $0 == 38 ? "河畔 🌙 OrbitLantern glows at dusk." : "河岸边第\($0)段，归船渐近。" }.joined(separator: "\n")
+                install(OfflineClassic(title: "河岸灯火", author: "自编", text: text))
+                return
+            }
             if Self.fiveRackTest {
                 try prepareFiveRacks()
                 return
@@ -648,7 +675,7 @@ final class CollectionStore: ObservableObject {
 
     func collect() {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") { return }
+        if ProcessInfo.processInfo.arguments.contains("-orbitPicker") || ProcessInfo.processInfo.arguments.contains("-passageUI") { return }
         if Self.fiveRackTest { return }
         #endif
         for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {

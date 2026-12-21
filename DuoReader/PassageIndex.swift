@@ -108,6 +108,14 @@ final class PassageIndex {
         try execute("DELETE FROM passages WHERE book=?", [book])
     }
 
+    func text(for hit: Hit) throws -> String {
+        try statement("SELECT body FROM passages WHERE book=? AND rev=? AND pos=?") { stmt in
+            try bind(stmt, [hit.book, hit.revision, String(hit.paragraph)])
+            guard sqlite3_step(stmt) == SQLITE_ROW else { throw Failure.invalidInput }
+            return String(cString: sqlite3_column_text(stmt, 0))
+        }
+    }
+
     /// One literal match per paragraph. Short Chinese words need the exact scan
     /// because FTS5 trigrams cannot represent fewer than three Unicode scalars.
     func find(_ phrase: String, limit: Int = 100) throws -> [Hit] {
@@ -123,6 +131,7 @@ final class PassageIndex {
             try bind(stmt, args)
             var results: [Hit] = []
             while results.count < limit {
+                try Task.checkCancellation()
                 let code = sqlite3_step(stmt)
                 if code == SQLITE_DONE { break }
                 guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }

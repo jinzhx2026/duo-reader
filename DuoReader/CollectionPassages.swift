@@ -57,4 +57,36 @@ actor CollectionPassages {
         }
         return failures
     }
+
+    struct Match: Identifiable {
+        let hit: PassageIndex.Hit
+        let text: String
+        let phrase: String
+        var id: String { "\(hit.book):\(hit.revision):\(hit.paragraph)" }
+    }
+
+    func search(_ phrase: String, root: URL, sources: [String: Source]) throws -> [Match] {
+        try Task.checkCancellation()
+        guard !sources.isEmpty else { return [] }
+        let db = try PassageIndex(file: Self.database(root))
+        return try db.find(phrase).compactMap { hit in
+            guard sources[hit.book]?.revision == hit.revision else { return nil }
+            return Match(hit: hit, text: try db.text(for: hit), phrase: phrase)
+        }
+    }
+
+    func original(_ match: Match, source: Source) throws -> [Int: String] {
+        let hit = match.hit
+        guard source.key == hit.book, source.revision == hit.revision else { throw PassageIndex.Failure.invalidInput }
+        let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest
+        else { throw PassageIndex.Failure.invalidInput }
+        try Task.checkCancellation()
+        let lines = try ImportedBook.open(source.file).paragraphs
+        let i = hit.paragraph
+        guard lines.indices.contains(i), lines[i] == match.text,
+              let range = Range(hit.selection, in: lines[i]), lines[i][range] == match.phrase
+        else { throw PassageIndex.Failure.invalidInput }
+        return Dictionary(uniqueKeysWithValues: (max(0, i - 2)...min(lines.count - 1, i + 2)).map { ($0, lines[$0]) })
+    }
 }

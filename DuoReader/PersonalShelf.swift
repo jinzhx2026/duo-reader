@@ -189,6 +189,13 @@ struct PersonalShelfView: View {
                         Button("多选") { selecting = true }.accessibilityIdentifier("batch-start")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !selecting {
+                        NavigationLink { PassageSearchView() } label: {
+                            Label("全文检索", systemImage: "doc.text.magnifyingglass")
+                        }.accessibilityIdentifier("passage-search")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     if !selecting {
                         Button("完成") { dismiss() }.accessibilityIdentifier("personal-close")

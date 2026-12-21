@@ -30,6 +30,11 @@ if [[ "${CHANGES:-false}" == true ]]; then
   if [[ "${ACCOUNT:-false}" == true ]]; then testcase=${testcase%Changes}Account; fi
   RECENT=true
 fi
+if [[ "${PASSAGE:-false}" == true ]]; then
+  testcase=testPhonePassage
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoPassage; fi
+  RECENT=true
+fi
 if [[ "${TRANSFER:-false}" == true ]]; then
   testcase=testPhoneTransfer
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoTransfer; fi
@@ -107,6 +112,11 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${PASSAGE:-false}" == true ]]; then
+  grep -F 'F03-original-40-6-unread' drawer/events.txt
+  for i in 0 1 2; do grep -F "F03 original $i " drawer/test.log; done
+  exit 0
+fi
 if [[ "${TRANSFER:-false}" == true ]]; then
   for event in http-1-books-2 retry-2-books-2 added-3-books-3 duplicate-4-books-3; do
     grep -F "D07-$event" drawer/events.txt

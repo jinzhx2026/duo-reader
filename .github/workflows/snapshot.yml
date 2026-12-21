@@ -551,6 +551,7 @@ jobs:
           NINTH: ${{ contains(github.event.head_commit.message, '[ninth]') }}
           RECENT: ${{ contains(github.event.head_commit.message, '[recent-') }}
           QUIET: ${{ contains(github.event.head_commit.message, '[lens-quiet]') }}
+          PASSAGE: ${{ contains(github.event.head_commit.message, '[passage-ui]') }}
           TRANSFER: ${{ contains(github.event.head_commit.message, '[transfer-proof]') }}
           ACCOUNT: ${{ contains(github.event.head_commit.message, '[account-proof]') }}
           CHANGES: ${{ contains(github.event.head_commit.message, '[source-changes]') }}
@@ -560,7 +561,7 @@ jobs:
           LENS: ${{ contains(github.event.head_commit.message, '[lens-proof]') }}
           ORDER: ${{ contains(github.event.head_commit.message, '[recent-order]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}
-        timeout-minutes: ${{ (contains(github.event.head_commit.message, '[account-proof]') || contains(github.event.head_commit.message, '[transfer-proof]')) && 10 || 40 }}
+        timeout-minutes: ${{ (contains(github.event.head_commit.message, '[account-proof]') || contains(github.event.head_commit.message, '[transfer-proof]') || contains(github.event.head_commit.message, '[passage-ui]')) && 10 || 40 }}
         run: bash ci/check_drawer.sh
       - if: always() && startsWith(matrix.suite, 'drawer-')
         uses: actions/upload-artifact@v4

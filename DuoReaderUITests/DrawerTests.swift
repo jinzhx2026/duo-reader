@@ -1014,6 +1014,58 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
+    private func passageProof(pose: (Int) throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-passageUI"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try tap(app.buttons["personal-shelf"])
+        try tap(app.buttons["passage-search"])
+        let field = app.textFields["passage-query"]
+        try tap(field)
+        field.typeText("OrbitLantern\n")
+        let hit = app.descendants(matching: .any)["passage-hit-40"].firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 25))
+        XCTAssertTrue(hit.label.contains("河岸灯火") && hit.label.contains("41"), hit.label)
+        _ = capture("passage-results")
+        try tap(hit)
+        let line = app.staticTexts["passage-original-40"]
+        for i in 0...2 {
+            try pose(i)
+            XCTAssertTrue(line.waitForExistence(timeout: 15))
+            XCTAssertEqual(line.label, "河畔 🌙 OrbitLantern glows at dusk.")
+            XCTAssertTrue(line.isHittable)
+            _ = capture("passage-location-\(i)")
+            print("F03 original", i, app.frame.size, line.frame)
+        }
+    }
+
+    func testPhonePassage() throws {
+        try passageProof { i in
+            if i == 1 { XCUIDevice.shared.press(.home); self.app.activate() }
+        }
+    }
+
+    func testDuoPassage() throws {
+        #if HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let start = hinge.angle
+        defer { hinge.angle = start }
+        hinge.angle = 0
+        try passageProof { i in
+            let angle: CGFloat = [0, .pi / 2, .pi][i]
+            if i > 0 { hinge.angle = angle; Thread.sleep(forTimeInterval: 3) }
+            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(min(self.app.frame.width, self.app.frame.height) > 550, i > 0)
+        }
+        #else
+        XCTFail("Duo hinge required")
+        #endif
+    }
+
     private func transfer(expand: () throws -> Void) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest", "-sourceChanges", "-downloadProof"]
