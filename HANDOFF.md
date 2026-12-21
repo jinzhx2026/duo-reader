@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06/D07 #380 双端未完成 · 第一次有变化复验
+
+Duo 见下文。iPhone 17 iOS 27.3 [作业取消](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/job/156494538593)，[附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17404241037) test.log 从 23.43s 查询入馆命中到 1873.03s 请求无障碍树，未进书店。录像包仅 138 字节，无可复核录像。未证实根因。账号专项步骤限 10 分钟，记录末步滚回设置前后返回按钮范围、命中及失败层级。保留正常点击与馆藏断言，不改产品。
+
 ### D06/D07 [#380](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824) ba51ed4 · Duo 失败，手机仍在跑
 
 Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/job/156494538960) 中美国→本地→大陆→本地→美国及各步入口断言通过。466×678→669×951→466×678。末步滚到美国详情后 collection-back 存在但等待 12s 不可命中，168.348s 失败。未完成闭店和书位。[截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17402134044) 外屏导航可见，不能认定命中。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17402049415) 236.49s，113.155–166.902s 检出黑段，未完整人工复看。先比手机，再记录返回控件层级与边界并用正常滚动回列表顶部，保留命中断言。

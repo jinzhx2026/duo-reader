@@ -1074,6 +1074,14 @@ final class DrawerTests: XCTestCase {
                 try tap(event)
             }
         }
+        if account {
+            let back = app.buttons["collection-back"]
+            print("D06 back before", back.frame, back.isHittable, app.frame)
+            reveal(app.buttons["signal-4"], top: true)
+            _ = capture("account-return")
+            print("D06 back after", back.frame, back.isHittable, app.frame)
+            if !back.isHittable { print(app.debugDescription) }
+        }
         try tap(app.buttons["collection-back"])
         try tap(app.buttons["personal-shelf"])
         verifyItem("文学1", "文学，1-A02")

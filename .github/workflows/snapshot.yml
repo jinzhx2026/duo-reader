@@ -507,6 +507,7 @@ jobs:
           LENS: ${{ contains(github.event.head_commit.message, '[lens-proof]') }}
           ORDER: ${{ contains(github.event.head_commit.message, '[recent-order]') }}
           FIVE_RACKS: ${{ contains(github.event.head_commit.message, '[floor-') }}
+        timeout-minutes: ${{ contains(github.event.head_commit.message, '[account-proof]') && 10 || 40 }}
         run: bash ci/check_drawer.sh
       - if: always() && startsWith(matrix.suite, 'drawer-')
         uses: actions/upload-artifact@v4
