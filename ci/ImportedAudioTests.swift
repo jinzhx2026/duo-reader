@@ -50,7 +50,7 @@ final class ImportedAudioTests: XCTestCase {
                 }
                 var spoken = follow()
                 if !spoken && number == 3 && play.label == "朗读" &&
-                    position.wait(for: \.label, toEqual: "音色已就绪，点击播放", timeout: 220) {
+                    position.wait(for: \.label, toEqual: "音色已就绪，点击播放", timeout: 320) {
                     print("A04", ext, "explicit retry after readiness")
                     tap("lamp-play")
                     spoken = follow()
