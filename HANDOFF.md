@@ -12,6 +12,14 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D03 · [#374](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459) 双端 27.3 专项通过，仍有手势和真机待验
+
+断点 68a7ede，测试与模拟器观测 f1a506c。保留原视觉表达式。启动参数 -desk.quiet YES 读取 App 偏好，系统减弱动态为关。两端实际横排拖动高亮日志均为 scale=1、offset=0、spring=false，保留静态反光。未操作设置页或系统开关。
+
+- Duo iPhone19,4 · testDuoQuietLens 243.164s。XCUIHinge 0→90→180→0，内屏窗口两次均 669×951，外屏 466×678。原生工具栏抽屉内横排，44×44。半折、展开各从地图拖至长名地理（66,22），左、右、正交移出（-6,22 / 184,22 / 154,-50）均保持地理与长河落日，合回保持，轻点复位。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459/artifacts/17396474283) 已看 11 张缩略图。[外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459/artifacts/17397013403) 298.68s，102.93–267.79s 黑段，不能据此判定内屏黑屏或连续性。
+- iPhone 17 iPhone18,3 · testPhoneQuietLens 85.215s，横排同组选择与撤销通过。[截图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459/artifacts/17396438944) / [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50701376459/artifacts/17397236353) 121.13s。缩宽 160 的 blackdetect（≥0.25s、98%、像素阈值 3%）未报黑段。两端均未逐段原速人工复看。宿主 GPU 单列，本轮未复核宿主报告，既往 Metal 故障未销项。
+- 横排 44、纵排 46 步距的 0→nil→2→nil→1 仅模型通过。当前两端真实布局均横排，纵排需侧工具且无 barEdge。XCUI 单段拖动不覆盖同指折返。下一步在可用纵栏及真机上测同指滑出再滑回、系统减弱动态单独开启、倒扣与连续切屏。
+
 ### D03 · 静态反馈与内屏操作专项待验
 基于 68a7ede，沿用现有视觉参数，模拟器记录实际传给缩放、位移和两处动画的值。启动参数 -desk.quiet YES，检查 quietDesk 读值。Duo 半折、展开各自选择、三次撤销、复位，合回核对状态；普通手机横排对照。模型追加单条路径 0→越界→2→正交移出→1，未冒充连续手势。只 27.3，保留宿主日志。YAML、shell 已查。
 
