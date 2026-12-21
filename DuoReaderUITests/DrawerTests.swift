@@ -868,7 +868,8 @@ final class DrawerTests: XCTestCase {
             try tap(app.buttons["hall-levels"])
             let field = app.textFields["levels-filter"]
             try tap(field)
-            field.typeText("Orbit")
+            field.typeText("Orbit\n")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
             for i in 0...1 {
                 let hit = app.buttons["level-book-" + codes[i]]
                 XCTAssertTrue(hit.waitForExistence(timeout: 15))

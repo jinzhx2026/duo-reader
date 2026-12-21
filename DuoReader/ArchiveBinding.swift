@@ -151,6 +151,17 @@ enum ArchiveBinding {
             let step = min(133, 590 / count)
             let font = UIFont.systemFont(ofSize: min(86, step * 0.78), weight: .medium)
             let cream = UIColor(red: 0.93, green: 0.89, blue: 0.78, alpha: 1)
+            // The quotient gives a second stable cue independent of the six motifs.
+            // Keep the inlay clear of the icon (y 44...104) and the outer rail.
+            if !motif.isEmpty && styles[motif] == nil {
+                let y: CGFloat = (seed / custom.count).isMultiple(of: 2) ? 17 : 111
+                let mark = CGRect(x: 47, y: y, width: 84, height: 20)
+                c.setFillColor(cream.cgColor)
+                c.addPath(UIBezierPath(roundedRect: mark, cornerRadius: 8).cgPath)
+                c.fillPath()
+                c.setFillColor(accent.cgColor)
+                c.fill(CGRect(x: 57, y: y + 15, width: 64, height: 5))
+            }
             for (i, character) in title.enumerated() {
                 let x = 590 + (CGFloat(i) - (count - 1) / 2) * step
                 glyph(String(character), center: x, font: font, color: cream)
