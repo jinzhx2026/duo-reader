@@ -19,14 +19,14 @@ struct CitationReaderFixture: View {
                 Text("F04 fixture failure")
             } else {
                 ProgressView().task {
-                    do { volume = try prepare() }
+                    do { volume = try await prepare() }
                     catch { failure = true; print("F04 fixture failure", error) }
                 }
             }
         }
     }
 
-    private func prepare() throws -> OwnedVolume {
+    @MainActor private func prepare() async throws -> OwnedVolume {
         let original = Data(base64Encoded: "__ORIGINAL__")!
         let replacement = Data(base64Encoded: "__REPLACEMENT__")!
         let other = Data(base64Encoded: "__OTHER__")!
@@ -93,6 +93,34 @@ struct CitationReaderFixture: View {
         try check(updated.paragraphs == [quote, "冬日菜园。"] && count(changed) == 0)
         try original.write(to: file, options: .atomic)
         try check(count(source) == 1)
+        let peer = OwnedVolume(id: second.digest, title: "词典", author: "自编", file: second.digest + ".epub",
+                               source: nil, hints: "", group: "inbox", manual: false)
+        try other.write(to: collection.url(peer), options: .atomic)
+        otherRecord.save(key: peer.storageKey, store: .standard)
+        try check(collection.change { $0.volumes.append(contentsOf: [volume, peer]) })
+        let defaults = UserDefaults.standard
+        let peerBytes = defaults.data(forKey: peer.storageKey)
+        let resume = defaults.integer(forKey: key + ".paragraph")
+        let suggestions = await CitationReview.review(in: collection)
+        guard suggestions.count == 1, let pair = suggestions.first else { throw ImportedBook.Failure.invalid }
+        try check(pair.left.key == key && pair.right.key == peer.storageKey)
+        try check(await CitationReview.review(in: collection, matching: pair) == [pair])
+        try replacement.write(to: file, options: .atomic)
+        try check(await CitationReview.review(in: collection, matching: pair).isEmpty)
+        try original.write(to: file, options: .atomic)
+        try check(collection.archive([peer.id]))
+        try check(await CitationReview.review(in: collection, matching: pair).isEmpty)
+        try check(collection.recover([peer.id]))
+        var stale = otherRecord
+        stale.remember(0, text: right.paragraphs[0], terms: [], verifiedRevision: "import-0:" + peer.id)
+        stale.save(key: peer.storageKey, store: .standard)
+        try check(await CitationReview.review(in: collection, matching: pair).isEmpty)
+        defaults.set(peerBytes, forKey: peer.storageKey)
+        try check(await CitationReview.review(in: collection, matching: pair) == [pair])
+        try check(defaults.data(forKey: key) == bytes && defaults.data(forKey: peer.storageKey) == peerBytes)
+        try check(defaults.integer(forKey: key + ".paragraph") == resume)
+        try "F04 ATLAS READONLY PASS replacement=0 archive=0 stale=0 progress=unchanged"
+            .write(to: root.appendingPathComponent("f04-atlas.txt"), atomically: true, encoding: .utf8)
         try "F04 EPUB PASS seed=\(previous) verify=\(pid) disk=1 proposals=1/0/0/1"
             .write(to: root.appendingPathComponent("f04-verify.txt"), atomically: true, encoding: .utf8)
         return volume

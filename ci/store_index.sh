@@ -36,7 +36,9 @@ if os.environ.get("READ_CITATION") == "true":
         out.write(fixture)
     with Path("DuoReaderUITests/CitationRestartTests.swift").open("x") as out:
         out.write(Path("ci/CitationRestartTests.swift").read_text())
-    for name in ("CitationReview.swift", "ReadCitationProbe.swift"):
+    rules = Path("ci/CitationReview.swift").read_text().split("    let file: URL")[0].split("struct CitationReview {")[1]
+    assert rules in Path("DuoReader/CitationReview.swift").read_text(), "glossary drift"
+    for name in ("ReadCitationProbe.swift",):
         with Path("DuoReader", name).open("x") as out:
             out.write(Path("ci", name).read_text())
     inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }', '''
@@ -134,6 +136,8 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   cat "$base/f04-verify.txt"; echo
   grep -Eq '^F04 EPUB PASS seed=[0-9]+ verify=[0-9]+ disk=1 proposals=1/0/0/1$' "$base/f04-verify.txt"
   echo 'F04 EPUB REOPEN UI PASS'
+  cat "$base/f04-atlas.txt"; echo
+  grep -Fxq 'F04 ATLAS READONLY PASS replacement=0 archive=0 stale=0 progress=unchanged' "$base/f04-atlas.txt"
   exit 0
 fi
 limit=60

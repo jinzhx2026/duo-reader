@@ -5,33 +5,9 @@ import Foundation
 import CryptoKit
 
 enum ReadCitationProbe {
-    struct Snapshot {
-        let key: String
-        let revision: String
-        let title: String
-        let paragraphs: [String]
-    }
-
-    static func eligible(_ record: ReadingRecord, storedKey: String,
-                         current: Snapshot) -> CitationReview.Book? {
-        guard current.key == storedKey, current.key.hasPrefix("owned."),
-              !current.title.isEmpty,
-              current.revision == "import-1:" + String(storedKey.dropFirst(6)),
-              storedKey.dropFirst(6).utf8.count == 64,
-              storedKey.dropFirst(6).utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
-              record.paragraphCount == current.paragraphs.count else { return nil }
-        // Keep the original indices. Never substitute notes, terms, unseen
-        // paragraphs or a matching substring for the complete source line.
-        var masked = Array(repeating: "", count: current.paragraphs.count)
-        func accept(_ i: Int, _ quote: String) {
-            guard masked.indices.contains(i), !quote.isEmpty,
-                  current.paragraphs[i].utf8.elementsEqual(quote.utf8) else { return }
-            masked[i] = current.paragraphs[i]
-        }
-        for e in record.extracts ?? [] where e.capturedRevision == current.revision { accept(e.index, e.text) }
-        for (i, note) in record.notes where note.capturedRevision == current.revision { accept(i, note.quote) }
-        guard masked.contains(where: { !$0.isEmpty }) else { return nil }
-        return CitationReview.Book(title: current.title, revision: current.revision, paragraphs: masked)
+    typealias Snapshot = CitationReview.Snapshot
+    static func eligible(_ record: ReadingRecord, storedKey: String, current: Snapshot) -> CitationReview.Book? {
+        CitationReview.eligible(record, storedKey: storedKey, current: current)
     }
 
     // Production parser and source identifiers, isolated app-container files.
