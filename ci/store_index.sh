@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+bash -n "$0"
 python3 -B ci/check_roadmap.py
 # Instrument only this disposable CI checkout. The production parser and store
 # remain in use. No probe source is part of the ordinary application target.
@@ -131,37 +132,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
   base="$(sim get_app_container "$id" data)/Documents"
   cat "$base/f04-verify.txt"; echo
-  grep -Eq '^F04 EPUB PASS seed=[0-9]+ verify=[0-9]+ disk=1 proposals=1/0/0/1
-fi
-limit=60
-if [[ "${BASELINE:-false}" == true ]]; then limit=240; fi
-for phase in seed verify; do
-  file="$base/$phase.txt"
-  test ! -e "$file"
-  sim launch "$id" -storeProbe "-$phase"
-  for n in $(seq 1 "$limit"); do
-    if test -s "$file"; then break; fi
-    sleep 1
-  done
-  cat "$file"; echo
-  grep -q '^PASS pid=' "$file"
-  if [[ "${BASELINE:-false}" == true ]]; then
-    db="$base/../Library/Application Support/IsolatedF03/PassageCache/index.sqlite"
-    test "$(sqlite3 -readonly "$db" 'SELECT COUNT(DISTINCT book),COUNT(*) FROM passages;')" = '169|21632'
-  fi
-  sim terminate "$id"
-done
-grep -q 'verify=false' "$base/seed.txt"
-grep -q 'verify=true' "$base/verify.txt"
-test "$(cut -d' ' -f2 "$base/seed.txt")" != "$(cut -d' ' -f2 "$base/verify.txt")"
-if [[ "${BASELINE:-false}" == true ]]; then
-  grep -q 'hashed=169 parsedRows=21632 workerMain=false' "$base/seed.txt"
-  grep -q 'hashed=169 parsedRows=0 workerMain=false' "$base/verify.txt"
-  echo 'F03 BASELINE PASS'
-  exit 0
-fi
-echo 'F03 STORE PASS 44 paragraphs, delayed cancel, archive, identical reimport, restore, missing file, restart repair, sentinel keys, empty vs failed, live same-size replacement, stale rejection, retry mismatch and repair'
- "$base/f04-verify.txt"
+  grep -Eq '^F04 EPUB PASS seed=[0-9]+ verify=[0-9]+ disk=1 proposals=1/0/0/1$' "$base/f04-verify.txt"
   echo 'F04 EPUB REOPEN UI PASS'
   exit 0
 fi
