@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 [#384](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877) 17f5309 · 原文索引基础验证通过，整体仍为部分
+
+- [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877/job/156534718364) iPhone19,4 写入进程 12402 → 重启核验 12584。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/50727860877/job/156534718048) iPhone18,3 9746 → 9901。均为 Xcode、模拟器 SDK 和 iOS 运行时 27.3。应用 build 步骤均成功，含 deacdcf 书源提示。两端日志各有 10 条 exit code 0 but produced no further output 提示，未见其他 error: 行，不作无警告结论。
+- 独立探针用自编有序数组 48+2 段。重启后命中首段 251 个汉字与一个表情后的「星河渡口」，段号 0、UTF-16 位置 253、长度 4。双字「渡口」、英文第 42 号段、带引号检索、跨书同文、同版零重复写、移除/恢复、非法段事务回滚、缩短换版及清空后重开均通过。按段首次字面匹配，少于三标量走扫描，未测大馆吞吐。无阅读记录写入接口。
+- 非界面探针，不涉及铰链/倒扣，无录屏。实际导入、未读状态与进度批注不变的端到端验证、折展回跳和真机均待验。下一步在 CollectionStore 成功落盘后按 owned.摘要 + 解析器版本串行核对增删，启动比对有效馆藏，延迟结果须重新核对版本以免退馆后回写。接入前不宣称用户能搜索全书，不改 F04。
+
 ### F03 独立基础模块 · 基于 deacdcf
 
 ReadingRecord.remember 仍只保存 32×240 和关键词。OwnedVolume.storageKey 使用 owned. 加文件摘要，ImportedBook.paragraphs 有序，选区用段内 UTF-16。PassageIndex 使用每库独立 SQLite FTS5 trigram，短词字面扫描，按书和段号唯一，版本随命中返回。完整快照事务只更新变化行，删尾及移除同步索引。不会写阅读状态。测试用两本自编 48+2 段，跨进程重启、早段第 253 个 UTF-16 偏移、引号、中文双字、退馆恢复、回滚、版本及去重。SQLite 本地触发器、脚本语法、50 项校验已过。待 Duo 和手机 27.3 探针及主工程编译。非界面专项，无录像。未接馆藏增删、历史回填或 UI 跳转，未做 F04。
