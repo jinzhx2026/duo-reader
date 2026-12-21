@@ -36,8 +36,17 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 
 [#401](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178) [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178/job/156669319047) 与 [iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50769777178/job/156669318500) 均已在 27.3 模拟器通过 F04 ATLAS READONLY PASS。CitationReview.review 针对当前在馆册与持久记录重读原件，仅按原三组完整语句返回建议，指定建议重开时复核两端；不调用阅读进度写入或合并。临时应用用两本自编 EPUB 核对等长替换、退馆、过期采集版本和恢复，要求 F04 ATLAS READONLY PASS。此提交仅适配器，无产品界面验收。下一步接馆藏星图只读列表、依据、左右出处，保留原速连续录像。
 
-## 馆藏星图只读界面 · 待双端核验
+## 馆藏星图只读界面 · 首轮验证记录
 
 馆藏星图右上引号按钮打开词义建议，点建议核对两侧原句，点各自出处看书名、原段号和采集版本。列表、建议和任一侧打开时重新核对，退馆或失效时拒绝。界面不提供合并和确认。临时应用通过正式 LibraryView、StarAtlas 进入，进程重启比对两册记录。要求 F04 ATLAS UI PASS 与两端各自原速连续录像。本轮不切屏，不验收真机。
 
 [#402](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012) 6bda9da：[Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/job/156682336537) 默认录制进程提前退出，未执行星图 UI 验证，仅两个诊断文件。[iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/job/156682336954) 27.3 星图双侧出处与重启进度检查通过，[原速录像包](https://github.com/jinzhx2026/duo-reader/actions/runs/50773682012/artifacts/17427670083) 未人工复看。后续提交改为 Duo 先复现默认录制，再按实际 LCD 映射录制。记录退出码与 stderr，校验存活、大小和时长。
+
+## 2026-12-21 · F04 馆藏星图只读建议
+
+[8d29135 · #403](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255) 通过。正式入口为馆藏 → 知识星图 → 右上引号按钮「词义建议」→ 建议依据 → 各侧「查看出处」。显示两册原句、书名、原段号和采集版本。沿用三组完整句规则，缺版本不建议，不倒填，不合并，未接确认或撤销。打开列表、建议、任一侧或切回前台均重查两册当前证据。仅在馆原件可用，不调用阅读跳转。
+
+- [Duo iPhone19,4 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/job/156691970217) · iOS 27.3 模拟器，[连续原速录像和诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/artifacts/17428990645) 204.875 秒，1398×2034。#402 早退在 #403 操作前复现，默认录制无法选择两个显示器，退出码 22。映射 LCD 1、LCD-1 3，指定 LCD 1 后录制退出码 0。
+- [iPhone 17 iPhone18,3 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/job/156691969625) · iOS 27.3 模拟器，[连续原速录像和诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/artifacts/17429250739) 247.942 秒，1206×2622。单屏 LCD 1，退出码 0。
+
+两端 XCUI 通过 LibraryView 进入 StarAtlas，打开建议并逐侧比对书名、原句，新进程核对两册记录及位置未改。自编两册 EPUB，首册正式阅读采集、另一册调用采集方法。#401、#403 只读适配器测试验证原件等长替换、退馆、过期版本均拒绝，恢复后通过。异常状态未逐一手动在界面复现。录屏门槛检查进程存活、退出码、文件和时长，未人工完整复看。未跨屏，内屏及双屏切换、折展、倒扣、真机均待验。下一步优先补建议页停留期间替换或退馆后的界面拒绝测试，跨屏时保留两路连续原速证据。
