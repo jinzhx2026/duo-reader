@@ -36,10 +36,33 @@ def prepare(controls, epub, inject):
                 record.visit(ReadingWindow(count: 2, spread: false, anchor: 0))
                 opened.capture(0, key: source.key, quote: opened.paragraphs[0], terms: ["番茄"], into: &record)
             } else """ + needle)
-    controls = controls.replace("    let store: CollectionStore", "    let store: CollectionStore\n    let onSource: Bool")
-    controls = controls.replace('Button("替换左册")', 'if !onSource { Button("替换左册")')
-    controls = controls.replace('Button("右册退馆")', '} else { Button("右册退馆")')
-    controls = controls.replace('.accessibilityIdentifier("fixture-archive")', '.accessibilityIdentifier("fixture-archive") }')
+    # The detail view is recreated when the volume leaves the library.
+    # Derive restore eligibility from the real bin, not transient @State.
+    controls = controls[:controls.index("    var body: some View {")] + """
+    var body: some View {
+        HStack {
+            if onSource {
+                let digest = Self.id(Self.right)
+                if store.index.bin.contains(where: { $0.id == digest }) {
+                    Button("恢复在馆") { precondition(store.recover([digest])) }
+                        .accessibilityIdentifier("fixture-recover")
+                } else {
+                    Button("右册退馆") { precondition(store.archive([digest])) }
+                        .accessibilityIdentifier("fixture-archive")
+                }
+            } else if changed != nil {
+                Button("还原原件") { try! replace("left", restore: true) }
+                    .accessibilityIdentifier("fixture-restore")
+            } else {
+                Button("替换左册") { try! replace("left", restore: false) }
+                    .accessibilityIdentifier("fixture-left")
+            }
+        }
+        .buttonStyle(.bordered).padding(4).background(.regularMaterial)
+    }
+}
+"""
+    controls = controls.replace("    let store: CollectionStore", "    @ObservedObject var store: CollectionStore\n    let onSource: Bool")
     for label, flag in [("volume.title", "false"), ('"原文出处"', "true")]:
         title = ".navigationTitle(" + label + ")"
         inject("AtlasBookDirectory", title,

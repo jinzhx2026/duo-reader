@@ -10,7 +10,11 @@ final class BookSourceTests: XCTestCase {
 
         func tap(_ id: String) {
             let item = app.buttons[id].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 35), id)
+            guard item.waitForExistence(timeout: 35) else {
+                print("F05 missing", id, app.state.rawValue, app.buttons.debugDescription)
+                XCTFail("Missing " + id)
+                return
+            }
             XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
             item.tap()
         }
@@ -29,7 +33,7 @@ final class BookSourceTests: XCTestCase {
             XCTFail("No hittable system back button")
         }
         func original(_ title: String, _ text: String, _ number: Int, _ key: String) {
-            let quote = app.staticTexts["citation-original"]
+            let quote = app.staticTexts["citation-original"].firstMatch
             XCTAssertTrue(quote.waitForExistence(timeout: 15))
             XCTAssertEqual(quote.label, text)
             XCTAssertEqual(app.staticTexts["citation-book"].label, "《\(title)》")
