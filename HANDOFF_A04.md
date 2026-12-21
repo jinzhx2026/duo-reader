@@ -36,3 +36,10 @@ DuoReaderApp.init 预热，ReadingLamp.onAppear 准备并按 startOnEntry 调用
 
 两端均在查询未返回时响应取消和跨章。请求 1、2 均确实晚到，零提交。第 3 号由用户明确重试，第 4 号由暂停后再次点击产生，两者各一次且原句均匹配第 5 段。返回工具收起，独立进程 disk=5。未发现这两个次序下的应用缺陷，无产品修改。
 边界：仅测提交门之前的迟到，未覆盖门后竞态、真实 AVSpeech 回调或语音服务永久挂起。串行队列仍须等待旧查询返回才能处理重试。未人工全片复看，单显示面，未验跨屏或真机。#434 首次失败、#435 约 288 秒系统选音及 #436/#437 手机 EPUB 阻塞仍保留。下一步在具备可用本地音色服务的真机上分开测导入 EPUB 冷热选音、实际非静音首声和暂停恢复，按 DEVICE_VOICE_TESTS 单列音质。无此条件不重复旧矩阵。
+
+## 选音并发审计 · codex/a04-voice-lookup 自 e704f1f
+- DuoReaderApp.init → warmImport → waiting LampVoice.prepare → speaker A。takeImportVoice 消费者是 LampSettings.fileReader（ImportListening），并非 VolumeText 的听书按钮。LampSettings.sample 还可共享当前 reader 的 speaker。started 只对单个 LampVoice 去重。
+- 正式导入阅读工具 listen-now → ReadingLamp(localImport: true) 的独立 StateObject → speaker B。onAppear 非工作室音色会 prepare，若工作室音色不覆盖导入内容，toggle 依既有规则清空该次 profile.identifier 后 prepare。未改变工作室、整页叙述或用户选择。
+- 两个 prepare 在独立全局任务里均显式调用 AVSpeechSynthesisVoice(language: "zh-CN")，再各枚举 speechVoices()。合成器构造另排串行队列。choices 和 installed 为每个 speaker 独有，首个目录和完整目录按各自返回更新。#435 Duo 两个对象查询分别在 −11.445 和 +0.786 秒开始，约 +288.014 秒返回，证明应用层两次同参调用，无法推断系统后台请求数或时延因果。
+- 真正朗读 read 先解析指定标识，再结合强制语言、短文提示和识别结果。中文且未强制时手选优先，否则 preferredVoice 从本实例目录按地区和质量排序，未命中才调用系统语言查询，最后可回退同语种候选。#435 的 resolve 仅标记进入选择，不能证明当时走了哪个系统调用。不能把它和预热、目录枚举或设备音色标识混成同一请求。
+- 暂不改正式路径。将以隔离 Linux Swift 替身验证重复调用、不同请求键、取消和失败边界。共享长期挂起的预热可能连累另一个窗口，系统语言参数也不能描述音色包变化。未取得相同目录世代的可靠依据前不跨场景复用真实音色对象。
