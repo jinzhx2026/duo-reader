@@ -10,6 +10,14 @@
 - 分列真机铰链及姿态、专用 Duo 模拟器运行时与实际显示、模拟器尺寸布局、XCUIHinge 驱动及应用反馈、人工注入回调。记录版本、设备、触发条件、日志、原速录屏与复看范围。缺硬件、运行时或证据的对应项保持待验。
 - 倒扣单列。横屏、角度、铰链回调和内外屏切换都不能单独证明倒扣。C06 要求真机两种朝向核对书名、章节与段号回退。姿态定义、实现或复现未证实前保持待验。
 
+## 2026-12-21 · F03 数据库分段 #426
+
+[2b104ae](https://github.com/jinzhx2026/duo-reader/actions/runs/50850555056) 固定 utility，同作业同一文件相邻配对。只在临时目标比较现有 GROUP BY 与 DISTINCT 子查询再排序。保留现有查询、初始化、schema、逐册摘要及事务。明细见 [HANDOFF_F03.md](HANDOFF_F03.md)。
+
+- [Duo 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50850555056/job/156946131820) 版本查询候选 3/4 对更短，完整核验 1/4 对更短。
+- [iPhone 17 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50850555056/job/156946131149) 版本查询和完整核验各 2/4 对更短。
+- 两端运行时的版本查询 VM 步数 326699→110546，但仍是 21631 个全表扫描步和 1 次排序。重启无解析和段落写入。兼容性、损坏与失效用例通过。非 UI，无录屏、3D、首帧或真机结论。F04 保持未修。
+
 ## 2026-12-21 · F03 后台核验配对 #425
 
 [专项 eb0a4f7](https://github.com/jinzhx2026/duo-reader/actions/runs/50846198537)，27.3 Debug，每端独立作业内相邻配对。仅在 CI 临时目标将 detached 优先级从 utility 改成 medium。下面每对为现有 → 候选的 reconcile 墙钟（毫秒），不跨 runner 比较。完整分段及边界见 [HANDOFF_F03.md](HANDOFF_F03.md)。
