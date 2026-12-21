@@ -12,6 +12,11 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03/F02 [#387](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907) 1d11a83 整轮失败
+- Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/job/156569896695) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17412505573) [外屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17411722747) 78.05 秒，65.43–78.04 秒黑段。0/90/180° 模拟预览命中 466×678→669×951→669×951。点击后收到第 41 段且旧批注在，正文标签正确，77.74 秒出现，77.82 秒随后检查 isHittable 失败（DrawerTests:1048），未证明原因。下一轮只测 Duo，捕捉首帧及等待命中后的完整边界，未改产品。
+- iPhone 17 27.3 iPhone18,3 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/job/156569896473) [证据](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17412176562) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50739086907/artifacts/17411678074) 166.02 秒未检出 ≥0.25 秒近全黑。前后台恢复及进入正文命中通过。
+- 双端隔离 EPUB 模型退馆拒绝、恢复重查、旧版本拒绝、38…42 零基上下文通过。预览保留第 8 段进度和旧批注，UTF-16 偏移 6，主动进入后按原规则定位。截图抽查和自动黑帧检测，未完整人工复看，真机倒扣、真实系统导入和 F04 未测。
+
 ### F03/F02 接续 2268a97 · EPUB 验证待跑
 只读预览底部增加“在书中查看”，主动点击再核 ID、摘要、版本与原段，走原有书架和 ReadingDestination。自编双章 EPUB 离线核实 64 段、第 41 段 UTF-16 偏移 6。隔离库写入第 8 段旧批注和进度，模型退馆、拒绝旧命中、恢复重查、错误版本拒绝，UI 检查位置与批注。Duo 27.3 折展优先，iPhone 17 前后台对照。待 CI，非真机或语义检索。
 

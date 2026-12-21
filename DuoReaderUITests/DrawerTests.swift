@@ -1045,8 +1045,16 @@ final class DrawerTests: XCTestCase {
         let ink = app.staticTexts["owned-ink-40"]
         XCTAssertTrue(ink.waitForExistence(timeout: 30))
         XCTAssertEqual(ink.label, "河畔 🌙 OrbitLantern glows at dusk.")
-        XCTAssertTrue(ink.isHittable)
+        print("F03 first", ink.frame, ink.isHittable, app.frame)
+        _ = capture("epub-first")
+        let ready = ink.wait(for: \.isHittable, toEqual: true, timeout: 12)
+        Thread.sleep(forTimeInterval: 0.6)
+        print("F03 settled", ink.frame, ink.isHittable, app.frame)
         _ = capture("epub-reader")
+        XCTAssertTrue(ready)
+        XCTAssertTrue(ink.isHittable)
+        XCTAssertTrue(app.frame.contains(ink.frame))
+        XCTAssertEqual(ink.label, "河畔 🌙 OrbitLantern glows at dusk.")
     }
 
     func testPhonePassage() throws {
