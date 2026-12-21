@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06/D07 [#380](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824) ba51ed4 · Duo 失败，手机仍在跑
+
+Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/job/156494538960) 中美国→本地→大陆→本地→美国及各步入口断言通过。466×678→669×951→466×678。末步滚到美国详情后 collection-back 存在但等待 12s 不可命中，168.348s 失败。未完成闭店和书位。[截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17402134044) 外屏导航可见，不能认定命中。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50715166824/artifacts/17402049415) 236.49s，113.155–166.902s 检出黑段，未完整人工复看。先比手机，再记录返回控件层级与边界并用正常滚动回列表顶部，保留命中断言。
+
 ### D06/D07 账号切换专项 · 基于 ab127b2
 
 复用正式更新处理函数，先关闭商店就绪标志，再刷新定位并更新地区。Duo 优先与 iPhone 17 对照，27.3。模拟在线、US、English、旧国际参数，nil 模型与 USA→等待→CHN→等待→USA 书店 UI，拒收旧定位、失效会话和闭店后回调。待核 CI、原速和馆藏。未切换真实账号。
