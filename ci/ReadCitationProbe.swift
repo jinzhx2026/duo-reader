@@ -2,6 +2,7 @@
 // Caller supplies a local, digest-verified immutable snapshot. The revision
 // must have been saved on each item when the evidence was captured.
 import Foundation
+import CryptoKit
 
 enum ReadCitationProbe {
     struct Snapshot {
@@ -33,8 +34,62 @@ enum ReadCitationProbe {
         return CitationReview.Book(title: current.title, revision: current.revision, paragraphs: masked)
     }
 
+    // Production parser and source identifiers, isolated app-container files.
+    private static func checkLocalFiles() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func digest(_ bytes: Data) -> String {
+            SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        }
+        func read(_ source: CollectionPassages.Source, afterRead: () throws -> Void = {}) throws -> Snapshot? {
+            let bytes = try Data(contentsOf: source.file)
+            guard digest(bytes) == source.digest else { return nil }
+            try afterRead()
+            let book = try ImportedBook.openSnapshot(bytes, named: source.file)
+            return Snapshot(key: source.key, revision: source.revision, title: book.name, paragraphs: book.paragraphs)
+        }
+        func require(_ condition: Bool, _ line: Int = #line) throws {
+            if !condition { throw NSError(domain: "LocalCitation", code: line) }
+        }
+        let a = Data("  夏日。\r\n\n番茄又称西红柿。\n".utf8)
+        let b = Data("秋日。\n西红柿又称番茄。".utf8)
+        let replacement = Data("  冬日。\r\n\n番茄又称西红柿。\n".utf8)
+        let left = CollectionPassages.Source(digest: digest(a), file: folder.appendingPathComponent("田园.txt"))
+        let right = CollectionPassages.Source(digest: digest(b), file: folder.appendingPathComponent("词条.txt"))
+        try a.write(to: left.file)
+        try b.write(to: right.file)
+        try require(a.count == replacement.count)
+        let original = try ImportedBook.open(left.file).paragraphs
+        let captured = try read(left) { try replacement.write(to: left.file, options: .atomic) }
+        guard let x = captured, let y = try read(right) else { throw ImportedBook.Failure.invalid }
+        try require(x.paragraphs == original && original == ["夏日。", "番茄又称西红柿。"])
+        try require(y.paragraphs == ["秋日。", "西红柿又称番茄。"])
+        try require(try read(left) == nil)
+        var record = ReadingRecord(), notes = ReadingRecord()
+        record.paragraphCount = x.paragraphs.count
+        notes.paragraphCount = y.paragraphs.count
+        record.remember(1, text: x.paragraphs[1], terms: [], verifiedRevision: x.revision)
+        notes.annotate(1, ReadingAnnotation(text: "自编", important: true, quote: y.paragraphs[1], subject: nil),
+                       verifiedRevision: y.revision)
+        let changed = CollectionPassages.Source(digest: digest(replacement), file: left.file)
+        guard let newer = try read(changed) else { throw ImportedBook.Failure.invalid }
+        try require(eligible(record, storedKey: newer.key, current: newer) == nil)
+        try a.write(to: left.file, options: .atomic)
+        guard let restored = try read(left),
+              let l = eligible(record, storedKey: left.key, current: restored),
+              let r = eligible(notes, storedKey: right.key, current: y) else { throw ImportedBook.Failure.invalid }
+        let pairs = CitationReview.proposals([left.key: l, right.key: r])
+        try require(pairs.count == 1 && pairs.first?.relation == .alias)
+        record.remember(1, text: x.paragraphs[1], terms: [], verifiedRevision: "import-0:" + left.digest)
+        try require(eligible(record, storedKey: left.key, current: restored) == nil)
+        record.remember(0, text: x.paragraphs[1], terms: [], verifiedRevision: x.revision)
+        try require(eligible(record, storedKey: left.key, current: restored) == nil)
+    }
+
     // Synthetic keys are stand-ins, not a file digest test. No user defaults.
     static func check() throws {
+        try checkLocalFiles()
         let a = String(repeating: "a", count: 64)
         let b = String(repeating: "b", count: 64)
         let alias = "番茄又称西红柿。"
