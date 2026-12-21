@@ -40,6 +40,9 @@ if os.environ.get("READ_CITATION") == "true":
             out.write(controls)
         with Path("DuoReaderUITests/CitationInvalidationTests.swift").open("x") as out:
             out.write(Path("ci/CitationInvalidationTests.swift").read_text())
+        if os.environ.get("DECISION_UI") == "true":
+            with Path("DuoReaderUITests/CitationDecisionTests.swift").open("x") as out:
+                out.write(Path("ci/CitationDecisionTests.swift").read_text())
         inject("CitationBrowser", "        .task(id: request) {", """
         .safeAreaInset(edge: .bottom) { CitationFaultControls(store: store) }
         .task(id: request) {""")
@@ -168,12 +171,18 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     exit 0
   fi
   if [[ "${STALE_CITATION:-false}" == true ]]; then
+    method=CitationInvalidationTests/testVisibleSuggestion
+    if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     python3 -B ci/record_citation.py xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
       -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
       -derivedDataPath build -parallel-testing-enabled NO \
-      -only-testing:DuoReaderUITests/CitationInvalidationTests/testVisibleSuggestion \
+      -only-testing:DuoReaderUITests/"$method" \
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+    if [[ "${DECISION_UI:-false}" == true ]]; then
+      echo 'F04 DECISION UI PASS cancel=unchanged stale=blocked confirmed=restart archive=hidden restored=retained revoked=restart progress=unchanged'
+      exit 0
+    fi
     echo 'F04 STALE UI PASS opposite-replacement=left+right blocked=source+review restored=rechecked archive=hidden recovered=visible progress=unchanged'
     exit 0
   fi

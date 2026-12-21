@@ -36,6 +36,16 @@ struct CitationBrowser: View {
     @State private var loaded: Request?
     @State private var rows = [Pair]()
 
+    private struct Choice: Identifiable {
+        let id = UUID()
+        let pair: Pair
+        let confirm: Bool
+    }
+    @State private var confirmed: Bool?
+    @State private var choice: Choice?
+    @State private var write: Task<Void, Never>?
+    @State private var decisionError: String?
+
     var body: some View {
         let request = Request(page: page, volumes: store.index.volumes, active: phase == .active)
         NavigationStack {
@@ -71,14 +81,67 @@ struct CitationBrowser: View {
                 }
             }
         }
+        .disabled(write != nil)
+        .interactiveDismissDisabled(write != nil)
+        .alert(item: $choice) { action in
+            Alert(title: Text(action.confirm ? "确认这条建议？" : "撤销这条确认？"),
+                  message: Text(action.confirm
+                    ? "仅在本机记录对这两条原句的判断，不会合并词条或改变阅读进度。"
+                    : "移除本机的确认记录。建议仍可查看，两侧摘录和批注会保留。"),
+                  primaryButton: .default(Text(action.confirm ? "确认建议" : "撤销确认")) { apply(action) },
+                  secondaryButton: .cancel(Text("取消")))
+        }
+        .onDisappear { write?.cancel() }
         .task(id: request) {
+            write?.cancel()
+            choice = nil
+            confirmed = nil
+            decisionError = nil
             loaded = nil
             rows = []
             guard request.active else { return }
-            let verified = await CitationReview.review(in: store, matching: request.page.pair)
-            guard !Task.isCancelled else { return }
-            rows = verified
+            if case let .review(pair) = request.page {
+                do {
+                    let value = try await store.citationConfirmed(pair)
+                    guard !Task.isCancelled else { return }
+                    confirmed = value
+                    rows = [pair]
+                } catch CollectionStore.CitationDecisionError.unavailable {
+                    guard !Task.isCancelled else { return }
+                    rows = []
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    decisionError = "无法读取本机确认记录。请稍后重新打开建议。"
+                    rows = [pair]
+                }
+            } else {
+                let verified = await CitationReview.review(in: store, matching: request.page.pair)
+                guard !Task.isCancelled else { return }
+                rows = verified
+            }
             loaded = request
+        }
+    }
+
+    private func apply(_ action: Choice) {
+        guard page == .review(action.pair), phase == .active,
+              confirmed == !action.confirm, write == nil else { return }
+        write = Task { @MainActor in
+            defer { write = nil }
+            do {
+                try await store.setCitationConfirmed(action.confirm, for: action.pair)
+                guard !Task.isCancelled else { return }
+                confirmed = action.confirm
+                decisionError = nil
+            } catch CollectionStore.CitationDecisionError.unavailable {
+                guard !Task.isCancelled else { return }
+                confirmed = nil
+                rows = []
+            } catch {
+                guard !Task.isCancelled else { return }
+                confirmed = nil
+                decisionError = "无法保存本机确认记录。请重新打开建议核对。"
+            }
         }
     }
 
@@ -114,7 +177,21 @@ struct CitationBrowser: View {
         List {
             Section {
                 Text(pair.relation.caption).font(.headline)
-                Text("两本书中有以下完整原句。请结合各自出处判断。").foregroundStyle(.secondary)
+                if let decisionError {
+                    Text(decisionError).foregroundStyle(.secondary)
+                } else if let confirmed {
+                    HStack {
+                        Label(confirmed ? "已确认" : "未确认", systemImage: confirmed ? "checkmark.circle.fill" : "circle")
+                            .font(.subheadline)
+                            .accessibilityIdentifier(confirmed ? "decision-yes" : "decision-no")
+                        Spacer()
+                        Button(confirmed ? "撤销确认" : "确认建议") {
+                            choice = Choice(pair: pair, confirm: !confirmed)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier(confirmed ? "decision-revoke" : "decision-confirm")
+                    }
+                }
             }
             ForEach([true, false], id: \.self) { left in
                 let side = left ? pair.left : pair.right

@@ -68,6 +68,12 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 
 人工复看缺口：本次无连续播放通道。#403 原速录像 Duo 0 / 204.875 秒、iPhone 17 0 / 247.942 秒；本批 Duo 0 / 243.310 秒、iPhone 17 0 / 249.533 秒。未用抽帧代替，视觉异常有无尚无法判断。下一步在可播放环境逐条原速复看，记录异常时间点。Duo 只录 LCD 1，不验收跨屏、真机或折展。
 
-## 本地确认与撤销 · 落盘专项待验
+## 本地确认与撤销 · 落盘专项通过
 
 ROADMAP F04 区分读者确认、撤销与手动合并、拆分。本批只处理一对版本化证据的明确决定，不改知识树。CollectionStore 独立文件 citation-decisions-v1.json 只保存关系及双侧书键、采集版本、段号。打开和写入前复核两侧，原件被替换、退馆或记录不符时不可用。同一有效证据恢复只读回原决定，不触发写入；撤销后再恢复保持未确认。损坏文件不得覆盖。三个临时应用进程分别确认、重启撤销和重启复核，未接 UI。此前录像仍无连续播放条件。
+
+[#406](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680) a885478：[Duo 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407651) PID 11514、11953、12289；[iPhone 17 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407111) PID 12479、12869、12902。两端 F04 DECISION DISK PASS。重复确认不写，等长替换、退馆拒绝写入，还原不重写，撤销后重新打开为空，损坏文件保留。
+
+## 明确确认与撤销界面 · 待验
+
+建议依据页显示未确认或已确认，确认与撤销均须弹窗明确选择。写入前再次复核两侧，不能核对则隐藏原句。仅 CI 添加隔离夹具按钮。UI 专项标签 [store-index] [read-citation] [citation-stale] [decision-ui]，两端须核验 F04 DECISION UI PASS 和原速录像。

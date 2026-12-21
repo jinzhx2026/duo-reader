@@ -158,7 +158,12 @@ struct CitationAtlasFixture: View {
                         precondition(prior == saved)
                         finished = true
                     } else {
-                        try! PropertyListEncoder().encode(saved).write(to: snapshot, options: .atomic)
+                        if ProcessInfo.processInfo.arguments.contains("-f04ResumeDecision") {
+                            let prior = try! PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: snapshot))
+                            precondition(prior == saved)
+                        } else {
+                            try! PropertyListEncoder().encode(saved).write(to: snapshot, options: .atomic)
+                        }
                         ready = true
                     }
                 }
