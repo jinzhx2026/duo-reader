@@ -50,3 +50,9 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 - [iPhone 17 iPhone18,3 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/job/156691969625) · iOS 27.3 模拟器，[连续原速录像和诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/50776538255/artifacts/17429250739) 247.942 秒，1206×2622。单屏 LCD 1，退出码 0。
 
 两端 XCUI 通过 LibraryView 进入 StarAtlas，打开建议并逐侧比对书名、原句，新进程核对两册记录及位置未改。自编两册 EPUB，首册正式阅读采集、另一册调用采集方法。#401、#403 只读适配器测试验证原件等长替换、退馆、过期版本均拒绝，恢复后通过。异常状态未逐一手动在界面复现。录屏门槛检查进程存活、退出码、文件和时长，未人工完整复看。未跨屏，内屏及双屏切换、折展、倒扣、真机均待验。下一步优先补建议页停留期间替换或退馆后的界面拒绝测试，跨屏时保留两路连续原速证据。
+
+## F04 失效专项 · 待双端验证
+
+#403 原速人工复看范围：Duo 0 / 204.875 秒，iPhone 17 0 / 247.942 秒。录像包存在，本次没有可供连续播放的通道，未以抽帧替代，不能判定视觉异常有无。
+
+[store-index] [read-citation] [citation-stale] 仅运行 CitationInvalidationTests/testVisibleSuggestion，不跑 #403 主路径。临时 CI 工程向星图建议页附加隔离夹具操作栏。两册各有非零进度，建议展开后等长替换对侧原件，分别点左、右出处，核验拒绝、返回后仍拒绝、还原后经重新打开核验才恢复；另验退馆与恢复、进程重启后两册记录不变。无正式产品代码变化，不验收跨屏与真机。

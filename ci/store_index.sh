@@ -28,7 +28,29 @@ if os.environ.get("READ_CITATION") == "true":
             z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">garden</dc:identifier><dc:title>菜园</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="a" href="page.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
             z.writestr("page.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>菜园</title></head><body><p>{first}</p><p>{second}</p></body></html>')
         return base64.b64encode(buf.getvalue()).decode()
+    if os.environ.get("STALE_CITATION") == "true":
+        inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
+               'appendingPathComponent("IsolatedF04Invalid")')
+        controls = Path("ci/CitationFaultControls.swift").read_text()
+        controls = controls.replace("__ORIGINAL__", epub("番茄又称西红柿。", "夏日菜园。"))
+        controls = controls.replace("__REPLACEMENT__", epub("番茄又称西红柿。", "冬日菜园。"))
+        controls = controls.replace("__OTHER__", epub("西红柿又称番茄。", "自编词典。"))
+        controls = controls.replace("__OTHER_CHANGED__", epub("西红柿又称番茄。", "改编词典。"))
+        with Path("DuoReader/CitationFaultControls.swift").open("x") as out:
+            out.write(controls)
+        with Path("DuoReaderUITests/CitationInvalidationTests.swift").open("x") as out:
+            out.write(Path("ci/CitationInvalidationTests.swift").read_text())
+        inject("CitationBrowser", "        .task(id: request) {", """
+        .safeAreaInset(edge: .bottom) { CitationFaultControls(store: store) }
+        .task(id: request) {""")
     fixture = Path("ci/CitationReaderFixture.swift").read_text()
+    if os.environ.get("STALE_CITATION") == "true":
+        needle = 'let snapshot = URL.documentsDirectory.appendingPathComponent("citation-before.plist")'
+        assert fixture.count(needle) == 1
+        fixture = fixture.replace(needle, '''if ProcessInfo.processInfo.arguments.contains("-f04Invalid") {
+                        try! CitationFaultControls.seed(collection)
+                    }
+                    ''' + needle)
     fixture = fixture.replace("__ORIGINAL__", epub("番茄又称西红柿。", "夏日菜园。"))
     fixture = fixture.replace("__REPLACEMENT__", epub("番茄又称西红柿。", "冬日菜园。"))
     fixture = fixture.replace("__OTHER__", epub("西红柿又称番茄。", "自编词典。"))
@@ -118,6 +140,16 @@ test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${READ_CITATION:-false}" == true ]]; then
+  if [[ "${STALE_CITATION:-false}" == true ]]; then
+    python3 -B ci/record_citation.py xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
+      -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+      -derivedDataPath build -parallel-testing-enabled NO \
+      -only-testing:DuoReaderUITests/CitationInvalidationTests/testVisibleSuggestion \
+      IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+      DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+    echo 'F04 STALE UI PASS opposite-replacement=left+right blocked=source+review restored=rechecked archive=hidden recovered=visible progress=unchanged'
+    exit 0
+  fi
   file="$base/read-citation.txt"
   test ! -e "$file"
   sim launch "$id" -storeProbe
