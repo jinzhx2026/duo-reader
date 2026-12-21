@@ -126,6 +126,9 @@ if os.environ.get("BASELINE") == "true":
                     // CollectionStore cancels""")
     with open("DuoReader/CollectionStore.swift","a") as f:
         f.write(Path("ci/PassageBaseline.swift").read_text())
+    if os.environ.get("SCALE_HALL") == "true":
+        import runpy
+        runpy.run_path("ci/large_hall.py")["instrument"](inject)
     if os.environ.get("SEARCH_PHASES") == "true":
         import runpy
         runpy.run_path("ci/search_phases.py")["instrument"](inject)
@@ -164,6 +167,12 @@ test "$version" = 27.3
 test "$model" = "$EXPECTED_MODEL"
 sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
+if [[ "${SCALE_HALL:-false}" == true ]]; then
+  python3 -B ci/record_citation.py bash ci/large_hall.sh
+  python3 -B ci/check_large_hall.py
+  xcrun swift ci/HallVideo.swift
+  exit 0
+fi
 if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${DECISION_DISK:-false}" == true ]]; then
     marker=DECISION

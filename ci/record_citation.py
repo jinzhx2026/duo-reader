@@ -32,6 +32,8 @@ def record(label, path, options, command=None):
                         raise RuntimeError("Recorder did not signal start")
                     time.sleep(0.1)
                 began = time.monotonic()
+                if os.environ.get("SCALE_HALL") == "true":
+                    (out / "epoch").write_text(str(time.time()))
                 print(f"F04 recorder startup={began - start:.3f}s", flush=True)
                 start = began
             else:
@@ -62,10 +64,11 @@ def record(label, path, options, command=None):
             (out / (label + ".status")).write_text(report + "\n")
             print(report, log.read_text(errors="replace"), flush=True)
     if result:
-        result.check_returncode()
+        if os.environ.get("SCALE_HALL") != "true":
+            result.check_returncode()
         if not ready or not alive or status != 0 or path.stat().st_size < 20480:
             raise RuntimeError("No complete citation video")
-        return elapsed
+        return elapsed, result
 
 
 options = []
@@ -79,7 +82,7 @@ if os.environ["EXPECTED_MODEL"] == "iPhone19,4":
     options = ["--display=" + ids[0]]
 
 movie = out / "continuous.mp4"
-duration = record("record", movie, options, sys.argv[1:])
+duration, completed = record("record", movie, options, sys.argv[1:])
 # Check the source asset, without transcoding or modifying the uploaded file.
 subprocess.run(["xcrun", "swift", "-", str(movie), str(duration)], input=r'''
 import Foundation
@@ -92,3 +95,5 @@ guard let track = video.tracks(withMediaType: .video).first, seconds.isFinite,
       seconds >= expected - 4, seconds <= expected + 8 else { fatalError("incomplete recording") }
 print("F04 continuous seconds=\(seconds) size=\(track.naturalSize)")
 ''', text=True, check=True)
+
+completed.check_returncode()
