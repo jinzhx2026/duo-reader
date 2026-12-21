@@ -16,7 +16,24 @@ final class SharedDeskTests: XCTestCase {
                 }
             }
             XCTAssertTrue(item.waitForExistence(timeout: 65), key)
-            print("A06 found", key, item.frame, item.isEnabled, item.isHittable)
+            if key == "library-settings" {
+                let shelf = button("personal-shelf")
+                XCTAssertTrue(shelf.waitForExistence(timeout: 45))
+                XCTAssertTrue(shelf.wait(for: \.isEnabled, toEqual: true, timeout: 45))
+                let end = Date().addingTimeInterval(35)
+                var last = CGRect.null
+                var stable = 0
+                while Date() < end && stable < 3 {
+                    let now = button(key).frame
+                    let visible = !now.isEmpty && app.frame.contains(now)
+                    stable = visible && now == last && button(key).isEnabled ? stable + 1 : 0
+                    print("A06 shelf geometry", now, stable)
+                    last = now
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+                }
+                XCTAssertEqual(stable, 3)
+            }
+            print("A06 found", key, item.frame, item.isEnabled)
             XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 45), key)
             item.tap()
         }
@@ -62,6 +79,11 @@ final class SharedDeskTests: XCTestCase {
         tap("volume-0")
         let controls = button("controls")
         XCTAssertTrue(controls.waitForExistence(timeout: 75))
+        let ink = app.staticTexts["ink-0-0"].firstMatch
+        XCTAssertTrue(ink.waitForExistence(timeout: 15))
+        let paragraph = ink.label
+        XCTAssertFalse(paragraph.isEmpty)
+        XCTAssertTrue(ink.frame.intersects(app.frame))
         let original = controls.value as? String
         XCTAssertEqual(original, "第 1 页")
         tap("controls")
@@ -77,7 +99,9 @@ final class SharedDeskTests: XCTestCase {
         tap("listen-now")
         let line = app.staticTexts["lamp-line"].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 20))
-        XCTAssertFalse(line.label.isEmpty)
+        let sentence = line.label
+        XCTAssertFalse(sentence.isEmpty)
+        XCTAssertTrue(paragraph.contains(sentence), "Listening sentence outside original paragraph")
         let position = app.staticTexts["lamp-position"].firstMatch
         XCTAssertTrue(position.waitForExistence(timeout: 10))
         XCTAssertTrue((position.value as? String)?.hasPrefix("第 1 页，") == true)
@@ -92,6 +116,10 @@ final class SharedDeskTests: XCTestCase {
         XCTAssertTrue(controls.waitForExistence(timeout: 25))
         XCTAssertEqual(controls.label, "展开阅读工具")
         XCTAssertEqual(controls.value as? String, original)
+        XCTAssertTrue(ink.waitForExistence(timeout: 15))
+        XCTAssertTrue(ink.frame.intersects(app.frame))
+        XCTAssertTrue(ink.label == paragraph)
+        print("A06 original paragraph and listening sentence verified")
         for id in ["listen-now", "reading-appearance", "lamp-play", "lamp-settings", "listen-return"] {
             XCTAssertFalse(button(id).exists, id)
         }
