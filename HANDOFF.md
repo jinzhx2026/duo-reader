@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D07/D08 · 基于 5f553a7 的外部书源抽查与文案
+
+[逐项记录](SOURCE_AUDIT.md) 包含请求时间、最终链接、响应类型、许可边界与三篇内置纯文本。6 个文件请求 200 且 ZIP 头匹配，未下载整书。六个美国书目均标美国公版，1661 首次超时后一次复核 200。两个大陆官网页面 200，未验证登录、内容或境内实网。补充 Pro Git、Eloquent JavaScript、PY4E、古籍及 2600 译者提示。失败提示指明书名和再次点击方式。保留书源、语言、自动锁区、库存及下载策略。
+ 
+静态比对两份 Swift 的 URL、书目号、条目顺序和自动化标识未变，核对 20 个主要请求地址均入表。仅文案及文档，不重跑 [#383](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415)，未做新编译或录像。Duo 27.3 上轮隔离下载通过，手机上轮 METAL 102。下一步复核文件内许可和插图、真实地区访问及 Duo 折展文案布局，iPhone 对照待补。D06 返回故障仍封存。
+
 ### D07 [#383](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415) 2af8108 · Duo 通过，手机开屏退出，整轮失败
 
 - Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/job/156523963644) 96.966s。[事件/截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17405419111) 显示 466×678 实点 503 保持两册，半折 669×951 再点断连，自动重试一次成功，实际解析自编 EPUB、文件及目录落地。再次点击仍三册，同 ID f80f89a4…，文学1/2 保留。模拟大陆时直下消失、识典出现。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17405603359) 132.70s，自动检出 58.825–95.462s 黑段，未完整复看。

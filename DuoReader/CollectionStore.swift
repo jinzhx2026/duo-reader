@@ -17,7 +17,7 @@ struct BookSource: Identifiable, Codable, Hashable {
         return Self(title: title, author: author, site: "中文维基文库",
                     page: URL(string: "https://zh.wikisource.org/wiki/" + path)!,
                     download: URL(string: "https://ws-export.wmcloud.org/?format=epub&lang=zh&page=" + path)!,
-                    rights: "古籍原文 · 校注、排版及版本许可见来源页")
+                    rights: "原作公版 · 导出版本及校注许可请查来源页")
     }
     static let catalog: [Self] = [
         .wiki("桃花源記", "陶淵明"), .wiki("陋室銘", "劉禹錫"),
@@ -25,15 +25,15 @@ struct BookSource: Identifiable, Codable, Hashable {
         Self(title: "Pro Git 中文版", author: "Scott Chacon · Ben Straub", site: "Pro Git 中文版",
              page: URL(string: "https://git-scm.com/book/zh/v2")!,
              download: URL(string: "https://github.com/progit/progit2-zh/releases/download/2.1.81/progit.epub")!,
-             rights: "CC BY-NC-SA · 署名、非商业、相同方式共享"),
+             rights: "第二版 · 中文发布 2.1.81 · CC BY-NC-SA 3.0 · 署名、非商业、相同方式共享"),
         Self(title: "Python for Everybody", author: "Charles R. Severance", site: "PY4E",
              page: URL(string: "https://www.py4e.com/book.php")!,
              download: URL(string: "https://do1.dr-chuck.com/pythonlearn/EN_us/pythonlearn.epub")!,
-             rights: "作者提供免费 EPUB · 许可及署名要求见原书"),
+             rights: "英文版 · 作者提供免费 EPUB，转载前请核对书内许可"),
         Self(title: "Eloquent JavaScript", author: "Marijn Haverbeke", site: "Eloquent JavaScript",
              page: URL(string: "https://eloquentjavascript.net/")!,
              download: URL(string: "https://eloquentjavascript.net/Eloquent_JavaScript.epub")!,
-             rights: "CC BY-NC · 署名、非商业使用")
+             rights: "英文官网第四版 · 正文 CC BY-NC，非商业使用须署名")
     ]
 }
 
@@ -726,7 +726,7 @@ final class CollectionStore: ObservableObject {
                 }
                 enqueue(target, source: source)
             } catch {
-                message = "书源暂不可用或文件不符合要求。可从来源页保存后导入。"
+                message = "书源暂不可用或文件不符合要求。请稍后再点《\(source.title)》重试，或查看来源页。"
             }
         }
     }

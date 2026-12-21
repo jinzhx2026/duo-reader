@@ -396,7 +396,7 @@ struct SourceLibrary: View {
                 Text("按 App Store 商店地区、已授权的大致位置和网络状态自动更新。系统地区仅用于限制来源。语言不改变地区，站点实际可用性以访问结果为准。当前书目语言 · " + language.rawValue)
             }
             Section("版权与使用说明") {
-                Text("仅导入您有权使用的版本。免费阅览不等于允许复制或传播。原著、译本、注释与插图的权利可能不同，请遵守所在地法律与来源许可。第三方内容及可用性由来源方维护，本应用不授予额外权利，不提供解密或绕过访问限制的服务。")
+                Text("地区筛选不保证站点可达或已获授权。仅导入您有权使用的版本。免费阅览不等于允许复制或传播。原著、译本、注释与插图的权利可能不同，请遵守所在地法律与来源许可。第三方内容及可用性由来源方维护，本应用不授予额外权利，不提供解密或绕过访问限制的服务。")
                     .font(.footnote).accessibilityIdentifier("source-rights")
             }
             if let message = store.message { Text(message).foregroundStyle(.cyan).accessibilityIdentifier("source-message") }
@@ -436,12 +436,12 @@ struct SourceLibrary: View {
                                     Link(destination: url) {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(item.title)
-                                            Text(item.author + " · Project Gutenberg").font(.caption)
+                                            Text(item.author + (item.id == 2600 ? " · Aylmer Maude 与 Louise Maude 英译" : "") + " · Project Gutenberg").font(.caption)
                                         }
                                     }.accessibilityIdentifier("us-detail-\(item.id)")
                                 }
                             }
-                            Text("来源页将这些版本列为美国公版。打开详情选择 EPUB，下载后分享到知树阅读。").font(.caption)
+                            Text("来源页列为美国公版。请先核对当地许可，再打开详情选择 EPUB，下载后分享到知树阅读。").font(.caption)
                         }
                     }
                     Section("官网选书") {
