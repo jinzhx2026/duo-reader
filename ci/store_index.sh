@@ -34,7 +34,8 @@ if os.environ.get("READ_CITATION") == "true":
         controls = Path("ci/CitationFaultControls.swift").read_text()
         if os.environ.get("BOOK_SOURCES") == "true":
             import runpy
-            controls = runpy.run_path("ci/book_sources.py")["prepare"](controls, epub, inject)
+            probe = "ci/topic_return.py" if os.environ.get("TOPIC_RETURN") == "true" else "ci/book_sources.py"
+            controls = runpy.run_path(probe)["prepare"](controls, epub, inject)
         if os.environ.get("GROUP_UI") == "true":
             controls = controls.replace("__ORIGINAL__", epub("番茄又称西红柿。", "光合作用的英文是 photosynthesis。</p><p>苹果是一种水果。"))
             controls = controls.replace("__OTHER__", epub("西红柿又称番茄。", "Photosynthesis means 光合作用。</p><p>苹果是一家科技公司。"))
@@ -199,6 +200,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${STALE_CITATION:-false}" == true ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
     if [[ "${BOOK_SOURCES:-false}" == true ]]; then method=BookSourceTests/testRoundTrip; fi
+    if [[ "${TOPIC_RETURN:-false}" == true ]]; then method=TopicReturnTests/testReturn; fi
     if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     function citation_test_summary() {
@@ -241,6 +243,10 @@ PY
     fi
     if [[ "${DECISION_UI:-false}" == true ]]; then
       echo 'F04 DECISION UI PASS cancel=unchanged stale=blocked confirmed=restart archive=hidden restored=retained revoked=restart progress=unchanged'
+      exit 0
+    fi
+    if [[ "${TOPIC_RETURN:-false}" == true ]]; then
+      echo 'F05 TOPIC RETURN PASS adjacent=same-paragraph trail=restored same-name=distinct stale=blocked empty=hidden progress=unchanged'
       exit 0
     fi
     if [[ "${BOOK_SOURCES:-false}" == true ]]; then

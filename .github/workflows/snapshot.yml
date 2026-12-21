@@ -432,7 +432,8 @@ jobs:
           GROUP_UI: ${{ contains(github.event.head_commit.message, '[group-ui]') }}
           ATLAS_OVERLAY: ${{ contains(github.event.head_commit.message, '[atlas-overlay]') }}
           DECISION_DISK: ${{ contains(github.event.head_commit.message, '[decision-disk]') }}
-          BOOK_SOURCES: ${{ contains(github.event.head_commit.message, '[book-sources]') }}
+          TOPIC_RETURN: ${{ contains(github.event.head_commit.message, '[topic-return]') }}
+          BOOK_SOURCES: ${{ contains(github.event.head_commit.message, '[book-sources]') || contains(github.event.head_commit.message, '[topic-return]') }}
           STALE_CITATION: ${{ contains(github.event.head_commit.message, '[citation-stale]') }}
           READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
           WORKER_PAIR: ${{ contains(github.event.head_commit.message, '[worker-pair]') }}
