@@ -96,3 +96,5 @@ AtlasPresentation 从原 KnowledgeMap.index 生成临时展示组。仅已确认
 ## 星图建议依据页 · 局部分组待验
 
 仅在星图的建议依据页使用原主题索引生成展示分组。两侧词条都存在且建议已确认，才提供另一步归并显示或分开显示。变更和撤销均弹窗，原星图节点、连线和全馆索引保持不变。两册自编 EPUB，三组固定原句。须验证双端操作、重启和原速录屏。
+
+#409 7cfc101 [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/job/156758184574) F04 DISPLAY UI PASS，[原速录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/artifacts/17435894968) 430.103 秒。iPhone 17 测试方法失败，静默日志未显示具体断言。下一批仅手机补测，等待转场后按钮可点击和旧标题消失，输出 XCTest 步骤与结果摘要，不改产品逻辑。

@@ -7,6 +7,8 @@ final class AtlasDisplayTests: XCTestCase {
         func tap(_ id: String) {
             let control = app.buttons[id].firstMatch
             XCTAssertTrue(control.waitForExistence(timeout: 30), app.debugDescription)
+            XCTAssertTrue(control.wait(for: \.isHittable, toEqual: true, timeout: 15), app.debugDescription)
+            print("F04 tapping \(id)")
             control.tap()
         }
         func choose(_ text: String) {
@@ -22,8 +24,10 @@ final class AtlasDisplayTests: XCTestCase {
             tap("atlas-citations")
         }
         func select(_ index: Int) {
+            print("F04 selecting pair \(index)")
             let row = app.buttons.matching(identifier: "citation-pair").element(boundBy: index)
             XCTAssertTrue(row.waitForExistence(timeout: 20))
+            XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 10))
             row.tap()
         }
         func expect(_ id: String) {
@@ -53,7 +57,7 @@ final class AtlasDisplayTests: XCTestCase {
             tap("decision-confirm")
             choose("确认建议")
             expect("group-apply")
-            XCTAssertFalse(app.staticTexts["manual-group-0"].exists)
+            XCTAssertTrue(app.staticTexts["manual-group-0"].waitForNonExistence(timeout: 10))
             if i == 0 {
                 tap("group-apply")
                 choose("取消")
@@ -79,7 +83,7 @@ final class AtlasDisplayTests: XCTestCase {
             choose("撤销分组")
             expect("group-apply")
             expect("decision-revoke")
-            XCTAssertFalse(app.staticTexts["manual-group-0"].exists)
+            XCTAssertTrue(app.staticTexts["manual-group-0"].waitForNonExistence(timeout: 10))
             tap("citation-back")
         }
         app.terminate()

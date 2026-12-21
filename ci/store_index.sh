@@ -190,7 +190,16 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
     if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
-    python3 -B ci/record_citation.py xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
+    function citation_test_summary() {
+      local result
+      for result in build/Logs/Test/*.xcresult; do
+        if [[ -d "$result" ]]; then
+          xcrun xcresulttool get test-results summary --path "$result" | tee citation-proof/test-summary.json || true
+        fi
+      done
+    }
+    trap citation_test_summary EXIT
+    python3 -B ci/record_citation.py xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
       -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
       -derivedDataPath build -parallel-testing-enabled NO \
       -only-testing:DuoReaderUITests/"$method" \
