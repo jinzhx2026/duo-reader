@@ -122,10 +122,22 @@ final class PassageIndex {
         guard limit > 0, !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
         var sql = "SELECT book,rev,pos,body FROM passages"
         var args: [String] = []
-        if phrase.unicodeScalars.count >= 3 {
+        let short = phrase.unicodeScalars.count < 3
+        let prefilter = short && !phrase.utf8.contains(0)
+        if prefilter {
+            // Reject non-candidates without decoding every paragraph into NSString.
+            // Keep the literal check below for the exact UTF-16 selection.
+            sql += " WHERE instr(CAST(body AS BLOB), CAST(? AS BLOB)) > 0"
+            args.append(phrase)
+        } else if !short {
             sql += " WHERE rowid IN (SELECT rowid FROM terms WHERE terms MATCH ?)"
             args.append("\"" + phrase.replacingOccurrences(of: "\"", with: "\"\"") + "\"")
         }
+        // A single step can now traverse the whole table on a miss.
+        if prefilter {
+            sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
+        }
+        defer { if prefilter { sqlite3_progress_handler(db, 0, nil, nil) } }
         sql += " ORDER BY book,pos"
         return try statement(sql) { stmt in
             try bind(stmt, args)
@@ -133,6 +145,7 @@ final class PassageIndex {
             while results.count < limit {
                 try Task.checkCancellation()
                 let code = sqlite3_step(stmt)
+                if code == SQLITE_INTERRUPT { try Task.checkCancellation() }
                 if code == SQLITE_DONE { break }
                 guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
                 let body = String(cString: sqlite3_column_text(stmt, 3)) as NSString

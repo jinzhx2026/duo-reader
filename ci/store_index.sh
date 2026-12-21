@@ -126,6 +126,9 @@ if os.environ.get("BASELINE") == "true":
                     // CollectionStore cancels""")
     with open("DuoReader/CollectionStore.swift","a") as f:
         f.write(Path("ci/PassageBaseline.swift").read_text())
+    if os.environ.get("SEARCH_PHASES") == "true":
+        import runpy
+        runpy.run_path("ci/search_phases.py")["instrument"](inject)
     raise SystemExit(0)
 with open("DuoReader/CollectionStore.swift","a") as f:
     f.write(Path("ci/StoreProbe.swift").read_text())
