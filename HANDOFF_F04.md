@@ -56,3 +56,5 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 #403 原速人工复看范围：Duo 0 / 204.875 秒，iPhone 17 0 / 247.942 秒。录像包存在，本次没有可供连续播放的通道，未以抽帧替代，不能判定视觉异常有无。
 
 [store-index] [read-citation] [citation-stale] 仅运行 CitationInvalidationTests/testVisibleSuggestion，不跑 #403 主路径。临时 CI 工程向星图建议页附加隔离夹具操作栏。两册各有非零进度，建议展开后等长替换对侧原件，分别点左、右出处，核验拒绝、返回后仍拒绝、还原后经重新打开核验才恢复；另验退馆与恢复、进程重启后两册记录不变。无正式产品代码变化，不验收跨屏与真机。
+
+[#404](https://github.com/jinzhx2026/duo-reader/actions/runs/50781295961) 7e81222：Duo 的测试进程与录制进程均正常退出，AVFoundation 时长门槛失败，未计通过。原脚本把编码器启动等待计入视频预期时长，未打印失败视频时长，无法确定差值。[iPhone 17](https://github.com/jinzhx2026/duo-reader/actions/runs/50781295961/job/156708075703) 27.3 通过，[原速录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50781295961/artifacts/17429568477) 249.533 秒。下一批仅补 Duo，等录制开始信号后再启动测试并单列启动时间，结束时回到进度检查页，保留全过程及原时长门槛。

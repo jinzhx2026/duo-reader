@@ -20,13 +20,31 @@ def record(label, path, options, command=None):
     log = out / (label + ".log")
     with log.open("w") as stream:
         process = subprocess.Popen(io + ["recordVideo", *options, "--codec=h264", str(path)],
-                                   stdout=stream, stderr=subprocess.STDOUT)
+                                   stdout=stream, stderr=subprocess.STDOUT,
+                                   env={**os.environ, "NSUnbufferedIO": "YES"})
         start = time.monotonic()
         try:
-            time.sleep(2)
+            if command:
+                # Only the interval with a running encoder is video time. Keep
+                # startup latency separately and never start XCTest before ready.
+                while "Recording started" not in log.read_text(errors="replace"):
+                    if process.poll() is not None or time.monotonic() - start > 30:
+                        raise RuntimeError("Recorder did not signal start")
+                    time.sleep(0.1)
+                began = time.monotonic()
+                print(f"F04 recorder startup={began - start:.3f}s", flush=True)
+                start = began
+            else:
+                time.sleep(2)
             ready = process.poll() is None
             if command:
                 result = subprocess.run(command)
+                if result.returncode == 0 and os.environ.get("STALE_CITATION") == "true":
+                    # End on the visible progress check, not a static simulator
+                    # home screen during XCTest teardown. Keep the whole take.
+                    subprocess.run(["xcrun", "simctl", "launch", os.environ["DUO_UDID"],
+                                    "com.jin.duoreader", "-storeProbe", "-f04After"], check=True)
+                    time.sleep(1)
             else:
                 result = None
         finally:
@@ -69,6 +87,7 @@ import AVFoundation
 let video = AVURLAsset(url: URL(fileURLWithPath: CommandLine.arguments[1]))
 let seconds = video.duration.seconds
 let expected = Double(CommandLine.arguments[2])!
+FileHandle.standardError.write(Data("F04 video expected=\(expected) actual=\(seconds)\n".utf8))
 guard let track = video.tracks(withMediaType: .video).first, seconds.isFinite,
       seconds >= expected - 4, seconds <= expected + 8 else { fatalError("incomplete recording") }
 print("F04 continuous seconds=\(seconds) size=\(track.naturalSize)")
