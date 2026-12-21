@@ -1,0 +1,27 @@
+name: E05 portable Swift
+on:
+  push:
+    branches: ['codex/e05-visit-evidence']
+    paths:
+      - '.github/workflows/e05.yml'
+      - 'ci/e05_dwell.py'
+      - 'ci/E05Dwell.swift'
+      - 'DuoReader/*.swift'
+permissions:
+  contents: read
+concurrency:
+  group: e05-portable-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  dwell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: swift:6.2.3-noble
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile production slices and run virtual dwell assertions
+        run: |
+          swiftc --version
+          python3 -B ci/e05_dwell.py
