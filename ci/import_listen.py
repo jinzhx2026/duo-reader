@@ -47,6 +47,7 @@ def instrument(inject, epub):
                 Button {
                     if localImport { ListenTrace.shared.mark(voice.playing ? "pause" : "request", page) }
                     voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
+                    if localImport { ListenTrace.shared.save() }
                 } label: {""")
 
     inject("ReadingLamp", "            if synth == nil { synth = AVSpeechSynthesizer() }", "            ListenTrace.shared.stage(\"synth\", self)\n            if synth == nil { synth = AVSpeechSynthesizer() }")
@@ -59,3 +60,6 @@ def instrument(inject, epub):
     inject("ReadingLamp", "            let item = profile.utterance(line, voice: voice)", "            ListenTrace.shared.stage(\"utterance\", self)\n            let item = profile.utterance(line, voice: voice)")
     inject("ReadingLamp", "            guard request.willSubmit() else { return }", "            ListenTrace.shared.stage(\"gate\", self)\n            guard request.willSubmit() else { return }")
     inject("ReadingLamp", "            if request.didSubmit { self.notice = \"语音暂不可用，仍可逐句阅读\" }", "            ListenTrace.shared.stage(\"timeout\", self)\n            if request.didSubmit { self.notice = \"语音暂不可用，仍可逐句阅读\" }")
+    inject("ReadingLamp", "    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {", """
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        ListenTrace.shared.callback("finished", utterance)""")

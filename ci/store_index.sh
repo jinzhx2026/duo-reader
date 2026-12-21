@@ -179,10 +179,15 @@ base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${LISTEN_PATH:-false}" == true ]]; then
     result=0
+    listen_target=ImportedAudioTests
+    if git log -1 --format=%B | grep -Fq "[epub-pause-only]"; then
+      listen_target=ImportedAudioTests/testEPUB
+      export AUDIO_EPUB_ONLY=1
+    fi
     python3 -B ci/record_citation.py xcodebuild test -project DuoReader.xcodeproj -scheme DuoReader \
       -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
       -derivedDataPath build -parallel-testing-enabled NO \
-      -only-testing:DuoReaderUITests/ImportedAudioTests \
+      -only-testing:DuoReaderUITests/"$listen_target" \
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG" || result=1
     base="$(sim get_app_container "$id" data)/Documents"

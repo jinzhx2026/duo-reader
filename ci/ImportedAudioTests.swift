@@ -56,7 +56,11 @@ final class ImportedAudioTests: XCTestCase {
                     spoken = follow()
                 }
                 if spoken { XCTAssertEqual(play.label, "暂停") }
-                if play.label == "暂停" { tap("lamp-play") }
+                if play.label == "暂停" {
+                    let pause = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "lamp-play", "暂停")).firstMatch
+                    XCTAssertTrue(pause.isHittable)
+                    pause.tap()
+                }
                 XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 10))
             } else {
                 XCTAssertEqual(play.label, "朗读")

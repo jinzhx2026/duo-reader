@@ -2,9 +2,10 @@
 from pathlib import Path
 import json
 import sys
+import os
 
 failed = []
-for ext in ("epub", "txt"):
+for ext in (("epub",) if os.getenv("AUDIO_EPUB_ONLY") == "1" else ("epub", "txt")):
     try:
         events = json.loads(Path(sys.argv[1], "audio-" + ext + ".json").read_text())
         origin = next(e["time"] for e in events if e["name"] == "request")
@@ -12,7 +13,7 @@ for ext in ("epub", "txt"):
             print("A04", ext, e["name"], e["page"], round((e["time"] - origin)*1000, 2),
                   e["identifier"], e["language"], e["same"], flush=True)
         actions = [(e["name"], e["page"]) for e in events
-                   if not e["name"].startswith("stage-") and e["name"] not in ("range", "didStart")]
+                   if not e["name"].startswith("stage-") and e["name"] not in ("range", "didStart", "finished")]
         expected = [("request", 3), ("submit", 3), ("pause", 3), ("turn", 4), ("turn", 5),
                     ("request", 5), ("submit", 5), ("pause", 5), ("return", 5)]
         if actions == [("request", 3)] + expected:

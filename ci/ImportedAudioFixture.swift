@@ -72,7 +72,7 @@ final class ListenTrace: @unchecked Sendable {
         mark("return", number)
         save()
     }
-    private func save() {
+    func save() {
         let data = lock.withLock { try! JSONEncoder().encode(events) }
         try! data.write(to: ListenPlan.trace, options: .atomic)
     }
