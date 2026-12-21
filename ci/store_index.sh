@@ -18,10 +18,30 @@ inject("CollectionStore",'private let root: URL = {','''private let root: URL = 
         }''')
 import os
 if os.environ.get("READ_CITATION") == "true":
+    import io, zipfile, base64
+    def epub(first, second):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as z:
+            z.writestr("mimetype", "application/epub+zip")
+            z.writestr("META-INF/container.xml", '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+            z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">garden</dc:identifier><dc:title>菜园</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="a" href="page.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
+            z.writestr("page.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>菜园</title></head><body><p>{first}</p><p>{second}</p></body></html>')
+        return base64.b64encode(buf.getvalue()).decode()
+    fixture = Path("ci/CitationReaderFixture.swift").read_text()
+    fixture = fixture.replace("__ORIGINAL__", epub("番茄又称西红柿。", "夏日菜园。"))
+    fixture = fixture.replace("__REPLACEMENT__", epub("番茄又称西红柿。", "冬日菜园。"))
+    fixture = fixture.replace("__OTHER__", epub("西红柿又称番茄。", "自编词典。"))
+    with Path("DuoReader/CitationReaderFixture.swift").open("x") as out:
+        out.write(fixture)
+    with Path("DuoReaderUITests/CitationRestartTests.swift").open("x") as out:
+        out.write(Path("ci/CitationRestartTests.swift").read_text())
     for name in ("CitationReview.swift", "ReadCitationProbe.swift"):
         with Path("DuoReader", name).open("x") as out:
             out.write(Path("ci", name).read_text())
     inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }', '''
+        if ProcessInfo.processInfo.arguments.contains("-f04Seed") || ProcessInfo.processInfo.arguments.contains("-f04Verify") {
+            CitationReaderFixture().environmentObject(collection)
+        } else {
         Text("F04").task {
             let report = URL.documentsDirectory.appendingPathComponent("read-citation.txt")
             do {
@@ -30,6 +50,7 @@ if os.environ.get("READ_CITATION") == "true":
             } catch {
                 try? String(describing: error).write(to: report, atomically: true, encoding: .utf8)
             }
+        }
         }
     ''')
     raise SystemExit(0)
@@ -102,6 +123,46 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
   cat "$file"; echo
   grep -Fxq 'F04 READ CITATION PASS' "$file"
   sim terminate "$id"
+  xcodebuild test -quiet -project DuoReader.xcodeproj -scheme DuoReader \
+    -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+    -derivedDataPath build -parallel-testing-enabled NO \
+    -only-testing:DuoReaderUITests/CitationRestartTests/testReadingEvidence \
+    IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+    DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+  base="$(sim get_app_container "$id" data)/Documents"
+  cat "$base/f04-verify.txt"; echo
+  grep -Eq '^F04 EPUB PASS seed=[0-9]+ verify=[0-9]+ disk=1 proposals=1/0/0/1
+fi
+limit=60
+if [[ "${BASELINE:-false}" == true ]]; then limit=240; fi
+for phase in seed verify; do
+  file="$base/$phase.txt"
+  test ! -e "$file"
+  sim launch "$id" -storeProbe "-$phase"
+  for n in $(seq 1 "$limit"); do
+    if test -s "$file"; then break; fi
+    sleep 1
+  done
+  cat "$file"; echo
+  grep -q '^PASS pid=' "$file"
+  if [[ "${BASELINE:-false}" == true ]]; then
+    db="$base/../Library/Application Support/IsolatedF03/PassageCache/index.sqlite"
+    test "$(sqlite3 -readonly "$db" 'SELECT COUNT(DISTINCT book),COUNT(*) FROM passages;')" = '169|21632'
+  fi
+  sim terminate "$id"
+done
+grep -q 'verify=false' "$base/seed.txt"
+grep -q 'verify=true' "$base/verify.txt"
+test "$(cut -d' ' -f2 "$base/seed.txt")" != "$(cut -d' ' -f2 "$base/verify.txt")"
+if [[ "${BASELINE:-false}" == true ]]; then
+  grep -q 'hashed=169 parsedRows=21632 workerMain=false' "$base/seed.txt"
+  grep -q 'hashed=169 parsedRows=0 workerMain=false' "$base/verify.txt"
+  echo 'F03 BASELINE PASS'
+  exit 0
+fi
+echo 'F03 STORE PASS 44 paragraphs, delayed cancel, archive, identical reimport, restore, missing file, restart repair, sentinel keys, empty vs failed, live same-size replacement, stale rejection, retry mismatch and repair'
+ "$base/f04-verify.txt"
+  echo 'F04 EPUB REOPEN UI PASS'
   exit 0
 fi
 limit=60
