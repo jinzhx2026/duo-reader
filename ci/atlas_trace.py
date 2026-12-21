@@ -26,6 +26,26 @@ def instrument(inject):
            '        AtlasLaunchTrace.log("present-atlas"); showAtlas = true')
     inject("StarAtlas", 'Button { showCitations = true } label: {',
            'Button { AtlasLaunchTrace.log("open-suggestions"); showCitations = true } label: {')
+    if os.environ.get("ATLAS_MOUNT") == "true":
+        assert os.environ.get("ATLAS_NOHALL") != "true"
+        with Path("DuoReader/AtlasMountGate.swift").open("x") as out:
+            out.write(Path("ci/AtlasMountGate.swift").read_text())
+        inject("LibraryView", "struct LibraryView: View {", r'''struct LibraryView: View {
+    @Environment(\.scenePhase) private var atlasPhase
+    @State private var atlasMayMount = false''')
+        inject("LibraryView", "                    liveScene(geo.size)", '''
+                    if ProcessInfo.processInfo.environment["ATLAS_ARM"] == "after-direct" && !atlasMayMount {
+                        AtlasMountGate(active: atlasPhase == .active, expected: geo.size) {
+                            atlasMayMount = true
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .allowsHitTesting(false)
+                    } else {
+                        liveScene(geo.size)
+                    }''')
+        for event in ("assembling", "hall-start", "hall-end", "racks-start", "racks-end", "assembled", "scene-ready"):
+            needle = f'ArchiveAudit.record("{event}")'
+            inject("Shelf3DView", needle, f'AtlasLaunchTrace.log("reality-{event}"); ' + needle)
     if os.environ.get("ATLAS_NOHALL") == "true":
         inject("LibraryView", "                    liveScene(geo.size)", '''
                     if ProcessInfo.processInfo.environment["ATLAS_ARM"] == "after-direct" {
