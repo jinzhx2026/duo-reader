@@ -74,6 +74,15 @@ ROADMAP F04 区分读者确认、撤销与手动合并、拆分。本批只处�
 
 [#406](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680) a885478：[Duo 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407651) PID 11514、11953、12289；[iPhone 17 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407111) PID 12479、12869、12902。两端 F04 DECISION DISK PASS。重复确认不写，等长替换、退馆拒绝写入，还原不重写，撤销后重新打开为空，损坏文件保留。
 
-## 明确确认与撤销界面 · 待验
+## 明确确认与撤销界面 · 用例
 
 建议依据页显示未确认或已确认，确认与撤销均须弹窗明确选择。写入前再次复核两侧，不能核对则隐藏原句。仅 CI 添加隔离夹具按钮。UI 专项标签 [store-index] [read-citation] [citation-stale] [decision-ui]，两端须核验 F04 DECISION UI PASS 和原速录像。
+
+## 2026-12-21 · F04 明确确认与撤销
+
+馆藏 → 知识星图 → 词义建议 → 建议依据。默认未确认。选择确认建议或撤销确认后还须在弹窗明确操作。取消不写。仅在两侧仍有效时更新本机独立记录，关系、书键、采集版本和段号决定身份。原件替换、记录不符或退馆时隐藏；同一证据恢复后读取原决定，不新建确认。撤销后恢复仍未确认。未改知识树，未扩大三组原句规则。
+
+- [Duo 27.3 落盘](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407651) 和 [界面](https://github.com/jinzhx2026/duo-reader/actions/runs/50789419000/job/156735598589) 通过，[原速连续录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50789419000/artifacts/17434217912) 244.570 秒，1398×2034，仅 LCD 1。
+- [iPhone 17 27.3 落盘](https://github.com/jinzhx2026/duo-reader/actions/runs/50787274680/job/156728407111) 和 [界面](https://github.com/jinzhx2026/duo-reader/actions/runs/50789419000/job/156735599128) 通过，[原速连续录像](https://github.com/jinzhx2026/duo-reader/actions/runs/50789419000/artifacts/17434691062) 233.578 秒，1206×2622。
+
+a885478 的 #406 每端三个独立进程，验证重复确认、来源失效、退馆恢复、撤销重开和损坏文件不覆写。2c4e272 的 #407 从自编双册夹具通过正式星图操作，核对取消、失效拒绝、确认和撤销重启、退馆恢复及进度不变。两端均为模拟器。#403、#404、#405、#407 无可用连续播放通道，人工复看均为 0 秒。下一步明确手动合并、拆分与单条确认各自的范围及回退行为。通用聚类、跨屏和真机未验收。
