@@ -92,6 +92,10 @@ if os.environ.get("READ_CITATION") == "true":
                 await DecisionProbe.run(collection)
                 return
             }''')
+        if os.environ.get("ATLAS_OVERLAY") == "true":
+            with Path("DuoReader/AtlasOverlayProbe.swift").open("x") as out:
+                out.write(Path("ci/AtlasOverlayProbe.swift").read_text())
+            inject("DuoReaderApp", "await DecisionProbe.run(collection)", "await AtlasOverlayProbe.run(collection)")
     raise SystemExit(0)
 if os.environ.get("BASELINE") == "true":
     inject("DuoReaderApp", "collection.checkPassageLifecycle()", "collection.benchmarkPassages()")
@@ -153,6 +157,8 @@ sim install "$app"
 base="$(sim get_app_container "$id" data)/Documents"
 if [[ "${READ_CITATION:-false}" == true ]]; then
   if [[ "${DECISION_DISK:-false}" == true ]]; then
+    marker=DECISION
+    if [[ "${ATLAS_OVERLAY:-false}" == true ]]; then marker=OVERLAY; fi
     for phase in decisionSeed decisionRestart decisionFinal; do
       file="$base/$phase.txt"
       test ! -e "$file"
@@ -162,11 +168,15 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
         sleep 1
       done
       cat "$file"; echo
-      grep -Eq "^F04 DECISION PASS $phase pid=[0-9]+$" "$file"
+      grep -Eq "^F04 $marker PASS $phase pid=[0-9]+$" "$file"
       sleep 2
       sim terminate "$id"
     done
     test "$(awk -F= '{print $2}' "$base"/decision{Seed,Restart,Final}.txt | sort -u | wc -l | tr -d ' ')" = 3
+    if [[ "${ATLAS_OVERLAY:-false}" == true ]]; then
+      echo 'F04 OVERLAY DISK PASS explicit=1 alias=joined translation=joined homonym=split overlap=blocked stale=hidden restart=retained undo=original'
+      exit 0
+    fi
     echo 'F04 DECISION DISK PASS explicit=1 duplicate=no-write invalid=blocked restored=no-write revoked=0 corrupt=preserved'
     exit 0
   fi

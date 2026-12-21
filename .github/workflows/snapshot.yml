@@ -429,6 +429,7 @@ jobs:
       - run: bash ci/store_index.sh
         env:
           DECISION_UI: ${{ contains(github.event.head_commit.message, '[decision-ui]') }}
+          ATLAS_OVERLAY: ${{ contains(github.event.head_commit.message, '[atlas-overlay]') }}
           DECISION_DISK: ${{ contains(github.event.head_commit.message, '[decision-disk]') }}
           STALE_CITATION: ${{ contains(github.event.head_commit.message, '[citation-stale]') }}
           READ_CITATION: ${{ contains(github.event.head_commit.message, '[read-citation]') }}
