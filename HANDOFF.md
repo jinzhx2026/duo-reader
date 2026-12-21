@@ -10,7 +10,18 @@
 - 分列真机铰链及姿态、专用 Duo 模拟器运行时与实际显示、模拟器尺寸布局、XCUIHinge 驱动及应用反馈、人工注入回调。记录版本、设备、触发条件、日志、原速录屏与复看范围。缺硬件、运行时或证据的对应项保持待验。
 - 倒扣单列。横屏、角度、铰链回调和内外屏切换都不能单独证明倒扣。C06 要求真机两种朝向核对书名、章节与段号回退。姿态定义、实现或复现未证实前保持待验。
 
-## 2026-12-20 · 当前交接（验证分支）
+## 2026-12-21 · F04 本地 EPUB 跨进程核验
+
+[e6b2ab1 · #400](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432) 在 iOS 27.3 模拟器完成。两端均输出 F04 READ CITATION PASS、F04 EPUB PASS 和 F04 EPUB REOPEN UI PASS。
+
+- [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432/job/156659136381) 首进程 16196，重开 17307，disk=1，建议数 1/0/0/1。
+- [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432/job/156659135932) 首进程 16799，重开 17651，disk=1，建议数 1/0/0/1。
+
+自编 EPUB 由临时 CI 入口装入隔离目录，进入正式 VolumeText 直接打开路径。XCUI 在首段停留，双击第 2 段输入并保存批注，退到后台并终止。新进程在阅读页出现前检查磁盘 plist 和 ReadingRecord，核对摘录、批注原句、段号与采集版本，再由 XCUI 重开批注核对笔记。另一册由采集方法生成对照证据。原件可建议，等长替换后旧摘要不符、新键不能沿用旧记录，均无建议，恢复原件后再次可建议。无版本不建议，旧记录不补记，不自动合并。
+
+[此前批次与边界](HANDOFF_F04.md) 涵盖 #396–398。#399 脚本引号错误已修复，#400 加入 bash 语法预检。未改产品界面，无本批录像。未覆盖书架选书与预载转场、真机折展、倒扣、出声。建议目前只在 CI 核验。下一步走书架预载与重开路径，接建议前复核双侧原件、版本与明确确认及撤销，界面改动保留原速连续录像。
+
+## 2026-12-20 · 验证分支历史交接
 
 ### F04 [#395](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335) 18ba836 · 27.3 双端临时应用核验通过
 - [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335/job/156624353252) 和 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50756218335/job/156624352750) 均编译、启动，日志确认 F04 READ CITATION PASS。覆盖下方 e762f9d 夹具和新增笔记正文、标签相同但引文不符的拒绝用例。缺少采集版本时拒绝，不倒填当前版本。

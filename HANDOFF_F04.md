@@ -10,14 +10,24 @@
 
 旧记录不倒填，无版本不建议，保留两侧出处，不自动合并。
 
-## 当前恢复点 · f3e9373 阅读采集接线
+## 阅读接线恢复点 · f3e9373 阅读采集接线
 
 LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落与来源一起传递，摘要不符拒绝打开。停留与批注共用 capture，仅完整引文可获版本，旧摘录重读和旧批注编辑不补记。专项探针直接调用上述方法，核对错书拒绝、摘录编码重载、批注版本与旧记录不补记。未改界面，无手势录像。尚未验收真实界面操作、真机、EPUB 和建议展示。
 
 [#398](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398) 成功。[Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398/job/156645090771) 和 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398/job/156645091132) 均在 iOS 27.3 模拟器启动并输出 F04 READ CITATION PASS。验证分支仍为 1dfef5b。
 
-下一步用自编 EPUB 验证内存解析，走书架打开、停留、批注、退出后重开，核对落盘版本和旧记录，Duo 优先，iPhone 17 对照。涉及界面改动保留原速连续录像。建议逻辑仍限 CI，接展示前复核两侧原件和版本，不自动合并。
 
 ## EPUB 进程重开 · 805fa89
 
-[#399](https://github.com/jinzhx2026/duo-reader/actions/runs/50765016523) 待核验。临时 CI 应用在隔离目录准备自编 EPUB，直接进入正式 VolumeText，XCUI 停留、双击、输入、保存，终止后重新启动。新进程进入阅读页之前检查磁盘 plist、版本与出处，等长替换后核对旧键与新键均无建议，还原后再打开笔记。通过标准为两端 F04 EPUB REOPEN UI PASS 与不同 PID。既有 F04 READ CITATION PASS 不能替代本批证据。没有更改产品界面，未覆盖书架选书或真机。
+[#399](https://github.com/jinzhx2026/duo-reader/actions/runs/50765016523) 两端编译后因脚本引号错误失败，已由 e6b2ab1 修复。临时 CI 应用在隔离目录准备自编 EPUB，直接进入正式 VolumeText，XCUI 停留、双击、输入、保存，终止后重新启动。新进程进入阅读页之前检查磁盘 plist、版本与出处，等长替换后核对旧键与新键均无建议，还原后再打开笔记。通过标准为两端 F04 EPUB REOPEN UI PASS 与不同 PID。既有 F04 READ CITATION PASS 不能替代本批证据。没有更改产品界面，未覆盖书架选书或真机。
+
+## 2026-12-21 · F04 本地 EPUB 跨进程核验
+
+[e6b2ab1 · #400](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432) 在 iOS 27.3 模拟器完成。两端均输出 F04 READ CITATION PASS、F04 EPUB PASS 和 F04 EPUB REOPEN UI PASS。
+
+- [Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432/job/156659136381) 首进程 16196，重开 17307，disk=1，建议数 1/0/0/1。
+- [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50766714432/job/156659135932) 首进程 16799，重开 17651，disk=1，建议数 1/0/0/1。
+
+自编 EPUB 由临时 CI 入口装入隔离目录，进入正式 VolumeText 直接打开路径。XCUI 在首段停留，双击第 2 段输入并保存批注，退到后台并终止。新进程在阅读页出现前检查磁盘 plist 和 ReadingRecord，核对摘录、批注原句、段号与采集版本，再由 XCUI 重开批注核对笔记。另一册由采集方法生成对照证据。原件可建议，等长替换后旧摘要不符、新键不能沿用旧记录，均无建议，恢复原件后再次可建议。无版本不建议，旧记录不补记，不自动合并。
+
+上文 涵盖 #396–398。#399 脚本引号错误已修复，#400 加入 bash 语法预检。未改产品界面，无本批录像。未覆盖书架选书与预载转场、真机折展、倒扣、出声。建议目前只在 CI 核验。下一步走书架预载与重开路径，接建议前复核双侧原件、版本与明确确认及撤销，界面改动保留原速连续录像。
