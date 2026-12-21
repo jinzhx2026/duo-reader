@@ -1014,6 +1014,64 @@ final class DrawerTests: XCTestCase {
         #endif
     }
 
+    private func transfer(expand: () throws -> Void) throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest", "-sourceChanges", "-downloadProof"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try tap(gate)
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 100))
+        try tap(app.buttons["library-store"])
+        try tap(app.buttons["source-language"])
+        try tap(app.buttons["English"])
+        func show(_ item: XCUIElement, up: Bool = false) {
+            for _ in 0..<5 {
+                if item.exists && item.isHittable { return }
+                if up { app.swipeDown() } else { app.swipeUp() }
+            }
+            XCTAssertTrue(item.exists && item.isHittable)
+        }
+        let link = app.buttons["direct-远方的钟声"]
+        show(app.staticTexts["scope-美国"], up: true)
+        show(app.staticTexts["source-rights"])
+        for stage in ["http", "added", "duplicate"] {
+            show(link)
+            try tap(link)
+            let header = app.buttons["signal-0"]
+            show(header, up: true)
+            XCTAssertTrue(app.staticTexts["transfer-" + stage].waitForExistence(timeout: 25))
+            _ = capture("transfer-" + stage)
+            print("D07 UI", stage, app.frame.size)
+            if stage == "http" { try expand() }
+        }
+        try tap(app.buttons["signal-0"])
+        XCTAssertTrue(app.staticTexts["scope-中国大陆"].waitForExistence(timeout: 12))
+        show(app.descendants(matching: .any)["source-cn"])
+        XCTAssertFalse(link.exists)
+        _ = capture("transfer-restricted")
+        print("D07 UI restricted")
+    }
+
+    func testPhoneTransfer() throws { try transfer {} }
+    func testDuoTransfer() throws {
+        #if HAS_XCUI_HINGE
+        let h = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let original = h.angle
+        defer { h.angle = original }
+        h.angle = 0
+        try transfer {
+            XCTAssertLessThan(min(self.app.frame.width, self.app.frame.height), 550)
+            h.angle = .pi / 2
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertEqual(h.angle, .pi / 2, accuracy: 0.05)
+            XCTAssertGreaterThan(min(self.app.frame.width, self.app.frame.height), 550)
+        }
+        #else
+        XCTFail("Hinge required")
+        #endif
+    }
+
     private func sourceChanges(account: Bool = false, pose: (Int) throws -> Void) throws {
         continueAfterFailure = false
         app.launchArguments = ["-shelfAudit", "-hingeFeedback", "-shelfCycleTest", "-sourceChanges"]

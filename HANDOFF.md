@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D07 下载专项 · 4c6d3a5 后独立批次
+
+模拟器三重测试参数限定、隔离 shelfCycle 库。以自编 ImportProof.epub 和 fixture.invalid 替换测试目录及该下载会话响应。真实按钮→503 不入馆→手动再点→连接中断自动重试→200 入馆→重复下载同 ID 不新增→大陆入口隐藏。检查文件、目录、两册原书和数量。Duo 0→90°、iPhone17 对照。脚本语法已检查，27.3 编译与结果待收。未访问真实站点。
+
 ### D06 [#382](https://github.com/jinzhx2026/duo-reader/actions/runs/50722619225) b359bef · Duo 27.3 最后复验失败，封存
 
 五状态通过，外屏返回框 (24,8,54.67,44) 不变，回列表顶部前可命中，之后不可命中，148.245s 用例失败。未发出返回 tap。[事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50722619225/artifacts/17405970041) 只有呈现 true 和五轮状态，无返回 action、呈现 false、disappear、dismiss 或闭店。不能据此归因 #381，也不能算书架失败。手机沿用 #381。未改关闭逻辑，不再复跑。未来需真实设备触控与命中层级证据。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50722619225/artifacts/17405043163) 182.24s，自动检出 79.523–126.142s 黑段，未人工连续复看。转 D07 隔离下载。

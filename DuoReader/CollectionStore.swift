@@ -734,6 +734,9 @@ final class CollectionStore: ObservableObject {
     nonisolated private static func fetch(_ source: BookSource, to url: URL) async throws {
         let request = URLRequest(url: source.download, timeoutInterval: 75)
         let config = URLSessionConfiguration.ephemeral
+        #if targetEnvironment(simulator)
+        if DownloadProof.active { config.protocolClasses = [DownloadProof.self] }
+        #endif
         config.timeoutIntervalForResource = 120
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
@@ -856,3 +859,54 @@ struct HallLevel: Identifiable {
         return levels
     }
 }
+
+#if targetEnvironment(simulator)
+// Private to the ephemeral download session. Never contact a provider in this proof.
+final class DownloadProof: URLProtocol, @unchecked Sendable {
+    static var active: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return ["-shelfCycleTest", "-sourceChanges", "-downloadProof"].allSatisfy { args.contains($0) }
+    }
+    static let url = URL(string: "https://fixture.invalid/clock.epub")!
+    private final class SequenceCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        func current() -> Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+        func next() -> Int {
+            lock.lock()
+            defer { lock.unlock() }
+            value += 1
+            return value
+        }
+    }
+    private static let counter = SequenceCounter()
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        guard request.url == Self.url,
+              let file = Bundle.main.url(forResource: "ImportProof", withExtension: "epub"),
+              let bytes = try? Data(contentsOf: file) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let attempt = Self.counter.next()
+        if attempt == 2 {
+            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            return
+        }
+        let status = attempt == 1 ? 503 : 200
+        let body = status == 200 ? bytes : Data()
+        let response = HTTPURLResponse(url: Self.url, statusCode: status, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Length": String(body.count), "Content-Type": "application/epub+zip"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if !body.isEmpty { client?.urlProtocol(self, didLoad: body) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    static func count() -> Int { counter.current() }
+}
+#endif

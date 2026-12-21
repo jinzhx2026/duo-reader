@@ -323,6 +323,43 @@ struct SourceLibrary: View {
         return SourcePolicy.scope(shop: locator.shop, fix: locator.country, system: fallbackRegion,
                                   online: locator.online == true)
     }
+    private var directSources: [BookSource] {
+        #if targetEnvironment(simulator)
+        if DownloadProof.active {
+            return [BookSource(title: "远方的钟声", author: "测试作者", site: "自编样本",
+                               page: DownloadProof.url, download: DownloadProof.url, rights: "自编测试 EPUB")]
+        }
+        #endif
+        return BookSource.catalog
+    }
+
+    #if targetEnvironment(simulator)
+    @State private var proofStage = "ready"
+    private func checkTransfer(_ notice: String?) {
+        guard DownloadProof.active, let notice else { return }
+        let expected: Int
+        let stage: String
+        switch notice {
+        case let text where text.hasPrefix("书源暂不可用"): (stage, expected) = ("http", 1)
+        case "连接中断，正在重试一次…": (stage, expected) = ("retry", 2)
+        case "已入馆 · 远方的钟声": (stage, expected) = ("added", 3)
+        case "《远方的钟声》已在馆中": (stage, expected) = ("duplicate", 4)
+        default: return
+        }
+        let books = store.index.volumes
+        precondition(DownloadProof.count() == expected)
+        precondition(books.map(\.title) == (expected < 3 ? [] : ["远方的钟声"]) + ["文学1", "文学2"])
+        if expected >= 3 {
+            let book = books[0]
+            precondition(book.source?.download == DownloadProof.url && store.directory.byBook["owned." + book.id] != nil)
+            precondition(FileManager.default.fileExists(atPath: store.url(book).path))
+            ArchiveAudit.record("D07-id-" + book.id)
+        }
+        proofStage = stage
+        ArchiveAudit.record("D07-\(stage)-\(expected)-books-\(books.count)")
+    }
+    #endif
+
     private var language: CatalogLanguage {
         if scope == .mainland && preference == .automatic { return .chinese }
         return SourcePolicy.language(preference, preferences: Locale.preferredLanguages, country: country)
@@ -333,8 +370,11 @@ struct SourceLibrary: View {
             Section {
                 #if targetEnvironment(simulator)
                 if locator.testingChanges {
+                    if DownloadProof.active {
+                        Text(proofStage).accessibilityIdentifier("transfer-" + proofStage)
+                    }
                     Button("模拟事件 \(locator.step)") {
-                        precondition(store.index.volumes.map(\.title) == ["文学1", "文学2"])
+                        precondition(store.index.volumes.map(\.title) == (DownloadProof.active ? ["远方的钟声", "文学1", "文学2"] : ["文学1", "文学2"]))
                         locator.advance()
                     }.accessibilityIdentifier("signal-\(locator.step)")
                 }
@@ -379,7 +419,7 @@ struct SourceLibrary: View {
                     }
                 } else if scope == .general || scope == .us {
                     Section("免费书源 · 轻点下载") {
-                        ForEach(BookSource.catalog.filter { language == .all || $0.language == language }) { source in
+                        ForEach(directSources.filter { language == .all || $0.language == language }) { source in
                             VStack(alignment: .leading, spacing: 7) {
                                 Button { store.download(source) } label: {
                                     Label(source.title, systemImage: "arrow.down.circle")
@@ -410,6 +450,9 @@ struct SourceLibrary: View {
                 }
             }
         }
+        #if targetEnvironment(simulator)
+        .onChange(of: store.message) { checkTransfer(store.message) }
+        #endif
         .navigationTitle("免费书源")
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)

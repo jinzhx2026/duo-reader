@@ -30,6 +30,11 @@ if [[ "${CHANGES:-false}" == true ]]; then
   if [[ "${ACCOUNT:-false}" == true ]]; then testcase=${testcase%Changes}Account; fi
   RECENT=true
 fi
+if [[ "${TRANSFER:-false}" == true ]]; then
+  testcase=testPhoneTransfer
+  if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoTransfer; fi
+  RECENT=true
+fi
 if [[ "${REGION:-false}" == true ]]; then
   testcase=testPhoneRegion
   if [[ "$SUITE" == drawer-duo ]]; then testcase=testDuoRegion; fi
@@ -102,6 +107,15 @@ xcodebuild test-without-building -project DuoReader.xcodeproj -scheme DuoReader 
 finish_capture
 trap - EXIT
 test -s drawer/session.mp4
+if [[ "${TRANSFER:-false}" == true ]]; then
+  for event in http-1-books-2 retry-2-books-2 added-3-books-3 duplicate-4-books-3; do
+    grep -F "D07-$event" drawer/events.txt
+  done
+  test "$(grep -c D07-id- drawer/events.txt)" = 2
+  test "$(grep D07-id- drawer/events.txt | sed 's/.*D07-id-//' | sort -u | wc -l)" -eq 1
+  grep -F "D07 UI restricted" drawer/test.log
+  exit 0
+fi
 if [[ "${CHANGES:-false}" == true ]]; then
   for step in 0 1 2 3 4; do
     if [[ "${ACCOUNT:-false}" == true ]]; then
