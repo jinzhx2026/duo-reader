@@ -72,14 +72,28 @@ struct ImportedBook: Sendable {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         #endif
-        let name = url.deletingPathExtension().lastPathComponent
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
+        return try parse(url, size: size, snapshot: nil)
+    }
+
+    // The URL only supplies the file type and name when bytes are provided.
+    static func openSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {
+        try parse(url, size: bytes.count, snapshot: bytes)
+    }
+
+    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {
+        let name = url.deletingPathExtension().lastPathComponent
         guard size <= 128 << 20 else { throw Failure.tooLarge }
         var blocks = [String]()
         var language: String?
         var metadata = [String:[String]]()
         if url.pathExtension.lowercased() == "epub" {
-            let archive = try Archive(url: url, accessMode: .read)
+            let archive: Archive
+            if let snapshot {
+                archive = try Archive(data: snapshot, accessMode: .read)
+            } else {
+                archive = try Archive(url: url, accessMode: .read)
+            }
             var remaining = 32 << 20
             func read(_ path: String) throws -> Data {
                 try Self.extract(path, from: archive, remaining: &remaining)
@@ -99,7 +113,7 @@ struct ImportedBook: Sendable {
             }
         } else {
             guard size <= 8 << 20 else { throw Failure.tooLarge }
-            let data = try Data(contentsOf: url)
+            let data = try snapshot ?? Data(contentsOf: url)
             let utf16 = data.starts(with: [255,254]) || data.starts(with: [254,255])
             guard let text = String(data: data, encoding: utf16 ? .utf16 : .utf8),
                   !text.contains("\u{0}") else { throw Failure.invalid }
