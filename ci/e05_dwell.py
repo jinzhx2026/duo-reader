@@ -1,5 +1,6 @@
 """Build a Foundation-only probe from the actual imported-reader task, without editing the app."""
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -88,7 +89,8 @@ def main():
             for name in files:
                 shutil.copyfile(ROOT / "DuoReader" / (name + ".swift"), Path(folder) / (name + ".swift"))
             subprocess.run(["docker", "run", "--rm", "--network=none", "--cap-drop=ALL",
-                            "--security-opt=no-new-privileges", "-v", folder + ":/input:ro",
+                            "--security-opt=no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}",
+                            "--env", "HOME=/tmp", "-v", folder + ":/input:ro",
                             image, "sh", "-ec", "swiftc --version && "
                             "swiftc -parse-as-library /input/*.swift -o /tmp/dwell && "
                             "echo 'E05 Swift compilation passed' && timeout 30 /tmp/dwell"], check=True)
