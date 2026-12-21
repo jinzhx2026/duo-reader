@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D07 [#383](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415) 2af8108 · Duo 通过，手机开屏退出，整轮失败
+
+- Duo 27.3 iPhone19,4 [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/job/156523963644) 96.966s。[事件/截图](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17405419111) 显示 466×678 实点 503 保持两册，半折 669×951 再点断连，自动重试一次成功，实际解析自编 EPUB、文件及目录落地。再次点击仍三册，同 ID f80f89a4…，文学1/2 保留。模拟大陆时直下消失、识典出现。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17405603359) 132.70s，自动检出 58.825–95.462s 黑段，未完整复看。
+- iPhone 17 27.3 [作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/job/156523964017) 未进入下载。[事件与终止报告](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17406496768) 已 controls-ready，入馆点击元素失效。SimMetalHost PID 22748 METAL 101 指向应用 26431 GPU execution error 4，应用同 PID METAL 102 XPC_ERROR_CONNECTION_INTERRUPTED。未定底层原因。[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50724464415/artifacts/17406995318) 258.60s，抽看 55s 开屏，75s 已回系统桌面。保留 3D，勿原样重跑。
+- 本轮只替换模拟器隔离库的目录与网络响应，不代表实际站点、地区授权、真机折展、倒扣、完整视觉或实点书架回读。后续先独立评估手机模拟器 GPU 环境或在可用 27.3 真机补验，再做各站点下载及许可核对。D06 维持 #382 封存。
+
 ### D07 下载专项 · 4c6d3a5 后独立批次
 
 模拟器三重测试参数限定、隔离 shelfCycle 库。以自编 ImportProof.epub 和 fixture.invalid 替换测试目录及该下载会话响应。真实按钮→503 不入馆→手动再点→连接中断自动重试→200 入馆→重复下载同 ID 不新增→大陆入口隐藏。检查文件、目录、两册原书和数量。Duo 0→90°、iPhone17 对照。脚本语法已检查，27.3 编译与结果待收。未访问真实站点。
