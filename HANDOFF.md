@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D05/D10 · [#376](https://github.com/jinzhx2026/duo-reader/actions/runs/50706118358) 7482f7a 两端 27.3 通过
+Duo XCUIHinge 展开后实际下移甲，Orbit1 从 2-A01 到 2-B01，Orbit2 反向；ID、名称、目录、定位一致。248.477s。[内屏原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50706118358/artifacts/17399445280) 291.67s，黑段 0–85.92、285.87–288.87；[原图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50706118358/artifacts/17398643221) 复看 5 张缩略图，键盘遮挡目录下部，命中通过不代表完整可见。iPhone 17 256.287s 同样通过，[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50706118358/artifacts/17398862563) 301.59s 未检出黑段，[原图日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50706118358/artifacts/17397964934)。均未完整原速复看。
+两端同架位灰度纹理均仅末字 32×33 区域有异。LANCZOS 缩宽 96 乘 0.25 后差值≥8 仅 12 像素；160 宽 24。仅暗化模型。下一步稳定刻线、收键盘再验，真机弱光倒扣和连续切屏待验。
+
 ### D05/D10 · 从 19aadae 继续，双分类调序
 隔离库 orbit-d05 / orbit-d14 种子 22847 / 22877，均余 5。甲乙仅末字不同，实点管理下移，查两书 2-A01/2-B01 互换、搜索与同架位原图。Duo 27.3 展开后仅录内屏，手机对照。待核对原图缩小和暗化，非真机弱光。无产品视觉改动。
 
