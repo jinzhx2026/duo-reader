@@ -17,3 +17,7 @@ LibraryView 预载与 VolumeText 直接打开共享 VolumeSnapshot.open。段落
 [#398](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398) 成功。[Duo iPhone19,4](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398/job/156645090771) 和 [iPhone 17 iPhone18,3](https://github.com/jinzhx2026/duo-reader/actions/runs/50762497398/job/156645091132) 均在 iOS 27.3 模拟器启动并输出 F04 READ CITATION PASS。验证分支仍为 1dfef5b。
 
 下一步用自编 EPUB 验证内存解析，走书架打开、停留、批注、退出后重开，核对落盘版本和旧记录，Duo 优先，iPhone 17 对照。涉及界面改动保留原速连续录像。建议逻辑仍限 CI，接展示前复核两侧原件和版本，不自动合并。
+
+## EPUB 进程重开 · 805fa89
+
+[#399](https://github.com/jinzhx2026/duo-reader/actions/runs/50765016523) 待核验。临时 CI 应用在隔离目录准备自编 EPUB，直接进入正式 VolumeText，XCUI 停留、双击、输入、保存，终止后重新启动。新进程进入阅读页之前检查磁盘 plist、版本与出处，等长替换后核对旧键与新键均无建议，还原后再打开笔记。通过标准为两端 F04 EPUB REOPEN UI PASS 与不同 PID。既有 F04 READ CITATION PASS 不能替代本批证据。没有更改产品界面，未覆盖书架选书或真机。
