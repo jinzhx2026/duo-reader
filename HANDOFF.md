@@ -12,6 +12,12 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### F03 [#386](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896) 1869e45 双端 27.3 通过
+- Duo [作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/job/156561494641) 109.788 秒，[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411221253)、[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17410443813) 143.68 秒。XCUIHinge 0→90→180°，466×678→669×951→669×951，原文保持可见可命中。黑帧检测 100.02–118.77 秒，不能确认跨屏连续画面，真机折展和倒扣待验。
+- iPhone 17 [作业](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/job/156561494295) 89.340 秒，402×874 回桌面再激活通过。[截图与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411490499)、[原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50736391896/artifacts/17411072630) 127 秒，未检出持续 ≥0.25 秒的近全黑段。两端抽查截图见黄色高亮，录像仅自动检测，未完整人工复看。
+- 大厅→个人书架→全文检索 OrbitLantern→《河岸灯火》第 41 段，重读 TXT 核对版本、摘要和 UTF-16 偏移 6，双端 F03-original-40-6-unread，结果与三次定位 mismatches=0。只读上下文前后各两段，未写已读及段落进度。区分大小写，每段首处，最多 100 条。旧主题搜索保留。
+- 下一步验证失效结果和失败重试、EPUB、已有批注与进度，再接常规阅读器定位。未验大库及 F04。
+
 ### F03 检索界面专项 · 基于 47dbb9f
 
 馆藏管理工具栏增加全文检索，保留大厅检索和主题功能。按段首次字面命中，区分大小写、最多 100 段。等待索引、空结果和失败重试分开。点结果复核当前馆藏、版本、源文件摘要、段号、UTF-16 选区，在独立只读页显示前后各至多两段及高亮，不调用阅读器或改进度。尚非阅读器跳页。模拟器隔离自编书正式 install；真实入馆→个人书架→检索→第 41 段，Duo 0/90/180，手机前后台，待核 CI 和原速。
