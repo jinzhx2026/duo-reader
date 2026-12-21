@@ -428,6 +428,12 @@ jobs:
           github-token: ${{ github.token }}
           pattern: citation-proof-*
           path: replay
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50834130019
+          github-token: ${{ github.token }}
+          pattern: citation-proof-*
+          path: interrupted
       - name: Compare recorded frames with the original XCTest references
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
@@ -436,7 +442,13 @@ jobs:
           test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
           for model in iPhone19,4 iPhone18,3; do
             echo "$model"
-            xcrun swift ci/HallVideo.swift "replay/citation-proof-$model"
+            for batch in replay interrupted; do
+              dir="$batch/citation-proof-$model"
+              if test -s "$dir/grid.txt"; then
+                echo "$dir"
+                xcrun swift ci/HallVideo.swift "$dir"
+              fi
+            done
           done
   store-index:
     if: contains(github.event.head_commit.message, '[store-index]')

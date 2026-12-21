@@ -49,8 +49,8 @@ for phase in ["cold", "warm"] {
         samples.append((CMSampleBufferGetPresentationTimeStamp(sample).seconds, distance(grid, door), distance(grid, hall)))
     }
     precondition(reader.status == .completed)
-    try samples.map { "\($0.0) \($0.1) \($0.2)" }.joined(separator: "\n").write(
-        to: root.appendingPathComponent(phase + ".distances"), atomically: true, encoding: .utf8)
+    if !replay { try samples.map { "\($0.0) \($0.1) \($0.2)" }.joined(separator: "\n").write(
+        to: root.appendingPathComponent(phase + ".distances"), atomically: true, encoding: .utf8) }
     if replay {
         print("F03 WINDOW", phase, start, stop, "span", span, "frames", samples.count)
         for item in samples.prefix(1) + samples.suffix(1) { print("F03 boundary", item) }
@@ -59,10 +59,17 @@ for phase in ["cold", "warm"] {
                 print("F03 closest", key, best)
             }
         }
-        for item in samples where min(item.1, item.2) < span * 0.35 {
-            if item.0 > Double(refs[0][4])! - epoch - 1 && item.0 < Double(refs[1][3])! - epoch + 1 {
-                print("F03 match", item)
+        if let candidate = samples.firstIndex(where: { $0.2 < span * 0.35 }) {
+            for i in max(0,candidate-5)..<min(samples.count,candidate+6) {
+                print("F03 adjacent", phase, i, samples[i])
             }
+            if let last = samples.prefix(candidate).last(where: { $0.1 < span * 0.35 }) {
+                print("F03 observed", phase, "lastDoor", last.0, "singleCandidate", samples[candidate].0)
+            }
+        }
+        let prior = root.appendingPathComponent(phase + ".distances")
+        if let data = try? String(contentsOf: prior, encoding: .utf8) {
+            print("F03 archived distances", data.split(separator: "\n").count)
         }
     }
     let threshold = span * 0.35
