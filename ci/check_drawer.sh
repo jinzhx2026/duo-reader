@@ -107,6 +107,11 @@ if [[ "${CHANGES:-false}" == true ]]; then
     if [[ "${ACCOUNT:-false}" == true ]]; then
       grep -F "D06-account-$step-" drawer/events.txt
       grep -F "D06-account-closed" drawer/events.txt
+      if [[ "$step" == 0 ]]; then
+        for event in return-action-true presented-false store-disappeared sheet-dismissed; do
+          grep -F "D06-$event" drawer/events.txt
+        done
+      fi
     fi
     grep -F "D06-transition-$step-stale-ignored" drawer/events.txt
     grep -F "D06 dynamic $step " drawer/test.log

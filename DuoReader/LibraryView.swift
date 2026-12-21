@@ -457,14 +457,23 @@ struct LibraryView: View {
                 personalOpen = false
             }, data: $shelfData)
         }
+        .onChange(of: bookstoreOpen) { _, open in
+            ArchiveAudit.record("D06-presented-\(open)")
+        }
         .sheet(isPresented: $bookstoreOpen, onDismiss: {
+            ArchiveAudit.record("D06-sheet-dismissed")
             holdingRacks = false
             if beforeEdit != collection.revision {
                 if let direction = collection.focus { visit(direction) }
                 plaqueCue = collection.cue
             } else if resumePersonalTour && autoTour && !reduceMotion { cruiseStart = Date() }
         }) {
-            NavigationStack { SourceLibrary(closeStore: { bookstoreOpen = false }) }
+            NavigationStack {
+                SourceLibrary(closeStore: {
+                    ArchiveAudit.record("D06-return-action-\(bookstoreOpen)")
+                    bookstoreOpen = false
+                })
+            }
                 .onAppear { ArchiveAudit.record("bookstore-visible") }
         }
         .sheet(isPresented: $deskOpen, onDismiss: {

@@ -419,7 +419,10 @@ struct SourceLibrary: View {
             if phase == .active { await locator.observe() }
             else { locator.clear() }
         }
-        .onDisappear { locator.clear() }
+        .onDisappear {
+            ArchiveAudit.record("D06-store-disappeared")
+            locator.clear()
+        }
     }
 }
 

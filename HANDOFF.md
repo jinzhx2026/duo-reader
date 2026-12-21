@@ -12,6 +12,10 @@
 
 ## 2026-12-20 · 当前交接（验证分支）
 
+### D06 最后一次 Duo 专项诊断 · 接 8c20e67
+
+#379 和 #381 都有 XCTest Synthesize event，前者已读回书位，后者无闭店事件。GroupEditor.swift 的 CollectionBack 在 SourceLibrary 顶部 safeAreaInset 收到 close 时直接调用 LibraryView 的 bookstoreOpen=false，不走环境 dismiss。个人书架是另一个 sheet。phase 和 onDisappear 都能清理定位 session，单看 clear 不足以确认关闭。新增 action、presented、disappear、onDismiss 分段日志，实点后先等返回按钮消失并检查语言及事件控件消失，才查两册。未改关闭策略。手机复用 #381，失败即封存。
+
 ### D06/D07 [#381](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840) fdedfcd · 双端 27.3 书源状态通过，整轮失败
 
 - Duo [日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/job/156510856145) [事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404187230) [原速](https://github.com/jinzhx2026/duo-reader/actions/runs/50720333840/artifacts/17404272014)。466×678→669×951→466×678。五状态均正确。返回滚动前后 (24,8,54.67,44) 均可命中，115.81s XCTest 点击后 personal-shelf 存在但不可命中，131.824s 失败。无 D06-account-closed。200.48s 外屏录像 81.885–121.007s 黑段，抽看 136–160s 仍是书店，165s 已回系统桌面。不能据此判崩溃或书架按钮缺陷，闭店和书位未通过。#380 后一次有变化复验，暂不再跑。下一断点先查返回动作是否收到、dismiss 和 onDisappear 顺序，断言书店消失后再查书架，勿绕过点击。

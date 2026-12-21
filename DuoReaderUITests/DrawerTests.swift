@@ -1083,6 +1083,16 @@ final class DrawerTests: XCTestCase {
             if !back.isHittable { print(app.debugDescription) }
         }
         try tap(app.buttons["collection-back"])
+        if account {
+            let gone = app.buttons["collection-back"].waitForNonExistence(timeout: 12)
+            _ = capture("after-store-back")
+            print("D06 dismissed", gone, "signal", app.buttons["signal-4"].exists,
+                  "personal", app.buttons["personal-shelf"].isHittable)
+            if !gone { print(app.debugDescription) }
+            XCTAssertTrue(gone)
+            XCTAssertFalse(app.buttons["signal-4"].exists)
+            XCTAssertFalse(app.buttons["source-language"].exists)
+        }
         try tap(app.buttons["personal-shelf"])
         verifyItem("文学1", "文学，1-A02")
         verifyItem("文学2", "文学，1-A03")
