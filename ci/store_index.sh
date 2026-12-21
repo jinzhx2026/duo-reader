@@ -4,6 +4,9 @@ bash -n "$0"
 python3 -B ci/check_roadmap.py
 # Instrument only this disposable CI checkout. The production parser and store
 # remain in use. No probe source is part of the ordinary application target.
+if git log -1 --format=%B | grep -Fq "[selection-gate]"; then
+  export AUDIO_GATE=1
+fi
 python3 -B - <<'PY'
 from pathlib import Path
 def inject(name, needle, replacement):
@@ -31,6 +34,8 @@ if os.environ.get("READ_CITATION") == "true":
     if os.environ.get("LISTEN_PATH") == "true":
         import runpy
         runpy.run_path("ci/import_listen.py")["instrument"](inject, epub)
+        if os.getenv("AUDIO_GATE") == "1":
+            runpy.run_path("ci/selection_gate.py")["install"](inject)
         raise SystemExit(0)
     if os.environ.get("STALE_CITATION") == "true" or os.environ.get("DECISION_DISK") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
@@ -181,7 +186,10 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     result=0
     listen_target=ImportedAudioTests
     listen_exclude="-skip-testing:DuoReaderUITests/ImportedAudioTests/testEPUBReturn"
-    if git log -1 --format=%B | grep -Fq "[epub-return-only]"; then
+    if [[ "${AUDIO_GATE:-}" == 1 ]]; then
+      listen_target=ImportedAudioTests/testEPUBReturn
+      listen_exclude=""
+    elif git log -1 --format=%B | grep -Fq "[epub-return-only]"; then
       listen_target=ImportedAudioTests/testEPUBReturn
       listen_exclude=""
       export AUDIO_EPUB_ONLY=1 AUDIO_NAV=1
@@ -196,7 +204,11 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG" || result=1
     base="$(sim get_app_container "$id" data)/Documents"
-    python3 -B ci/check_import_listen.py "$base" || result=1
+    if [[ "${AUDIO_GATE:-}" == 1 ]]; then
+      python3 -B ci/selection_gate.py "$base" || result=1
+    else
+      python3 -B ci/check_import_listen.py "$base" || result=1
+    fi
     exit "$result"
   fi
   if [[ "${DECISION_DISK:-false}" == true ]]; then
