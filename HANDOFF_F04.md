@@ -119,3 +119,13 @@ AtlasPresentation 从原 KnowledgeMap.index 生成临时展示组。仅已确认
 本批仅临时 CI 工程。自编双册同一模拟器同一安装，首次打开建议并关闭、回书架退后台终止；冷启进入建议，在前台保留建议列表直接终止；再冷启进入建议。三进程分别记录 app 状态、窗口、书架启用、按钮 frame、hittable、访问函数和实际页面。没有坐标点击。最小用例不重复之前的三组编辑，不能代替同样编辑状态下的弹层终止。标签 [store-index] [read-citation] [citation-stale] [group-ui] [atlas-relaunch] [citation-phone-only]。
 
 [#412](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/job/156806280452) a4f3fd8，[原片与事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/artifacts/17442527429)。iPhone 17 27.3 同一安装。首进程 13066；正常退出后 PID 14484，前台，按钮 (267,709.67,100.33,44)，窗口 402×874，enabled 和 hittable 均真，实点进入星图与建议。保持建议列表在前台直接终止后 PID 16405，scene active、窗口 key、书架启用，应用侧按钮 (266.83,709.67,100.33,44)，native=false。XCTest 在获取按钮快照时失联，未点击。匹配 UDID 与进程号的 .ips 为 SIGABRT / METAL。未证明 #410 也是此根因，不能推断真机表现。#412 录制进程存活至结束退出码 0，因测试失败未校验资产时长。后续仅诊断第三进程用静态背景替代 3D，保留原入口和点击，不作为产品通过。
+
+## 2026-12-21 · F04 手机重启诊断，未作产品修复
+
+Duo 本批不适用，未改共享产品，仍沿用 #409 局部分组单屏范围。以下为 iPhone 17 iPhone18,3、iOS 27.3 模拟器、自编双册。临时工程从 LibraryView 使用真实星图按钮；未走坐标点击。两条路径共用同一安装与同一馆藏，未重复三组编辑操作。直接终止由 XCTest 在前台建议列表可见时执行，新进程的异常退出为另一事件。
+
+- [#409 手机录像包](https://github.com/jinzhx2026/duo-reader/actions/runs/50796083227/artifacts/17436423123) 仅有方法级失败。[#410](https://github.com/jinzhx2026/duo-reader/actions/runs/50800719102/artifacts/17438288831) 第二进程能找到入口但无法确定激活点，缺当时几何、前台状态与对应 .ips。[#411](https://github.com/jinzhx2026/duo-reader/actions/runs/50804583613/artifacts/17440914184) 正常关弹层、回书架、退后台终止，3 次均前台且 frame 一致，可实际进入。
+- [#412 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/job/156806280452) a4f3fd8，[未剪原片、启动事件与诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/50810260874/artifacts/17442527429)。PID 13066 首启、14484 正常退出后均 active，书架已启用，窗口 402×874，按钮 (267,709.67,100.33,44)，enabled 与 hittable 为真，实点到达建议。前台直接终止后新 PID 16405，应用侧 active、可见主窗口、书架已启用，按钮 (266.83,709.67,100.33,44)，native=false。XCTest 在读 frame 时失联，未获得可点击性亦未点击。匹配模拟器 UDID 与 PID 的报告为 SIGABRT、METAL。录制进程退出 0，因测试失败没有校验资产时长。
+- [#413 日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50813870611/job/156818687602) 85861d1，[未剪原速录像与启动事件](https://github.com/jinzhx2026/duo-reader/actions/runs/50813870611/artifacts/17443568130) 194.415 秒。PID 13360、15116 使用 3D；仅直接终止后第三进程 16196 改为静态背景并由 onAppear 调用 revealHall。三次真实按钮均在相同位置，前台、启用、可点击并到达建议，没有匹配的终止报告。第三次书架启用早于 active，时序也发生改变，仅供定位，不能判为产品通过。
+
+录像仅核验文件与可得日志，无连续播放通道，五份人工复看均为 0 秒。结果将排查重点缩至模拟器图形进程和 RealityKit 书架启动时序，不能把 #410 归为同一根因。未更改按钮热区、生产渲染或合并验证分支。下一步应按进程号关联 SimMetalHost 终止码、GPU 错误与应用线程，并保持 3D、仅改变首次挂载时机做对照。共享产品改动后须补 Duo。无真机或跨屏结论。
