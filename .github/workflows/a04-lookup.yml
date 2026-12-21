@@ -1,0 +1,24 @@
+name: A04 portable voice lookup
+on:
+  push:
+    branches: ['codex/a04-voice-lookup']
+    paths:
+      - '.github/workflows/a04-lookup.yml'
+      - 'ci/A04Lookup.swift'
+      - 'ci/a04_lookup.py'
+      - 'DuoReader/ReadingLamp.swift'
+      - 'DuoReader/LampSettings.swift'
+permissions:
+  contents: read
+concurrency:
+  group: a04-lookup-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B ci/a04_lookup.py
