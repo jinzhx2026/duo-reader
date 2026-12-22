@@ -12,12 +12,16 @@ out = Path("citation-proof")
 out.mkdir(exist_ok=True)
 io = ["xcrun", "simctl", "io", os.environ["DUO_UDID"]]
 displays = subprocess.check_output(io + ["enumerate"], stderr=subprocess.STDOUT, text=True)
-(out / "displays.txt").write_text(displays)
-print(displays, flush=True)
+trace_only = os.environ.get("A04_TRACE") == "1"
+if not trace_only:
+    (out / "displays.txt").write_text(displays)
+    print(displays, flush=True)
 
 
 def record(label, path, options, command=None):
-    log = out / (label + ".log")
+    if trace_only:
+        scratch = tempfile.TemporaryDirectory()
+    log = (Path(scratch.name) if trace_only else out) / (label + ".log")
     with log.open("w") as stream:
         process = subprocess.Popen(io + ["recordVideo", *options, "--codec=h264", str(path)],
                                    stdout=stream, stderr=subprocess.STDOUT,
@@ -38,7 +42,7 @@ def record(label, path, options, command=None):
                 time.sleep(2)
             ready = process.poll() is None
             if command:
-                result = subprocess.run(command)
+                result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT) if trace_only else subprocess.run(command)
                 if result.returncode == 0 and os.environ.get("STALE_CITATION") == "true":
                     # End on the visible progress check, not a static simulator
                     # home screen during XCTest teardown. Keep the whole take.
@@ -60,7 +64,11 @@ def record(label, path, options, command=None):
             report = (f"{label} pid={process.pid} options={options} "
                       f"alive_at_stop={alive} exit={status} seconds={elapsed:.2f}")
             (out / (label + ".status")).write_text(report + "\n")
-            print(report, log.read_text(errors="replace"), flush=True)
+            if trace_only:
+                scratch.cleanup()
+                print(report, flush=True)
+            else:
+                print(report, log.read_text(errors="replace"), flush=True)
     if result:
         if os.environ.get("BOOK_SOURCES") != "true" and os.environ.get("LISTEN_PATH") != "true":
             result.check_returncode()
@@ -94,4 +102,8 @@ guard let track = video.tracks(withMediaType: .video).first, seconds.isFinite,
 print("F04 continuous seconds=\(seconds) size=\(track.naturalSize)")
 ''', text=True, check=True)
 
-completed.check_returncode()
+if trace_only:
+    if completed.returncode:
+        raise SystemExit("A04 user entry observation failed")
+else:
+    completed.check_returncode()

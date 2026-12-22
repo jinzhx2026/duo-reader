@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
     for name in ("DuoReaderApp", "CollectionStore", "PersonalShelf", "ReadingLamp"):
         f = Path("DuoReader", name + ".swift")
         (work / f).write_bytes(f.read_bytes())
+    compile((root / "ci/record_citation.py").read_text(), "record_citation.py", "exec")
     shell = (root / "ci/store_index.sh").read_text()
     subprocess.run(["bash", "-n", "ci/store_index.sh"], check=True)
     generate = shell.split("python3 -B - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
@@ -54,7 +55,8 @@ with tempfile.TemporaryDirectory() as folder:
     assert "s900 g0 discovery NOT_RETURNED" in text and "s901 g42 identifier NOT_RETURNED" in text
     assert "didStart mark" in text and "pcm mark" in text and "ACOUSTIC_FIRST_SOUND=UNMEASURED" in text
     assert all(x not in packets[0] for x in ["current", "chosen", "live/basic", "zh-CN", "old", "private"])
-    assert {"manual","ranked","fallback","language","enumeration","identifier","submitted","unavailable"} <= {e["stage"] for e in events}
+    assert {"created","mandarin","otherLanguage","rejected","manual","ranked","fallback","language","enumeration","identifier","submitted","unavailable"} <= {e["stage"] for e in events}
+    assert all(e["quality"] in (0,1,2) for e in events if e["stage"] == "submitted")
     assert {e["quality"] for e in events if e["stage"]=="selected"} >= {0,2}
     for invalid in [{"body":"PRIVATE"}, {"title":"PRIVATE"}, {"device":"PRIVATE"}, {"note":"PRIVATE"},
                     {"stage":"PRIVATE"}, {"speaker":"PRIVATE"}, {"ns":-1}, {"quality":"PRIVATE"}]:

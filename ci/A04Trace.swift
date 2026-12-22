@@ -5,7 +5,7 @@ import Dispatch
 final class A04Trace: @unchecked Sendable {
     static let shared = A04Trace()
     enum Stage: String, Codable {
-        case warm, prepare, ready, synth, discovery, enumeration, catalog, tap, entry, request
+        case created, mandarin, otherLanguage, rejected, warm, prepare, ready, synth, discovery, enumeration, catalog, tap, entry, request
         case read, work, identifier, saved, automatic, language, manual, ranked, fallback, regional
         case detector, unavailable, selected, submitted, didStart, range, finished, cancel, timeout
         case studio, narrated, close, pcm
@@ -24,6 +24,11 @@ final class A04Trace: @unchecked Sendable {
     private var live = [ObjectIdentifier: Int]()
     private var ranges = Set<Int>()
     func serial() -> Int { lock.withLock { next += 1; return next } }
+    func speaker() -> Int {
+        let id = serial()
+        log(.created, id)
+        return id
+    }
     func log(_ stage: Stage, _ speaker: Int, _ generation: Int = 0,
              _ edge: Edge = .mark, _ span: Int = 0, quality: Int = -1) {
         lock.withLock {

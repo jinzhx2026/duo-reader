@@ -18,7 +18,7 @@ def patch(src):
 
     t = "A04Trace.shared"
     after("private final class LampRequest: @unchecked Sendable {", "    let generation = A04Trace.shared.serial()")
-    before("    private let catalogLock = NSLock()", "    let traceSpeaker = A04Trace.shared.serial()")
+    before("    private let catalogLock = NSLock()", "    let traceSpeaker = A04Trace.shared.speaker()")
     after("        waiting = voice", "        A04Trace.shared.log(.warm, voice.speaker.traceSpeaker)")
     before("            if !StudioEdition.isStudio(playbackProfile.identifier) { voice.prepare() }",
            "            voice.traceEntry()")
@@ -54,6 +54,8 @@ def patch(src):
     before("            detector.processString(context)", "            A04Trace.shared.log(.detector, traceSpeaker, g)")
     after("            let manual = chinese && forcedLanguage == nil ? saved : nil",
           "            A04Trace.shared.log(manual == nil ? .automatic : .manual, traceSpeaker, g)")
+    before("        let key = Self.code(tag)",
+           '        A04Trace.shared.log(Self.code(tag) == "zh-cn" ? .mandarin : .otherLanguage, traceSpeaker, g)')
     sub("preferredVoice(_ tag: String)", "preferredVoice(_ tag: String, generation g: Int)")
     sub("preferredVoice(language)", "preferredVoice(language, generation: g)")
     sub("if let best { return best }", "if let best { A04Trace.shared.log(.ranked, traceSpeaker, g); return best }")
@@ -65,8 +67,10 @@ def patch(src):
            "                A04Trace.shared.log(.unavailable, traceSpeaker, g)")
     before("            let item = profile.utterance(line, voice: voice)",
            "            A04Trace.shared.log(.selected, traceSpeaker, g, quality: Self.grade(voice))")
+    sub("guard request.willSubmit() else { return }",
+        "guard request.willSubmit() else { A04Trace.shared.log(.rejected, traceSpeaker, g); return }")
     before("            speaker.speak(item)",
-           "            A04Trace.shared.bind(item, g)\n            A04Trace.shared.log(.submitted, traceSpeaker, g)")
+           "            A04Trace.shared.bind(item, g)\n            A04Trace.shared.log(.submitted, traceSpeaker, g, quality: Self.grade(voice))")
     before("    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish",
            """    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         A04Trace.shared.callback(.didStart, utterance, traceSpeaker)
@@ -89,7 +93,7 @@ def install(inject):
     inject("PersonalShelf", "                }) { self.lamp = nil }",
            "                }) { A04Trace.shared.log(.close, 0); self.lamp = nil }")
 
-STAGES = set("""warm prepare ready synth discovery enumeration catalog tap entry request
+STAGES = set("""created mandarin otherLanguage rejected warm prepare ready synth discovery enumeration catalog tap entry request
 read work identifier saved automatic language manual ranked fallback regional
 detector unavailable selected submitted didStart range finished cancel timeout
 studio narrated close pcm""".split())
@@ -112,7 +116,7 @@ def report(events):
         last = n
         kind, edge = e["stage"], e["edge"]
         require(kind in STAGES and edge in ("begin", "end", "empty", "mark"))
-        require(q in (0,1,2) if kind == "selected" else q == -1)
+        require(q in (0,1,2) if kind in ("selected","submitted") else q == -1)
         require((kind in SPANS and span > 0 and edge != "mark") or
                 (kind not in SPANS and not span and edge == "mark"))
         label = f"s{s} g{g} {kind}"
@@ -127,6 +131,10 @@ def report(events):
         lines.append(f"{n/1e6:.3f}ms {label} {edge}{suffix}")
     for label, start in opened.values():
         lines.append(f"{label} NOT_RETURNED_AT_CHECKPOINT since_ms={start/1e6:.3f}")
+    for e in events:
+        if e["stage"] == "read" and not any(x["stage"] == "work" and x["speaker"] == e["speaker"]
+                and x["generation"] == e["generation"] for x in events):
+            lines.append(f's{e["speaker"]} g{e["generation"]} read NO_WORK_OBSERVED')
     lines.append("ACOUSTIC_FIRST_SOUND=UNMEASURED")
     return "\n".join(lines) + "\n"
 
