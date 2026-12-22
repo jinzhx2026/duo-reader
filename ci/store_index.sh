@@ -1,6 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 bash -n "$0"
+if [[ "${E06_READER:-0}" == 1 ]]; then
+  test "${READ_CITATION:-}" = true
+  test "${BOOK_SOURCES:-}" = true
+  for flag in STALE_CITATION DECISION_DISK DECISION_UI ATLAS_OVERLAY GROUP_UI TOPIC_RETURN; do
+    test "${!flag:-false}" = false
+  done
+  case "$EXPECTED_MODEL" in iPhone19,4|iPhone18,3) ;; *) exit 1 ;; esac
+fi
 python3 -B ci/check_roadmap.py
 # Instrument only this disposable CI checkout. The production parser and store
 # remain in use. No probe source is part of the ordinary application target.
@@ -28,6 +36,10 @@ if os.environ.get("READ_CITATION") == "true":
             z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">garden</dc:identifier><dc:title>菜园</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="a" href="page.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>')
             z.writestr("page.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>菜园</title></head><body><p>{first}</p><p>{second}</p></body></html>')
         return base64.b64encode(buf.getvalue()).decode()
+    if os.environ.get("E06_READER") == "1":
+        import runpy
+        runpy.run_path("ci/e06_reader.py")["prepare"](inject, epub)
+        raise SystemExit(0)
     if os.environ.get("STALE_CITATION") == "true" or os.environ.get("DECISION_DISK") == "true":
         inject("CollectionStore", 'appendingPathComponent("IsolatedF03")',
                'appendingPathComponent("IsolatedF04Invalid")')
@@ -197,12 +209,16 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     echo 'F04 DECISION DISK PASS explicit=1 duplicate=no-write invalid=blocked restored=no-write revoked=0 corrupt=preserved'
     exit 0
   fi
-  if [[ "${STALE_CITATION:-false}" == true ]]; then
+  if [[ "${STALE_CITATION:-false}" == true || "${E06_READER:-0}" == 1 ]]; then
     method=CitationInvalidationTests/testVisibleSuggestion
     if [[ "${BOOK_SOURCES:-false}" == true ]]; then method=BookSourceTests/testRoundTrip; fi
     if [[ "${TOPIC_RETURN:-false}" == true ]]; then method=TopicReturnTests/testReturn; fi
     if [[ "${GROUP_UI:-false}" == true ]]; then method=AtlasDisplayTests/testManualGroups; fi
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
+    if [[ "${E06_READER:-0}" == 1 ]]; then
+      method=E06ReaderTests/testDwellRoundTrip
+      test ! -e "$base/e06-route"
+    fi
     function citation_test_summary() {
       local result
       if [[ "${BOOK_SOURCES:-false}" == true ]]; then
@@ -237,6 +253,13 @@ PY
       -only-testing:DuoReaderUITests/"$method" \
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+    if [[ "${E06_READER:-0}" == 1 ]]; then
+      base="$(sim get_app_container "$id" data)/Documents"
+      grep -Fxq 'E06 route=3' "$base/e06-route"
+      cp "$base/e06-timing" citation-proof/
+      echo 'E06 PASS skip=2 dwell=3 reopened replaced restored route=3'
+      exit 0
+    fi
     if [[ "${GROUP_UI:-false}" == true ]]; then
       echo 'F04 DISPLAY UI PASS explicit=3 alias=joined translation=joined homonym=split cancel=unchanged restart=retained undo=confirmed progress=unchanged'
       exit 0

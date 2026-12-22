@@ -32,8 +32,11 @@ probe_hinge() {
 probe_hinge 27.3
 echo "HINGE_TEST_MIN=27.3" >> "$GITHUB_ENV"
 echo "DUO_HINGE_FLAG=HAS_XCUI_HINGE" >> "$GITHUB_ENV"
-if ! python3 ci/select_simulator.py; then
+# A failure to create a device on an installed runtime is not a missing runtime.
+runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;print("present" if any(r.get("version")=="27.3" and r.get("identifier")=="com.apple.CoreSimulator.SimRuntime.iOS-27-3" and r.get("isAvailable") for r in json.load(sys.stdin)["runtimes"]) else "missing")')
+echo "iOS 27.3 runtime: $runtime"
+if [[ "$runtime" == missing ]]; then
     xcodebuild -downloadPlatform iOS -buildVersion 27.3
     xcrun simctl list runtimes
-    python3 ci/select_simulator.py
 fi
+python3 ci/select_simulator.py

@@ -1,0 +1,33 @@
+"""Disposable F05 build only. No seeded reading records."""
+from pathlib import Path
+import base64
+import hashlib
+
+
+def prepare(inject, epub):
+    lines = ["清晨的灯塔照亮旧港外的航道，远方的白帆正在穿过薄雾。",
+             "第二段的风吹过安静的海湾，远处的小船正在等待涨潮。",
+             "第三段的灯塔指向南岸码头。"] + [f"港口观察记录第{i}段，潮水缓缓退出石阶。" for i in range(4, 41)]
+    original = epub(lines[0], "</p><p>".join(lines[1:]))
+    changed = epub(lines[0], "</p><p>".join(lines[1:]).replace("南岸", "北岸"))
+    raw = base64.b64decode(original)
+    assert len(raw) == len(base64.b64decode(changed)) and changed != original
+    for name, target in [("E06ReaderTests.swift", "DuoReaderUITests"), ("E06ReaderFixture.swift", "DuoReader")]:
+        src = Path("ci", name).read_text().replace("__THIRD__", lines[2])
+        src = src.replace("__ID__", hashlib.sha256(raw).hexdigest())
+        with Path(target, name).open("x") as out:
+            out.write(src.replace("__A__", original).replace("__B__", changed))
+    inject("CollectionStore", 'appendingPathComponent("IsolatedF03")', 'appendingPathComponent("IsolatedE06")')
+    inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }',
+           'E06Fixture(store: collection) { libraryRoot }.environmentObject(collection)')
+    inject("StarAtlas", "case .notes: notes",
+           "case .notes: notes.safeAreaInset(edge: .bottom) { if let citationStore { E06Files(store: citationStore) } }")
+    inject("PersonalShelf", "guard paragraphs.indices.contains(i) else { return }\n        reading.paragraphCount",
+           "guard paragraphs.indices.contains(i) else { return }\n        E06Audit.move(i)\n        reading.paragraphCount")
+    needle = "afterDwell: true, into: &reading)\n            reading.save(key: volume.storageKey, store: .standard)"
+    inject("PersonalShelf", needle, needle + "\n            E06Audit.commit(i)")
+    needle = "if let position { keep(position) }"
+    inject("PersonalShelf", needle, needle + "\n                E06Audit.route(volume, citedParagraph, position, reading, paragraphs)")
+    needle = "reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)"
+    inject("PersonalShelf", needle,
+           'if ProcessInfo.processInfo.arguments.contains("-e06Reopen") { E06Audit.unchanged() }\n                ' + needle)

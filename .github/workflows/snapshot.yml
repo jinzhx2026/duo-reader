@@ -7,7 +7,7 @@ on:
         description: "录屏验证两条选书路径。关闭会进入旧截图流程"
         default: true
   push:
-    branches-ignore: ['codex/atlas-candidate']
+    branches-ignore: ['codex/atlas-candidate', 'codex/duo-273-recovery']
     tags: ['**']
 permissions:
   contents: read
