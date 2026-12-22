@@ -21,3 +21,17 @@ codex/c06-session-handoff 从验证分支 8971836（仅补 E07 索引，产品�
 只覆盖同一持有者存活时的逻辑。输入为合成尺寸与状态，不是系统铰链、真实显示切换或传感器故障。页号为夹具固定输入，未证父阅读器位置落盘、销毁重建、新旧会话替换、跨屏文字实际挂载或扬声器不重播。专项未含 C02/C03 候选修复。没有派发 macOS。
 
 待确认 27.3 Duo 真机与工具链后，先校准两种倒扣方向及显示面坐标与时间戳，再验仅既有会话进入朝上屏听书界面、未知或抖动不误接管、暂停与进度可操作、展开回原页句。检查长书名和章名、无目录段号、三维文字与发声联动、暂停静止、低动态和功耗。留双屏未剪原速片、外录和实际复看范围。iPhone 17 同版只对照文字、手动播放暂停和低动态。当前不作视觉、功耗或倒扣通过结论。
+
+## 导入解析期间的试听交接 · f3a8a61 后续
+
+前文“没有修改 App”仅指 #1。本批仍在 codex/c06-session-handoff，仅修复设置页“导入并听书”的交接。未接入验证分支。
+
+**真实入口**　项目关闭多场景。ReadingLamp 自持 LampVoice，打开听书设置前先 stop，ReaderServiceDesk 接收该实例。总设置没有传入 voice 时自建 reader。LampSettings 的 sample 是独立 LampVoice，但和 reader 共享串行 LampSpeaker。fileReader 通过 takeImportVoice 取预热或新建的独立实例，走独立 speaker。各实例的 mediaActive、active 请求与观察者分开，AVAudioSession.sharedInstance() 全局共享。单窗口不排除同一表单内的异步交叠。没有证据表明打开设置本身会造成两个共享 speaker 的活动请求，未改通用 speaker、播放队列或全局路由。
+
+在声音设置点 listen-file，会先 silence()。选文件返回后 load 用 Task.detached 解析，只禁用导入按钮，lamp-preview 仍可点。若此时点“试听这两句”，原先成功加载后弹层可见就用另一实例开始新书，不会再次停止试听。选择保留表单的模态次序，不假设弹层出现会销毁底下的视图。测试在末句试听时交付载入结果，新书明确暂停再点播放，然后送达试听末句正常结束。旧试听仍认为自己持有媒体会话，releaseMedia 请求 setActive(false, options: .notifyOthersOnDeactivation)，新书 playing 仍真。
+
+- [红 #2 · 045f658](https://github.com/jinzhx2026/duo-reader/actions/runs/50976907416/job/157375498117) exclusive=false，旧结束后 active=false，reader still playing=true。明确暂停、正常结束和无重叠零音量对照通过。
+- e806df8 只在 ImportListening.startWhenVisible 原启动条件已经满足且 pendingStart 被消费后、toggle 前再调用现有 silence()。先撤销试听请求与媒体占用，再由文件阅读器激活会话，迟到回调由现有请求身份检查拒绝。不新增启动条件，不改音色、音量、通知选项或正常结束。
+- [绿 #3 · e806df8](https://github.com/jinzhx2026/duo-reader/actions/runs/50977136540/job/157376198420) 同一用例，交接独占且旧回调后全局仍激活，验证无额外激活变化和句子提交。暂停、明确播放、正常结束、零音量等待后升音量只提交一次、关窗均通过。
+
+复现 python3 -B ci/c06_handoff.py --ownership。#1 保留无参数命令。Linux Swift 6.2.3 使用合成句、实际按钮及成功载入后的代码、启动与关闭方法、LampVoice 请求状态。受控替代文件解析完成、SwiftUI 弹层可见、合成器提交、时钟与媒体会话。替身接受每次停用，断言通知选项。未证明 iOS 实际调度、真实 AVAudioSession 停用成功、耳听断声或物理音源恢复。没有实测共享 speaker 的队列竞争。未派 macOS。待 27.3 Duo 优先、iPhone 17 对照，以自编长书核实解析中的试听可达性、交接后无叠声和旧回调截断，保留原速片及外录。真实折展、倒扣另验。
