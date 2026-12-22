@@ -77,6 +77,8 @@ elif sys.argv[1:] == ["--parse-exit"]:
     settings = Path("DuoReader/LampSettings.swift").read_text()
     file = Path("DuoReader/ImportListening.swift").read_text()
     assert 'ReaderServiceDesk(start: .voice, voice: voice' in lamp
+    assert '"listen-return"' in settings
+    assert "}) { self.lamp = nil }" in Path("DuoReader/PersonalShelf.swift").read_text()
     assert '"lamp-done"' in settings and 'case .voice: LampSettings(' in settings
     assert '.disabled(loading)' in file and '.onAppear { startWhenVisible(book) }' in file
     assert 'Binding(get: { book != nil }' in file
@@ -95,6 +97,8 @@ elif sys.argv[1:] == ["--parse-exit"]:
     for key, body in [
         ("LIFETIME", lifetime),
         ("OWNER", "let importLifetime = ImportLifetime()" if lifetime else ""),
+        ("RETURN", settings.split('Button("结束听书，返回阅读") { ')[1].split(" }")[0]),
+        ("PARENT", lamp.split("ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { ")[1].split(" })")[0]),
         ("DONE", settings.split('Button("完成") { ')[1].split(" }")[0]),
         ("PICK", file.split(".fileImporter(")[1].split("]) {")[1].split("\n        }\n")[0].replace("$0", "result")),
         ("METHODS", methods),

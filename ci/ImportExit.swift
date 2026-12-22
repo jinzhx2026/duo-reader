@@ -31,7 +31,23 @@ actor Parser {
     var loading = false
     var dismissed = false
     func silence() {} // no preview in this scenario
-    func dismiss() { dismissed = true }
+    let parent = LampVoice()
+    var exits = [String]()
+    var revokedAtDismiss = false
+    func dismiss() {
+        revokedAtDismiss = importLifetime.ended
+        dismissed = true
+        exits.append("dismiss")
+    }
+    func returnToBook() {
+        let voice = parent
+        func close() {
+            precondition(!voice.playing)
+            exits.append("return")
+        }
+        /*PARENT*/
+    }
+    func leave() { /*RETURN*/ }
     func done() { /*DONE*/ }
     func picker(_ result: Result<URL, Error>) { /*PICK*/ }
     func choose() async {
@@ -56,22 +72,27 @@ actor Parser {
         let old = ImportedBook(paragraphs: ["旧书开头。"])
         let new = ImportedBook(paragraphs: ["新书第一句。"])
         var failed = false
-        for outcome: Result<ImportedBook, Error> in [.success(old), .failure(ImportedBook.Failure.empty),
-                .failure(ImportedBook.Failure.tooLarge), .failure(ImportedBook.Failure.invalid)] {
-            let desk = Desk()
-            await desk.choose()
-            desk.done()
-            precondition(desk.dismissed && desk.book == nil && !desk.pendingStart)
-            let reopened = Desk()
-            // Allow the old callback to finish on retained state. Never send
-            // onAppear to the dismissed owner's hypothetical book sheet.
-            await desk.finish(outcome)
-            let clean = desk.book == nil && !desk.pendingStart && desk.error.isEmpty
-            print("C06 exited desk book", desk.book != nil, "pending", desk.pendingStart,
-                  "error", !desk.error.isEmpty, clean ? "PASS" : "FAIL")
-            if !clean { failed = true }
-            precondition(reopened.book == nil && !reopened.pendingStart && reopened.error.isEmpty)
-            precondition(LampSpeaker.reads.isEmpty && !desk.voice.playing && !reopened.voice.playing)
+        for returning in [false, true] {
+            for outcome: Result<ImportedBook, Error> in [.success(old), .failure(ImportedBook.Failure.empty),
+                    .failure(ImportedBook.Failure.tooLarge), .failure(ImportedBook.Failure.invalid)] {
+                let desk = Desk()
+                await desk.choose()
+                desk.parent.move(to: 2)
+                if returning { desk.leave() } else { desk.done() }
+                precondition(desk.exits == (returning ? ["dismiss", "return"] : ["dismiss"]))
+                precondition(desk.dismissed && desk.book == nil && !desk.pendingStart)
+                let reopened = Desk()
+                // Allow the old callback to finish on retained state. Never send
+                // onAppear to the dismissed owner's hypothetical book sheet.
+                await desk.finish(outcome)
+                precondition(desk.parent.index == 2) // controlled anchor, not an on-screen assertion
+                let clean = desk.revokedAtDismiss && desk.book == nil && !desk.pendingStart && desk.error.isEmpty
+                print("C06", returning ? "listen-return" : "lamp-done", "exited desk book", desk.book != nil, "pending", desk.pendingStart,
+                      "error", !desk.error.isEmpty, clean ? "PASS" : "FAIL")
+                if !clean { failed = true }
+                precondition(reopened.book == nil && !reopened.pendingStart && reopened.error.isEmpty)
+                precondition(LampSpeaker.reads.isEmpty && !desk.voice.playing && !reopened.voice.playing)
+            }
         }
         print("C06 fresh desk isolation, no inferred playback PASS")
         let desk = Desk()
