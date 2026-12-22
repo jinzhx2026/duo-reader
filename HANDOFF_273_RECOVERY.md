@@ -33,3 +33,7 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 [单次对照 51026361067 / 157538898745](https://github.com/jinzhx2026/duo-reader/actions/runs/51026361067/job/157538898745) attempt 1，d69034bfa550a53b9c0e810b3ec25e79df6b69ed，初始 queued。只读接续用 `gh run view 51026361067 -R jinzhx2026/duo-reader --job 157538898745 --log`。不重复派发。
 
 最终状态为 cancelled。2026-12-22 09:48:51 至 10:03:52 UTC，等待 901 秒，runner_id=0，steps=[]，作业页 Annotations 明示 “The job was not acquired by Runner of type hosted even after multiple attempts”。没有执行环境检查、构建、测试或录屏。未追加派发。上一轮真实 27.3 启动证据有效，本轮顶部保护假设未验证。下一步在有新容量及重新执行授权后仅接续此对照，先核实实际命中与驻留，再评估后续星图和手机对照。不得把临时夹具布局视为正式入口已修。
+
+## 同一对照第 2 次分配
+
+[51026361067 / 157549796173](https://github.com/jinzhx2026/duo-reader/actions/runs/51026361067/job/157549796173) attempt 2，仍为 d69034b。2026-12-22 10:05 UTC 已获标准运行器并完成检出，正在核验环境。已执行步骤，停止分配重试。只读查看用 `gh run view 51026361067 -R jinzhx2026/duo-reader --job 157549796173 --log`。
