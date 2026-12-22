@@ -494,7 +494,7 @@ struct VolumeSnapshot: Sendable {
     }
 
     func capture(_ index: Int, key: String, quote: String, terms: [String],
-                 annotation: ReadingAnnotation? = nil, into record: inout ReadingRecord) {
+                 annotation: ReadingAnnotation? = nil, afterDwell: Bool = false, into record: inout ReadingRecord) {
         guard key == source.key, record.paragraphCount == paragraphs.count,
               paragraphs.indices.contains(index) else { return }
         // Revisiting an existing excerpt or editing a note must never certify
@@ -503,7 +503,8 @@ struct VolumeSnapshot: Sendable {
         let prior = record.extracts?.first { $0.index == index }
         let canVerify = prior == nil || prior?.capturedRevision == source.revision
         record.remember(index, text: quote, terms: terms,
-                        verifiedRevision: exact && quote.count <= 240 && canVerify ? source.revision : nil)
+                        verifiedRevision: exact && quote.count <= 240 && canVerify ? source.revision : nil,
+                        afterDwell: afterDwell && annotation == nil)
         if let annotation {
             let fresh = record.notes[index] == nil && exact && annotation.quote.utf8.elementsEqual(quote.utf8)
             record.annotate(index, annotation, verifiedRevision: fresh ? source.revision : nil)
@@ -659,7 +660,7 @@ struct VolumeText: View {
             let excerpt = String(paragraphs[i].prefix(240))
             let terms = await Task.detached(priority: .utility) { Self.subjects(excerpt) }.value
             guard !Task.isCancelled, !closing, position == i else { return }
-            snapshot?.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, into: &reading)
+            snapshot?.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)
             reading.save(key: volume.storageKey, store: .standard)
         }
         .sheet(item: $annotation) { anchor in
