@@ -45,7 +45,7 @@ final class E06ReaderTests: XCTestCase {
         app.launchArguments = ["-storeProbe", "-e06Seed"]
         app.launch()
         let first = visible("owned-ink-0")
-        _ = visible("owned-ink-1")
+        let second = visible("owned-ink-1")
         let target = visible("owned-ink-2")
         XCTAssertEqual(target.label, third)
         RunLoop.current.run(until: Date().addingTimeInterval(3))
@@ -57,7 +57,15 @@ final class E06ReaderTests: XCTestCase {
         print("E06 before", bounds, first.frame, target.frame, margin.value as? String ?? "missing")
         XCTAssertEqual(margin.value as? String, "anchor-0")
         XCTAssertTrue(bounds.contains(target.frame))
-        let distance = target.frame.minY - bounds.minY + target.frame.height / 2
+        let lower = second.frame.maxY
+        let upper = target.frame.minY
+        XCTAssertLessThan(lower, upper)
+        XCTAssertTrue(bounds.contains(second.frame))
+        // 51063778680: a slow 168 pt drag translated the content 158 pt.
+        // Aim halfway across the measured whitespace, never into either line.
+        let translationLoss: CGFloat = 168 - 158
+        let distance = (lower + upper) / 2 - bounds.minY + translationLoss
+        print("E06 gap", lower, upper, "margin", (upper - lower) / 2, "loss", translationLoss)
         print("E06 top delta", target.frame.minY - bounds.minY, "drag", distance)
         XCTAssertLessThan(distance, bounds.height * 0.70)
         XCTAssertGreaterThan(distance, 0)
@@ -71,6 +79,9 @@ final class E06ReaderTests: XCTestCase {
             print("E06 after", scroll.frame, target.frame, target.frame.minY - scroll.frame.minY, current ?? "missing")
             XCTAssertEqual(current, "anchor-2")
             XCTAssertTrue(scroll.frame.intersects(target.frame))
+            let offset = target.frame.minY - scroll.frame.minY
+            XCTAssertGreaterThan(offset, 0)
+            XCTAssertLessThan(offset, upper - lower)
         }
         checkAnchor()
         RunLoop.current.run(until: Date().addingTimeInterval(3))
