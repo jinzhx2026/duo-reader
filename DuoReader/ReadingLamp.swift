@@ -661,11 +661,16 @@ struct ReadingLamp: View {
         .onDisappear { voice.stop() }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
             if event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                transfer?.resume = false
                 voice.stop()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
-            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { voice.stop() }
+            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+                // A pending page change must not restart speech after this stop.
+                transfer?.resume = false
+                voice.stop()
+            }
         }
         .onChange(of: voice.highlight) {
             if voice.highlight != nil { heard = true }
