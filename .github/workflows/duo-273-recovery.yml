@@ -1,0 +1,54 @@
+name: Duo 27.3 atlas recovery
+on:
+  push:
+    branches: ['codex/duo-273-recovery']
+    paths: ['.github/workflows/duo-273-recovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: duo-273-recovery
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          df -h "$RUNNER_TEMP"
+          bash ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          echo "Boot verified: iPhone Duo iOS 27.3"
+      - name: Build and run E06ReaderTests testDwellRoundTrip once with original recording
+        env:
+          E06_READER: "1"
+          READ_CITATION: "true"
+          BOOK_SOURCES: "true"
+          STALE_CITATION: "false"
+        run: bash ci/store_index.sh
+      - name: Preserve original video and test diagnostics if produced
+        if: always() && hashFiles('citation-proof/**', 'build/Logs/Test/**/*.xcresult/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-273-e06-attempt-${{ github.run_attempt }}
+          path: |
+            citation-proof/
+            build/Logs/Test/*.xcresult
+          compression-level: 0
+          if-no-files-found: error
