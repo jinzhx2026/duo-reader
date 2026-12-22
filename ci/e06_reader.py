@@ -32,6 +32,21 @@ def prepare(inject, epub):
     inject("PersonalShelf", needle,
            'if ProcessInfo.processInfo.arguments.contains("-e06Reopen") { E06Audit.unchanged() }\n                ' + needle)
 
-    # Expose the bound scroll anchor on the existing control without changing layout.
+    # Disposable observation only. Measure the stack before and after its own padding.
+    inject("PersonalShelf", "struct VolumeText: View {", """struct VolumeText: View {
+    @State private var probeInset: CGFloat = -1
+    @State private var probeStack: CGFloat = -1
+    @State private var probeLine: CGFloat = -1
+    private var probeValue: String {
+        let anchor = "anchor-" + String(position ?? -1)
+        return [anchor, String(Double(probeInset)), String(Double(probeStack)), String(Double(probeLine))].joined(separator: "|")
+    }""")
+    inject("PersonalShelf", "}.scrollTargetLayout().padding()", """}.scrollTargetLayout()
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { probeLine = $0 }
+                        .padding()
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { probeStack = $0 }""")
+    needle = ".scrollPosition(id: $position, anchor: .top)"
+    inject("PersonalShelf", needle, needle + """
+                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, top in probeInset = top }""")
     inject("PersonalShelf", 'PaperMargin(id: "owned-tools", value: volume.title)',
-           'PaperMargin(id: "owned-tools", value: "anchor-" + String(position ?? -1))')
+           'PaperMargin(id: "owned-tools", value: probeValue)')

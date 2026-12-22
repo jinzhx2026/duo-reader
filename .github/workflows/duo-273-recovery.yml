@@ -37,7 +37,7 @@ jobs:
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
           echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
-      - name: Build and run E06ReaderTests testDwellRoundTrip once with verified background transition on ordinary VolumeText with original recording
+      - name: Build and run E06ReaderTests testDwellRoundTrip once with measured content insets on ordinary VolumeText with original recording
         env:
           E06_READER: "1"
           READ_CITATION: "true"

@@ -55,7 +55,24 @@ final class E06ReaderTests: XCTestCase {
         let margin = app.buttons["owned-tools"].firstMatch
         XCTAssertTrue(margin.waitForExistence(timeout: 10))
         print("E06 before", bounds, first.frame, target.frame, margin.value as? String ?? "missing")
-        XCTAssertEqual(margin.value as? String, "anchor-0")
+        func measurement() -> (anchor: String, inset: CGFloat, stack: CGFloat, line: CGFloat) {
+            let fields = (margin.value as? String ?? "").components(separatedBy: "|")
+            guard fields.count == 4, let inset = Double(fields[1]), let stack = Double(fields[2]),
+                  let line = Double(fields[3]) else {
+                XCTFail("Missing reader geometry")
+                return ("", -1, -1, -1)
+            }
+            return (fields[0], CGFloat(inset), CGFloat(stack), CGFloat(line))
+        }
+        let initial = measurement()
+        XCTAssertEqual(initial.anchor, "anchor-0")
+        XCTAssertGreaterThanOrEqual(initial.inset, 0)
+        XCTAssertGreaterThan(initial.line, initial.stack)
+        // At the first anchor, the padded stack starts at the visible content edge.
+        // Convert global SwiftUI layout to screen coordinates via the first text.
+        let visibleTop = first.frame.minY - (initial.line - initial.stack)
+        print("E06 effective top", visibleTop, "scroll inset", initial.inset, "bounds", bounds)
+        XCTAssertEqual(visibleTop, bounds.minY + initial.inset, accuracy: 1)
         XCTAssertTrue(bounds.contains(target.frame))
         let lower = second.frame.maxY
         let upper = target.frame.minY
@@ -64,9 +81,9 @@ final class E06ReaderTests: XCTestCase {
         // 51063778680: a slow 168 pt drag translated the content 158 pt.
         // Aim halfway across the measured whitespace, never into either line.
         let translationLoss: CGFloat = 168 - 158
-        let distance = (lower + upper) / 2 - bounds.minY + translationLoss
+        let distance = (lower + upper) / 2 - visibleTop + translationLoss
         print("E06 gap", lower, upper, "margin", (upper - lower) / 2, "loss", translationLoss)
-        print("E06 top delta", target.frame.minY - bounds.minY, "drag", distance)
+        print("E06 top delta", target.frame.minY - visibleTop, "drag", distance)
         XCTAssertLessThan(distance, bounds.height * 0.70)
         XCTAssertGreaterThan(distance, 0)
         // Geometry is used only for the scroll gesture. The reader must report
@@ -75,11 +92,13 @@ final class E06ReaderTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.25)
         func checkAnchor() {
-            let current = margin.value as? String
-            print("E06 after", scroll.frame, target.frame, target.frame.minY - scroll.frame.minY, current ?? "missing")
-            XCTAssertEqual(current, "anchor-2")
+            let current = measurement()
+            let top = scroll.frame.minY + current.inset
+            print("E06 after", scroll.frame, target.frame, target.frame.minY - top, current)
+            XCTAssertEqual(top, visibleTop, accuracy: 1)
+            XCTAssertEqual(current.anchor, "anchor-2")
             XCTAssertTrue(scroll.frame.intersects(target.frame))
-            let offset = target.frame.minY - scroll.frame.minY
+            let offset = target.frame.minY - top
             XCTAssertGreaterThan(offset, 0)
             XCTAssertLessThan(offset, upper - lower)
         }
