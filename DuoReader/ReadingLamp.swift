@@ -653,12 +653,12 @@ struct ReadingLamp: View {
         }
         .sheet(isPresented: $parallel) { ParallelReading() }
         .sheet(isPresented: $settings) {
-            ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { voice.stop(); close() })
+            ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { stopForExit(); close() })
         }
         .onChange(of: phase) {
-            if phase == .background { voice.stop() }
+            if phase == .background { stopForExit() }
         }
-        .onDisappear { voice.stop() }
+        .onDisappear { stopForExit() }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
             if event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
                 transfer?.resume = false
@@ -795,6 +795,12 @@ struct ReadingLamp: View {
         turn(target, next)
     }
 
+    private func stopForExit() {
+        // Keep the requested destination, but revoke its pending playback.
+        transfer?.resume = false
+        voice.stop()
+    }
+
     private var heading: some View {
         HStack {
             Menu {
@@ -839,7 +845,7 @@ struct ReadingLamp: View {
             Button { voice.stop(); settings = true } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")
-            Button(action: { voice.stop(); close() }) {
+            Button(action: { stopForExit(); close() }) {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
             }.accessibilityLabel("回到书页").accessibilityIdentifier("lamp-close")
         }
