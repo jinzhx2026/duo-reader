@@ -89,15 +89,39 @@ final class E06ReaderTests: XCTestCase {
         tap("owned-tools")
         tap("owned-close")
         _ = visible("e06-closed")
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        func status(_ tag: String) {
+            print("E06 system", tag, ProcessInfo.processInfo.systemUptime,
+                  "app", app.state.rawValue, "board", board.state.rawValue,
+                  "settings", settings.state.rawValue)
+        }
+        func backgrounded() -> Bool {
+            let state = app.state
+            return state == .runningBackground || state == .runningBackgroundSuspended
+        }
+        status("before-home")
+        XCTAssertEqual(app.state, .runningForeground)
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) ||
+        status("after-home")
+        if !backgrounded() && !app.wait(for: .runningBackground, timeout: 5) && !backgrounded() {
+            status("home-not-confirmed")
+            guard app.state == .runningForeground else { return XCTFail("Unexpected state after Home") }
+            settings.activate()
+            status("settings-activated")
+            XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 8))
+        }
+        XCTAssertTrue(backgrounded() || app.wait(for: .runningBackground, timeout: 5) ||
                       app.wait(for: .runningBackgroundSuspended, timeout: 8))
+        status("before-terminate")
+        guard backgrounded() else { return XCTFail("Refusing foreground termination") }
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
 
         app.launchArguments = ["-storeProbe", "-e06Reopen"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        status("reopened")
         if app.buttons["enter-library"].waitForExistence(timeout: 4) { tap("enter-library") }
         tap("library-atlas")
         tap("atlas-要点")

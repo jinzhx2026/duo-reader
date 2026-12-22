@@ -80,10 +80,21 @@ import SwiftUI
         _ = record()
     }
 
+    static func observe(_ phase: ScenePhase) {
+        guard seed else { return }
+        let event = "phase=\(phase) pid=\(pid) uptime=\(now)"
+        print("E06", event)
+        let prior = try! String(contentsOf: timing, encoding: .utf8)
+        try! (prior + event + "\n").write(to: timing, atomically: true, encoding: .utf8)
+    }
+
     static func reopen(_ store: CollectionStore) {
         precondition(ProcessInfo.processInfo.arguments.contains("-e06Reopen"))
         let log = try! String(contentsOf: timing, encoding: .utf8)
-        precondition(!log.hasPrefix("seed=\(pid) "))
+        let seedPID = String(log.prefix { $0 != " " }.dropFirst(5))
+        print("E06 reopen", seedPID, pid, log)
+        precondition(Int32(seedPID) != nil && seedPID != String(pid))
+        precondition(log.contains("phase=background pid=\(seedPID) "))
         let url = URL.libraryDirectory.appendingPathComponent("Preferences")
             .appendingPathComponent(Bundle.main.bundleIdentifier! + ".plist")
         let disk = try! PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as! [String: Any]
@@ -109,11 +120,13 @@ import SwiftUI
     @ObservedObject var store: CollectionStore
     @ViewBuilder let library: () -> Library
     @State private var ready = false
+    @Environment(\.scenePhase) private var phase
     @State private var closed = false
 
     var body: some View {
         if closed {
             Text("已核对").accessibilityIdentifier("e06-closed")
+                .onChange(of: phase, initial: true) { _, current in E06Audit.observe(current) }
         } else if ready {
             if E06Audit.seed {
                 HingeBookWindow { viewport, insets in
