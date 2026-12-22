@@ -57,13 +57,17 @@ final class E06ReaderTests: XCTestCase {
         print("E06 before", bounds, first.frame, target.frame, margin.value as? String ?? "missing")
         func measurement() -> (anchor: String, inset: CGFloat, stack: CGFloat, line: CGFloat) {
             let fields = (margin.value as? String ?? "").components(separatedBy: "|")
-            guard fields.count == 4, let inset = Double(fields[1]), let stack = Double(fields[2]),
+            guard fields.count == 5, let inset = Double(fields[1]), let stack = Double(fields[2]),
                   let line = Double(fields[3]) else {
                 XCTFail("Missing reader geometry")
                 return ("", -1, -1, -1)
             }
             return (fields[0], CGFloat(inset), CGFloat(stack), CGFloat(line))
         }
+        func settled() -> Bool {
+            (margin.value as? String)?.hasSuffix("|settled") == true
+        }
+        XCTAssertFalse(settled())
         let initial = measurement()
         XCTAssertEqual(initial.anchor, "anchor-0")
         XCTAssertGreaterThanOrEqual(initial.inset, 0)
@@ -89,9 +93,17 @@ final class E06ReaderTests: XCTestCase {
         // Geometry is used only for the scroll gesture. The reader must report
         // all three anchors in order, even when the middle task is cancelled.
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
+        print("E06 gesture begin", ProcessInfo.processInfo.systemUptime)
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.25)
+        print("E06 gesture returned", ProcessInfo.processInfo.systemUptime, margin.value as? String ?? "missing")
+        let deadline = ProcessInfo.processInfo.systemUptime + 1.4
+        while !settled() && ProcessInfo.processInfo.systemUptime < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
         func checkAnchor() {
+            print("E06 observed", ProcessInfo.processInfo.systemUptime, margin.value as? String ?? "missing")
+            XCTAssertTrue(settled(), "Expected a user interaction followed by idle")
             let current = measurement()
             let top = scroll.frame.minY + current.inset
             print("E06 after", scroll.frame, target.frame, target.frame.minY - top, current)

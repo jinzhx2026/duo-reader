@@ -34,12 +34,14 @@ def prepare(inject, epub):
 
     # Disposable observation only. Measure the stack before and after its own padding.
     inject("PersonalShelf", "struct VolumeText: View {", """struct VolumeText: View {
+    @State private var probeInteraction = false
+    @State private var probeSettled = false
     @State private var probeInset: CGFloat = -1
     @State private var probeStack: CGFloat = -1
     @State private var probeLine: CGFloat = -1
     private var probeValue: String {
         let anchor = "anchor-" + String(position ?? -1)
-        return [anchor, String(Double(probeInset)), String(Double(probeStack)), String(Double(probeLine))].joined(separator: "|")
+        return [anchor, String(Double(probeInset)), String(Double(probeStack)), String(Double(probeLine)), probeSettled ? "settled" : "pending"].joined(separator: "|")
     }""")
     inject("PersonalShelf", "}.scrollTargetLayout().padding()", """}.scrollTargetLayout()
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { probeLine = $0 }
@@ -47,6 +49,20 @@ def prepare(inject, epub):
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { probeStack = $0 }""")
     needle = ".scrollPosition(id: $position, anchor: .top)"
     inject("PersonalShelf", needle, needle + """
-                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, top in probeInset = top }""")
+                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, top in probeInset = top }
+                    .onScrollPhaseChange { before, after, context in
+                        guard E06Audit.seed else { return }
+                        let g = context.geometry
+                        print("E06 phase", E06Audit.now, before, after, "anchor", position ?? -1,
+                              "offset", g.contentOffset.y, "inset", g.contentInsets.top,
+                              "visible", g.visibleRect, "stack", probeStack, "line", probeLine)
+                        if after == .interacting { probeInteraction = true }
+                        probeSettled = probeInteraction && after == .idle
+                    }
+                    .onChange(of: position) { old, new in
+                        if E06Audit.seed {
+                            print("E06 binding", E06Audit.now, old ?? -1, new ?? -1, probeStack, probeLine)
+                        }
+                    }""")
     inject("PersonalShelf", 'PaperMargin(id: "owned-tools", value: volume.title)',
            'PaperMargin(id: "owned-tools", value: probeValue)')

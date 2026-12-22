@@ -23,7 +23,7 @@ import SwiftUI
     static func commit(_ i: Int) {
         guard seed else { return }
         precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4)
-        print("E06 commit", i, now - moves.last!.1)
+        print("E06 commit", i, now - moves.last!.1, "uptime", now)
         commits.append(i)
     }
 
