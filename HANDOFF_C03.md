@@ -29,3 +29,15 @@ VolumeText 和 ReaderScreen 都由 ReadingLamp.turn 通知父视图改变段或�
 Linux 解析完整 ReadingLamp.swift，抽取实际播放、下一句、返回动作、changePage、通知处理体、页变化处理与 LampVoice 系统朗读路径进行编译。Foundation.Notification 合成事件，手动交付父视图变更、替身会话及提交接收器，未运行 SwiftUI、NotificationCenter 的系统投递或实际 AVSpeech。未证明真实设备上出现这一交错。未覆盖所有通知排列、单独关窗时的换段、已交付音频、录音版或其他声音路由。
 
 待有 27.3 真机后，Duo 优先、iPhone 17 对照。用自编导入书对照正常跨段与来电结束、明确暂停、来电中返回、有线或蓝牙断开，记录真实路由、是否授权恢复、是否外放、明确重播位置、连续原片及外录。扬声器、耳机、系统中断、音质、iOS 构建和视觉证据均待验。
+
+## 独立退出与后台回前台 · f4e9d1d 后续
+
+仍在 codex/c03-pending-turn。仅运行 python3 -B ci/c02_volume.py --lifecycle，工作流 c03.yml 现选此项。沿用 Swift 6.2.3 提交替身与正式 LampVoice、下一句、页变化处理。没有发中断、耳机或零音量事件。旧 --interruption 入口保留，本轮未执行。
+
+先在媒体音量非零时点击播放，首段提交一次，单句末尾按下一句跨段，父视图状态尚未回送。此时分别执行 lamp-close、打开设置再返回书页、进入后台再回到 active、单独触发 onDisappear，之后才手动交付新页。新页回调只看当前 phase，且 voice.stop() 不清除 transfer.resume，原逻辑会按退出前的意图提交新段。
+
+[红 #3 · 0ef8216](https://github.com/jinzhx2026/duo-reader/actions/runs/50973905678/job/157365694438) 四组各新增一次，正常跨段一次和事先暂停零次符合预期。7fdc209 新增 stopForExit，仅在上述四个退出或挂起入口撤销续播位并调用原 stop。目标、方向、原有中断处理和用户明确播放均保留。
+
+[绿 #4 · 7fdc209](https://github.com/jinzhx2026/duo-reader/actions/runs/50974079459/job/157366267679) 测试未改，四组新增均为零，正常跨段一次，事先暂停零次。回前台后明确点播放，新段提交一次。断言包括会话状态、读取与提交句子、目标和 transfer 消费。
+
+该用例把正式按钮与生命周期处理体放入受控模型。模拟页面存活、关窗标志、设置关闭、phase 切换和父页送达顺序，未证明 SwiftUI 实际会在销毁后送达回调。Linux 只解析整份 Swift 并编译提取路径，未验 iOS 构建、真实音频、后台调度、真机和录屏。待确有 27.3 环境后以自编书从听书末句换段，按上述分支复查原段、静默、主动重播和连续原片。未派 macOS 或接入验证分支。
