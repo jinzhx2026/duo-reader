@@ -55,7 +55,10 @@ if sys.argv[1:] == ["--ownership"]:
     assert "LampVoice(sharing: reader)" in settings and "LampVoice.takeImportVoice()" in settings
     assert 'Button {\n            silence()\n            voice.prepare()' in file
     assert '.disabled(loading)\n        .accessibilityIdentifier("listen-file")' in file
-    assert 'try await Task.detached' in file and '.onAppear { startWhenVisible(book) }' in file
+    assert '.onAppear { startWhenVisible(book) }' in file
+    assert ('let parsed = await Task.detached(priority: .userInitiated) { try ImportedBook.open(url) }.result\n'
+            '                guard !lifetime.ended else { return }\n'
+            '                let result = try parsed.get()') in file
     assert 'Button { toggle(book) }' in file and '.onDisappear { sample.stop() }' in settings
     code = code.split("struct Viewport {")[0]
     code = code.replace("    var active = false", "    var changes = [Bool]()\n    var active = false")
