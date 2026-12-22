@@ -12,8 +12,8 @@ extension AVAudioSession {
     let voice = LampVoice()
     let playbackProfile = LampProfile()
     let localImport = true
-    let settings = false, parallel = false
-    let phase = Phase.active
+    var settings = false, parallel = false
+    var phase = Phase.active
     var heard = false
     var text = Page(lines: ["清晨的钟声响起。"])
     var transfer: (backward: Bool, resume: Bool)?
@@ -41,10 +41,27 @@ extension AVAudioSession {
     func leave() {
         let voice = self.voice
         let close = { self.closed = true }
-        let button: () -> Void = /*CLOSE*/
-        button()
+        /*CLOSE_BODY*/
         precondition(closed)
     }
+    func backgroundRoundTrip() {
+        phase = .background
+        changedPhase()
+        phase = .active
+        changedPhase()
+    }
+    func changedPhase() {
+        /*PHASE*/
+    }
+    func settingsReturn() {
+        /*SETTINGS*/
+        precondition(settings)
+        let close = { self.closed = true }
+        /*RETURN*/
+        settings = false
+        precondition(closed)
+    }
+    func disappear() { /*DISAPPEAR*/ }
     func interrupt(_ kind: AVAudioSession.InterruptionType) {
         let event = Notification(name: .init("interruption"), userInfo: [
             AVAudioSessionInterruptionTypeKey: kind.rawValue, "options": UInt(0)])
@@ -57,7 +74,11 @@ extension AVAudioSession {
 }
 
 @main @MainActor struct C03 {
+    #if LIFECYCLE
+    enum Scenario: CaseIterable { case uninterrupted, paused, exitOnly, settingsReturn, background, disappeared }
+    #else
     enum Scenario: CaseIterable { case uninterrupted, paused, denied, returned, unplugged }
+    #endif
     static func main() {
         let session = AVAudioSession.session
         session.level(0.5)
@@ -74,6 +95,16 @@ extension AVAudioSession {
             if mode == .paused { lamp.playOrPause() }
             lamp.next()
             precondition(!lamp.voice.playing && lamp.transfer?.resume == (mode != .paused))
+            #if LIFECYCLE
+            switch mode {
+            case .exitOnly: lamp.leave()
+            case .settingsReturn: lamp.settingsReturn()
+            case .background: lamp.backgroundRoundTrip()
+            case .disappeared: lamp.disappear()
+            case .uninterrupted, .paused: break
+            }
+            let replay = mode == .background
+            #else
             switch mode {
             case .uninterrupted: break
             case .unplugged:
@@ -84,7 +115,8 @@ extension AVAudioSession {
                 if mode == .returned { lamp.leave() }
                 lamp.interrupt(.ended) // no shouldResume
             }
-            // Deliver the same pending parent update after the notification pair.
+            let replay = mode == .denied
+            #endif
             lamp.deliverPage()
             Clock.drain()
             LampSpeaker.flush()
@@ -96,11 +128,11 @@ extension AVAudioSession {
                      lamp.voice.playing == resume && session.active == resume
             print("C03", mode, "new submissions", LampSpeaker.sent.count - 1, ok ? "PASS" : "FAIL")
             if !ok { failed = true }
-            if mode == .denied && ok {
+            if replay && ok {
                 lamp.playOrPause()
                 LampSpeaker.flush()
                 precondition(lamp.voice.playing && LampSpeaker.sent == [first, second])
-                print("C03 explicit play after denied PASS")
+                print("C03 explicit play after", mode, "PASS")
             }
             lamp.voice.stop()
         }
