@@ -7,6 +7,9 @@ python3 -B ci/check_roadmap.py
 if git log -1 --format=%B | grep -Fq "[selection-gate]"; then
   export AUDIO_GATE=1
 fi
+if [[ "${A04_TRACE:-0}" == 1 ]]; then
+  [[ "${READ_CITATION:-}" == true && "${LISTEN_PATH:-}" == true && "${AUDIO_GATE:-0}" == 0 && "${STALE_CITATION:-false}" == false ]]
+fi
 python3 -B - <<'PY'
 from pathlib import Path
 def inject(name, needle, replacement):
@@ -33,7 +36,10 @@ if os.environ.get("READ_CITATION") == "true":
         return base64.b64encode(buf.getvalue()).decode()
     if os.environ.get("LISTEN_PATH") == "true":
         import runpy
-        runpy.run_path("ci/import_listen.py")["instrument"](inject, epub)
+        tracing = os.getenv("A04_TRACE") == "1"
+        runpy.run_path("ci/import_listen.py")["instrument"](inject, epub, trace=tracing)
+        if tracing:
+            runpy.run_path("ci/voice_stages.py")["install"](inject)
         if os.getenv("AUDIO_GATE") == "1":
             runpy.run_path("ci/selection_gate.py")["install"](inject)
         raise SystemExit(0)
@@ -186,7 +192,11 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     result=0
     listen_target=ImportedAudioTests
     listen_exclude="-skip-testing:DuoReaderUITests/ImportedAudioTests/testEPUBReturn"
-    if [[ "${AUDIO_GATE:-}" == 1 ]]; then
+    if [[ "${A04_TRACE:-0}" == 1 ]]; then
+      test ! -e "$base/a04-stages.json"
+      listen_target=A04TraceTests/testOneEPUBEntry
+      listen_exclude=""
+    elif [[ "${AUDIO_GATE:-}" == 1 ]]; then
       listen_target=ImportedAudioTests/testEPUBReturn
       listen_exclude=""
     elif git log -1 --format=%B | grep -Fq "[epub-return-only]"; then
@@ -204,7 +214,9 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
       IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG" || result=1
     base="$(sim get_app_container "$id" data)/Documents"
-    if [[ "${AUDIO_GATE:-}" == 1 ]]; then
+    if [[ "${A04_TRACE:-0}" == 1 ]]; then
+      python3 -B ci/voice_stages.py "$base/a04-stages.json" citation-proof/a04-summary.txt || result=1
+    elif [[ "${AUDIO_GATE:-}" == 1 ]]; then
       python3 -B ci/selection_gate.py "$base" || result=1
     else
       python3 -B ci/check_import_listen.py "$base" || result=1

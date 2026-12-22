@@ -3,7 +3,7 @@ import json
 import base64
 from pathlib import Path
 
-def instrument(inject, epub):
+def instrument(inject, epub, trace=False):
     paragraphs = ["第一章 清晨", "码头还没有人。", "第三段的水鸟起飞，" + "穿过安静的河湾，掠过芦苇和清亮的水面，" * 9 + "向东飞去。",
                   "第二章 午后", "第五段的渡船靠岸，" + "船夫慢慢收起绳索，沿着石阶走向岸上的老屋，" * 9 + "推开木门。"]
     paragraphs += [f"第{i}处路标指向山里的小径，沿途有清澈的溪水和成片的竹林。" for i in range(6, 51)]
@@ -11,14 +11,22 @@ def instrument(inject, epub):
     source = source.replace("__TXT__", base64.b64encode("\n".join(paragraphs).encode()).decode())
     source = source.replace("__EPUB__", epub(paragraphs[0], "</p><p>".join(paragraphs[1:])))
     source = source.replace("__PARAGRAPHS__", json.dumps(paragraphs, ensure_ascii=False))
+    if trace:
+        # Keep just the isolated import and reader. No prior trace, PCM or restart helper.
+        source = source[:source.index("final class ListenTrace")] + source[source.index("struct ImportedAudioFixture:"):]
+        source = source[:source.index("        let events = try JSONDecoder")] + "    }\n}\n"
+        source = source.replace('status = "audio fixture failure \\(error)"', 'status = "fixture failed"')
     with Path("DuoReader/ImportedAudioFixture.swift").open("x") as out:
         out.write(source)
-    test = Path("ci/ImportedAudioTests.swift").read_text()
-    with Path("DuoReaderUITests/ImportedAudioTests.swift").open("x") as out:
-        out.write(test.replace("__LINES__", json.dumps(paragraphs[:5], ensure_ascii=False)))
+
     inject("CollectionStore", 'appendingPathComponent("IsolatedF03")', 'appendingPathComponent("IsolatedAudio")')
     inject("DuoReaderApp", 'Text("F03").task { await collection.checkPassageLifecycle() }',
            'ImportedAudioFixture().environmentObject(collection)')
+    if trace:
+        return
+    test = Path("ci/ImportedAudioTests.swift").read_text()
+    with Path("DuoReaderUITests/ImportedAudioTests.swift").open("x") as out:
+        out.write(test.replace("__LINES__", json.dumps(paragraphs[:5], ensure_ascii=False)))
     inject("PersonalShelf", "                                    let next = LampText(paragraphs[i])", """
                                     ListenTrace.shared.mark("request", i + 1)
                                     let next = LampText(paragraphs[i])""")
