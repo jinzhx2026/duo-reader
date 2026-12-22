@@ -1,9 +1,15 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// One per settings presentation. A picker or a phase change is not an exit.
+final class ImportLifetime {
+    @MainActor var ended = false
+}
+
 struct ImportListening: View {
     let profile: LampProfile
     @ObservedObject var voice: LampVoice
+    let importLifetime: ImportLifetime
     let silence: () -> Void
     @State private var choosing = false
     @State private var pendingStart = false
@@ -126,12 +132,16 @@ struct ImportListening: View {
         requestedAt = ProcessInfo.processInfo.systemUptime
         firstRange = nil
         #endif
+        let lifetime = importLifetime
+        guard !lifetime.ended else { return }
         loading = true
         error = ""
         Task {
             defer { loading = false }
             do {
-                let result = try await Task.detached(priority: .userInitiated) { try ImportedBook.open(url) }.value
+                let parsed = await Task.detached(priority: .userInitiated) { try ImportedBook.open(url) }.result
+                guard !lifetime.ended else { return }
+                let result = try parsed.get()
                 voice.stop()
                 voice.move(to: 0)
                 pendingStart = true

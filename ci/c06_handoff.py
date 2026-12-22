@@ -66,9 +66,9 @@ if sys.argv[1:] == ["--ownership"]:
     code = code.replace("precondition(context.hasSuffix(line))", "precondition(context.contains(line))")
     code += Path("ci/C06Ownership.swift").read_text()
     for key, body in [
-        ("SILENCE",settings.split("ImportListening(profile: profile, voice: fileReader) {")[1].split("\n                    }")[0]),
+        ("SILENCE",settings.split("ImportListening(profile: profile, voice: fileReader")[1].split(") {",1)[1].split("\n                    }")[0]),
         ("PREVIEW",settings.split('Button(sample.playing ? "停止试听" : "试听这两句") {')[1].split("\n                    }")[0]),
-        ("OPEN",file.split("ImportedBook.open(url) }.value\n")[1].split("\n            } catch")[0]),
+        ("OPEN",file.split("let result = try parsed.get()\n")[1].split("\n            } catch")[0]),
         ("METHODS",file.split("    private func startWhenVisible")[1].split("    private func load(")[0]),
     ]:
         assert code.count("/*"+key+"*/") == 1
