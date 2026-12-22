@@ -79,3 +79,11 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 a4ca959 仅调整测试输入、增加落点检查并更新作业步骤名称。[51073716088 / 157700612495](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/job/157700612495) attempt 1 初始 queued。用实际第二段下沿、第三段上沿的中点减滚动区上沿，加上同速实测手势差 10pt。上一轮几何下为 (168+184)/2−28+10=158pt，预期位移 148pt，向两侧各余 8pt。短划后与关闭前都要求锚点 2 且第三段距顶严格介于零和段间距，保留其余断言。只读接续 `gh run view 51073716088 -R jinzhx2026/duo-reader`。
 
 首次 157700612495 于 13:48:22–14:03:24 UTC 等待 902 秒后取消，runner_id=0、steps=[]，注释 hosted runner 未接单。[同一 run 第 2 次 157712110595](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/job/157712110595) 已获机器，校验环境并启动 Duo 27.3 成功，进入编译测试，禁止重复分配。
+
+### 51073716088 attempt 2 / 157712110595 结果
+
+Duo 27.3 (24C64) 外屏实测。正式 VolumeText，合成 EPUB 经夹具导入。前三段均可命中，ScrollView y=28，第二/三段间隙 168–184pt。只上划一次 158pt，第三段 y=39.667，相对顶 11.667pt，滑后及关闭前均为 anchor-2。未改产品布局。解压 xcresult 核对 app 标准输出，位置依次为 0、1、2，单调时间 1103.272176、1116.760645、1117.088356。第 2 段经过 0.327711 秒，只有 0 和 2 提交，分别驻留 1.725873 与 1.514922 秒。E06 stored 2 [0] Optional(40) 2 [0, 2]，通过同进程读回、版本、原句与顺序断言，e06-closed 可命中。
+
+首次失败在 E06ReaderTests.swift:93。14:26:45.914 UTC Pressing Home button 后 5 秒后台和 8 秒挂起等待均失败。xcresult 内 Xcode 日志仅 14:26:10.720 进入 Running Foreground，14:27:05.587 测试清理时从前台直接转 Not Running，无后台事件。附件中 SimLaunchHost 报告日期为 12/16，与本次不同。未执行主动 terminate 和第二次 launch。不能据此判定跨进程持久化失败或通过，不能确认 Home 未生效的系统原因。下一独立诊断保持手势和断言不变，记录 Home 前后 App / SpringBoard 状态及 scenePhase，核实 Duo 外屏支持的系统切换入口，要求后台确证后才正常终止、不同 PID 验磁盘。禁止以前台强杀或延长等待冒充后台。Duo 通过后再接手机。
+
+[附件 17556817348](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/artifacts/17556817348) 原速连续外屏 LCD 1398×2034，录制 exit=0，预期 356.64 秒，实测 356.808 秒。仅抽查 268–304 秒每 4 秒，关闭后仍见“已核对”，未人工完整原速复看。未验证星图、换件、复原、跨屏和真机。已执行失败不重派。
