@@ -484,8 +484,11 @@ struct StarAtlas: View {
                 .foregroundStyle(palette.gold)
                 .accessibilityIdentifier("atlas-card")
                 .sheet(isPresented: $showCard) {
-                    AtlasCard(topic: topic.name, left: topic.sources[first], right: topic.sources[second])
-                        .id([topic.name, topic.sources[first].id, topic.sources[second].id])
+                    AtlasCard(topic: topic.name, left: topic.sources[first], right: topic.sources[second],
+                              sources: sources, store: citationStore)
+                        .id([topic.name, topic.sources[first].id, topic.sources[second].id,
+                             Data(topic.sources[first].quote(for: topic.name).utf8).base64EncodedString(),
+                             Data(topic.sources[second].quote(for: topic.name).utf8).base64EncodedString()])
                 }
                 slots {
                     ForEach([first, second], id: \.self) { index in
