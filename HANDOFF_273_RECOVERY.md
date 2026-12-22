@@ -131,3 +131,7 @@ a803194，[51107596545](https://github.com/jinzhx2026/duo-reader/actions/runs/51
 仅在临时生成的阅读器记录 interacting→idle（允许经过减速）、事件时刻的 contentOffset、contentInsets、visibleRect、布局栈与 position；独立记录绑定 old/new、keep、commit 的 systemUptime。保留原单次 0.05s 按压、slow 250pt/s、末端 0.25s 持有，不调整手势差。158pt 名义动作约 0.932s，实际动作按日志核实。手势返回即记录原值，最多按 1.4s 观察窗口等真实相位结束，绝不等待指定目标出现。首次 idle 检查和 3 秒后都须为 2，保留间隙、0→1→2、1 经过小于 1.4s、只提交 0 和 2、真实后台、不同 PID、磁盘与换件复核。若 idle 时仍为 1 且提交 1，停止像素调参；若 idle 后才切换，用绑定和提交时序核对。未改正式产品。仅静态核对注入锚点唯一、五字段接口和一次 press，不能当 Swift 编译或新验收。
 
 51107596545 已封存。17:05:02 UTC 之后至本次检查，仓库无新运行，抽查公开提交关联作业未找到此后新启动并成功的标准 xcode-27 作业，不能断言全平台无容量。未派发。待新容量信号后只切专项工作流至 iPhone 17 / iPhone18,3，保持同机 27.3 启动与原片；禁止重派原 run。未双端验证，不集成。读断点用 `gh run view 51095199556 -R jinzhx2026/duo-reader --job 157800649749 --log`。
+
+## 手机相位诊断
+
+[标准 xcode-27 独立成功](https://github.com/Shahzaib322002/yorin/actions/runs/51172045642/job/158044177725) 2026-12-22 21:21:45 UTC 开始。确认无并行后，以 8965097 启用 4650d18 的 iPhone 17 27.3 相位诊断。[51180318389 / 158072840456](https://github.com/jinzhx2026/duo-reader/actions/runs/51180318389/job/158072840456) attempt 1 初始 queued。只读接续 `gh run view 51180318389 -R jinzhx2026/duo-reader`。
