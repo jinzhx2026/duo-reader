@@ -87,3 +87,9 @@ Duo 27.3 (24C64) 外屏实测。正式 VolumeText，合成 EPUB 经夹具导入�
 首次失败在 E06ReaderTests.swift:93。14:26:45.914 UTC Pressing Home button 后 5 秒后台和 8 秒挂起等待均失败。xcresult 内 Xcode 日志仅 14:26:10.720 进入 Running Foreground，14:27:05.587 测试清理时从前台直接转 Not Running，无后台事件。附件中 SimLaunchHost 报告日期为 12/16，与本次不同。未执行主动 terminate 和第二次 launch。不能据此判定跨进程持久化失败或通过，不能确认 Home 未生效的系统原因。下一独立诊断保持手势和断言不变，记录 Home 前后 App / SpringBoard 状态及 scenePhase，核实 Duo 外屏支持的系统切换入口，要求后台确证后才正常终止、不同 PID 验磁盘。禁止以前台强杀或延长等待冒充后台。Duo 通过后再接手机。
 
 [附件 17556817348](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/artifacts/17556817348) 原速连续外屏 LCD 1398×2034，录制 exit=0，预期 356.64 秒，实测 356.808 秒。仅抽查 268–304 秒每 4 秒，关闭后仍见“已核对”，未人工完整原速复看。未验证星图、换件、复原、跨屏和真机。已执行失败不重派。
+
+## 后台与重开分开验收
+
+#430 Duo 同样未观察到 Home 转后台。#431 作业 157016129717 以前台书架终止后从 PID 13619 到 17632，只能证明跨进程。Apple [XCUIDevice](https://developer.apple.com/documentation/xcuiautomation/xcuidevice) 支持模拟 Home，未承诺 Duo 外屏一定改变前台。[activate()](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/activate%28%29) 用于激活已有应用或启动目标应用。
+
+73979f7 仅改夹具与工作流步骤名，保留布局、手势和门槛。[51083513384 / 157734559292](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) 首次 queued。关闭后记录 scenePhase、PID 和 uptime，Home 前后记录 app、SpringBoard 和设置状态。Home 未确认且仍在前台才激活系统设置，不操作设置项。仅在应用后台或挂起时允许 terminate，重启须核验原 PID 真实 background 事件、新 PID 及偏好文件。两条系统入口分别记账。
