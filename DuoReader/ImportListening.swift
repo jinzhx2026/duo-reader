@@ -103,6 +103,9 @@ struct ImportListening: View {
     private func startWhenVisible(_ document: ImportedBook) {
         guard pendingStart, phase == .active else { return }
         pendingStart = false
+        // The preview remains available while the selected file is being parsed.
+        // Cancel its request before the file reader activates the shared session.
+        silence()
         toggle(document)
     }
 
