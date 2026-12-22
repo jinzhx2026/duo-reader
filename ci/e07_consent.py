@@ -1,6 +1,7 @@
 """Compile the production comparison logic with a suspended local session double."""
 from pathlib import Path
 import os
+import sys
 import subprocess
 import tempfile
 
@@ -9,8 +10,8 @@ atlas = Path("DuoReader/StarAtlas.swift").read_text()
 desk = Path("DuoReader/LampSettings.swift").read_text()
 assert 'deskSwitch("允许设备端归纳", $localInsights, "desk-insights")' in desk
 assert '@AppStorage("desk.localInsights")' in desk and '@AppStorage("desk.localInsights")' in card
-assert "AtlasCard(topic: topic.name, left: topic.sources[first], right: topic.sources[second])" in atlas
-assert ".id([topic.name, topic.sources[first].id, topic.sources[second].id])" in atlas
+assert "AtlasCard(topic: topic.name, left: topic.sources[first], right: topic.sources[second]" in atlas
+assert ".id([topic.name, topic.sources[first].id, topic.sources[second].id" in atlas
 assert 'excerpt("甲", left, a)' in card and 'excerpt("乙", right, b)' in card
 assert 'if !result.isEmpty { Text(result)' in card
 assert not any(key in card for key in ["URLSession", "URLRequest", "https://"])
@@ -28,6 +29,22 @@ change = span(hook, "\n        }") if hook in card else ""
 if ".onChange(of: enabled)" in card:
     assert change
 code = Path("ci/E07Consent.swift").read_text()
+pair = sys.argv[1:] == ["--pair"]
+if pair:
+    code = code.split("@main @MainActor struct Probe")[0]
+    support = Path("ci/E07Pair.swift").read_text()
+    fields = support.split("// CARD\n")[1].split("// END\n")[0]
+    code = code.replace("    var enabled = true", fields + "    var enabled = true")
+    code += support.split("// CARD\n")[0] + support.split("// END\n")[1]
+elif sys.argv[1:]:
+    raise SystemExit("unknown option")
+gate = ""
+if "func validPair()" in card:
+    gate = "    func validPair()" + span("func validPair()", "\n    }\n") + "\n    }\n"
+    assert "sources: sources, store: citationStore" in atlas
+    if not pair:
+        gate = "    func validPair() async -> Bool { true }\n"
+code = code.replace("    /*STATE*/", gate + "    /*STATE*/")
 for key, body in [
     ("STATE", span("private var enabled = true\n", "    @Environment").replace("@State private ", "")),
     ("BLOCK", portable(span("private var blocked: String? {", "\n    }"))),
