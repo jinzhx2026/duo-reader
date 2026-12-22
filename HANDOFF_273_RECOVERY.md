@@ -135,3 +135,13 @@ a803194，[51107596545](https://github.com/jinzhx2026/duo-reader/actions/runs/51
 ## 手机相位诊断
 
 [标准 xcode-27 独立成功](https://github.com/Shahzaib322002/yorin/actions/runs/51172045642/job/158044177725) 2026-12-22 21:21:45 UTC 开始。确认无并行后，以 8965097 启用 4650d18 的 iPhone 17 27.3 相位诊断。[51180318389 / 158072840456](https://github.com/jinzhx2026/duo-reader/actions/runs/51180318389/job/158072840456) attempt 1 初始 queued。只读接续 `gh run view 51180318389 -R jinzhx2026/duo-reader`。
+
+### 51180318389 手机结果 · 8965097
+
+首次 158072840456 等待 901 秒未接单，runner_id=0、steps=[]、注释确认。[第 2 次 158084017952](https://github.com/jinzhx2026/duo-reader/actions/runs/51180318389/job/158084017952) 于 iPhone 17 27.3 实际执行 22.306s，失败在 E06ReaderTests.swift:111。保留一次手势、原阈值和原产品代码。不重跑。
+
+解压 [17602640298 原始录屏和 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/51180318389/artifacts/17602640298)，应用日志按 systemUptime 记录。642.689488 位置 0，644.378820 提交 0。655.722934 idle→interacting，offset −62，inset 62。655.927472 绑定 0→1，656.279195 绑定 1→3，keep 同样只记录 0→1→3。656.554815 interacting→idle，锚点 3，offset 82.333，实际移 144.333pt，无减速相位。656.753383 手势调用返回时已 settled，656.789602 首次断言采样仍为 3。没有 2 的回调。3 在停止前约 276ms 已出现，排除本次仅因 XCTest 在停止前采样失败。仅见 0 提交，失败终止早，不能推断 3 完整驻留。未到后台重开和来源环节。
+
+实测有效上沿 62pt，第三段 y=73.667，相差 11.667pt。抽查约 29–32s 和 48–51s 顶部画面，后者可见第三段为第一条完整原句。单次手势底层绑定与文本位置不一致，不能仅用再等或改像素解决。下一独立诊断可记录各段真实 SwiftUI 目标框及可见比例，与绑定和 idle 同步对照，先区分布局目标和可访问性文本框，不能据本次直接改进度。没有新 Duo 或双端集成。
+
+录像进程 exit 0，墙钟 90.69s，AVFoundation 和 MP4 mvhd/tkhd/elst 54459/600=90.765s，但 mdhd 30819/600=51.365s，ffprobe 297 帧末样本时间 51.360s，1206×2622。保留未剪原片，不把容器时长当作有效样本覆盖。末尾是否静态保持未证实，未全片人工观看。后续录屏检查需分列最后样本、测试最后动作和容器时长。
