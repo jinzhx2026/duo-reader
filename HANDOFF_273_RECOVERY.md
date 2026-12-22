@@ -99,3 +99,9 @@ Duo 27.3 (24C64) 外屏实测。正式 VolumeText，合成 EPUB 经夹具导入�
 [51083513384 / 157734559292](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) attempt 1 全步骤成功，73979f7，XCTest 204.602s。Duo 27.3 (24C64) LCD。158pt 一划两次 anchor-2，距顶 8pt。按 Home 前、后及等待后 app/board/settings 均为 4/4/1，Home 未证实进后台。激活系统设置后从 4/4/4 转为 3/4/4，再终止 PID 23098。独立进程核实 seed 的 background 事件、PID 不同、磁盘原始字节和锚点。书架→星图→要点只出 1、3，夹具等长替换后拒绝，恢复复核后 source-3 回到原句且工具收起。E06 PASS。未走 Files，未证明 Home 自身有效。[连续原片与 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/artifacts/17560506538) 482.027s 1398×2034，退出 0，未人工全片复看，不含跨屏和真机。接续仅切换运行器上的模拟器目标和证据名称，iPhone 17 同版同用例。
 
 Duo 附件 e06-timing 复核，PID 23098 依次 active、inactive、background，单调时钟 1191.672 / 1204.349 / 1213.079，随后新 PID 24851。第 2 段经过 0.328662 秒，提交 [0,2]。[iPhone 17 51089984280 / 157757158586](https://github.com/jinzhx2026/duo-reader/actions/runs/51089984280/job/157757158586) attempt 1 已获运行器，24bc756，校验环境中。
+
+### 手机首个断点
+
+51089984280 / 157757158586 attempt 1 实际执行失败，未重跑。iPhone 17 27.3 (24C64) 三段 hittable。AX ScrollView y=0，首段 y=78，与 Duo 的 28/44 相比，首段相对滚动框多 62pt。第二段末 y=202、第三段首 y=218，按 AX 上沿算出 220pt，上划实移 207pt，第三段 y=11，落在状态栏区域。第 80 行 anchor-3 被拒绝。解压 xcresult 得到 0→1→3，提交 0 和 3，第 4 段驻留 1.503721s，未到 Home 或重开。此为合成样书，不能判断手机后台行为或持久化。未改变已验证的 Duo 流程。
+
+[手机原片与 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/51089984280/artifacts/17561409681) 1206×2622，189.02s，退出 0。仅抽查 102–120 秒每两秒顶部区域，能看到滑后状态栏与第 4 段。未复看全片。下一条独立诊断应从 ScrollView 内真实可视区域测量 adjustedContentInset 或 SwiftUI ScrollGeometry.contentInsets，核实首段起始位置与列表内边距，不能用 AX 外框代替内容上沿或硬编码手机 62pt。保持单次手势、真实锚点、驻留和双进程要求。
