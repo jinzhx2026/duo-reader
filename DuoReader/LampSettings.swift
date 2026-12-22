@@ -355,7 +355,7 @@ struct ReaderServiceDesk: View {
         VStack(spacing: 0) {
             masthead
             if let returnToBook {
-                Button("结束听书，返回阅读") { dismiss(); returnToBook() }
+                Button("结束听书，返回阅读") { importLifetime.ended = true; dismiss(); returnToBook() }
                     .foregroundStyle(.white).frame(minHeight: 44)
                     .accessibilityIdentifier("listen-return")
             }
