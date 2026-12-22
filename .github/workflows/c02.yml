@@ -1,0 +1,24 @@
+name: C02 portable Swift
+on:
+  push:
+    branches: ['codex/c02-volume-intent']
+    paths:
+      - '.github/workflows/c02.yml'
+      - 'ci/c02_volume.py'
+      - 'ci/C02Volume.swift'
+      - 'DuoReader/ReadingLamp.swift'
+permissions:
+  contents: read
+concurrency:
+  group: c02-portable-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  volume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile production slices and run volume assertions
+        run: python3 -B ci/c02_volume.py
