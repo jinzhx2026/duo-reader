@@ -1,0 +1,85 @@
+import XCTest
+
+@MainActor
+final class E06ReaderTests: XCTestCase {
+    func testDwellRoundTrip() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        func tap(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 35), id)
+            XCTAssertTrue(button.wait(for: \.isEnabled, toEqual: true, timeout: 20), id)
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 20), id)
+            XCTAssertFalse(button.frame.isEmpty || button.frame.isInfinite, id)
+            XCTAssertTrue(app.frame.intersects(button.frame), id)
+            button.tap()
+        }
+        func visible(_ id: String) -> XCUIElement {
+            let item = app.staticTexts[id].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 35), id)
+            XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 10), id)
+            return item
+        }
+        let third = "__THIRD__"
+        func verified() {
+            for page in [1, 3] {
+                XCTAssertTrue(app.buttons["source-\(page)"].waitForExistence(timeout: 20))
+            }
+            XCTAssertTrue(app.staticTexts[third].exists)
+            XCTAssertFalse(app.buttons["source-2"].exists)
+            XCTAssertFalse(app.staticTexts["topic-unavailable"].exists)
+        }
+        func swap(_ operation: String) {
+            tap("atlas-我的笔记")
+            tap("e06-" + operation)
+            _ = visible("e06-done-" + operation)
+            tap("atlas-要点")
+        }
+
+        app.launchArguments = ["-storeProbe", "-e06Seed"]
+        app.launch()
+        let first = visible("owned-ink-0")
+        _ = visible("owned-ink-1")
+        let target = visible("owned-ink-2")
+        XCTAssertEqual(target.label, third)
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        let distance = target.frame.minY - first.frame.minY + 3
+        XCTAssertGreaterThan(distance, 0)
+        // Geometry is used only for the scroll gesture. The reader must report
+        // all three anchors in order, even when the middle task is cancelled.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+                    withVelocity: .slow, thenHoldForDuration: 0.25)
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        tap("owned-tools")
+        tap("owned-close")
+        _ = visible("e06-closed")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) ||
+                      app.wait(for: .runningBackgroundSuspended, timeout: 8))
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+
+        app.launchArguments = ["-storeProbe", "-e06Reopen"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        if app.buttons["enter-library"].waitForExistence(timeout: 4) { tap("enter-library") }
+        tap("library-atlas")
+        tap("atlas-要点")
+        verified()
+        swap("replace")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "topic-unavailable").element(boundBy: 1)
+            .waitForExistence(timeout: 20))
+        for page in 1...3 {
+            XCTAssertFalse(app.buttons["source-\(page)"].exists)
+            XCTAssertFalse(app.buttons["write-\(page)"].exists)
+        }
+        XCTAssertFalse(app.staticTexts[third].exists)
+        swap("restore")
+        verified()
+        tap("source-3")
+        XCTAssertEqual(visible("owned-ink-2").label, third)
+        XCTAssertTrue(app.buttons["owned-tools"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["owned-close"].exists)
+    }
+}
