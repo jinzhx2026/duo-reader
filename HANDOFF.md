@@ -10,6 +10,17 @@
 - 分列真机铰链及姿态、专用 Duo 模拟器运行时与实际显示、模拟器尺寸布局、XCUIHinge 驱动及应用反馈、人工注入回调。记录版本、设备、触发条件、日志、原速录屏与复看范围。缺硬件、运行时或证据的对应项保持待验。
 - 倒扣单列。横屏、角度、铰链回调和内外屏切换都不能单独证明倒扣。C06 要求真机两种朝向核对书名、章节与段号回退。姿态定义、实现或复现未证实前保持待验。
 
+## 2026-12-22 · 专项恢复索引
+
+**验证分支产品基线仍为 `1dc9c7c`（F05 #433）。** 本次只更新两份文档。以下链接固定到各专项交接，含分支、命令和运行证据。专项代码、夹具及工作流均未接入本分支，运行号按各自工作流读取。
+
+1. **先确认环境。** [预检 · 9d483a9](https://github.com/jinzhx2026/duo-reader/blob/9d483a9949d40dfa30386869217e234f764cc7ae/HANDOFF_273_PREFLIGHT.md) 的排队记录已过时。[唯一预检](https://github.com/jinzhx2026/duo-reader/actions/runs/50964104188/job/157333414902) 与 A06 #442 均在 15 分 02 秒后取消，均要求 `xcode-27`，runner_id 为 0、零步骤。未获得 SDK 或启动结果，调度原因未明。不要重派这两个作业。等独立新证据确认 Xcode、模拟器 SDK、可用 iOS runtime 均为 27.3 且 Duo 实际启动成功，再查无同项排队或运行。
+2. **先补 [E06/F05 · e0c313f](https://github.com/jinzhx2026/duo-reader/blob/e0c313f3cb174fe5c52921f164cab270731f85ba/HANDOFF_E06.md)。** 在 `codex/e06-dwell-sources` 按交接执行 57583b6 的单项原速录屏用例。自编 EPUB 经导入队列进入阅读器，短划过第 2 段、驻留第 3 段、正常退出换进程查落盘，再进星图要点，等长换件拒绝、恢复复核、点击回原文。未跑 iOS。要点卡来源复核 Linux #1 红、#2 绿，后续段驻留版本 Linux #5 红、#6/#7 绿。[E05 · 7de8820](https://github.com/jinzhx2026/duo-reader/blob/7de8820c08558b2af87bedd9f5f46c4fc0b32bef/HANDOFF_E05.md) 仅 Linux #3 通过驻留门槛、取消与主动分析进度隔离，无产品修改。
+3. **分别补听书与设置。** [A04 · e704f1f](https://github.com/jinzhx2026/duo-reader/blob/e704f1fe6acda48e8e5cab4fc41f098e78450fea/HANDOFF_A04.md) 的 27.3 模拟器 #435 Duo 首次 EPUB 失败，两次系统查询约 288 秒才返回，原因未定。#438 iPhone 17 仅准备中取消、跨章返回和重开落盘通过。#439 双端只验证可控选音下取消、超时与明确重试。[A04 取证 · 713fad4](https://github.com/jinzhx2026/duo-reader/blob/713fad4d35e804c6468d860a93b42218336a27bc/HANDOFF_A04.md) 的共享候选已否决，Linux 替身中预热挂起使阅读器从优质改选标准音色。环境恢复后仅按交接开一次分阶段取证，禁用选音替身，不从提交或 PCM 推断实际首声。[A06 · f922a63](https://github.com/jinzhx2026/duo-reader/blob/f922a63edc545291350cc2ec7b25c9a5c7ab179d/HANDOFF_A06.md) 的 Duo #440 双向同步、原页返回及重启通过。手机 #441 原段返回、工具收起通过，同进程总设置按钮仍不可点击，重启反查待补，不能代替同进程结果。
+4. **单独验声音停止与恢复。** [C02 · 380839a](https://github.com/jinzhx2026/duo-reader/blob/380839a89e36cdd27d335c5ed5925f91c4b4824d/HANDOFF_C02.md) Linux #1 红、#2 绿，零音量等待中退出同步取消。[C03 · 070d86e](https://github.com/jinzhx2026/duo-reader/blob/070d86e173b4af758084a231253564657bd2a22f/HANDOFF_C03.md) 继承 C02，Linux #1/#2 红绿覆盖换段中断和耳机断开，#3/#4 红绿覆盖退出、设置返回、后台恢复和消失。受控事件只验证应用状态和提交。用 27.3 真机分测首字、音质、媒体音量、拨键、耳机、来电、明确重播和退出后静默，保留外录。
+
+界面验收先 Duo 27.3、再 iPhone 17 同版对照。保留未剪原速连续原片，人工完整复看、跨屏双证据与真机分列。按专项实际入口验证后再评估接入，勿整支带入测试工作流。
+
 ## 2026-12-21 · F05 主题群与相关主题往返
 
 专项 codex/f05-topic-return，产品 fbdb0b9。馆藏知识星图 → 主题索引 → 选中心主题 → 点已有相邻主题 → 左上逐级返回。沿用 KnowledgeMap.focus 的中心及最多六个同段或同页主题。历史只存本次星图会话的中心、选中主题、书籍键和页段号，不写进度或新增关系。
