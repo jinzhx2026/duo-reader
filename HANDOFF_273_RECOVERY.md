@@ -61,3 +61,9 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 - [attempt 3](https://github.com/jinzhx2026/duo-reader/actions/runs/51033928986/job/157585620692) 10:58:27–11:13:29
 
 同一运行分配上限已到，不再重派。没有执行任何环境、编译、测试或录像步骤。上一批 51026361067 attempt 2 的 28pt 临时对照不能替代正式入口验收。等待独立容量恢复证据及后续安排，从 5b32a5f 验证普通入口命中、ScrollView 相对距离、单划锚点和驻留，再核重开、星图、换件与复原。Duo 27.3 通过后才排 iPhone 17 同版对照。
+
+## 12 月 22 日容量对照与恢复
+
+#433–440 的 13 个 xcode-27 作业中 12 个执行过步骤。#442、预检 50964104188 和前三个恢复 run 合计 8 次分配中 6 次零步骤，另两次实际启动并录制。抽查 #433、#439 及 50983904323、51026361067 的执行日志均为 xcode-27-arm64/20261216.0451，均下载 27.3 (24C64)。后两次外屏录制 exit 0，分别失败于首段命中及短划未到目标。参考 [GitHub 维护者说明](https://github.com/actions/runner-images/issues/15291#issuecomment-7035028373)，未接单取消发生在测试前。样本仅代表本库，不推断平台总体成功率。
+
+新推进指令及[同标签公开作业成功](https://github.com/kychiou/PlugMirror/actions/runs/51062224554/job/157661199059)后，27378e5 仅改善作业摘要，保留 20fdcf7 / 5b32a5f 的产品和测试。51063778680 首次 157666548945 等待 902 秒 runner_id=0、零步骤、注释未接单。[第二次 157677525294](https://github.com/jinzhx2026/duo-reader/actions/runs/51063778680/job/157677525294) 已分配，Xcode/SDK、Metal、XCUIHinge 与 Duo 27.3 boot 通过，已进入编译实测，不再申请分配。
