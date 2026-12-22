@@ -51,3 +51,34 @@ DuoReaderApp.init 预热，ReadingLamp.onAppear 准备并按 startOnEntry 调用
 - **反例**：保持预热挂起，允许阅读器的独立查询先返回。原路径先完成一次枚举，输出 live/best（优质）。共用挂起查询时枚举为 0，实际读请求走 read/zh-cn，输出 live/basic（标准）。两组此时底层各 2 次调用，晚到后均未额外提交。此反例说明不能保证选音不变，不表示真实系统一定按此顺序执行。没有更改产品、质量或重试策略，没有提速结论。
 - 未执行 SwiftUI 入口、真实自动识别、工作室及整页引擎、真实 40 秒计时器或永久挂起恢复。本次用手控完成和显式取消。若底层永久挂起，串行队列仍可能阻塞，不能宣称恢复。#439 的交互证据及 #435 的真实等待边界保留。
 - 后续仅在可用 27.3 条件下，通过实际导入阅读工具分别记录 prepare、标识查询、语言回退及目录快照更新的开始结束和最终音质档位，不记录正文。区分默认音色查找和实际 read 的系统调用，先 Duo 后 iPhone 17，保留连续原片。真实首声、停声、听感另需合格真机。
+
+## 单次 EPUB 分段取证 · codex/a04-voice-lookup · 78c5a61
+[#1 Linux](https://github.com/jinzhx2026/duo-reader/actions/runs/50932294735/job/157227437721) 84223c0 和 [#2 Linux](https://github.com/jinzhx2026/duo-reader/actions/runs/50932617540/job/157228532483) 78c5a61 均通过。用 `python3 -B ci/test_voice_stages.py` 在有 Docker 的 Linux 上复现。Swift 6.2.3 解析生成的 App 和 XCUI 源码，编译并执行带探针的正式 speaker / 请求和选音替身。合成事件检出两个尚未返回的阶段，拒绝八个非法输入，didStart、PCM 均未给出声学首声。没有 iOS SDK 类型检查、真实 AVSpeech 或模拟器运行结果。未确认 27.3 运行器恢复，本批没有派发 macOS。
+
+#435 的对象地址、音色标识、分离 write 和等待后重试不进入新报告。#439 的选音替身只作历史对照，真实取证禁用 AUDIO_GATE。只在临时检出设置 A04_TRACE=1，正式 App 无改动。复用自编 EPUB → CollectionStore.receive → 预置第 3 段 → VolumeText，点击真实阅读工具、听书一次、检查原句、关闭返回。未测 Files、书架选择、TXT。最多观察 330 秒，跟读或提示已就绪就退出，不代点播放。产品看门狗、语音队列、音色与用户选择不变。探针本身存在开销。
+
+### 以后仅在确认 27.3 且没有同项运行后执行一次
+仅使用无用户数据、无其他任务的专用 Mac 临时检出和全新模拟器。先 Duo。不要在工作目录上直接生成，脚本会改动临时副本。在专项提交 78c5a61 的全新临时检出中，已有 Xcode 27.3、27.3 SDK 与对应运行时、Homebrew 时执行：
+
+```bash
+set -euo pipefail
+export RUNNER_TEMP="$(mktemp -d)"
+export GITHUB_ENV="$RUNNER_TEMP/selection"
+export SIM_MODEL='iPhone Duo' EXPECTED_MODEL='iPhone19,4'
+bash ci/select_xcode.sh >/dev/null 2>&1
+while IFS='=' read -r name value; do
+  case "$name" in
+    DEVELOPER_DIR|DUO_UDID|DUO_RUNTIME|HINGE_TEST_MIN|DUO_HINGE_FLAG) export "$name=$value" ;;
+  esac
+done < "$GITHUB_ENV"
+test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+A04_TRACE=1 READ_CITATION=true LISTEN_PATH=true AUDIO_GATE=0 STALE_CITATION=false bash ci/store_index.sh >/dev/null 2>&1
+cat citation-proof/a04-summary.txt
+```
+
+保留退出码。失败也检查现有摘要，缺文件或缺关闭事件不判通过。只留经检查的 a04-summary.txt 和自编夹具 continuous.mp4 原速连续片，不上传环境文件、原始设备清单、构建目录、系统日志或用户资料。录制器仍检查进程、文件、时长。单显示面不计跨屏。不要因未返回重派。未来另行安排的同版本手机对照才改用 iPhone 17 / iPhone18,3。未人工观看。
+
+### 读数和真机对照
+- 每行从本进程首次探针开始计单调毫秒，s 为进程内 speaker 序号，g 为请求序号，0 表示尚无关联。warm 与 entry 标明角色。prepare → synth / ready 与 discovery → enumeration → catalog 是并行链路。read 到 work 开始包含串行排队。identifier 是直接查指定标识，saved 是目录命中，manual 是最终手选。自动分支区分 mandarin / otherLanguage、ranked、language、fallback、regional。selected 可能被拒绝，只有 submitted 列的档位代表送入 speak 的选择。timeout、cancel 与 rejected 分列。studio、narrated 为独立路径。没有原文、书名、笔记、对象地址、设备或音色标识字段。
+- 每秒异步保存，NOT_RETURNED_AT_CHECKPOINT 仅代表末次快照前未见返回，不能解释为永久挂死。NO_WORK_OBSERVED 包括出队前取消。close 后可能仍有未完成的目录调用。didStart、range、播放器状态和独立 PCM 均不能换算实际首声，报告固定 ACOUSTIC_FIRST_SOUND=UNMEASURED。
+- 按 DEVICE_VOICE_TESTS.md，在合格 27.3 真机上用相同自编 EPUB、同档本机音色与媒体音量，正式导入后由书架打开第 3 段，点阅读工具 → 听书。先记资源是否已安装，分别外录进程冷启首次点击、同进程退出再进的热启动，记录点击到扬声器首个实际非静音声的时间，首次下载另列。保留未剪同步画面及有声外录，核对开头原段、返回停声与中断。1 秒目标、30 分钟连续性、盲听及不同语言质量仍独立待验。
