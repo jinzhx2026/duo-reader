@@ -93,3 +93,7 @@ Duo 27.3 (24C64) 外屏实测。正式 VolumeText，合成 EPUB 经夹具导入�
 #430 Duo 同样未观察到 Home 转后台。#431 作业 157016129717 以前台书架终止后从 PID 13619 到 17632，只能证明跨进程。Apple [XCUIDevice](https://developer.apple.com/documentation/xcuiautomation/xcuidevice) 支持模拟 Home，未承诺 Duo 外屏一定改变前台。[activate()](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/activate%28%29) 用于激活已有应用或启动目标应用。
 
 73979f7 仅改夹具与工作流步骤名，保留布局、手势和门槛。[51083513384 / 157734559292](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) 首次 queued。关闭后记录 scenePhase、PID 和 uptime，Home 前后记录 app、SpringBoard 和设置状态。Home 未确认且仍在前台才激活系统设置，不操作设置项。仅在应用后台或挂起时允许 terminate，重启须核验原 PID 真实 background 事件、新 PID 及偏好文件。两条系统入口分别记账。
+
+### Duo 通过并接手机对照
+
+[51083513384 / 157734559292](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) attempt 1 全步骤成功，73979f7，XCTest 204.602s。Duo 27.3 (24C64) LCD。158pt 一划两次 anchor-2，距顶 8pt。按 Home 前、后及等待后 app/board/settings 均为 4/4/1，Home 未证实进后台。激活系统设置后从 4/4/4 转为 3/4/4，再终止 PID 23098。独立进程核实 seed 的 background 事件、PID 不同、磁盘原始字节和锚点。书架→星图→要点只出 1、3，夹具等长替换后拒绝，恢复复核后 source-3 回到原句且工具收起。E06 PASS。未走 Files，未证明 Home 自身有效。[连续原片与 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/artifacts/17560506538) 482.027s 1398×2034，退出 0，未人工全片复看，不含跨屏和真机。接续仅切换运行器上的模拟器目标和证据名称，iPhone 17 同版同用例。
