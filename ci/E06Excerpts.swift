@@ -43,10 +43,13 @@ struct Gate {
     let topic: String
     let store: CollectionStore
     /*REQUEST*/
-    @MainActor func verified() async -> Bool {
-        await matches(Request(topic: topic, root: nil, addresses: hits.map(\.address),
-                              volumes: store.index.volumes, active: true))
+    private var identity: Request {
+        let root: String? = nil
+        /*IDENTITY*/
+        return request
     }
+    func reuses(_ other: Self) -> Bool { identity == other.identity }
+    @MainActor func verified() async -> Bool { await matches(identity) }
 /*MATCHES*/
 
 // A rendering sink, not an iOS view. Exercise the production row body and
@@ -125,6 +128,32 @@ enum Check {
             precondition(src.record == record && defaults.data(forKey: key) == prior &&
                          defaults.integer(forKey: key + ".paragraph") == 2)
         }
+
+        // The in-place note editor updates the record, not the already captured
+        // LibraryText. ForEach and .task(id:) must not reuse an accepted result.
+        var note = ReadingRecord()
+        note.paragraphCount = 3
+        note.visit(ReadingWindow(count: 3, spread: false, anchor: 2))
+        note.annotate(2, ReadingAnnotation(text: "个人解释", important: true, quote: line, subject: nil),
+                      verifiedRevision: revision)
+        note.save(key: key, store: defaults)
+        var cached = ReadingSource.imported(key: key, title: volume.title, record: note, vocabulary: [])!
+        let store = CollectionStore(index: .init(volumes: [volume]), available: true)
+        let original = KnowledgeMap([cached]).takeaways[0]
+        let priorGate = Gate(sources: [cached], hits: [original.source], topic: original.quote, store: store)
+        let accepted = await priorGate.verified()
+        precondition(accepted)
+        cached.record.annotate(2, ReadingAnnotation(text: "", important: false, quote: "", subject: nil))
+        cached.record.save(key: key, store: defaults)
+        let refreshed = KnowledgeMap([cached])
+        let item = refreshed.takeaways[0]
+        let next = Gate(sources: [cached], hits: [item.source], topic: item.quote, store: store)
+        let fresh = await next.verified()
+        precondition(!fresh)
+        let reused = original.id == item.id && priorGate.reuses(next)
+        let visible = Display(graph: refreshed, accepted: reused ? [item.source.address:item.quote] : [:]).excerpts
+        print("E06 in-place withdrawal same request", reused, "freshly verified", fresh)
+        if Array(visible.dropFirst()) != ["unavailable"] { failures += 1 }
 
         let pages = (0..<7).map { "海岛第\($0)座灯塔映照平静海面。" }
         var progress = ReadingRecord()

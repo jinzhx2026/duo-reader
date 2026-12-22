@@ -26,12 +26,14 @@ for style in [".font(.caption).foregroundStyle(palette.silver)",
     rows = rows.replace(style, "")
 topic = source("AtlasTopicCheck")
 request = topic[topic.index("    private struct Request:"):topic.index("    @State private var checked")]
+assert ".task(id: request)" in topic and "checked != request" in topic
+identity = topic[topic.index("let request = Request("):topic.index("\n        Group {")].replace("phase == .active", "true")
 matches = topic[topic.index("    @MainActor private func matches"):]
 loader = source("AtlasBookDirectory").split("enum AtlasSourceCheck {", 1)[1].split("struct AtlasBookDirectory:", 1)[0]
 review = source("CitationReview").split("    // Reopen both sides", 1)[0] + "\n}\n"
 window = source("ReadingWindow").split("struct PageLanding {", 1)[0]
 code = Path("ci/E06Excerpts.swift").read_text()
-for token, value in [("ROWS", rows), ("REQUEST", request), ("MATCHES", matches),
+for token, value in [("ROWS", rows), ("REQUEST", request), ("IDENTITY", identity), ("MATCHES", matches),
                      ("LOADER", "enum AtlasSourceCheck {" + loader), ("REVIEW", review), ("WINDOW", window)]:
     assert code.count("/*" + token + "*/") == 1
     code = code.replace("/*" + token + "*/", value)
