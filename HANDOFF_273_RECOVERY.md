@@ -31,3 +31,5 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 仅 E06 临时生成的 PersonalShelf 在普通进入时也应用既有出处模式的顶部最小 28pt 保护，检验顶部手势区假设。保留原句、真实滚动、所有 hittable 与驻留断言。增加三个文本的几何与命中诊断。即使成功也仅为受控布局对照，正式普通入口未修。若无效，不继续加边距，查覆盖层和 AX 命中。
 
 [单次对照 51026361067 / 157538898745](https://github.com/jinzhx2026/duo-reader/actions/runs/51026361067/job/157538898745) attempt 1，d69034bfa550a53b9c0e810b3ec25e79df6b69ed，初始 queued。只读接续用 `gh run view 51026361067 -R jinzhx2026/duo-reader --job 157538898745 --log`。不重复派发。
+
+最终状态为 cancelled。2026-12-22 09:48:51 至 10:03:52 UTC，等待 901 秒，runner_id=0，steps=[]，作业页 Annotations 明示 “The job was not acquired by Runner of type hosted even after multiple attempts”。没有执行环境检查、构建、测试或录屏。未追加派发。上一轮真实 27.3 启动证据有效，本轮顶部保护假设未验证。下一步在有新容量及重新执行授权后仅接续此对照，先核实实际命中与驻留，再评估后续星图和手机对照。不得把临时夹具布局视为正式入口已修。
