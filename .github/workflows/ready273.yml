@@ -1,0 +1,77 @@
+name: Duo 27.3 readiness
+on:
+  push:
+    branches: ['codex/preflight-273-once']
+    paths: ['.github/workflows/ready273.yml']
+permissions: {}
+jobs:
+  ready:
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Check installed 27.3 and boot one disposable Duo
+        shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+        run: |
+          python3 -u - <<'PY'
+          import json, os, subprocess, sys, time, uuid
+          deadline = time.monotonic() + 225
+          stage = 'Xcode'
+          own = None
+          ok = False
+
+          def call(*args, limit=15, cleanup=False):
+              remaining = limit if cleanup else min(limit, deadline - time.monotonic())
+              if remaining <= 0:
+                  raise TimeoutError
+              return subprocess.run(args, check=True, capture_output=True,
+                                    timeout=remaining, text=True).stdout.strip()
+
+          def sim(*args, **kw):
+              return call('xcrun', 'simctl', *args, **kw)
+
+          def require(value):
+              if not value:
+                  raise ValueError
+
+          try:
+              require(os.path.isdir(os.environ['DEVELOPER_DIR']))
+              require(call('xcodebuild', '-version').splitlines()[0] == 'Xcode 27.3')
+              print('Xcode 27.3 available')
+              stage = 'simulator SDK'
+              require(call('xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version') == '27.3')
+              print('Simulator SDK 27.3 available')
+              stage = 'iOS runtime'
+              runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-27-3'
+              require(any(r.get('identifier') == runtime and r.get('version') == '27.3'
+                          and r.get('isAvailable') is True
+                          for r in json.loads(sim('list', 'runtimes', '-j'))['runtimes']))
+              print('iOS 27.3 runtime available')
+              stage = 'create temporary Duo'
+              name = 'Temporary-Duo-' + uuid.uuid4().hex
+              own = str(uuid.UUID(sim('create', name, 'iPhone Duo', runtime, limit=30))).upper()
+              stage = 'boot temporary Duo'
+              sim('boot', own, limit=35)
+              sim('bootstatus', own, limit=155)
+              stage = 'verify booted Duo'
+              require(sim('getenv', own, 'SIMULATOR_RUNTIME_VERSION') == '27.3')
+              require(sim('getenv', own, 'SIMULATOR_MODEL_IDENTIFIER') == 'iPhone19,4')
+              print('Duo iOS 27.3 boot verified')
+              ok = True
+          except Exception:
+              print('Unavailable:', stage)
+          finally:
+              if own:
+                  try:
+                      sim('shutdown', own, limit=18, cleanup=True)
+                  except Exception:
+                      pass
+                  try:
+                      sim('delete', own, limit=18, cleanup=True)
+                      print('Temporary Duo removed')
+                  except Exception:
+                      ok = False
+                      print('Temporary Duo cleanup unconfirmed')
+          sys.exit(0 if ok else 1)
+          PY
