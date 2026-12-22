@@ -77,3 +77,5 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 ## 单次手势落在段间空白
 
 a4ca959 仅调整测试输入、增加落点检查并更新作业步骤名称。[51073716088 / 157700612495](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/job/157700612495) attempt 1 初始 queued。用实际第二段下沿、第三段上沿的中点减滚动区上沿，加上同速实测手势差 10pt。上一轮几何下为 (168+184)/2−28+10=158pt，预期位移 148pt，向两侧各余 8pt。短划后与关闭前都要求锚点 2 且第三段距顶严格介于零和段间距，保留其余断言。只读接续 `gh run view 51073716088 -R jinzhx2026/duo-reader`。
+
+首次 157700612495 于 13:48:22–14:03:24 UTC 等待 902 秒后取消，runner_id=0、steps=[]，注释 hosted runner 未接单。[同一 run 第 2 次 157712110595](https://github.com/jinzhx2026/duo-reader/actions/runs/51073716088/job/157712110595) 已获机器，校验环境并启动 Duo 27.3 成功，进入编译测试，禁止重复分配。
