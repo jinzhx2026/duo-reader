@@ -109,3 +109,5 @@ Duo 附件 e06-timing 复核，PID 23098 依次 active、inactive、background�
 ## 实测有效上沿
 
 0040f42 只改 E06 临时生成工具、UITest 和步骤名，首段屏幕 y 减 SwiftUI 内容栈内外框之差，交叉核对 AX 滚动框上沿加 ScrollGeometry.contentInsets.top，误差超过 1pt 即失败。以有效上沿计算段间中点，短划后及关闭前再次校验边距与锚点。未写 position 或改产品布局、时长和层级。手机 [51095199556 / 157775401348](https://github.com/jinzhx2026/duo-reader/actions/runs/51095199556/job/157775401348) attempt 1 初始 queued。
+
+51095199556 首两次 157775401348 / 157788170495 均等待 902 秒，runner_id 0、零步骤、注释未接单。[attempt 3 / 157800649749](https://github.com/jinzhx2026/duo-reader/actions/runs/51095199556/job/157800649749) iPhone 17 27.3 真实执行失败，不重跑。AX y=0，SwiftUI inset=62、栈 y=62、首段 y=78，两种上沿测量一致。单划 158pt 实移 140.333pt，第三段距顶 15.667pt，第二段下沿推算仅越界 0.333pt。第 99 行 anchor-1。xcresult app 日志仅 0→1，分别驻留提交 1.668 / 1.533s，目标 2 未到达。不能把几何命中段间空隙当作阅读锚点切换。未验重开和星图。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51095199556/artifacts/17565889635) 122.463s，1206×2622，exit 0，抽查 74–79 秒顶部区域，未完整复看。仅切设备做同算法 Duo 回归，不调像素、不改产品。
