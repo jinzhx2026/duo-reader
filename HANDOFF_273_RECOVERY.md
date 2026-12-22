@@ -97,3 +97,5 @@ Duo 27.3 (24C64) 外屏实测。正式 VolumeText，合成 EPUB 经夹具导入�
 ### Duo 通过并接手机对照
 
 [51083513384 / 157734559292](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) attempt 1 全步骤成功，73979f7，XCTest 204.602s。Duo 27.3 (24C64) LCD。158pt 一划两次 anchor-2，距顶 8pt。按 Home 前、后及等待后 app/board/settings 均为 4/4/1，Home 未证实进后台。激活系统设置后从 4/4/4 转为 3/4/4，再终止 PID 23098。独立进程核实 seed 的 background 事件、PID 不同、磁盘原始字节和锚点。书架→星图→要点只出 1、3，夹具等长替换后拒绝，恢复复核后 source-3 回到原句且工具收起。E06 PASS。未走 Files，未证明 Home 自身有效。[连续原片与 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/artifacts/17560506538) 482.027s 1398×2034，退出 0，未人工全片复看，不含跨屏和真机。接续仅切换运行器上的模拟器目标和证据名称，iPhone 17 同版同用例。
+
+Duo 附件 e06-timing 复核，PID 23098 依次 active、inactive、background，单调时钟 1191.672 / 1204.349 / 1213.079，随后新 PID 24851。第 2 段经过 0.328662 秒，提交 [0,2]。[iPhone 17 51089984280 / 157757158586](https://github.com/jinzhx2026/duo-reader/actions/runs/51089984280/job/157757158586) attempt 1 已获运行器，24bc756，校验环境中。
