@@ -1,6 +1,7 @@
 """Same retained listener across synthetic viewports. No motion or audio hardware."""
 from pathlib import Path
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -46,6 +47,34 @@ for key, value in [
 ]:
     assert code.count("/*"+key+"*/") == 1
     code = code.replace("/*"+key+"*/", value)
+if sys.argv[1:] == ["--ownership"]:
+    settings = Path("DuoReader/LampSettings.swift").read_text()
+    file = Path("DuoReader/ImportListening.swift").read_text()
+    assert "LampVoice(sharing: reader)" in settings and "LampVoice.takeImportVoice()" in settings
+    assert 'Button {\n            silence()\n            voice.prepare()' in file
+    assert '.disabled(loading)\n        .accessibilityIdentifier("listen-file")' in file
+    assert 'try await Task.detached' in file and '.onAppear { startWhenVisible(book) }' in file
+    assert 'Button { toggle(book) }' in file and '.onDisappear { sample.stop() }' in settings
+    code = code.split("struct Viewport {")[0]
+    code = code.replace("    var active = false", "    var changes = [Bool]()\n    var active = false")
+    code = code.replace("{ active = value }", """{
+        precondition(value || options == .notifyOthersOnDeactivation)
+        changes.append(value)
+        active = value
+    }""")
+    assert "changes.append(value)" in code
+    code = code.replace("precondition(context.hasSuffix(line))", "precondition(context.contains(line))")
+    code += Path("ci/C06Ownership.swift").read_text()
+    for key, body in [
+        ("SILENCE",settings.split("ImportListening(profile: profile, voice: fileReader) {")[1].split("\n                    }")[0]),
+        ("PREVIEW",settings.split('Button(sample.playing ? "停止试听" : "试听这两句") {')[1].split("\n                    }")[0]),
+        ("OPEN",file.split("ImportedBook.open(url) }.value\n")[1].split("\n            } catch")[0]),
+        ("METHODS",file.split("    private func startWhenVisible")[1].split("    private func load(")[0]),
+    ]:
+        assert code.count("/*"+key+"*/") == 1
+        code = code.replace("/*"+key+"*/",body)
+elif sys.argv[1:]:
+    raise SystemExit("unknown probe")
 image = "swift:6.2.3-noble@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803"
 with tempfile.TemporaryDirectory() as folder:
     for name in ("ReaderLayout.swift", "LampText.swift"):

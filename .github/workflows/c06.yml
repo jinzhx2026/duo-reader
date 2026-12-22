@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/c06.yml'
       - 'ci/C06Handoff.swift'
+      - 'ci/C06Ownership.swift'
+      - 'DuoReader/LampSettings.swift'
+      - 'DuoReader/ImportListening.swift'
       - 'ci/c06_handoff.py'
       - 'DuoReader/ReadingLamp.swift'
       - 'DuoReader/LampText.swift'
@@ -13,11 +16,11 @@ on:
 permissions:
   contents: read
 jobs:
-  handoff:
+  ownership:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python3 -B ci/c06_handoff.py
+      - run: python3 -B ci/c06_handoff.py --ownership
