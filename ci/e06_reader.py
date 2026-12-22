@@ -66,3 +66,26 @@ def prepare(inject, epub):
                     }""")
     inject("PersonalShelf", 'PaperMargin(id: "owned-tools", value: volume.title)',
            'PaperMargin(id: "owned-tools", value: probeValue)')
+
+    # Observe identified row layout and SwiftUI's visible target IDs, without writing position.
+    needle = "                                    .id(i)"
+    inject("PersonalShelf", needle, """                                    .onGeometryChange(for: CGRect.self) { proxy in
+                                        proxy.frame(in: .global)
+                                    } action: { rect in
+                                        E06Audit.sample(i, rect)
+                                    }
+""" + needle)
+    needle = ".scrollPosition(id: $position, anchor: .top)"
+    inject("PersonalShelf", needle, needle + """
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rect in
+                        E06Audit.viewport = rect
+                    }
+                    .onScrollGeometryChange(for: EdgeInsets.self) { $0.contentInsets } action: { _, edges in
+                        E06Audit.edges = edges
+                    }
+                    .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.5) { ids in
+                        if E06Audit.seed { print("E06 visible50", E06Audit.now, ids.sorted()) }
+                    }""")
+    for event in ["phase", "binding"]:
+        needle = 'print("E06 ' + event + '", E06Audit.now'
+        inject("PersonalShelf", needle, 'E06Audit.dumpRows("' + event + '")\n                        ' + needle)

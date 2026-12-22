@@ -5,6 +5,9 @@ final class E06ReaderTests: XCTestCase {
     func testDwellRoundTrip() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        func mark(_ label: String) {
+            print("E06_MARK", label, Date().timeIntervalSince1970)
+        }
         func tap(_ id: String) {
             let button = app.buttons[id].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 35), id)
@@ -13,12 +16,13 @@ final class E06ReaderTests: XCTestCase {
             XCTAssertFalse(button.frame.isEmpty || button.frame.isInfinite, id)
             XCTAssertTrue(app.frame.intersects(button.frame), id)
             button.tap()
+            mark("tap-" + id)
         }
         func visible(_ id: String) -> XCUIElement {
             let item = app.staticTexts[id].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 35), id)
             if id == "owned-ink-0" {
-                for index in 0...2 {
+                for index in 0...3 {
                     let line = app.staticTexts["owned-ink-\(index)"].firstMatch
                     if line.exists { print("E06 geometry", index, line.frame, line.isHittable) }
                 }
@@ -94,8 +98,10 @@ final class E06ReaderTests: XCTestCase {
         // all three anchors in order, even when the middle task is cancelled.
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
         print("E06 gesture begin", ProcessInfo.processInfo.systemUptime)
+        mark("drag-begin")
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.25)
+        mark("drag-end")
         print("E06 gesture returned", ProcessInfo.processInfo.systemUptime, margin.value as? String ?? "missing")
         let deadline = ProcessInfo.processInfo.systemUptime + 1.4
         while !settled() && ProcessInfo.processInfo.systemUptime < deadline {
@@ -108,6 +114,11 @@ final class E06ReaderTests: XCTestCase {
             let top = scroll.frame.minY + current.inset
             print("E06 after", scroll.frame, target.frame, target.frame.minY - top, current)
             XCTAssertEqual(top, visibleTop, accuracy: 1)
+            for i in 1...3 {
+                let line = app.staticTexts["owned-ink-\(i)"].firstMatch
+                if line.exists { print("E06 settled AX", ProcessInfo.processInfo.systemUptime, i, line.frame) }
+            }
+            mark("anchor-check")
             XCTAssertEqual(current.anchor, "anchor-2")
             XCTAssertTrue(scroll.frame.intersects(target.frame))
             let offset = target.frame.minY - top
@@ -134,11 +145,13 @@ final class E06ReaderTests: XCTestCase {
         status("before-home")
         XCTAssertEqual(app.state, .runningForeground)
         XCUIDevice.shared.press(.home)
+        mark("home")
         status("after-home")
         if !backgrounded() && !app.wait(for: .runningBackground, timeout: 5) && !backgrounded() {
             status("home-not-confirmed")
             guard app.state == .runningForeground else { return XCTFail("Unexpected state after Home") }
             settings.activate()
+            mark("settings")
             status("settings-activated")
             XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 8))
         }
@@ -153,6 +166,7 @@ final class E06ReaderTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         status("reopened")
+        mark("reopened")
         if app.buttons["enter-library"].waitForExistence(timeout: 4) { tap("enter-library") }
         tap("library-atlas")
         tap("atlas-要点")
@@ -171,5 +185,6 @@ final class E06ReaderTests: XCTestCase {
         XCTAssertEqual(visible("owned-ink-2").label, third)
         XCTAssertTrue(app.buttons["owned-tools"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["owned-close"].exists)
+        mark("source-verified")
     }
 }

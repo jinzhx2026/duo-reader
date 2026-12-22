@@ -14,6 +14,28 @@ import SwiftUI
     static var commits: [Int] = []
     static var now: Double { ProcessInfo.processInfo.systemUptime }
 
+    static var viewport = CGRect.zero
+    static var edges = EdgeInsets()
+    static var rows: [Int: (CGRect, Double)] = [:]
+    static func sample(_ index: Int, _ rect: CGRect) {
+        guard seed else { return }
+        rows[index] = (rect, now)
+    }
+    static func dumpRows(_ event: String) {
+        guard seed else { return }
+        let stamp = now
+        let clip = CGRect(x: viewport.minX + edges.leading, y: viewport.minY + edges.top,
+                          width: max(0, viewport.width - edges.leading - edges.trailing),
+                          height: max(0, viewport.height - edges.top - edges.bottom))
+        print("E06 clip", stamp, event, viewport, clip)
+        for i in rows.keys.sorted() {
+            guard let (rect, time) = rows[i], rect.width > 0, rect.height > 0 else { continue }
+            let overlap = rect.intersection(clip)
+            let fraction = overlap.isNull ? 0 : (overlap.width * overlap.height) / (rect.width * rect.height)
+            print("E06 row", stamp, event, i, time, rect, fraction)
+        }
+    }
+
     static func move(_ i: Int) {
         guard seed, moves.last?.0 != i else { return }
         moves.append((i, now))
@@ -24,6 +46,7 @@ import SwiftUI
         guard seed else { return }
         precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4)
         print("E06 commit", i, now - moves.last!.1, "uptime", now)
+        dumpRows("commit")
         commits.append(i)
     }
 

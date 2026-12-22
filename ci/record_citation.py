@@ -38,7 +38,20 @@ def record(label, path, options, command=None):
                 time.sleep(2)
             ready = process.poll() is None
             if command:
-                result = subprocess.run(command)
+                if os.environ.get("E06_READER") == "1":
+                    import e06_samples
+                    markers = []
+                    ready_epoch = time.time() - (time.monotonic() - began)
+                    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                          text=True, errors="replace") as child:
+                        for line in child.stdout:
+                            print(line, end="", flush=True)
+                            match = re.search(r"E06_MARK (\S+) ([0-9]+\.[0-9]+)", line)
+                            if match:
+                                markers.append((match[1], float(match[2])))
+                        result = subprocess.CompletedProcess(command, child.wait())
+                else:
+                    result = subprocess.run(command)
                 if result.returncode == 0 and os.environ.get("STALE_CITATION") == "true":
                     # End on the visible progress check, not a static simulator
                     # home screen during XCTest teardown. Keep the whole take.
@@ -48,6 +61,7 @@ def record(label, path, options, command=None):
             else:
                 result = None
         finally:
+            stop_epoch = time.time()
             elapsed = time.monotonic() - start
             alive = process.poll() is None
             if alive:
@@ -62,6 +76,8 @@ def record(label, path, options, command=None):
             (out / (label + ".status")).write_text(report + "\n")
             print(report, log.read_text(errors="replace"), flush=True)
     if result:
+        if os.environ.get("E06_READER") == "1":
+            e06_samples.report(path, markers, ready_epoch, stop_epoch)
         if os.environ.get("BOOK_SOURCES") != "true":
             result.check_returncode()
         if not ready or not alive or status != 0 or path.stat().st_size < 20480:
