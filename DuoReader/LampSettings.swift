@@ -67,6 +67,7 @@ struct LampChoice: Identifiable {
 }
 
 struct LampSettings: View {
+    let importLifetime: ImportLifetime
     @ObservedObject var reader: LampVoice
     @Binding var profile: LampProfile
     @Environment(\.scenePhase) private var phase
@@ -74,7 +75,8 @@ struct LampSettings: View {
     @StateObject private var fileReader = LampVoice.takeImportVoice()
     @State private var parallel = false
 
-    init(reader: LampVoice, profile: Binding<LampProfile>) {
+    init(reader: LampVoice, profile: Binding<LampProfile>, importLifetime: ImportLifetime) {
+        self.importLifetime = importLifetime
         self.reader = reader
         self._profile = profile
         self._sample = StateObject(wrappedValue: LampVoice(sharing: reader))
@@ -87,7 +89,7 @@ struct LampSettings: View {
     var body: some View {
         Form {
                 Section("听一听") {
-                    ImportListening(profile: profile, voice: fileReader) {
+                    ImportListening(profile: profile, voice: fileReader, importLifetime: importLifetime) {
                         sample.stop()
                         if reader.playing { reader.stop() }
                     }
@@ -320,6 +322,7 @@ struct ReaderServiceDesk: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var height
     @State private var drawer: Drawer
+    @State private var importLifetime = ImportLifetime()
     @StateObject private var reader: LampVoice
     private var preferences = LampPreferences()
     private let initial: Drawer
@@ -352,7 +355,7 @@ struct ReaderServiceDesk: View {
         VStack(spacing: 0) {
             masthead
             if let returnToBook {
-                Button("结束听书，返回阅读") { dismiss(); returnToBook() }
+                Button("结束听书，返回阅读") { importLifetime.ended = true; dismiss(); returnToBook() }
                     .foregroundStyle(.white).frame(minHeight: 44)
                     .accessibilityIdentifier("listen-return")
             }
@@ -373,7 +376,7 @@ struct ReaderServiceDesk: View {
             Group {
                 switch drawer {
                 case .page: pageSettings
-                case .voice: LampSettings(reader: reader, profile: preferences.profile)
+                case .voice: LampSettings(reader: reader, profile: preferences.profile, importLifetime: importLifetime)
                 case .hall: hallSettings
                 }
             }
@@ -417,7 +420,7 @@ struct ReaderServiceDesk: View {
                     .foregroundStyle(vellum).accessibilityIdentifier("desk-title")
             }
             Spacer(minLength: 2)
-            Button("完成") { dismiss() }
+            Button("完成") { importLifetime.ended = true; dismiss() }
                 .font(.headline).foregroundStyle(brass)
                 .padding(.horizontal, 14).frame(minHeight: 44)
                 .overlay(Capsule().stroke(brass.opacity(0.65), lineWidth: 1))
