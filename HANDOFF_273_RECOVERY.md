@@ -168,3 +168,5 @@ e15637d，[51197908379 / 158133296367](https://github.com/jinzhx2026/duo-reader/
 ## 可见驻留候选
 
 [a8c5971 红](https://github.com/jinzhx2026/duo-reader/actions/runs/51202511000) 基线模型按现有 position 和 closing 守卫回放，idle-1 / idle-3 分别错选 1 / 3。[a3cefcc 绿](https://github.com/jinzhx2026/duo-reader/actions/runs/51202706936) 提取正式 VisibleReading，均选 2，回滚、部分/长段、跳转、离馆、后台、边界与受控计时通过。Linux 时间为替身，非真实后台。产品候选只在专项：单列取与有效区域正面积相交的首段，明确跳转在用户下一次交互前保留请求且仅当该段可见才允许驻留。raw position 仍接收滚动/跳转，不按几何回写。关闭、非活跃、滚动、不可见和版本变化取消驻留，静止活跃 1400ms 后对馆内源分块重新 SHA256 复核，写前再查候选和段落。测试按语义锚点核对真实顺序，原始 binding 另记。未双端通过不集成。
+
+手机 81194f9 [51202881952 / 158150081583](https://github.com/jinzhx2026/duo-reader/actions/runs/51202881952/job/158150081583) attempt 1 已分配。后续早后台必须单独实测，不能用关页后重启路径代替。
