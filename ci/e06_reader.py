@@ -32,6 +32,6 @@ def prepare(inject, epub):
     inject("PersonalShelf", needle,
            'if ProcessInfo.processInfo.arguments.contains("-e06Reopen") { E06Audit.unchanged() }\n                ' + needle)
 
-    # Isolate top-edge hit testing in this disposable build only.
-    inject("PersonalShelf", ".padding(.top, citedParagraph == nil ? 0 : max(0, 28 - insets.top))",
-           ".padding(.top, max(0, 28 - insets.top))")
+    # Expose the bound scroll anchor on the existing control without changing layout.
+    inject("PersonalShelf", 'PaperMargin(id: "owned-tools", value: volume.title)',
+           'PaperMargin(id: "owned-tools", value: "anchor-" + String(position ?? -1))')

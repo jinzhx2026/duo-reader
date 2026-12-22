@@ -591,9 +591,9 @@ struct VolumeText: View {
                         }.scrollTargetLayout().padding()
                     }
                     .scrollPosition(id: $position, anchor: .top)
-                    // On the unfolded display the hidden status bar can leave zero
-                    // top inset. Keep a cited line below the system gesture edge.
-                    .padding(.top, citedParagraph == nil ? 0 : max(0, 28 - insets.top))
+                    // Hidden system overlays can leave the reader with no top inset.
+                    // Protect the first line on both ordinary and citation entry.
+                    .padding(.top, max(0, 28 - insets.top))
                     .onChange(of: position) { if let position, !closing { keep(position) } }
                 }
             }
