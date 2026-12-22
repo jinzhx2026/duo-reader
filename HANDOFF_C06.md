@@ -35,3 +35,13 @@ codex/c06-session-handoff 从验证分支 8971836（仅补 E07 索引，产品�
 - [绿 #3 · e806df8](https://github.com/jinzhx2026/duo-reader/actions/runs/50977136540/job/157376198420) 同一用例，交接独占且旧回调后全局仍激活，验证无额外激活变化和句子提交。暂停、明确播放、正常结束、零音量等待后升音量只提交一次、关窗均通过。
 
 复现 python3 -B ci/c06_handoff.py --ownership。#1 保留无参数命令。Linux Swift 6.2.3 使用合成句、实际按钮及成功载入后的代码、启动与关闭方法、LampVoice 请求状态。受控替代文件解析完成、SwiftUI 弹层可见、合成器提交、时钟与媒体会话。替身接受每次停用，断言通知选项。未证明 iOS 实际调度、真实 AVAudioSession 停用成功、耳听断声或物理音源恢复。没有实测共享 speaker 的队列竞争。未派 macOS。待 27.3 Duo 优先、iPhone 17 对照，以自编长书核实解析中的试听可达性、交接后无叠声和旧回调截断，保留原速片及外录。真实折展、倒扣另验。
+
+## A04 · 听书设置明确完成时丢弃未决解析
+
+基于 64e8e18，同分支 codex/c06-session-handoff。只检查 ReadingLamp → lamp-settings → ReaderServiceDesk(.voice) → LampSettings → listen-file → 成功选文件，解析未完时点右上角 lamp-done。该按钮在解析期可以操作，导入按钮自身被禁用。import-done 属于书页，须等 book 非空才能出现，不能用它模拟取消尚未完成的解析。
+
+- [红 #4 · 4c6a017](https://github.com/jinzhx2026/duo-reader/actions/runs/50977643839/job/157377884699) 明确完成后让旧表单状态保留至回调交付。成功仍写 book 和 pendingStart，空书、超限及其他解析失败均写回旧错误。新建设置实例未继承旧状态。没有向已退出的旧页面注入 onAppear，也没有观察到自动开声。
+- 2c3a070 在每次 ReaderServiceDesk 展示中持有独立 ImportLifetime。共用的“完成”按钮在 dismiss 前同步标记结束。选文件返回启动解析前、解析结束取结果前均检查这个所属实例，过期成功与失败不再触碰书籍、待播标志、语音和错误。仍执行 loading 清理，未强行终止后台文件解析。没有用 onDisappear 或普通后台切换撤销。没有修改音色、预热、起播条件或 27.3 工作流。
+- [绿 #5 · 2c3a070](https://github.com/jinzhx2026/duo-reader/actions/runs/50977865201/job/157378600800) 同一退出用例四种结果均无旧回写。选择器取消不启动任务，保留现有取消提示；正常失败后可重选，后台完成待 active 后首读一次，暂停并主动重播一次，正常关闭。#3 的旧探针提取点随签名变化更新，未重复运行。
+
+命令 python3 -B ci/c06_handoff.py --parse-exit。Linux Swift 6.2.3 编译提取的正式选择结果、完成按钮、解析任务、成功/失败、播放与关闭处理体。受控替代解析器、UI 状态对象、dismiss、phase 和媒体服务。证明旧状态曾获待播授权，不证明 iOS 实际重挂、弹出或出声。没有测交互式下拉关闭、切换抽屉、听书返回阅读按钮及已解析完成但尚未展示的情形。待 27.3 Duo 优先、iPhone 17 对照，真实选择器选自编长书，确认解析期间完成退出、重开、前后台、首读和再次选择，留原速录像与外录。未派 macOS，未接入验证分支。
