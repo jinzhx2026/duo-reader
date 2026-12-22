@@ -27,14 +27,21 @@ struct ReadingRecord: Codable, Equatable {
         let text: String
         let terms: [String]
         var capturedRevision: String? = nil
+        // Only a committed import dwell can issue this. Missing on legacy and note-only captures.
+        var dwellRevision: String? = nil
     }
     private(set) var extracts: [Extract]?
 
-    mutating func remember(_ index: Int, text: String, terms: [String], verifiedRevision: String? = nil) {
+    mutating func remember(_ index: Int, text: String, terms: [String],
+                           verifiedRevision: String? = nil, afterDwell: Bool = false) {
         guard index >= 0, index < (paragraphCount ?? 0), !text.isEmpty else { return }
+        let prior = extracts?.first { $0.index == index }
+        let retained = prior?.capturedRevision == verifiedRevision &&
+            prior?.dwellRevision == verifiedRevision && prior?.text.utf8.elementsEqual(text.utf8) == true
+        let dwell = text.count <= 240 && (afterDwell || retained) ? verifiedRevision : nil
         var recent = (extracts ?? []).filter { $0.index != index }
         recent.append(Extract(index: index, text: String(text.prefix(240)), terms: Array(terms.prefix(6)),
-                              capturedRevision: verifiedRevision))
+                              capturedRevision: verifiedRevision, dwellRevision: dwell))
         extracts = Array(recent.suffix(32))
     }
     private var savedPassages: [PassageLocation]?
