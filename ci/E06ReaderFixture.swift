@@ -23,6 +23,7 @@ import SwiftUI
     static func commit(_ i: Int) {
         guard seed else { return }
         precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4)
+        print("E06 commit", i, now - moves.last!.1)
         commits.append(i)
     }
 
@@ -45,9 +46,13 @@ import SwiftUI
 
     static func record() -> ReadingRecord {
         let r = ReadingRecord.load(key: key, count: 40, store: .standard)
-        precondition(r.page == 2 && r.seen == [0] && r.paragraphCount == 40)
-        precondition(UserDefaults.standard.object(forKey: anchor) as? Int == 2)
         let items = r.extracts ?? []
+        let saved = UserDefaults.standard.object(forKey: anchor) as? Int
+        print("E06 stored", r.page, r.seen, r.paragraphCount, saved ?? -1, items.map(\.index))
+        precondition(r.page == 2)
+        precondition(r.seen == [0])
+        precondition(r.paragraphCount == 40)
+        precondition(saved == 2)
         precondition(items.map(\.index) == [0, 2] && items[1].text == "__THIRD__")
         precondition(items.allSatisfy { $0.capturedRevision == "import-1:" + id && $0.dwellRevision == $0.capturedRevision })
         return r
@@ -58,7 +63,8 @@ import SwiftUI
     static func finish(_ store: CollectionStore) {
         verify(store)
         let r = record()
-        precondition(moves.map { $0.0 } == [0, 1, 2] && commits == [0, 2])
+        precondition(moves.map { $0.0 } == [0, 1, 2])
+        precondition(commits == [0, 2])
         let skipped = moves[2].1 - moves[1].1
         precondition(skipped > 0 && skipped < 1.4)
         let lines = try! ImportedBook.open(file(store)).paragraphs
@@ -81,7 +87,10 @@ import SwiftUI
         let url = URL.libraryDirectory.appendingPathComponent("Preferences")
             .appendingPathComponent(Bundle.main.bundleIdentifier! + ".plist")
         let disk = try! PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as! [String: Any]
-        precondition(disk[key] as? Data == (try! Data(contentsOf: snapshot)) && disk[anchor] as? Int == 2)
+        let identical = disk[key] as? Data == (try! Data(contentsOf: snapshot))
+        print("E06 disk", identical, disk[anchor] as? Int ?? -1)
+        precondition(identical)
+        precondition(disk[anchor] as? Int == 2)
         unchanged()
         verify(store)
         try! (log + "reopen=\(pid)\n").write(to: timing, atomically: true, encoding: .utf8)

@@ -49,14 +49,32 @@ final class E06ReaderTests: XCTestCase {
         let target = visible("owned-ink-2")
         XCTAssertEqual(target.label, third)
         RunLoop.current.run(until: Date().addingTimeInterval(3))
-        let distance = target.frame.minY - first.frame.minY + 3
+        let scroll = app.scrollViews.containing(.staticText, identifier: "owned-ink-2").firstMatch
+        XCTAssertTrue(scroll.exists)
+        let bounds = scroll.frame
+        let margin = app.buttons["owned-tools"].firstMatch
+        XCTAssertTrue(margin.waitForExistence(timeout: 10))
+        print("E06 before", bounds, first.frame, target.frame, margin.value as? String ?? "missing")
+        XCTAssertEqual(margin.value as? String, "anchor-0")
+        XCTAssertTrue(bounds.contains(target.frame))
+        let distance = target.frame.minY - bounds.minY + target.frame.height / 2
+        print("E06 top delta", target.frame.minY - bounds.minY, "drag", distance)
+        XCTAssertLessThan(distance, bounds.height * 0.70)
         XCTAssertGreaterThan(distance, 0)
         // Geometry is used only for the scroll gesture. The reader must report
         // all three anchors in order, even when the middle task is cancelled.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
+        let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.25)
+        func checkAnchor() {
+            let current = margin.value as? String
+            print("E06 after", scroll.frame, target.frame, target.frame.minY - scroll.frame.minY, current ?? "missing")
+            XCTAssertEqual(current, "anchor-2")
+            XCTAssertTrue(scroll.frame.intersects(target.frame))
+        }
+        checkAnchor()
         RunLoop.current.run(until: Date().addingTimeInterval(3))
+        checkAnchor()
         tap("owned-tools")
         tap("owned-close")
         _ = visible("e06-closed")
