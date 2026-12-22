@@ -160,5 +160,49 @@ func checkDwellSources(_ volume: OwnedVolume) async -> Int {
     print("DWELL later topic", verified, "takeaway action", visible)
     if !verified || !visible { failures += 1 }
     precondition(disk() == final)
+    let data = defaults.data(forKey: key)!
+    let base = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
+    let entries = base["extracts"] as! [[String: Any]]
+    precondition(entries[0]["dwellRevision"] == nil && entries[1]["dwellRevision"] as? String == source.revision)
+    // Change only one stored fact. Decoding, reopening and checking cannot repair it.
+    for fault in ["legacy", "no-capture-version", "stale-dwell", "stale-capture", "same-size", "no-history"] {
+        var object = base
+        var edits = entries
+        switch fault {
+        case "legacy": edits[1].removeValue(forKey: "dwellRevision")
+        case "no-capture-version": edits[1].removeValue(forKey: "capturedRevision")
+        case "stale-dwell": edits[1]["dwellRevision"] = "import-0:" + volume.id
+        case "stale-capture": edits[1]["capturedRevision"] = "import-0:" + volume.id
+        case "same-size":
+            let different = "海图上的灯塔指向北岸码头。"
+            precondition(different.utf8.count == lines[2].utf8.count)
+            edits[1]["text"] = different
+        default: object.removeValue(forKey: "visited")
+        }
+        object["extracts"] = edits
+        defaults.set(try! JSONSerialization.data(withJSONObject: object), forKey: key)
+        await check(fault, fault == "no-history" ? [] : [0])
+        if fault == "legacy" {
+            let legacy = DwellReader(book, defaults: defaults)
+            legacy.reopen()
+            precondition(disk().extracts?[1].dwellRevision == nil)
+            await check("legacy-reopen", [0])
+        }
+    }
+    defaults.set(data, forKey: key)
+    var edited = disk()
+    let laterNote = ReadingAnnotation(text: "修改笔记", important: true, quote: lines[2], subject: nil)
+    book.capture(2, key: key, quote: lines[2], terms: [], annotation: laterNote, into: &edited)
+    edited.save(key: key, store: defaults)
+    await check("same-revision-note-edit", [0,2])
+    precondition(disk().seen == [0] && disk().page == 0)
+    // The bounded cache is authoritative. A note alone cannot regenerate an evicted dwell.
+    var large = ReadingRecord()
+    large.paragraphCount = 40
+    large.remember(2, text: lines[2], terms: [], verifiedRevision: source.revision, afterDwell: true)
+    for n in 3...34 { large.remember(n, text: "新摘录", terms: []) }
+    large.remember(2, text: lines[2], terms: [], verifiedRevision: source.revision)
+    precondition(large.extracts?.count == 32 && large.extracts?.last?.dwellRevision == nil)
+    print("DWELL bounded eviction and no implicit restoration PASS")
     return failures
 }
