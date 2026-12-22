@@ -40,7 +40,7 @@ def prepare(inject, epub):
     @State private var probeStack: CGFloat = -1
     @State private var probeLine: CGFloat = -1
     private var probeValue: String {
-        let anchor = "anchor-" + String(position ?? -1)
+        let anchor = "anchor-" + String(readingAnchor ?? -1)
         return [anchor, String(Double(probeInset)), String(Double(probeStack)), String(Double(probeLine)), probeSettled ? "settled" : "pending"].joined(separator: "|")
     }""")
     inject("PersonalShelf", "}.scrollTargetLayout().padding()", """}.scrollTargetLayout()
