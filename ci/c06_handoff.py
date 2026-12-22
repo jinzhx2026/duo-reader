@@ -73,6 +73,34 @@ if sys.argv[1:] == ["--ownership"]:
     ]:
         assert code.count("/*"+key+"*/") == 1
         code = code.replace("/*"+key+"*/",body)
+elif sys.argv[1:] == ["--parse-exit"]:
+    settings = Path("DuoReader/LampSettings.swift").read_text()
+    file = Path("DuoReader/ImportListening.swift").read_text()
+    assert 'ReaderServiceDesk(start: .voice, voice: voice' in lamp
+    assert '"lamp-done"' in settings and 'case .voice: LampSettings(' in settings
+    assert '.disabled(loading)' in file and '.onAppear { startWhenVisible(book) }' in file
+    assert 'Binding(get: { book != nil }' in file
+    code = code.split("struct Viewport {")[0] + Path("ci/ImportExit.swift").read_text()
+    methods = file[file.index("    private func startWhenVisible"):file.rindex("\n}")]
+    assert methods.count("try ImportedBook.open(url)") == methods.count("        Task {\n") == 1
+    methods = methods.replace("try ImportedBook.open(url)", "try await parser.open(url)")
+    methods = methods.replace("        Task {\n", "        let parser = self.parser\n        task = Task {\n")
+    lifetime = ""
+    if "final class ImportLifetime" in file:
+        lifetime = file[file.index("final class ImportLifetime"):file.index("struct ImportListening: View")]
+        assert "@State private var importLifetime = ImportLifetime()" in settings
+        assert "importLifetime: importLifetime" in settings
+        assert "importLifetime: importLifetime" in settings.split("case .voice: LampSettings(")[1].splitlines()[0]
+        assert "importLifetime: importLifetime" in settings.split("ImportListening(profile:")[1].splitlines()[0]
+    for key, body in [
+        ("LIFETIME", lifetime),
+        ("OWNER", "let importLifetime = ImportLifetime()" if lifetime else ""),
+        ("DONE", settings.split('Button("完成") { ')[1].split(" }")[0]),
+        ("PICK", file.split(".fileImporter(")[1].split("]) {")[1].split("\n        }\n")[0].replace("$0", "result")),
+        ("METHODS", methods),
+    ]:
+        assert code.count("/*"+key+"*/") == 1
+        code = code.replace("/*"+key+"*/",body)
 elif sys.argv[1:]:
     raise SystemExit("unknown probe")
 image = "swift:6.2.3-noble@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803"
@@ -81,9 +109,11 @@ with tempfile.TemporaryDirectory() as folder:
         shutil.copyfile(Path("DuoReader", name), Path(folder, name))
     Path(folder,"Probe.swift").write_text(code)
     Path(folder,"Lamp.swift").write_text(lamp)
+    for name in ("ImportListening.swift", "LampSettings.swift"):
+        shutil.copyfile(Path("DuoReader", name), Path(folder, name))
     subprocess.run(["docker","run","--rm","--network=none","--cap-drop=ALL",
                     "--security-opt=no-new-privileges","--user",f"{os.getuid()}:{os.getgid()}",
                     "--env","HOME=/tmp","-v",folder + ":/input:ro",image,"sh","-ec",
-                    "swiftc --version && swiftc -frontend -parse /input/Lamp.swift && "
+                    "swiftc --version && swiftc -frontend -parse /input/Lamp.swift /input/ImportListening.swift /input/LampSettings.swift && "
                     "swiftc -parse-as-library /input/Probe.swift /input/ReaderLayout.swift /input/LampText.swift "
                     "-o /tmp/test && echo C06 compiled && timeout 30 /tmp/test"], check=True)
