@@ -1,0 +1,34 @@
+name: Atlas candidate Swift checks
+on:
+  push:
+    branches: ['codex/atlas-candidate']
+    paths:
+      - '.github/workflows/atlas-candidate.yml'
+      - 'ci/*.swift'
+      - 'ci/e0*.py'
+      - 'DuoReader/*.swift'
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: E05 dwell
+        if: ${{ !cancelled() }}
+        run: python3 -B ci/e05_dwell.py --swift-container
+      - name: E06 excerpts and later visits
+        if: ${{ !cancelled() }}
+        run: python3 -B ci/e06_excerpts.py
+      - name: E07 consent
+        if: ${{ !cancelled() }}
+        run: python3 -B ci/e07_consent.py
+      - name: E07 pair
+        if: ${{ !cancelled() }}
+        run: python3 -B ci/e07_consent.py --pair
+      - name: Joint later visits and local comparison
+        if: ${{ !cancelled() }}
+        run: python3 -B ci/e06_excerpts.py --joint
