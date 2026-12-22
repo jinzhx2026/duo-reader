@@ -51,3 +51,13 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 
 20fdcf7 在 VolumeText 普通入口复用出处入口的 max(0,28-insets.top)，已移除临时布局注入。仅 codex/duo-273-recovery，未集成。5b32a5f 的 E06 测试通过既有工具按钮 value 只读暴露 position，按第三段中心到 ScrollView 顶部距离单次上划，前后记录边界，两次检查锚点 2，分列驻留、存储和重开字段。保留 hittable、1.4s、原有顺序及文件校验。仍从合成 EPUB 夹具挂载普通阅读器，不覆盖 Files。
 [51033928986 / 157564749861](https://github.com/jinzhx2026/duo-reader/actions/runs/51033928986/job/157564749861) attempt 1 初始 queued。只读查看 `gh run view 51033928986 -R jinzhx2026/duo-reader`。
+
+### 51033928986 分配结束，正式入口待验
+
+2026-12-22 UTC，三次均在 902 秒后自动取消。逐次核实 job cancelled、runner_id=0、steps=[]，作业页注释均为 “The job was not acquired by Runner of type hosted even after multiple attempts”。汇总 failure 不代表产品失败。
+
+- [attempt 1](https://github.com/jinzhx2026/duo-reader/actions/runs/51033928986/job/157564749861) 10:27:06–10:42:08
+- [attempt 2](https://github.com/jinzhx2026/duo-reader/actions/runs/51033928986/job/157575507879) 10:43:04–10:58:06
+- [attempt 3](https://github.com/jinzhx2026/duo-reader/actions/runs/51033928986/job/157585620692) 10:58:27–11:13:29
+
+同一运行分配上限已到，不再重派。没有执行任何环境、编译、测试或录像步骤。上一批 51026361067 attempt 2 的 28pt 临时对照不能替代正式入口验收。等待独立容量恢复证据及后续安排，从 5b32a5f 验证普通入口命中、ScrollView 相对距离、单划锚点和驻留，再核重开、星图、换件与复原。Duo 27.3 通过后才排 iPhone 17 同版对照。
