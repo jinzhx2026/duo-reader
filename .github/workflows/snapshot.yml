@@ -7,7 +7,7 @@ on:
         description: "录屏验证两条选书路径。关闭会进入旧截图流程"
         default: true
   push:
-    branches-ignore: ['codex/c02-volume-intent']
+    branches-ignore: ['codex/c02-volume-intent', 'codex/c03-pending-turn']
     tags: ['**']
 permissions:
   contents: read

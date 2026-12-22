@@ -1,6 +1,7 @@
 """Run the real LampVoice volume/stop/request path with deterministic delivery."""
 from pathlib import Path
 import os
+import sys
 import subprocess
 import tempfile
 
@@ -29,6 +30,28 @@ action = button[len("Button(action: "):-3]
 guard = "guard request.willSubmit() else { return }"
 assert guard in span("    func read(_ line:", "            speaker.speak(item)")
 code = Path("ci/C02Volume.swift").read_text()
+if sys.argv[1:] == ["--interruption"]:
+    # Reuse the C02 session, clock and request sink, not its zero-volume cases.
+    code = code.split("@main @MainActor struct Probe")[0] + Path("ci/C03Transfer.swift").read_text()
+
+    def handler(notification):
+        marker = ".onReceive(NotificationCenter.default.publisher(for: AVAudioSession." + notification + ")) { event in\n"
+        return span(marker, "\n        }\n")[len(marker):]
+
+    page = "        .onChange(of: page) {\n"
+    button_play = span("                Button { voice.toggle(", " } label: {").split("Button { ")[1]
+    for k,v in [
+        ("CHANGE",span("    private func changePage", "    private var heading:")),
+        ("PAGE",span(page, "\n        }\n")[len(page):]),
+        ("PLAY",button_play),
+        ("NEXT",span("                    if voice.index + 1 < text.lines.count", "\n                } label: {")),
+        ("INTERRUPT",handler("interruptionNotification")),
+        ("ROUTE",handler("routeChangeNotification")),
+    ]:
+        assert code.count("/*"+k+"*/") == 1
+        code = code.replace("/*"+k+"*/",v)
+elif sys.argv[1:]:
+    raise SystemExit("unexpected probe")
 for k,v in [("VOICE",request+voice), ("CLOSE",action), ("GATE",guard)]:
     assert code.count("/*"+k+"*/") == 1
     code = code.replace("/*"+k+"*/",v)
@@ -40,4 +63,4 @@ with tempfile.TemporaryDirectory() as folder:
                     "--security-opt=no-new-privileges","--user",f"{os.getuid()}:{os.getgid()}",
                     "--env","HOME=/tmp","-v",folder + ":/input:ro",image,"sh","-ec",
                     "swiftc --version && swiftc -frontend -parse /input/Lamp.swift && "
-                    "swiftc -parse-as-library /input/Probe.swift -o /tmp/test && echo C02 compiled && timeout 30 /tmp/test"], check=True)
+                    "swiftc -parse-as-library /input/Probe.swift -o /tmp/test && echo LampVoice compiled && timeout 30 /tmp/test"], check=True)
