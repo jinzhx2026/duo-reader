@@ -23,6 +23,7 @@ jobs:
       - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
         run: |
           set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
           bash ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
@@ -34,7 +35,8 @@ jobs:
           xcrun simctl bootstatus "$DUO_UDID" -b
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
-          echo "Boot verified: iPhone Duo iOS 27.3"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
       - name: Build and run E06ReaderTests testDwellRoundTrip once on ordinary VolumeText with original recording
         env:
           E06_READER: "1"
@@ -42,6 +44,14 @@ jobs:
           BOOK_SOURCES: "true"
           STALE_CITATION: "false"
         run: bash ci/store_index.sh
+      - name: Report recording separately from XCTest outcome
+        if: always()
+        run: |
+          if test -s citation-proof/continuous.mp4; then
+            echo "Raw recording bytes $(stat -f %z citation-proof/continuous.mp4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Preserve original video and test diagnostics if produced
         if: always() && hashFiles('citation-proof/**', 'build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
