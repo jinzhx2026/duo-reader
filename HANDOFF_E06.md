@@ -1,0 +1,2 @@
+# E06 · 要点原句与出处
+专项 codex/e06-takeaway-sources，基线 1dc9c7c。E05 测驻留与建图，F05 验按书原段和主题详情，KnowledgeTests 已验五条去重。新对照聚焦 StarAtlas.excerpts 将候选交给文字、出处和按钮时是否仍有效。LibraryView.visitAtlas 从 ReadingSource.imported 得到缓存，主题经 checkedTopic 校验，基线要点直接展示。用离线 Swift 值接收器和合成书先复现，未做产品修改。
