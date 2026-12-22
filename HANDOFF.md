@@ -23,6 +23,20 @@
 
 界面验收先 Duo 27.3、再 iPhone 17 同版对照。保留未剪原速连续原片，人工完整复看、跨屏双证据与真机分列。按专项实际入口验证后再评估接入，勿整支带入测试工作流。
 
+### 两个独立候选与实际验收顺序
+
+两者均从验证分支 `cb717d2` 分出。以下为候选联合验证，前述专项记录保留作单项追溯。验证分支产品仍为 `1dc9c7c`，两个候选均未接入，也未相互合并。
+
+1. **先验 [星图 · 28ab428](https://github.com/jinzhx2026/duo-reader/blob/28ab428ce21ae4802696fa32639220abc5bafe9c/HANDOFF_ATLAS_CANDIDATE.md)**（`codex/atlas-candidate`，产品 `9d8f5fa`）。[Linux 联合 #1 五组通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50980013357/job/157385593332)，含两册后续驻留段明确归纳及撤回后拒绝。环境恢复后先完整编译 iOS App 和测试目标，再优先走 E06/F05 正式导入阅读 → 短划第 2 段、驻留第 3 段 → 退出重开 → 星图要点回原文。核对实际换件拒绝、恢复重核与进度，再验双段对照和真机 Apple Intelligence。
+2. **单独验 [音频 · 6862a35](https://github.com/jinzhx2026/duo-reader/blob/6862a3510ad9a5f3e3b38609d8bd04b683edc10f/HANDOFF_AUDIO_CANDIDATE.md)**（`codex/audio-candidate`，产品 `f322750`）。[Linux 联合 #2 六组通过](https://github.com/jinzhx2026/duo-reader/actions/runs/50979366000/job/157383466267)，含 C03 父回调与 A04 两出口组合。独立完整编译后核对实际试听交接、两出口、原段返回及跨段续播。真机单验零音量首字、音质、耳机、中断、折展与倒扣。A04 `713fad4` 冷启选音另按专项取证，不能用提交、PCM 或模拟器时钟证明真机首声。
+3. 两候选分别保留 Duo 优先、iPhone 17 同版对照的未剪原速连续原片，记录完整复看范围、跨屏双证据及必要外录。完成 iOS 编译与实际验收后才逐项评估产品提交，不带入专项工作流。
+
+### 27.3 运行器证据 · 2026-12-22
+
+- [Snapshot 列表](https://github.com/jinzhx2026/duo-reader/actions/workflows/snapshot.yml) 最新仍为 #442，没有新的 27.3 启动成功记录。[GitHub 状态页](https://www.githubstatus.com/) 12 月 21–22 日未报事件，也不能证明本仓库队列恢复。
+- [官方镜像表（2026-12-16）](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) 列出 Xcode 和 SDK 27.3，预装 iOS runtime 只列到 27.2。镜像清单无法证明目标运行器上能启动 27.3 模拟器。
+- [GitHub 公告](https://blog.github.com/changelog/2026-10-15-xcode-27-runner-image-generally-available/) 指定 `xcode-27` 或 `xcode-27-xlarge`。[大型运行器使用条件](https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/use-larger-runners) 要求 Team 或 Enterprise 组织，本个人公开仓库不能把后者当作现有免费替代。保留两个独立候选，不改用付费或低版本环境，不重派预检。等新的 27.3 实际启动证据并排除重复运行。
+
 ## 2026-12-21 · F05 主题群与相关主题往返
 
 专项 codex/f05-topic-return，产品 fbdb0b9。馆藏知识星图 → 主题索引 → 选中心主题 → 点已有相邻主题 → 左上逐级返回。沿用 KnowledgeMap.focus 的中心及最多六个同段或同页主题。历史只存本次星图会话的中心、选中主题、书籍键和页段号，不写进度或新增关系。

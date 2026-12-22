@@ -28,6 +28,12 @@
 4. C02 `380839a`、C03 `070d86e` 仅有 Linux 修前失败和修后通过证据。27.3 真机首声、退出及中断恢复待验。
 5. [C06/A04 · 7a2bef6](https://github.com/jinzhx2026/duo-reader/blob/7a2bef6df176f28be48bf4838e5dca7c25849c7f/HANDOFF_C06.md) 仍在专项。Linux 已验同实例合成折展、试听交接与两种明确退出。真实文件选择、原段返回、媒体会话、倒扣和跨屏仍待验。
 
+### 独立候选验收
+
+两候选基于 `cb717d2`，均未接入。先验 [星图 · 28ab428](https://github.com/jinzhx2026/duo-reader/blob/28ab428ce21ae4802696fa32639220abc5bafe9c/HANDOFF_ATLAS_CANDIDATE.md)（产品 `9d8f5fa`，Linux 五组通过），优先 E06/F05 正式阅读、重开、出处和实际换件。再单独验 [音频 · 6862a35](https://github.com/jinzhx2026/duo-reader/blob/6862a3510ad9a5f3e3b38609d8bd04b683edc10f/HANDOFF_AUDIO_CANDIDATE.md)（产品 `f322750`，Linux 六组通过），真机声音与 A04 冷启取证分开。两者分别完成 27.3 完整 iOS 编译、实际入口与未剪原速录像验收后才评估接入。
+
+截至 2026-12-22，Snapshot 最新 #442。镜像有 27.3 SDK，预装运行时清单只到 27.2，未证实 27.3 启动。等独立恢复信号，不重派预检或改用付费、低版本运行器。见[运行器依据](HANDOFF.md#273-运行器证据--2026-12-22)。
+
 ## 本轮复测
 
 - [#332](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924) [85e9227](https://github.com/jinzhx2026/duo-reader/commit/85e922762723cbcb23f178772efea731c10d416f) [手机原速录像和 40 份附件](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/artifacts/17352131301) · [作业日志](https://github.com/jinzhx2026/duo-reader/actions/runs/50590524924/job/156103269460)。开屏后 16.39 秒才收到轻触，不能作为冷启动计时。手机测试导入两册，EPUB 长按听书进入第 1 页第 1 句，设置返回后首段一致、工具隐藏。合书后 returned 至 controls-enabled 相隔 0.030 秒，但 personal-shelf 的激活点无效，XCTest 无法从控件边界计算点击位置。#331 的身份刷新和点击形状调整未解决问题。D09 需修复，不能判断原段落持久化是否有误。此故障两次自动复测已用完，停止重跑。
