@@ -18,6 +18,10 @@
 
 倒扣与微开详见 [HANDOFF 验收矩阵](HANDOFF.md) 的 C06、C07、B11、B12。方案均未作真机验收。
 
+## E06 / F05 · 27.3 专项未集成
+
+[Duo 旧夹具 73979f7](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) 外屏单划、驻留、经设置真实进后台、独立 PID 读盘、星图换件拒绝及恢复回跳通过，Home 自身未证实。新版共用测量 [Duo 51107596545](https://github.com/jinzhx2026/duo-reader/actions/runs/51107596545) 三次未分配，零步骤。[手机 0040f42](https://github.com/jinzhx2026/duo-reader/actions/runs/51095199556/job/157800649749) 实测有效上沿 62pt，单划后仍为第 2 段，未达到目标第 3 段。两端原片未完整人工复看，未验跨屏、Files 和真机。先核对滚动停止与锚点事件，保留严格门槛。见[专项交接 7dac7d5](https://github.com/jinzhx2026/duo-reader/blob/7dac7d535b63bfba218a54578ab014af87e3766d/HANDOFF_273_RECOVERY.md)。
+
 ## 专项恢复顺序 · 2026-12-22
 
 产品基线 `1dc9c7c`。见 [交接中的专项恢复索引](HANDOFF.md#2026-12-22--专项恢复索引)。以下均未接入，原状态和总数不变。
