@@ -115,3 +115,19 @@ Duo 附件 e06-timing 复核，PID 23098 依次 active、inactive、background�
 ### 共用测量 Duo 回归未获运行器
 
 a803194，[51107596545](https://github.com/jinzhx2026/duo-reader/actions/runs/51107596545)，157819051698、157831477714、157843752688 各等待 902 秒。三个 job 均 cancelled、runner_id 0、steps=[]，注释 hosted runner 多次未接单。无新编译、实测或原片，禁止继续分配。73979f7 的 Duo 通过仅限旧夹具。两端未同版通过，不接入产品。下一步先离线核对 SwiftUI 滚动目标切换与布局测量，诊断中按单调时钟记录每次锚点变化与停止滚动的实际时刻，分开看手指位移和正文位移。保持单次真实操作和 1.4 秒驻留约束，不能因边缘偏差直接加像素或放宽断言。
+
+## 17:09 UTC 离线诊断 · 4650d18（未编译、未运行）
+
+正式 VolumeText 的 LazyVStack 使用段索引 id，scrollTargetLayout 在外层 padding 之前，scrollPosition(id:anchor: .top) 绑定 position。位置变化时 keep 保存该索引，独立 task(id: position) 从位置任务启动起等待 1400ms，解析前后均检查取消、closing 与 position，再捕获并保存。它没有等待滚动停止。不能由提交时间倒推出手指抬起时刻。Apple [位置绑定](https://developer.apple.com/documentation/SwiftUI/View/scrollPosition%28id%3Aanchor%3A%29) 说明返回最靠上的滚动目标，未规定 AX 文本框越界多少或在何帧切换。[几何](https://developer.apple.com/documentation/swiftui/scrollgeometry)、[相位](https://developer.apple.com/documentation/swiftui/scrollphase)和[相位变化当时的几何](https://developer.apple.com/documentation/swiftui/scrollphasechangecontext/geometry)可用来区分触摸、减速与 idle。AX 行框、SwiftUI 目标和已提交索引须分开判读。
+
+|运行|实际输入 / 正文位移 pt|第 3 段 y 前→后 / 有效上沿|合成事件→XCTest 开始等待空闲→首次读框（UTC）|应用证据（索引从 0 起）|
+|---|---|---|---|---|
+|51083513384 Duo|158 / 148|184→36 / 28|14:56:48.978→50.722→50.926|0→1→2，1 经过 0.328662s，提交 0、2|
+|51089984280 手机|220 / 207|218→11 / 62（由后次同布局复核）|15:19:24.958→26.825→27.061|0→1→3，1 经过 0.336547s，3 在 1.503721s 提交|
+|51095199556 手机|158 / 140.333|218→77.667 / 62|16:15:36.722→38.338→38.501|0→1，无 2，1 在 1.533437s 提交|
+
+三个样本均未直接记录 SwiftUI 停止时刻。两次 158pt 实移差 7.667pt，已接近间隙半宽 8pt。第二段下沿推算仅越过 0.333pt 时仍是 1，不能证明是舍入、目标边界还是绑定延迟。旧夹具和新几何观察开销也有差异，不据此归因产品。
+
+仅在临时生成的阅读器记录 interacting→idle（允许经过减速）、事件时刻的 contentOffset、contentInsets、visibleRect、布局栈与 position；独立记录绑定 old/new、keep、commit 的 systemUptime。保留原单次 0.05s 按压、slow 250pt/s、末端 0.25s 持有，不调整手势差。158pt 名义动作约 0.932s，实际动作按日志核实。手势返回即记录原值，最多按 1.4s 观察窗口等真实相位结束，绝不等待指定目标出现。首次 idle 检查和 3 秒后都须为 2，保留间隙、0→1→2、1 经过小于 1.4s、只提交 0 和 2、真实后台、不同 PID、磁盘与换件复核。若 idle 时仍为 1 且提交 1，停止像素调参；若 idle 后才切换，用绑定和提交时序核对。未改正式产品。仅静态核对注入锚点唯一、五字段接口和一次 press，不能当 Swift 编译或新验收。
+
+51107596545 已封存。17:05:02 UTC 之后至本次检查，仓库无新运行，抽查公开提交关联作业未找到此后新启动并成功的标准 xcode-27 作业，不能断言全平台无容量。未派发。待新容量信号后只切专项工作流至 iPhone 17 / iPhone18,3，保持同机 27.3 启动与原片；禁止重派原 run。未双端验证，不集成。读断点用 `gh run view 51095199556 -R jinzhx2026/duo-reader --job 157800649749 --log`。
