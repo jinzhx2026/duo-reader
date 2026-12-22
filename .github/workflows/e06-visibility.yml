@@ -1,0 +1,16 @@
+name: E06 visible dwell replay
+on:
+  push:
+    branches: ['codex/duo-273-recovery']
+    paths: ['.github/workflows/e06-visibility.yml', 'ci/e06_visibility.py', 'DuoReader/PersonalShelf.swift']
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: swiftc --version && python3 -B ci/e06_visibility.py
