@@ -32,3 +32,30 @@ Linux 直接编译正式 KnowledgeMap、ReadingRecord、CitationReview.eligible�
 进度审计：VolumeText.keep 的 page、段锚及首次访问写入不变。ReadingRecord.shelfMark 依既有重点、批注、访问或书签，shelfBookmark 位置依 page。PersonalShelf 的已翻阅数量、StarAtlas.hasUnseen 与 KnowledgeMap 固定版可见范围仍用原集合，未追加滚动历史或修改 ReaderScreen 的 visit。用例断言后续驻留前后 seen、page、笔记和书架位置一致，F05 核验不写回默认值。已有 seen 段的原资格规则仍保留。
 
 边界：Swift 6.2.3 Linux，合成段、虚拟时间和分词，真实 UserDefaults 编解码，重开为同一测试进程中新建阅读器。归档恢复模拟成员变化，文件故障为替身，等长改字改的是缓存引文。没有真实 iOS 编译、物理文件替换、进程重启、滚动手势或视频证据。明确具备 27.3 后再从正式导入入口测试 Duo、iPhone 17、原件/归档恢复、跨屏与真机，保留未剪原速片。未派发 macOS，未接入验证分支。
+
+## 27.3 待执行 · codex/e06-dwell-sources / 57583b6
+
+从 66c8660 接续。只新增一个 XCUITest E06ReaderTests/testDwellRoundTrip，复用 F05 store_index 与 record_citation，未改产品和工作流，未接入验证分支。未派发 CI。只读检查 13 个相关分支 HEAD 未见同项 push 运行，无法凭这些提交排除其他运行，也看不到运行器池。未找到近期 macOS 27.3 SDK、可用 runtime 和实际启动的独立证据。排队、Linux 结果与旧 #440 均不作依据。
+
+已做 Linux bash -n、Duo 条件分支检查及 Python 内存生成检查（用当前源码相关行、虚拟文件输出，另核对完整 PersonalShelf 注入点唯一）。本次生成的 ZIP 各 3650 字节，40 段，XHTML 仅南岸变北岸。未编译 Swift 或执行 iOS。此前 Linux #5–7 的虚拟时钟与同进程记录检查不能代替以下验收。
+
+- 只在一次性 checkout 注入。夹具将自编 EPUB 交给 CollectionStore.receive，经正式导入队列进入独立 IsolatedE06，直接挂正式 VolumeText。没有预填访问和摘录，不覆盖 Files、分享面板或书架点书。短拖按文本几何计算，按钮均按可点击标识操作。要求 keep 实际顺序 1→2→3，第 2 段小于 1.4 秒，仅 1、3 达门槛提交。若锚点被合并或拖过头，保留失败，不能按最终位置推断跳过。
+- 关闭阅读器、回桌面、终止、换 PID，进书架前查偏好 plist、原始记录字节、段锚、第 1 段 seen、两条原句和两种版本字段。重开走 libraryRoot → 全馆星图 → 要点。我的笔记页夹具按钮只替换隔离目录指定原件，校验写入前后字节并解析。重新进入要点要求两个拒绝提示、无写笔记和出处按钮、无旧第 3 句。恢复原字节后重新进要点，点第 3 段回原文。读入前比进度原始字节，定位后比完整记录和 citedParagraph、正文及工具状态。此顺序不覆盖卡片停留期间即时失效、退馆恢复或异常终止。
+- 启动前先从同一可用 xcode-27 主机核对近期 Xcode、27.3 模拟器 SDK、可用 27.3 runtime 和 Duo 可启动证据，查全仓无重复排队或运行。满足后在干净、无用户数据的临时 Mac CI 环境执行一次。此分支不自动触发 snapshot，不能只推消息标记。命令如下。
+
+```bash
+set -euo pipefail
+export RUNNER_TEMP="$(mktemp -d)"
+export GITHUB_ENV="$RUNNER_TEMP/selection"
+export SIM_MODEL="iPhone Duo" EXPECTED_MODEL=iPhone19,4
+bash ci/select_xcode.sh
+while IFS='=' read -r k v; do
+  case "$k" in
+    DEVELOPER_DIR|DUO_UDID|DUO_RUNTIME|HINGE_TEST_MIN|DUO_HINGE_FLAG) export "$k=$v" ;;
+  esac
+done < "$GITHUB_ENV"
+test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
+E06_READER=1 READ_CITATION=true BOOK_SOURCES=true STALE_CITATION=false bash ci/store_index.sh
+```
+
+成功或失败均保存 citation-proof/（continuous.mp4 原速连续原片、显示映射、录制日志、测试摘要，成功时另有 e06-timing）及 xcresult。首个阻塞按层记录，勿盲重跑。Duo 后手机同版对照改为 iPhone 17 / iPhone18,3，另用干净环境。两端编译、真实滑动、系统落盘、实际文件换回、可点击回原文、未剪录像与完整人工复看均待验。单显示录屏不能证明跨屏，真机另验。未通过前保持专项隔离。
