@@ -834,7 +834,7 @@ struct ReadingLamp: View {
             Button { voice.stop(); settings = true } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")
-            Button(action: close) {
+            Button(action: { voice.stop(); close() }) {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
             }.accessibilityLabel("回到书页").accessibilityIdentifier("lamp-close")
         }
