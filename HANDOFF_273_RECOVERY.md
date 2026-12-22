@@ -16,3 +16,10 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 05:54 UTC 已确认 Xcode 27.3、iphonesimulator SDK 27.3、Metal 及官方 XCUIHinge 类型检查通过。simctl bootstatus 及启动后读取的系统 27.3、Duo 机型检查均通过。05:59 UTC 正在同机执行编译和 E06，尚不能判产品通过。
 
 备用路线仅作只读审计。[macos-26 arm64 镜像](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) 的 26.7.3 满足 [Apple 所列 26.6+](https://developer.apple.com/xcode/system-requirements/)，未列预装 Xcode 27.3。[标准机标称 14 GB 存储](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 无法证明解包和运行时空间足够。[Apple 下载入口](https://developer.apple.com/xcode/resources/) 需账户查看其他版本，未证实精确版本的匿名下载路径，未登录或另行安装。
+
+## 2026-12-22 06:30 UTC：首次真实测试结果
+
+- 运行 50983904323 / 作业 157398238806 / attempt 1 已结束（failure），环境和 boot 步骤成功。标准 xcode-27 同机以 Apple 官方机制下载 8.99 GB iOS 27.3 Simulator (24C64)，启动了 iPhone Duo (iPhone19,4, arm64)，应用和 UITest runner 实际编译、签名、启动成功。xcresult 确认系统 27.3（24C64）。这是恢复环境的可复用实证，不保证所有后续 runner 均有容量。
+- E06ReaderTests.testDwellRoundTrip 运行 24.843 秒，首个 `owned-ink-0` 静态文本存在但等待 hittable 失败（E06ReaderTests.swift:20）；已采集 accessibility hierarchy，尚未发生短划第2段、驻留第3段或星图回跳。不能推断 E06 内容逻辑错误，也不能声称产品通过。未见本次测试期间 Metal 崩溃证据。
+- [原始录像及 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/50983904323/artifacts/17517471313) 已上传：`citation-proof/continuous.mp4`，324.998s，1398×2034（原速、完整性元数据通过）；xcresult 保留失败现场。全片人工复看 0 秒；没有据此判定视觉或跨屏验收。
+- 下一步：从同一失败 xcresult 的视图层级、有效点击点与原速录像定位第一段为何存在却不可交互；确认遮挡、实际显示面/读者打开状态、XCUI 标记及布局后，才做窄范围修复或修正夹具并派发新 Duo 27.3 实测。禁止把 `exists` 代替 hittable、坐标强点或盲重跑当前失败；勿修改主分支。恢复成功路线保持同一 runner 安装/启动/编译/实测/留证；iPhone 17 对照另行验证。
