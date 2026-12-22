@@ -1,11 +1,12 @@
 name: E06 portable Swift
 on:
   push:
-    branches: ['codex/e06-takeaway-sources']
+    branches: ['codex/e06-dwell-sources']
     paths:
       - '.github/workflows/e06.yml'
       - 'ci/e06_excerpts.py'
       - 'ci/E06Excerpts.swift'
+      - 'ci/DwellSources.swift'
       - 'DuoReader/*.swift'
 permissions:
   contents: read

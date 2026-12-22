@@ -18,3 +18,6 @@
 Linux 直接编译正式 KnowledgeMap、ReadingRecord、CitationReview.eligible、AtlasSourceCheck.load、AtlasTopicCheck.matches 与请求标识。要点视图去掉样式后用值接收器表示可见文本与按钮，传入实际核验布尔值。模拟馆藏与文件打开，未验物理字节、SwiftUI 渲染、真实任务调度或触控。检查是触发式，未实现原件变化的持续监控。候选本身仍可包含无效项。F05 要求 record.seen 包含段号，VolumeText.keep 对导入只写首次访问标志，后续有有效摘录的段也可能无法展示。没有放宽该边界。
 
 仅当有明确 27.3 条件再从全馆→星图→要点，先 Duo 后 iPhone 17，核对空状态、可见原句、真实返回定位、原地撤回、恢复重核及多卡重复验书成本。另测共用的主题与对照入口。保留未剪原速录像。iOS 类型检查、模拟器、跨屏、真机、人工完整观看及 Apple Intelligence 未验，不把断网替身当作真机审计。
+
+## 后续段驻留对照 · codex/e06-dwell-sources 自 498c4f9
+复用 E05 虚拟时钟，从 VolumeText 提取 keep、恢复、1.4 秒驻留、实际 capture 和 UserDefaults 落盘，接现有 F05 load / matches 及 E06 卡片。第一段初始化，第二段 1399 ms 取消后仅写批注，第三段在分词中取消再正式驻留 1400 ms。新建阅读器重载，移出/恢复模拟馆藏，再驻留首段。对照段号、原句、版本、seen、书架位置与顺序。先测基线，不派 macOS。

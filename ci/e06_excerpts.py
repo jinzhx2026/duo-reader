@@ -37,6 +37,21 @@ for token, value in [("ROWS", rows), ("REQUEST", request), ("IDENTITY", identity
                      ("LOADER", "enum AtlasSourceCheck {" + loader), ("REVIEW", review), ("WINDOW", window)]:
     assert code.count("/*" + token + "*/") == 1
     code = code.replace("/*" + token + "*/", value)
+reader = source("PersonalShelf").split("struct VolumeText: View {", 1)[1]
+keep = reader.split("    private func keep(_ i: Int) {", 1)[1].split("\n    }", 1)[0]
+restore = reader.split("                guard !paragraphs.isEmpty else { failed = true; return }", 1)[1].split("#if targetEnvironment", 1)[0]
+dwell = reader.split("        .task(id: position) {", 1)[1].split("\n        }", 1)[0]
+assert dwell.count("guard !Task.isCancelled, !closing, position == i else { return }") == 2
+assert ".milliseconds(1400)" in dwell and "Self.subjects(excerpt)" in dwell
+dwell = dwell.replace("try? await Task.sleep(for:", "await wait(for:").replace(
+    "await Task.detached(priority: .utility) { Self.subjects(excerpt) }.value", "await termsForProbe(excerpt)")
+assert "Task.sleep" not in dwell and "Self.subjects" not in dwell
+capture = source("PersonalShelf").split("    func capture(_ index: Int,", 1)[1].split("\n    func belongs(to key:", 1)[0]
+extra = Path("ci/DwellSources.swift").read_text()
+for token, value in [("KEEP", keep), ("DWELL", dwell), ("RESTORE", restore), ("CAPTURE", capture)]:
+    assert extra.count("/*" + token + "*/") == 1
+    extra = extra.replace("/*" + token + "*/", value)
+code += "\n" + extra
 image = "swift:6.2.3-noble@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803"
 with tempfile.TemporaryDirectory() as folder:
     for name in ("KnowledgeMap", "LibraryTexts", "ReadingRecord"):

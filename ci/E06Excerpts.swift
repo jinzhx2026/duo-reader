@@ -176,6 +176,8 @@ enum Check {
             precondition(!rows.contains("text:私人归纳") && sample.record == progress)
         }
         print("E06 original-only, fixed scope, order, limit and progress PASS")
+        let missing = await checkDwellSources(volume)
+        failures += missing
         if failures > 0 {
             print("E06 invalid presentation states:", failures)
             exit(1)

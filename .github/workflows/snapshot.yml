@@ -7,7 +7,7 @@ on:
         description: "录屏验证两条选书路径。关闭会进入旧截图流程"
         default: true
   push:
-    branches-ignore: ['codex/e06-takeaway-sources']
+    branches-ignore: ['codex/e06-dwell-sources']
     tags: ['**']
 permissions:
   contents: read
