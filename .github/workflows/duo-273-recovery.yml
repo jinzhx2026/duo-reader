@@ -1,4 +1,4 @@
-name: iPhone 17 27.3 scroll phase diagnostic
+name: Duo 27.3 row visibility control
 on:
   push:
     branches: ['codex/duo-273-recovery']
@@ -9,12 +9,12 @@ concurrency:
   group: duo-273-recovery
   cancel-in-progress: false
 jobs:
-  phone:
+  duo:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone 17
-      EXPECTED_MODEL: iPhone18,3
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -27,7 +27,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone 17 on the exact runtime before any app build
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -35,7 +35,7 @@ jobs:
           xcrun simctl bootstatus "$DUO_UDID" -b
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
-          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build and run E06ReaderTests testDwellRoundTrip once with row visibility and sample coverage on ordinary VolumeText with original recording
         env:
@@ -56,7 +56,7 @@ jobs:
         if: always() && hashFiles('citation-proof/**', 'build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: phone-273-e06-attempt-${{ github.run_attempt }}
+          name: duo-273-e06-attempt-${{ github.run_attempt }}
           path: |
             citation-proof/
             build/Logs/Test/*.xcresult

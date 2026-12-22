@@ -24,10 +24,9 @@ import SwiftUI
     static func dumpRows(_ event: String) {
         guard seed else { return }
         let stamp = now
-        let clip = CGRect(x: viewport.minX + edges.leading, y: viewport.minY + edges.top,
-                          width: max(0, viewport.width - edges.leading - edges.trailing),
-                          height: max(0, viewport.height - edges.top - edges.bottom))
-        print("E06 clip", stamp, event, viewport, clip)
+        // Both row and viewport are global layout frames. Insets are reported separately.
+        let clip = viewport
+        print("E06 clip", stamp, event, clip, "insets", edges)
         for i in rows.keys.sorted() {
             guard let (rect, time) = rows[i], rect.width > 0, rect.height > 0 else { continue }
             let overlap = rect.intersection(clip)

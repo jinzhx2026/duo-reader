@@ -89,7 +89,7 @@ def inspect(movie, markers, ready, stop):
     return dict(scale=scale, count=count, edit=edit, container_s=mt/ms, media_s=tick/scale,
                 first_pts=pts[0], last_pts=pts[-1], last_decode_tick=tick-duration[-1],
                 cslg_shift_ticks=u(table[b"cslg"],4) if b"cslg" in table else None,
-                largest_gaps_s_start=gaps[:5], tail_after_media_s=mt/ms-tick/scale,
+                largest_gaps_s_start=gaps[:5], edit_minus_media_s=mt/ms-tick/scale, edit_end_minus_last_pts_s=mt/ms-pts[-1],
                 recorder_ready_epoch=ready, stop_requested_epoch=stop, events=events,
                 last_marker_in_pts=bool(events and events[-1]["inside"]),
                 visual_coverage="unverified", clock="simulator wall vs host ready, approximate")
