@@ -31,3 +31,7 @@ def prepare(inject, epub):
     needle = "reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)"
     inject("PersonalShelf", needle,
            'if ProcessInfo.processInfo.arguments.contains("-e06Reopen") { E06Audit.unchanged() }\n                ' + needle)
+
+    # Isolate top-edge hit testing in this disposable build only.
+    inject("PersonalShelf", ".padding(.top, citedParagraph == nil ? 0 : max(0, 28 - insets.top))",
+           ".padding(.top, max(0, 28 - insets.top))")

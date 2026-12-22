@@ -17,6 +17,12 @@ final class E06ReaderTests: XCTestCase {
         func visible(_ id: String) -> XCUIElement {
             let item = app.staticTexts[id].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 35), id)
+            if id == "owned-ink-0" {
+                for index in 0...2 {
+                    let line = app.staticTexts["owned-ink-\(index)"].firstMatch
+                    if line.exists { print("E06 geometry", index, line.frame, line.isHittable) }
+                }
+            }
             XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 10), id)
             return item
         }

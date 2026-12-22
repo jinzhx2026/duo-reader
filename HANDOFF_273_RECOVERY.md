@@ -23,3 +23,9 @@ gh run view 50983904323 --repo jinzhx2026/duo-reader --job 157398238806 --log
 - E06ReaderTests.testDwellRoundTrip 运行 24.843 秒，首个 `owned-ink-0` 静态文本存在但等待 hittable 失败（E06ReaderTests.swift:20）；已采集 accessibility hierarchy，尚未发生短划第2段、驻留第3段或星图回跳。不能推断 E06 内容逻辑错误，也不能声称产品通过。未见本次测试期间 Metal 崩溃证据。
 - [原始录像及 xcresult](https://github.com/jinzhx2026/duo-reader/actions/runs/50983904323/artifacts/17517471313) 已上传：`citation-proof/continuous.mp4`，324.998s，1398×2034（原速、完整性元数据通过）；xcresult 保留失败现场。全片人工复看 0 秒；没有据此判定视觉或跨屏验收。
 - 下一步：从同一失败 xcresult 的视图层级、有效点击点与原速录像定位第一段为何存在却不可交互；确认遮挡、实际显示面/读者打开状态、XCUI 标记及布局后，才做窄范围修复或修正夹具并派发新 Duo 27.3 实测。禁止把 `exists` 代替 hittable、坐标强点或盲重跑当前失败；勿修改主分支。恢复成功路线保持同一 runner 安装/启动/编译/实测/留证；iPhone 17 对照另行验证。
+
+## 首段命中单变量诊断
+
+解压附件 17517471313 的 xcresult Zstandard 数据，AX 主窗和 ScrollView 为 466×678，滚动条 0%，前三段各唯一，框分别 (16,16,345,54)、(16,86,345,54)、(16,156,249.3,24)。06:04:50.385 的测试日志返回 activation point (-1,-1)。工具按钮 y=600，另有全窗 Image，不能凭层级断言拦截。连续原片每 10 秒抽查及 244 秒单帧确认外屏上前三段可读，未完整原速观看，未验证内屏。
+
+仅 E06 临时生成的 PersonalShelf 在普通进入时也应用既有出处模式的顶部最小 28pt 保护，检验顶部手势区假设。保留原句、真实滚动、所有 hittable 与驻留断言。增加三个文本的几何与命中诊断。即使成功也仅为受控布局对照，正式普通入口未修。若无效，不继续加边距，查覆盖层和 AX 命中。
