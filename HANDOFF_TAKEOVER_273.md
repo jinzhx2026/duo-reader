@@ -51,7 +51,7 @@ Duo 关键区间 01:18–01:58，首次进/回 01:29.765/01:37.547，再进/回 
 
 23:10（UTC+8）回查：第 2 次尝试的唯一作业 158669046711 同样 `cancelled`，没有执行步骤，日志 404（`BlobNotFound`），无制品。没有模拟器启动、翻页或原片新证据；不把队列取消当产品失败，也不推断取消的底层原因。停止对此终态的定时检查，不派第 3 次相同作业。恢复条件：确认有能启动实际 Duo 27.3 的 Mac 环境、无同项在跑，从 `06d8ad8` 继续首次翻页，不先改产品或进入下一批。
 
-23:43（UTC+8）补查：登录后直接查看仓库 [Actions → Runners](https://github.com/jinzhx2026/duo-reader/settings/actions/runners)，显示 `There are no runners configured`。当前未配置能匹配工作流 `runs-on: xcode-27` 的自托管执行器；不据此推断此前取消的底层原因。未更改设置，未重跑。获得能实际启动 Duo iOS 27.3 的 Mac 后，沿既有提交恢复这一个翻页录屏诊断。
+23:44（UTC+8）纠正与定位：仓库的 Runners 页面显示未配置自托管 runner，但 `xcode-27` 是 [GitHub 官方托管镜像](https://blog.github.com/changelog/2026-10-15-xcode-27-runner-image-generally-available/)，无需注册自托管 Mac。此前 51311421686 日志也证实使用 Hosted Compute Agent。[第 2 次尝试唯一作业的注释](https://github.com/jinzhx2026/duo-reader/actions/runs/51318452743/job/158669046711) 显示 GitHub 内部服务器错误及多次尝试未分配到托管 runner。未启动模拟器，未获新原片。保留同一提交的诊断，不改标签、不升级到收费 runner；一旦托管分配可用，在原范围接续。
 
 ### 小批修订与核验
 
