@@ -71,7 +71,7 @@ final class ShelfAtlasTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 30), "需全新安装，从固定版第 1 页开始")
         XCTAssertFalse(second.exists, "当前为双页，请确认 Duo 已折叠且手机竖屏")
         XCTAssertTrue(app.frame.height > app.frame.width, "需要竖屏")
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.48))
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
         start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         verifyText("翻页后")

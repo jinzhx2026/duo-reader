@@ -47,7 +47,7 @@ jobs:
               -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 \
               CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
           } 2>&1 | tee citation-proof/build.log
-      - name: Record the fixed page round trip from the library
+      - name: Record the fixed page round trip from the library at 76% drag start
         timeout-minutes: 15
         run: |
           set -euo pipefail
