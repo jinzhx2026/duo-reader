@@ -31,6 +31,10 @@ Duo 关键区间 01:18–01:58，首次进/回 01:29.765/01:37.547，再进/回 
 
 原片 02:10.375 仍在入馆开屏，02:17.058 已退回系统主屏；中间源帧间隔约 6.68 秒，不能补推过渡。全片 479.700 秒、469 帧，单外屏 LCD 1398×2034。xcresult 中 10:20:44.155 UTC SimMetalHost 22230 在 `newBufferWithLength` SIGSEGV；10:20:44.512 DuoReader 21529 因 `METAL 102`、`XPC_ERROR_CONNECTION_INTERRUPTED` SIGABRT（与 XCTest PID 匹配），栈含 `ImageBasedLightReceiverManager::updateIBLData`。之后另一个 SimMetalHost 22238 在 `submitCommandBuffer` SIGSEGV。属于此前入馆故障同类连接中断，尚不能认定底层诱因相同或将错误归到星图。未到字号/星图/归架。后续只查真实 3D 环境光接收器挂载与预热时序，先形成可证伪单变量；不关闭 3D、不盲重跑。
 
+### 唯一 Duo 正式入馆取证复跑
+
+[运行 51311421686](https://github.com/jinzhx2026/duo-reader/actions/runs/51311421686)，唯一作业 158511298542，[提交 37394fb](https://github.com/jinzhx2026/duo-reader/commit/37394fb91e090ee265cbddaede8223c105dd8bd4)。不改变产品和灯光挂载顺序，只为正式测试开启现有 `-shelfAudit`，补回收阶段记录、崩溃报告和外屏原速录屏。先核对同一进程是否重挂接收器、`studio-installed` 与大厅/书架装配先后，以及 `assembled`、`first-update`、`scene-ready` 是否出现在故障前。缺文件标未知，单次通过不视为根因已修；不并行普通 iPhone。主对话接回执和证据，18:40（UTC+8）回查。
+
 ### 小批修订与核验
 
 按同一用户操作链把相互依赖的修订归成小批。每批完成即在对应提交上录屏并实际复看，不积压到最后。当前同时只跑一个模拟器验收批次；最多只备下一小批，不继续增加待验项。听书已录画面所覆盖的操作已结项；星图关闭后的定位是唯一正在接续的小批。若原片播放或运行器受阻，保留待验和可复现断点，不重复派发或用静态结果替代现场核验。
