@@ -217,6 +217,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     if [[ "${DECISION_UI:-false}" == true ]]; then method=CitationDecisionTests/testChoices; fi
     if [[ "${E06_READER:-0}" == 1 ]]; then
       method=E06ReaderTests/testDwellRoundTrip
+      if [[ "${E06_EARLY:-0}" == 1 ]]; then method=E06ReaderTests/testEarlyBackground; fi
       test ! -e "$base/e06-route"
     fi
     function citation_test_summary() {
@@ -255,6 +256,11 @@ PY
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
     if [[ "${E06_READER:-0}" == 1 ]]; then
       base="$(sim get_app_container "$id" data)/Documents"
+      if [[ "${E06_EARLY:-0}" == 1 ]]; then
+        grep '^early PASS ' "$base/early-proof"
+        cp "$base/early-proof" citation-proof/
+        exit 0
+      fi
       grep -Fxq 'E06 route=3' "$base/e06-route"
       cp "$base/e06-timing" citation-proof/
       echo 'E06 PASS skip=2 dwell=3 reopened replaced restored route=3'

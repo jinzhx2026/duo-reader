@@ -2,6 +2,30 @@ import XCTest
 
 @MainActor
 final class E06ReaderTests: XCTestCase {
+    func testEarlyBackground() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        app.launchArguments = ["-storeProbe", "-e06Seed", "-earlyBackground"]
+        app.launch()
+        let enter = app.buttons["early-enter"].firstMatch
+        XCTAssertTrue(enter.waitForExistence(timeout: 35))
+        XCTAssertTrue(enter.isHittable)
+        enter.tap()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 12))
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) ||
+                      app.wait(for: .runningBackgroundSuspended, timeout: 5))
+        print("E06_MARK background", Date().timeIntervalSince1970)
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        XCTAssertTrue(app.state == .runningBackground || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(app.staticTexts["early-ok"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["owned-ink-0"].exists)
+        print("E06_MARK foreground-commit", Date().timeIntervalSince1970)
+    }
+
     func testDwellRoundTrip() {
         continueAfterFailure = false
         let app = XCUIApplication()

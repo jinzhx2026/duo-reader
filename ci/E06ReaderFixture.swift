@@ -1,4 +1,6 @@
+import Combine
 import SwiftUI
+import UIKit
 
 // Compiled only in the disposable simulator checkout.
 @MainActor enum E06Audit {
@@ -10,6 +12,36 @@ import SwiftUI
     static let root = URL.documentsDirectory
     static let seed = ProcessInfo.processInfo.arguments.contains("-e06Seed")
     static let pid = ProcessInfo.processInfo.processIdentifier
+    static let early = ProcessInfo.processInfo.arguments.contains("-earlyBackground")
+    static var started: Double?
+    static var left: Double?
+    static var returned: Double?
+    static func timerStarted(_ index: Int) {
+        guard early, commits.isEmpty else { return }
+        precondition(index == 0)
+        print("E06 timer", now, pid)
+        if started == nil {
+            started = now
+            // Test-only real system navigation, no simulated scene state or settings changes.
+            DispatchQueue.main.async {
+                UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+            }
+        }
+    }
+    static func earlyPhase(_ phase: ScenePhase) {
+        guard early, let start = started else { return }
+        print("E06 early phase", phase, now, pid)
+        if phase == .background && left == nil {
+            let time = now
+            left = time
+            precondition(time - start < 1.4 && commits.isEmpty)
+        }
+        if phase == .active, let exit = left, returned == nil {
+            let r = ReadingRecord.load(key: key, count: 40, store: .standard)
+            precondition(now - exit > 1.4 && commits.isEmpty && (r.extracts ?? []).isEmpty)
+            returned = now
+        }
+    }
     static var moves: [(Int, Double)] = []
     static var commits: [Int] = []
     static var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -46,6 +78,18 @@ import SwiftUI
         precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4)
         print("E06 commit", i, now - moves.last!.1, "uptime", now)
         dumpRows("commit")
+        if early {
+            guard let start = started, let exit = left, let back = returned else {
+                preconditionFailure("No verified early background cycle")
+            }
+            let r = ReadingRecord.load(key: key, count: 40, store: .standard)
+            let items = r.extracts ?? []
+            precondition(i == 0 && now - back >= 1.4 && commits.isEmpty && items.count == 1)
+            precondition(items[0].index == 0 && items[0].dwellRevision == "import-1:" + id)
+            let log = "early PASS pid=\(pid) start=\(start) background=\(exit) active=\(back) commit=\(now)"
+            try! log.write(to: root.appendingPathComponent("early-proof"), atomically: true, encoding: .utf8)
+            NotificationCenter.default.post(name: .init("E06Verified"), object: nil)
+        }
         commits.append(i)
     }
 
@@ -144,17 +188,24 @@ import SwiftUI
     @State private var ready = false
     @Environment(\.scenePhase) private var phase
     @State private var closed = false
+    @State private var enter = false
+    @State private var verified = false
 
     var body: some View {
         if closed {
             Text("已核对").accessibilityIdentifier("e06-closed")
                 .onChange(of: phase, initial: true) { _, current in E06Audit.observe(current) }
         } else if ready {
-            if E06Audit.seed {
+            if E06Audit.early && !enter {
+                Button("打开样书") { enter = true }.accessibilityIdentifier("early-enter")
+            } else if E06Audit.seed {
                 HingeBookWindow { viewport, insets in
                     VolumeText(close: { E06Audit.finish(store); closed = true },
                                volume: store.index.volumes[0], viewport: viewport, insets: insets, prepared: nil)
                 }
+                .onChange(of: phase) { E06Audit.earlyPhase(phase) }
+                .onReceive(NotificationCenter.default.publisher(for: .init("E06Verified"))) { _ in verified = true }
+                .overlay { if verified { Text("已核验").accessibilityIdentifier("early-ok") } }
             } else {
                 library()
             }

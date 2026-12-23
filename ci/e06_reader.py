@@ -2,6 +2,7 @@
 from pathlib import Path
 import base64
 import hashlib
+import os
 
 
 def prepare(inject, epub):
@@ -89,3 +90,7 @@ def prepare(inject, epub):
     for event in ["phase", "binding"]:
         needle = 'print("E06 ' + event + '", E06Audit.now'
         inject("PersonalShelf", needle, 'E06Audit.dumpRows("' + event + '")\n                        ' + needle)
+
+    if os.environ.get("E06_EARLY") == "1":
+        needle = "let i = ticket.index"
+        inject("PersonalShelf", needle, needle + "\n            E06Audit.timerStarted(i)")
