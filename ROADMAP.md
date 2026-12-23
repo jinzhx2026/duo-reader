@@ -18,6 +18,12 @@
 
 倒扣与微开详见 [HANDOFF 验收矩阵](HANDOFF.md) 的 C06、C07、B11、B12。方案均未作真机验收。
 
+## 27.3 · 系统 Files 对照与音频候选
+
+[独立 Files 51274229948](https://github.com/jinzhx2026/duo-reader/actions/runs/51274229948) 前后快照均在本机根目录。供件目录显示1项，未打开 TXT，未进入产品导入。停止同条件派发。[断点](https://github.com/jinzhx2026/duo-reader/blob/0c6f4da5038df718e77d29932703635ab9ad436a/HANDOFF_FILES_273.md)。
+
+[Duo 音频 51281150776](https://github.com/jinzhx2026/duo-reader/actions/runs/51281150776) 候选无注入编译、合成 EPUB 第三段正式听书返回通过。点击到提交1.178秒，didStart 3.282秒，首range 5.081秒。未测可听首声。下一步热启动对照。[音频交接](https://github.com/jinzhx2026/duo-reader/blob/f2d339e586eee509780c53f60fdc6364396b8bcf/HANDOFF_AUDIO_273.md)，未集成。
+
 ## Files 27.3 · 尚未实际选择文件
 
 [独立供件交接](https://github.com/jinzhx2026/duo-reader/blob/b329344a39aed5d909376b35db80dbff23f1a871/HANDOFF_FILES_273.md) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/51254756617) 供件哈希通过，入馆时进程退出。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/51261569395) 系统选择器点中供件目录，未找到可点击文件。已核对 SimMetalHost 101 GPU error 4、阅读器 102 失去同一服务。手机单击与[双击](https://github.com/jinzhx2026/duo-reader/actions/runs/51269609701)后仍在本机根目录，动态AX索引随后失效。未证明文件被过滤。[诊断断点](https://github.com/jinzhx2026/duo-reader/blob/dda3a6f91b8f239f0b4ab10dc25f744ec7e997d9/HANDOFF_FILES_273.md)。副本、原文、听书、全片复看未验，产品未变。
