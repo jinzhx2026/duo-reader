@@ -41,8 +41,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/plain"
-          git archive HEAD | tar -x -C "$GITHUB_WORKSPACE/probe"
+          echo "Create integration archive"
+          git archive --format=tar --output="$RUNNER_TEMP/integrated.tar" HEAD
+          for dir in "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"; do
+            echo "Extract and verify integration tree"
+            tar -xf "$RUNNER_TEMP/integrated.tar" -C "$dir"
+            diff -qr DuoReader "$dir/DuoReader"
+            cmp project.yml "$dir/project.yml"
+          done
           cd "$RUNNER_TEMP/plain"
           test ! -e DuoReader/E06ReaderFixture.swift
           brew install xcodegen
