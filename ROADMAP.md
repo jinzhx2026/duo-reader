@@ -20,11 +20,11 @@
 
 ## E06 / F05 · 27.3 宽段双端通过，已选择性接入
 
-[验证分支 fda217d](https://github.com/jinzhx2026/duo-reader/commit/fda217dadbcfa86042e6aead2c86b618d829bb15) 从98b9503接入 PersonalShelf、ReadingRecord、AtlasBookDirectory、AtlasTopicCheck 与 StarAtlas 的逐句出处部分，未接入 E07 卡片、夹具或工作流。逐文件回读一致。以下构建来自专项，裁剪后的验证分支尚未单独编译。保持旧记录不倒填、动态字高可见性和1.4秒。宽段样书字节不变，按主题权重允许两条预列完整句中恰好一条，双端换件前和复原后均命中首句。跳过第二段，第三段提交，关页后台、不同PID读盘、等长换件拒绝、恢复回跳全文和记录复核通过。
+[验证分支 fda217d](https://github.com/jinzhx2026/duo-reader/commit/fda217dadbcfa86042e6aead2c86b618d829bb15) 从98b9503接入 PersonalShelf、ReadingRecord、AtlasBookDirectory、AtlasTopicCheck 与 StarAtlas 的逐句出处部分，未接入 E07 卡片、夹具或工作流。逐文件回读一致。以下构建来自专项，选择性接入后的独立编译见下。保持旧记录不倒填、动态字高可见性和1.4秒。宽段样书字节不变，按主题权重允许两条预列完整句中恰好一条，双端换件前和复原后均命中首句。跳过第二段，第三段提交，关页后台、不同PID读盘、等长换件拒绝、恢复回跳全文和记录复核通过。
 
 - [Duo b115dcf](https://github.com/jinzhx2026/duo-reader/actions/runs/51237921710/job/158275086580) 首次158267037592未分配零步骤，第二次186.953s通过。实移148pt，经设置后台。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51237921710/artifacts/17626145307) 429.573s，2010样本，末PTS426.257、解码255754/600，最大间隔60.147s在拖动前，Home差5.65s，末次出处差0.74s。
 - [手机61d0b75](https://github.com/jinzhx2026/duo-reader/actions/runs/51234298430/job/158254971610) 首次143.602s通过。实移144.333pt，Home后台。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51234298430/artifacts/17623440439) 279.133s，1439样本，末PTS276.513、解码165908/600，最大间隔59.998s在拖动前，末次出处差1.15s。
-- 51221647293 仅证实 inactive 取消与恢复。后续独立手机 Home 需实测后台早于1.4秒。保留窄间隙边界，Files、跨屏、真机及原速全片人工复看未验。
+- [集成 Duo 51245819993](https://github.com/jinzhx2026/duo-reader/actions/runs/51245819993) 从8bb18cd隔离，原产品无夹具编译及同机独立副本宽段全程通过，未改产品。[手机 Home 51250580101](https://github.com/jinzhx2026/duo-reader/actions/runs/51250580101) inactive +0.765s 后零提交，active +1.598s 首次提交。真实后台 +1.691s，严格早后台仍未验。保留窄间隙边界。下一项 Files 实际选择，跨屏、真机、全片人工复看待验。[集成交接与样本时序](https://github.com/jinzhx2026/duo-reader/blob/a58286e5cfcdc811646307262b2f830f6946c96a/HANDOFF_INTEGRATED_273.md)
 
 [专项断点](https://github.com/jinzhx2026/duo-reader/blob/1672851a9ef4fe59124b3666262c0320073f81c7/HANDOFF_273_RECOVERY.md)
 
