@@ -1,4 +1,4 @@
-name: iPhone 17 27.3 scaled visible dwell
+name: iPhone 17 27.3 early background
 on:
   push:
     branches: ['codex/duo-273-recovery']
@@ -37,9 +37,10 @@ jobs:
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
           echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
-      - name: Build and run E06ReaderTests testDwellRoundTrip once with row visibility and sample coverage on ordinary VolumeText with original recording
+      - name: Build and run E06ReaderTests testEarlyBackground once with row visibility and sample coverage on ordinary VolumeText with original recording
         env:
           E06_READER: "1"
+          E06_EARLY: "1"
           READ_CITATION: "true"
           BOOK_SOURCES: "true"
           STALE_CITATION: "false"

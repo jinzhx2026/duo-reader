@@ -222,6 +222,16 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     fi
     function citation_test_summary() {
       local result
+      if [[ "${E06_EARLY:-0}" == 1 ]]; then
+        local docs="$(sim get_app_container "$id" data)/Documents"
+        for event in early-events early-proof; do
+          if [[ -f "$docs/$event" ]]; then
+            cp "$docs/$event" citation-proof/
+            cat "$docs/$event"
+            echo
+          fi
+        done
+      fi
       if [[ "${BOOK_SOURCES:-false}" == true ]]; then
         python3 - <<'PY'
 from pathlib import Path

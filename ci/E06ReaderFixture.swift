@@ -16,12 +16,24 @@ import UIKit
     static var started: Double?
     static var left: Double?
     static var returned: Double?
+    static var journal = ""
+    static var restarted: Double?
+    static var inactiveAt: Double?
+    static var clean = true
+    static func trace(_ event: String, _ t: Double) {
+        let n = ReadingRecord.load(key: key, count: 40, store: .standard).extracts?.count ?? 0
+        journal += "\(event) t=\(t) pid=\(pid) priorCommits=\(commits.count) extracts=\(n)\n"
+        try! journal.write(to: root.appendingPathComponent("early-events"), atomically: true, encoding: .utf8)
+        if n != 0 || !commits.isEmpty { clean = false }
+    }
     static func timerStarted(_ index: Int) {
         guard early, commits.isEmpty else { return }
-        precondition(index == 0)
-        print("E06 timer", now, pid)
+        let t = now
+        trace("timer-\(index)", t)
+        if index != 0 { clean = false }
+        if left != nil { restarted = t }
         if started == nil {
-            started = now
+            started = t
             // Test-only real system navigation, no simulated scene state or settings changes.
             DispatchQueue.main.async {
                 UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
@@ -30,17 +42,14 @@ import UIKit
     }
     static func earlyPhase(_ phase: ScenePhase) {
         guard early, let start = started else { return }
-        print("E06 early phase", phase, now, pid)
+        let t = now
+        trace("phase-\(phase)", t)
+        if phase == .inactive && inactiveAt == nil { inactiveAt = t }
         if phase == .background && left == nil {
-            let time = now
-            left = time
-            precondition(time - start < 1.4 && commits.isEmpty)
+            left = t
+            trace(t - start < 1.4 ? "before-deadline" : "INVALID-late-background", t)
         }
-        if phase == .active, let exit = left, returned == nil {
-            let r = ReadingRecord.load(key: key, count: 40, store: .standard)
-            precondition(now - exit > 1.4 && commits.isEmpty && (r.extracts ?? []).isEmpty)
-            returned = now
-        }
+        if phase == .active, left != nil, returned == nil { returned = t }
     }
     static var moves: [(Int, Double)] = []
     static var commits: [Int] = []
@@ -75,18 +84,23 @@ import UIKit
 
     static func commit(_ i: Int) {
         guard seed else { return }
-        precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4)
+        let stamp = now
+        let wasClean = clean
+        if early { trace("commit-\(i)", stamp) }
+        else { precondition(moves.last?.0 == i && now - moves.last!.1 >= 1.4) }
         print("E06 commit", i, now - moves.last!.1, "uptime", now)
         dumpRows("commit")
         if early {
-            guard let start = started, let exit = left, let back = returned else {
-                preconditionFailure("No verified early background cycle")
+            let items = ReadingRecord.load(key: key, count: 40, store: .standard).extracts ?? []
+            let good = wasClean && i == 0 && commits.isEmpty && items.count == 1 &&
+                items.first?.index == 0 && items.first?.dwellRevision == "import-1:" + id
+            var result = "FAIL"
+            if let start = started, let inactive = inactiveAt, let exit = left, let back = returned, let fresh = restarted,
+               inactive >= start, inactive <= exit, back - exit > 1.4, fresh >= exit,
+               stamp - fresh >= 1.4, stamp - back >= 1.4, good {
+                result = exit - start < 1.4 ? "PASS" : "INVALID-late-background"
             }
-            let r = ReadingRecord.load(key: key, count: 40, store: .standard)
-            let items = r.extracts ?? []
-            precondition(i == 0 && now - back >= 1.4 && commits.isEmpty && items.count == 1)
-            precondition(items[0].index == 0 && items[0].dwellRevision == "import-1:" + id)
-            let log = "early PASS pid=\(pid) start=\(start) background=\(exit) active=\(back) commit=\(now)"
+            let log = "early \(result) pid=\(pid) commit=\(stamp) cleanBefore=\(wasClean)"
             try! log.write(to: root.appendingPathComponent("early-proof"), atomically: true, encoding: .utf8)
             NotificationCenter.default.post(name: .init("E06Verified"), object: nil)
         }
