@@ -10,15 +10,15 @@
 - 分列真机铰链及姿态、专用 Duo 模拟器运行时与实际显示、模拟器尺寸布局、XCUIHinge 驱动及应用反馈、人工注入回调。记录版本、设备、触发条件、日志、原速录屏与复看范围。缺硬件、运行时或证据的对应项保持待验。
 - 倒扣单列。横屏、角度、铰链回调和内外屏切换都不能单独证明倒扣。C06 要求真机两种朝向核对书名、章节与段号回退。姿态定义、实现或复现未证实前保持待验。
 
-## E06 / F05 · 27.3 专项未集成
+## E06 / F05 · 27.3 宽段双端通过，已选择性接入
 
-[Duo d92853b](https://github.com/jinzhx2026/duo-reader/actions/runs/51213062167/job/158184266411) 首次分配，testDwellRoundTrip 174.550s 通过。第三段距顶11.667pt，两次 anchor-2。跳过第二段，第三段驻留，Home 未证实，经设置后台后独立进程重开、换件拒绝、恢复出处回跳通过。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51213062167/artifacts/17613212382) display=1，382.56s，1959样本，末PTS380.975，末解码刻度228585/600，出处标记358.724s 最近样本差0.287s，最大间隔59.978s。未全片复看，连续性、跨屏及真机待验。
+[验证分支 fda217d](https://github.com/jinzhx2026/duo-reader/commit/fda217dadbcfa86042e6aead2c86b618d829bb15) 从98b9503接入 PersonalShelf、ReadingRecord、AtlasBookDirectory、AtlasTopicCheck 与 StarAtlas 的逐句出处部分，未接入 E07 卡片、夹具或工作流。逐文件回读一致。以下构建来自专项，裁剪后的验证分支尚未单独编译。保持旧记录不倒填、动态字高可见性和1.4秒。宽段样书字节不变，按主题权重允许两条预列完整句中恰好一条，双端换件前和复原后均命中首句。跳过第二段，第三段提交，关页后台、不同PID读盘、等长换件拒绝、恢复回跳全文和记录复核通过。
 
-[手机 13af395](https://github.com/jinzhx2026/duo-reader/actions/runs/51216704347) 同版单划后第二段仍可见21.33pt，第三段距顶37.33pt，anchor-1，主流程未过。[早后台 d6737be](https://github.com/jinzhx2026/duo-reader/actions/runs/51221647293) inactive +0.369s 后无误交，active 后1.602s首次提交。真实后台 +1.643s 晚于截止，早后台未验。下一步需独立验证手势落点与切换时序，不改阈值，暂不接入。Files、跨屏、真机与人工全片仍待验。[专项交接](https://github.com/jinzhx2026/duo-reader/blob/a00529482b21ab9175c1ed29ca284cd2988213a8/HANDOFF_273_RECOVERY.md)
+- [Duo b115dcf](https://github.com/jinzhx2026/duo-reader/actions/runs/51237921710/job/158275086580) 首次158267037592未分配零步骤，第二次186.953s通过。实移148pt，经设置后台。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51237921710/artifacts/17626145307) 429.573s，2010样本，末PTS426.257、解码255754/600，最大间隔60.147s在拖动前，Home差5.65s，末次出处差0.74s。
+- [手机61d0b75](https://github.com/jinzhx2026/duo-reader/actions/runs/51234298430/job/158254971610) 首次143.602s通过。实移144.333pt，Home后台。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51234298430/artifacts/17623440439) 279.133s，1439样本，末PTS276.513、解码165908/600，最大间隔59.998s在拖动前，末次出处差1.15s。
+- 51221647293 仅证实 inactive 取消与恢复。后续独立手机 Home 需实测后台早于1.4秒。保留窄间隙边界，Files、跨屏、真机及原速全片人工复看未验。
 
-
-[手机宽段 01f87bb](https://github.com/jinzhx2026/duo-reader/actions/runs/51225656359) 单划实移144.333pt，两次第三段、驻留及后台重开通过。要点逐句选取，L62夹具错误期待两句全文，换件恢复未到。下次独立验证句级展示及全文回跳，之后再测同版Duo。[断点](https://github.com/jinzhx2026/duo-reader/blob/dce93046e85c582c2d034c9ed46d0b3879a3ddf5/HANDOFF_273_RECOVERY.md)
-
+[专项断点](https://github.com/jinzhx2026/duo-reader/blob/1672851a9ef4fe59124b3666262c0320073f81c7/HANDOFF_273_RECOVERY.md)
 
 ## 2026-12-22 · 专项恢复索引
 
