@@ -121,7 +121,7 @@ import UIKit
         let expected = changed ? replacement : original
         precondition((try! Data(contentsOf: url)) == expected)
         let lines = try! ImportedBook.open(url).paragraphs
-        precondition(lines.count == 40 && lines[2] == (changed ? "第三段的灯塔指向北岸码头。" : "__THIRD__"))
+        precondition(lines.count == 40 && lines[2] == (changed ? "__REPLACED__" : "__THIRD__"))
     }
 
     static func record() -> ReadingRecord {

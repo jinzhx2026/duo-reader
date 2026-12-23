@@ -113,7 +113,16 @@ final class E06ReaderTests: XCTestCase {
         // 51063778680: a slow 168 pt drag translated the content 158 pt.
         // Aim halfway across the measured whitespace, never into either line.
         let translationLoss: CGFloat = 168 - 158
-        let distance = (lower + upper) / 2 - visibleTop + translationLoss
+        let wide = __WIDE__
+        // Clear all of paragraph two and retain at least two measured short rows of three.
+        let minimum = lower - visibleTop
+        let maximum = target.frame.maxY - visibleTop - 2 * second.frame.height
+        if wide {
+            print("E06 wide displacement interval", minimum, maximum)
+            XCTAssertLessThan(minimum, 118.667, "INVALID input: transit row too tall")
+            XCTAssertGreaterThan(maximum, 148, "INVALID input: target too short")
+        }
+        let distance: CGFloat = wide ? 158 : (lower + upper) / 2 - visibleTop + translationLoss
         print("E06 gap", lower, upper, "margin", (upper - lower) / 2, "loss", translationLoss)
         print("E06 top delta", target.frame.minY - visibleTop, "drag", distance)
         XCTAssertLessThan(distance, bounds.height * 0.70)
@@ -143,11 +152,20 @@ final class E06ReaderTests: XCTestCase {
                 if line.exists { print("E06 settled AX", ProcessInfo.processInfo.systemUptime, i, line.frame) }
             }
             mark("anchor-check")
+            if wide {
+                let travel = upper - target.frame.minY
+                print("E06 wide travel", travel, "visible height", target.frame.intersection(CGRect(x: bounds.minX, y: top, width: bounds.width, height: bounds.maxY - top)).height)
+                XCTAssertTrue(travel > minimum && travel < maximum, "INVALID input: outside measured reading interval")
+                XCTAssertTrue(target.isHittable)
+                XCTAssertEqual(target.label, third)
+            }
             XCTAssertEqual(current.anchor, "anchor-2")
             XCTAssertTrue(scroll.frame.intersects(target.frame))
             let offset = target.frame.minY - top
-            XCTAssertGreaterThan(offset, 0)
-            XCTAssertLessThan(offset, upper - lower)
+            if !wide {
+                XCTAssertGreaterThan(offset, 0)
+                XCTAssertLessThan(offset, upper - lower)
+            }
         }
         checkAnchor()
         RunLoop.current.run(until: Date().addingTimeInterval(3))

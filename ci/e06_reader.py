@@ -9,12 +9,17 @@ def prepare(inject, epub):
     lines = ["清晨的灯塔照亮旧港外的航道，远方的白帆正在穿过薄雾。",
              "第二段的风吹过安静的海湾，远处的小船正在等待涨潮。",
              "第三段的灯塔指向南岸码头。"] + [f"港口观察记录第{i}段，潮水缓缓退出石阶。" for i in range(4, 41)]
+    wide = os.environ.get("E06_WIDE") == "1"
+    if wide:
+        lines[1] = "海风掠过浮标。"
+        lines[2] = "第三段的灯塔指向南岸码头，守塔人翻开蓝色航海日志，逐一核对潮汐表上的记号。等到晨雾散去，他才看清两艘渔船正沿防波堤驶入港湾。"
     original = epub(lines[0], "</p><p>".join(lines[1:]))
     changed = epub(lines[0], "</p><p>".join(lines[1:]).replace("南岸", "北岸"))
     raw = base64.b64decode(original)
     assert len(raw) == len(base64.b64decode(changed)) and changed != original
     for name, target in [("E06ReaderTests.swift", "DuoReaderUITests"), ("E06ReaderFixture.swift", "DuoReader")]:
         src = Path("ci", name).read_text().replace("__THIRD__", lines[2])
+        src = src.replace("__WIDE__", str(wide).lower()).replace("__REPLACED__", lines[2].replace("南岸", "北岸"))
         src = src.replace("__ID__", hashlib.sha256(raw).hexdigest())
         with Path(target, name).open("x") as out:
             out.write(src.replace("__A__", original).replace("__B__", changed))
