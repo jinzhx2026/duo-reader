@@ -1,0 +1,62 @@
+name: Files local provider Duo 27.3
+on:
+  push:
+    branches: ['codex/files-provider-273']
+    paths: ['.github/workflows/files273.yml']
+permissions:
+  contents: read
+concurrency:
+  group: files-provider-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+          bash ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+      - name: Local provider and real picker
+        env:
+          E06_READER: "1"
+          BOOK_SOURCES: "true"
+        run: bash ci/files273.sh
+      - name: Report recording separately from XCTest outcome
+        if: always() && hashFiles('ci/files273.sh') != ''
+        run: |
+          if test -s citation-proof/continuous.mp4; then
+            echo "Raw recording bytes $(stat -f %z citation-proof/continuous.mp4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve original video and test diagnostics if produced
+        if: always() && hashFiles('citation-proof/**', 'build/Logs/Test/**/*.xcresult/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: files-duo-attempt-${{ github.run_attempt }}
+          path: |
+            citation-proof/
+            build/Logs/Test/*.xcresult
+          compression-level: 0
+          if-no-files-found: error
