@@ -51,7 +51,7 @@ Duo 关键区间 01:18–01:58，首次进/回 01:29.765/01:37.547，再进/回 
 
 ## 本轮已经执行
 
-- [星图定位候选 1765100](https://github.com/jinzhx2026/duo-reader/commit/17651003506abf1473b68e74ee2bf8880cd4714e) 已隔离保存，只有正式书架入口 XCTest。折叠外屏链路拟录制：入馆开书、翻到第二页、20→22 磅、开关星图、归架重开并核对同段。未启动 CI，未编译实跑或复看；展开、半折、跨屏和倒扣不由它代验。17:58 已交给可见开发对话接续，先派唯一 Duo 外屏实录作业，iPhone 17 不并行。
+- [星图定位候选 1765100](https://github.com/jinzhx2026/duo-reader/commit/17651003506abf1473b68e74ee2bf8880cd4714e) 已隔离保存，只有正式书架入口 XCTest。折叠外屏链路拟录制：入馆开书、翻到第二页、20→22 磅、开关星图、归架重开并核对同段。未启动 CI，未编译实跑或复看；展开、半折、跨屏和倒扣不由它代验。已派发唯一 [Duo 27.3 外屏作业 51304007482](https://github.com/jinzhx2026/duo-reader/actions/runs/51304007482)，工作流提交 [fd46d16](https://github.com/jinzhx2026/duo-reader/commit/fd46d164ce875d32ed43befd5bf8796f0e15ea07)。验证分支不接入测试夹具，iPhone 17 不并行。归档未剪原速片、显示映射、构建与测试日志和 XCTest 结果；接回执后解码、按时间码核对真实操作。
 
 - [独立验收提交 8f8bb91](https://github.com/jinzhx2026/duo-reader/commit/8f8bb91a50efe1e0fe215a9d965e77e716370f96)：新增同进程对照及代次验证，只改工作流、测试夹具与诊断解析，不改产品。
 - 6 项离线断言、诊断夹具生成、Shell / YAML 检查及 50 项清单核对通过。Linux 不能代替 Xcode 编译或 iOS 验收。
