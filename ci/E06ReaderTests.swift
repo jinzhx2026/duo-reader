@@ -5,15 +5,14 @@ final class E06ReaderTests: XCTestCase {
     func testEarlyBackground() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        settings.activate()
         app.launchArguments = ["-storeProbe", "-e06Seed", "-earlyBackground"]
         app.launch()
         let enter = app.buttons["early-enter"].firstMatch
         XCTAssertTrue(enter.waitForExistence(timeout: 35))
         XCTAssertTrue(enter.isHittable)
         enter.tap()
-        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 12))
+        print("E06_MARK home", Date().timeIntervalSince1970)
+        XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) ||
                       app.wait(for: .runningBackgroundSuspended, timeout: 5))
         print("E06_MARK background", Date().timeIntervalSince1970)

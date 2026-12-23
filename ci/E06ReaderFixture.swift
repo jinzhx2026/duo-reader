@@ -34,10 +34,6 @@ import UIKit
         if left != nil { restarted = t }
         if started == nil {
             started = t
-            // Test-only real system navigation, no simulated scene state or settings changes.
-            DispatchQueue.main.async {
-                UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
-            }
         }
     }
     static func earlyPhase(_ phase: ScenePhase) {

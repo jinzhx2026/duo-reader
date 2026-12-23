@@ -1,4 +1,4 @@
-name: Integrated Duo 27.3 plain build and wide source
+name: Integrated iPhone 17 27.3 Home lifecycle
 on:
   push:
     branches: ['codex/e06-integrated-273']
@@ -13,8 +13,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone Duo
-      EXPECTED_MODEL: iPhone19,4
+      SIM_MODEL: iPhone 17
+      EXPECTED_MODEL: iPhone18,3
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -27,7 +27,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone Duo on the exact runtime before any app build
+      - name: Require a booted iPhone 17 on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -35,7 +35,7 @@ jobs:
           xcrun simctl bootstatus "$DUO_UDID" -b
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
-          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build the untouched integration tree before instrumenting a separate copy
         run: |
@@ -56,10 +56,10 @@ jobs:
           xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
           test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
           echo "Uninstrumented 27.3 build PASS"
-      - name: Build and run E06ReaderTests testDwellRoundTrip once with row visibility and sample coverage on ordinary VolumeText with original recording
+      - name: Build and run E06ReaderTests testEarlyBackground once with row visibility and sample coverage on ordinary VolumeText with original recording
         env:
           E06_READER: "1"
-          E06_WIDE: "1"
+          E06_EARLY: "1"
           READ_CITATION: "true"
           BOOK_SOURCES: "true"
           STALE_CITATION: "false"
@@ -78,7 +78,7 @@ jobs:
         if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: duo-273-e06-attempt-${{ github.run_attempt }}
+          name: phone-home-attempt-${{ github.run_attempt }}
           path: |
             probe/citation-proof/
             probe/build/Logs/Test/*.xcresult
