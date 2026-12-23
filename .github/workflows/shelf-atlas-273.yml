@@ -1,0 +1,69 @@
+name: Duo 27.3 shelf atlas recording
+on:
+  push:
+    branches: ['codex/shelf-atlas-273']
+    paths: ['.github/workflows/shelf-atlas-273.yml']
+permissions:
+  contents: read
+concurrency:
+  group: shelf-atlas-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 55
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require Xcode and SDK 27.3
+        run: |
+          set -euo pipefail
+          mkdir -p citation-proof
+          echo "$GITHUB_SHA $GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT" > citation-proof/run.txt
+          bash ci/select_xcode.sh 2>&1 | tee citation-proof/toolchain.log
+      - name: Verify booted Duo and build tests
+        timeout-minutes: 32
+        run: |
+          set -euo pipefail
+          {
+            test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+            test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+            xcrun simctl bootstatus "$DUO_UDID" -b
+            actual=$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)
+            model=$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)
+            echo "$SIM_MODEL $model iOS $actual $DUO_UDID"
+            test "$actual" = 27.3
+            test "$model" = "$EXPECTED_MODEL"
+            xcrun --sdk iphonesimulator metal --version
+            brew install xcodegen
+            xcodegen generate
+            xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoReader \
+              -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug \
+              -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 \
+              CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+          } 2>&1 | tee citation-proof/build.log
+      - name: Record the fixed page round trip from the library
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python3 -B ci/record_citation.py xcodebuild test-without-building \
+            -project DuoReader.xcodeproj -scheme DuoReader \
+            -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO \
+            -derivedDataPath build -resultBundlePath citation-proof/ShelfAtlas.xcresult \
+            -only-testing:DuoReaderUITests/ShelfAtlasTests/testFixedPageRoundTrip \
+            2>&1 | tee citation-proof/test.log
+          grep -Eq 'Executed 1 test, with 0 failures|testFixedPageRoundTrip.*passed' citation-proof/test.log
+          test -s citation-proof/continuous.mp4
+      - name: Preserve raw MP4, display map, logs and test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-shelf-atlas-273-attempt-${{ github.run_attempt }}
+          path: citation-proof/
+          compression-level: 0
+          if-no-files-found: error
