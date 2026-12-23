@@ -51,6 +51,7 @@ jobs:
         timeout-minutes: 15
         run: |
           set -euo pipefail
+          touch citation-proof/audit-start
           python3 -B ci/record_citation.py xcodebuild test-without-building \
             -project DuoReader.xcodeproj -scheme DuoReader \
             -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO \
@@ -59,6 +60,55 @@ jobs:
             2>&1 | tee citation-proof/test.log
           grep -Eq 'Executed 1 test, with 0 failures|testFixedPageRoundTrip.*passed' citation-proof/test.log
           test -s citation-proof/continuous.mp4
+      - name: Collect assembly evidence after success or failure
+        if: always()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          mkdir -p citation-proof
+          python3 -B - <<'PY' | tee citation-proof/collection.log
+          import os, subprocess, shutil
+          from pathlib import Path
+          out = Path("citation-proof")
+          start = out / "audit-start"
+          udid = os.environ.get("DUO_UDID")
+          tmp = None
+          if udid and start.exists():
+              try:
+                  raw = subprocess.check_output(["xcrun","simctl","get_app_container",udid,
+                                                 "com.jin.duoreader","data"], text=True, timeout=25).strip()
+                  if raw.startswith("/"):
+                      tmp = Path(raw) / "tmp"
+              except (OSError, subprocess.SubprocessError) as exc:
+                  print("Container unavailable", exc)
+          for name in ("shelf-events.tsv","archive-light","archive-ready"):
+              try:
+                  if tmp is None:
+                      print(name, "UNKNOWN: no container or test not started")
+                      continue
+                  src = tmp / name
+                  if not src.is_file() or not src.stat().st_size or src.stat().st_mtime < start.stat().st_mtime:
+                      print(name, "MISSING, empty or stale: event status unknown")
+                      continue
+                  shutil.copyfile(src, out / name)
+                  print(name, "collected")
+              except OSError as exc:
+                  print(name, "UNAVAILABLE", exc)
+          count = 0
+          if start.exists():
+              reports = Path.home() / "Library/Logs/DiagnosticReports"
+              for pattern in ("DuoReader-*.ips","SimMetalHost-*.ips"):
+                  for report in reports.glob(pattern):
+                      try:
+                          if report.stat().st_mtime >= start.stat().st_mtime:
+                              shutil.copyfile(report, out / report.name)
+                              count += 1
+                      except OSError as exc:
+                          print(report.name, "UNAVAILABLE", exc)
+          print("Host reports in test window (check PID separately):", count)
+          if not (out / "shelf-events.tsv").is_file():
+              raise SystemExit("Stage evidence unavailable; no inference about missing events")
+          PY
       - name: Preserve raw MP4, display map, logs and test result
         if: always()
         uses: actions/upload-artifact@v4
