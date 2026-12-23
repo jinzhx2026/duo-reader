@@ -81,7 +81,7 @@ jobs:
                       tmp = Path(raw) / "tmp"
               except (OSError, subprocess.SubprocessError) as exc:
                   print("Container unavailable", exc)
-          for name in ("shelf-events.tsv","archive-light","archive-ready"):
+          for name in ("shelf-events.tsv","archive-light","archive-ready","turns.jsonl"):
               try:
                   if tmp is None:
                       print(name, "UNKNOWN: no container or test not started")
@@ -106,6 +106,24 @@ jobs:
                       except OSError as exc:
                           print(report.name, "UNAVAILABLE", exc)
           print("Host reports in test window (check PID separately):", count)
+          import json, time
+          status = out / "turn-status.txt"
+          try:
+              events = [s.split("\t") for s in (out / "shelf-events.tsv").read_text().splitlines()]
+              pids = {int(e[0]) for e in events}
+              begin = start.stat().st_mtime
+              end = time.time()
+              reading = min(float(e[2]) for e in events if e[3] == "reading" and begin <= float(e[2]) <= end)
+              rows = [json.loads(line) for line in (out / "turns.jsonl").read_text().splitlines()]
+              current = [r for r in rows if reading <= float(r["time"]) <= end]
+              if len(pids) != 1 or not current:
+                  raise ValueError("ambiguous PID or no current release")
+              status.write_text(f"PID inferred from shelf-events only: {pids.pop()}; current releases: {len(current)}/{len(rows)}\n")
+              for row in current:
+                  print("TURN", row)
+          except (OSError, ValueError, TypeError, IndexError, KeyError) as exc:
+              status.write_text(f"UNKNOWN: missing or uncorrelated turn evidence: {exc}\n")
+          print(status.read_text())
           if not (out / "shelf-events.tsv").is_file():
               raise SystemExit("Stage evidence unavailable; no inference about missing events")
           PY

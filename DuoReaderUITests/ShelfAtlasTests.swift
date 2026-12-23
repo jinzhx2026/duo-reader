@@ -13,6 +13,7 @@ final class ShelfAtlasTests: XCTestCase {
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments.append("-shelfAudit")
+        app.launchArguments.append("-turnAudit")
         app.launch()
 
         func tap(_ id: String) {
