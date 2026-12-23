@@ -41,6 +41,8 @@
 
 ## 本轮已经执行
 
+- [星图定位候选 1765100](https://github.com/jinzhx2026/duo-reader/commit/17651003506abf1473b68e74ee2bf8880cd4714e) 已隔离保存，只有正式书架入口 XCTest。折叠外屏链路拟录制：入馆开书、翻到第二页、20→22 磅、开关星图、归架重开并核对同段。未启动 CI，未编译实跑或复看；展开、半折、跨屏和倒扣不由它代验。等当前听书批次收口再派。
+
 - [独立验收提交 8f8bb91](https://github.com/jinzhx2026/duo-reader/commit/8f8bb91a50efe1e0fe215a9d965e77e716370f96)：新增同进程对照及代次验证，只改工作流、测试夹具与诊断解析，不改产品。
 - 6 项离线断言、诊断夹具生成、Shell / YAML 检查及 50 项清单核对通过。Linux 不能代替 Xcode 编译或 iOS 验收。
 - [Duo 27.3 CI 51288751640](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640) 通过：原产品无夹具构建，合成 EPUB 第三段经正式按钮同进程进入两次、两次回原段，检查通过。首次／再次代次 9／15；点击至提交 0.944／0.101 秒，至 didStart 2.444／0.284 秒，至首 range 3.940／0.687 秒，均为 standard。仅为单组模拟器数据，不代表稳定提速或可听首声。[原速录屏与诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640/artifacts/17645792528) 已归档，未人工全片复看。真机未验。
