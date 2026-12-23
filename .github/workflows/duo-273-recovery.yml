@@ -1,4 +1,4 @@
-name: iPhone 17 27.3 wide passage
+name: iPhone 17 27.3 exact takeaway sentence
 on:
   push:
     branches: ['codex/duo-273-recovery']

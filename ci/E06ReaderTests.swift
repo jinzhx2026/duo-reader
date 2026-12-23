@@ -55,11 +55,23 @@ final class E06ReaderTests: XCTestCase {
             return item
         }
         let third = "__THIRD__"
+        // Salience varies with extracted subjects. Only one literal sentence from page 3.
+        let quotes = __WIDE__ ? [
+            "第三段的灯塔指向南岸码头，守塔人翻开蓝色航海日志，逐一核对潮汐表上的记号。",
+            "等到晨雾散去，他才看清两艘渔船正沿防波堤驶入港湾。"
+        ] : [third]
+        XCTAssertEqual(quotes.joined(), third)
         func verified() {
             for page in [1, 3] {
                 XCTAssertTrue(app.buttons["source-\(page)"].waitForExistence(timeout: 20))
             }
-            XCTAssertTrue(app.staticTexts[third].exists)
+            let matches = quotes.filter { app.staticTexts[$0].exists }
+            XCTAssertEqual(matches.count, 1)
+            if let exact = matches.first {
+                XCTAssertEqual(app.staticTexts[exact].firstMatch.label, exact)
+                print("E06 exact sentence", quotes.firstIndex(of: exact) ?? -1)
+            }
+            XCTAssertFalse(app.buttons["source-4"].exists)
             XCTAssertFalse(app.buttons["source-2"].exists)
             XCTAssertFalse(app.staticTexts["topic-unavailable"].exists)
         }
@@ -221,6 +233,7 @@ final class E06ReaderTests: XCTestCase {
             XCTAssertFalse(app.buttons["write-\(page)"].exists)
         }
         XCTAssertFalse(app.staticTexts[third].exists)
+        for quote in quotes { XCTAssertFalse(app.staticTexts[quote].exists) }
         swap("restore")
         verified()
         tap("source-3")
