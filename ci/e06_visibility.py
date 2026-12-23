@@ -36,6 +36,8 @@ for binding in [1,3] {
 }
 run("rollback",3,125,1)
 run("partial",1,98,1)
+run("one-readable-line",1,110,1)
+run("clipped-tail",1,81.667,2)
 run("background",2,70,nil,active:false)
 run("close",2,70,nil,closing:true)
 run("removed",2,70,nil,current:false)
