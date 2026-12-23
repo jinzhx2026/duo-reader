@@ -1,0 +1,93 @@
+name: Duo 27.3 audio candidate and cold voice stages
+on:
+  push:
+    branches: ['codex/audio-integrated-273']
+    paths: ['.github/workflows/audio-integrated-273.yml']
+permissions:
+  contents: read
+concurrency:
+  group: audio-integrated-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+          bash ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+      - name: Build the untouched integration tree before instrumenting a separate copy
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"
+          echo "Create integration archive"
+          git archive --format=tar --output="$RUNNER_TEMP/integrated.tar" HEAD
+          for dir in "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"; do
+            echo "Extract and verify integration tree"
+            tar -xf "$RUNNER_TEMP/integrated.tar" -C "$dir"
+            diff -qr DuoReader "$dir/DuoReader"
+            cmp project.yml "$dir/project.yml"
+          done
+          cd "$RUNNER_TEMP/plain"
+          test ! -e DuoReader/E06ReaderFixture.swift
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+          test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
+          echo "Uninstrumented 27.3 build PASS"
+      - name: Trace one cold EPUB listening entry
+        env:
+          A04_TRACE: "1"
+          READ_CITATION: "true"
+          LISTEN_PATH: "true"
+          AUDIO_GATE: "0"
+          STALE_CITATION: "false"
+        working-directory: probe
+        run: |
+          result=0
+          bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
+          if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
+          if test "$result" -ne 0; then
+            grep -E 'AssertionError|error: |Test Case |A04 observation ended|A04 missing|A04 incomplete' "$RUNNER_TEMP/a04-local.log" | tail -15 | cut -c1-210 || true
+          fi
+          exit "$result"
+      - name: Report recording separately from XCTest outcome
+        if: always() && hashFiles('probe/ci/store_index.sh') != ''
+        working-directory: probe
+        run: |
+          if test -s citation-proof/continuous.mp4; then
+            echo "Raw recording bytes $(stat -f %z citation-proof/continuous.mp4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve original video and test diagnostics if produced
+        if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-273-audio-attempt-${{ github.run_attempt }}
+          path: |
+            probe/citation-proof/a04-summary.txt
+            probe/citation-proof/continuous.mp4
+          compression-level: 0
+          if-no-files-found: error
