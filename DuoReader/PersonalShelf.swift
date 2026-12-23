@@ -531,10 +531,13 @@ struct VolumeSnapshot: Sendable {
 
 // Begin visible reading
 enum VisibleReading {
-    static func anchor(_ rows: [Int: CGRect], _ viewport: CGRect, _ preferred: Int?) -> Int? {
+    static func anchor(_ rows: [Int: CGRect], _ viewport: CGRect, _ preferred: Int?, em: CGFloat = 20) -> Int? {
         guard !viewport.isEmpty else { return nil }
         func visible(_ rect: CGRect) -> Bool {
-            !rect.intersection(viewport).isEmpty
+            // Ignore a clipped sliver. One scaled em remains attainable even
+            // for paragraphs much taller than the viewport.
+            let shown = rect.intersection(viewport)
+            return !shown.isEmpty && shown.height >= min(em, rect.height)
         }
         if let preferred {
             guard let frame = rows[preferred], visible(frame) else { return nil }
@@ -561,13 +564,15 @@ private struct ParagraphFrames: PreferenceKey {
 
 struct VolumeText: View {
     @Environment(\.scenePhase) private var readerScene
+    // Default .title3 is 20pt at Large, scaled with the paragraph font.
+    @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20
     @State private var readingBounds = CGRect.zero
     @State private var rowBounds: [Int: CGRect] = [:]
     @State private var requestedParagraph: Int?
     @State private var isStill = true
 
     private var readingAnchor: Int? {
-        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph)
+        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)
     }
     private struct Dwell: Equatable {
         let index: Int
