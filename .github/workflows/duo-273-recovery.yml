@@ -1,0 +1,80 @@
+name: Integrated Duo 27.3 plain build and wide source
+on:
+  push:
+    branches: ['codex/e06-integrated-273']
+    paths: ['.github/workflows/duo-273-recovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: e06-integrated-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+          bash ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+      - name: Build the untouched integration tree before instrumenting a separate copy
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/plain"
+          git archive HEAD | tar -x -C "$GITHUB_WORKSPACE/probe"
+          cd "$RUNNER_TEMP/plain"
+          test ! -e DuoReader/E06ReaderFixture.swift
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+          test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
+          echo "Uninstrumented 27.3 build PASS"
+      - name: Build and run E06ReaderTests testDwellRoundTrip once with row visibility and sample coverage on ordinary VolumeText with original recording
+        env:
+          E06_READER: "1"
+          E06_WIDE: "1"
+          READ_CITATION: "true"
+          BOOK_SOURCES: "true"
+          STALE_CITATION: "false"
+        working-directory: probe
+        run: bash ci/store_index.sh
+      - name: Report recording separately from XCTest outcome
+        if: always() && hashFiles('probe/ci/store_index.sh') != ''
+        working-directory: probe
+        run: |
+          if test -s citation-proof/continuous.mp4; then
+            echo "Raw recording bytes $(stat -f %z citation-proof/continuous.mp4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve original video and test diagnostics if produced
+        if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-273-e06-attempt-${{ github.run_attempt }}
+          path: |
+            probe/citation-proof/
+            probe/build/Logs/Test/*.xcresult
+          compression-level: 0
+          if-no-files-found: error
