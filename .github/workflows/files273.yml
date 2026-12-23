@@ -1,4 +1,4 @@
-name: Files local provider iPhone 17 27.3
+name: Files folder activation iPhone 17 27.3
 on:
   push:
     branches: ['codex/files-provider-273']

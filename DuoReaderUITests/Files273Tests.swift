@@ -38,9 +38,22 @@ import XCTest
                 selected = true
                 break
             }
-            if !folder, let e = find(donor) { tap(e, "donor-folder"); folder = true; continue }
+            if !folder, let e = find(donor) {
+                print("FILES container", e.elementType.rawValue, e.frame, e.isHittable, e.isEnabled)
+                mark("folder-double-tap")
+                e.doubleTap()
+                let nav = app.navigationBars["OrbitCourier"].firstMatch
+                let entered = nav.waitForExistence(timeout: 5)
+                print("FILES navigation", entered, "container remains", app.cells["OrbitCourier, Container"].exists)
+                if entered { mark("folder-title") }
+                folder = true // attempted once, success still requires file selection
+                continue
+            }
             if !folder, let e = find(device) { tap(e, "local-device"); continue }
             if !folder, let e = find(browse) { tap(e, "browse"); continue }
+            for node in app.cells.allElementsBoundByIndex {
+                print("FILES AX", node.label.hasPrefix("OrbitCourier"), node.label.contains("OrbitHarbor"), node.isHittable, node.isEnabled, node.frame)
+            }
             print("FILES picker counts", app.cells.count, app.searchFields.count, app.buttons.count)
         }
         XCTAssertTrue(selected, "No accessible synthetic file in system picker")
