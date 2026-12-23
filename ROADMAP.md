@@ -18,6 +18,10 @@
 
 倒扣与微开详见 [HANDOFF 验收矩阵](HANDOFF.md) 的 C06、C07、B11、B12。方案均未作真机验收。
 
+## Files 27.3 · 尚未实际选择文件
+
+[独立供件交接](https://github.com/jinzhx2026/duo-reader/blob/b329344a39aed5d909376b35db80dbff23f1a871/HANDOFF_FILES_273.md) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/51254756617) 供件哈希通过，入馆时进程退出。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/51261569395) 系统选择器点中供件目录，未找到可点击文件。待解包退出报告和目录前后层级，不重跑旧作业。副本、原文、听书、全片复看未验，产品未变。
+
 ## E06 / F05 · 27.3 宽段双端通过，已选择性接入
 
 [验证分支 fda217d](https://github.com/jinzhx2026/duo-reader/commit/fda217dadbcfa86042e6aead2c86b618d829bb15) 从98b9503接入 PersonalShelf、ReadingRecord、AtlasBookDirectory、AtlasTopicCheck 与 StarAtlas 的逐句出处部分，未接入 E07 卡片、夹具或工作流。逐文件回读一致。以下构建来自专项，选择性接入后的独立编译见下。保持旧记录不倒填、动态字高可见性和1.4秒。宽段样书字节不变，按主题权重允许两条预列完整句中恰好一条，双端换件前和复原后均命中首句。跳过第二段，第三段提交，关页后台、不同PID读盘、等长换件拒绝、恢复回跳全文和记录复核通过。
