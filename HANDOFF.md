@@ -12,7 +12,12 @@
 
 ## E06 / F05 · 27.3 专项未集成
 
-[Duo 旧夹具 73979f7](https://github.com/jinzhx2026/duo-reader/actions/runs/51083513384/job/157734559292) 外屏单划、驻留、经设置真实进后台、独立 PID 读盘、星图换件拒绝及恢复回跳通过，Home 自身未证实。新版共用测量 [Duo 51107596545](https://github.com/jinzhx2026/duo-reader/actions/runs/51107596545) 三次未分配，零步骤。[手机 0040f42](https://github.com/jinzhx2026/duo-reader/actions/runs/51095199556/job/157800649749) 实测有效上沿 62pt，单划后仍为第 2 段，未达到目标第 3 段。两端原片未完整人工复看，未验跨屏、Files 和真机。先核对滚动停止与锚点事件，保留严格门槛。见[专项交接 7dac7d5](https://github.com/jinzhx2026/duo-reader/blob/7dac7d535b63bfba218a54578ab014af87e3766d/HANDOFF_273_RECOVERY.md)。
+[Duo d92853b](https://github.com/jinzhx2026/duo-reader/actions/runs/51213062167/job/158184266411) 首次分配，testDwellRoundTrip 174.550s 通过。第三段距顶11.667pt，两次 anchor-2。跳过第二段，第三段驻留，Home 未证实，经设置后台后独立进程重开、换件拒绝、恢复出处回跳通过。[原片](https://github.com/jinzhx2026/duo-reader/actions/runs/51213062167/artifacts/17613212382) display=1，382.56s，1959样本，末PTS380.975，末解码刻度228585/600，出处标记358.724s 最近样本差0.287s，最大间隔59.978s。未全片复看，连续性、跨屏及真机待验。
+
+手机 51202881952 第二段残边误选，662b24c 动态字高候选仅受控回归和上述 Duo 通过。51206611750 早后台夹具联合断言失败。下一步分别记录后台时刻、提交数并验证前台重新计时，手机主流程需独立验证新候选。保留1.4秒及严格来源、可见性断言，双端通过前不接入。
+
+[专项交接](https://github.com/jinzhx2026/duo-reader/blob/3b0c3c22f6f2ddb3db6752d6ea3a74a67eca5600/HANDOFF_273_RECOVERY.md)
+
 
 ## 2026-12-22 · 专项恢复索引
 
