@@ -1,0 +1,16 @@
+name: OrbitCourier
+targets:
+  OrbitCourier:
+    type: application
+    platform: iOS
+    sources: [Source]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jin.orbitcourier
+      SWIFT_VERSION: "5.0"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: OrbitCourier
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
