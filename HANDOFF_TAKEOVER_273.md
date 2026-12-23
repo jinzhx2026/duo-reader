@@ -24,6 +24,7 @@
 
 - [独立验收提交 8f8bb91](https://github.com/jinzhx2026/duo-reader/commit/8f8bb91a50efe1e0fe215a9d965e77e716370f96)：新增同进程对照及代次验证，只改工作流、测试夹具与诊断解析，不改产品。
 - 6 项离线断言、诊断夹具生成、Shell / YAML 检查及 50 项清单核对通过。Linux 不能代替 Xcode 编译或 iOS 验收。
-- [Duo 27.3 CI 51288751640](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640) 通过：原产品无夹具构建，合成 EPUB 第三段经正式按钮同进程进入两次、两次回原段，检查通过。首次／再次代次 9／15；点击至提交 0.944／0.101 秒，至 didStart 2.444／0.284 秒，至首 range 3.940／0.687 秒，均为 standard。仅为单组模拟器数据，不代表稳定提速或可听首声。[原速录屏与诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640/artifacts/17645792528) 已归档，未人工全片复看。iPhone 17 同版对照交由独立开发对话接续，尚待运行号。真机未验。
+- [Duo 27.3 CI 51288751640](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640) 通过：原产品无夹具构建，合成 EPUB 第三段经正式按钮同进程进入两次、两次回原段，检查通过。首次／再次代次 9／15；点击至提交 0.944／0.101 秒，至 didStart 2.444／0.284 秒，至首 range 3.940／0.687 秒，均为 standard。仅为单组模拟器数据，不代表稳定提速或可听首声。[原速录屏与诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/51288751640/artifacts/17645792528) 已归档，未人工全片复看。真机未验。
+- [iPhone 17 单独对照 51293748416](https://github.com/jinzhx2026/duo-reader/actions/runs/51293748416) 已派发并确认排队，候选提交 [903b22f](https://github.com/jinzhx2026/duo-reader/commit/903b22fd21a9b933799d5f2bd14d383020824c52) 仅改工作流；同一测试、相同 27.3 门槛，仅一个 phone 作业。不重派 Duo；等结果时复核现有 Duo 原片与诊断。
 - 以 **Xcode / 模拟器 SDK / 实际启动的 iOS 三者均 27.3** 为门槛；Duo 优先，iPhone 17 只作同版对照。注入、模拟布局、原生显示、真实姿态和真机分别记录。用原速录屏查问题，不用截图替代。
 - 同一专项同一时间只派一轮。CI/额度受限时先做录像复核、离线复现和备好下一轮；不退 27.2、不购买额度、不无条件重复失败。每轮在聊天报告提交、动作、可验证结果、未证实项和下一步；在版本库留可接手断点。
