@@ -20,7 +20,7 @@
 
 ## Files 27.3 · 尚未实际选择文件
 
-[独立供件交接](https://github.com/jinzhx2026/duo-reader/blob/b329344a39aed5d909376b35db80dbff23f1a871/HANDOFF_FILES_273.md) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/51254756617) 供件哈希通过，入馆时进程退出。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/51261569395) 系统选择器点中供件目录，未找到可点击文件。待解包退出报告和目录前后层级，不重跑旧作业。副本、原文、听书、全片复看未验，产品未变。
+[独立供件交接](https://github.com/jinzhx2026/duo-reader/blob/b329344a39aed5d909376b35db80dbff23f1a871/HANDOFF_FILES_273.md) · [Duo](https://github.com/jinzhx2026/duo-reader/actions/runs/51254756617) 供件哈希通过，入馆时进程退出。[手机](https://github.com/jinzhx2026/duo-reader/actions/runs/51261569395) 系统选择器点中供件目录，未找到可点击文件。已核对 SimMetalHost 101 GPU error 4、阅读器 102 失去同一服务。手机单击与[双击](https://github.com/jinzhx2026/duo-reader/actions/runs/51269609701)后仍在本机根目录，动态AX索引随后失效。未证明文件被过滤。[诊断断点](https://github.com/jinzhx2026/duo-reader/blob/dda3a6f91b8f239f0b4ab10dc25f744ec7e997d9/HANDOFF_FILES_273.md)。副本、原文、听书、全片复看未验，产品未变。
 
 ## E06 / F05 · 27.3 宽段双端通过，已选择性接入
 
