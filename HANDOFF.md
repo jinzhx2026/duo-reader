@@ -17,6 +17,9 @@
 [手机 13af395](https://github.com/jinzhx2026/duo-reader/actions/runs/51216704347) 同版单划后第二段仍可见21.33pt，第三段距顶37.33pt，anchor-1，主流程未过。[早后台 d6737be](https://github.com/jinzhx2026/duo-reader/actions/runs/51221647293) inactive +0.369s 后无误交，active 后1.602s首次提交。真实后台 +1.643s 晚于截止，早后台未验。下一步需独立验证手势落点与切换时序，不改阈值，暂不接入。Files、跨屏、真机与人工全片仍待验。[专项交接](https://github.com/jinzhx2026/duo-reader/blob/a00529482b21ab9175c1ed29ca284cd2988213a8/HANDOFF_273_RECOVERY.md)
 
 
+[手机宽段 01f87bb](https://github.com/jinzhx2026/duo-reader/actions/runs/51225656359) 单划实移144.333pt，两次第三段、驻留及后台重开通过。要点逐句选取，L62夹具错误期待两句全文，换件恢复未到。下次独立验证句级展示及全文回跳，之后再测同版Duo。[断点](https://github.com/jinzhx2026/duo-reader/blob/dce93046e85c582c2d034c9ed46d0b3879a3ddf5/HANDOFF_273_RECOVERY.md)
+
+
 ## 2026-12-22 · 专项恢复索引
 
 **验证分支产品基线仍为 `1dc9c7c`（F05 #433）。** 本次只更新两份文档。以下链接固定到各专项交接，含分支、命令和运行证据。专项代码、夹具及工作流均未接入本分支，运行号按各自工作流读取。
