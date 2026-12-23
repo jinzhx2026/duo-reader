@@ -589,11 +589,13 @@ struct StarAtlas: View {
                 Text("原文摘选  ·  按主题关联度挑选，依页序排列")
                     .font(.caption).foregroundStyle(palette.silver)
                 ForEach(graph.takeaways) { item in
-                    VStack(alignment: .leading, spacing: 10) {
-                        sourceTitle(item.source)
-                        Text(item.quote).font(.system(.body, design: .serif)).lineSpacing(5)
-                        actions(item.source, item.quote)
-                    }.padding(16).background(palette.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+                    checkedTopic(item.quote, [item.source]) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            sourceTitle(item.source)
+                            Text(item.quote).font(.system(.body, design: .serif)).lineSpacing(5)
+                            actions(item.source, item.quote)
+                        }.padding(16).background(palette.ice.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+                    }
                 }
             }.padding(18)
         }

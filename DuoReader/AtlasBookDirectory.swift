@@ -15,7 +15,15 @@ enum AtlasSourceCheck {
             let snapshot = CitationReview.Snapshot(key: source.key, revision: source.revision,
                 title: volume.title, paragraphs: opened.paragraphs)
             guard let book = CitationReview.eligible(record, storedKey: source.key, current: snapshot) else { return [] }
-            return record.seen.sorted().compactMap { index in
+            // Imported seen tracks the opening visit, not every scroll position.
+            // Only accept additional visits tied to this exact verified excerpt.
+            var visits = record.seen
+            for excerpt in record.extracts ?? [] where excerpt.dwellRevision == source.revision &&
+                excerpt.capturedRevision == source.revision && book.paragraphs.indices.contains(excerpt.index) &&
+                book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8) {
+                visits.insert(excerpt.index)
+            }
+            return visits.sorted().compactMap { index in
                 guard book.paragraphs.indices.contains(index), !book.paragraphs[index].isEmpty else { return nil }
                 return CitationReview.Evidence(key: source.key, title: book.title, revision: book.revision,
                     sentence: book.paragraphs[index], paragraph: index)

@@ -494,7 +494,7 @@ struct VolumeSnapshot: Sendable {
     }
 
     func capture(_ index: Int, key: String, quote: String, terms: [String],
-                 annotation: ReadingAnnotation? = nil, into record: inout ReadingRecord) {
+                 annotation: ReadingAnnotation? = nil, afterDwell: Bool = false, into record: inout ReadingRecord) {
         guard key == source.key, record.paragraphCount == paragraphs.count,
               paragraphs.indices.contains(index) else { return }
         // Revisiting an existing excerpt or editing a note must never certify
@@ -503,17 +503,91 @@ struct VolumeSnapshot: Sendable {
         let prior = record.extracts?.first { $0.index == index }
         let canVerify = prior == nil || prior?.capturedRevision == source.revision
         record.remember(index, text: quote, terms: terms,
-                        verifiedRevision: exact && quote.count <= 240 && canVerify ? source.revision : nil)
+                        verifiedRevision: exact && quote.count <= 240 && canVerify ? source.revision : nil,
+                        afterDwell: afterDwell && annotation == nil)
         if let annotation {
             let fresh = record.notes[index] == nil && exact && annotation.quote.utf8.elementsEqual(quote.utf8)
             record.annotate(index, annotation, verifiedRevision: fresh ? source.revision : nil)
         }
     }
 
+    func matchesFile(_ url: URL) -> Bool {
+        guard url == source.file, let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        var hash = SHA256()
+        var total = 0
+        do {
+            while let chunk = try handle.read(upToCount: 262144), !chunk.isEmpty {
+                total += chunk.count
+                guard total <= 128 << 20, !Task.isCancelled else { return false }
+                hash.update(data: chunk)
+            }
+        } catch { return false }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined() == source.digest
+    }
+
     func belongs(to key: String) -> Bool { source.key == key }
 }
 
+// Begin visible reading
+enum VisibleReading {
+    static func anchor(_ rows: [Int: CGRect], _ viewport: CGRect, _ preferred: Int?, em: CGFloat = 20) -> Int? {
+        guard !viewport.isEmpty else { return nil }
+        func visible(_ rect: CGRect) -> Bool {
+            // Ignore a clipped sliver. One scaled em remains attainable even
+            // for paragraphs much taller than the viewport.
+            let shown = rect.intersection(viewport)
+            return !shown.isEmpty && shown.height >= min(em, rect.height)
+        }
+        if let preferred {
+            guard let frame = rows[preferred], visible(frame) else { return nil }
+            return preferred
+        }
+        // VolumeText lays out the indexed paragraphs in ascending order.
+        return rows.compactMap { visible($0.value) ? $0.key : nil }.min()
+    }
+
+    static func candidate(_ anchor: Int?, _ active: Bool, _ idle: Bool,
+                          _ closing: Bool, _ current: Bool) -> Int? {
+        guard active, idle, !closing, current else { return nil }
+        return anchor
+    }
+}
+// End visible reading
+
+private struct ParagraphFrames: PreferenceKey {
+    static var defaultValue: [Int: CGRect] { [:] }
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, latest in latest })
+    }
+}
+
 struct VolumeText: View {
+    @Environment(\.scenePhase) private var readerScene
+    // Default .title3 is 20pt at Large, scaled with the paragraph font.
+    @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20
+    @State private var readingBounds = CGRect.zero
+    @State private var rowBounds: [Int: CGRect] = [:]
+    @State private var requestedParagraph: Int?
+    @State private var isStill = true
+
+    private var readingAnchor: Int? {
+        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)
+    }
+    private struct Dwell: Equatable {
+        let index: Int
+        let key: String
+        let revision: Int
+    }
+    private var dwell: Dwell? {
+        guard let i = VisibleReading.candidate(readingAnchor, readerScene == .active,
+                  isStill, closing || annotation != nil || lamp != nil,
+                  snapshot?.belongs(to: volume.storageKey) == true),
+              paragraphs.indices.contains(i),
+              store.index.volumes.contains(where: { $0.id == volume.id && $0.file == volume.file }) else { return nil }
+        return Dwell(index: i, key: volume.storageKey, revision: store.revision)
+    }
+
     let close: () -> Void
     let volume: OwnedVolume
     let viewport: BookViewport
@@ -563,7 +637,7 @@ struct VolumeText: View {
     private func closeBook() {
         guard !closing else { return }
         guard !paragraphs.isEmpty else { close(); return }
-        keep(position ?? reading.page)
+        keep(requestedParagraph ?? readingAnchor ?? reading.page)
         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
     }
     @State private var visibleTools = false
@@ -585,15 +659,30 @@ struct VolumeText: View {
                                     .onTapGesture(count: 2) {
                                         annotation = PageAddress(book: volume.storageKey, page: i)
                                     }
+                                    .background {
+                                        GeometryReader { proxy in
+                                            Color.clear.preference(key: ParagraphFrames.self,
+                                                value: [i: proxy.frame(in: .global)])
+                                        }
+                                    }
                                     .id(i)
                             }
                         }.scrollTargetLayout().padding()
                     }
                     .scrollPosition(id: $position, anchor: .top)
-                    // On the unfolded display the hidden status bar can leave zero
-                    // top inset. Keep a cited line below the system gesture edge.
-                    .padding(.top, citedParagraph == nil ? 0 : max(0, 28 - insets.top))
-                    .onChange(of: position) { if let position, !closing { keep(position) } }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
+                    .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
+                    .onScrollPhaseChange { _, phase in
+                        isStill = phase == .idle
+                        if phase == .interacting { requestedParagraph = nil }
+                    }
+                    .onChange(of: readingAnchor) {
+                        if let i = readingAnchor, !closing, lamp == nil { keep(i) }
+                    }
+                    // Hidden system overlays can leave the reader with no top inset.
+                    // Protect the first line on both ordinary and citation entry.
+                    .padding(.top, max(0, 28 - insets.top))
+
                 }
             }
             .foregroundStyle(Color(red: 0.14, green: 0.12, blue: 0.10))
@@ -608,7 +697,7 @@ struct VolumeText: View {
                             .accessibilityLabel("返回书架").accessibilityIdentifier("owned-close")
                         if !failed {
                             Button {
-                                let i = position ?? reading.page
+                                let i = requestedParagraph ?? readingAnchor ?? reading.page
                                 if paragraphs.indices.contains(i) {
                                     let next = LampText(paragraphs[i])
                                     if !next.lines.isEmpty { visibleTools = false; lamp = next }
@@ -637,9 +726,11 @@ struct VolumeText: View {
         .overlay {
             if let lamp {
                 ReadingLamp(section: store.directory.byBook[volume.storageKey]?.book.address.section ?? .literature,
-                            text: lamp, page: (position ?? reading.page) + 1, viewport: viewport, insets: insets,
-                            pages: paragraphs, bookTitle: volume.title, importedHeading: headings.keys.filter { $0 <= (position ?? reading.page) }.max().flatMap { headings[$0] }, startOnEntry: true, localImport: true, turn: { target, next in
+                            text: lamp, page: (requestedParagraph ?? readingAnchor ?? reading.page) + 1, viewport: viewport, insets: insets,
+                            pages: paragraphs, bookTitle: volume.title, importedHeading: headings.keys.filter { $0 <= (requestedParagraph ?? readingAnchor ?? reading.page) }.max().flatMap { headings[$0] }, startOnEntry: true, localImport: true, turn: { target, next in
+                    requestedParagraph = target
                     position = target
+                    keep(target)
                     self.lamp = next
                 }) { self.lamp = nil }
             }
@@ -652,14 +743,25 @@ struct VolumeText: View {
             do { try await Task.sleep(for: .milliseconds(reduced ? 150 : 620)) } catch { return }
             close()
         }
-        .task(id: position) {
-            guard let i = position, paragraphs.indices.contains(i) else { return }
+        .task(id: dwell) {
+            guard let ticket = dwell, let source = snapshot else { return }
+            let i = ticket.index
             try? await Task.sleep(for: .milliseconds(1400))
-            guard !Task.isCancelled, !closing, position == i else { return }
-            let excerpt = String(paragraphs[i].prefix(240))
-            let terms = await Task.detached(priority: .utility) { Self.subjects(excerpt) }.value
-            guard !Task.isCancelled, !closing, position == i else { return }
-            snapshot?.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, into: &reading)
+            guard !Task.isCancelled, dwell == ticket else { return }
+            let excerpt = String(source.paragraphs[i].prefix(240))
+            let url = store.url(volume)
+            let work = Task.detached(priority: .utility) { () -> [String]? in
+                let terms = Self.subjects(excerpt)
+                return source.matchesFile(url) ? terms : nil
+            }
+            let result = await withTaskCancellationHandler {
+                await work.value
+            } onCancel: {
+                work.cancel()
+            }
+            guard let terms = result, !Task.isCancelled, dwell == ticket,
+                  paragraphs[i].utf8.elementsEqual(source.paragraphs[i].utf8) else { return }
+            source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)
             reading.save(key: volume.storageKey, store: .standard)
         }
         .sheet(item: $annotation) { anchor in
@@ -686,6 +788,7 @@ struct VolumeText: View {
                 guard !paragraphs.isEmpty else { failed = true; return }
                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+                requestedParagraph = position
                 if let position { keep(position) }
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains("-passageUI") {

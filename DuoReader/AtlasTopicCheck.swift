@@ -22,6 +22,8 @@ struct AtlasTopicCheck<Content: View>: View {
         let topic: String
         let root: String?
         let addresses: [PageAddress]
+        // Removing a note can leave the same quote at the same in-memory address.
+        let annotations: [ReadingAnnotation?]
         let volumes: [OwnedVolume]
         let active: Bool
     }
@@ -30,6 +32,7 @@ struct AtlasTopicCheck<Content: View>: View {
 
     var body: some View {
         let request = Request(topic: topic, root: root, addresses: hits.map(\.address),
+                              annotations: hits.map(\.annotation),
                               volumes: store.index.volumes, active: phase == .active)
         Group {
             if !request.active || checked != request {
