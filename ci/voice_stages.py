@@ -138,14 +138,54 @@ def report(events):
     lines.append("ACOUSTIC_FIRST_SOUND=UNMEASURED")
     return "\n".join(lines) + "\n"
 
+def warm_pair(events):
+    """Check two separately attributable entries in one process-local trace."""
+    bounds = [(i, e["stage"]) for i, e in enumerate(events) if e["stage"] in ("tap", "close")]
+    require([stage for _, stage in bounds] == ["tap", "close", "tap", "close"])
+    seen = set()
+    results = []
+    for n, ((start, _), (end, _)) in enumerate(zip(bounds[::2], bounds[1::2]), 1):
+        stages = events[start + 1:end]
+        entries = [e for e in stages if e["stage"] == "entry"]
+        requests = [e for e in stages if e["stage"] == "request"]
+        require(len(entries) == 1 and requests)
+        entry, request = entries[0], requests[0]
+        g, s = request["generation"], request["speaker"]
+        require(g > 0 and s > 0 and entry["speaker"] == s and stages.index(entry) < stages.index(request))
+        generations = {e["generation"] for e in requests}
+        require(0 not in generations and not (generations & seen))
+        seen.update(generations)
+        require(not any(e["generation"] in generations and e["stage"] == "submitted" for e in events[end + 1:]))
+        phases = []
+        for kind in ("submitted", "didStart", "range"):
+            matches = [e for e in stages if e["generation"] == g and e["speaker"] == s and e["stage"] == kind]
+            require(len(matches) == 1)
+            phases.append(matches[0])
+        require(stages.index(request) < stages.index(phases[0]) < stages.index(phases[1]) < stages.index(phases[2]))
+        values = [(e["ns"] - events[start]["ns"]) / 1e6 for e in phases]
+        quality = ["standard", "enhanced", "premium"][phases[0]["quality"]]
+        results.append(f"A04 entry={n} generation={g} quality={quality} tap_to_submit_ms={values[0]:.3f} "
+                       f"tap_to_didStart_ms={values[1]:.3f} tap_to_first_range_ms={values[2]:.3f}")
+    return "\n".join(results) + "\n"
+
+
 if __name__ == "__main__":
     try:
         events = json.loads(Path(sys.argv[1]).read_bytes())
         summary = report(events)
     except (OSError, ValueError, TypeError, KeyError):
         raise SystemExit("A04 missing or invalid metadata; no result")
-    Path(sys.argv[2]).write_text(summary)
+    path = Path(sys.argv[2])
+    path.write_text(summary)
     print(summary, end="")
-    kinds = [e["stage"] for e in events]
-    if kinds.count("tap") != 1 or not {"entry", "request", "close"} <= set(kinds):
-        raise SystemExit("A04 incomplete entry/close observation")
+    if sys.argv[3:4] == ["1"]:
+        try:
+            pair = warm_pair(events)
+        except ValueError:
+            raise SystemExit("A04 pair missing separate request/submit/start/range/close evidence")
+        path.write_text(summary + pair)
+        print(pair, end="")
+    else:
+        kinds = [e["stage"] for e in events]
+        if kinds.count("tap") != 1 or not {"entry", "request", "close"} <= set(kinds):
+            raise SystemExit("A04 incomplete entry/close observation")

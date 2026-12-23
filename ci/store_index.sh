@@ -2,6 +2,9 @@
 set -euo pipefail
 bash -n "$0"
 python3 -B ci/check_roadmap.py
+if [[ "${A04_WARM_PAIR:-0}" == 1 ]]; then
+  [[ "${A04_TRACE:-0}" == 1 ]]
+fi
 # Instrument only this disposable CI checkout. The production parser and store
 # remain in use. No probe source is part of the ordinary application target.
 if git log -1 --format=%B | grep -Fq "[selection-gate]"; then
@@ -195,6 +198,9 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
     if [[ "${A04_TRACE:-0}" == 1 ]]; then
       test ! -e "$base/a04-stages.json"
       listen_target=A04TraceTests/testOneEPUBEntry
+      if [[ "${A04_WARM_PAIR:-0}" == 1 ]]; then
+        listen_target=A04TraceTests/testEPUBReentryInSameProcess
+      fi
       listen_exclude=""
     elif [[ "${AUDIO_GATE:-}" == 1 ]]; then
       listen_target=ImportedAudioTests/testEPUBReturn
@@ -215,7 +221,7 @@ if [[ "${READ_CITATION:-false}" == true ]]; then
       DUO_HINGE_FLAG="$DUO_HINGE_FLAG" || result=1
     base="$(sim get_app_container "$id" data)/Documents"
     if [[ "${A04_TRACE:-0}" == 1 ]]; then
-      python3 -B ci/voice_stages.py "$base/a04-stages.json" citation-proof/a04-summary.txt || result=1
+      python3 -B ci/voice_stages.py "$base/a04-stages.json" citation-proof/a04-summary.txt "${A04_WARM_PAIR:-0}" || result=1
     elif [[ "${AUDIO_GATE:-}" == 1 ]]; then
       python3 -B ci/selection_gate.py "$base" || result=1
     else
