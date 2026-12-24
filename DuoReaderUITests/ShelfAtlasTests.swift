@@ -1,4 +1,7 @@
 import XCTest
+#if HAS_XCUI_HINGE
+import XCUIAutomation
+#endif
 
 // Fresh install, portrait, Duo closed first, then iPhone 17. Require Xcode,
 // simulator SDK and booted iOS 27.3. After xcodegen and build-for-testing:
@@ -9,6 +12,55 @@ import XCTest
 @MainActor
 final class ShelfAtlasTests: XCTestCase {
     func testFixedPageRoundTrip() throws {
+        try exerciseShelf(recordTurnOnly: false)
+    }
+
+    #if SHELF76
+    // Only run through ci/record_shelf76.py on a fresh, closed Duo simulator.
+    func testShelfTurn76() throws {
+        try runOnClosedDuo(reopenOnly: false)
+    }
+
+    func testShelfReopenPage2() throws {
+        try runOnClosedDuo(reopenOnly: true)
+    }
+
+    private func runOnClosedDuo(reopenOnly: Bool) throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        let device = XCUIDevice.shared
+        let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
+        let original = hinge.angle
+        defer { hinge.angle = original }
+        hinge.angle = 0
+        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly)
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+        #else
+        XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
+        #endif
+    }
+    #endif
+
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false) throws {
+        // Runner sandbox only. No changes to the application under test.
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
+        func signal(_ name: String, _ phase: String) throws {
+            guard recordTurnOnly || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let path = folder.appendingPathComponent(name + "." + phase)
+            try Data(String(Date().timeIntervalSince1970).utf8).write(to: path, options: .atomic)
+            let ack = path.appendingPathExtension("ack")
+            let limit = ProcessInfo.processInfo.systemUptime + 55
+            while !FileManager.default.fileExists(atPath: ack.path) {
+                guard ProcessInfo.processInfo.systemUptime < limit else {
+                    throw NSError(domain: "Shelf76", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "Recorder timeout: \(name).\(phase)"
+                    ])
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            print("SHELF76 \(name) \(phase) \(Date().timeIntervalSince1970)")
+        }
         continueAfterFailure = false
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
@@ -27,6 +79,15 @@ final class ShelfAtlasTests: XCTestCase {
         let cover = app.buttons["enter-library"]
         XCTAssertTrue(cover.waitForExistence(timeout: 60), "未进入书馆开屏")
         XCTAssertEqual(app.state, .runningForeground)
+        if recordTurnOnly || reopenOnly {
+            #if HAS_XCUI_HINGE
+            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+            XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+            #endif
+            XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+            XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+        }
+        try signal("01-enter", "start")
         // Same full-window entry gesture as ReadingModeVideoTests.listeningRoundTrip.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(cover.waitForNonExistence(timeout: 95), "开屏未退场")
@@ -37,11 +98,16 @@ final class ShelfAtlasTests: XCTestCase {
         let ink = app.staticTexts["ink-1-0"]
         let sentence = "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。"
 
-        func openBook() {
+        func openBook() throws {
             XCTAssertEqual(app.state, .runningForeground)
             let book = app.buttons["volume-0"]
             XCTAssertTrue(book.waitForExistence(timeout: 60), "书架没有显示第一本书")
             XCTAssertEqual(book.label, "雾港来信", "书架顺序改变，不能替换测试书")
+            if recordTurnOnly {
+                XCTAssertTrue(book.wait(for: \.isHittable, toEqual: true, timeout: 20))
+                try signal("01-enter", "end")
+                try signal("02-book", "start")
+            }
             tap("volume-0")
             XCTAssertTrue(controls.waitForExistence(timeout: 60), "固定版阅读页未出现")
         }
@@ -67,14 +133,50 @@ final class ShelfAtlasTests: XCTestCase {
             tap(id)
         }
 
-        openBook()
+        try openBook()
         XCTAssertTrue(first.waitForExistence(timeout: 30), "需全新安装，从固定版第 1 页开始")
         XCTAssertFalse(second.exists, "当前为双页，请确认 Duo 已折叠且手机竖屏")
         XCTAssertTrue(app.frame.height > app.frame.width, "需要竖屏")
+        try signal("02-book", "end")
+        try signal("03-turn76", "start")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
         start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         verifyText("翻页后")
+        if recordTurnOnly {
+            try signal("03-turn76", "end")
+            return
+        }
+
+        if reopenOnly {
+            let pageBefore = second.label
+            let textBefore = ink.label
+            XCTAssertEqual(app.state, .runningForeground)
+            try signal("05-return", "start")
+            print("REOPEN_BEFORE", pageBefore, textBefore)
+            tool("返回书架")
+            XCTAssertTrue(controls.waitForNonExistence(timeout: 30), "阅读工具未退出")
+            XCTAssertTrue(second.waitForNonExistence(timeout: 15), "第 2 页仍在前台")
+            XCTAssertTrue(ink.waitForNonExistence(timeout: 15), "原正文未退场")
+            let shelfBook = app.buttons["volume-0"]
+            XCTAssertTrue(shelfBook.waitForExistence(timeout: 60), "未返回真实书架")
+            XCTAssertTrue(shelfBook.wait(for: \.isHittable, toEqual: true, timeout: 30),
+                          "书架书目仍不可点击")
+            XCTAssertEqual(shelfBook.label, "雾港来信")
+            XCTAssertEqual(app.state, .runningForeground)
+            print("REOPEN_SHELF", shelfBook.label)
+            try signal("05-return", "end")
+
+            try signal("06-reopen", "start")
+            try openBook()
+            verifyText("书架重开后")
+            XCTAssertEqual(second.label, pageBefore)
+            XCTAssertEqual(ink.label, textBefore)
+            XCTAssertEqual(app.state, .runningForeground)
+            print("REOPEN_AFTER", second.label, ink.label)
+            try signal("06-reopen", "end")
+            return
+        }
 
         tool("reading-appearance")
         let font = app.buttons["desk-font"]
@@ -98,7 +200,7 @@ final class ShelfAtlasTests: XCTestCase {
         verifyText("星图关闭后")
         tool("返回书架")
         XCTAssertTrue(controls.waitForNonExistence(timeout: 30), "阅读页未退出")
-        openBook()
+        try openBook()
         verifyText("归架重开后")
     }
 }

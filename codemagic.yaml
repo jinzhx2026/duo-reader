@@ -1,0 +1,91 @@
+# Select this branch manually, with at least 25 free M2 minutes available.
+workflows:
+  duo-reopen-273:
+    name: Duo 27.3 - reopen page two in the same session
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: "27.3"
+    scripts:
+      - name: Check source and run one closed Duo test
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          test "$CM_TRIGGER_SOURCE" = api
+          test "$CM_PULL_REQUEST" = false
+          test "$CM_BRANCH" = codex/shelf-atlas-273
+          test "$(git rev-parse HEAD)" = "$CM_COMMIT"
+          git diff --quiet HEAD --
+          mkdir citation-proof
+          out=citation-proof
+          git rev-parse HEAD | tee "$out/source.txt"
+          xcodebuild -version | tee "$out/toolchain.txt"
+          grep -Fx 'Xcode 27.3' "$out/toolchain.txt"
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "Simulator SDK $sdk" >> "$out/toolchain.txt"
+          test "$sdk" = 27.3
+          if ! xcrun --sdk iphonesimulator metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk iphonesimulator metal --version
+          fi
+          if ! command -v xcodegen >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen generate
+          export DUO_UDID
+          DUO_UDID=$(xcrun simctl create Reopen com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          model=$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)
+          ios=$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)
+          echo "$DUO_UDID $model iOS $ios" | tee "$out/device.txt"
+          test "$model" = iPhone19,4 && test "$ios" = 27.3 || exit 1
+          args=(-project DuoReader.xcodeproj -scheme DuoReader -configuration Debug
+                -destination "platform=iOS Simulator,id=$DUO_UDID" -derivedDataPath build)
+          xcodebuild build-for-testing -quiet "${args[@]}" IPHONEOS_DEPLOYMENT_TARGET=27.3 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="HAS_XCUI_HINGE SHELF76" \
+            2>&1 | tee "$out/build.log"
+          # Copy only this new device's audit files, even on a failed XCTest.
+          collect() {
+            set +e
+            if test -d "$out/Reopen.xcresult"; then
+              ditto -c -k --keepParent "$out/Reopen.xcresult" "$out/Reopen.xcresult.zip"
+            fi
+            if data=$(xcrun simctl get_app_container "$DUO_UDID" com.jin.duoreader data); then
+              for file in shelf-events.tsv turns.jsonl; do
+                if test -s "$data/tmp/$file"; then
+                  cp "$data/tmp/$file" "$out/"
+                else
+                  echo "$file unavailable" >> "$out/missing.txt"
+                fi
+              done
+            else
+              echo "App container unavailable" >> "$out/missing.txt"
+            fi
+          }
+          trap collect EXIT
+          python3 -B ci/record_shelf76.py xcodebuild test-without-building "${args[@]}" \
+            -parallel-testing-enabled NO -resultBundlePath "$out/Reopen.xcresult" \
+            -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfReopenPage2 \
+            2>&1 | tee "$out/test.log"
+          trap - EXIT
+          (collect)
+          test -s "$out/Reopen.xcresult.zip"
+          test -s "$out/turns.jsonl"
+          grep -Eq 'Executed 1 test, with 0 failures|testShelfReopenPage2.*passed' "$out/test.log"
+          python3 -B - <<'PY'
+          from pathlib import Path
+          out = Path("citation-proof")
+          rows = [s.split("\t") for s in (out / "shelf-events.tsv").read_text().splitlines()]
+          pids = {int(row[0]) for row in rows}
+          stages = iter(row[3] for row in rows)
+          if len(pids) != 1 or not all(s in stages for s in ("reading", "returning", "returned", "reading")):
+              raise SystemExit("Same-process return and reopen unconfirmed; inspect the audit and clips")
+          print("Single app PID", pids.pop(), "- review 05-return and 06-reopen at original speed")
+          PY
+    artifacts:
+      - citation-proof/*.mp4
+      - citation-proof/*.jsonl
+      - citation-proof/*.tsv
+      - citation-proof/*.txt
+      - citation-proof/*.log
+      - citation-proof/*.zip
