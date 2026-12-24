@@ -44,6 +44,9 @@ finish() {
   trap - EXIT
   set +e
   echo "$rc" > "$out/exit.txt"
+  if [ "$mode" = inner ] && [ -s "$out/13-inner-gate.mp4" ]; then
+    (cd "$out" && shasum -a 256 13-inner-gate.mp4 > gate-sha256.txt)
+  fi
   if [ "$rc" -ne 0 ] && [ -d "$bundle" ] && [ ! -e "$out/Open.xcresult.zip" ]; then
     ditto -c -k --keepParent "$bundle" "$out/Open.xcresult.zip"
   fi
@@ -69,6 +72,8 @@ test -s "$out/$clip.mp4"
 if [ "$mode" = opening ] || [ "$mode" = inner ]; then
   test -s "$out/opening-events.tsv"
   if [ "$mode" = inner ]; then
+    test -s "$out/13-inner-gate.mp4"
+    test -s "$out/gate-displays.txt"
     test -s "$out/inner-displays.txt"
     test -s "$out/opening-device.json"
     ditto -c -k --keepParent "$bundle" "$out/Open.xcresult.zip"
@@ -87,7 +92,12 @@ result=json.loads((p/'tests.json').read_text())
 assert result.get('passedTests') == result.get('totalTestCount') == 1
 recorded=[x['sha256'] for x in map(json.loads,(p/'clips.jsonl').read_text().splitlines()) if x.get('clip')==os.environ['DUO_CLIP'] and x.get('phase')=='original']
 assert recorded == [(p/'SHA256SUMS.txt').read_text().split()[0]]
-if os.environ['DUO_OPEN_VERIFY_MODE'] == 'paper':
+if os.environ['DUO_OPEN_VERIFY_MODE'] == 'inner':
+    import hashlib
+    gate = [x['sha256'] for x in map(json.loads, (p/'clips.jsonl').read_text().splitlines())
+            if x.get('clip') == '13-inner-gate' and x.get('phase') == 'original']
+    assert gate == [hashlib.sha256((p/'13-inner-gate.mp4').read_bytes()).hexdigest()]
+elif os.environ['DUO_OPEN_VERIFY_MODE'] == 'paper':
     rows = [json.loads(line) for line in (p/'turns.jsonl').read_text().splitlines()]
     assert len(rows) == 4, rows
     for i, (row, base, target, direction) in enumerate(zip(rows, [0,1,1,2], [1,None,2,1], [1,1,1,-1])):

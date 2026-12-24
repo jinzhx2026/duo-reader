@@ -52,11 +52,11 @@ final class ShelfAtlasTests: XCTestCase {
         let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        func signal(_ phase: String) throws {
-            let file = directory.appendingPathComponent("13-inner-book." + phase)
+        func signal(_ phase: String, clip: String = "13-inner-book") throws {
+            let file = directory.appendingPathComponent(clip + "." + phase)
             let timestamp = Date().timeIntervalSince1970
             try Data(String(timestamp).utf8).write(to: file, options: .atomic)
-            print("INNER-OPEN", phase, timestamp, hinge.angle)
+            print("INNER-OPEN", clip, phase, timestamp, hinge.angle)
             if phase == "tap" { return }
             let ack = file.appendingPathExtension("ack")
             XCTAssertTrue(waitUntil(55) { FileManager.default.fileExists(atPath: ack.path) },
@@ -69,10 +69,26 @@ final class ShelfAtlasTests: XCTestCase {
         app.launchArguments += ["-shelfAudit", "-openingTimelineAudit", "-hingeFeedback"]
         app.launch()
         let gate = app.buttons["enter-library"]
-        XCTAssertTrue(gate.waitForExistence(timeout: 60))
         XCTAssertTrue(waitUntil(25, onInner), "开屏未进入 Duo 内屏 \(app.frame)")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        let entry = "13-inner-gate"
+        try signal("start", clip: entry)
+        let found = gate.waitForExistence(timeout: 60)
+        let hittable = found && gate.wait(for: \.isHittable, toEqual: true, timeout: 20)
+        print("INNER-GATE", Date().timeIntervalSince1970, hinge.angle, app.frame,
+              "found", found, "hittable", hittable, gate.exists ? gate.frame : .zero)
+        guard hittable, onInner(), gate.isEnabled, !gate.frame.isEmpty else {
+            try signal("end", clip: entry)
+            XCTFail("内屏 enter-library 未就绪，未发出点击")
+            return
+        }
+        // Let XCTest resolve the button's native hit point on the active display.
+        try signal("tap", clip: entry)
+        gate.tap()
+        let dismissed = gate.waitForNonExistence(timeout: 95)
+        print("INNER-GATE dismissed", dismissed, Date().timeIntervalSince1970, hinge.angle)
+        try signal("end", clip: entry)
+        XCTAssertTrue(dismissed, "已实点 enter-library，开屏未退场，请核对 threshold-tap")
+        XCTAssertTrue(onInner(), "入馆后离开内屏")
         let book = app.buttons["volume-0"]
         let zone = app.buttons["zone-0"]
         XCTAssertTrue(book.waitForExistence(timeout: 60))

@@ -76,7 +76,13 @@ def clip(name, io, screen, test, start):
             require(proc.poll() is None and test.poll() is None, "Exited before action")
             ack(start)
             event(name, "released")
-            end = wait_for(test, start.parent, name + ".end", start.stat().st_mtime)
+            try:
+                end = wait_for(test, start.parent, name + ".end", start.stat().st_mtime)
+            finally:
+                # Preserve the request even when XCTest exits during the native tap.
+                tap = start.with_suffix(".tap")
+                if name == "13-inner-gate" and tap.exists():
+                    event(name, "tap-command", runner=float(tap.read_text()))
             if name == "13-inner-book":
                 event(name, "tap-command", runner=float(end.with_suffix(".tap").read_text()))
             event(name, "result", runner=float(end.read_text()))
@@ -104,7 +110,7 @@ def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
     if only == [prefix + "testShelfInnerFirstOpen"]:
-        return ("13-inner-book",)
+        return ("13-inner-gate", "13-inner-book")
     if only == [prefix + "testShelfNaturalOpen"]:
         return ("02-book",)
     if only in ([prefix + "testShelfPaperLandings"], [prefix + "testShelfPaperStack"]):
@@ -231,16 +237,33 @@ def check_opening(raw, since, clips):
             "Opening events out of order or outside recorder handshake")
 
 
-def check_inner_opening(raw, since, clips):
-    phases = [c for c in clips if c["clip"] == "13-inner-book" and c["epoch"] >= since]
+def inner_window(name, since, clips):
+    phases = [c for c in clips if c["clip"] == name and c["epoch"] >= since]
     require([c["phase"] for c in phases] ==
             ["mapping", "request", "ready", "released", "tap-command", "result", "stop"],
-            "Incomplete inner recording handshake")
+            f"Incomplete {name} handshake")
     mapping, request, ready, release, tap, result, stop = phases
     require(mapping["panel"] == "LCD-1" and mapping["inner"] == request["display"]
             and stop["alive"] and stop["exit"] == 0 and stop["size"] > 0, "Incorrect or interrupted inner recording")
+    require(request["epoch"] <= ready["epoch"] <= release["epoch"] <= tap["runner"]
+            < result["runner"] <= result["epoch"] < stop["epoch"],
+            f"Action outside {name} recording window")
+    return request["epoch"], tap["runner"], result["runner"], stop["epoch"]
+
+
+def check_inner_opening(raw, since, clips):
     expected = ["picked", "opening", "spread-fit", "expanding", "reading"]
     rows = [line.split("\t", 3) for line in raw.splitlines() if line]
+    gate_tags = ["threshold-shown", "threshold-tap", "threshold-ready", "threshold-dismissed"]
+    gate = [(int(pid), float(epoch), tag) for pid, _, epoch, tag in rows
+            if float(epoch) >= since and tag in gate_tags + ["entry-source-programmatic"]]
+    require([r[2] for r in gate] == gate_tags and len({r[0] for r in gate}) == 1,
+            f"Missing or repeated native entry: {gate}")
+    _, gate_tap, gate_end, gate_stop = inner_window("13-inner-gate", since, clips)
+    require(gate[0][1] <= gate_tap <= gate[1][1] <= gate[2][1] <= gate[3][1] <= gate_end,
+            "Native entry outside gate recording")
+    book_start, book_tap, book_end, _ = inner_window("13-inner-book", since, clips)
+    require(gate_stop <= book_start, "Overlapping inner recordings")
     events = [(int(pid), float(uptime), float(epoch), tag)
               for pid, uptime, epoch, tag in rows if float(epoch) >= since
               and tag in expected + ["withdraw", "fold-back", "returned", "returning"]]
@@ -248,9 +271,8 @@ def check_inner_opening(raw, since, clips):
             f"Expected one fresh spread, got {events}")
     require(all(a[1] < b[1] and a[2] <= b[2] for a, b in zip(events, events[1:])),
             "Reordered inner milestones")
-    require(request["epoch"] <= ready["epoch"] <= release["epoch"] <= tap["runner"]
-            <= events[0][2] < events[-1][2] <= result["runner"] <= result["epoch"] < stop["epoch"],
-            "Tap, opening or stable spread outside recording window")
+    require(gate[0][0] == events[0][0] and book_tap <= events[0][2] < events[-1][2] <= book_end,
+            "Changed app process or book opened outside recording")
 
 
 def main(command):
@@ -273,7 +295,7 @@ def main(command):
     mapping = shell(*io, "enumerate")
     (OUT / "displays.txt").write_text(mapping)
     names = selected_clips(command)
-    inner_open = names == ("13-inner-book",)
+    inner_open = names == ("13-inner-gate", "13-inner-book")
     screen = None if inner_open else display(mapping)
     bundle = None
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
@@ -310,9 +332,10 @@ def main(command):
                 require(b"\treturned" in prior and b"\treading" in prior, "First process did not finish reshelving")
                 (OUT / "before-restart.tsv").write_bytes(prior)
             if inner_open:
-                # Re-enumerate after the native hinge has opened and the shelf is ready.
+                # Re-read the active panel for each independent take.
                 live = shell(*io, "enumerate")
-                (OUT / "inner-displays.txt").write_text(live)
+                target = "gate-displays.txt" if name == "13-inner-gate" else "inner-displays.txt"
+                (OUT / target).write_text(live)
                 screen = display(live, "LCD-1")
                 if re.search(r"(?m)^\s*\(\d+\) +LCD:\s*$", live):
                     require(display(live) != screen, "LCD and LCD-1 IDs collide")
@@ -337,7 +360,7 @@ def main(command):
                 validator = check_inner_opening if inner_open else check_opening
                 validator(raw.decode(), since, clips)
             except Exception as exc:
-                event(names[0], "unverified", reason=str(exc))
+                event("inner-first-open" if inner_open else names[0], "unverified", reason=str(exc))
                 if not failed:
                     raise
         if names == ("03-turn76",):
