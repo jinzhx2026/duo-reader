@@ -25,6 +25,10 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: true)
     }
 
+    func testShelfColdReopenPage2() throws {
+        try runOnClosedDuo(reopenOnly: true, coldStart: true)
+    }
+
     // Use a fresh disposable Duo. Keep the hinge open through the final capture.
     func testShelfUnfoldPage2() throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
@@ -61,14 +65,14 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
-    private func runOnClosedDuo(reopenOnly: Bool) throws {
+    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
         let original = hinge.angle
         defer { hinge.angle = original }
         hinge.angle = 0
-        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly)
+        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -76,7 +80,7 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
@@ -344,6 +348,19 @@ final class ShelfAtlasTests: XCTestCase {
             try signal("05-return", "end")
 
             try signal("06-reopen", "start")
+            if coldStart {
+                app.terminate()
+                XCTAssertTrue(app.wait(for: .notRunning, timeout: 20), "App 进程没有退出")
+                print("COLD stopped", Date().timeIntervalSince1970)
+                app.launch()
+                XCTAssertEqual(app.state, .runningForeground)
+                print("COLD launched", Date().timeIntervalSince1970)
+                XCTAssertTrue(cover.waitForExistence(timeout: 60), "没有进入新的开屏")
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                XCTAssertTrue(cover.waitForNonExistence(timeout: 95), "新启动开屏未退场")
+                XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+                XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+            }
             try openBook()
             verifyText("书架重开后")
             XCTAssertEqual(second.label, pageBefore)
