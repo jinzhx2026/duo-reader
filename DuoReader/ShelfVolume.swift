@@ -4,8 +4,10 @@ import UIKit
 /// Local +Z points out of the shelf, +X is the front cover.
 @MainActor
 enum ShelfVolume {
+    private static let mistEditionKey = "reader.sample.mist"
+
     #if targetEnvironment(simulator)
-    private static let probeKey = "reader.sample.mist"
+    private static let probeKey = mistEditionKey
     private static let probing = ArchiveAudit.enabled &&
         ProcessInfo.processInfo.arguments.contains("-ribbonMaterialAudit")
     private static var lastSample = ""
@@ -97,18 +99,17 @@ enum ShelfVolume {
         }
         let printMaterial = BoundEdition.bind(BoundEdition.jacket(book), fallback: UIColor(book.color))
         var material: RealityKit.Material = printMaterial
+        // Preserve the A01 printed plate under the dark shelf lighting.
+        // Other editions keep their existing finish until verified separately.
+        if book.storageKey == mistEditionKey, let texture = printMaterial.baseColor.texture {
+            var printOnly = UnlitMaterial(color: UIColor.white)
+            printOnly.color = .init(tint: .white, texture: .init(texture.resource))
+            material = printOnly
+        }
         #if targetEnvironment(simulator)
-        // A01 diagnostic only. Reuse the same printed texture on the same front plane.
-        if ArchiveAudit.enabled && book.storageKey == probeKey &&
-            ProcessInfo.processInfo.arguments.contains("-jacketMaterialAudit") {
-            if let texture = printMaterial.baseColor.texture {
-                var printOnly = UnlitMaterial(color: UIColor.white)
-                printOnly.color = .init(tint: .white, texture: .init(texture.resource))
-                material = printOnly
-                ArchiveAudit.record("jacket-material key=\(probeKey) texture=present finish=unlit")
-            } else {
-                ArchiveAudit.record("jacket-material key=\(probeKey) texture=missing finish=original")
-            }
+        if ArchiveAudit.enabled && book.storageKey == mistEditionKey {
+            let hasTexture = printMaterial.baseColor.texture != nil
+            ArchiveAudit.record("jacket-material key=\(mistEditionKey) texture=\(hasTexture ? "present" : "missing") finish=\(hasTexture ? "unlit" : "original") source=default")
         }
         #endif
         let cover = ModelEntity(mesh: .generatePlane(width: extent - 0.003, height: h - 0.003),
