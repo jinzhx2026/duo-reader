@@ -173,7 +173,8 @@ final class ShelfAtlasTests: XCTestCase {
             func matches(_ open: Bool) -> Bool {
                 guard app.state == .runningForeground, controls.exists,
                       let value = controls.value as? String else { return false }
-                let fields = Set(value.split(separator: " ").map(String.init))
+                let tokens = value.split(separator: " ")
+                let fields = Set(tokens.map(String.init))
                 let expected: Set<String> = [
                     "source=api", "mode=book", "anchor=2", open ? "status=open" : "status=closed",
                     open ? "axis=vertical" : "axis=none", open ? "pages=1,2" : "pages=2"
@@ -185,19 +186,29 @@ final class ShelfAtlasTests: XCTestCase {
                       second.exists, ink.exists, ink.label == before else { return false }
                 let frame = app.frame
                 let right = ink.frame
-                guard !right.isEmpty, frame.contains(right) else { return false }
+                guard !right.isEmpty else { return false }
                 if !open {
-                    return !first.exists && !leftInk.exists
+                    return frame.contains(right) && !first.exists && !leftInk.exists
                         && abs(frame.width - 466) <= 1 && abs(frame.height - 678) <= 1
                 }
+                // XCUI may report the panel in portrait while both text frames
+                // use the reader's landscape coordinates. Check each separately.
                 guard abs(min(frame.width, frame.height) - 669) <= 1,
                       abs(max(frame.width, frame.height) - 951) <= 1,
-                      first.exists, leftInk.exists, leftInk.label == leftText,
-                      let token = fields.first(where: { $0.hasPrefix("seam=") }),
-                      let seam = Double(token.dropFirst(5)) else { return false }
-                let split = frame.minX + CGFloat(seam)
+                      first.exists, leftInk.exists, leftInk.label == leftText else { return false }
+                let sizes = tokens.filter { $0.hasPrefix("size=") }
+                let seams = tokens.filter { $0.hasPrefix("seam=") }
+                guard sizes.count == 1, seams.count == 1 else { return false }
+                let dimensions = sizes[0].dropFirst(5).split(separator: "x", omittingEmptySubsequences: false)
+                guard dimensions.count == 2, let width = Int(dimensions[0]), let height = Int(dimensions[1]),
+                      width == 951, height == 669,
+                      let seam = Double(seams[0].dropFirst(5)), seam.isFinite else { return false }
+                let logical = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
+                let split = CGFloat(seam)
                 let left = leftInk.frame
-                return !left.isEmpty && frame.contains(left) && left.maxX <= split && right.minX >= split
+                return split == logical.midX && !left.isEmpty
+                    && logical.contains(left) && logical.contains(right)
+                    && left.maxX <= split && right.minX >= split
                     && first.frame.midX < split && second.frame.midX > split
             }
 
