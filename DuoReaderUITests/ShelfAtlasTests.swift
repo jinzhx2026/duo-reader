@@ -29,6 +29,10 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: true, coldStart: true)
     }
 
+    func testShelfRibbonCloseup() throws {
+        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true)
+    }
+
     // Use a fresh disposable Duo. Keep the hinge open through the final capture.
     func testShelfUnfoldPage2() throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
@@ -65,14 +69,14 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
-    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false) throws {
+    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
         let original = hinge.angle
         defer { hinge.angle = original }
         hinge.angle = 0
-        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart)
+        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -80,13 +84,14 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
             guard recordTurnOnly || (unfold && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
-                    || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
+                    || (reopenOnly && !shelfRibbon && ["05-return", "06-reopen"].contains(name))
+                    || (shelfRibbon && ["10-shelf-before", "11-shelf-after"].contains(name)) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let path = folder.appendingPathComponent(name + "." + phase)
             try Data(String(Date().timeIntervalSince1970).utf8).write(to: path, options: .atomic)
@@ -173,6 +178,22 @@ final class ShelfAtlasTests: XCTestCase {
                               "长按未显示阅读工具：\(id)")
             }
             tap(id)
+        }
+
+        if shelfRibbon {
+            let volume = app.buttons["volume-0"]
+            XCTAssertTrue(volume.waitForExistence(timeout: 60), "未进入可操作的书架")
+            let gallery = app.buttons["zone-0"]
+            if !gallery.exists || !gallery.isHittable { tap("library-categories") }
+            tap("zone-0")
+            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"),
+                                                    object: gallery)
+            XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 20), .completed, "文学书架近景未就绪")
+            XCTAssertTrue(volume.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            XCTAssertEqual(volume.label, "雾港来信")
+            try signal("10-shelf-before", "start")
+            XCTAssertEqual(app.state, .runningForeground)
+            try signal("10-shelf-before", "end")
         }
 
         try openBook()
@@ -345,6 +366,13 @@ final class ShelfAtlasTests: XCTestCase {
             XCTAssertEqual(shelfBook.label, "雾港来信")
             XCTAssertEqual(app.state, .runningForeground)
             print("REOPEN_SHELF", shelfBook.label)
+            if shelfRibbon {
+                try signal("11-shelf-after", "start")
+                XCTAssertTrue(shelfBook.isHittable)
+                XCTAssertEqual(app.state, .runningForeground)
+                try signal("11-shelf-after", "end")
+                return
+            }
             try signal("05-return", "end")
 
             try signal("06-reopen", "start")
