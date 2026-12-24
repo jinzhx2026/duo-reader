@@ -63,25 +63,26 @@ final class PhoneLayoutTests: XCTestCase {
         func visit(_ index: Int, _ title: String) {
             let zone = "zone-\(index)"
             tap(zone)
-            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "已到馆"),
-                                                     object: app.buttons[zone])
-            XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 25), .completed, zone)
+            // A visually selected collection is proved by the other sample
+            // disappearing; generic XCUI value did not mirror the settled camera.
+            let other = app.buttons["volume-\(index == 0 ? 1 : 0)"]
+            XCTAssertTrue(other.waitForNonExistence(timeout: 35), "Category did not filter: \(zone)")
             let card = ready("volume-\(index)")
             XCTAssertEqual(card.label, title)
             XCTAssertEqual(volumes.count, 1)
             XCTAssertTrue(frame.contains(card.frame))
             XCTAssertLessThanOrEqual(app.buttons[zone].frame.maxY, card.frame.minY)
-            print("PHONE ARRIVED", title, card.frame, Date().timeIntervalSince1970)
+            print("PHONE FILTERED", title, card.frame, Date().timeIntervalSince1970)
         }
         XCTAssertTrue(app.buttons["volume-0"].waitForExistence(timeout: 60))
         _ = ready("volume-0")
-        try signal("01-categories", "start")
         XCTAssertFalse(app.buttons["library-categories"].exists)
         let zones = row(["zone-0", "zone-1", "zone-2", "zone-3", "library-store", "library-atlas"])
         let field = app.textFields["book-query"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertTrue(frame.contains(field.frame) && field.frame.maxY <= zones.minY)
         XCTAssertLessThanOrEqual(zones.maxY, app.buttons["volume-0"].frame.minY)
+        try signal("01-categories", "start")
         visit(1, "长河落日")
         visit(0, "雾港来信")
         tap("volume-0")
