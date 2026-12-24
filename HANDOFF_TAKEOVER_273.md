@@ -69,6 +69,8 @@ Duo 关键区间 01:18–01:58，首次进/回 01:29.765/01:37.547，再进/回 
 
 10:22 起线上优先。三次原翻页诊断（51318452743）及一次 76% 对照（51455263801）均恰好 902 秒后取消，runner_id=0、steps=[]，未执行工作流。同期 [独立公开仓库的 xcode-27 对照](https://github.com/DBMaps/liberty-county-map/actions/runs/51095698423/job/157777154454) 同样没有分配，不能断言 GitHub 内部容量是唯一原因。线上备选 [Codemagic 27.3 镜像](https://docs.codemagic.io/specs-macos/xcode-27-3/) 明列 Xcode 27.3 (27C47)、Duo iOS 27.3，且 [GitHub App 可选单仓](https://docs.codemagic.io/partials/github/)；待核对实际账号免费余额、最小权限及原片回传。无 GUI 时只考虑 Apple 原生模拟器铰链控制，须另外核实闭合外屏和连续可见操作；角度 API、尺寸单独不算。未注册、授权或运行；本地回执监控保留为备用，不并行派发。
 
+11:00 接续：Codemagic 免费 M2 已接单，归档证实 Xcode 27.3 (27C47)、SDK 27.3；`metal --version` 因缺 Metal Toolchain 中止，无模拟器启动、xcresult 或原片。仅在另行授权后补 Apple 官方 Metal 组件再考虑一次同版预检。当前本地优先：本地 Mac 已报告原生折叠与 11.448 秒外屏原片，尚待私下复看；公开仓仅提供 [Mac 自托管预检包](https://github.com/jinzhx2026/duo-reader/blob/19ad6e249d45f287e480abe147c89d0d7b90677c/docs/tools/Duo-Mac-Runner.zip) 下载，不注册 runner 或传制品。待专用私库接单及回传通过，才跑正式 76% 起拖。
+
 ### 小批修订与核验
 
 按同一用户操作链把相互依赖的修订归成小批。每批完成即在对应提交上录屏并实际复看，不积压到最后。当前同时只跑一个模拟器验收批次；最多只备下一小批，不继续增加待验项。听书已录画面所覆盖的操作已结项；星图关闭后的定位是唯一正在接续的小批。若原片播放或运行器受阻，保留待验和可复现断点，不重复派发或用静态结果替代现场核验。
