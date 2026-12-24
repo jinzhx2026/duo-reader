@@ -4,6 +4,7 @@ rev="${1:?exact product commit required}"
 test "$(git rev-parse HEAD)" = "$rev"
 mode="${2:-opening}"
 case "$mode" in
+  inner) test_case=testShelfInnerFirstOpen; clip=13-inner-book ;;
   opening) test_case=testShelfNaturalOpen; clip=02-book ;;
   paper) test_case=testShelfPaperLandings; clip=03-turn76 ;;
   stack) test_case=testShelfPaperStack; clip=03-turn76 ;;
@@ -43,7 +44,7 @@ finish() {
   trap - EXIT
   set +e
   echo "$rc" > "$out/exit.txt"
-  if [ "$rc" -ne 0 ] && [ -d "$bundle" ]; then
+  if [ "$rc" -ne 0 ] && [ -d "$bundle" ] && [ ! -e "$out/Open.xcresult.zip" ]; then
     ditto -c -k --keepParent "$bundle" "$out/Open.xcresult.zip"
   fi
   exit "$rc"
@@ -65,8 +66,13 @@ python3 -B ci/record_shelf76.py xcodebuild test-without-building -xctestrun "$1"
   "-only-testing:DuoReaderUITests/ShelfAtlasTests/$test_case" \
   2>&1 | tee "$out/open-test.log"
 test -s "$out/$clip.mp4"
-if [ "$mode" = opening ]; then
+if [ "$mode" = opening ] || [ "$mode" = inner ]; then
   test -s "$out/opening-events.tsv"
+  if [ "$mode" = inner ]; then
+    test -s "$out/inner-displays.txt"
+    test -s "$out/opening-device.json"
+    ditto -c -k --keepParent "$bundle" "$out/Open.xcresult.zip"
+  fi
 else
   test -s "$out/turns.jsonl"
 fi

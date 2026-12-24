@@ -77,6 +77,8 @@ def clip(name, io, screen, test, start):
             ack(start)
             event(name, "released")
             end = wait_for(test, start.parent, name + ".end", start.stat().st_mtime)
+            if name == "13-inner-book":
+                event(name, "tap-command", runner=float(end.with_suffix(".tap").read_text()))
             event(name, "result", runner=float(end.read_text()))
             time.sleep(0.8)  # retain the resulting state before teardown
         finally:
@@ -101,6 +103,8 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfInnerFirstOpen"]:
+        return ("13-inner-book",)
     if only == [prefix + "testShelfNaturalOpen"]:
         return ("02-book",)
     if only in ([prefix + "testShelfPaperLandings"], [prefix + "testShelfPaperStack"]):
@@ -227,6 +231,28 @@ def check_opening(raw, since, clips):
             "Opening events out of order or outside recorder handshake")
 
 
+def check_inner_opening(raw, since, clips):
+    phases = [c for c in clips if c["clip"] == "13-inner-book" and c["epoch"] >= since]
+    require([c["phase"] for c in phases] ==
+            ["mapping", "request", "ready", "released", "tap-command", "result", "stop"],
+            "Incomplete inner recording handshake")
+    mapping, request, ready, release, tap, result, stop = phases
+    require(mapping["panel"] == "LCD-1" and mapping["inner"] == request["display"]
+            and stop["alive"] and stop["exit"] == 0 and stop["size"] > 0, "Incorrect or interrupted inner recording")
+    expected = ["picked", "opening", "spread-fit", "expanding", "reading"]
+    rows = [line.split("\t", 3) for line in raw.splitlines() if line]
+    events = [(int(pid), float(uptime), float(epoch), tag)
+              for pid, uptime, epoch, tag in rows if float(epoch) >= since
+              and tag in expected + ["withdraw", "fold-back", "returned", "returning"]]
+    require([r[3] for r in events] == expected and len({r[0] for r in events}) == 1,
+            f"Expected one fresh spread, got {events}")
+    require(all(a[1] < b[1] and a[2] <= b[2] for a, b in zip(events, events[1:])),
+            "Reordered inner milestones")
+    require(request["epoch"] <= ready["epoch"] <= release["epoch"] <= tap["runner"]
+            <= events[0][2] < events[-1][2] <= result["runner"] <= result["epoch"] < stop["epoch"],
+            "Tap, opening or stable spread outside recording window")
+
+
 def main(command):
     OUT.mkdir(exist_ok=True)
     udid = os.environ["DUO_UDID"]
@@ -246,19 +272,27 @@ def main(command):
     io = [*sim, "io", udid]
     mapping = shell(*io, "enumerate")
     (OUT / "displays.txt").write_text(mapping)
-    screen = display(mapping)
     names = selected_clips(command)
+    inner_open = names == ("13-inner-book",)
+    screen = None if inner_open else display(mapping)
     bundle = None
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
              "08-inner": ("testShelfFoldPage2", "08-cover"),
              "09-inner": ("testShelfHalfFoldPage2", "09-cover")}
-    if names in (("02-book",), ("03-turn76",)):
+    if inner_open:
+        for flag in ("-xctestrun", "-resultBundlePath", "-destination"):
+            require(command.count(flag) == 1, f"Specify exactly one {flag}")
+        plans = list(Path("build/Build/Products").glob("*.xctestrun"))
+        require(len(plans) == 1 and plans[0].resolve() ==
+                Path(command[command.index("-xctestrun") + 1]).resolve(), "Unexpected test plan")
+        require(not Path(command[command.index("-resultBundlePath") + 1]).exists(), "Stale test bundle")
+    if inner_open or names in (("02-book",), ("03-turn76",)):
         require(command.count("-destination") == 1 and
                 command[command.index("-destination") + 1] == "platform=iOS Simulator,id=" + udid
                 and not (OUT / "clips.jsonl").exists(), "Check Duo destination or stale clips")
         require(shell("xcodebuild", "-version").splitlines()[-1] == "Build version 27C47",
                 "Expected Xcode 27.3 (27C47)")
-        evidence = "opening-device.json" if names == ("02-book",) else "paper-device.json"
+        evidence = "opening-device.json" if inner_open or names == ("02-book",) else "paper-device.json"
         (OUT / evidence).write_text(json.dumps(device, indent=2))
     if names == ("12-atlas-inner",):
         screen, _ = prepare_pair(command, mapping, screen, udid, names[0])
@@ -275,6 +309,14 @@ def main(command):
                 prior = (app_data / "tmp/shelf-events.tsv").read_bytes()
                 require(b"\treturned" in prior and b"\treading" in prior, "First process did not finish reshelving")
                 (OUT / "before-restart.tsv").write_bytes(prior)
+            if inner_open:
+                # Re-enumerate after the native hinge has opened and the shelf is ready.
+                live = shell(*io, "enumerate")
+                (OUT / "inner-displays.txt").write_text(live)
+                screen = display(live, "LCD-1")
+                if re.search(r"(?m)^\s*\(\d+\) +LCD:\s*$", live):
+                    require(display(live) != screen, "LCD and LCD-1 IDs collide")
+                event(name, "mapping", udid=udid, inner=screen, panel="LCD-1", cover="not recorded")
             clip(name, io, screen, test, start)
         require(test.wait(timeout=100) == 0, "XCTest failed; inspect xcresult")
     finally:
@@ -285,16 +327,17 @@ def main(command):
             except sp.TimeoutExpired:
                 test.terminate()
                 test.wait(timeout=15)
-        if names == ("02-book",):
+        if inner_open or names == ("02-book",):
             failed = sys.exc_info()[0] is not None
             try:
                 data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
                 raw = (data / "tmp/shelf-events.tsv").read_bytes()
                 (OUT / "opening-events.tsv").write_bytes(raw)
                 clips = [json.loads(line) for line in (OUT / "clips.jsonl").read_text().splitlines()]
-                check_opening(raw.decode(), since, clips)
+                validator = check_inner_opening if inner_open else check_opening
+                validator(raw.decode(), since, clips)
             except Exception as exc:
-                event("02-book", "unverified", reason=str(exc))
+                event(names[0], "unverified", reason=str(exc))
                 if not failed:
                     raise
         if names == ("03-turn76",):

@@ -21,6 +21,130 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: false, openingOnly: true)
     }
 
+    // Fresh Duo only. This path never opens the book on the cover display.
+    func testShelfInnerFirstOpen() throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        continueAfterFailure = false
+        let device = XCUIDevice.shared
+        let hinge = try XCTUnwrap(device.hinge, "需要原生 Duo 铰链")
+        let app = XCUIApplication()
+        let clock = ProcessInfo.processInfo
+        func waitUntil(_ seconds: TimeInterval, _ ready: () -> Bool) -> Bool {
+            let deadline = clock.systemUptime + seconds
+            repeat {
+                if ready() { return true }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+            } while clock.systemUptime < deadline
+            return false
+        }
+        func onInner() -> Bool {
+            let frame = app.frame
+            return app.state == .runningForeground && abs(hinge.angle - .pi) < 0.05
+                && abs(min(frame.width, frame.height) - 669) <= 1
+                && abs(max(frame.width, frame.height) - 951) <= 1
+        }
+        func tap(_ name: String) {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.waitForExistence(timeout: 60), name)
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 20), name)
+            button.tap()
+        }
+        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        func signal(_ phase: String) throws {
+            let file = directory.appendingPathComponent("13-inner-book." + phase)
+            let timestamp = Date().timeIntervalSince1970
+            try Data(String(timestamp).utf8).write(to: file, options: .atomic)
+            print("INNER-OPEN", phase, timestamp, hinge.angle)
+            if phase == "tap" { return }
+            let ack = file.appendingPathExtension("ack")
+            XCTAssertTrue(waitUntil(55) { FileManager.default.fileExists(atPath: ack.path) },
+                          "内屏录制器未确认 \(phase)")
+        }
+
+        hinge.angle = .pi
+        XCTAssertTrue(waitUntil(20) { abs(hinge.angle - .pi) < 0.05 }, "启动前未展开")
+        print("INNER-OPEN before-launch", Date().timeIntervalSince1970, hinge.angle)
+        app.launchArguments += ["-shelfAudit", "-openingTimelineAudit", "-hingeFeedback"]
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        XCTAssertTrue(waitUntil(25, onInner), "开屏未进入 Duo 内屏 \(app.frame)")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        let book = app.buttons["volume-0"]
+        let zone = app.buttons["zone-0"]
+        XCTAssertTrue(book.waitForExistence(timeout: 60))
+        if !zone.exists || !zone.isHittable { tap("library-categories") }
+        tap("zone-0")
+        XCTAssertTrue(waitUntil(25) { (zone.value as? String) == "已到馆" }, "文学馆未就绪")
+        XCTAssertTrue(book.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertEqual(book.label, "雾港来信")
+        XCTAssertTrue(onInner())
+        try signal("start")
+        XCTAssertTrue(onInner() && book.isHittable)
+        XCTAssertEqual(book.label, "雾港来信")
+        try signal("tap")
+        book.tap()
+
+        let controls = app.buttons["controls"]
+        let pages = app.staticTexts.matching(NSPredicate(format: "identifier MATCHES %@", "^page-[0-9]+$"))
+        let expected = [
+            ("ink-0-0", "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。", true),
+            ("ink-0-1", "信封上是她自己的字。收信的地址却是一座早已停用的灯塔。", true),
+            ("ink-1-0", "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。", false)
+        ]
+        var last = "未出现阅读控件"
+        func validSpread() -> Bool {
+            guard onInner(), controls.exists, let raw = controls.value as? String else { return false }
+            let ids = pages.allElementsBoundByIndex.map { $0.identifier }.sorted()
+            last = "\(raw) ids=\(ids)"
+            guard ids == ["page-1", "page-2"], controls.isHittable else { return false }
+            let fields = raw.split(separator: " ")
+            func token(_ key: String) -> String {
+                let matches = fields.filter { $0.hasPrefix(key + "=") }
+                return matches.count == 1 ? String(matches[0].dropFirst(key.count + 1)) : ""
+            }
+            guard token("source") == "api", token("status") == "open",
+                  token("mode") == "book", token("anchor") == "1", token("pages") == "1,2",
+                  token("axis") == "vertical", token("size") == "951x669",
+                  let angle = Double(token("deg")), abs(angle - 180) <= 5,
+                  let seam = Double(token("seam")), seam == 475.5 else { return false }
+            // XCUI's app frame can be portrait. Text uses the verified reader viewport.
+            let viewport = CGRect(x: 0, y: 0, width: 951, height: 669)
+            for (id, text, left) in expected {
+                let query = app.staticTexts.matching(identifier: id)
+                guard query.count == 1 else { last += " 缺失或重复 \(id)"; return false }
+                let item = query.firstMatch
+                let frame = item.frame
+                last += " \(id)=\(frame)"
+                guard item.label == text, !frame.isEmpty, viewport.contains(frame),
+                      left ? frame.maxX <= CGFloat(seam) : frame.minX >= CGFloat(seam)
+                else { return false }
+            }
+            return app.staticTexts["page-1"].frame.midX < viewport.midX
+                && app.staticTexts["page-2"].frame.midX > viewport.midX && onInner()
+        }
+        var consecutive = 0
+        let stable = waitUntil(65) {
+            consecutive = validSpread() ? consecutive + 1 : 0
+            return consecutive == 2
+        }
+        print("INNER-OPEN result", Date().timeIntervalSince1970, hinge.angle, app.frame, last)
+        guard stable else {
+            let actual = pages.allElementsBoundByIndex.map { $0.identifier }
+            let state = controls.exists ? controls.value as? String : nil
+            XCTFail("内屏双页不稳定 \(actual) \(state ?? "无版式反馈") \(last)")
+            return
+        }
+        try signal("end")
+        XCTAssertTrue(onInner(), "录制结束前离开内屏")
+        #else
+        XCTFail("需要 HAS_XCUI_HINGE 和 Duo 模拟器")
+        #endif
+    }
+
     func testShelfTurn76() throws {
         try runOnClosedDuo(reopenOnly: false)
     }
