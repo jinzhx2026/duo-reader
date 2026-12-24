@@ -1,0 +1,8 @@
+# iPhone Duo 27.3 云端验收路线（2026-12-25）
+
+- **已恢复可派发：Codemagic。** 原 25 分钟是工作流自己的上限，不是[平台最低值](https://docs.codemagic.io/yaml/yaml/)。实际核对个人 M2 227/250 已用、付费关闭，将内屏单项改到 20 分钟。[CI 配置 e72c10d](https://github.com/jinzhx2026/duo-cloud-ci/commit/e72c10d9c5420729e4386f878207cf7fd4e3d789)只调时限，固定产品验证提交 `c24654f53235c3d31f069c90c78b2aa6d21fc3f5`。[本次运行](https://codemagic.io/app/6b2cd8db02fc83e8b9f15151/build/6b2da76b2ec2fb6a1d448fd0)已派发。云机分配、XCTest、双页录屏核验分开记录。
+- **优先独立备选：CircleCI。** [镜像清单](https://circle-macos-docs.s3.amazonaws.com/image-manifest/v20305/manifest.txt)同时列 Xcode 27.3 / 27C47、iOS 27.3、iPhone Duo；[公开定价](https://circleci.com/pricing/)列免费 macOS 额度。仍须确认实际免费组织、无自动购额或超额收费，以及是否可只接独立 CI 仓库。邮箱登录此前遇到 MFA；[官方公开仓库登录选项](https://circleci.com/docs/guides/getting-started/first-steps/)可另查，不能以“只构建一个项目”替代对授权范围的检查。
+- **条件备选：Appcircle。** [免费 Starter](https://appcircle.io/pricing)、[Apple Silicon Xcode 27.3](https://docs.appcircle.io/infrastructure/ios-build-infrastructure)和[导出产物](https://docs.appcircle.io/workflows/common-workflow-steps/export-build-artifacts)均有官方依据；[新注册要求公司邮箱](https://docs.appcircle.io/account/my-account/sign-up-login)，Duo 27.3 运行时和真实录屏能力尚未实测。
+- **暂不采用：** [GitHub 最近预检](https://github.com/jinzhx2026/duo-reader/actions/runs/51619261830/job/159550714700)没有分配托管机，无测试步骤，不代表永久不可用；无恢复信号不重复排队。[Bitrise](https://docs.bitrise.io/en/bitrise-ci/getting-started/getting-started)试用要验证卡并暂扣 0.01 美元；[Expo 托管 Duo](https://docs.expo.dev/eas/simulators/reference/devices/)目前使用 Xcode 27.1，不能替代 27.3。Xcode Cloud 仅在已有合资格会员及可取原片条件下考虑。
+
+独立渠道通过条件：先用无产品数据的检查确认主机架构、Xcode/SDK/runtime、iPhone19,4、Metal、内外屏映射及能取原片；再用锁定提交的同一正式用例实录。免费和权限范围必须实际核对。不上产品主分支、不打开自动触发、不触达本地 Mac、不公开原片或日志。
