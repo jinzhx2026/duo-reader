@@ -135,6 +135,7 @@ final class ShelfAtlasTests: XCTestCase {
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments.append("-shelfAudit")
+        if openingOnly { app.launchArguments.append("-jacketMaterialAudit") }
         if !openingOnly { app.launchArguments.append("-turnAudit") }
         if ribbonDiagnostic { app.launchArguments.append("-ribbonMaterialAudit") }
         if unfold { app.launchArguments.append("-hingeFeedback") }

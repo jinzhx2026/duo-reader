@@ -95,7 +95,22 @@ enum ShelfVolume {
             part([0.007, h, extent], [side * (w/2 - 0.0035), 0, center], cloth)
             part([w - 0.017, 0.006, 0.01], [0, side * (h/2 - 0.0055), joint - 0.013], thread)
         }
-        let material = BoundEdition.bind(BoundEdition.jacket(book), fallback: UIColor(book.color))
+        let printMaterial = BoundEdition.bind(BoundEdition.jacket(book), fallback: UIColor(book.color))
+        var material: RealityKit.Material = printMaterial
+        #if targetEnvironment(simulator)
+        // A01 diagnostic only. Reuse the same printed texture on the same front plane.
+        if ArchiveAudit.enabled && book.storageKey == probeKey &&
+            ProcessInfo.processInfo.arguments.contains("-jacketMaterialAudit") {
+            if let texture = printMaterial.baseColor.texture {
+                var printOnly = UnlitMaterial(color: UIColor.white)
+                printOnly.color = .init(tint: .white, texture: .init(texture.resource))
+                material = printOnly
+                ArchiveAudit.record("jacket-material key=\(probeKey) texture=present finish=unlit")
+            } else {
+                ArchiveAudit.record("jacket-material key=\(probeKey) texture=missing finish=original")
+            }
+        }
+        #endif
         let cover = ModelEntity(mesh: .generatePlane(width: extent - 0.003, height: h - 0.003),
                                 materials: [material])
         cover.orientation = simd_quatf(angle: .pi/2, axis: [0, 1, 0])
