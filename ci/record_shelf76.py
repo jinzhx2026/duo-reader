@@ -101,6 +101,8 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfFoldPage2"]:
+        return ("08-inner",)
     if only == [prefix + "testShelfUnfoldPage2"]:
         return ("07-inner",)
     if only == [prefix + "testShelfReopenPage2"]:
@@ -109,7 +111,7 @@ def selected_clips(command):
     return NAMES
 
 
-def prepare_pair(command, mapping, cover, udid):
+def prepare_pair(command, mapping, cover, udid, name):
     # One simctl recorder per device. XCTest must retain its own movie.
     from record_duo import keep_recordings
     inner = display(mapping, "LCD-1")
@@ -124,11 +126,11 @@ def prepare_pair(command, mapping, cover, udid):
     bundle = Path(command[command.index("-resultBundlePath") + 1])
     require(not bundle.exists() and not (OUT / "clips.jsonl").exists(), "Stale unfold evidence")
     keep_recordings()
-    event("07-inner", "mapping", udid=udid, cover=cover, inner=inner)
+    event(name, "mapping", udid=udid, cover=cover, inner=inner)
     return inner, bundle
 
 
-def export_cover(bundle):
+def export_cover(bundle, case_name, cover_name):
     import shutil
     import tempfile
     with tempfile.TemporaryDirectory() as directory:
@@ -137,14 +139,14 @@ def export_cover(bundle):
                 "--output-path", str(folder)], check=True, timeout=90)
         manifest = json.loads((folder / "manifest.json").read_text())
         items = [item for case in manifest
-                 if case["testIdentifier"].split("/")[-1].split("(")[0] == "testShelfUnfoldPage2"
+                 if case["testIdentifier"].split("/")[-1].split("(")[0] == case_name
                  for item in case["attachments"] if item["exportedFileName"].endswith(".mp4")]
         require(len(items) == 1, f"Expected one XCTest movie, got {len(items)}; preserve xcresult")
         item = items[0]
         movie = folder / item["exportedFileName"]
         require(movie.stat().st_size > 0, "Empty XCTest movie")
-        shutil.copyfile(movie, OUT / "07-cover.mp4")
-        event("07-cover", "attachment", timestamp=item.get("timestamp"), file=movie.name)
+        shutil.copyfile(movie, OUT / (cover_name + ".mp4"))
+        event(cover_name, "attachment", timestamp=item.get("timestamp"), file=movie.name)
 
 
 def main(command):
@@ -169,8 +171,10 @@ def main(command):
     screen = display(mapping)
     names = selected_clips(command)
     bundle = None
-    if names == ("07-inner",):
-        screen, bundle = prepare_pair(command, mapping, screen, udid)
+    pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
+             "08-inner": ("testShelfFoldPage2", "08-cover")}
+    if len(names) == 1 and names[0] in pairs:
+        screen, bundle = prepare_pair(command, mapping, screen, udid, names[0])
     since = time.time()
     test = sp.Popen(command)
     try:
@@ -190,9 +194,9 @@ def main(command):
         if bundle is not None:
             failed = sys.exc_info()[0] is not None
             try:
-                export_cover(bundle)
+                export_cover(bundle, *pairs[names[0]])
             except Exception as exc:
-                event("07-cover", "unavailable", reason=str(exc))
+                event(pairs[names[0]][1], "unavailable", reason=str(exc))
                 if not failed:
                     raise
     print("Originals saved. Confirm panel content and timing by reviewing each video.")
