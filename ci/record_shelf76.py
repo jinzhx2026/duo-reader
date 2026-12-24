@@ -107,7 +107,7 @@ def selected_clips(command):
         return ("08-inner",)
     if only == [prefix + "testShelfUnfoldPage2"]:
         return ("07-inner",)
-    if only == [prefix + "testShelfReopenPage2"]:
+    if only in ([prefix + "testShelfReopenPage2"], [prefix + "testShelfColdReopenPage2"]):
         return ("05-return", "06-reopen")
     require(only == [prefix + "testShelfTurn76"], "Select exactly one supported shelf case")
     return NAMES
@@ -184,6 +184,11 @@ def main(command):
         first = wait_for(test, root, f"*/Documents/shelf76-*/{names[0]}.start", since)
         for name in names:
             start = wait_for(test, first.parent, name + ".start", since)
+            if name == "06-reopen" and any(arg.endswith("/testShelfColdReopenPage2") for arg in command):
+                app_data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
+                prior = (app_data / "tmp/shelf-events.tsv").read_bytes()
+                require(b"\treturned" in prior and b"\treading" in prior, "First process did not finish reshelving")
+                (OUT / "before-restart.tsv").write_bytes(prior)
             clip(name, io, screen, test, start)
         require(test.wait(timeout=100) == 0, "XCTest failed; inspect xcresult")
     finally:
