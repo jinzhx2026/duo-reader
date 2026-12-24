@@ -49,6 +49,18 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
+    // Native half-fold from a stable open book on a fresh disposable Duo.
+    func testShelfHalfFoldPage2() throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Requires a native Duo hinge")
+        hinge.angle = 0
+        try exerciseShelf(recordTurnOnly: false, unfold: true, halfFold: true)
+        XCTAssertEqual(hinge.angle, .pi / 2, accuracy: 0.05)
+        #else
+        XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
+        #endif
+    }
+
     private func runOnClosedDuo(reopenOnly: Bool) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
@@ -64,12 +76,12 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
-            guard recordTurnOnly || (unfold && name == (foldBack ? "08-inner" : "07-inner"))
+            guard recordTurnOnly || (unfold && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
                     || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let path = folder.appendingPathComponent(name + "." + phase)
@@ -182,19 +194,25 @@ final class ShelfAtlasTests: XCTestCase {
             let before = ink.label
             XCTAssertEqual(before, sentence)
 
-            func matches(_ open: Bool) -> Bool {
+            func matches(_ open: Bool, half: Bool = false) -> Bool {
                 guard app.state == .runningForeground, controls.exists,
                       let value = controls.value as? String else { return false }
                 let tokens = value.split(separator: " ")
                 let fields = Set(tokens.map(String.init))
                 let expected: Set<String> = [
-                    "source=api", "mode=book", "anchor=2", open ? "status=open" : "status=closed",
-                    open ? "axis=vertical" : "axis=none", open ? "pages=1,2" : "pages=2"
+                    "source=api", "mode=book", "anchor=2",
+                    half ? "status=partial" : (open ? "status=open" : "status=closed"),
+                    open ? "pages=1,2" : "pages=2"
                 ]
-                guard expected.isSubset(of: fields),
+                let vertical = fields.contains("axis=vertical")
+                let horizontal = fields.contains("axis=horizontal")
+                let validAxis = half ? (vertical != horizontal) : fields.contains(open ? "axis=vertical" : "axis=none")
+                let expectedDegrees = half ? 90.0 : (open ? 180.0 : 0.0)
+                let expectedAngle = half ? CGFloat.pi / 2 : (open ? CGFloat.pi : 0)
+                guard expected.isSubset(of: fields), validAxis,
                       let deg = fields.first(where: { $0.hasPrefix("deg=") }),
-                      let angle = Double(deg.dropFirst(4)), abs(angle - (open ? 180 : 0)) <= 5,
-                      abs(hinge.angle - (open ? CGFloat.pi : 0)) < 0.05,
+                      let angle = Double(deg.dropFirst(4)), abs(angle - expectedDegrees) <= 5,
+                      abs(hinge.angle - expectedAngle) < 0.05,
                       second.exists, ink.exists, ink.label == before else { return false }
                 let frame = app.frame
                 let right = ink.frame
@@ -213,22 +231,28 @@ final class ShelfAtlasTests: XCTestCase {
                 guard sizes.count == 1, seams.count == 1 else { return false }
                 let dimensions = sizes[0].dropFirst(5).split(separator: "x", omittingEmptySubsequences: false)
                 guard dimensions.count == 2, let width = Int(dimensions[0]), let height = Int(dimensions[1]),
-                      width == 951, height == 669,
+                      half ? (min(width, height) == 669 && max(width, height) == 951)
+                           : (width == 951 && height == 669),
                       let seam = Double(seams[0].dropFirst(5)), seam.isFinite else { return false }
                 let logical = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
                 let split = CGFloat(seam)
                 let left = leftInk.frame
-                return split == logical.midX && !left.isEmpty
-                    && logical.contains(left) && logical.contains(right)
+                guard !left.isEmpty, logical.contains(left), logical.contains(right) else { return false }
+                if half && horizontal {
+                    return abs(split - logical.midY) <= 1
+                        && left.maxY <= split && right.minY >= split
+                        && first.frame.midY < split && second.frame.midY > split
+                }
+                return abs(split - logical.midX) <= (half ? 1 : 0)
                     && left.maxX <= split && right.minX >= split
                     && first.frame.midX < split && second.frame.midX > split
             }
 
-            func settled(_ open: Bool) -> Bool {
+            func settled(_ open: Bool, half: Bool = false) -> Bool {
                 let limit = ProcessInfo.processInfo.systemUptime + 35
                 var consecutive = 0
                 repeat {
-                    consecutive = matches(open) ? consecutive + 1 : 0
+                    consecutive = matches(open, half: half) ? consecutive + 1 : 0
                     if consecutive == 2 { return true }
                     RunLoop.current.run(until: Date().addingTimeInterval(0.2))
                 } while ProcessInfo.processInfo.systemUptime < limit
@@ -237,15 +261,34 @@ final class ShelfAtlasTests: XCTestCase {
 
             func mark(_ phase: String) {
                 let state = controls.exists ? controls.value as? String : nil
-                print(foldBack ? "FOLD" : "UNFOLD", phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
+                print(halfFold ? "HALF" : (foldBack ? "FOLD" : "UNFOLD"), phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
                       state ?? "no controls", first.exists, second.exists,
                       leftInk.exists ? leftInk.label : "-", ink.exists ? ink.label : "-")
-                if leftInk.exists && ink.exists { print(foldBack ? "FOLD ink" : "UNFOLD ink", leftInk.frame, ink.frame) }
+                if leftInk.exists && ink.exists { print(halfFold ? "HALF ink" : (foldBack ? "FOLD ink" : "UNFOLD ink"), leftInk.frame, ink.frame) }
             }
 
             guard settled(false) else {
                 mark("bad-cover")
                 XCTFail("外屏第 2 页或原句不稳定")
+                return
+            }
+            if halfFold {
+                hinge.angle = .pi
+                guard settled(true) else {
+                    mark("bad-setup-inner")
+                    XCTFail("半折前未到达稳定内屏双页")
+                    return
+                }
+                try signal("09-inner", "start")
+                mark("inner")
+                print("HALF request", Date().timeIntervalSince1970)
+                hinge.angle = .pi / 2
+                print("HALF returned", Date().timeIntervalSince1970, hinge.angle)
+                let partial = settled(true, half: true)
+                mark(partial ? "partial" : "bad-partial")
+                try signal("09-inner", "end")
+                XCTAssertTrue(partial, "未确认原生 90° 半折与原句保留")
+                XCTAssertTrue(matches(true, half: true), "录屏结束时半折状态已变化")
                 return
             }
             if foldBack {
