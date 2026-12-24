@@ -4,6 +4,54 @@ import UIKit
 /// Local +Z points out of the shelf, +X is the front cover.
 @MainActor
 enum ShelfVolume {
+    #if targetEnvironment(simulator)
+    private static let probeKey = "reader.sample.mist"
+    private static let probing = ArchiveAudit.enabled &&
+        ProcessInfo.processInfo.arguments.contains("-ribbonMaterialAudit")
+    private static var lastSample = ""
+    private static weak var originalSlot: Entity?
+    private static weak var originalBook: Entity?
+    private static var picked = false
+    private static var pinned = false
+
+    // A CPU-side state check after reshelving. The LCD recording decides visibility.
+    static func auditSeat(_ archive: Entity, camera: PerspectiveCamera, inFlight: Bool,
+                          marks: [String: ReadingRecord.ShelfBookmark]) {
+        guard probing else { return }
+        if inFlight { picked = true; lastSample = ""; return }
+        func log(_ message: String) {
+            guard lastSample != message else { return }
+            lastSample = message
+            let phase = picked ? "after" : "before"
+            ArchiveAudit.record("ribbon-seat phase=" + phase + " " + message)
+        }
+        guard let book = archive.findEntity(named: probeKey) else { log("missing=book"); return }
+        guard let track = book.findEntity(named: "bookmark-track"),
+              let ribbon = track.findEntity(named: "reading-ribbon") else {
+            log("missing=track-or-ribbon")
+            return
+        }
+        let mark = marks[probeKey]
+        let local = ribbon.position(relativeTo: book)
+        let lens = book.position(relativeTo: camera)
+        guard let slot = book.parent, slot.name == "book-slot" else { log("missing=slot"); return }
+        if !picked && !pinned {
+            originalSlot = slot
+            originalBook = book
+            pinned = true
+        }
+        let identity = "key=\(probeKey) sameSlot=\(slot === originalSlot) sameBook=\(book === originalBook)"
+        let facing = book.convert(direction: [0, 0, 1], to: camera)
+        let up = book.convert(direction: [0, 1, 0], to: camera)
+        let frame = "lens=\(lens.x),\(lens.y),\(lens.z) fov=\(camera.camera.fieldOfViewInDegrees)"
+        let axes = "front=\(facing.x),\(facing.y),\(facing.z) up=\(up.x),\(up.y),\(up.z)"
+        let state = "slot=\(slot.name) seated=\(book.position == .zero) mark=\(mark?.mark.rawValue ?? -1)"
+        let flags = "bookActive=\(book.isActive) track=\(track.isEnabled) ribbonActive=\(ribbon.isActive)"
+        let placement = "target=\(mark?.position ?? .nan) actual=\(ribbon.position.x) x=\(local.x)"
+        log("\(identity) \(state) \(flags) \(placement) parts=\(ribbon.children.count) \(frame) \(axes)")
+    }
+    #endif
+
     static func make(book: Book, size: SIMD3<Float>, back: MeshResource,
                      pages: RealityKit.Material) -> Entity {
         let volume = Entity()
@@ -24,7 +72,19 @@ enum ShelfVolume {
         let center = joint - extent * 0.5
         part([w - 0.017, h - 0.014, extent - 0.009], [0, 0, center + 0.0045], pages)
         part([w - 0.001, h - 0.001, 0.008], [0, 0, joint - 0.004], cloth)
-        let backPiece = ModelEntity(mesh: back, materials: [BoundEdition.spine(book)])
+        let spine = BoundEdition.spine(book)
+        var spineFinish: RealityKit.Material = spine
+        #if targetEnvironment(simulator)
+        if probing && book.storageKey == probeKey {
+            var unlit = UnlitMaterial(color: UIColor(book.color))
+            if let texture = spine.baseColor.texture {
+                unlit.color = .init(tint: .white, texture: .init(texture.resource))
+            }
+            spineFinish = unlit
+            ArchiveAudit.record("ribbon-material unlit spineTexture=\(spine.baseColor.texture != nil)")
+        }
+        #endif
+        let backPiece = ModelEntity(mesh: back, materials: [spineFinish])
         backPiece.scale = [w,h,w]
         backPiece.position.z = joint
         volume.addChild(backPiece)
@@ -54,8 +114,11 @@ enum ShelfVolume {
         // and exposes only a short brass tab over the head of the spine.
         let ribbon = Entity()
         ribbon.name = "reading-ribbon"
-        let silk = SimpleMaterial(color: UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1),
-                                  roughness: 0.48, isMetallic: false)
+        let red = UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1)
+        var silk: RealityKit.Material = SimpleMaterial(color: red, roughness: 0.48, isMetallic: false)
+        #if targetEnvironment(simulator)
+        if probing && volume.name == probeKey { silk = UnlitMaterial(color: red) }
+        #endif
         let brass = SimpleMaterial(color: UIColor(red: 0.91, green: 0.63, blue: 0.28, alpha: 1),
                                    roughness: 0.31, isMetallic: true)
         let x: Float = 0, y = size.y / 2, z = size.z / 2
@@ -68,7 +131,7 @@ enum ShelfVolume {
         track.scale.x = travel
         ribbon.scale.x = 1 / travel
         track.addChild(ribbon)
-        func strip(_ dimensions: SIMD3<Float>, _ center: SIMD3<Float>, _ material: SimpleMaterial) {
+        func strip(_ dimensions: SIMD3<Float>, _ center: SIMD3<Float>, _ material: RealityKit.Material) {
             let piece = ModelEntity(mesh: .generateBox(size: dimensions, cornerRadius: 0.0006),
                                     materials: [material])
             piece.position = center

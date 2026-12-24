@@ -194,6 +194,9 @@ struct Shelf3DView: View {
                     ShelfVolume.reshelve(in: archive, marks: marks)
                 }
                 #if targetEnvironment(simulator)
+                if selected != nil || course.inspection >= 0.9999 {
+                    ShelfVolume.auditSeat(archive, camera: cam, inFlight: selected != nil, marks: marks)
+                }
                 if let checkpoint { recorder.applied(checkpoint) }
                 #endif
             }

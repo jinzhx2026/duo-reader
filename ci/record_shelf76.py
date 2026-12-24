@@ -109,7 +109,7 @@ def selected_clips(command):
         return ("08-inner",)
     if only == [prefix + "testShelfUnfoldPage2"]:
         return ("07-inner",)
-    if only == [prefix + "testShelfRibbonCloseup"]:
+    if only in ([prefix + "testShelfRibbonCloseup"], [prefix + "testShelfRibbonMaterialAudit"]):
         return ("10-shelf-before", "11-shelf-after")
     if only in ([prefix + "testShelfReopenPage2"], [prefix + "testShelfColdReopenPage2"]):
         return ("05-return", "06-reopen")
@@ -154,6 +154,58 @@ def export_cover(bundle, case_name, cover_name):
         require(movie.stat().st_size > 0, "Empty XCTest movie")
         shutil.copyfile(movie, OUT / (cover_name + ".mp4"))
         event(cover_name, "attachment", timestamp=item.get("timestamp"), file=movie.name)
+
+
+def check_ribbon(raw, since):
+    rows = [line.split("\t", 3) for line in raw.decode().splitlines()]
+    require(rows and all(len(r) == 4 and float(r[2]) >= since for r in rows)
+            and len({r[0] for r in rows}) == 1, "Stale, incomplete or mixed-process ribbon evidence")
+    stages = [r[3] for r in rows]
+    require("ribbon-material unlit spineTexture=true" in stages, "Missing unlit spine texture")
+    require(all(s in stages for s in ("picked", "reading", "returning", "returned")),
+            "Missing pickup, reading or return evidence")
+    picked, reading, returning, returned = map(stages.index, ("picked", "reading", "returning", "returned"))
+    require(picked < reading < returning < returned, "Unexpected return order")
+
+    def seat(phase, window):
+        matches = [s for s in window if s.startswith("ribbon-seat phase=" + phase + " ")]
+        require(matches, f"No {phase} seat evidence")
+        data = dict(item.split("=", 1) for item in matches[-1].split()[1:])
+        after = phase == "after"
+        expected = dict(key="reader.sample.mist", slot="book-slot", sameSlot="true", sameBook="true",
+                        bookActive="true", seated="true", parts="5", mark=str(int(after)),
+                        track=str(after).lower(), ribbonActive=str(after).lower())
+        require(expected.items() <= data.items(), f"{phase} seat mismatch: {data}")
+        # Page 2 of 12, 104 mm book, 14 mm silk, 34.5 mm usable half travel.
+        target = 9/11 if after else 0
+        for key, value in (("target", target), ("actual", target), ("x", target * .0345)):
+            require(abs(float(data[key]) - value) < .0001, f"{phase}: invalid {key}")
+        return data
+
+    before = seat("before", stages[:picked])
+    after = seat("after", stages[returning+1:])
+    for key in ("lens", "front", "up", "fov"):
+        a, b = (list(map(float, row[key].split(","))) for row in (before, after))
+        require(len(a) == len(b) == (1 if key == "fov" else 3)
+                and all(abs(x-y) <= .0001 for x, y in zip(a, b)), f"View changed: {key}")
+    return dict(pid=rows[0][0], before=before, after=after)
+
+
+def collect_ribbon(sim, udid, since):
+    data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
+    source = data / "tmp/shelf-events.tsv"
+    require(source.is_file() and source.stat().st_mtime >= since, "No current shelf-events.tsv")
+    raw = source.read_bytes()
+    (OUT / "ribbon-seat.tsv").write_bytes(raw)
+    pair = check_ribbon(raw, since)
+    clips = [json.loads(line) for line in (OUT / "clips.jsonl").read_text().splitlines()]
+    times = {(c["clip"], c["phase"]): c["epoch"] for c in clips if c["epoch"] >= since}
+    rows = [line.split("\t", 3) for line in raw.decode().splitlines()]
+    marks = {r[3].split(" ", 2)[1]: float(r[2]) for r in rows if r[3].startswith("ribbon-seat phase=")}
+    require(marks["phase=before"] <= times["10-shelf-before", "result"]
+            < times["11-shelf-after", "released"] <= marks["phase=after"]
+            <= times["11-shelf-after", "stop"], "Seat evidence outside the action windows")
+    event("ribbon-seat", "comparable", sha256=hashlib.sha256(raw).hexdigest(), **pair)
 
 
 def main(command):
@@ -206,6 +258,14 @@ def main(command):
             except sp.TimeoutExpired:
                 test.terminate()
                 test.wait(timeout=15)
+        if "-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialAudit" in command:
+            failed = sys.exc_info()[0] is not None
+            try:
+                collect_ribbon(sim, udid, since)
+            except Exception as exc:
+                event("ribbon-seat", "unverified", reason=str(exc))
+                if not failed:
+                    raise
         if bundle is not None:
             failed = sys.exc_info()[0] is not None
             try:

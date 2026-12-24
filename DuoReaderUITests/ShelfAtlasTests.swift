@@ -33,6 +33,10 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: true, shelfRibbon: true)
     }
 
+    func testShelfRibbonMaterialAudit() throws {
+        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true)
+    }
+
     // Use a fresh disposable Duo. Keep the hinge open through the final capture.
     func testShelfUnfoldPage2() throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
@@ -80,14 +84,14 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
-    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false) throws {
+    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
         let original = hinge.angle
         defer { hinge.angle = original }
         hinge.angle = 0
-        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon)
+        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -95,7 +99,7 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false,
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
                                innerAtlas: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -125,6 +129,7 @@ final class ShelfAtlasTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments.append("-shelfAudit")
         app.launchArguments.append("-turnAudit")
+        if ribbonDiagnostic { app.launchArguments.append("-ribbonMaterialAudit") }
         if unfold { app.launchArguments.append("-hingeFeedback") }
         app.launch()
 
@@ -427,7 +432,7 @@ final class ShelfAtlasTests: XCTestCase {
             let pageBefore = second.label
             let textBefore = ink.label
             XCTAssertEqual(app.state, .runningForeground)
-            try signal("05-return", "start")
+            try signal(ribbonDiagnostic ? "11-shelf-after" : "05-return", "start")
             print("REOPEN_BEFORE", pageBefore, textBefore)
             tool("返回书架")
             XCTAssertTrue(controls.waitForNonExistence(timeout: 30), "阅读工具未退出")
@@ -441,7 +446,7 @@ final class ShelfAtlasTests: XCTestCase {
             XCTAssertEqual(app.state, .runningForeground)
             print("REOPEN_SHELF", shelfBook.label)
             if shelfRibbon {
-                try signal("11-shelf-after", "start")
+                if !ribbonDiagnostic { try signal("11-shelf-after", "start") }
                 XCTAssertTrue(shelfBook.isHittable)
                 XCTAssertEqual(app.state, .runningForeground)
                 try signal("11-shelf-after", "end")
