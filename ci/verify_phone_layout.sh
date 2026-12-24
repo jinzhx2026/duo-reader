@@ -12,10 +12,6 @@ xcrun simctl list devicetypes -j > "$out/types.json"
 xcrun simctl list runtimes -j > "$out/runtimes.json"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
 export PHONE_UDID
-xcrun simctl bootstatus "$PHONE_UDID" -b
-xcrun simctl list devices booted -j > "$out/booted.json"
-test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
-test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_MODEL_IDENTIFIER)" = iPhone18,3
 collect() {
   set +e
   if data=$(xcrun simctl get_app_container "$PHONE_UDID" com.jin.duoreader data); then
@@ -42,6 +38,25 @@ xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoRead
   -destination "platform=iOS Simulator,id=$PHONE_UDID" -configuration Debug \
   -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES \
   CODE_SIGN_IDENTITY=- 2>&1 | tee "$out/build.log"
+# Build first, then explicitly boot the selected phone and prove that the
+# selected UDID really appears as Booted, not merely that bootstatus returned.
+boot_verified=false
+for attempt in 1 2 3; do
+  {
+    printf '\nBoot attempt %s for %s\n' "$attempt" "$PHONE_UDID"
+    xcrun simctl boot "$PHONE_UDID" || true
+    xcrun simctl bootstatus "$PHONE_UDID" -b || true
+  } 2>&1 | tee -a "$out/boot.log"
+  if xcrun simctl list devices booted -j > "$out/booted.json" &&
+     test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3 &&
+     test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_MODEL_IDENTIFIER)" = iPhone18,3 &&
+     python3 -B -c 'import json,os,sys; rows=json.load(open(sys.argv[1]))["devices"].get("com.apple.CoreSimulator.SimRuntime.iOS-27-3",[]); sys.exit(not any(d["udid"] == os.environ["PHONE_UDID"] and d["state"] == "Booted" and d["deviceTypeIdentifier"] == "com.apple.CoreSimulator.SimDeviceType.iPhone-17" for d in rows))' "$out/booted.json"; then
+    boot_verified=true
+    break
+  fi
+  sleep 4
+done
+test "$boot_verified" = true || { echo "Selected iPhone 17 did not remain booted"; exit 1; }
 set -- build/Build/Products/DuoReader*.xctestrun
 test "$#" = 1 && test -f "$1" || exit 1
 printf '%s\n' "$1" >> "$out/source.txt"
