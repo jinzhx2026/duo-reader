@@ -101,6 +101,8 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfHalfFoldPage2"]:
+        return ("09-inner",)
     if only == [prefix + "testShelfFoldPage2"]:
         return ("08-inner",)
     if only == [prefix + "testShelfUnfoldPage2"]:
@@ -172,7 +174,8 @@ def main(command):
     names = selected_clips(command)
     bundle = None
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
-             "08-inner": ("testShelfFoldPage2", "08-cover")}
+             "08-inner": ("testShelfFoldPage2", "08-cover"),
+             "09-inner": ("testShelfHalfFoldPage2", "09-cover")}
     if len(names) == 1 and names[0] in pairs:
         screen, bundle = prepare_pair(command, mapping, screen, udid, names[0])
     since = time.time()
