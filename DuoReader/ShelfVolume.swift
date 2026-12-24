@@ -72,16 +72,17 @@ enum ShelfVolume {
         let center = joint - extent * 0.5
         part([w - 0.017, h - 0.014, extent - 0.009], [0, 0, center + 0.0045], pages)
         part([w - 0.001, h - 0.001, 0.008], [0, 0, joint - 0.004], cloth)
+        // Keep the bound title readable in the dark stacks. The textured
+        // spine and silk retain their pigment even outside the shelf lights.
         let spine = BoundEdition.spine(book)
-        var spineFinish: RealityKit.Material = spine
+        var spineFinish = UnlitMaterial(color: UIColor(book.color))
+        if let texture = spine.baseColor.texture {
+            spineFinish.color = .init(tint: .white, texture: .init(texture.resource))
+        }
         #if targetEnvironment(simulator)
         if probing && book.storageKey == probeKey {
-            var unlit = UnlitMaterial(color: UIColor(book.color))
-            if let texture = spine.baseColor.texture {
-                unlit.color = .init(tint: .white, texture: .init(texture.resource))
-            }
-            spineFinish = unlit
             ArchiveAudit.record("ribbon-material unlit spineTexture=\(spine.baseColor.texture != nil)")
+            ArchiveAudit.record("ribbon-material source=default")
         }
         #endif
         let backPiece = ModelEntity(mesh: back, materials: [spineFinish])
@@ -114,11 +115,7 @@ enum ShelfVolume {
         // and exposes only a short brass tab over the head of the spine.
         let ribbon = Entity()
         ribbon.name = "reading-ribbon"
-        let red = UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1)
-        var silk: RealityKit.Material = SimpleMaterial(color: red, roughness: 0.48, isMetallic: false)
-        #if targetEnvironment(simulator)
-        if probing && volume.name == probeKey { silk = UnlitMaterial(color: red) }
-        #endif
+        let silk = UnlitMaterial(color: UIColor(red: 0.57, green: 0.068, blue: 0.061, alpha: 1))
         let brass = SimpleMaterial(color: UIColor(red: 0.91, green: 0.63, blue: 0.28, alpha: 1),
                                    roughness: 0.31, isMetallic: true)
         let x: Float = 0, y = size.y / 2, z = size.z / 2
