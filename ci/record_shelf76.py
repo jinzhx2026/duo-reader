@@ -101,6 +101,8 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfNaturalOpen"]:
+        return ("02-book",)
     if only == [prefix + "testShelfInnerAtlasPage2"]:
         return ("12-atlas-inner",)
     if only == [prefix + "testShelfHalfFoldPage2"]:
@@ -208,6 +210,21 @@ def collect_ribbon(sim, udid, since):
     event("ribbon-seat", "comparable", sha256=hashlib.sha256(raw).hexdigest(), **pair)
 
 
+def check_opening(raw, since, clips):
+    phases = [c for c in clips if c["clip"] == "02-book" and c["epoch"] >= since]
+    require([c["phase"] for c in phases] == ["request", "ready", "released", "result", "stop"],
+            "Missing or repeated opening recording")
+    expected = ["picked", "opening", "fold-back", "expanding", "reading"]
+    rows = [line.split("\t", 3) for line in raw.splitlines() if line]
+    seen = [(int(pid), float(uptime), float(epoch), tag) for pid, uptime, epoch, tag in rows
+            if float(epoch) >= since and tag in expected + ["withdraw", "spread-fit", "returned"]]
+    require([r[3] for r in seen] == expected and len({r[0] for r in seen}) == 1,
+            f"Unexpected first-open sequence: {seen}")
+    require(all(a[1] < b[1] and a[2] <= b[2] for a, b in zip(seen, seen[1:]))
+            and phases[2]["epoch"] <= seen[0][2] <= seen[-1][2] <= phases[3]["epoch"],
+            "Opening events out of order or outside recorder handshake")
+
+
 def main(command):
     OUT.mkdir(exist_ok=True)
     udid = os.environ["DUO_UDID"]
@@ -233,6 +250,13 @@ def main(command):
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
              "08-inner": ("testShelfFoldPage2", "08-cover"),
              "09-inner": ("testShelfHalfFoldPage2", "09-cover")}
+    if names == ("02-book",):
+        require(command.count("-destination") == 1 and
+                command[command.index("-destination") + 1] == "platform=iOS Simulator,id=" + udid
+                and not (OUT / "clips.jsonl").exists(), "Check Duo destination or stale clips")
+        require(shell("xcodebuild", "-version").splitlines()[-1] == "Build version 27C47",
+                "Expected Xcode 27.3 (27C47)")
+        (OUT / "opening-device.json").write_text(json.dumps(device, indent=2))
     if names == ("12-atlas-inner",):
         screen, _ = prepare_pair(command, mapping, screen, udid, names[0])
     elif len(names) == 1 and names[0] in pairs:
@@ -258,6 +282,18 @@ def main(command):
             except sp.TimeoutExpired:
                 test.terminate()
                 test.wait(timeout=15)
+        if names == ("02-book",):
+            failed = sys.exc_info()[0] is not None
+            try:
+                data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
+                raw = (data / "tmp/shelf-events.tsv").read_bytes()
+                (OUT / "opening-events.tsv").write_bytes(raw)
+                clips = [json.loads(line) for line in (OUT / "clips.jsonl").read_text().splitlines()]
+                check_opening(raw.decode(), since, clips)
+            except Exception as exc:
+                event("02-book", "unverified", reason=str(exc))
+                if not failed:
+                    raise
         if "-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialAudit" in command:
             failed = sys.exc_info()[0] is not None
             try:

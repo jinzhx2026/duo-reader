@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+rev="${1:?exact product commit required}"
+test "$(git rev-parse HEAD)" = "$rev"
+out=citation-proof
+mkdir "$out"
+printf '%s %s\n' "$CM_COMMIT" "$rev" > "$out/source.txt"
+xcodebuild -version > "$out/toolchain.txt"
+grep -Fx 'Xcode 27.3' "$out/toolchain.txt"
+grep -Fx 'Build version 27C47' "$out/toolchain.txt"
+test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
+echo 'Simulator SDK 27.3' >> "$out/toolchain.txt"
+if ! xcrun --sdk iphonesimulator metal --version; then
+  xcodebuild -downloadComponent MetalToolchain
+fi
+for attempt in 1 2 3 4 5 6; do
+  if xcrun --no-cache --sdk iphonesimulator metal --version &&
+     xcrun --sdk iphonesimulator metal --version; then break; fi
+  if [ "$attempt" -eq 6 ]; then exit 1; fi
+  sleep 5
+done
+command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+xcodegen generate
+DUO_UDID=$(xcrun simctl create NaturalOpen com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+export DUO_UDID
+dest="platform=iOS Simulator,id=$DUO_UDID"
+bundle="$out/Open.xcresult"
+finish() {
+  rc=$?
+  trap - EXIT
+  set +e
+  echo "$rc" > "$out/exit.txt"
+  if [ "$rc" -ne 0 ] && [ -d "$bundle" ]; then
+    ditto -c -k --keepParent "$bundle" "$out/Open.xcresult.zip"
+  fi
+  exit "$rc"
+}
+trap finish EXIT
+xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoReader \
+  -configuration Debug -destination "$dest" -derivedDataPath build \
+  IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+  DUO_HINGE_FLAG="HAS_XCUI_HINGE SHELF76" 2>&1 | tee "$out/open-build.log"
+xcrun simctl boot "$DUO_UDID" 2>&1 | tee "$out/boot.log" || true
+xcrun simctl bootstatus "$DUO_UDID" -b 2>&1 | tee -a "$out/boot.log"
+xcrun simctl list devices booted -j > "$out/booted.json"
+test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = iPhone19,4
+test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+set -- build/Build/Products/*.xctestrun
+test "$#" = 1 && test -s "$1"
+python3 -B ci/record_shelf76.py xcodebuild test-without-building -xctestrun "$1" \
+  -destination "$dest" -parallel-testing-enabled NO -resultBundlePath "$bundle" \
+  -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen \
+  2>&1 | tee "$out/open-test.log"
+test -s "$out/02-book.mp4"
+test -s "$out/opening-events.tsv"
+xcrun xcresulttool get test-results summary --path "$bundle" > "$out/tests.json"
+(cd "$out" && shasum -a 256 02-book.mp4 > SHA256SUMS.txt)
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+p=Path('citation-proof')
+result=json.loads((p/'tests.json').read_text())
+assert result.get('passedTests') == result.get('totalTestCount') == 1
+recorded=[x['sha256'] for x in map(json.loads,(p/'clips.jsonl').read_text().splitlines()) if x.get('clip')=='02-book' and x.get('phase')=='original']
+assert recorded == [(p/'SHA256SUMS.txt').read_text().split()[0]]
+PY

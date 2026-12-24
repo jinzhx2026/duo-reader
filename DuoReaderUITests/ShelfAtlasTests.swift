@@ -17,6 +17,10 @@ final class ShelfAtlasTests: XCTestCase {
 
     #if SHELF76
     // Only run through ci/record_shelf76.py on a fresh, closed Duo simulator.
+    func testShelfNaturalOpen() throws {
+        try runOnClosedDuo(reopenOnly: false, openingOnly: true)
+    }
+
     func testShelfTurn76() throws {
         try runOnClosedDuo(reopenOnly: false)
     }
@@ -84,14 +88,16 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
-    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false) throws {
+    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
+                                openingOnly: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
         let original = hinge.angle
         defer { hinge.angle = original }
         hinge.angle = 0
-        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic)
+        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic,
+                          openingOnly: openingOnly)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -100,11 +106,12 @@ final class ShelfAtlasTests: XCTestCase {
     #endif
 
     private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
-                               innerAtlas: Bool = false) throws {
+                               innerAtlas: Bool = false, openingOnly: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
+            if openingOnly && name != "02-book" { return }
             guard recordTurnOnly || (innerAtlas && name == "12-atlas-inner")
                     || (unfold && !innerAtlas && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
                     || (reopenOnly && !shelfRibbon && ["05-return", "06-reopen"].contains(name))
@@ -128,7 +135,7 @@ final class ShelfAtlasTests: XCTestCase {
         let app = XCUIApplication()
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments.append("-shelfAudit")
-        app.launchArguments.append("-turnAudit")
+        if !openingOnly { app.launchArguments.append("-turnAudit") }
         if ribbonDiagnostic { app.launchArguments.append("-ribbonMaterialAudit") }
         if unfold { app.launchArguments.append("-hingeFeedback") }
         app.launch()
@@ -198,7 +205,7 @@ final class ShelfAtlasTests: XCTestCase {
             tap(id)
         }
 
-        if shelfRibbon {
+        if shelfRibbon || openingOnly {
             let volume = app.buttons["volume-0"]
             XCTAssertTrue(volume.waitForExistence(timeout: 60), "未进入可操作的书架")
             let gallery = app.buttons["zone-0"]
@@ -218,7 +225,28 @@ final class ShelfAtlasTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 30), "需全新安装，从固定版第 1 页开始")
         XCTAssertFalse(second.exists, "当前为双页，请确认 Duo 已折叠且手机竖屏")
         XCTAssertTrue(app.frame.height > app.frame.width, "需要竖屏")
+        if openingOnly {
+            let paragraphs = [
+                "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。",
+                "信封上是她自己的字。收信的地址却是一座早已停用的灯塔。"
+            ]
+            for (index, text) in paragraphs.enumerated() {
+                let query = app.staticTexts.matching(identifier: "ink-0-\(index)")
+                let body = query.firstMatch
+                XCTAssertTrue(body.waitForExistence(timeout: 20), "缺少第 1 页段落 \(index)")
+                XCTAssertEqual(query.count, 1)
+                XCTAssertEqual(body.label, text)
+                XCTAssertFalse(body.frame.isEmpty)
+                XCTAssertTrue(app.frame.contains(body.frame), "第 1 页段落超出外屏")
+            }
+            XCTAssertTrue(controls.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            XCTAssertEqual(app.state, .runningForeground)
+            XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+            XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+            XCTAssertTrue(first.exists && !second.exists)
+        }
         try signal("02-book", "end")
+        if openingOnly { return }
         try signal("03-turn76", "start")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
