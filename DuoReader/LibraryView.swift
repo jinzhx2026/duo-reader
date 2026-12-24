@@ -99,6 +99,7 @@ struct LibraryView: View {
     var reading: Bool
     @Binding var returning: Book?
     @State private var returningSince: Date?
+    @State private var returnFromCruise: ArchiveCourse?
     @State private var bookSeated = false
     @State private var held = false
     @Environment(\.accessibilityReduceMotion) private var deviceReduced
@@ -395,6 +396,14 @@ struct LibraryView: View {
                 guard returning != nil else { return }
                 cruiseStart = nil
                 ArchiveAudit.record("returning")
+                if let landing = returnFromCruise {
+                    // At full focus both courses aim at the same rack. Use the
+                    // level rack overview as the reverse transit endpoint,
+                    // not the incidental frame where the auto-tour was stopped.
+                    course = landing
+                    returnFromCruise = nil
+                    ArchiveAudit.record("return-course-centered")
+                }
                 let clock = ContinuousClock()
                 let start = clock.now
                 returningSince = Date()
@@ -954,7 +963,17 @@ struct LibraryView: View {
     private func fly(_ book: Book) {
         guard selected == nil else { return }
         browsingOnly = false
+        let interruptedTour = cruising
         stopRotation()
+        if interruptedTour {
+            let delta = ArchiveCourse.bearing(book.address.section.rawValue) - course.yaw
+            // Keep yaw on the same unbounded turn; manual viewpoints keep
+            // their existing reversible return and never enter this branch.
+            returnFromCruise = ArchiveCourse(yaw: course.yaw + atan2(sin(delta), cos(delta)),
+                                             pitch: 0, roll: 0)
+        } else {
+            returnFromCruise = nil
+        }
         editing = false
         searchMessage = nil
         ArchiveAudit.record("picked")
