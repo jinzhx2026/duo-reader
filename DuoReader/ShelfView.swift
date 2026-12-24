@@ -241,7 +241,7 @@ struct OpenBookView: View {
 
     private func ceremony(_ viewport: BookViewport, _ insets: EdgeInsets) -> some View {
         let layout = viewport.layout
-        return DemoTimeline { raw in
+        return DemoTimeline(protectOpeningTurn: !looping && !reduceMotion) { raw in
             let t = looping ? raw.truncatingRemainder(dividingBy: 3.4) : raw
             let appear = ease(t / 0.45)
             let shineP = clamp01((t - 0.15) / 0.9)

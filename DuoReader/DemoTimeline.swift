@@ -6,7 +6,9 @@ import UIKit
 /// Drive the same animation with elapsed time or named simulator samples.
 /// Samples check geometry and sequencing only. Live tests measure gestures.
 struct DemoTimeline<Content: View>: View {
+    var protectOpeningTurn = false
     @ViewBuilder let content: (TimeInterval) -> Content
+    @State private var openingClock = OpeningFrameClock()
     @State private var start = Date()
     @State private var sample: TimeInterval = 0
 
@@ -25,7 +27,15 @@ struct DemoTimeline<Content: View>: View {
 
     private var live: some View {
         TimelineView(.animation) { tick in
-            content(max(0, tick.date.timeIntervalSince(start)))
+            if protectOpeningTurn {
+                let next = openingClock.at(tick.date)
+                content(next.elapsed)
+                    .onChange(of: tick.date, initial: true) { _, date in
+                        openingClock = openingClock.at(date)
+                    }
+            } else {
+                content(max(0, tick.date.timeIntervalSince(start)))
+            }
         }
     }
 

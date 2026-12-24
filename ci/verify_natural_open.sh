@@ -10,6 +10,11 @@ grep -Fx 'Xcode 27.3' "$out/toolchain.txt"
 grep -Fx 'Build version 27C47' "$out/toolchain.txt"
 test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
 echo 'Simulator SDK 27.3' >> "$out/toolchain.txt"
+clock_test=$(mktemp -d)
+xcrun swiftc DuoReader/OpeningFrameClock.swift ci/test_opening_frame_clock.swift -o "$clock_test/test-opening-clock"
+"$clock_test/test-opening-clock" | tee "$out/open-clock-test.log"
+rm -f "$clock_test/test-opening-clock"
+rmdir "$clock_test"
 if ! xcrun --sdk iphonesimulator metal --version; then
   xcodebuild -downloadComponent MetalToolchain
 fi
