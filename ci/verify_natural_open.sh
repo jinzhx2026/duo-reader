@@ -6,9 +6,10 @@ mode="${2:-opening}"
 case "$mode" in
   opening) test_case=testShelfNaturalOpen; clip=02-book ;;
   paper) test_case=testShelfPaperLandings; clip=03-turn76 ;;
+  stack) test_case=testShelfPaperStack; clip=03-turn76 ;;
   *) echo "Unknown recording mode: $mode" >&2; exit 2 ;;
 esac
-export DUO_CLIP="$clip"
+export DUO_CLIP="$clip" DUO_OPEN_VERIFY_MODE="$mode"
 out=citation-proof
 mkdir "$out"
 printf '%s %s\n' "$CM_COMMIT" "$rev" > "$out/source.txt"
@@ -80,12 +81,19 @@ result=json.loads((p/'tests.json').read_text())
 assert result.get('passedTests') == result.get('totalTestCount') == 1
 recorded=[x['sha256'] for x in map(json.loads,(p/'clips.jsonl').read_text().splitlines()) if x.get('clip')==os.environ['DUO_CLIP'] and x.get('phase')=='original']
 assert recorded == [(p/'SHA256SUMS.txt').read_text().split()[0]]
-if os.environ['DUO_CLIP'] == '03-turn76':
+if os.environ['DUO_OPEN_VERIFY_MODE'] == 'paper':
     rows = [json.loads(line) for line in (p/'turns.jsonl').read_text().splitlines()]
     assert len(rows) == 4, rows
     for i, (row, base, target, direction) in enumerate(zip(rows, [0,1,1,2], [1,None,2,1], [1,1,1,-1])):
         assert row['base'] == base and row['target'] == target and not row['spread'], (i, row)
         assert row['printed'] and 0.02 < direction * row['drag'] <= 1, (i, row)
     print('Four real outer-screen releases: forward, rebound, forward, reverse')
+elif os.environ['DUO_OPEN_VERIFY_MODE'] == 'stack':
+    rows = [json.loads(line) for line in (p/'turns.jsonl').read_text().splitlines()]
+    actual = [(r['base'], r['target'], r['spread'], r['printed']) for r in rows]
+    expected = [(i, i+1, False, True) for i in range(6)] + [(6, 5, False, True)]
+    assert actual == expected, rows
+    print('Native folded stack checkpoints: p1, p3, p7, reverse to p6')
+
 
 PY

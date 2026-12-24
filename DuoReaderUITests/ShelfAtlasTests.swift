@@ -29,6 +29,10 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: false, paperLandings: true)
     }
 
+    func testShelfPaperStack() throws {
+        try runOnClosedDuo(reopenOnly: false, paperStack: true)
+    }
+
     func testShelfReopenPage2() throws {
         try runOnClosedDuo(reopenOnly: true)
     }
@@ -93,7 +97,7 @@ final class ShelfAtlasTests: XCTestCase {
     }
 
     private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
-                                openingOnly: Bool = false, paperLandings: Bool = false) throws {
+                                openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
@@ -101,7 +105,7 @@ final class ShelfAtlasTests: XCTestCase {
         defer { hinge.angle = original }
         hinge.angle = 0
         try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic,
-                          openingOnly: openingOnly, paperLandings: paperLandings)
+                          openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -110,13 +114,13 @@ final class ShelfAtlasTests: XCTestCase {
     #endif
 
     private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
-                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false) throws {
+                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
             if openingOnly && name != "02-book" { return }
-            if paperLandings && name != "03-turn76" { return }
+            if (paperLandings || paperStack) && name != "03-turn76" { return }
             guard recordTurnOnly || (innerAtlas && name == "12-atlas-inner")
                     || (unfold && !innerAtlas && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
                     || (reopenOnly && !shelfRibbon && ["05-return", "06-reopen"].contains(name))
@@ -256,6 +260,37 @@ final class ShelfAtlasTests: XCTestCase {
         try signal("03-turn76", "start")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
+        if paperStack {
+            func checkpoint(_ position: Int, previous: Int?) {
+                let page = app.staticTexts["page-\(position)"]
+                XCTAssertTrue(page.waitForExistence(timeout: 16), "Expected page \(position)")
+                if let previous {
+                    XCTAssertTrue(app.staticTexts["page-\(previous)"].waitForNonExistence(timeout: 10))
+                }
+                XCTAssertEqual(page.label, "\(position) / 12")
+                XCTAssertTrue(app.staticTexts["ink-\(position - 1)-0"].exists)
+                XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+                XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+                print("PAPER STACK \(position)/12 \(Date().timeIntervalSince1970)")
+                RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            }
+            checkpoint(1, previous: nil)
+            for position in 2...7 {
+                start.press(forDuration: 0.15, thenDragTo: end,
+                            withVelocity: .slow, thenHoldForDuration: 0.2)
+                let nextPage = app.staticTexts["page-\(position)"]
+                XCTAssertTrue(nextPage.waitForExistence(timeout: 16))
+                XCTAssertTrue(app.staticTexts["page-\(position - 1)"].waitForNonExistence(timeout: 10))
+                if position == 3 || position == 7 { checkpoint(position, previous: position - 1) }
+            }
+            let backStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.62))
+            let backEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.81, dy: 0.62))
+            backStart.press(forDuration: 0.15, thenDragTo: backEnd,
+                            withVelocity: .slow, thenHoldForDuration: 0.2)
+            checkpoint(6, previous: 7)
+            try signal("03-turn76", "end")
+            return
+        }
         start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         verifyText("翻页后")
         if paperLandings {

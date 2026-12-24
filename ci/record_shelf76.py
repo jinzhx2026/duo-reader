@@ -103,7 +103,7 @@ def selected_clips(command):
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
     if only == [prefix + "testShelfNaturalOpen"]:
         return ("02-book",)
-    if only == [prefix + "testShelfPaperLandings"]:
+    if only in ([prefix + "testShelfPaperLandings"], [prefix + "testShelfPaperStack"]):
         return ("03-turn76",)
     if only == [prefix + "testShelfInnerAtlasPage2"]:
         return ("12-atlas-inner",)
@@ -297,7 +297,7 @@ def main(command):
                 event("02-book", "unverified", reason=str(exc))
                 if not failed:
                     raise
-        if "-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfPaperLandings" in command:
+        if names == ("03-turn76",):
             if sys.exc_info()[0] is None:
                 data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
                 (OUT / "turns.jsonl").write_bytes((data / "tmp/turns.jsonl").read_bytes())
