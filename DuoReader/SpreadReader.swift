@@ -512,7 +512,8 @@ struct SpreadReader: View {
                         .font(.system(size: fontSize * scale, design: .serif))
                         .lineSpacing(compact ? 3 : 7)
                         .minimumScaleFactor(0.66)
-                        .accessibilityIdentifier("ink-\(i)-\(number)")
+                        .accessibilityIdentifier(previewOnly ? "" : "ink-\(i)-\(number)")
+                        .accessibilityHidden(previewOnly)
                         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { _ in
                             guard !previewOnly, landing == nil, drag == 0 else { return }
                             onQuote?(i, block)

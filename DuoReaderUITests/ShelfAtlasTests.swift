@@ -315,7 +315,8 @@ final class ShelfAtlasTests: XCTestCase {
                 guard settled(true) else { XCTFail("展开后的原始双页未就绪"); return }
                 let close = app.buttons["atlas-close"]
                 let title = app.staticTexts["atlas-title"]
-                let paragraph = app.descendants(matching: .any)["ink-1-0"]
+                let paragraphs = app.staticTexts.matching(identifier: "ink-1-0")
+                let paragraph = paragraphs.firstMatch
                 let leftBody = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ink-0-"))
                 let leftPane = CGRect(x: 0, y: 0, width: 475.5, height: 669)
                 let rightPane = leftPane.offsetBy(dx: leftPane.width, dy: 0)
@@ -325,7 +326,7 @@ final class ShelfAtlasTests: XCTestCase {
                           controls.exists, let state = controls.value as? String,
                           close.exists, close.isHittable, title.exists, title.label == "知识星图",
                           !first.exists, !leftInk.exists, leftBody.count == 0, second.exists,
-                          paragraph.exists, paragraph.label == before else { return false }
+                          paragraphs.count == 1, paragraph.label == before else { return false }
                     let fields = Set(state.split(separator: " ").map(String.init))
                     let required: Set<String> = ["source=api", "status=open", "deg=180", "mode=atlas",
                         "size=951x669", "axis=vertical", "anchor=2", "pages=2"]
@@ -356,7 +357,8 @@ final class ShelfAtlasTests: XCTestCase {
                 } while ProcessInfo.processInfo.systemUptime < limit
                 print("ATLAS shown", Date().timeIntervalSince1970, controls.exists ? controls.value as? String ?? "-" : "-",
                       "leftInk", leftBody.count, "close", close.frame, "title", title.exists ? title.frame : .zero,
-                      "page2", second.exists ? second.frame : .zero, "ink", paragraph.exists ? paragraph.frame : .zero,
+                      "page2", second.exists ? second.frame : .zero, "rightInkCount", paragraphs.count,
+                      "ink", paragraph.exists ? paragraph.frame : .zero,
                       "sentence", paragraph.exists ? paragraph.label : "-")
                 // Save closure evidence even if the open layout is reversed.
                 print("ATLAS close", Date().timeIntervalSince1970)
