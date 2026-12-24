@@ -1,0 +1,36 @@
+name: Duo 27.3 free runner capability only
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-free-runner-capability.yml]
+permissions: {}
+concurrency:
+  group: duo-free-runner-capability
+  cancel-in-progress: false
+jobs:
+  availability:
+    if: github.repository == 'jinzhx2026/duo-reader'
+    runs-on: xcode-27
+    timeout-minutes: 18
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - name: Verify standard runner and native Duo runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcodebuild -version | grep -Fx 'Build version 27C47'
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
+          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
+            xcodebuild -downloadPlatform iOS -buildVersion 27.3
+          fi
+          udid="$(xcrun simctl create DuoCapability com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+          trap 'xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b >/dev/null || true
+          test "$(xcrun simctl getenv "$udid" SIMULATOR_MODEL_IDENTIFIER)" = iPhone19,4
+          test "$(xcrun simctl getenv "$udid" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          xcrun --sdk iphonesimulator metal --version
+          printf '%s\n' 'Standard hosted arm64 / Xcode 27.3 / native Duo 27.3 capability verified. No application or recording.'
