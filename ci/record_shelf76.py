@@ -28,15 +28,17 @@ def shell(*args):
     return sp.check_output(args, text=True, stderr=sp.STDOUT, timeout=25).strip()
 
 
-def display(mapping):
+def display(mapping, panel="LCD"):
     parts = re.split(r"(?m)^[ \t]*\((\d+)\) +([^\n:]+):[ \t]*$", mapping)
     lcd = [(n, body) for n, label, body in zip(parts[1::3], parts[2::3], parts[3::3])
-           if label.strip() == "LCD"]
-    require(len(lcd) == 1, "Missing or ambiguous Duo LCD")
+           if label.strip() == panel]
+    require(len(lcd) == 1, f"Missing or ambiguous Duo {panel}")
     n, body = lcd[0]
+    pixels = {"LCD": (1398, 2034), "LCD-1": (2007, 2853)}[panel]
+    size = re.search(r"Pixel Size:\s*\{(\d+),\s*(\d+)\}", body)
     require(re.search(r"(?m)^\s*Screen ID:\s*" + n + r"\s*$", body)
-            and re.search(r"Pixel Size:\s*\{1398,\s*2034\}", body),
-            "Unexpected cover ID or dimensions")
+            and size and tuple(map(int, size.groups())) == pixels,
+            f"Unexpected {panel} ID or dimensions")
     return n
 
 
@@ -99,10 +101,50 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfUnfoldPage2"]:
+        return ("07-inner",)
     if only == [prefix + "testShelfReopenPage2"]:
         return ("05-return", "06-reopen")
     require(only == [prefix + "testShelfTurn76"], "Select exactly one supported shelf case")
     return NAMES
+
+
+def prepare_pair(command, mapping, cover, udid):
+    # One simctl recorder per device. XCTest must retain its own movie.
+    from record_duo import keep_recordings
+    inner = display(mapping, "LCD-1")
+    require(cover != inner, "Display identifiers collide")
+    for flag in ("-xctestrun", "-resultBundlePath", "-destination"):
+        require(command.count(flag) == 1, f"Specify exactly one {flag}")
+    require(command[command.index("-destination") + 1] == f"platform=iOS Simulator,id={udid}",
+            "Test and recorder must target the same Duo")
+    plans = list(Path("build/Build/Products").glob("*.xctestrun"))
+    require(len(plans) == 1 and plans[0].resolve() == Path(command[command.index("-xctestrun") + 1]).resolve(),
+            "Use the one freshly built test plan")
+    bundle = Path(command[command.index("-resultBundlePath") + 1])
+    require(not bundle.exists() and not (OUT / "clips.jsonl").exists(), "Stale unfold evidence")
+    keep_recordings()
+    event("07-inner", "mapping", udid=udid, cover=cover, inner=inner)
+    return inner, bundle
+
+
+def export_cover(bundle):
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory) / "attachments"
+        sp.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(bundle),
+                "--output-path", str(folder)], check=True, timeout=90)
+        manifest = json.loads((folder / "manifest.json").read_text())
+        items = [item for case in manifest
+                 if case["testIdentifier"].split("/")[-1].split("(")[0] == "testShelfUnfoldPage2"
+                 for item in case["attachments"] if item["exportedFileName"].endswith(".mp4")]
+        require(len(items) == 1, f"Expected one XCTest movie, got {len(items)}; preserve xcresult")
+        item = items[0]
+        movie = folder / item["exportedFileName"]
+        require(movie.stat().st_size > 0, "Empty XCTest movie")
+        shutil.copyfile(movie, OUT / "07-cover.mp4")
+        event("07-cover", "attachment", timestamp=item.get("timestamp"), file=movie.name)
 
 
 def main(command):
@@ -125,8 +167,11 @@ def main(command):
     mapping = shell(*io, "enumerate")
     (OUT / "displays.txt").write_text(mapping)
     screen = display(mapping)
-    since = time.time()
     names = selected_clips(command)
+    bundle = None
+    if names == ("07-inner",):
+        screen, bundle = prepare_pair(command, mapping, screen, udid)
+    since = time.time()
     test = sp.Popen(command)
     try:
         first = wait_for(test, root, f"*/Documents/shelf76-*/{names[0]}.start", since)
@@ -134,7 +179,6 @@ def main(command):
             start = wait_for(test, first.parent, name + ".start", since)
             clip(name, io, screen, test, start)
         require(test.wait(timeout=100) == 0, "XCTest failed; inspect xcresult")
-        print(f"{len(names)} original(s) saved. Inspect each action and outcome at 1x.")
     finally:
         if test.poll() is None:
             # Give the test time to fail its own handshake and finish the xcresult.
@@ -143,6 +187,15 @@ def main(command):
             except sp.TimeoutExpired:
                 test.terminate()
                 test.wait(timeout=15)
+        if bundle is not None:
+            failed = sys.exc_info()[0] is not None
+            try:
+                export_cover(bundle)
+            except Exception as exc:
+                event("07-cover", "unavailable", reason=str(exc))
+                if not failed:
+                    raise
+    print("Originals saved. Confirm panel content and timing by reviewing each video.")
 
 
 if __name__ == "__main__":

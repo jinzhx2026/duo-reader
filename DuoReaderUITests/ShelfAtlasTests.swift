@@ -25,6 +25,18 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: true)
     }
 
+    // Use a fresh disposable Duo. Keep the hinge open through the final capture.
+    func testShelfUnfoldPage2() throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Requires a native Duo hinge")
+        hinge.angle = 0
+        try exerciseShelf(recordTurnOnly: false, unfold: true)
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        #else
+        XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
+        #endif
+    }
+
     private func runOnClosedDuo(reopenOnly: Bool) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
@@ -40,12 +52,13 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
-            guard recordTurnOnly || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
+            guard recordTurnOnly || (unfold && name == "07-inner")
+                    || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let path = folder.appendingPathComponent(name + "." + phase)
             try Data(String(Date().timeIntervalSince1970).utf8).write(to: path, options: .atomic)
@@ -66,6 +79,7 @@ final class ShelfAtlasTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments.append("-shelfAudit")
         app.launchArguments.append("-turnAudit")
+        if unfold { app.launchArguments.append("-hingeFeedback") }
         app.launch()
 
         func tap(_ id: String) {
@@ -79,7 +93,7 @@ final class ShelfAtlasTests: XCTestCase {
         let cover = app.buttons["enter-library"]
         XCTAssertTrue(cover.waitForExistence(timeout: 60), "未进入书馆开屏")
         XCTAssertEqual(app.state, .runningForeground)
-        if recordTurnOnly || reopenOnly {
+        if recordTurnOnly || reopenOnly || unfold {
             #if HAS_XCUI_HINGE
             let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
             XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
@@ -147,6 +161,83 @@ final class ShelfAtlasTests: XCTestCase {
             try signal("03-turn76", "end")
             return
         }
+
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        if unfold {
+            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+            let leftInk = app.staticTexts["ink-0-0"]
+            let leftText = "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。"
+            let before = ink.label
+            XCTAssertEqual(before, sentence)
+
+            func matches(_ open: Bool) -> Bool {
+                guard app.state == .runningForeground, controls.exists,
+                      let value = controls.value as? String else { return false }
+                let fields = Set(value.split(separator: " ").map(String.init))
+                let expected: Set<String> = [
+                    "source=api", "mode=book", "anchor=2", open ? "status=open" : "status=closed",
+                    open ? "axis=vertical" : "axis=none", open ? "pages=1,2" : "pages=2"
+                ]
+                guard expected.isSubset(of: fields),
+                      let deg = fields.first(where: { $0.hasPrefix("deg=") }),
+                      let angle = Double(deg.dropFirst(4)), abs(angle - (open ? 180 : 0)) <= 5,
+                      abs(hinge.angle - (open ? CGFloat.pi : 0)) < 0.05,
+                      second.exists, ink.exists, ink.label == before else { return false }
+                let frame = app.frame
+                let right = ink.frame
+                guard !right.isEmpty, frame.contains(right) else { return false }
+                if !open {
+                    return !first.exists && !leftInk.exists
+                        && abs(frame.width - 466) <= 1 && abs(frame.height - 678) <= 1
+                }
+                guard abs(min(frame.width, frame.height) - 669) <= 1,
+                      abs(max(frame.width, frame.height) - 951) <= 1,
+                      first.exists, leftInk.exists, leftInk.label == leftText,
+                      let token = fields.first(where: { $0.hasPrefix("seam=") }),
+                      let seam = Double(token.dropFirst(5)) else { return false }
+                let split = frame.minX + CGFloat(seam)
+                let left = leftInk.frame
+                return !left.isEmpty && frame.contains(left) && left.maxX <= split && right.minX >= split
+                    && first.frame.midX < split && second.frame.midX > split
+            }
+
+            func settled(_ open: Bool) -> Bool {
+                let limit = ProcessInfo.processInfo.systemUptime + 35
+                var consecutive = 0
+                repeat {
+                    consecutive = matches(open) ? consecutive + 1 : 0
+                    if consecutive == 2 { return true }
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                } while ProcessInfo.processInfo.systemUptime < limit
+                return false
+            }
+
+            func mark(_ phase: String) {
+                let state = controls.exists ? controls.value as? String : nil
+                print("UNFOLD", phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
+                      state ?? "no controls", first.exists, second.exists,
+                      leftInk.exists ? leftInk.label : "-", ink.exists ? ink.label : "-")
+                if leftInk.exists && ink.exists { print("UNFOLD ink", leftInk.frame, ink.frame) }
+            }
+
+            guard settled(false) else {
+                mark("bad-cover")
+                XCTFail("外屏第 2 页或原句不稳定")
+                return
+            }
+            try signal("07-inner", "start")
+            mark("cover")
+            print("UNFOLD request", Date().timeIntervalSince1970)
+            hinge.angle = .pi
+            print("UNFOLD returned", Date().timeIntervalSince1970, hinge.angle)
+            let opened = settled(true)
+            mark(opened ? "inner" : "bad-inner")
+            try signal("07-inner", "end")
+            XCTAssertTrue(opened, "内屏未稳定显示左页正文和右页原句，检查系统回调、版式及原片")
+            XCTAssertTrue(matches(true), "录屏结束时已离开内屏原阅读位置")
+            return
+        }
+        #endif
 
         if reopenOnly {
             let pageBefore = second.label
