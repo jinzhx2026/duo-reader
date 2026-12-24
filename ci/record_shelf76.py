@@ -101,6 +101,8 @@ def clip(name, io, screen, test, start):
 def selected_clips(command):
     only = [arg for arg in command if arg.startswith("-only-testing:")]
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
+    if only == [prefix + "testShelfInnerAtlasPage2"]:
+        return ("12-atlas-inner",)
     if only == [prefix + "testShelfHalfFoldPage2"]:
         return ("09-inner",)
     if only == [prefix + "testShelfFoldPage2"]:
@@ -129,7 +131,8 @@ def prepare_pair(command, mapping, cover, udid, name):
             "Use the one freshly built test plan")
     bundle = Path(command[command.index("-resultBundlePath") + 1])
     require(not bundle.exists() and not (OUT / "clips.jsonl").exists(), "Stale unfold evidence")
-    keep_recordings()
+    if name != "12-atlas-inner":
+        keep_recordings()
     event(name, "mapping", udid=udid, cover=cover, inner=inner)
     return inner, bundle
 
@@ -178,7 +181,9 @@ def main(command):
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
              "08-inner": ("testShelfFoldPage2", "08-cover"),
              "09-inner": ("testShelfHalfFoldPage2", "09-cover")}
-    if len(names) == 1 and names[0] in pairs:
+    if names == ("12-atlas-inner",):
+        screen, _ = prepare_pair(command, mapping, screen, udid, names[0])
+    elif len(names) == 1 and names[0] in pairs:
         screen, bundle = prepare_pair(command, mapping, screen, udid, names[0])
     since = time.time()
     test = sp.Popen(command)

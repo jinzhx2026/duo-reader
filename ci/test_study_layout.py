@@ -12,10 +12,12 @@ class StudyLayoutTests(unittest.TestCase):
         self.im.paste(50, (550, 120, 820, 136))
 
     def test_study(self):
-        for mode in ("notes", "atlas"):
-            paper_check(self.im, "vertical", mode)
+        paper_check(self.im, "vertical", "notes")
+        paper_check(self.im.transpose(Image.Transpose.FLIP_LEFT_RIGHT), "vertical", "atlas")
 
     def test_wrong_side(self):
+        with self.assertRaises(ValueError):
+            paper_check(self.im, "vertical", "atlas")
         with self.assertRaises(ValueError):
             paper_check(self.im.transpose(Image.Transpose.FLIP_LEFT_RIGHT), "vertical", "notes")
 
@@ -26,4 +28,4 @@ class StudyLayoutTests(unittest.TestCase):
                 with self.subTest(box=box, color=color), self.assertRaises(ValueError):
                     im = self.im.copy()
                     im.paste(color, box)
-                    paper_check(im, "vertical", "atlas")
+                    paper_check(im.transpose(Image.Transpose.FLIP_LEFT_RIGHT), "vertical", "atlas")

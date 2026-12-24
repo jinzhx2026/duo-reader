@@ -34,6 +34,11 @@ struct ReaderScreen: View {
     @State private var touch: CGPoint?
     @State private var exitTicket: UUID?
     @State private var mode: ReadingMode = .book
+    @State private var atlasOnLeft = false
+
+    private var readingOnRight: Bool {
+        atlasOnLeft && viewport.layout.comparison(mode) && !viewport.layout.stacked
+    }
     @State private var writingPage: PageAddress?
     @State private var choosePage = false
     @State private var citation: ReadingDestination?
@@ -126,8 +131,8 @@ struct ReaderScreen: View {
     private func readingArea(_ viewport: BookViewport, insets: EdgeInsets) -> some View {
         let layout = viewport.layout
         let compare = layout.comparison(mode)
-        let textSecond = layout.readingSecond
-        let pages = layout.pages(for: mode)
+        let textSecond = readingOnRight
+        let pages = layout.pages(for: mode, second: textSecond)
         let window = ReadingWindow(count: book.pages.count, spread: pages.spread, anchor: record.page)
         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
@@ -149,12 +154,12 @@ struct ReaderScreen: View {
                 .allowsHitTesting(!compare)
             ComparisonLeaves(showing: compare, closing: exitTicket != nil, layout: layout, paper: paper,
                              destinationSecond: full.anchor != full.base, reduced: reduceMotion,
-                             depth: window.foldedDepth()) {
+                             depth: window.foldedDepth(), readingSecond: textSecond) {
                 SpreadReader(book: book, fontSize: fontSize, page: $record.page, paper: paper,
                              format: pages, hinge: viewport.hinge, controlsVisible: false,
                              topInset: insets.top, bottomInset: insets.bottom,
-                             leadingInset: insets.leading,
-                         trailingInset: insets.trailing,
+                             leadingInset: textSecond ? padding.leading : insets.leading,
+                             trailingInset: insets.trailing,
                              citation: citation, annotations: record.notes,
                              bindingLayout: layout, boundSecond: textSecond,
                              studyTerms: mode == .atlas ? graph.topics.map(\.name) : [], onQuote: editQuote)
@@ -174,7 +179,7 @@ struct ReaderScreen: View {
             } partner: {
                 companion(layout, insets: insets)
             } printed: {
-                resting.pageSlot(full.base + 1)
+                resting.pageSlot(full.base + (textSecond ? 0 : 1))
             }
             .frame(width: layout.size.width, height: layout.size.height)
             chrome(layout: pages, insets: padding, window: window, feedback: feedback)
@@ -264,7 +269,8 @@ struct ReaderScreen: View {
             record.page = destination.address.page
             controlsVisible = false
         }
-        .padding(.trailing, max(0, insets.trailing - 18))
+        .padding(.leading, readingOnRight ? max(0, insets.leading - 18) : 0)
+        .padding(.trailing, readingOnRight ? 0 : max(0, insets.trailing - 18))
         .padding(.top, layout.stacked ? 0 : max(0, insets.top - 20))
         .padding(.bottom, max(0, insets.bottom - 20))
         .clipped()
@@ -305,7 +311,7 @@ struct ReaderScreen: View {
                 }
             }
             .padding(.bottom, max(8, insets.bottom))
-            .offset(x: layout.controlsOffset)
+            .offset(x: layout.controlsOffset + (readingOnRight ? (insets.leading - insets.trailing) / 2 : 0))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
@@ -405,15 +411,16 @@ struct ReaderScreen: View {
         }
         .allowsHitTesting(writingPage == nil)
         .accessibilityHidden(writingPage != nil)
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: readingOnRight ? .bottomLeading : .bottomTrailing) {
             if let anchor = writingPage {
                 let layout = viewport.layout
-                let size = layout.leafSize(second: true)
+                let size = layout.leafSize(second: !readingOnRight)
+                let edge: Edge = layout.stacked ? .bottom : (readingOnRight ? .leading : .trailing)
                 editor(anchor)
                     .id(anchor)
                     .frame(width: layout.spread && !layout.stacked ? size.width : nil,
                            height: layout.spread && layout.stacked ? size.height : nil)
-                    .transition(reduceMotion ? .opacity : .move(edge: layout.stacked ? .bottom : .trailing).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity))
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: writingPage)
@@ -498,6 +505,11 @@ struct ReaderScreen: View {
 
     private func enter(_ requested: ReadingMode) {
         controlsVisible = false
+        // Keep the panes in place across tab changes and note editing.
+        if mode == .book {
+            atlasOnLeft = requested == .atlas && viewport.hinge.status == .open &&
+                viewport.layout.spread && !viewport.layout.stacked
+        }
         mode = requested
     }
 

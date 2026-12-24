@@ -32,6 +32,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
     let destinationSecond: Bool
     let reduced: Bool
     let depth: CGFloat
+    var readingSecond: Bool = false
     @ViewBuilder var reading: () -> TextLeaf
     @ViewBuilder var partner: () -> Partner
     @ViewBuilder var printed: () -> Ink
@@ -43,7 +44,8 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
             if showing {
                 StudyStage(progress: deployed && !closing ? 1 : 0,
                            layout: layout, paper: paper, destinationSecond: destinationSecond,
-                           reduced: reduced, depth: depth, reading: reading(), partner: partner(), printed: printed())
+                           reduced: reduced, depth: depth, readingSecond: readingSecond,
+                           reading: reading(), partner: partner(), printed: printed())
                     .transition(.identity)
             }
         }
@@ -62,6 +64,7 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
     let destinationSecond: Bool
     let reduced: Bool
     let depth: CGFloat
+    let readingSecond: Bool
     let reading: Leaf
     let partner: Card
     let printed: Ink
@@ -72,11 +75,14 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
 
     var body: some View {
         let stacked = layout.stacked
-        let other = layout.leafSize(second: true)
-        let first = layout.leafSize(second: false)
+        let other = layout.leafSize(second: !readingSecond)
+        let page = layout.leafSize(second: readingSecond)
+        let side: Alignment = stacked ? .bottom : (readingSecond ? .leading : .trailing)
+        let pivot: UnitPoint = stacked ? .top : (readingSecond ? .trailing : .leading)
         let phase = ComparisonPhase(progress: progress, reduced: reduced)
         let reveal = reduced ? 1 : phase.interval(0.08, 1)
         let gap = layout.foldInset
+        let shift: CGFloat = stacked ? 0 : (readingSecond ? -gap : gap) / 2
         let w = other.width - 24 - (stacked ? 0 : gap)
         let h = other.height - 24 - (stacked ? gap : 0)
         let card = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -84,12 +90,12 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
             // One continuous sheet remains opaque beneath both panes, including
             // during a reversal. Never expose a rotated back face at the fold.
             paper.color.allowsHitTesting(false)
-            reading.frame(width: first.width, height: first.height).clipped()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if !reduced && reveal < 1 && !destinationSecond {
+            reading.frame(width: page.width, height: page.height).clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topTrailing : .topLeading)
+            if !reduced && reveal < 1 && destinationSecond == readingSecond {
                 printed.frame(width: other.width, height: other.height).clipped()
                     .opacity(Double(1 - reveal))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topLeading : .bottomTrailing)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
             partner
@@ -102,27 +108,28 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
                                startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
                 .clipShape(card)
+                .contentShape(card)
                 .overlay {
                     card.strokeBorder(LinearGradient(colors: [.white, .cyan.opacity(0.27),
                         .white.opacity(0.85), .orange.opacity(0.3)], startPoint: .topLeading,
                         endPoint: .bottomTrailing), lineWidth: 1.6).allowsHitTesting(false)
                 }
-                .rotation3DEffect(.degrees(Double(1 - reveal) * (stacked ? -18 : 18)),
+                .rotation3DEffect(.degrees(Double(1 - reveal) * ((stacked || readingSecond) ? -18 : 18)),
                                   axis: (x: stacked ? 1 : 0, y: stacked ? 0 : 1, z: 0),
-                                  anchor: stacked ? .top : .leading, perspective: 0.22)
+                                  anchor: pivot, perspective: 0.22)
                 .shadow(color: .cyan.opacity(0.13), radius: 5, y: -2)
                 .scaleEffect(reduced ? 1 : 0.87 + 0.13 * reveal)
-                .offset(x: stacked ? 0 : gap / 2, y: (stacked ? gap / 2 : 0) + (reduced ? 0 : 19 * (1 - reveal)))
+                .offset(x: shift, y: (stacked ? gap / 2 : 0) + (reduced ? 0 : 19 * (1 - reveal)))
                 .opacity(Double(reveal))
                 .frame(width: other.width, height: other.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .trailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side)
             if !reduced && reveal > 0 && reveal < 1 {
-                GatheringLight(t: reveal, stacked: stacked)
+                GatheringLight(t: reveal, stacked: stacked, onLeft: readingSecond)
                     .frame(width: max(1, w), height: max(1, h))
                     .clipped()
-                    .offset(x: stacked ? 0 : gap / 2, y: stacked ? gap / 2 : 0)
+                    .offset(x: shift, y: stacked ? gap / 2 : 0)
                     .frame(width: other.width, height: other.height)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .bottom : .trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side)
                     .allowsHitTesting(false)
             }
         }
@@ -135,11 +142,12 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
 private struct GatheringLight: View {
     let t: CGFloat
     let stacked: Bool
+    let onLeft: Bool
 
     var body: some View {
         Canvas { context, size in
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let origin = CGPoint(x: stacked ? center.x : size.width * 0.81,
+            let origin = CGPoint(x: stacked ? center.x : size.width * (onLeft ? 0.19 : 0.81),
                                  y: stacked ? size.height * 0.19 : size.height * 0.46)
             for i in 0..<64 {
                 let u = min(1, max(0, (t - CGFloat(i % 11) * 0.024) / 0.75))

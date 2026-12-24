@@ -45,6 +45,17 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
+    func testShelfInnerAtlasPage2() throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+        hinge.angle = 0
+        try exerciseShelf(recordTurnOnly: false, unfold: true, innerAtlas: true)
+        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
+        #else
+        XCTFail("Native Duo hinge required")
+        #endif
+    }
+
     // The setup unfold is not the tested action; record the return to the cover.
     func testShelfFoldPage2() throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
@@ -84,12 +95,14 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false,
+                               innerAtlas: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
-            guard recordTurnOnly || (unfold && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
+            guard recordTurnOnly || (innerAtlas && name == "12-atlas-inner")
+                    || (unfold && !innerAtlas && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
                     || (reopenOnly && !shelfRibbon && ["05-return", "06-reopen"].contains(name))
                     || (shelfRibbon && ["10-shelf-before", "11-shelf-after"].contains(name)) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -295,6 +308,65 @@ final class ShelfAtlasTests: XCTestCase {
             guard settled(false) else {
                 mark("bad-cover")
                 XCTFail("外屏第 2 页或原句不稳定")
+                return
+            }
+            if innerAtlas {
+                hinge.angle = .pi
+                guard settled(true) else { XCTFail("展开后的原始双页未就绪"); return }
+                let close = app.buttons["atlas-close"]
+                let title = app.staticTexts["atlas-title"]
+                let paragraph = app.descendants(matching: .any)["ink-1-0"]
+                let leftBody = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ink-0-"))
+                let leftPane = CGRect(x: 0, y: 0, width: 475.5, height: 669)
+                let rightPane = leftPane.offsetBy(dx: leftPane.width, dy: 0)
+
+                func atlasMatches() -> Bool {
+                    guard app.state == .runningForeground, abs(hinge.angle - .pi) < 0.05,
+                          controls.exists, let state = controls.value as? String,
+                          close.exists, close.isHittable, title.exists, title.label == "知识星图",
+                          !first.exists, !leftInk.exists, leftBody.count == 0, second.exists,
+                          paragraph.exists, paragraph.label == before else { return false }
+                    let fields = Set(state.split(separator: " ").map(String.init))
+                    let required: Set<String> = ["source=api", "status=open", "deg=180", "mode=atlas",
+                        "size=951x669", "axis=vertical", "anchor=2", "pages=2"]
+                    guard required.isSubset(of: fields),
+                          let token = fields.first(where: { $0.hasPrefix("seam=") }),
+                          Double(token.dropFirst(5)) == 475.5 else { return false }
+                    return [title.frame, close.frame].allSatisfy { !$0.isEmpty && leftPane.contains($0) }
+                        && [second.frame, paragraph.frame].allSatisfy { !$0.isEmpty && rightPane.contains($0) }
+                }
+
+                try signal("12-atlas-inner", "start")
+                print("ATLAS before", Date().timeIntervalSince1970, ink.frame)
+                tap("controls")
+                print("ATLAS open", Date().timeIntervalSince1970)
+                tap("compare-atlas")
+                guard close.waitForExistence(timeout: 15),
+                      close.wait(for: \.isHittable, toEqual: true, timeout: 15) else {
+                    try signal("12-atlas-inner", "end")
+                    XCTFail("对照星图关闭按钮不可用")
+                    return
+                }
+                let limit = ProcessInfo.processInfo.systemUptime + 12
+                var count = 0
+                repeat {
+                    count = atlasMatches() ? count + 1 : 0
+                    if count == 2 { break }
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                } while ProcessInfo.processInfo.systemUptime < limit
+                print("ATLAS shown", Date().timeIntervalSince1970, controls.exists ? controls.value as? String ?? "-" : "-",
+                      "leftInk", leftBody.count, "close", close.frame, "title", title.exists ? title.frame : .zero,
+                      "page2", second.exists ? second.frame : .zero, "ink", paragraph.exists ? paragraph.frame : .zero,
+                      "sentence", paragraph.exists ? paragraph.label : "-")
+                // Save closure evidence even if the open layout is reversed.
+                print("ATLAS close", Date().timeIntervalSince1970)
+                close.tap()
+                let gone = close.waitForNonExistence(timeout: 15) && !title.exists
+                let restored = settled(true)
+                print("ATLAS after", Date().timeIntervalSince1970, gone, restored, ink.exists ? ink.frame : .zero)
+                try signal("12-atlas-inner", "end")
+                XCTAssertTrue(gone && restored && matches(true), "关闭后未恢复双页和第 2 页原句")
+                XCTAssertEqual(count, 2, "打开时应左侧星图、无第 1 页正文，右侧第 2 页原句；检查 ATLAS shown 和原片")
                 return
             }
             if halfFold {

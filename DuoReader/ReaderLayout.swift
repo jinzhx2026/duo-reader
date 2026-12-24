@@ -86,8 +86,8 @@ struct ReaderLayout: Equatable {
     // The binding belongs to the book, not the display divider.
     var readingSecond: Bool { false }
 
-    func pages(for mode: ReadingMode) -> Self {
-        comparison(mode) ? ReaderLayout(single: leafSize(second: readingSecond)) : self
+    func pages(for mode: ReadingMode, second: Bool = false) -> Self {
+        comparison(mode) ? ReaderLayout(single: leafSize(second: second)) : self
     }
 
     // Measure the outer thirds on visible paper, including when a split

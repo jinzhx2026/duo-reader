@@ -156,6 +156,11 @@ func testHingeLayout() {
             for mode in [ReadingMode.book, .notes, .atlas] {
                 let second = false
                 let pages = layout.pages(for: mode)
+                if mode == .atlas && layout.spread && !layout.stacked {
+                    let right = layout.pages(for: mode, second: true)
+                    precondition(!right.spread && right.size.width == layout.size.width - layout.spine)
+                    precondition(ReadingWindow(count: 12, spread: right.spread, anchor: anchor).base == anchor)
+                }
                 precondition(pages.spread == (layout.spread && mode == .book))
                 let w = ReadingWindow(count: 12, spread: pages.spread, anchor: anchor)
                 precondition(w.anchor == anchor && (w.base..<(w.base+w.step)).contains(anchor))

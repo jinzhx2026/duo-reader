@@ -24,6 +24,9 @@ final class ReadingModeVideoTests: XCTestCase {
             if mode == "book" {
                 XCTAssertLessThan(first.frame.maxX, second.frame.minX)
                 XCTAssertFalse(second.frame.intersects(dot.frame), "Right folio under control")
+            } else if mode == "atlas" {
+                XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
+                XCTAssertLessThan(app.buttons["atlas-close"].frame.maxX, app.frame.midX)
             } else {
                 XCTAssertLessThan(second.frame.midX, app.frame.midX)
                 XCTAssertGreaterThan(app.buttons["atlas-close"].frame.midX, app.frame.midX)
@@ -104,6 +107,7 @@ final class ReadingModeVideoTests: XCTestCase {
             if mode != "book" {
                 let page = app.staticTexts["page-\(anchor)"].frame
                 if axis == "horizontal" { XCTAssertLessThan(page.maxY, partner.frame.minY) }
+                else if mode == "atlas" { XCTAssertLessThan(partner.frame.maxX, page.minX) }
                 else { XCTAssertLessThan(page.maxX, partner.frame.minX) }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.45))
@@ -1481,14 +1485,14 @@ final class ReadingModeVideoTests: XCTestCase {
         // The first line of the 951 x 669 edition contains the lighthouse.
         // Some runtimes expose the paragraph as a single accessibility node.
         let link = app.links["灯塔"].firstMatch
-        if link.exists && !link.frame.isEmpty && link.frame.midX < app.frame.midX && link.isHittable {
+        if link.exists && !link.frame.isEmpty && link.frame.midX > app.frame.midX && link.isHittable {
             link.tap()
         } else {
             // Anchor to the measured title on the reading leaf. The lab footer
             // and window insets can move the entire book without resizing it.
             let title = app.staticTexts["迟到的信"].firstMatch
-            guard title.waitForExistence(timeout: 8), title.frame.midX < app.frame.midX else {
-                XCTFail("Cannot locate the left-hand chapter heading")
+            guard title.waitForExistence(timeout: 8), title.frame.midX > app.frame.midX else {
+                XCTFail("Cannot locate the right-hand chapter heading")
                 return
             }
             let heading = title.frame
@@ -1521,7 +1525,7 @@ final class ReadingModeVideoTests: XCTestCase {
             app.buttons["compare-atlas"].tap()
             XCTAssertTrue(close.waitForExistence(timeout: 12))
             RunLoop.current.run(until: Date().addingTimeInterval(1.8))
-            XCTAssertGreaterThan(close.frame.minX, app.staticTexts["page-2"].frame.maxX)
+            XCTAssertLessThan(close.frame.maxX, app.staticTexts["page-2"].frame.minX)
             let before = dot.value as? String ?? ""
             XCTAssertTrue(before.contains("mode=atlas anchor=2 pages=2"), before)
             XCTAssertFalse(app.staticTexts["page-1"].exists)
@@ -1564,8 +1568,8 @@ final class ReadingModeVideoTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 12))
         RunLoop.current.run(until: Date().addingTimeInterval(1.6))
         XCTAssertLessThan(original.midX, app.frame.midX)
-        XCTAssertLessThan(first.frame.midX, app.frame.midX)
-        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(first.frame.midX, app.frame.midX)
+        XCTAssertLessThan(close.frame.maxX, app.frame.midX)
         XCTAssertFalse(second.exists)
         func pull(_ start: CGFloat, _ end: CGFloat) {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.47))
@@ -1573,14 +1577,14 @@ final class ReadingModeVideoTests: XCTestCase {
             from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4)
             RunLoop.current.run(until: Date().addingTimeInterval(0.9))
         }
-        pull(0.45, 0.05)
+        pull(0.95, 0.55)
         XCTAssertTrue(second.waitForExistence(timeout: 8))
-        XCTAssertLessThan(second.frame.midX, app.frame.midX)
-        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
-        pull(0.06, 0.44)
+        XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
+        XCTAssertLessThan(close.frame.maxX, app.frame.midX)
+        pull(0.56, 0.94)
         XCTAssertTrue(first.waitForExistence(timeout: 8))
-        XCTAssertLessThan(first.frame.midX, app.frame.midX)
-        pull(0.45, 0.05)
+        XCTAssertGreaterThan(first.frame.midX, app.frame.midX)
+        pull(0.95, 0.55)
         XCTAssertTrue(second.waitForExistence(timeout: 8))
         print("FACING VIDEO \(dot.value ?? "")")
         close.tap()
@@ -1596,15 +1600,15 @@ final class ReadingModeVideoTests: XCTestCase {
         app.buttons["compare-atlas"].tap()
         XCTAssertTrue(close.waitForExistence(timeout: 12))
         RunLoop.current.run(until: Date().addingTimeInterval(1.6))
-        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
-        XCTAssertLessThan(second.frame.midX, app.frame.midX)
-        let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.47))
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.47))
+        XCTAssertLessThan(close.frame.maxX, app.frame.midX)
+        XCTAssertGreaterThan(second.frame.midX, app.frame.midX)
+        let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.47))
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.47))
         right.press(forDuration: 0.15, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 0.4)
         XCTAssertTrue(third.waitForExistence(timeout: 8))
         RunLoop.current.run(until: Date().addingTimeInterval(1.3))
-        XCTAssertLessThan(third.frame.midX, app.frame.midX)
-        XCTAssertGreaterThan(close.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(third.frame.midX, app.frame.midX)
+        XCTAssertLessThan(close.frame.maxX, app.frame.midX)
         XCTAssertFalse(fourth.exists)
         print("MIRROR VIDEO \(dot.value ?? "")")
         close.tap()
