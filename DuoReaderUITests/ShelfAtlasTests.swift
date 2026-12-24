@@ -37,6 +37,18 @@ final class ShelfAtlasTests: XCTestCase {
         #endif
     }
 
+    // The setup unfold is not the tested action; record the return to the cover.
+    func testShelfFoldPage2() throws {
+        #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Requires a native Duo hinge")
+        hinge.angle = 0
+        try exerciseShelf(recordTurnOnly: false, unfold: true, foldBack: true)
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+        #else
+        XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
+        #endif
+    }
+
     private func runOnClosedDuo(reopenOnly: Bool) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
@@ -52,12 +64,12 @@ final class ShelfAtlasTests: XCTestCase {
     }
     #endif
 
-    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false) throws {
+    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
-            guard recordTurnOnly || (unfold && name == "07-inner")
+            guard recordTurnOnly || (unfold && name == (foldBack ? "08-inner" : "07-inner"))
                     || (reopenOnly && ["05-return", "06-reopen"].contains(name)) else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let path = folder.appendingPathComponent(name + "." + phase)
@@ -225,15 +237,34 @@ final class ShelfAtlasTests: XCTestCase {
 
             func mark(_ phase: String) {
                 let state = controls.exists ? controls.value as? String : nil
-                print("UNFOLD", phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
+                print(foldBack ? "FOLD" : "UNFOLD", phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
                       state ?? "no controls", first.exists, second.exists,
                       leftInk.exists ? leftInk.label : "-", ink.exists ? ink.label : "-")
-                if leftInk.exists && ink.exists { print("UNFOLD ink", leftInk.frame, ink.frame) }
+                if leftInk.exists && ink.exists { print(foldBack ? "FOLD ink" : "UNFOLD ink", leftInk.frame, ink.frame) }
             }
 
             guard settled(false) else {
                 mark("bad-cover")
                 XCTFail("外屏第 2 页或原句不稳定")
+                return
+            }
+            if foldBack {
+                hinge.angle = .pi
+                guard settled(true) else {
+                    mark("bad-setup-inner")
+                    XCTFail("折回前未到达稳定内屏双页")
+                    return
+                }
+                try signal("08-inner", "start")
+                mark("inner")
+                print("FOLD request", Date().timeIntervalSince1970)
+                hinge.angle = 0
+                print("FOLD returned", Date().timeIntervalSince1970, hinge.angle)
+                let closed = settled(false)
+                mark(closed ? "cover" : "bad-cover")
+                try signal("08-inner", "end")
+                XCTAssertTrue(closed, "折回后，外屏未稳定保留第 2 页原句")
+                XCTAssertTrue(matches(false), "录屏结束时外屏状态已变化")
                 return
             }
             try signal("07-inner", "start")
