@@ -107,6 +107,8 @@ def selected_clips(command):
         return ("08-inner",)
     if only == [prefix + "testShelfUnfoldPage2"]:
         return ("07-inner",)
+    if only == [prefix + "testShelfRibbonCloseup"]:
+        return ("10-shelf-before", "11-shelf-after")
     if only in ([prefix + "testShelfReopenPage2"], [prefix + "testShelfColdReopenPage2"]):
         return ("05-return", "06-reopen")
     require(only == [prefix + "testShelfTurn76"], "Select exactly one supported shelf case")
