@@ -63,6 +63,8 @@ Duo 关键区间 01:18–01:58，首次进/回 01:29.765/01:37.547，再进/回 
 
 本地 Mac 恢复路径：以 [Issue #2](https://github.com/jinzhx2026/duo-reader/issues/2) 接收脱敏的系统设置外屏预检回执，原片私下传递。遇到 Xcode 不启动，先核对 [macOS Tahoe 26.6 或更新](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes.md)，再区分缺模拟器运行时或 Metal。外屏须由实际折叠形态及连续画面确认，竖屏、单页或只枚举到一个 LCD 均不独立算通过。预检私下复看后，再用独立工作目录运行 [6d763a6 正式 76% 对照](https://github.com/jinzhx2026/duo-reader/blob/6d763a697d1f9d096de2227c0e7c491834d2a8ee/.github/workflows/shelf-atlas-273.yml)；本地只复用构建与测试参数，不照搬托管环境安装脚本。保留连续原片、XCResult 和同轮翻页/阶段数据；后续步骤若失败，只按实际视频分别判定首次翻页，不将整条流程标通过。
 
+本地预检：GitHub Issue #2 已有启动回执。Xcode、SDK、Duo iOS 27.3 和 Metal 据回执已就绪；独立 Simulator.app 不可用，尚未折叠和录屏。先通过现有 Xcode 的 Open Developer Tool → Device Hub 查找同一台 Duo 的原生折叠控件，未能确认外屏才查完整同版 Xcode 安装。无原片，无产品测试结论。
+
 ### 小批修订与核验
 
 按同一用户操作链把相互依赖的修订归成小批。每批完成即在对应提交上录屏并实际复看，不积压到最后。当前同时只跑一个模拟器验收批次；最多只备下一小批，不继续增加待验项。听书已录画面所覆盖的操作已结项；星图关闭后的定位是唯一正在接续的小批。若原片播放或运行器受阻，保留待验和可复现断点，不重复派发或用静态结果替代现场核验。
