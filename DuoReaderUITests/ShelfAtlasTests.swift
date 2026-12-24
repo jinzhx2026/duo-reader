@@ -25,6 +25,10 @@ final class ShelfAtlasTests: XCTestCase {
         try runOnClosedDuo(reopenOnly: false)
     }
 
+    func testShelfPaperLandings() throws {
+        try runOnClosedDuo(reopenOnly: false, paperLandings: true)
+    }
+
     func testShelfReopenPage2() throws {
         try runOnClosedDuo(reopenOnly: true)
     }
@@ -89,7 +93,7 @@ final class ShelfAtlasTests: XCTestCase {
     }
 
     private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
-                                openingOnly: Bool = false) throws {
+                                openingOnly: Bool = false, paperLandings: Bool = false) throws {
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let device = XCUIDevice.shared
         let hinge = try XCTUnwrap(device.hinge, "Duo hinge unavailable")
@@ -97,7 +101,7 @@ final class ShelfAtlasTests: XCTestCase {
         defer { hinge.angle = original }
         hinge.angle = 0
         try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic,
-                          openingOnly: openingOnly)
+                          openingOnly: openingOnly, paperLandings: paperLandings)
         XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
         #else
         XCTFail("Requires Duo simulator with HAS_XCUI_HINGE")
@@ -106,12 +110,13 @@ final class ShelfAtlasTests: XCTestCase {
     #endif
 
     private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
-                               innerAtlas: Bool = false, openingOnly: Bool = false) throws {
+                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false) throws {
         // Runner sandbox only. No changes to the application under test.
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
         func signal(_ name: String, _ phase: String) throws {
             if openingOnly && name != "02-book" { return }
+            if paperLandings && name != "03-turn76" { return }
             guard recordTurnOnly || (innerAtlas && name == "12-atlas-inner")
                     || (unfold && !innerAtlas && name == (halfFold ? "09-inner" : (foldBack ? "08-inner" : "07-inner")))
                     || (reopenOnly && !shelfRibbon && ["05-return", "06-reopen"].contains(name))
@@ -253,6 +258,36 @@ final class ShelfAtlasTests: XCTestCase {
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
         start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         verifyText("翻页后")
+        if paperLandings {
+            let shortStop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.68, dy: 0.48))
+            start.press(forDuration: 0.15, thenDragTo: shortStop,
+                        withVelocity: .slow, thenHoldForDuration: 0.6)
+            let third = app.staticTexts["page-3"]
+            XCTAssertTrue(third.waitForNonExistence(timeout: 10), "短拖后不应停在第 3 页")
+            verifyText("短拖回弹后")
+
+            let nextStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.73))
+            let nextEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.73))
+            nextStart.press(forDuration: 0.15, thenDragTo: nextEnd,
+                            withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertTrue(third.waitForExistence(timeout: 20))
+            XCTAssertTrue(second.waitForNonExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["ink-2-0"].wait(for: \.label,
+                toEqual: "老陈指着栈桥下那道深色的水线。潮汐每天两次把海水送进旧邮局的院门，信箱只好搬到船上。",
+                timeout: 15))
+
+            let backStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.62))
+            let backEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.81, dy: 0.62))
+            backStart.press(forDuration: 0.15, thenDragTo: backEnd,
+                            withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertTrue(third.waitForNonExistence(timeout: 10))
+            verifyText("回翻后")
+            XCTAssertEqual(app.state, .runningForeground)
+            XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+            XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+            try signal("03-turn76", "end")
+            return
+        }
         if recordTurnOnly {
             try signal("03-turn76", "end")
             return

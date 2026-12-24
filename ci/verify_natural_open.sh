@@ -2,6 +2,13 @@
 set -euo pipefail
 rev="${1:?exact product commit required}"
 test "$(git rev-parse HEAD)" = "$rev"
+mode="${2:-opening}"
+case "$mode" in
+  opening) test_case=testShelfNaturalOpen; clip=02-book ;;
+  paper) test_case=testShelfPaperLandings; clip=03-turn76 ;;
+  *) echo "Unknown recording mode: $mode" >&2; exit 2 ;;
+esac
+export DUO_CLIP="$clip"
 out=citation-proof
 mkdir "$out"
 printf '%s %s\n' "$CM_COMMIT" "$rev" > "$out/source.txt"
@@ -54,18 +61,31 @@ set -- build/Build/Products/*.xctestrun
 test "$#" = 1 && test -s "$1"
 python3 -B ci/record_shelf76.py xcodebuild test-without-building -xctestrun "$1" \
   -destination "$dest" -parallel-testing-enabled NO -resultBundlePath "$bundle" \
-  -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen \
+  "-only-testing:DuoReaderUITests/ShelfAtlasTests/$test_case" \
   2>&1 | tee "$out/open-test.log"
-test -s "$out/02-book.mp4"
-test -s "$out/opening-events.tsv"
+test -s "$out/$clip.mp4"
+if [ "$mode" = opening ]; then
+  test -s "$out/opening-events.tsv"
+else
+  test -s "$out/turns.jsonl"
+fi
 xcrun xcresulttool get test-results summary --path "$bundle" > "$out/tests.json"
-(cd "$out" && shasum -a 256 02-book.mp4 > SHA256SUMS.txt)
+(cd "$out" && shasum -a 256 "$clip.mp4" > SHA256SUMS.txt)
 python3 -B - <<'PY'
 import json
+import os
 from pathlib import Path
 p=Path('citation-proof')
 result=json.loads((p/'tests.json').read_text())
 assert result.get('passedTests') == result.get('totalTestCount') == 1
-recorded=[x['sha256'] for x in map(json.loads,(p/'clips.jsonl').read_text().splitlines()) if x.get('clip')=='02-book' and x.get('phase')=='original']
+recorded=[x['sha256'] for x in map(json.loads,(p/'clips.jsonl').read_text().splitlines()) if x.get('clip')==os.environ['DUO_CLIP'] and x.get('phase')=='original']
 assert recorded == [(p/'SHA256SUMS.txt').read_text().split()[0]]
+if os.environ['DUO_CLIP'] == '03-turn76':
+    rows = [json.loads(line) for line in (p/'turns.jsonl').read_text().splitlines()]
+    assert len(rows) == 4, rows
+    for i, (row, base, target, direction) in enumerate(zip(rows, [0,1,1,2], [1,None,2,1], [1,1,1,-1])):
+        assert row['base'] == base and row['target'] == target and not row['spread'], (i, row)
+        assert row['printed'] and 0.02 < direction * row['drag'] <= 1, (i, row)
+    print('Four real outer-screen releases: forward, rebound, forward, reverse')
+
 PY

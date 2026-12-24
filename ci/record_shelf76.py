@@ -103,6 +103,8 @@ def selected_clips(command):
     prefix = "-only-testing:DuoReaderUITests/ShelfAtlasTests/"
     if only == [prefix + "testShelfNaturalOpen"]:
         return ("02-book",)
+    if only == [prefix + "testShelfPaperLandings"]:
+        return ("03-turn76",)
     if only == [prefix + "testShelfInnerAtlasPage2"]:
         return ("12-atlas-inner",)
     if only == [prefix + "testShelfHalfFoldPage2"]:
@@ -250,13 +252,14 @@ def main(command):
     pairs = {"07-inner": ("testShelfUnfoldPage2", "07-cover"),
              "08-inner": ("testShelfFoldPage2", "08-cover"),
              "09-inner": ("testShelfHalfFoldPage2", "09-cover")}
-    if names == ("02-book",):
+    if names in (("02-book",), ("03-turn76",)):
         require(command.count("-destination") == 1 and
                 command[command.index("-destination") + 1] == "platform=iOS Simulator,id=" + udid
                 and not (OUT / "clips.jsonl").exists(), "Check Duo destination or stale clips")
         require(shell("xcodebuild", "-version").splitlines()[-1] == "Build version 27C47",
                 "Expected Xcode 27.3 (27C47)")
-        (OUT / "opening-device.json").write_text(json.dumps(device, indent=2))
+        evidence = "opening-device.json" if names == ("02-book",) else "paper-device.json"
+        (OUT / evidence).write_text(json.dumps(device, indent=2))
     if names == ("12-atlas-inner",):
         screen, _ = prepare_pair(command, mapping, screen, udid, names[0])
     elif len(names) == 1 and names[0] in pairs:
@@ -294,6 +297,10 @@ def main(command):
                 event("02-book", "unverified", reason=str(exc))
                 if not failed:
                     raise
+        if "-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfPaperLandings" in command:
+            if sys.exc_info()[0] is None:
+                data = Path(shell(*sim, "get_app_container", udid, "com.jin.duoreader", "data"))
+                (OUT / "turns.jsonl").write_bytes((data / "tmp/turns.jsonl").read_bytes())
         if "-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialAudit" in command:
             failed = sys.exc_info()[0] is not None
             try:
