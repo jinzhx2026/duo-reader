@@ -201,6 +201,9 @@ struct OpenBookView: View {
             #if targetEnvironment(simulator)
             ContinuousReader.openingEvidence = ""
             #endif
+            #if targetEnvironment(simulator)
+            ArchiveAudit.bufferOpening("opening-prepare-start")
+            #endif
             coverImage = BoundEdition.jacket(book)
             var defaults = UserDefaults.standard
             #if targetEnvironment(simulator)
@@ -230,6 +233,9 @@ struct OpenBookView: View {
             if args.contains("-openingLab") && !args.contains("-flowTest") { saved = ReadingRecord(page: 1) }
             #endif
             record = saved
+            #if targetEnvironment(simulator)
+            ArchiveAudit.bufferOpening("opening-prepare-ready")
+            #endif
         }
     }
 
@@ -249,6 +255,14 @@ struct OpenBookView: View {
                     leaves(viewport, insets, width: bookW, height: bookH,
                            open: openP, shine: shineP, appear: appear)
                         .opacity(1 - fade)
+                        #if targetEnvironment(simulator)
+                        .onChange(of: ArchiveAudit.openingTimelineEnabled ? Int(openP * 4) : -1,
+                                  initial: true) { _, bucket in
+                            guard bucket >= 0, !looping else { return }
+                            let degrees = openP * (layout.spread ? 180 : 90)
+                            ArchiveAudit.bufferOpening("opening-timeline bucket=\(bucket) elapsed=\(t) angle=\(degrees) fade=\(appear) jacket=\(coverImage != nil)")
+                        }
+                        #endif
                         .onChange(of: t >= 1.45, initial: true) {
                             if t >= 1.45 && !looping && !folding && !withdrawing {
                                 beginReading(spread: layout.spread)

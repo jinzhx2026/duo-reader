@@ -63,6 +63,16 @@ enum ArchiveAudit {
         events.append("\(p.processIdentifier)\t\(p.systemUptime)\t\(Date().timeIntervalSince1970)\tprobe-\(name)")
     }
 
+    // Keep transition probes off disk until the next ordinary milestone.
+    static let openingTimelineEnabled = enabled &&
+        ProcessInfo.processInfo.arguments.contains("-openingTimelineAudit")
+
+    static func bufferOpening(_ stage: String) {
+        guard openingTimelineEnabled else { return }
+        let p = ProcessInfo.processInfo
+        events.append("\(p.processIdentifier)\t\(p.systemUptime)\t\(Date().timeIntervalSince1970)\t\(stage)")
+    }
+
     private static func sampleQueue(_ stage: String) {
         let start = ProcessInfo.processInfo.systemUptime
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + .milliseconds(100)) {
