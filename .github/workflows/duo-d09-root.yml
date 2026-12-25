@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '78d11051be40ea46964539bfcdfe8f7d3076781d' &&
-      github.event.head_commit.message == 'Run one D09 root export and import control'
+      github.event.before == '2c280e2f16fad5974cf335705421f6eddc5c96ff' &&
+      github.event.head_commit.message == 'Recognize the loaded D09 system export root'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -37,15 +37,15 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git init -q repo
           cd repo
-          git -c credential.helper= fetch -q --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           base=78d11051be40ea46964539bfcdfe8f7d3076781d
-          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%P HEAD)" = "2c280e2f16fad5974cf335705421f6eddc5c96ff"
           cat > ../inputs <<'END'
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
-          fd4deaf5355e513b464a01cefb0b7992bf899427feb43b4d76f220cfb534d546  ci/d09/FilesRootTests.swift
+          1d84a7df4dce272f900d4027198e4ccf097c3c82b36b56cc2113477ea9f2a0cd  ci/d09/FilesRootTests.swift
           65cc00b96355de982aa5cebbe924592406381e54ff1d00e42b60aebe42b98203  ci/d09/d09.py
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           21ccbd8a59a7eab918635122f0302c2a4e75526538093064cc734f319ce9cf6d  ci/d09/run.sh

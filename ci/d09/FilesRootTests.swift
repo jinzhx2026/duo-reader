@@ -23,12 +23,21 @@ final class FilesRootTests: XCTestCase {
         let bars = host.navigationBars
         let title = bars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@",
                                               local as NSArray, local as NSArray)).firstMatch
-        if title.waitForExistence(timeout: timeout) { return true }
-        // Exclude a back button labelled with the parent directory.
-        return named(bars.staticTexts, local).exists
+        // The iOS 27.3 remote export sheet can surface its title and empty-state
+        // message as static text without exposing a NavigationBar in the host.
+        let labels = named(host.staticTexts, local + [
+            "On My iPhone is Empty", "“我的 iPhone”为空", "我的 iPhone 为空"
+        ])
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        repeat {
+            if title.exists || named(bars.staticTexts, local).exists || labels.exists { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        return false
     }
     private func root(_ host: XCUIApplication, _ stage: String) {
-        if !atRoot(host, timeout: 3) {
+        // Allow the system export sheet to finish loading before navigating.
+        if !atRoot(host, timeout: stage == "save" ? 18 : 5) {
             let location = host.cells.matching(NSPredicate(
                 format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
                 local[0], local[1], local[2])).firstMatch
@@ -36,7 +45,12 @@ final class FilesRootTests: XCTestCase {
                 let browse = named(host.buttons, ["Browse", "浏览"])
                 let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
                 if tab.exists && tab.isHittable { tap(tab, stage + "-browse-tab") }
-                else { tap(browse, stage + "-browse") }
+                else if browse.exists && browse.isHittable { tap(browse, stage + "-browse") }
+                else {
+                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
+                    XCTFail(stage + "-system-picker controls inaccessible")
+                    return
+                }
             }
             if !atRoot(host, timeout: 1) {
                 if location.waitForExistence(timeout: 4) { tap(location, stage + "-device") }
