@@ -1,0 +1,103 @@
+#!/bin/bash
+set +x
+set -euo pipefail
+umask 077
+exec 3>&1
+exec >/dev/null 2>&1
+phase=INPUTS
+trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+test -z "${RUNNER_DEBUG:-}"
+tmp=$(mktemp -d "$RUNNER_TEMP/docx-sdk.XXXXXXXX")
+trap 'cd /; rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+export GIT_TERMINAL_PROMPT=0
+git init -q repo
+cd repo
+git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+git checkout -q --detach FETCH_HEAD
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+parent=990c5d33c7f020a3030329ad9adf09d8b46ee018
+base=0b7bc3c796b09d9c8ba4d0db48192e56ad5e8d05
+test "$(git show -s --format=%P HEAD)" = "$parent"
+git merge-base --is-ancestor "$base" "$parent"
+{ echo .github/workflows/duo-docx-sdk273.yml; printf '%s\n' ci/docx-sdk273/{DOCX.patch,Harbor.b64,main.swift,preflight.sh}; } | LC_ALL=C sort > ../allow
+git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+test -z "$(find ci/docx-sdk273 -type l -print)"
+cp -R ci/docx-sdk273 ../inputs
+git checkout -q --detach "$base"
+test "$(git rev-parse HEAD)" = "$base"
+echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
+printf 'INPUTS OK\n' >&3
+phase=PATCH
+echo '68886821335fe174836334b12928bae447abee964837f2d3c3a97b3ad3d20c48  ../inputs/DOCX.patch' | shasum -a 256 -c -
+git apply --check --whitespace=error ../inputs/DOCX.patch
+git apply --whitespace=error ../inputs/DOCX.patch
+printf 'PATCH OK\n' >&3
+export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+helper() {
+    python3 -I -B - "$@" 3>&- <<'PY'
+import sys
+sys.path.insert(0, "ci")
+import compile_inner_ticks as c
+for name in sys.argv[1:]:
+    getattr(c, name)()
+PY
+}
+phase=XCODE_SDK
+helper xcode
+printf 'XCODE_SDK OK\n' >&3
+phase=IOS_ZLIB
+printf 'import zlib\nlet version = zlibVersion()\n' > ../zlib.swift
+xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios27.3-simulator -typecheck ../zlib.swift
+printf 'IOS_ZLIB OK\n' >&3
+phase=HOST_DEP
+git init -q ../zip
+git -C ../zip -c credential.helper= fetch -q --no-tags --depth=1 https://github.com/weichsel/ZIPFoundation.git 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
+test "$(git -C ../zip rev-parse FETCH_HEAD)" = 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
+git -C ../zip checkout -q --detach FETCH_HEAD
+mkdir ../lib ../samples
+xcrun --sdk macosx swiftc -O -parse-as-library -module-name ZIPFoundation -emit-library -emit-module \
+    -emit-module-path ../lib/ZIPFoundation.swiftmodule ../zip/Sources/ZIPFoundation/*.swift -o ../lib/libZIPFoundation.dylib
+printf 'HOST_DEP OK\n' >&3
+phase=HOST_DOCX_BUILD
+xcrun --sdk macosx swiftc -I ../lib -L ../lib -lZIPFoundation -Xlinker -rpath -Xlinker "$tmp/lib" \
+    DuoReader/ImportedBook.swift Config/Inbox.swift ../inputs/main.swift -o ../docx-probe
+printf 'HOST_DOCX_BUILD OK\n' >&3
+phase=HOST_DOCX_PARSE
+base64 -D -i ../inputs/Harbor.b64 -o ../samples/Harbor.docx
+python3 -I -B - 3>&- <<'NEG'
+from pathlib import Path
+data=bytearray(Path('../samples/Harbor.docx').read_bytes())
+assert len(data)==34090 and data[6]==data[33229]==0
+data[6]=data[33229]=1
+Path('../samples/Reject.docx').write_bytes(data)
+NEG
+echo '8a6e7e279d6d803a0f7868331c584555ce6e117acf2bb7e181f1dbaa28b4cde2  ../samples/Harbor.docx' | shasum -a 256 -c -
+echo 'f442ad0c6b122785755e1f5ae3463191c736dbe6da4df93d1da03f85ee83ce9f  ../samples/Reject.docx' | shasum -a 256 -c -
+../docx-probe ../samples
+printf 'HOST_DOCX_PARSE OK\n' >&3
+phase=METAL
+helper metal
+printf 'METAL OK\n' >&3
+phase=GEN_PROJECT
+helper generator_fetch generator_install generate
+printf 'GEN_PROJECT OK\n' >&3
+phase=IOS_BUILD
+helper build
+printf 'IOS_BUILD OK\n' >&3
+phase=IOS_OUTPUTS
+products=../derived/Build/Products
+app="$products/Debug-iphonesimulator/DuoReader.app"
+test -s "$app/DuoReader"
+test -s "$app/PlugIns/BookShare.appex/BookShare"
+test -n "$(find "$products" -path '*/DuoReaderUITests.xctest/DuoReaderUITests' -type f -size +0c -print -quit)"
+test -n "$(find "$products" -maxdepth 1 -name '*.xctestrun' -type f -size +0c -print -quit)"
+python3 -I -B - 3>&- <<'PY'
+from pathlib import Path
+root=Path('../derived/Build/Intermediates.noindex')
+lists=list(root.rglob('DuoReader.build/Objects-normal/arm64/*.SwiftFileList'))
+files=['Config/Inbox.swift','DuoReader/ImportedBook.swift','DuoReader/CollectionStore.swift','DuoReader/PersonalShelf.swift']
+assert any(all(str(Path(s).resolve()) in f.read_text() for s in files) for f in lists)
+PY
+printf 'IOS_OUTPUTS OK\n' >&3

@@ -1,0 +1,44 @@
+name: DOCX 27.3 synthetic build preflight
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-sdk273.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '990c5d33c7f020a3030329ad9adf09d8b46ee018' &&
+      github.event.head_commit.message == 'Preflight DOCX on Apple SDK 27.3 with synthetic inputs'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Verify fixed synthetic inputs and compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${RUNNER_DEBUG:-}"
+          umask 077
+          tmp=$(mktemp -d "$RUNNER_TEMP/docx-entry.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"
+          {
+            export GIT_TERMINAL_PROMPT=0
+            git init -q
+            git -c credential.helper= fetch -q --no-tags --depth=1 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+            git checkout -q --detach FETCH_HEAD
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          } >/dev/null 2>&1 || { echo 'ENTRY FAIL'; exit 1; }
+          cat > checks <<'END'
+          68886821335fe174836334b12928bae447abee964837f2d3c3a97b3ad3d20c48  ci/docx-sdk273/DOCX.patch
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          bcca2c6767f41706bd00b22620f0424aba42a723cdacebbac4745283ce14b177  ci/docx-sdk273/main.swift
+          7304a7e0b03d59b5c8625007fecfed0b2fe921d65f4d749f969ffd6788f4782d  ci/docx-sdk273/preflight.sh
+          END
+          shasum -a 256 -c checks >/dev/null 2>&1 || { echo 'ENTRY FAIL'; exit 1; }
+          echo 'ENTRY OK'
+          bash ci/docx-sdk273/preflight.sh
