@@ -276,3 +276,10 @@ Joseph 再次要求持续推进。核实取消回归上次未分配、当前无�
 ### 07:16 格式后续合并与出处能力边界复核（2026-12-26）
 
 继续在唯一 PDF 云机复测运行期间做源代码审查，不改变产品基线。新 [格式能力及合并门槛](docs/testing/FORMAT_INTEGRATION_273.md) 明确实际本地导入、系统打开／分享、同句原段和 PDF 页级出处、归档恢复、Duo 原生形态分别验收；追踪到现有 Share 的位置式 UTI fallback、`syncPassages`／`AtlasSourceCheck` TXT/EPUB 白名单及 Atlas 所有书目展示、回收恢复仅检查文件存在等后续须解决的边界。DOCX 可用一致原段解析扩展，PDF 不应伪装成原段或 OCR。先保持分项原生候选，待实际证据通过才逐项合并并重新验收，避免因提前改产品阻断现有已准备的真实测试。
+
+
+### 07:34 PDF 第二批实测浏览已点选，第三批分阶段复测（2026-12-26）
+
+[51862502494](https://github.com/jinzhx2026/duo-reader/actions/runs/51862502494) 实际 iPhone 17/iOS 27.3 编译、冷启动、供件系统保存、馆藏、picker 创建和清理通过，XCTest 0/1，`reader-system-picker root not ready within 45s`。私下验证加密回执全部摘要并检查原片；两个原片 142 帧/22.020 秒与 1786 帧/159.048 秒，完整 FFmpeg 解码退出 0，最大帧间隔 3.710/26.705 秒；10 秒抽样显示白面板后到 Recents，实际测试点 Browse 标签后原片出现「我的 iPhone」标题。日志从 inventory dismissed 到实际 Browse tap 约 50.26 秒，故共享 45 秒总窗口在导航动作时已耗尽；不能当作正常产品速度，也不能称 PDF 已选中。callback/byte_match/catalog/persisted_page_mode 均 false，handoff/created true，selected/dismissed/cancelled false；无实际原文。未证明产品闪退或文件解析故障。
+
+新测试只将旧单一上限拆为初次容器/控件加载 80 秒、真实 Browse 动作后 45 秒、本机位置动作后 40 秒，实际文件出现 60 秒与确认 35 秒分段等待；只有真实导航动作才重置对应期限，最多各一次，不盲点，保留文件唯一性、真实选件、回调、馆藏／原件／原页／重排与持久模式等全部断言。记录 readiness 耗时及超时阶段，不能用加等待掩盖真实设备性能问题。18 项离线测试、锁定 SHA 和实际源准备通过，产品及 PDF 候选一字未改。[51864868081](https://github.com/jinzhx2026/duo-reader/actions/runs/51864868081) 已获公共免费 Mac，Verify and encrypt 正在运行，触发提交 `3d9fa4ea6c8af251a07afaaed591e10d34523958`。若仍未真实选择，按实际阶段重新判断呈现／系统控件／供件问题，非无限延长。Joseph 确认无需登录仅 Linux 的 Altare，因为不能提供所需 macOS/iOS/Duo 环境；不创建资源、不购买额度，保持此唯一免费 27.3 原生批次。
