@@ -1,0 +1,60 @@
+name: Synthetic encrypted return only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-age-return-probe.yml]
+permissions: {}
+concurrency:
+  group: duo-age-return-probe
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.head_commit.message == 'Run one synthetic age return [duo-age-once]'
+    runs-on: xcode-27
+    timeout-minutes: 6
+    steps:
+      - name: Seal a random challenge in memory
+        env:
+          RECIPIENT: age1suksafnr83ahnf7uyqsj4es3pvl44rcetm476n2c6dq56ye7599qp2y5ez
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(uname -m)" = arm64
+          test ! -e "$RUNNER_TEMP/probe.age"
+          work=$(mktemp -d)
+          cd "$work"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o age.tar.gz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  age.tar.gz' | shasum -a 256 -c -
+          tar -xzf age.tar.gz age/age
+          test "$(./age/age --version)" = v1.3.1
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, re, secrets, subprocess
+          from pathlib import Path
+          key=os.environ["RECIPIENT"]
+          if not re.fullmatch(r"age1[a-z0-9]{58}", key):
+              raise SystemExit("Expected one dedicated age public recipient")
+          raw=secrets.token_bytes(4096)
+          envelope=dict(kind="random-probe-v1", repo=os.environ["GITHUB_REPOSITORY"],
+                        run=os.environ["GITHUB_RUN_ID"], commit=os.environ["GITHUB_SHA"],
+                        sha256=hashlib.sha256(raw).hexdigest(), payload=base64.b64encode(raw).decode())
+          result=subprocess.run(["./age/age","--encrypt","--recipient",key],
+              input=json.dumps(envelope).encode(),capture_output=True,timeout=30)
+          if result.returncode or not result.stdout.startswith(b"age-encryption.org/v1\n-> X25519 "):
+              raise SystemExit("Encryption failed")
+          with (Path(os.environ["RUNNER_TEMP"])/"probe.age").open("xb") as out:
+              out.write(result.stdout)
+          print("Cipher SHA256",hashlib.sha256(result.stdout).hexdigest())
+          PY
+      - name: Publish only one encrypted synthetic object
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: age-probe-${{ github.run_id }}
+          path: ${{ runner.temp }}/probe.age
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
