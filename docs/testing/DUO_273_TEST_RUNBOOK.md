@@ -51,3 +51,10 @@
 公开仓库继续使用 GitHub Actions 标准 `xcode-27`（[官方标准 runner 计费说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)），不需要私有额度，不使用收费 larger runner。当前唯一 [空白机能力对照 51804553207](https://github.com/jinzhx2026/duo-reader/actions/runs/51804553207) 保持排队，不另投同类任务。
 
 [上游 runner-images #15553](https://github.com/actions/runner-images/issues/15553) 报告公开 xcode-27-arm64 镜像 `20261216.0451.1` 的 iOS 模拟器长期高负载、设备查询及 UI 测试超时，GitHub 已在调查；报告中的测试运行时是 27.0/27.2。核对本项目 [失败 A/B](https://github.com/jinzhx2026/duo-reader/actions/runs/51792224758) 设置日志，实际分配同一镜像版本、Hosted Compute Agent `20261207.648`。这给出一个环境问题的候选解释，但不是本项目 27.3 根因已确认。后续仅在真实空白机就绪且清理可核实后派正式用例；若上游镜像变更或发布修复，结合本项目实际运行验证，不盲目归因于产品或反复排队。
+
+
+### 单版本正式入口复测（B-only）
+
+确认唯一活跃作业，触发文件为 `.github/workflows/duo-start-b.yml`。只有标准免费 `xcode-27`，锁定产品 B，不降级。如终止于分配前（runner ID 0、没有步骤），记为未执行。
+
+回执 `start-b-<run_id>` 只有 `object.age`。用 `ci/receipt/verify.py --kind start-b` 按实际 run/触发提交和外层 ZIP/密文摘要私下核验（不要用合成演练的接收身份）。按正式入口标记、真实手机原片及帧时间戳、清理确认分别记结果。下一轮才测试 Files 真实点选与 TXT 导入。
