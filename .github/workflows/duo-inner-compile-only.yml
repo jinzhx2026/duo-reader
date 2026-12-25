@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '6c05c5e24675d5152a2fd716dc01b8614218c753' &&
-      github.event.head_commit.message == 'Compile inner observer only [duo-ticks-compile]'
+      github.event.before == 'a6cd5877097fe38e206e0ae6acb4dbf498f54981' &&
+      github.event.head_commit.message == 'Compile inner observer with pinned generator [duo-ticks-compile-v2]'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -32,11 +32,11 @@ jobs:
           cd "$temp"
           export GIT_TERMINAL_PROMPT=0
           git init -q repo
-          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=2 \
-            https://github.com/jinzhx2026/duo-reader.git refs/heads/codex/shelf-atlas-273
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=3 \
+            https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           test "$(git -C repo rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git -C repo show "$GITHUB_SHA:ci/compile_inner_ticks.py" > check.py
-          echo '7c96a291185378fc8607e4670af2194be496d98c025fa072abbe5568f64ccfbd  check.py' | shasum -a 256 -c -
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
           echo 'BOOTSTRAP OK' >&3
           trap - ERR
           env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \

@@ -3,11 +3,11 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
 BASE = "6c05c5e24675d5152a2fd716dc01b8614218c753"
+PARENT = "a6cd5877097fe38e206e0ae6acb4dbf498f54981"
 PATCH_SHA = "e4b0be4925ff9d545e4281fc6a7175bfc7bd3a0cfc69f65e4fedca7bf8dc1e3d"
 CANDIDATE = "c0ef4115c40a71ce2f8ccacbd205006a850738b31f44927e0defdba6e2119259"
 CHANGES = [".github/workflows/duo-inner-compile-only.yml", "ci/compile_inner_ticks.py"]
@@ -18,7 +18,7 @@ BEFORE = {
     "project.yml": "2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82",
 }
 TARGETS = sorted(k for k in BEFORE if k.startswith("DuoReader/"))
-STAGES = ("BASE", "INPUTS", "PATCH", "CANDIDATE", "XCODE", "METAL", "XCODEGEN", "BUILD", "OUTPUTS")
+STAGES = ("BASE", "INPUTS", "PATCH", "CANDIDATE", "XCODE", "METAL", "GEN_FETCH", "GEN_INSTALL", "GEN_RUN", "GEN_VERIFY", "BUILD", "OUTPUTS")
 
 # Verbatim reviewed diff. It is applied only to an isolated checkout of BASE.
 PATCH = (
@@ -156,8 +156,9 @@ def git(*args):
 
 def baseline(head):
     need(re.fullmatch("[0-9a-f]{40}", head) and git("rev-parse", "FETCH_HEAD")==head)
-    need(git("rev-list","--parents","-n","1",head)==head+" "+BASE)
-    need(git("diff","--name-status","--no-renames",BASE,head,"--").splitlines()==["A\t"+k for k in CHANGES])
+    need(git("rev-list","--parents","-n","1",head)==head+" "+PARENT)
+    need(git("diff","--name-status","--no-renames",PARENT,head,"--").splitlines()==["M\t"+k for k in CHANGES])
+    need(git("rev-list","--parents","-n","1",PARENT)==PARENT+" "+BASE)
     run("git","checkout","--quiet","--detach",BASE)
     need(git("rev-parse","HEAD")==BASE and git("status","--porcelain")=="")
     for name,expected in BEFORE.items():
@@ -200,10 +201,23 @@ def metal():
     run("xcrun",*sdk,"metallib","../probe.air","-o","../probe.metallib")
     need(Path("../probe.metallib").stat().st_size>0)
 
+def generator_fetch():
+    run("/usr/bin/curl","--fail","--silent","--location","--proto","=https",
+        "--proto-redir","=https","--max-time","90","--max-filesize","60000000",
+        "https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip",
+        "-o","../xcodegen.zip")
+    need(sha(Path("../xcodegen.zip").read_bytes())==
+         "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806")
+
+def generator_install():
+    run("/usr/bin/ditto","-x","-k","../xcodegen.zip","../xcodegen-dist")
+    need(Path("../xcodegen-dist/xcodegen/share/xcodegen/SettingPresets/Platforms/iOS.yml").is_file())
+    need("2.46.0" in run("../xcodegen-dist/xcodegen/bin/xcodegen","--version",read=True))
+
 def generate():
-    if not shutil.which("xcodegen"):
-        run("brew","install","xcodegen")
-    run("xcodegen","generate")
+    run("../xcodegen-dist/xcodegen/bin/xcodegen","generate","--spec","project.yml")
+
+def generated_project():
     spec=Path("DuoReader.xcodeproj/project.pbxproj").read_text()
     need(all(Path(k).name in spec for k in TARGETS+["ShelfAtlasTests.swift"]))
     candidate()
@@ -230,7 +244,7 @@ def outputs():
         need(any(all(str(Path(k).resolve()) in f.read_text() for k in files) for f in lists))
 
 def main(head):
-    for tag,fn in zip(STAGES,(lambda:baseline(head),inputs,apply,candidate,xcode,metal,generate,build,outputs)):
+    for tag,fn in zip(STAGES,(lambda:baseline(head),inputs,apply,candidate,xcode,metal,generator_fetch,generator_install,generate,generated_project,build,outputs)):
         try:
             fn()
         except BaseException:
