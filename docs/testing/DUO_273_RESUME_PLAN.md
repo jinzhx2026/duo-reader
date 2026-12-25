@@ -84,3 +84,8 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 ### 00:00 正式 A/B 云机仍待分配（2026-12-26）
 
 [51807115097](https://github.com/jinzhx2026/duo-reader/actions/runs/51807115097) 于排队后取消，作业无步骤、无日志／回执；未运行，不计应用测试失败。之前空白 27.3 设备实际就绪的阳性证据仍然成立。保持公共标准免费 `xcode-27` 线路，等待有可用分配再重新绑定；不立即做同设置连投。官方 [`macos-26` 镜像清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) 只列 Xcode 26.x，不能替代所需 27.3。同步保留已核验的 PDF/DOCX 编译、38 项离线回归与所有产品实测缺口；不降版、不动主分支、不买额度。
+
+
+### 03:20 DOCX 合成正反样本矩阵（2026-12-26）
+
+新增 `ci/docx-matrix/` 和 [验收门槛](docs/testing/DOCX_REJECTION_273_CASE.md)。从已有固定合成文件生成两份正例及八份拒收反例，覆盖脚注缺失、外部主关系、错误文档类型、XML、重复/父路径、CRC 与加密标志；逐项 SHA、两次生成一致，5 项生成器回归通过。不改既有候选、不启动产品或 Swift；密码保护不是此加密标志样本的结论。后续原生解析、真实 Files、馆藏、重开和拒收不入库分开核验。当前 TXT 直送 51826621255 未分配即取消，不重复派发或降级。
