@@ -1,0 +1,43 @@
+name: iPhone 17 runtime capability 27.3 first
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-iphone17-runtime-capability.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  capability:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '12897204f05d5dd544150fd7912c260b3ac5dacb' &&
+      github.event.head_commit.message == 'Compare blank iPhone 17 runtime capability with 27.3 priority'
+    runs-on: xcode-27
+    timeout-minutes: 27
+    steps:
+      - name: Check exact simulator runtimes without loading product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${RUNNER_DEBUG:-}"
+          umask 077
+          tmp=$(mktemp -d "$RUNNER_TEMP/runtime-probe.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"
+          export GIT_TERMINAL_PROMPT=0
+          parent=12897204f05d5dd544150fd7912c260b3ac5dacb
+          {
+            git init -q
+            git -c credential.helper= fetch -q --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+            git checkout -q --detach FETCH_HEAD
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$(git show -s --format=%P HEAD)" = "$parent"
+            printf '%s\n' .github/workflows/duo-iphone17-runtime-capability.yml HANDOFF_TAKEOVER_273.md ci/runtime-capability/phone.py | LC_ALL=C sort > allowed
+            git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - allowed
+            test -f ci/runtime-capability/phone.py && test ! -L ci/runtime-capability/phone.py
+            echo '241ec6c5edb46e392e752a736123ba3090567619477af834d28bea0eab4a8bfc  ci/runtime-capability/phone.py' | shasum -a 256 -c -
+          } >/dev/null 2>&1 || { echo 'INPUTS FAIL'; exit 1; }
+          echo 'INPUTS OK'
+          python3 -I -B ci/runtime-capability/phone.py
