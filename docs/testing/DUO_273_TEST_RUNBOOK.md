@@ -38,3 +38,9 @@
 [51786230767](https://github.com/jinzhx2026/duo-reader/actions/runs/51786230767) 的实际 App、分享扩展、XCTest 和产物通过，macOS 的真实解析及合成样本暂存通过。四个独立 Swift/zlib 符号探针未过，按实际产品构建单列，不把探针不等同于项目配置当成故障已定位。下一波必须检验真实系统文件回调和读回，不能拿这条构建当录屏；历史 51768896381 无法复核 A/B。只有付费关闭且取证可继续后才投正式界面批次。
 
 **接收恢复检查。** 用与正式测试分离的小合成文件做一次跨会话收件：核对发送前原始摘要、归档外层与密文摘要、在新的已授权会话验证私下读取并重新核对原始摘要。接收路径不能只存在一次性工作区，也不把私钥、原始日志、临时访问链接或录像发到公开仓库。如果无授权的持久收件渠道，记录阻塞、保留编译验收，先推进其他可验证的小批。
+
+### 22:35 云机分配、SDK 与系统运行时分开核验
+
+[空白设备 51796082315](https://github.com/jinzhx2026/duo-reader/actions/runs/51796082315) 已分配 ARM Mac，Xcode 27.3 与 iOS 27.3 SDK 通过，但可用 runtime 检查失败，因此没有创建设备或 boot。[补装运行时的 51798210032](https://github.com/jinzhx2026/duo-reader/actions/runs/51798210032) 无执行步骤即取消，不能据此断言下载失败或 27.3 不可用。已有原生 27.3 历史阳性对照；两次结果只描述各自机器和阶段。
+
+[GitHub 标准镜像清单](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) 将 SDK 与已安装 simulator runtime 分列：存在 27.3 SDK，不代表该机器开箱就有可启动的 27.3 runtime。坚持正向检查可用性：先分配 Mac，再核对 target Xcode/SDK，实际查 runtime，缺失才装精确版本，再创建设备并检查真实 Booted、型号及运行版本。普通 iPhone 的 TXT 等不依赖 27.3 的功能，只可在明确标记为 iOS 27.2 的独立用例中先验证；不算 Duo、27.3 或原版/排版验收，也不因仅未分配 runner 就降级。
