@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '110047574fe7292c613e1f15fcef40eba475ced5' &&
-      github.event.head_commit.message == 'Assert the note quote as read-only text'
+      github.event.before == '3055e368d49c8c4faaa0158cc6bc12d17c59b724' &&
+      github.event.head_commit.message == 'Use the verified note candidate manifest'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -99,7 +99,7 @@ jobs:
           targets=['DuoReaderUITests/PhoneLayoutTests.swift', 'ci/phone_decode.swift', 'ci/record_phone_layout.py', 'ci/verify_phone_layout.sh']
           assert check.git('diff','--name-only','--').splitlines()==targets
           manifest=''.join(hashlib.sha256(Path(n).read_bytes()).hexdigest()+'  '+n+'\n' for n in targets)
-          assert hashlib.sha256(manifest.encode()).hexdigest()=='4aa1e20cd6c232a8391ec31c32bad64f4af517e3c3ceeac0ef8f9f4891ebf7'
+          assert hashlib.sha256(manifest.encode()).hexdigest()=='4aa1e20cd6c232a8391ec31c32bad64f4af517e3c3ceeac0ef8f9f9f4891ebf7'
           for name, func in (('PREP_XCODE',check.xcode),('PREP_METAL',check.metal),
                              ('PREP_GEN_FETCH',check.generator_fetch),('PREP_GEN_INSTALL',check.generator_install)):
               milestone(name)
