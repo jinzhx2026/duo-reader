@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '85a1522f5dd4a14205419c7cafdfae7648ba8aeb' &&
-      github.event.head_commit.message == 'Compile PDF SDK 27.3 and check both fixtures once'
+      github.event.before == '56cc1be3d11e0faba8228e0d52debfe53013096f' &&
+      github.event.head_commit.message == 'Fix PDF error binding and repeat SDK 27.3 build'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -41,18 +41,18 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           base=fbc0e775c05521dbcf2e34fbdea294fbe5fb4008
-          parent=85a1522f5dd4a14205419c7cafdfae7648ba8aeb
+          parent=56cc1be3d11e0faba8228e0d52debfe53013096f
           test "$(git show -s --format=%P HEAD)" = "$parent"
           git merge-base --is-ancestor "$base" "$parent"
           cat > ../inputs <<'END'
           be2db6b4e86b79c23ed28d7aa1ff575342ba60e0ea7da7a228f52ae41653ed57  ci/pdf-sdk273/Harbor-image.pdf.b64
           b0ddd91d94c5e64681db193634f0bb1ee5f952abd0d61ee91247e6e3c90ed802  ci/pdf-sdk273/Harbor-text.pdf.b64
-          d1b0e7754999d85235b64dc53ba157bfa7180799509a37e1a092de20bc24927a  ci/pdf-sdk273/PDF-76b6087.patch
-          e69d03a8b40d35d53939866ad7e28bddc4cd36144aa6b26910e9beaddd7de8a8  ci/pdf-sdk273/check.py
+          1de49ad0b239b6571b70287f623720776dc0b531532e0eca4248c9cc603fd1ae  ci/pdf-sdk273/PDF-76b6087.patch
+          c72c6a0502a8cd682d719507b87d1449f44a09aad781aa719edc14dba78fc877  ci/pdf-sdk273/check.py
           END
-          { echo .github/workflows/duo-pdf-sdk273.yml; cut -c67- ../inputs; } | LC_ALL=C sort > ../allow
+          { echo .github/workflows/duo-pdf-sdk273.yml; echo ci/pdf-sdk273/PDF-76b6087.patch; echo ci/pdf-sdk273/check.py; echo HANDOFF_TAKEOVER_273.md; echo docs/testing/DUO_273_TEST_RUNBOOK.md; } | LC_ALL=C sort > ../allow
           git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
-          git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          git diff --name-only --diff-filter=AM "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(find ci/pdf-sdk273 -type l -print)"
           shasum -a 256 -c ../inputs
           phase=PINNED_BASE

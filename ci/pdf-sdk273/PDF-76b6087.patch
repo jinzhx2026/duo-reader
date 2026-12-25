@@ -117,7 +117,7 @@ index af7aba0..ad01c49 100644
                  }
 diff --git a/DuoReader/PDFVolume.swift b/DuoReader/PDFVolume.swift
 new file mode 100644
-index 0000000..899617a
+index 0000000..e00a201
 --- /dev/null
 +++ b/DuoReader/PDFVolume.swift
 @@ -0,0 +1,222 @@
@@ -268,7 +268,7 @@ index 0000000..899617a
 +        } catch VolumePDF.Failure.changed {
 +            error = "馆内文件已变化，请重新导入。"
 +        } catch {
-+            error = "无法打开这份 PDF，请检查文件是否损坏或受保护。"
++            self.error = "无法打开这份 PDF，请检查文件是否损坏或受保护。"
 +        }
 +    }
 +

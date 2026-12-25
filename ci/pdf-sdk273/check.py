@@ -14,7 +14,7 @@ BASE = "fbc0e775c05521dbcf2e34fbdea294fbe5fb4008"
 FILES = {
     "Config/Inbox.swift": "4891b7ece67e9aa9d17c432b6d1d3470fcbd34a5068ab9e86f09f2956f68fea2",
     "DuoReader/CollectionStore.swift": "9201640b7a86cecbe5f055d6b41d9635f3b681751ad8a26ed195e8377573676b",
-    "DuoReader/PDFVolume.swift": "e365be486bbd96f0dda19add633f915fa2502af946f92d82d1201b40dfa61658",
+    "DuoReader/PDFVolume.swift": "0c27b3bd9d767eece3c3d919b68e10d46c36ea4ee269105378a6fb6b623c0a0f",
     "DuoReader/PersonalShelf.swift": "cd8a26696a95fc1f72ee37a8e3ede6a4e0969215b45186974547dc5df7345ee7",
     "DuoReader/ShelfView.swift": "1c8fb9ea5d63ea7a702bafbbd38866579618d8de9e4b6c0d3a384ff5717b9cb8",
 }
