@@ -19,6 +19,7 @@ MAX_MANIFEST = 64 * 1024
 D09 = {"01-export.mp4", "02-import.mp4", "run.log", "toolchain.txt", "phone.json",
        "displays.txt", "clips.jsonl", "checks.json", "summary.json", "pts.txt"}
 AB = {a + s for a in ("A", "B") for s in (".json", ".mp4", ".pts")}
+START_B = {"B.json", "B.mp4", "B.pts"}
 
 
 class ReceiptError(ValueError):
@@ -143,7 +144,7 @@ def check_bundle(stream, run, commit, allowed):
 def verify(path, zip_sha, cipher_sha, kind, run, commit, identity, age, repo, expected_payload=None):
     require(re.fullmatch(r"[0-9]{1,20}", run) and re.fullmatch(r"[0-9a-f]{40}", commit),
             "invalid run or commit")
-    require(kind in ("probe", "d09", "start-ab"), "unknown receipt kind")
+    require(kind in ("probe", "d09", "start-ab", "start-b"), "unknown receipt kind")
     require(expected_payload is None or (kind == "probe" and sha_ok(expected_payload)),
             "invalid expected probe digest")
     member = "probe.age" if kind == "probe" else "object.age"
@@ -159,7 +160,7 @@ def verify(path, zip_sha, cipher_sha, kind, run, commit, identity, age, repo, ex
         if kind == "probe":
             check_probe(plain, run, commit, repo, expected_payload)
             return "synthetic"
-        return check_bundle(plain, run, commit, D09 if kind == "d09" else AB)
+        return check_bundle(plain, run, commit, {"d09": D09, "start-ab": AB, "start-b": START_B}[kind])
 
 
 def main(argv=None):
@@ -167,7 +168,7 @@ def main(argv=None):
     parser.add_argument("archive")
     for flag in ("zip-sha", "cipher-sha", "run", "commit", "identity"):
         parser.add_argument("--" + flag, required=True)
-    parser.add_argument("--kind", required=True, choices=("probe", "d09", "start-ab"))
+    parser.add_argument("--kind", required=True, choices=("probe", "d09", "start-ab", "start-b"))
     parser.add_argument("--repo", default="jinzhx2026/duo-reader")
     parser.add_argument("--age", default="age")
     parser.add_argument("--expected-payload-sha")

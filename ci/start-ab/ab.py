@@ -239,10 +239,11 @@ def prior_arm_clean(arm):
         return False
 
 
-def run(arm):
+def run(arm, *, single_b=False):
+    need(not single_b or arm=='B')
     r={'arm':arm,'product':ARMS[arm],'pass':False,'stage':'source','events':[]}
     udid=None
-    if not prior_arm_clean(arm):
+    if not single_b and not prior_arm_clean(arm):
         r['stage']='blocked-by-cleanup'
         r['error']='PriorArmCleanupUnconfirmed'
         write(PROOF/(arm+'.json'),r)
@@ -303,8 +304,25 @@ def seal(outcome,run_id,head):
     archive.ALLOWED=tuple(a+s for a in ARMS for s in ('.json','.mp4','.pts'))
     archive.pack(PROOF,sys.stdout.buffer,outcome,run_id,head)
 
+def seal_single_b(outcome,run_id,head):
+    sys.path.insert(0,str(Path("ci/d09").resolve()))
+    import seal as archive
+    report=json.loads(safe(PROOF/"B.json",512000))
+    need(report.get("arm")=="B" and report.get("product")==ARMS["B"])
+    passed=(report.get("stage")=="native" and report.get("pass") is True
+            and report.get("cleanupConfirmed") is True and ok(report))
+    need(outcome=="fail" or passed)
+    archive.ALLOWED=("B.json","B.mp4","B.pts")
+    archive.pack(PROOF,sys.stdout.buffer,outcome,run_id,head)
+
+
 if __name__=='__main__':
-    if sys.argv[1] in ARMS:
+    if len(sys.argv)==2 and sys.argv[1]=="single-b":
+        sys.exit(0 if run("B",single_b=True) else 1)
+    if len(sys.argv)==5 and sys.argv[1]=="seal-single-b":
+        seal_single_b(*sys.argv[2:])
+    elif len(sys.argv)==2 and sys.argv[1] in ARMS:
         sys.exit(0 if run(sys.argv[1]) else 1)
-    need(sys.argv[1]=='seal')
-    seal(*sys.argv[2:])
+    else:
+        need(len(sys.argv)==5 and sys.argv[1]=='seal')
+        seal(*sys.argv[2:])

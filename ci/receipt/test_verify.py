@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
-from verify import AB, D09, ReceiptError, check_bundle, check_probe, validate_zip, verify
+from verify import AB, D09, START_B, ReceiptError, check_bundle, check_probe, validate_zip, verify
 
 RUN = "987"
 COMMIT = "a" * 40
@@ -66,6 +66,17 @@ class ReceiptTests(unittest.TestCase):
         for permitted in (D09, AB):
             files = {name: b"fake proof" for name in permitted}
             self.assertEqual(check_bundle(tar(files, manifest(files, permitted)), RUN, COMMIT, permitted), "pass")
+
+    def test_single_b_never_counts_as_pair(self):
+        files = {name: b"synthetic test only" for name in START_B}
+        own = manifest(files, START_B)
+        self.assertEqual(check_bundle(tar(files,own), RUN, COMMIT, START_B), "pass")
+        with self.assertRaises(ReceiptError):
+            check_bundle(tar(files,own), RUN, COMMIT, AB)
+        fail={"B.json":b"synthetic failed diagnostic"}
+        self.assertEqual(check_bundle(tar(fail,manifest(fail,START_B,"fail")),RUN,COMMIT,START_B),"fail")
+        with self.assertRaises(ReceiptError):
+            check_bundle(tar(fail,manifest(fail,START_B,"fail"),[("A.json",b"other arm")]),RUN,COMMIT,START_B)
 
     def test_failed_receipt_preserves_outcome(self):
         files = {"run.log": b"synthetic"}
