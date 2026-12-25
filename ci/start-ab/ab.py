@@ -203,14 +203,14 @@ def boot_step(r, label, args, timeout, allow_nonzero=False):
 def boot_device(udid,r,ph):
     boot_step(r,'command',[*SIM,'boot',udid],90,allow_nonzero=True)
     boot_step(r,'status',[*SIM,'bootstatus',udid,'-b'],240)
-    devs=json.loads(boot_step(r,'list',[*SIM,'list','devices','-j'],30))['devices']
-    model=boot_step(r,'model',[*SIM,'getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'],30)
-    runtime=boot_step(r,'runtime',[*SIM,'getenv',udid,'SIMULATOR_RUNTIME_VERSION'],30)
+    devs=json.loads(boot_step(r,'list',[*SIM,'list','devices','-j'],60))['devices']
+    model=boot_step(r,'model',[*SIM,'getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'],45)
+    runtime=boot_step(r,'runtime',[*SIM,'getenv',udid,'SIMULATOR_RUNTIME_VERSION'],45)
     r['stage']='boot-confirm'
     d=ph.confirm(devs,udid,'com.apple.CoreSimulator.SimDeviceType.iPhone-17',model,runtime)
     data=Path(d['dataPath'])
     need(data.is_dir() and '/Devices/'+udid+'/data' in str(data))
-    apps=boot_step(r,'freshness',[*SIM,'listapps',udid],30)
+    apps=boot_step(r,'freshness',[*SIM,'listapps',udid],60)
     need(BUNDLE not in apps)
     return data
 
@@ -220,7 +220,7 @@ def cleanup_device(udid,r):
     attempt(r,'shutdown',lambda:text(*SIM,'shutdown',udid,timeout=60))
     attempt(r,'delete',lambda:text(*SIM,'delete',udid,timeout=60))
     def verify_cleanup():
-        devs=json.loads(text(*SIM,'list','devices','-j',timeout=30))['devices']
+        devs=json.loads(text(*SIM,'list','devices','-j',timeout=60))['devices']
         need(not any(d['udid']==udid for rows in devs.values() for d in rows))
     attempt(r,'cleanupVerify',verify_cleanup)
     r['cleanupConfirmed']=not bool({'shutdown','delete','cleanupVerify'} & set(r.get('missing',{})))

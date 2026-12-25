@@ -12,10 +12,10 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'd8b978a25aca890b8fffd5323d7f212c63ba5de8' &&
-      github.event.head_commit.message == 'Recover private startup A-B on 27.3 once [duo-ab-receipt]'
+      github.event.before == 'ef6a5c5cbf24b7a1c5b53dc28d6f2db07ecacd5c' &&
+      github.event.head_commit.message == 'Resume startup A-B after native 27.3 capability passes [duo-ab-native]'
     runs-on: xcode-27
-    timeout-minutes: 28
+    timeout-minutes: 60
     steps:
       - name: Verify and encrypt
         env:
@@ -40,7 +40,7 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          parent=d8b978a25aca890b8fffd5323d7f212c63ba5de8
+          parent=ef6a5c5cbf24b7a1c5b53dc28d6f2db07ecacd5c
           a=424469b7b4a09733fd23d20b23e11919241ff415
           b=fbc0e775c05521dbcf2e34fbdea294fbe5fb4008
           test "$(git show -s --format=%P HEAD)" = "$parent"
@@ -48,15 +48,18 @@ jobs:
           git merge-base --is-ancestor "$b" "$parent"
           cat > ../inputs <<'END'
           974d7cec2037766b95a13dc5d3674ec0532b78b635583c6d038d7876393f00a6  ci/start-ab/LaunchInventoryTests.swift
-          5c421fc60a037ca8bbdbb41ff06f42061ca5d2702ccc97f178546fbb7f883061  ci/start-ab/ab.py
+          87ae527610783655aad82b139c5c232ca27556d89bc79a6626678533a77c09eb  ci/start-ab/ab.py
+          eab123c2f4aa41c2a296ecc920657e01fe903469404617919c6daf1ec03ec07f  ci/start-ab/test_boot.py
           bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           END
-          printf '%s\n' .github/workflows/duo-start-ab.yml > ../allow
+          printf '%s\n' .github/workflows/duo-start-ab.yml ci/start-ab/ab.py | LC_ALL=C sort > ../allow
           git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
           git diff --name-only --diff-filter=M "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(find ci/start-ab -type l -print)"
           shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/start-ab -v 3>&-
+          printf 'BOOT_REGRESSIONS OK\n' >&3
           git diff --name-only "$a" "$b" -- DuoReader DuoReaderUITests Config project.yml | cmp - <(printf '%s\n' DuoReader/LibraryView.swift DuoReader/PersonalShelf.swift)
           git worktree add -q --detach ../A "$a"
           git worktree add -q --detach ../B "$b"
@@ -73,11 +76,21 @@ jobs:
           c.generator_fetch()
           c.generator_install()
           PY
-          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
-            xcodebuild -downloadPlatform iOS -buildVersion 27.3
-          fi
-          xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'
           printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
           phase=ENCRYPTOR
           curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
             https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
