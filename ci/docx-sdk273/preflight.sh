@@ -13,14 +13,18 @@ cd "$tmp"
 export GIT_TERMINAL_PROMPT=0
 git init -q repo
 cd repo
-git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+git -c credential.helper= fetch -q --no-tags --depth=12 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
 git checkout -q --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-parent=9784c65946e89765085f67781b5429b9f413b524
+parent=95449b7234af21162fc98cc805dea1c7e9ea60e4
 base=0b7bc3c796b09d9c8ba4d0db48192e56ad5e8d05
 test "$(git show -s --format=%P HEAD)" = "$parent"
+phase=PINNED_HISTORY
+git cat-file -e "$base^{commit}"
 git merge-base --is-ancestor "$base" "$parent"
-{ echo .github/workflows/duo-docx-sdk273.yml; printf '%s\n' HANDOFF_TAKEOVER_273.md ci/docx-sdk273/preflight.sh; } | LC_ALL=C sort > ../allow
+printf 'PINNED_HISTORY OK\n' >&3
+phase=INPUTS
+{ echo .github/workflows/duo-docx-sdk273.yml; printf '%s\n' HANDOFF_TAKEOVER_273.md docs/testing/DUO_273_TEST_RUNBOOK.md ci/docx-sdk273/preflight.sh; } | LC_ALL=C sort > ../allow
 git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
 git diff --name-only --diff-filter=AM "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
 test -z "$(find ci/docx-sdk273 -type l -print)"
