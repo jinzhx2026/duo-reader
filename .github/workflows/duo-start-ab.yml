@@ -12,14 +12,14 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'ea7432bdb5dc650ecf644e1e763f1c7c72ff9848' &&
-      github.event.head_commit.message == 'Compare two iPhone 17 starts to inventory on 27.3 once'
+      github.event.before == 'd8b978a25aca890b8fffd5323d7f212c63ba5de8' &&
+      github.event.head_commit.message == 'Recover private startup A-B on 27.3 once [duo-ab-receipt]'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
       - name: Verify and encrypt
         env:
-          RECIPIENT: age1vgrdqdnv5zdv0pug9nrvqsexe5rr9zdyzhz67v2fk0026h3h79lsknw6y7
+          RECIPIENT: age1ppl7l8f5fzlnpxy7x2gz397g2703q59uusjtk8ayl3rvl96wjvqqezr0u0
         shell: bash
         run: |
           set +x
@@ -37,10 +37,10 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git init -q repo
           cd repo
-          git -c credential.helper= fetch -q --no-tags --depth=12 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          parent=ea7432bdb5dc650ecf644e1e763f1c7c72ff9848
+          parent=d8b978a25aca890b8fffd5323d7f212c63ba5de8
           a=424469b7b4a09733fd23d20b23e11919241ff415
           b=fbc0e775c05521dbcf2e34fbdea294fbe5fb4008
           test "$(git show -s --format=%P HEAD)" = "$parent"
@@ -52,9 +52,9 @@ jobs:
           bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           END
-          { echo .github/workflows/duo-start-ab.yml; head -2 ../inputs | cut -c67-; } | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-start-ab.yml > ../allow
           git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
-          git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          git diff --name-only --diff-filter=M "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(find ci/start-ab -type l -print)"
           shasum -a 256 -c ../inputs
           git diff --name-only "$a" "$b" -- DuoReader DuoReaderUITests Config project.yml | cmp - <(printf '%s\n' DuoReader/LibraryView.swift DuoReader/PersonalShelf.swift)
