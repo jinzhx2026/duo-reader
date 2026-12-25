@@ -12,24 +12,25 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.head_commit.message == 'Run one synthetic age return [duo-age-once]'
-    runs-on: xcode-27
+      github.event.before == 'baab21e213647d0f48343772422a6873b348b3ee' &&
+      github.event.head_commit.message == 'Verify private receipt on free Linux once [duo-receipt-once]'
+    runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
       - name: Seal a random challenge in memory
         env:
-          RECIPIENT: age1suksafnr83ahnf7uyqsj4es3pvl44rcetm476n2c6dq56ye7599qp2y5ez
+          RECIPIENT: age1ppl7l8f5fzlnpxy7x2gz397g2703q59uusjtk8ayl3rvl96wjvqqezr0u0
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           test ! -e "$RUNNER_TEMP/probe.age"
           work=$(mktemp -d)
           cd "$work"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 \
-            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o age.tar.gz
-          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  age.tar.gz' | shasum -a 256 -c -
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz -o age.tar.gz
+          echo 'bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377  age.tar.gz' | sha256sum -c -
           tar -xzf age.tar.gz age/age
           test "$(./age/age --version)" = v1.3.1
           python3 -I -B - <<'PY'
@@ -48,6 +49,7 @@ jobs:
               raise SystemExit("Encryption failed")
           with (Path(os.environ["RUNNER_TEMP"])/"probe.age").open("xb") as out:
               out.write(result.stdout)
+          print("Synthetic Source SHA256", envelope["sha256"])
           print("Cipher SHA256",hashlib.sha256(result.stdout).hexdigest())
           PY
       - name: Publish only one encrypted synthetic object
