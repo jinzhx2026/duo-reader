@@ -1,0 +1,132 @@
+name: D09 native TXT cancellation on iPhone 17
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-d09-cancel.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'dfcb0429bd4f9a59f1d7dce19b62caf860692073' &&
+      github.event.head_commit.message == 'Verify native TXT cancellation on integrated copy picker [duo-d09-cancel]'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age1ppl7l8f5fzlnpxy7x2gz397g2703q59uusjtk8ayl3rvl96wjvqqezr0u0
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=dfcb0429bd4f9a59f1d7dce19b62caf860692073
+          git diff --quiet de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD -- DuoReader DuoReaderUITests Config Share project.yml
+          test "$(git show -s --format=%P HEAD)" = "dfcb0429bd4f9a59f1d7dce19b62caf860692073"
+          cat > ../inputs <<'END'
+          34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
+          1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
+          13a6883f630d3ca41a0294e18835cb2d15b7e0f59eb1965f5d8b22c9a00c30a6  ci/d09/d09.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          d61c348611366449097bf76f5e649d4d953682bd3fa486d34da5e80a94fa151d  ci/d09/run.sh
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
+          a5ed0d7b5d7a71ed4d270f7b92e8cc9b7ce718fcac1b827c7bb515817f8d9ace  ci/start-ab/ab.py
+          623d6f590ceec4a3dde74e0b0856698759770aaefc04fe327ba32946b0c3f8de  ci/d09/test_d09.py
+          cee77e2b9cee6dd0e1b097d3d9364d5dc4e9e464ab771818a1c8afef6f538781  ci/d09/FilesCancelTests.swift
+          caee3326a29ca56bf06ba322d9278f3d913afc2e5f91256e5c70100925880720  ci/d09/test_cancel.py
+          END
+          printf '%s\n' .github/workflows/duo-d09-cancel.yml ci/d09/run.sh ci/d09/d09.py ci/d09/FilesCancelTests.swift ci/d09/test_cancel.py | LC_ALL=C sort > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          printf '%s\n' .github/workflows/duo-d09-cancel.yml ci/d09/FilesCancelTests.swift ci/d09/test_cancel.py | LC_ALL=C sort > ../added
+          git diff --name-only --diff-filter=A "$base" HEAD | LC_ALL=C sort | cmp - ../added
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
+          printf 'D09_REGRESSIONS OK\n' >&3
+          test -z "$(find ci/d09 -type l -print)"
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
+          printf 'INPUTS OK\n' >&3
+          phase=INTEGRATED
+          git diff --quiet HEAD -- DuoReader Config DuoReaderUITests Share project.yml
+          echo '1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift' | shasum -a 256 -c -
+          printf 'INTEGRATED OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/d09/run.sh --cancel 3>&- || result=fail
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-cancel-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"

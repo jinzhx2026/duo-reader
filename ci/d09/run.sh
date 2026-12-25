@@ -3,9 +3,11 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
+suffix=""
 case "${1:-default}" in
   default) test "$#" = 0; python3 -I -B ci/d09/d09.py prepare ;;
   --copy-mode) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-copy ;;
+  --cancel) test "$#" = 1; suffix="-cancel"; python3 -I -B ci/d09/d09.py prepare-cancel ;;
   *) exit 2 ;;
 esac
 xcodebuild -version > "$out/toolchain.txt"
@@ -53,8 +55,8 @@ xcrun simctl install "$PHONE_UDID" ci/d09/Donor/donor-build/Build/Products/Debug
 set -- build/Build/Products/DuoReader*.xctestrun
 test "$#" = 1 && test -f "$1" || exit 1
 rc=0
-python3 -I -B ci/d09/d09.py record "$1" || rc=1
-python3 -I -B ci/d09/d09.py collect || rc=1
+python3 -I -B ci/d09/d09.py "record$suffix" "$1" || rc=1
+python3 -I -B ci/d09/d09.py "collect$suffix" || rc=1
 xcrun xcresulttool get test-results summary --path "$out/Phone.xcresult" > "$out/summary.json" || rc=1
 if [[ "$rc" != 0 ]]; then
   python3 -B - <<'ENTER_DIAGNOSTICS' || true
@@ -92,4 +94,4 @@ import subprocess
 with open("citation-proof/pts.txt", "wb") as out:
     subprocess.run(["xcrun","swift","ci/phone_decode.swift"],stdout=out,check=True,timeout=180)
 DECODE_D09
-python3 -I -B ci/d09/d09.py validate
+python3 -I -B ci/d09/d09.py "validate$suffix"

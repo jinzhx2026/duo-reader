@@ -10,6 +10,7 @@ import sys
 
 OUT = Path("citation-proof")
 CASE = "DuoReaderUITests/FilesRootTests/testExportPickAndRead"
+CANCEL_CASE = "DuoReaderUITests/FilesRootTests/testExportCancelTwice"
 EXPECTED = "落潮时分，白鹭停在石桥尽头。\n木船绕过浅滩，驶向灯塔。\n".encode()
 DIGEST = "6d97c23a7da31503ece1749e3d25700cfb6f2b945820502de4eda78330412e17"
 CLIPS = ("01-export", "02-import")
@@ -20,11 +21,12 @@ def require(ok, reason):
         raise RuntimeError(reason)
 
 
-def prepare(copy_mode=False):
+def prepare(copy_mode=False, cancel_mode=False):
+    require(not cancel_mode or copy_mode, "cancellation requires copy mode")
     require(hashlib.sha256(EXPECTED).hexdigest() == DIGEST, "fixture")
     test = Path("DuoReaderUITests/FilesRootTests.swift")
     require(not test.exists(), "test already present")
-    shutil.copyfile("ci/d09/FilesRootTests.swift", test)
+    shutil.copyfile("ci/d09/FilesCancelTests.swift" if cancel_mode else "ci/d09/FilesRootTests.swift", test)
     # The isolated test build records only lifecycle flags and a selection match.
     # Do not open a file, request access or call receive from the observer.
     shelf = Path("DuoReader/PersonalShelf.swift")
@@ -45,6 +47,23 @@ def prepare(copy_mode=False):
     after(library, "                localPickerOpen = true", "handoff")
     after(shelf, "        picker.delegate = context.coordinator", "created")
     after(shelf, "            resolve(nil)", "cancelled")
+    if cancel_mode:
+        # Passive observer: count delegate cancellations, with malformed/extra
+        # callbacks failing closed. No selection, receive, or UI manipulation.
+        statement = "            resolve(nil)"
+        body = shelf.read_text()
+        require(body.count(statement) == 1, "cancel observer drift")
+        shelf.write_text(body.replace(statement, statement + """
+            let countFile = FileManager.default.temporaryDirectory.appendingPathComponent("d09-cancel-count")
+            let previous = try? Data(contentsOf: countFile)
+            let count: UInt8
+            if let previous {
+                count = previous.count == 1 && previous.first == 1 ? 2 : 255
+            } else {
+                count = FileManager.default.fileExists(atPath: countFile.path) ? 255 : 1
+            }
+            try? Data([count]).write(to: countFile, options: .atomic)"""))
+
     after(library, "            // Includes a swipe dismissal without a document-picker delegate call.", "dismissed")
     old = "                collection.receive(urls)"
     body = library.read_text()
@@ -59,7 +78,7 @@ def prepare(copy_mode=False):
     decoder.write_text(text.replace('["01-categories", "02-tools"]', json.dumps(CLIPS)))
 
 
-def record(bundle):
+def record(bundle, cancel_mode=False):
     sys.path.insert(0, str(Path("ci").resolve()))
     import record_phone_layout as phone
     import record_shelf76 as recorder
@@ -71,7 +90,7 @@ def record(bundle):
             pattern = "*/Documents/phone-layout-*/01-export.start"
         return original(test, folder, pattern, since)
 
-    phone.wait_for, phone.CASE, phone.NAMES = wait, CASE, CLIPS
+    phone.wait_for, phone.CASE, phone.NAMES = wait, CANCEL_CASE if cancel_mode else CASE, CLIPS
     sys.argv = ["record_phone_layout.py", bundle]
     try:
         phone.main()
@@ -170,30 +189,80 @@ def successful_checks(checks):
             all(actual[k] is v for k, v in lifecycle.items()), "picker lifecycle")
 
 
-def collect():
+
+def absent(path):
+    try:
+        path.lstat()
+        return False
+    except FileNotFoundError:
+        return True
+
+
+def cancel_library(data):
+    root = data / "Library/Application Support/Collection"
+    markers = data / "tmp"
+    flags = dict(no_callback=False, no_books=False, no_pending=False,
+                 empty_catalog=False, exactly_two_cancels=False)
+    try:
+        require(stat.S_ISDIR(root.lstat().st_mode) and stat.S_ISDIR(markers.lstat().st_mode), "container")
+        flags["no_callback"] = absent(markers / "d09-selected")
+        flags["exactly_two_cancels"] = evidence_file(markers / "d09-cancel-count", 1) == b"\x02"
+    except (OSError, RuntimeError):
+        pass
+    try:
+        require(stat.S_ISDIR(root.lstat().st_mode), "collection")
+        flags["no_books"] = all(not f.is_symlink() and f.suffix.lower() not in (".txt", ".epub")
+                                for f in root.iterdir())
+        incoming = root / "Incoming"
+        flags["no_pending"] = absent(incoming) or (stat.S_ISDIR(incoming.lstat().st_mode)
+                                                    and not any(incoming.iterdir()))
+        index = root / "index.json"
+        if absent(index):
+            flags["empty_catalog"] = True
+        else:
+            rows = read_json(index)
+            flags["empty_catalog"] = (isinstance(rows, dict) and rows.get("volumes") == []
+                                       and rows.get("removed") in (None, []))
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+        pass
+    return flags
+
+
+def successful_cancel_checks(checks):
+    expected = {"no_callback", "no_books", "no_pending", "empty_catalog", "exactly_two_cancels", "lifecycle"}
+    lifecycle = {"handoff": True, "created": True, "cancelled": True,
+                 "dismissed": True, "selected": False}
+    require(isinstance(checks, dict) and set(checks) == expected, "cancel checks schema")
+    require(all(checks[k] is True for k in expected - {"lifecycle"}), "cancel storage")
+    actual = checks["lifecycle"]
+    require(isinstance(actual, dict) and set(actual) == set(lifecycle) and
+            all(actual[k] is v for k, v in lifecycle.items()), "cancel lifecycle")
+
+
+def collect(cancel_mode=False):
     data = Path(sp.check_output(["xcrun", "simctl", "get_app_container", os.environ["PHONE_UDID"],
                                "com.jin.duoreader", "data"], text=True).strip())
-    flags = library(data)
+    flags = cancel_library(data) if cancel_mode else library(data)
     lifecycle = {name: lifecycle_marker(data / "tmp" / ("d09-" + name), name == "selected")
                  for name in ("handoff", "created", "cancelled", "dismissed", "selected")}
     # Presence of a malformed cancellation marker is suspicious, never a pass.
     cancel = data / "tmp/d09-cancelled"
-    if cancel.exists() or cancel.is_symlink():
+    if not cancel_mode and (cancel.exists() or cancel.is_symlink()):
         lifecycle["cancelled"] = True
     checks = dict(flags, lifecycle=lifecycle)
     (OUT / "checks.json").write_text(json.dumps(checks))
-    successful_checks(checks)
+    (successful_cancel_checks if cancel_mode else successful_checks)(checks)
 
 
-def validate():
-    successful_checks(read_json(OUT / "checks.json"))
+def validate(cancel_mode=False):
+    (successful_cancel_checks if cancel_mode else successful_checks)(read_json(OUT / "checks.json"))
     summary = read_json(OUT / "summary.json")
     require(summary["result"] == "Passed" and all(type(summary.get(k, 0)) is int and
             summary.get(k, 0) == v for k, v in dict(totalTestCount=1, passedTests=1,
                 failedTests=0, skippedTests=0).items()) and "failedTests" in summary, "XCTest")
     phone = read_json(OUT / "phone.json")
     require(all(phone.get(k) == v for k, v in dict(
-        case=CASE, runtime="com.apple.CoreSimulator.SimRuntime.iOS-27-3",
+        case=CANCEL_CASE if cancel_mode else CASE, runtime="com.apple.CoreSimulator.SimRuntime.iOS-27-3",
         ios="27.3", model="iPhone18,3", kind="com.apple.CoreSimulator.SimDeviceType.iPhone-17",
         state="Booted").items()), "wrong device or case")
     events = [json.loads(row, object_pairs_hook=unique_pairs) for row in
@@ -210,8 +279,11 @@ def validate():
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "record":
-        record(sys.argv[2])
+    if sys.argv[1] in ("record", "record-cancel"):
+        record(sys.argv[2], cancel_mode=sys.argv[1] == "record-cancel")
     else:
         {"prepare": prepare, "prepare-copy": lambda: prepare(copy_mode=True),
-         "collect": collect, "validate": validate}[sys.argv[1]]()
+         "prepare-cancel": lambda: prepare(copy_mode=True, cancel_mode=True),
+         "collect": collect, "validate": validate,
+         "collect-cancel": lambda: collect(cancel_mode=True),
+         "validate-cancel": lambda: validate(cancel_mode=True)}[sys.argv[1]]()
