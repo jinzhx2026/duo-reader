@@ -44,3 +44,10 @@
 [空白设备 51796082315](https://github.com/jinzhx2026/duo-reader/actions/runs/51796082315) 已分配 ARM Mac，Xcode 27.3 与 iOS 27.3 SDK 通过，但可用 runtime 检查失败，因此没有创建设备或 boot。[补装运行时的 51798210032](https://github.com/jinzhx2026/duo-reader/actions/runs/51798210032) 无执行步骤即取消，不能据此断言下载失败或 27.3 不可用。已有原生 27.3 历史阳性对照；两次结果只描述各自机器和阶段。
 
 [GitHub 标准镜像清单](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) 将 SDK 与已安装 simulator runtime 分列：存在 27.3 SDK，不代表该机器开箱就有可启动的 27.3 runtime。坚持正向检查可用性：先分配 Mac，再核对 target Xcode/SDK，实际查 runtime，缺失才装精确版本，再创建设备并检查真实 Booted、型号及运行版本。普通 iPhone 的 TXT 等不依赖 27.3 的功能，只可在明确标记为 iOS 27.2 的独立用例中先验证；不算 Duo、27.3 或原版/排版验收，也不因仅未分配 runner 就降级。
+
+
+### 23:12 优先公开免费标准 Mac；注意上游镜像问题
+
+公开仓库继续使用 GitHub Actions 标准 `xcode-27`（[官方标准 runner 计费说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)），不需要私有额度，不使用收费 larger runner。当前唯一 [空白机能力对照 51804553207](https://github.com/jinzhx2026/duo-reader/actions/runs/51804553207) 保持排队，不另投同类任务。
+
+[上游 runner-images #15553](https://github.com/actions/runner-images/issues/15553) 报告公开 xcode-27-arm64 镜像 `20261216.0451.1` 的 iOS 模拟器长期高负载、设备查询及 UI 测试超时，GitHub 已在调查；报告中的测试运行时是 27.0/27.2。核对本项目 [失败 A/B](https://github.com/jinzhx2026/duo-reader/actions/runs/51792224758) 设置日志，实际分配同一镜像版本、Hosted Compute Agent `20261207.648`。这给出一个环境问题的候选解释，但不是本项目 27.3 根因已确认。后续仅在真实空白机就绪且清理可核实后派正式用例；若上游镜像变更或发布修复，结合本项目实际运行验证，不盲目归因于产品或反复排队。
