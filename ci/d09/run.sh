@@ -8,6 +8,22 @@ xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
 export PHONE_UDID
+cleanup() {
+  rc=$?
+  trap - EXIT
+  if ! python3 -I -B - <<'CLEAN_D09'
+import json, os, sys
+sys.path.insert(0, "ci/start-ab")
+import ab
+r={}
+ab.cleanup_device(os.environ["PHONE_UDID"],r)
+print("D09_CLEANUP",json.dumps(r,sort_keys=True),flush=True)
+raise SystemExit(0 if r.get("cleanupConfirmed") is True else 1)
+CLEAN_D09
+  then rc=1; fi
+  exit "$rc"
+}
+trap cleanup EXIT
 args=(-destination "platform=iOS Simulator,id=$PHONE_UDID" -configuration Debug
   IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
 (
@@ -19,10 +35,16 @@ args=(-destination "platform=iOS Simulator,id=$PHONE_UDID" -configuration Debug
 xcodegen generate
 xcodebuild build-for-testing -quiet -scheme DuoReader -project DuoReader.xcodeproj \
   -derivedDataPath build "${args[@]}"
-xcrun simctl boot "$PHONE_UDID" || true
-xcrun simctl bootstatus "$PHONE_UDID" -b
-test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
-test "$(xcrun simctl getenv "$PHONE_UDID" SIMULATOR_MODEL_IDENTIFIER)" = iPhone18,3
+python3 -I -B - <<'BOOT_D09'
+import json, os, sys
+sys.path[:0]=["ci/start-ab","ci"]
+import ab, record_phone_layout as ph
+r={}
+try:
+    ab.boot_device(os.environ["PHONE_UDID"],r,ph)
+finally:
+    print("D09_BOOT",json.dumps(r,sort_keys=True),flush=True)
+BOOT_D09
 xcrun simctl install "$PHONE_UDID" ci/d09/Donor/donor-build/Build/Products/Debug-iphonesimulator/OrbitCourier.app
 set -- build/Build/Products/DuoReader*.xctestrun
 test "$#" = 1 && test -f "$1" || exit 1

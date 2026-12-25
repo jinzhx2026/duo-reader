@@ -12,14 +12,14 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '4c69661ba3f803bee77eadb43303001043d0cd6b' &&
-      github.event.head_commit.message == 'Verify direct TXT handoff with one native Files save'
+      github.event.before == 'c467a6dad8ab7ac1558dd145c729ae14b58c34e1' &&
+      github.event.head_commit.message == 'Verify direct TXT on fresh 27.3 Mac with bounded startup [duo-d09-resume]'
     runs-on: xcode-27
-    timeout-minutes: 28
+    timeout-minutes: 45
     steps:
       - name: Verify and encrypt
         env:
-          RECIPIENT: age1qa0emv3k00wd3w0ak02v94hrnmaqamr0e66xsgu7eed92sm0hu2srtk943
+          RECIPIENT: age1ppl7l8f5fzlnpxy7x2gz397g2703q59uusjtk8ayl3rvl96wjvqqezr0u0
         shell: bash
         run: |
           set +x
@@ -40,9 +40,9 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=4c69661ba3f803bee77eadb43303001043d0cd6b
+          base=c467a6dad8ab7ac1558dd145c729ae14b58c34e1
           git diff --quiet fbc0e775c05521dbcf2e34fbdea294fbe5fb4008 HEAD -- DuoReader DuoReaderUITests Config project.yml
-          test "$(git show -s --format=%P HEAD)" = "4c69661ba3f803bee77eadb43303001043d0cd6b"
+          test "$(git show -s --format=%P HEAD)" = "c467a6dad8ab7ac1558dd145c729ae14b58c34e1"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
@@ -51,12 +51,16 @@ jobs:
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
-          0e0fe9ec710c42783520f63707c807a491e904301a8b8fcc27e2df48d4f4fefb  ci/d09/run.sh
+          a3d1bd94018ff9a3e5df68774383af66f6b1ed730ddbdfa4789afe672b5f0783  ci/d09/run.sh
+          a5ed0d7b5d7a71ed4d270f7b92e8cc9b7ce718fcac1b827c7bb515817f8d9ace  ci/start-ab/ab.py
+          623d6f590ceec4a3dde74e0b0856698759770aaefc04fe327ba32946b0c3f8de  ci/d09/test_d09.py
           END
-          printf '%s\n' .github/workflows/duo-d09-picker.yml HANDOFF_TAKEOVER_273.md docs/testing/DUO_273_TEST_RUNBOOK.md ci/d09/FilesRootTests.swift | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-d09-picker.yml ci/d09/run.sh | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(git diff --name-only --diff-filter=ADRT "$base" HEAD)"
           shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
+          printf 'D09_REGRESSIONS OK\n' >&3
           test -z "$(find ci/d09 -type l -print)"
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
           printf 'INPUTS OK\n' >&3
@@ -71,11 +75,21 @@ jobs:
           c.generator_fetch()
           c.generator_install()
           PY
-          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
-            xcodebuild -downloadPlatform iOS -buildVersion 27.3
-          fi
-          xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'
           printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
           phase=ENCRYPTOR
           curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
             https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
