@@ -175,9 +175,78 @@ def conclude(arm,r,udid,data):
     if not r['pass']:
         attempt(r,'termination',lambda:diagnostic(udid,data,r))
 
+def boot_step(r, label, args, timeout, allow_nonzero=False):
+    r['stage']='boot-'+label
+    row={'step':label}
+    r.setdefault('bootSteps',[]).append(row)
+    t=time.monotonic()
+    try:
+        p=sp.run(args,timeout=timeout,text=True,capture_output=True)
+        row['code']=p.returncode
+        if p.returncode:
+            row['status']='nonzero'
+            if not allow_nonzero:
+                raise sp.CalledProcessError(p.returncode,args)
+        else:
+            row['status']='ok'
+        return p.stdout.strip()
+    except sp.TimeoutExpired:
+        row['status']='timeout'
+        raise
+    except Exception:
+        row.setdefault('status','error')
+        raise
+    finally:
+        row['seconds']=round(time.monotonic()-t,3)
+
+
+def boot_device(udid,r,ph):
+    boot_step(r,'command',[*SIM,'boot',udid],90,allow_nonzero=True)
+    boot_step(r,'status',[*SIM,'bootstatus',udid,'-b'],240)
+    devs=json.loads(boot_step(r,'list',[*SIM,'list','devices','-j'],30))['devices']
+    model=boot_step(r,'model',[*SIM,'getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'],30)
+    runtime=boot_step(r,'runtime',[*SIM,'getenv',udid,'SIMULATOR_RUNTIME_VERSION'],30)
+    r['stage']='boot-confirm'
+    d=ph.confirm(devs,udid,'com.apple.CoreSimulator.SimDeviceType.iPhone-17',model,runtime)
+    data=Path(d['dataPath'])
+    need(data.is_dir() and '/Devices/'+udid+'/data' in str(data))
+    apps=boot_step(r,'freshness',[*SIM,'listapps',udid],30)
+    need(BUNDLE not in apps)
+    return data
+
+
+def cleanup_device(udid,r):
+    r['cleanupBegins']=time.time()
+    attempt(r,'shutdown',lambda:text(*SIM,'shutdown',udid,timeout=60))
+    attempt(r,'delete',lambda:text(*SIM,'delete',udid,timeout=60))
+    def verify_cleanup():
+        devs=json.loads(text(*SIM,'list','devices','-j',timeout=30))['devices']
+        need(not any(d['udid']==udid for rows in devs.values() for d in rows))
+    attempt(r,'cleanupVerify',verify_cleanup)
+    r['cleanupConfirmed']=not bool({'shutdown','delete','cleanupVerify'} & set(r.get('missing',{})))
+
+
+def prior_arm_clean(arm):
+    if arm=='A':
+        return True
+    try:
+        a=json.loads(safe(PROOF/'A.json',512000))
+        return (a.get('arm')=='A' and a.get('product')==ARMS['A']
+                and a.get('cleanupConfirmed') is True and bool(a.get('udid'))
+                and a.get('cleanupBegins') is not None
+                and not ({'shutdown','delete','cleanupVerify'} & set(a.get('missing',{}))))
+    except Exception:
+        return False
+
+
 def run(arm):
     r={'arm':arm,'product':ARMS[arm],'pass':False,'stage':'source','events':[]}
     udid=None
+    if not prior_arm_clean(arm):
+        r['stage']='blocked-by-cleanup'
+        r['error']='PriorArmCleanupUnconfirmed'
+        write(PROOF/(arm+'.json'),r)
+        return False
     try:
         need(text('git','rev-parse','HEAD')==ARMS[arm] and not text('git','status','--porcelain'))
         prepare()
@@ -194,18 +263,9 @@ def run(arm):
                 'IPHONEOS_DEPLOYMENT_TARGET=27.3','CODE_SIGNING_ALLOWED=YES','CODE_SIGN_IDENTITY=-'],check=True,timeout=300)
         runs=list(Path('build/Build/Products').glob('DuoReader*.xctestrun'))
         need(len(runs)==1 and runs[0].name=='DuoReader_iphonesimulator27.3-arm64.xctestrun')
-        r['stage']='boot'
-        sp.run([*SIM,'boot',udid],timeout=60)
-        text(*SIM,'bootstatus',udid,'-b',timeout=130)
         sys.path.insert(0,str(Path('ci').resolve()))
         import record_phone_layout as ph
-        devs=json.loads(text(*SIM,'list','devices','-j'))['devices']
-        d=ph.confirm(devs,udid,'com.apple.CoreSimulator.SimDeviceType.iPhone-17',
-                     text(*SIM,'getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'),text(*SIM,'getenv',udid,'SIMULATOR_RUNTIME_VERSION'))
-        data=Path(d['dataPath'])
-        need(data.is_dir() and '/Devices/'+udid+'/data' in str(data))
-        apps=text(*SIM,'listapps',udid)
-        need(BUNDLE not in apps)
+        data=boot_device(udid,r,ph)
         r['stage']='native'
         r['start']=time.time()
         r['pidTransitions']=[]
@@ -224,10 +284,8 @@ def run(arm):
         r['pass']=False
     finally:
         if udid:
-            r['cleanupBegins']=time.time()
-            attempt(r,'shutdown',lambda:text(*SIM,'shutdown',udid,timeout=60))
-            attempt(r,'delete',lambda:text(*SIM,'delete',udid,timeout=60))
-        if 'shutdown' in r.get('missing',{}): r['pass']=False
+            cleanup_device(udid,r)
+        if r.get('cleanupConfirmed') is not True: r['pass']=False
         write(PROOF/(arm+'.json'),r)
     return r['pass']
 
@@ -240,7 +298,7 @@ def seal(outcome,run_id,head):
         a,b=reports
         passed=(a['udid']!=b['udid'] and a['cleanupBegins']<b['start']
                 and all(a['phone'][k]==b['phone'][k] for k in ('kind','runtime','ios','model','pixels'))
-                and not any('shutdown' in r.get('missing',{}) for r in reports))
+                and all(r.get('cleanupConfirmed') is True for r in reports))
     need(outcome=='fail' or passed)
     archive.ALLOWED=tuple(a+s for a in ARMS for s in ('.json','.mp4','.pts'))
     archive.pack(PROOF,sys.stdout.buffer,outcome,run_id,head)
