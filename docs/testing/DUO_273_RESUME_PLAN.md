@@ -79,3 +79,8 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 [51804553207](https://github.com/jinzhx2026/duo-reader/actions/runs/51804553207) 在标准免费 `xcode-27` 上通过 `NATIVE_273_READY`：Xcode 27.3/SDK 27.3，经 Xcode 精确安装 iOS 27.3（约 200 秒），iPhone 17 创建、boot（6.2 秒）、bootstatus（120.2 秒）、真实设备状态查询（34.2 秒）、型号及运行版本、关机/删除/确认消失全部成功。相同上游镜像也有成功实例，不能把超时报告当所有机器必失败；未进入应用，27.2 兜底未执行。
 
 [下一正式 A/B 51807115097](https://github.com/jinzhx2026/duo-reader/actions/runs/51807115097) 已排队，提交 `0c7eb85e50693aa8436733595ee8b67466a3d36e`。两臂仍锁定原 A/B 产品提交，不修改应用；接入 8 项已通过的启动/清理回归，依据此次真实查询耗时放宽设备列表、身份查询、清理超时，明确 27.3 运行时确认及加密回执。公共免费 Mac 一项工作，不降级、不公开原片。拿到真实报告后才判定应用启动或馆藏入口是否通过，再运行 TXT 正式选择。
+
+
+### 00:00 正式 A/B 云机仍待分配（2026-12-26）
+
+[51807115097](https://github.com/jinzhx2026/duo-reader/actions/runs/51807115097) 于排队后取消，作业无步骤、无日志／回执；未运行，不计应用测试失败。之前空白 27.3 设备实际就绪的阳性证据仍然成立。保持公共标准免费 `xcode-27` 线路，等待有可用分配再重新绑定；不立即做同设置连投。官方 [`macos-26` 镜像清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) 只列 Xcode 26.x，不能替代所需 27.3。同步保留已核验的 PDF/DOCX 编译、38 项离线回归与所有产品实测缺口；不降版、不动主分支、不买额度。
