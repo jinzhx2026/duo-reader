@@ -72,3 +72,10 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 新增 `ci/format-candidates/check.py`，从明确 Git ref 读取已编译过的候选补丁及三个合成原件，检查祖先、产品/分享扩展/项目配置基线、固定摘要，并在两个独立临时目录分别应用补丁。实跑 `68b21f204425c3b032c1c28e8c3671bd474c685b`：产品文件仍与两份编译基线一致；PDF 两样本和 DOCX 一样本摘要相符，各自补丁干净应用。5 个合成 Git 回归对照通过（工作区脏文件不影响已锁 SHA、实际产品改动/补丁改动/样本改动/范围错误拒收）。使用：`python3 ci/format-candidates/check.py --repo . --ref <exact-commit>`。此门槛不运行 Swift、不启动模拟器、不代表实际导入。
 
 源代码核对：PDF、DOCX 候选共改 `Config/Inbox.swift`、`DuoReader/CollectionStore.swift`、`DuoReader/PersonalShelf.swift`，各自后像不同，不能直接叠加；必须在单项实际验收后显式整合格式列表、大小上限、归档保真、提示和阅读入口，并重新编译/回归 TXT/EPUB。另 `project.yml` 中系统打开/分享扩展 UTI 目前仅列 TXT/EPUB，`Share/ShareViewController.swift` 也只有这两种 fallback；故现有 PDF/DOCX 编译不证明系统分享或从其他 App 打开可用，本轮只准备应用内 Files 菜单实选，不扩大支持范围。
+
+
+### 23:28 公共免费 27.3 空白机能力通过；恢复正式入口对照
+
+[51804553207](https://github.com/jinzhx2026/duo-reader/actions/runs/51804553207) 在标准免费 `xcode-27` 上通过 `NATIVE_273_READY`：Xcode 27.3/SDK 27.3，经 Xcode 精确安装 iOS 27.3（约 200 秒），iPhone 17 创建、boot（6.2 秒）、bootstatus（120.2 秒）、真实设备状态查询（34.2 秒）、型号及运行版本、关机/删除/确认消失全部成功。相同上游镜像也有成功实例，不能把超时报告当所有机器必失败；未进入应用，27.2 兜底未执行。
+
+[下一正式 A/B 51807115097](https://github.com/jinzhx2026/duo-reader/actions/runs/51807115097) 已排队，提交 `0c7eb85e50693aa8436733595ee8b67466a3d36e`。两臂仍锁定原 A/B 产品提交，不修改应用；接入 8 项已通过的启动/清理回归，依据此次真实查询耗时放宽设备列表、身份查询、清理超时，明确 27.3 运行时确认及加密回执。公共免费 Mac 一项工作，不降级、不公开原片。拿到真实报告后才判定应用启动或馆藏入口是否通过，再运行 TXT 正式选择。
