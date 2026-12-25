@@ -1,0 +1,129 @@
+import XCTest
+
+@MainActor
+final class FilesRootTests: XCTestCase {
+    private let local = ["On My iPhone", "我的 iPhone", "我的iPhone"]
+    private func mark(_ stage: String) {
+        print("D09", stage, Date().timeIntervalSince1970)
+    }
+    private func named(_ query: XCUIElementQuery, _ labels: [String]) -> XCUIElement {
+        query.matching(NSPredicate(format: "label IN %@", labels as NSArray)).firstMatch
+    }
+    private func ready(_ item: XCUIElement, _ stage: String, timeout: TimeInterval = 25) {
+        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage)
+        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage)
+        XCTAssertTrue(item.isEnabled, stage)
+    }
+    private func tap(_ item: XCUIElement, _ stage: String) {
+        ready(item, stage)
+        mark(stage)
+        item.tap()
+    }
+    private func atRoot(_ host: XCUIApplication, timeout: TimeInterval) -> Bool {
+        let bars = host.navigationBars
+        let title = bars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@",
+                                              local as NSArray, local as NSArray)).firstMatch
+        if title.waitForExistence(timeout: timeout) { return true }
+        // Exclude a back button labelled with the parent directory.
+        return named(bars.staticTexts, local).exists
+    }
+    private func root(_ host: XCUIApplication, _ stage: String) {
+        if !atRoot(host, timeout: 3) {
+            let location = host.cells.matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+                local[0], local[1], local[2])).firstMatch
+            if !location.exists {
+                let browse = named(host.buttons, ["Browse", "浏览"])
+                let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
+                if tab.exists && tab.isHittable { tap(tab, stage + "-browse-tab") }
+                else { tap(browse, stage + "-browse") }
+            }
+            if !atRoot(host, timeout: 1) {
+                if location.waitForExistence(timeout: 4) { tap(location, stage + "-device") }
+                else { tap(named(host.descendants(matching: .any), local), stage + "-location") }
+            }
+        }
+        XCTAssertTrue(atRoot(host, timeout: 12), stage + " missing local root title")
+        mark(stage + "-root")
+    }
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        // Exact basename, optional hidden extension and VoiceOver metadata.
+        host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            #"^OrbitHarbor(\.txt)?([,，\n].*)?$"#, #"^OrbitHarbor(\.txt)?$"#))
+    }
+    private func pick(_ host: XCUIApplication, _ stage: String, returned: XCUIElement) {
+        root(host, stage)
+        let items = document(host)
+        let item = items.firstMatch
+        ready(item, stage + "-document")
+        XCTAssertEqual(items.count, 1, "Duplicate file candidates")
+        mark(stage + "-select")
+        item.tap()
+        if !returned.waitForExistence(timeout: 3) && item.exists {
+            let confirm = named(host.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+            if confirm.exists && confirm.isHittable && confirm.identifier != "personal-close" {
+                tap(confirm, stage + "-confirm")
+            }
+        }
+        XCTAssertTrue(returned.waitForExistence(timeout: 45), stage + "-no-return")
+        XCTAssertTrue(item.waitForNonExistence(timeout: 10), stage + "-picker-still-open")
+        mark(stage + "-returned")
+    }
+
+    func testExportPickAndRead() throws {
+        continueAfterFailure = false
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("phone-layout-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        func signal(_ clip: String, _ phase: String) throws {
+            let file = dir.appendingPathComponent(clip + "." + phase)
+            try Data(String(Date().timeIntervalSince1970).utf8).write(to: file, options: .atomic)
+            let limit = ProcessInfo.processInfo.systemUptime + 55
+            while !FileManager.default.fileExists(atPath: file.appendingPathExtension("ack").path) {
+                if ProcessInfo.processInfo.systemUptime > limit { throw NSError(domain: "D09Recorder", code: 1) }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
+        let donor = XCUIApplication(bundleIdentifier: "com.jin.orbitcourier")
+        donor.launch()
+        ready(donor.buttons["courier-export"], "donor")
+        try signal("01-export", "start")
+        tap(donor.buttons["courier-export"], "export")
+        root(donor, "save")
+        XCTAssertFalse(document(donor).firstMatch.exists, "Refuse overwrite")
+        tap(named(donor.buttons, ["Save", "存储", "保存"]), "save")
+        let saved = named(donor.staticTexts, ["saved"])
+        XCTAssertTrue(saved.waitForExistence(timeout: 25), "Missing export callback")
+        tap(donor.buttons["courier-check"], "reselect")
+        pick(donor, "donor", returned: named(donor.staticTexts, ["bytes-confirmed"]))
+        try signal("01-export", "end")
+
+        let reader = XCUIApplication()
+        reader.launch()
+        let gate = reader.buttons["enter-library"]
+        XCTAssertTrue(gate.waitForExistence(timeout: 60))
+        try signal("02-import", "start")
+        mark("enter")
+        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(reader.buttons["personal-shelf"], "inventory")
+        let owned = reader.buttons["owned-OrbitHarbor"]
+        ready(reader.buttons["collection-local"], "local")
+        XCTAssertFalse(owned.exists)
+        tap(reader.buttons["collection-local"], "local")
+        pick(reader, "reader", returned: owned)
+        tap(owned, "read")
+        for (i, text) in ["落潮时分，白鹭停在石桥尽头。", "木船绕过浅滩，驶向灯塔。"].enumerated() {
+            let ink = reader.staticTexts["owned-ink-\(i)"]
+            ready(ink, "paragraph-\(i)")
+            XCTAssertEqual(ink.label, text)
+            XCTAssertTrue(reader.frame.contains(ink.frame))
+        }
+        mark("original-text")
+        tap(reader.buttons["owned-tools"], "tools")
+        ready(reader.buttons["listen-now"], "listen")
+        mark("listen-enabled")
+        try signal("02-import", "end")
+    }
+}
