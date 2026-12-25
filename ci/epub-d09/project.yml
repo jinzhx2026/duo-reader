@@ -1,0 +1,25 @@
+name: OrbitCourier
+options:
+  deploymentTarget:
+    iOS: "27.3"
+targets:
+  OrbitCourier:
+    type: application
+    platform: iOS
+    sources:
+      - Courier.swift
+      - path: PocketOrbit.epub
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jin.orbitcourier
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+schemes:
+  OrbitCourier:
+    build:
+      targets:
+        OrbitCourier: all
