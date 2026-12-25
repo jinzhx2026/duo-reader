@@ -1,4 +1,4 @@
-name: Inner observer compile allocation recovery
+name: Inner observer compile with scoped USER
 'on':
   push:
     branches: [codex/shelf-atlas-273]
@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'd25586e909f9e4ad4373b2398a53b2d310b83b65' &&
-      github.event.head_commit.message == 'Retry unallocated inner compile [duo-allocation-recovery]'
+      github.event.before == '34a6a85d79f2aa97c3e3b2c5e205443854ada911' &&
+      github.event.head_commit.message == 'Restore XcodeGen required USER [duo-generator-user]'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -40,7 +40,7 @@ jobs:
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
           echo 'BOOTSTRAP OK' >&3
           trap - ERR
-          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" \
             DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer \
             GIT_TERMINAL_PROMPT=0 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 \
             python3 -I -B check.py "$compile_sha" >&3 3>&-
