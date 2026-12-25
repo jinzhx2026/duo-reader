@@ -145,3 +145,10 @@
 ### 23:05 单台云 Mac 的 27.3 优先／27.2 普通机兜底
 
 不会因为排队把验收降级。已有 27.3 安装探针未分到机器。接续使用同一台标准免费 Mac：先核验 Xcode/SDK 27.3、运行时，缺失才补装；能启动则保留 27.3。仅当本机实际确认 27.3 运行时仍不可用或空白设备未启动、且前一设备确认已删除，才检查该机现成的 Xcode/SDK/iOS 27.2 普通 iPhone 17。SDK 异常、机型错配、清理或查询失败不得触发兜底。不跑产品、不给 UI 验收、不录屏；通过只决定下一项小批按已验证环境排程。27.2 仅供与 27.3 无关的普通机功能，不替代 Duo 原生形态。
+
+
+### 23:20 PDF/DOCX 接入前的离线基线门槛
+
+新增 `ci/format-candidates/check.py`，从明确 Git ref 读取已编译过的候选补丁及三个合成原件，检查祖先、产品/分享扩展/项目配置基线、固定摘要，并在两个独立临时目录分别应用补丁。实跑 `68b21f204425c3b032c1c28e8c3671bd474c685b`：产品文件仍与两份编译基线一致；PDF 两样本和 DOCX 一样本摘要相符，各自补丁干净应用。5 个合成 Git 回归对照通过（工作区脏文件不影响已锁 SHA、实际产品改动/补丁改动/样本改动/范围错误拒收）。使用：`python3 ci/format-candidates/check.py --repo . --ref <exact-commit>`。此门槛不运行 Swift、不启动模拟器、不代表实际导入。
+
+源代码核对：PDF、DOCX 候选共改 `Config/Inbox.swift`、`DuoReader/CollectionStore.swift`、`DuoReader/PersonalShelf.swift`，各自后像不同，不能直接叠加；必须在单项实际验收后显式整合格式列表、大小上限、归档保真、提示和阅读入口，并重新编译/回归 TXT/EPUB。另 `project.yml` 中系统打开/分享扩展 UTI 目前仅列 TXT/EPUB，`Share/ShareViewController.swift` 也只有这两种 fallback；故现有 PDF/DOCX 编译不证明系统分享或从其他 App 打开可用，本轮只准备应用内 Files 菜单实选，不扩大支持范围。

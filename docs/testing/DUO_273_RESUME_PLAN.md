@@ -65,3 +65,10 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 [补装运行时探针 51798210032](https://github.com/jinzhx2026/duo-reader/actions/runs/51798210032) 无执行步骤即取消，无作业日志；不是运行时下载或应用故障。最新测试手册已分清运行时与云 Mac 分配。暂不盲目派发重复原生批次。
 
 继续离线推进 D09：`ci/d09/d09.py` 现在在汇总时再次核对真实 picker 回调、原件字节、唯一馆藏索引、完整出现/消失标记与正确 27.3 设备、XCTest 单项通过、两段独立录屏及原始摘要；拒绝符号/硬链接替代、重复 JSON 键和错用旧回执。新增 12 项合成反例测试；与原 13 项回执、8 项启动诊断合计 33 项离线测试全部通过。没有改变产品源代码、供件文本、27.3 门槛或主分支；现有旧 D09 运行是历史固定输入，未来正式派发时才重新锁定新脚本摘要。合成测试不等于真实导入，单独取消后不入库的负例仍需实际 UI 验收。
+
+
+### 23:20 PDF/DOCX 接入前的离线基线门槛
+
+新增 `ci/format-candidates/check.py`，从明确 Git ref 读取已编译过的候选补丁及三个合成原件，检查祖先、产品/分享扩展/项目配置基线、固定摘要，并在两个独立临时目录分别应用补丁。实跑 `68b21f204425c3b032c1c28e8c3671bd474c685b`：产品文件仍与两份编译基线一致；PDF 两样本和 DOCX 一样本摘要相符，各自补丁干净应用。5 个合成 Git 回归对照通过（工作区脏文件不影响已锁 SHA、实际产品改动/补丁改动/样本改动/范围错误拒收）。使用：`python3 ci/format-candidates/check.py --repo . --ref <exact-commit>`。此门槛不运行 Swift、不启动模拟器、不代表实际导入。
+
+源代码核对：PDF、DOCX 候选共改 `Config/Inbox.swift`、`DuoReader/CollectionStore.swift`、`DuoReader/PersonalShelf.swift`，各自后像不同，不能直接叠加；必须在单项实际验收后显式整合格式列表、大小上限、归档保真、提示和阅读入口，并重新编译/回归 TXT/EPUB。另 `project.yml` 中系统打开/分享扩展 UTI 目前仅列 TXT/EPUB，`Share/ShareViewController.swift` 也只有这两种 fallback；故现有 PDF/DOCX 编译不证明系统分享或从其他 App 打开可用，本轮只准备应用内 Files 菜单实选，不扩大支持范围。
