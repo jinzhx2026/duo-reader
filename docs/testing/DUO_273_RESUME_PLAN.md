@@ -108,3 +108,8 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 [51852882915](https://github.com/jinzhx2026/duo-reader/actions/runs/51852882915) 在公开免费 xcode-27、真实 iPhone 17 模拟器 iOS 27.3/24C64 上通过 XCTest 1/1，启动、清理亦确认。私下校验授权加密回执（ZIP、密文、run/commit、成员摘要、原片摘要），结果为 d09 pass；回调、80 字节原件、唯一馆藏均 true，handoff/created/dismissed/selected true、cancelled false。实测供件保存→正式冷启→馆藏→本地 Files→「我的 iPhone」→选中文件→Open→馆藏恢复→原文两段→朗读入口可用。两段原片分别 316 帧/26.833 秒、1775 帧/142.783 秒，完整 FFmpeg 解码退出 0；最大帧间隔 3.775/5.772 秒，10 秒抽查关键画面确认上述链路，未全程原速逐帧检查，不验动画/速度。仅一个阳性对照，不宣称所有云机和文件提供商均稳定。
 
 将原生实测候选唯一一行 asCopy: true 正式接入开发分支（PersonalShelf.swift 后像 SHA-256 1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5）；保持同一类型列表、多选、协调器、回调及归档逻辑。历史 copy-mode.patch、原始工作流及历史格式编译证据保留，不重复贴补丁。下一步先在实际接入基线上准备取消不入库、再次打开和 TXT 阳性回归；两份 PDF/DOCX 原补丁在 picker 行有上下文冲突，历史 drift gate 应拒收新基线。需独立重基到此一行修复，保留 copy mode 并重新编译/实测，绝不将旧编译算作新基线通过。仍不动 main、不降级、不买额度、不公开原片/密钥。
+
+
+### 06:10 PDF/DOCX 独立重基门槛通过（2026-12-26）
+
+新增 `ci/format-candidates/rebase_copy.py`：锁历史编译候选、实际 TXT 通过后的接入提交 `de2f9c57f752ec1bc0b961b2becc6a8107b866e5` 和两份固定补丁／样本。只修订两份候选的 picker 上下文以及该文件 Git blob index，不变其格式逻辑；在两个独立临时目录应用，校验每个输出文件与历史候选逐字节相同（唯一例外为已验收复制模式）。新 PDF 补丁 SHA-256 `c3dbe8db425b9a0fe04e7ed4cdcf63d9cc0c469e2f98390c12ff51e9f51ef0df`，新 DOCX `2b42ba12a2e464bdd4ad0d7d127678918b35789a8d33b2bb6391e718fdd11126`。两次生成一致，旧门槛拒收新产品、重基门槛拒收未接入旧版本和重复输出目录，11 项回归通过（新 6 项）。两个候选仍互斥，不叠加，未重编译或实选。生成命令：`python3 ci/format-candidates/rebase_copy.py --repo . --ref <接入后明确提交> --out <新目录>`。下一轮以单项真实取消/阳性 TXT 回归为先，再分开 PDF 和 DOCX 原生验证。
