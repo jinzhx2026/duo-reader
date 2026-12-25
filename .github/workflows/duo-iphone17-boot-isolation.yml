@@ -12,11 +12,45 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'd12b8bccd4996f599bddbc2412ce119e0b9ef2d5' &&
-      github.event.head_commit.message == 'Isolate iPhone 17 boot before product testing [duo-boot-probe]'
+      github.event.before == '0d7f69d8e6e9307af9783f39b5ca0d263fb64132' &&
+      github.event.head_commit.message == 'Provision 27.3 before blank iPhone 17 probe [duo-boot-runtime]'
     runs-on: xcode-27
-    timeout-minutes: 12
+    timeout-minutes: 24
     steps:
+      - name: Provision exact iOS 27.3 runtime if absent
+        shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json, subprocess as sp, time
+          def call(label, args, limit):
+              t=time.monotonic()
+              try:
+                  p=sp.run(args,capture_output=True,text=True,timeout=limit)
+                  status='OK' if p.returncode==0 else 'NONZERO'
+                  output=p.stdout if p.returncode==0 else None
+              except sp.TimeoutExpired:
+                  status,output='TIMEOUT',None
+              except Exception:
+                  status,output='ERROR',None
+              print(label,status,round(time.monotonic()-t,1),flush=True)
+              return output
+          assert call('XCODE',['xcodebuild','-version'],30)=='Xcode 27.3\nBuild version 27C47\n'
+          assert call('SDK',['xcrun','--sdk','iphonesimulator','--show-sdk-version'],30)=='27.3\n'
+          def available():
+              raw=call('RUNTIME_INVENTORY',['xcrun','simctl','list','runtimes','-j'],45)
+              if raw is None:
+                  raise SystemExit(1)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and x['version']=='27.3' and x.get('isAvailable') is True for x in json.loads(raw)['runtimes'])
+          if not available():
+              print('RUNTIME_PROVISION REQUIRED',flush=True)
+              if call('DOWNLOAD',['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],540) is None:
+                  raise SystemExit(1)
+          assert available()
+          print('RUNTIME_PROVISION READY',flush=True)
+          PY
       - name: Verify one blank 27.3 iPhone, no product or recording
         shell: bash
         env:
