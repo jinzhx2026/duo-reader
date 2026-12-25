@@ -1,4 +1,4 @@
-name: D09 direct native TXT export to product picker on iPhone 17
+name: D09 direct native TXT copy-mode candidate on iPhone 17
 'on':
   push:
     branches: [codex/shelf-atlas-273]
@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'c467a6dad8ab7ac1558dd145c729ae14b58c34e1' &&
-      github.event.head_commit.message == 'Verify direct TXT on fresh 27.3 Mac with bounded startup [duo-d09-resume]'
+      github.event.before == '5ad5b5ad4e8f8fd124161d8fb150ad7752b738ab' &&
+      github.event.head_commit.message == 'Compare system picker copy mode after observed white panel [duo-d09-copy]'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -40,30 +40,38 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=c467a6dad8ab7ac1558dd145c729ae14b58c34e1
+          base=5ad5b5ad4e8f8fd124161d8fb150ad7752b738ab
           git diff --quiet fbc0e775c05521dbcf2e34fbdea294fbe5fb4008 HEAD -- DuoReader DuoReaderUITests Config project.yml
-          test "$(git show -s --format=%P HEAD)" = "c467a6dad8ab7ac1558dd145c729ae14b58c34e1"
+          test "$(git show -s --format=%P HEAD)" = "5ad5b5ad4e8f8fd124161d8fb150ad7752b738ab"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
           e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
-          32adc035491d0112a8cf645cdb9ede81ce9f1ffd6ee33cfd5134b9d0484d462f  ci/d09/d09.py
+          9d27687818e1c2ce9aa23e7cf05d324e99552cbe8fc4cee70ed70b8fffeb4976  ci/d09/d09.py
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
-          a3d1bd94018ff9a3e5df68774383af66f6b1ed730ddbdfa4789afe672b5f0783  ci/d09/run.sh
+          6eccaaf91a0b758e9faf44f61f9acc38268af0bb66b1e88071981948373dcd9d  ci/d09/run.sh
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
           a5ed0d7b5d7a71ed4d270f7b92e8cc9b7ce718fcac1b827c7bb515817f8d9ace  ci/start-ab/ab.py
           623d6f590ceec4a3dde74e0b0856698759770aaefc04fe327ba32946b0c3f8de  ci/d09/test_d09.py
           END
-          printf '%s\n' .github/workflows/duo-d09-picker.yml ci/d09/run.sh | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-d09-picker.yml ci/d09/run.sh ci/d09/d09.py ci/d09/copy-mode.patch | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          test -z "$(git diff --name-only --diff-filter=ADRT "$base" HEAD)"
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ci/d09/copy-mode.patch
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
           shasum -a 256 -c ../inputs
           python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
           printf 'D09_REGRESSIONS OK\n' >&3
           test -z "$(find ci/d09 -type l -print)"
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
           printf 'INPUTS OK\n' >&3
+          phase=CANDIDATE
+          git apply --check --whitespace=error ci/d09/copy-mode.patch
+          git apply --whitespace=error ci/d09/copy-mode.patch
+          test "$(git diff --name-only HEAD -- DuoReader Config DuoReaderUITests Share project.yml)" = DuoReader/PersonalShelf.swift
+          echo '1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift' | shasum -a 256 -c -
+          printf 'CANDIDATE OK\n' >&3
           export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
           phase=TOOLCHAIN
           python3 -I -B - 3>&- <<'PY'
@@ -100,7 +108,7 @@ jobs:
           result=pass
           env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
             LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
-            GIT_TERMINAL_PROMPT=0 bash ci/d09/run.sh 3>&- || result=fail
+            GIT_TERMINAL_PROMPT=0 bash ci/d09/run.sh --copy-mode 3>&- || result=fail
           phase=SEAL
           python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
             ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-

@@ -3,7 +3,11 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
-python3 -I -B ci/d09/d09.py prepare
+case "${1:-default}" in
+  default) test "$#" = 0; python3 -I -B ci/d09/d09.py prepare ;;
+  --copy-mode) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-copy ;;
+  *) exit 2 ;;
+esac
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)

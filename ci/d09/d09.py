@@ -20,7 +20,7 @@ def require(ok, reason):
         raise RuntimeError(reason)
 
 
-def prepare():
+def prepare(copy_mode=False):
     require(hashlib.sha256(EXPECTED).hexdigest() == DIGEST, "fixture")
     test = Path("DuoReaderUITests/FilesRootTests.swift")
     require(not test.exists(), "test already present")
@@ -29,8 +29,9 @@ def prepare():
     # Do not open a file, request access or call receive from the observer.
     shelf = Path("DuoReader/PersonalShelf.swift")
     library = Path("DuoReader/LibraryView.swift")
-    require(hashlib.sha256(shelf.read_bytes()).hexdigest() ==
-            "750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871" and
+    shelf_sha = ("1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5" if copy_mode else
+                 "750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871")
+    require(hashlib.sha256(shelf.read_bytes()).hexdigest() == shelf_sha and
             hashlib.sha256(library.read_bytes()).hexdigest() ==
             "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1", "picker drift")
 
@@ -212,4 +213,5 @@ if __name__ == "__main__":
     if sys.argv[1] == "record":
         record(sys.argv[2])
     else:
-        {"prepare": prepare, "collect": collect, "validate": validate}[sys.argv[1]]()
+        {"prepare": prepare, "prepare-copy": lambda: prepare(copy_mode=True),
+         "collect": collect, "validate": validate}[sys.argv[1]]()
