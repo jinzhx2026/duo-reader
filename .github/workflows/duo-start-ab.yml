@@ -1,0 +1,116 @@
+name: iPhone 17 startup A vs B to inventory only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-start-ab.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'ea7432bdb5dc650ecf644e1e763f1c7c72ff9848' &&
+      github.event.head_commit.message == 'Compare two iPhone 17 starts to inventory on 27.3 once'
+    runs-on: xcode-27
+    timeout-minutes: 28
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age1vgrdqdnv5zdv0pug9nrvqsexe5rr9zdyzhz67v2fk0026h3h79lsknw6y7
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=12 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          parent=ea7432bdb5dc650ecf644e1e763f1c7c72ff9848
+          a=424469b7b4a09733fd23d20b23e11919241ff415
+          b=fbc0e775c05521dbcf2e34fbdea294fbe5fb4008
+          test "$(git show -s --format=%P HEAD)" = "$parent"
+          git merge-base --is-ancestor "$a" "$b"
+          git merge-base --is-ancestor "$b" "$parent"
+          cat > ../inputs <<'END'
+          974d7cec2037766b95a13dc5d3674ec0532b78b635583c6d038d7876393f00a6  ci/start-ab/LaunchInventoryTests.swift
+          5c421fc60a037ca8bbdbb41ff06f42061ca5d2702ccc97f178546fbb7f883061  ci/start-ab/ab.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          END
+          { echo .github/workflows/duo-start-ab.yml; head -2 ../inputs | cut -c67-; } | LC_ALL=C sort > ../allow
+          git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          test -z "$(find ci/start-ab -type l -print)"
+          shasum -a 256 -c ../inputs
+          git diff --name-only "$a" "$b" -- DuoReader DuoReaderUITests Config project.yml | cmp - <(printf '%s\n' DuoReader/LibraryView.swift DuoReader/PersonalShelf.swift)
+          git worktree add -q --detach ../A "$a"
+          git worktree add -q --detach ../B "$b"
+          mkdir -m 700 ../sealed
+          printf 'INPUTS OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
+            xcodebuild -downloadPlatform iOS -buildVersion 27.3
+          fi
+          xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          for arm in A B; do
+            (
+              cd "$temp/$arm" || exit 1
+              env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+                LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+                GIT_TERMINAL_PROMPT=0 python3 -I -B "$temp/repo/ci/start-ab/ab.py" "$arm" 3>&-
+            ) || result=fail
+          done
+          phase=SEAL
+          python3 -I -B ci/start-ab/ab.py seal "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: start-ab-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"
