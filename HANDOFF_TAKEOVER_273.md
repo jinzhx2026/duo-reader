@@ -220,3 +220,10 @@
 [51849495132](https://github.com/jinzhx2026/duo-reader/actions/runs/51849495132) 正式实测：公共标准 Mac、Xcode/SDK/iOS 27.3、原生 iPhone 17；设备启动、清理确认及工作流输入、12 项 D09 回归通过。授权私下接收的 `d09 fail` 已核对外层 ZIP、密文、run/commit、内部成员及原片 SHA。XCTest 1 项失败，`reader-system-picker controls inaccessible`。供件系统「我的 iPhone」保存成功，正式应用冷启到书架/馆藏成功，点击「本地」、馆藏 sheet 消失、UIKit picker 创建；但未见可用选择控件，回调／原件字节／馆藏三项均 false。两段原片完整解码退出 0，分别 262 帧/22.567 秒、1193 帧/224.562 秒；最大帧间隔 3.572/60.338 秒，解码输出有时间戳告警。按 3/7 秒抽查关键画面可见供件保存、正式书架、馆藏及白面板，未人工逐帧或全程原速播放，不验动画及响应速度。无新成功导入，不把 XCTest 结束后回桌面当成已证实应用闪退。
 
 同一系统供件方原生打开选件器用 `asCopy: true`，产品用 `asCopy: false`，另有多选、类型、展示路径差异。因此只做一个可逆候选 `ci/d09/copy-mode.patch`：仅产品 picker 的 `asCopy` 置 true，保持多选、类型、原展示次序、回调、BookInbox 原件暂存、所有产品断言及供件方式不变。原固定基线与补丁字节分别锁定，临时应用后核对唯一源文件及候选 SHA；未把候选合入产品源。12 项离线回归通过，临时工作区验证默认原版、错用模式拒绝、显式 copy 模式成功，不是 Swift/iOS 结果。仅当实际 Files 选择和原件、馆藏、原文全部通过才考虑接入。[51852882915](https://github.com/jinzhx2026/duo-reader/actions/runs/51852882915) 已排队，触发提交 `f651a0a501145b03e20229a19409e56cd9ec82eb`；仍仅一个公开免费 27.3 Mac，原片加密、不改主分支。
+
+
+### 06:06 D09 复制模式原生导入通过并接入修复（2026-12-26）
+
+[51852882915](https://github.com/jinzhx2026/duo-reader/actions/runs/51852882915) 在公开免费 xcode-27、真实 iPhone 17 模拟器 iOS 27.3/24C64 上通过 XCTest 1/1，启动、清理亦确认。私下校验授权加密回执（ZIP、密文、run/commit、成员摘要、原片摘要），结果为 d09 pass；回调、80 字节原件、唯一馆藏均 true，handoff/created/dismissed/selected true、cancelled false。实测供件保存→正式冷启→馆藏→本地 Files→「我的 iPhone」→选中文件→Open→馆藏恢复→原文两段→朗读入口可用。两段原片分别 316 帧/26.833 秒、1775 帧/142.783 秒，完整 FFmpeg 解码退出 0；最大帧间隔 3.775/5.772 秒，10 秒抽查关键画面确认上述链路，未全程原速逐帧检查，不验动画/速度。仅一个阳性对照，不宣称所有云机和文件提供商均稳定。
+
+将原生实测候选唯一一行 asCopy: true 正式接入开发分支（PersonalShelf.swift 后像 SHA-256 1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5）；保持同一类型列表、多选、协调器、回调及归档逻辑。历史 copy-mode.patch、原始工作流及历史格式编译证据保留，不重复贴补丁。下一步先在实际接入基线上准备取消不入库、再次打开和 TXT 阳性回归；两份 PDF/DOCX 原补丁在 picker 行有上下文冲突，历史 drift gate 应拒收新基线。需独立重基到此一行修复，保留 copy mode 并重新编译/实测，绝不将旧编译算作新基线通过。仍不动 main、不降级、不买额度、不公开原片/密钥。
