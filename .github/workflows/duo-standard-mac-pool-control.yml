@@ -1,0 +1,42 @@
+name: Standard Mac pool comparison and iOS 27.2 capability
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-standard-mac-pool-control.yml]
+permissions: {}
+jobs:
+  standard-mac:
+    if: github.repository == 'jinzhx2026/duo-reader' && !github.event.repository.private
+    name: allocation (${{ matrix.label }})
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [xcode-27, macos-26]
+    steps:
+      - name: Verify standard Apple Silicon Mac allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers -productVersion
+          xcodebuild -version
+      - name: Check preinstalled iOS 27.2 without downloading anything
+        if: matrix.label == 'xcode-27'
+        shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+        run: |
+          set -euo pipefail
+          xcodebuild -version | grep -Fx 'Xcode 27.2'
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.2
+          xcrun simctl list runtimes | grep -F com.apple.CoreSimulator.SimRuntime.iOS-27-2
+          model=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2
+          udid="$(xcrun simctl create 'Duo standard Mac control' "$model" "$runtime")"
+          trap 'xcrun simctl delete "$udid" || true' EXIT
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          test "$(xcrun simctl getenv "$udid" SIMULATOR_RUNTIME_VERSION)" = 27.2
+          echo 'iPhone 17 runtime 27.2 boot verified; no product test ran.'
