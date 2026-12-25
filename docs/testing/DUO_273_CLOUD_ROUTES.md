@@ -1,5 +1,11 @@
 # iPhone Duo 27.3 云端验收路线（2026-12-25）
 
+## 09:43 实测更新（北京时间）
+
+- **公有算力是主路线，私有计算额度不再是前提。** 按用户 09:26 指示使用现有公有验证分支的标准免费云 Mac；公开的源码、运行状态与不可公开的原始记录分开。既有产品 main 不改。
+- **合成回传已实证。** [Mac 运行](https://github.com/jinzhx2026/duo-reader/actions/runs/51702364687)生成 4 KiB 随机内容，仅一个 age 密文产物。私下下载核对 GitHub ZIP 摘要、内层摘要和原文摘要，密文篡改后拒收。另在私有云环境做了 160 MiB 随机数据逐字节复核，截断和错钥均拒收。后一个是离线测试，并非 160 MiB GitHub 上传测试。未传任何产品画面或日志。
+- **正式接续的编译关。** [诊断编译首轮](https://github.com/jinzhx2026/duo-reader/actions/runs/51703129494)已实际获得 Mac，基线、观测补丁、Xcode 27.3 和 Metal 均过；停在 XcodeGen，未开始 Swift 编译。[最小修订复查](https://github.com/jinzhx2026/duo-reader/actions/runs/51703705673)改用校验过的 XcodeGen 2.46.0 官方发布包，分别记录下载、安装、生成及项目检查，无产品改动。编译及实际录屏需分别验收。
+
 ## 09:20 实测更新（北京时间）
 
 - **GitHub 标准云机的 27.3 能力已通过。** [复测原记录](https://github.com/jinzhx2026/duo-reader/actions/runs/51698252672/job/159813127581)确认同一台 Apple Silicon 主机已安装官方 iOS 27.3（24C64），启动原生 Duo `iPhone19,4`，补装匹配的 Metal Toolchain 27C47 后成功编译并链接最小着色器。每台新 VM 仍须检查。无产品测试或产品录屏。
