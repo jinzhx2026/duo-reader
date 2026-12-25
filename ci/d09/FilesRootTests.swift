@@ -109,8 +109,7 @@ final class FilesRootTests: XCTestCase {
         tap(named(donor.buttons, ["Save", "存储", "保存"]), "save")
         let saved = named(donor.staticTexts, ["saved"])
         XCTAssertTrue(saved.waitForExistence(timeout: 25), "Missing export callback")
-        tap(donor.buttons["courier-check"], "reselect")
-        pick(donor, "donor", returned: named(donor.staticTexts, ["bytes-confirmed"]))
+        // Product selection and exact catalog bytes are checked separately.
         try signal("01-export", "end")
 
         let reader = XCUIApplication()

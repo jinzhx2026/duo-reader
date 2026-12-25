@@ -1,4 +1,4 @@
-name: D09 local Files round trip on iPhone 17
+name: D09 direct native TXT export to product picker on iPhone 17
 'on':
   push:
     branches: [codex/shelf-atlas-273]
@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'dd02669c6a1383ce204162580f4e315103a57a77' &&
-      github.event.head_commit.message == 'Verify TXT through the native Files picker after formal entry'
+      github.event.before == '4c69661ba3f803bee77eadb43303001043d0cd6b' &&
+      github.event.head_commit.message == 'Verify direct TXT handoff with one native Files save'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -40,22 +40,22 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=dd02669c6a1383ce204162580f4e315103a57a77
+          base=4c69661ba3f803bee77eadb43303001043d0cd6b
           git diff --quiet fbc0e775c05521dbcf2e34fbdea294fbe5fb4008 HEAD -- DuoReader DuoReaderUITests Config project.yml
-          test "$(git show -s --format=%P HEAD)" = "dd02669c6a1383ce204162580f4e315103a57a77"
+          test "$(git show -s --format=%P HEAD)" = "4c69661ba3f803bee77eadb43303001043d0cd6b"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
-          d4bb5b0b53a9602715e5f9280b269fdf8cab5a034509184e446b25368c013cd5  ci/d09/FilesRootTests.swift
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
           32adc035491d0112a8cf645cdb9ede81ce9f1ffd6ee33cfd5134b9d0484d462f  ci/d09/d09.py
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           0e0fe9ec710c42783520f63707c807a491e904301a8b8fcc27e2df48d4f4fefb  ci/d09/run.sh
           END
-          printf '%s\n' .github/workflows/duo-d09-picker.yml HANDOFF_TAKEOVER_273.md docs/testing/DUO_273_TEST_RUNBOOK.md ci/d09/FilesRootTests.swift ci/d09/run.sh | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-d09-picker.yml HANDOFF_TAKEOVER_273.md docs/testing/DUO_273_TEST_RUNBOOK.md ci/d09/FilesRootTests.swift | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = .github/workflows/duo-d09-picker.yml
+          test -z "$(git diff --name-only --diff-filter=ADRT "$base" HEAD)"
           shasum -a 256 -c ../inputs
           test -z "$(find ci/d09 -type l -print)"
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
