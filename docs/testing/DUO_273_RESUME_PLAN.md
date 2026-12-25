@@ -113,3 +113,8 @@ python3 ci/receipt/verify.py /private/receipt.zip --kind start-ab \
 ### 06:10 PDF/DOCX 独立重基门槛通过（2026-12-26）
 
 新增 `ci/format-candidates/rebase_copy.py`：锁历史编译候选、实际 TXT 通过后的接入提交 `de2f9c57f752ec1bc0b961b2becc6a8107b866e5` 和两份固定补丁／样本。只修订两份候选的 picker 上下文以及该文件 Git blob index，不变其格式逻辑；在两个独立临时目录应用，校验每个输出文件与历史候选逐字节相同（唯一例外为已验收复制模式）。新 PDF 补丁 SHA-256 `c3dbe8db425b9a0fe04e7ed4cdcf63d9cc0c469e2f98390c12ff51e9f51ef0df`，新 DOCX `2b42ba12a2e464bdd4ad0d7d127678918b35789a8d33b2bb6391e718fdd11126`。两次生成一致，旧门槛拒收新产品、重基门槛拒收未接入旧版本和重复输出目录，11 项回归通过（新 6 项）。两个候选仍互斥，不叠加，未重编译或实选。生成命令：`python3 ci/format-candidates/rebase_copy.py --repo . --ref <接入后明确提交> --out <新目录>`。下一轮以单项真实取消/阳性 TXT 回归为先，再分开 PDF 和 DOCX 原生验证。
+
+
+### 06:15 TXT 取消回归独立原生批次（2026-12-26）
+
+[51855612288](https://github.com/jinzhx2026/duo-reader/actions/runs/51855612288) 已排队，触发提交 `dba99264711a90b2951f235b9de537b18c1d67d1`。唯一公共免费 xcode-27，27.3 原生 iPhone 17，新设备和清理门槛不变。专门验证正式馆藏→实际 Files→第一次未选择即取消、第二次选中文件但不点击 Open 即取消、两次返回初始空馆藏；真实取消 delegate 计数恰为 2，禁止任何导入回调、最终书目及回收站为空、无 TXT/EPUB 原件、无 Incoming 残留。独立 case 和 checks schema；不能拿取消回执当 TXT 阳性通过，旧阳性逻辑与门槛保留。20 项 D09 离线回归通过（8 项新增），真实接入源的两种测试准备及全部工作流锁定摘要通过。另 11 项格式门槛回归、两份重基后像再核对通过。这些不是新 Swift/UI 结果；等本批私密证据确认再推进 PDF。录屏和诊断维持授权加密传输，主分支未动。
