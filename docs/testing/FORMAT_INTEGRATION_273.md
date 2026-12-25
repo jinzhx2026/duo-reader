@@ -1,0 +1,28 @@
+# 27.3 格式能力边界与最终合并门槛（2026-12-26）
+
+基准：复制模式已通过实际 TXT 选件的 `de2f9c57f752ec1bc0b961b2becc6a8107b866e5`。PDF 与 DOCX 保持独立候选。以下是源代码核对，不是新的产品验收；在各自原生通过前不叠加、不修改 main。
+
+## 不要把「能从本地选入」误称为全链路支持
+
+| 能力 | 基线 TXT/EPUB | PDF 独立候选 | DOCX 独立候选 |
+|---|---|---|---|
+| 应用内 Files | TXT 已实际通过；EPUB 实际回归已准备 | 类型列表加入 PDF；实际选入仍待通过 | 类型列表加入 DOCX；实际选入仍待通过 |
+| 文件大小、暂存、馆藏 | TXT ≤8 MiB、EPUB ≤128 MiB | PDF ≤128 MiB，原件哈希与 PDFKit 校验 | DOCX ≤8 MiB，暂存原件比对、归档哈希 |
+| 阅读 | 原段与现有 EPUB spine | 原页、文字页重排、页级位置；不做 OCR | 标题、段落、表格、脚注的自适应阅读；不提供原版 |
+| 系统打开／分享 | 配置声明两种类型；新增格式尚未增加 | 未声明 PDF | 未声明 DOCX |
+| 同句与出处 | 既有原段索引／证据门槛 | 明确不参与原段索引，不能把 PDF 页当原段 | 候选仍未加入原段索引、AtlasSourceCheck 白名单 |
+| 回收站及永久删除 | 既有路径 | 候选扩展 PDF 删除、重导时校验归档 | 候选扩展 DOCX 删除；重导和恢复仍要检查原件 |
+| 设备形态 | 27.3 iPhone 17 属普通机 | 不等于 Duo 原生折叠 | 不等于 Duo 原生折叠 |
+
+## 合并次序与源代码风险
+
+1. 独立完成实际入库、原件、阅读、重开和拒收验证；PDF 与 DOCX 仍有共同后像冲突（`Config/Inbox.swift`、`DuoReader/CollectionStore.swift`、`DuoReader/PersonalShelf.swift`），不可直接叠加。保留 `asCopy: true`，类型合并必须明确选择 TXT/EPUB/PDF/DOCX，同时保持各自大小上限、错误提示、原件逐字节保真及取消无写入。
+2. 将支持格式、UTI 与默认扩展名集中为显式映射，但区分应用内支持、系统接收和原段索引能力。现有 `BookInbox.types` 仅 EPUB/TXT；`ShareViewController` 使用数组首项与二选一 fallback，不能在追加格式后沿用。同步 `project.yml` 的 `LSItemContentTypes`、单附件分享 activation rule，以及 `DuoReaderApp.onOpenURL` 的真实系统打开路径。各格式分别测试带扩展名、无扩展名但准确 UTI、错误/多附件/取消；正确声明不等于实测分享通过。
+3. DOCX 已有同一入口的确定性原段提取，可在独立原生通过后单独扩展 `CollectionStore.syncPassages` 与 `AtlasSourceCheck.load` 的 DOCX 白名单；用全文索引、阅读采集、精确句子、标题与脚注、原件变动及过期版本的正反例保证 `CollectionPassages.Source.revision` 和 `CitationReview` 的一致性。当前这两处只准 TXT/EPUB，而 `AtlasBookDirectory` 会列出全部藏书，因此需给不支持原段映射的格式明确提示，不把受限能力显示成文件损坏。
+4. PDF 暂时严格保持独立页级阅读。不可让 `ImportedBook` 的 TXT fallback 解析 PDF 二进制、不可把 PDF 页号伪装成原段句号、不可为扫描页生成虚假 OCR 原文。PDF 可信出处后续需显式 page ID + 文字层版本 + 可回到同一原页的引用模型，混合页和复制许可分开验证。
+5. 归档与恢复：现有 `recover` 仅检查文件存在；新格式最低验收应包括同摘要重复导入、回收站恢复、坏本机副本拒绝/明确提示、永久删除及阅读状态清除（PDF `.pdf-v1`、DOCX 原段）。不因为索引恢复成功就宣称原件有效。原件改动的复测要使用合成文件、可逆临时目录，禁止覆盖用户资料。
+6. 所有候选合并后重新编译 App、Share 与 XCTest；至少实际回归 TXT、EPUB、PDF、DOCX、系统取消、原件 SHA、原版/重排/段落位置，以及知识星图/同句/批注各自严格门槛。先普通 27.3 iPhone 验收，再 Duo 模拟器内屏原生形态。只有确认最终产品路径和原片才宣称通过，仍不提前打 IPA 或改 main。
+
+### 后续独立窄任务：原段索引采集的一致性
+
+`CollectionPassages.reconcile` 和 `original` 当前先读字节计算哈希，再从 URL 独立调用 `ImportedBook.open`，并用文件 stamp 保护。最终格式合并后建议评估将解析限定在已验证的同一份字节快照（`openSnapshot(bytes,named:)` 已存在）；配合源版本、取消竞态、修改中原件、非经验证的缓存命中与大文件内存上限，做独立测试。现在不修改公共产品源以免污染尚待验的独立候选。
