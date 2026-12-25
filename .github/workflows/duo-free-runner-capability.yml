@@ -29,8 +29,18 @@ jobs:
           udid="$(xcrun simctl create DuoCapability com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
           trap 'xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
           xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b >/dev/null || true
+          xcrun simctl bootstatus "$udid" -b
           test "$(xcrun simctl getenv "$udid" SIMULATOR_MODEL_IDENTIFIER)" = iPhone19,4
           test "$(xcrun simctl getenv "$udid" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          printf '%s\n' 'Native simulator boot passed: iPhone19,4 on iOS 27.3.'
+          if ! xcrun --sdk iphonesimulator metal --version; then
+            xcodebuild -downloadComponent metalToolchain
+          fi
           xcrun --sdk iphonesimulator metal --version
+          tmp="$(mktemp -d)"
+          trap 'xcrun simctl delete "$udid" >/dev/null 2>&1 || true; rm -rf -- "$tmp"' EXIT
+          printf '%s\n' '#include <metal_stdlib>' 'using namespace metal;' 'kernel void probe(device uint *result [[buffer(0)]]) { result[0] = 1u; }' > "$tmp/probe.metal"
+          xcrun --sdk iphonesimulator metal -c -target air64-apple-ios27.3-simulator "$tmp/probe.metal" -o "$tmp/probe.air"
+          xcrun --sdk iphonesimulator metallib "$tmp/probe.air" -o "$tmp/probe.metallib"
+          test -s "$tmp/probe.metallib"
           printf '%s\n' 'Standard hosted arm64 / Xcode 27.3 / native Duo 27.3 capability verified. No application or recording.'
