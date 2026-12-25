@@ -1,5 +1,14 @@
 # iPhone Duo 27.3 云端验收路线（2026-12-25）
 
+## 09:00 实测更新（北京时间）
+
+- **派机与工具链分别判断。** 12 月 12 日同时分到的两台 `xcode-27-arm64` 跑的是 Xcode 27.1。最新[双路对照](https://github.com/jinzhx2026/duo-reader/actions/runs/51694130341)中，`macos-26` 未分配托管机，平台报告 ARM Mac 容量限制；`xcode-27` 分到机器并实际启动 iPhone 17 / iOS 27.2，只是能力对照，不是产品测试。不需要因为这些结果换账号；平台内部调度原因未证实。
+- **iOS 27.3 已能启动。** [能力检查第 2 次](https://github.com/jinzhx2026/duo-reader/actions/runs/51619261830/attempts/2)实际分到 Apple Silicon 云机，确认 Xcode 27.3（27C47）及 SDK 27.3；镜像未预装 iOS 27.3 Runtime，已通过 Apple 下载并安装 24C64，实际启动 `iPhone19,4` 后确认系统版本 27.3。终止于缺少独立 Metal 工具链，并非系统无法启动；没有跑产品或录屏。
+- **下一关：Metal。** [复测](https://github.com/jinzhx2026/duo-reader/actions/runs/51698252672)仅按 [Apple 官方方式](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components)补装 Metal，并尝试编译链接一个最小着色器。复测后还需确认可以私下取回原始录屏才能安排产品验收。优先 27.3；确认不可用后才把与折叠及本版本无关的普通 iPhone 功能安排在 27.2。
+- **Codemagic 仍为已有实测的备选。** 最近记录为 243/250 分钟已用、自动付费关闭；剩余额度不足以继续此前的单项。不能以早先余额作为当前余额，等额度刷新后重验再派。
+
+## 历史记录
+
 - **已恢复可派发：Codemagic。** 原 25 分钟是工作流自己的上限，不是[平台最低值](https://docs.codemagic.io/yaml/yaml/)。实际核对个人 M2 227/250 已用、付费关闭，将内屏单项改到 20 分钟。[CI 配置 e72c10d](https://github.com/jinzhx2026/duo-cloud-ci/commit/e72c10d9c5420729e4386f878207cf7fd4e3d789)只调时限，固定产品验证提交 `c24654f53235c3d31f069c90c78b2aa6d21fc3f5`。[本次运行](https://codemagic.io/app/6b2cd8db02fc83e8b9f15151/build/6b2da76b2ec2fb6a1d448fd0)已派发。云机分配、XCTest、双页录屏核验分开记录。
 - **优先独立备选：CircleCI。** [镜像清单](https://circle-macos-docs.s3.amazonaws.com/image-manifest/v20305/manifest.txt)同时列 Xcode 27.3 / 27C47、iOS 27.3、iPhone Duo；[公开定价](https://circleci.com/pricing/)列免费 macOS 额度。仍须确认实际免费组织、无自动购额或超额收费，以及是否可只接独立 CI 仓库。邮箱登录此前遇到 MFA；[官方公开仓库登录选项](https://circleci.com/docs/guides/getting-started/first-steps/)可另查，不能以“只构建一个项目”替代对授权范围的检查。
 - **条件备选：Appcircle。** [免费 Starter](https://appcircle.io/pricing)、[Apple Silicon Xcode 27.3](https://docs.appcircle.io/infrastructure/ios-build-infrastructure)和[导出产物](https://docs.appcircle.io/workflows/common-workflow-steps/export-build-artifacts)均有官方依据；[新注册要求公司邮箱](https://docs.appcircle.io/account/my-account/sign-up-login)，Duo 27.3 运行时和真实录屏能力尚未实测。
