@@ -1,0 +1,97 @@
+name: Duo native inner opening and sealed evidence
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-inner-native-encrypted.yml]
+permissions: {}
+concurrency:
+  group: duo-inner-native-encrypted-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '876384032f05b578d3ed3701de1e1805a2b936dd' &&
+      github.event.head_commit.message == 'Record scoped Duo inner opening with sealed evidence'
+    runs-on: xcode-27
+    timeout-minutes: 28
+    steps:
+      - name: Native Duo verification and sealing
+        env:
+          RECIPIENT: age1qv3ept79pu2qx6flf4zqvgej7u4205sw9emh3qatccvhf5neu4msmse37y
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=BOOTSTRAP
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/duo-native.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/duo-sealed"
+          compile_sha=244c00452cc12ce712e54314a0bd16b1a101ddc5
+          base=6c05c5e24675d5152a2fd716dc01b8614218c753
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=1 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -C repo show "$GITHUB_SHA:ci/seal_inner_evidence.py" > seal.py
+          echo '4d9db0ff74b4c11fffd71486669bd3cf53749ad52eb56c55726f278fb4a89b15  seal.py' | shasum -a 256 -c -
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$compile_sha"
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$compile_sha"
+          git -C repo show "$compile_sha:ci/compile_inner_ticks.py" > check.py
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          printf '%s OK\n' "$phase" >&3
+          phase=PINNED_PREP
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" \
+            DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 python3 -B - "$compile_sha" <<'PY'
+          from pathlib import Path
+          import os, sys
+          import check
+          os.chdir('repo')
+          check.baseline(sys.argv[1])
+          for func in (check.inputs, check.apply, check.candidate, check.xcode,
+                       check.metal, check.generator_fetch, check.generator_install):
+              func()
+          PY
+          printf '%s OK\n' "$phase" >&3
+          phase=RUNTIME
+          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
+            xcodebuild -downloadPlatform iOS -buildVersion 27.3
+          fi
+          xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'
+          printf '%s OK\n' "$phase" >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o age.tar.gz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  age.tar.gz' | shasum -a 256 -c -
+          tar -xzf age.tar.gz age/age
+          test "$(./age/age --version)" = v1.3.1
+          printf '%s OK\n' "$phase" >&3
+          phase=NATIVE_RECORDING
+          (
+            cd repo
+            env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+              LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+              CM_COMMIT="$GITHUB_SHA" GIT_TERMINAL_PROMPT=0 bash ci/verify_natural_open.sh "$base" inner
+          )
+          printf '%s OK\n' "$phase" >&3
+          phase=SEALED_EVIDENCE
+          sealed=$(python3 -I -B seal.py "$temp/repo/citation-proof" "$RUNNER_TEMP/duo-sealed/duo-inner-evidence.age" \
+            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$RECIPIENT" "$temp/age/age")
+          [[ "$sealed" =~ ^SEALED[[:space:]][0-9a-f]{64}$ ]]
+          printf '%s\n' "$sealed" >&3
+      - name: Transfer one encrypted bundle only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: duo-inner-sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/duo-sealed/duo-inner-evidence.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
