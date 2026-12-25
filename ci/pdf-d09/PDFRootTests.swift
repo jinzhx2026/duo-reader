@@ -60,13 +60,61 @@ final class PDFRootTests: XCTestCase {
         XCTAssertTrue(atRoot(host, timeout: 12), stage + " missing local root title")
         mark(stage + "-root")
     }
+    // The remote Files sheet can draw white before its navigation controls
+    // enter the accessibility tree. Wait for those exact controls, not a
+    // fixed sleep, and never infer selection/return from the loading state.
+    private func readerRoot(_ host: XCUIApplication, _ stage: String) {
+        let began = ProcessInfo.processInfo.systemUptime
+        let deadline = began + 45
+        var browsed = false
+        var enteredLocation = false
+        let location = host.cells.matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            local[0], local[1], local[2])).firstMatch
+        let locationButton = named(host.buttons, local)
+        let browse = named(host.buttons, ["Browse", "浏览"])
+        let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
+        func actionable(_ element: XCUIElement) -> Bool {
+            element.exists && element.isHittable && element.isEnabled
+        }
+        repeat {
+            if atRoot(host, timeout: 0) {
+                print("D09 picker root readiness", stage, ProcessInfo.processInfo.systemUptime - began)
+                mark(stage + "-root")
+                return
+            }
+            if !enteredLocation && actionable(location) {
+                mark(stage + "-device")
+                location.tap()
+                enteredLocation = true
+            } else if !enteredLocation && actionable(locationButton) {
+                mark(stage + "-location")
+                locationButton.tap()
+                enteredLocation = true
+            } else if !browsed && !enteredLocation {
+                if actionable(tab) {
+                    mark(stage + "-browse-tab")
+                    tab.tap()
+                    browsed = true
+                } else if actionable(browse) {
+                    mark(stage + "-browse")
+                    browse.tap()
+                    browsed = true
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
+        XCTFail(stage + "-system-picker root not ready within 45s")
+    }
+
     private func document(_ host: XCUIApplication) -> XCUIElementQuery {
         // Exact basename, optional hidden extension and VoiceOver metadata.
         host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
             #"^HarborMixed(\.pdf)?([,，\n].*)?$"#, #"^HarborMixed(\.pdf)?$"#))
     }
     private func pick(_ host: XCUIApplication, _ stage: String, returned: XCUIElement) {
-        root(host, stage)
+        readerRoot(host, stage)
         let items = document(host)
         let item = items.firstMatch
         ready(item, stage + "-document")
