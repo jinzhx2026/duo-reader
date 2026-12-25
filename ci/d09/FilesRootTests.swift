@@ -114,14 +114,18 @@ final class FilesRootTests: XCTestCase {
         try signal("01-export", "end")
 
         let reader = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+        try signal("02-import", "start")
         reader.launch()
         let gate = reader.buttons["enter-library"]
         XCTAssertTrue(gate.waitForExistence(timeout: 60))
-        try signal("02-import", "start")
         mark("enter")
         reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        XCTAssertEqual(reader.state, .runningForeground)
+        ready(reader.buttons["volume-0"], "first-book", timeout: 60)
         tap(reader.buttons["personal-shelf"], "inventory")
+        ready(reader.buttons["personal-close"], "inventory-open")
         let owned = reader.buttons["owned-OrbitHarbor"]
         ready(reader.buttons["collection-local"], "local")
         XCTAssertFalse(owned.exists)

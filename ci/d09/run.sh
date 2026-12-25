@@ -61,5 +61,9 @@ except (OSError, subprocess.TimeoutExpired):
 ENTER_DIAGNOSTICS
 fi
 test "$rc" = 0
-xcrun swift ci/phone_decode.swift > "$out/pts.txt"
+python3 -B - <<'DECODE_D09'
+import subprocess
+with open("citation-proof/pts.txt", "wb") as out:
+    subprocess.run(["xcrun","swift","ci/phone_decode.swift"],stdout=out,check=True,timeout=180)
+DECODE_D09
 python3 -I -B ci/d09/d09.py validate
