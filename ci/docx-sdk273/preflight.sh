@@ -16,13 +16,13 @@ cd repo
 git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
 git checkout -q --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-parent=990c5d33c7f020a3030329ad9adf09d8b46ee018
+parent=f7bbdcd06ed8025264623b5c649b31bd970bd553
 base=0b7bc3c796b09d9c8ba4d0db48192e56ad5e8d05
 test "$(git show -s --format=%P HEAD)" = "$parent"
 git merge-base --is-ancestor "$base" "$parent"
-{ echo .github/workflows/duo-docx-sdk273.yml; printf '%s\n' ci/docx-sdk273/{DOCX.patch,Harbor.b64,main.swift,preflight.sh}; } | LC_ALL=C sort > ../allow
+{ echo .github/workflows/duo-docx-sdk273.yml; printf '%s\n' HANDOFF_TAKEOVER_273.md ci/docx-sdk273/preflight.sh; } | LC_ALL=C sort > ../allow
 git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
-git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+git diff --name-only --diff-filter=AM "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
 test -z "$(find ci/docx-sdk273 -type l -print)"
 cp -R ci/docx-sdk273 ../inputs
 git checkout -q --detach "$base"
@@ -47,21 +47,36 @@ PY
 phase=XCODE_SDK
 helper xcode
 printf 'XCODE_SDK OK\n' >&3
-phase=IOS_ZLIB
-printf 'import zlib\nlet version = zlibVersion()\n' > ../zlib.swift
-xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios27.3-simulator -typecheck ../zlib.swift
-printf 'IOS_ZLIB OK\n' >&3
+phase=IOS_SWIFT_BASE
+sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+test -d "$sdk"
+probe() {
+    xcrun --sdk iphonesimulator swiftc -sdk "$sdk" -target arm64-apple-ios27.3-simulator -typecheck "$1"
+}
+printf 'import Foundation\nlet value = Data()\n' > ../swift-baseline.swift
+probe ../swift-baseline.swift
+printf 'IOS_SWIFT_BASE OK\n' >&3
+phase=IOS_ZLIB_IMPORT
+printf 'import zlib\n' > ../zlib-import.swift
+probe ../zlib-import.swift
+printf 'IOS_ZLIB_IMPORT OK\n' >&3
+phase=IOS_ZLIB_SYMBOLS
+printf 'import zlib\nlet version = zlibVersion()\nvar stream = z_stream()\n' > ../zlib.swift
+probe ../zlib.swift
+printf 'IOS_ZLIB_SYMBOLS OK\n' >&3
 phase=HOST_DEP
 git init -q ../zip
 git -C ../zip -c credential.helper= fetch -q --no-tags --depth=1 https://github.com/weichsel/ZIPFoundation.git 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
 test "$(git -C ../zip rev-parse FETCH_HEAD)" = 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
 git -C ../zip checkout -q --detach FETCH_HEAD
 mkdir ../lib ../samples
-xcrun --sdk macosx swiftc -O -parse-as-library -module-name ZIPFoundation -emit-library -emit-module \
+macsdk=$(xcrun --sdk macosx --show-sdk-path)
+test -d "$macsdk"
+xcrun --sdk macosx swiftc -sdk "$macsdk" -O -parse-as-library -module-name ZIPFoundation -emit-library -emit-module \
     -emit-module-path ../lib/ZIPFoundation.swiftmodule ../zip/Sources/ZIPFoundation/*.swift -o ../lib/libZIPFoundation.dylib
 printf 'HOST_DEP OK\n' >&3
 phase=HOST_DOCX_BUILD
-xcrun --sdk macosx swiftc -I ../lib -L ../lib -lZIPFoundation -Xlinker -rpath -Xlinker "$tmp/lib" \
+xcrun --sdk macosx swiftc -sdk "$macsdk" -I ../lib -L ../lib -lZIPFoundation -Xlinker -rpath -Xlinker "$tmp/lib" \
     DuoReader/ImportedBook.swift Config/Inbox.swift ../inputs/main.swift -o ../docx-probe
 printf 'HOST_DOCX_BUILD OK\n' >&3
 phase=HOST_DOCX_PARSE
