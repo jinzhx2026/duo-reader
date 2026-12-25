@@ -1,0 +1,80 @@
+name: iPhone 17 simulator boot isolation on 27.3
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-iphone17-boot-isolation.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'd12b8bccd4996f599bddbc2412ce119e0b9ef2d5' &&
+      github.event.head_commit.message == 'Isolate iPhone 17 boot before product testing [duo-boot-probe]'
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - name: Verify one blank 27.3 iPhone, no product or recording
+        shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+        run: |
+          set -euo pipefail
+          umask 077
+          temp=$(mktemp -d "$RUNNER_TEMP/boot-probe.XXXXXXXX")
+          trap 'rm -rf -- "$temp"' EXIT
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" \
+            DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 python3 -I -B - <<'PY'
+          import json, re, subprocess as sp, time
+          SIM = ['xcrun','simctl']
+          RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-3'
+          KIND = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17'
+          def call(label, args, seconds):
+              start = time.monotonic()
+              try:
+                  p = sp.run(args, capture_output=True, timeout=seconds, text=True)
+                  status = 'OK' if p.returncode == 0 else 'NONZERO'
+                  result = p.stdout if p.returncode == 0 else None
+              except sp.TimeoutExpired:
+                  status, result = 'TIMEOUT', None
+              except Exception:
+                  status, result = 'ERROR', None
+              print(label, status, round(time.monotonic()-start,1), flush=True)
+              return result
+          def require(condition, label):
+              print(label, 'PASS' if condition else 'FAIL', flush=True)
+              if not condition:
+                  raise ValueError(label)
+          udid = None
+          passed = False
+          try:
+              require(call('ARCH',['uname','-m'],10) == 'arm64\n', 'ARM64')
+              require(call('XCODE',['xcodebuild','-version'],25) == 'Xcode 27.3\nBuild version 27C47\n', 'VERSION')
+              require(call('SDK',['xcrun','--sdk','iphonesimulator','--show-sdk-version'],25) == '27.3\n', 'SDK_VERSION')
+              runtimes = json.loads(call('RUNTIMES',SIM+['list','runtimes','-j'],30))['runtimes']
+              require(any(r['identifier']==RUNTIME and r['version']=='27.3' and r.get('isAvailable') is True for r in runtimes), 'RUNTIME')
+              raw = call('CREATE',SIM+['create','BlankBootIsolation',KIND,RUNTIME],90)
+              require(raw is not None and re.fullmatch('[0-9A-Fa-f-]{36}',raw.strip()), 'CREATED')
+              udid = raw.strip()
+              call('BOOT',SIM+['boot',udid],90)
+              result = call('BOOTSTATUS',SIM+['bootstatus',udid,'-b'],240)
+              devs = json.loads(call('LIST',SIM+['list','devices','-j'],25))['devices']
+              rows = [d for d in devs.get(RUNTIME,[]) if d['udid']==udid]
+              require(len(rows)==1 and rows[0]['state']=='Booted' and rows[0].get('isAvailable') is True and rows[0]['deviceTypeIdentifier']==KIND, 'BOOTED')
+              require(result is not None, 'BOOTSTATUS_READY')
+              require(call('MODEL',SIM+['getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'],20) == 'iPhone18,3\n', 'MODEL_MATCH')
+              require(call('IOS',SIM+['getenv',udid,'SIMULATOR_RUNTIME_VERSION'],20) == '27.3\n', 'IOS_MATCH')
+              passed = True
+          except Exception:
+              print('PROBE STOPPED', flush=True)
+          finally:
+              if udid:
+                  shutdown = call('SHUTDOWN',SIM+['shutdown',udid],60)
+                  delete = call('DELETE',SIM+['delete',udid],60)
+                  passed = passed and shutdown is not None and delete is not None
+          print('BLANK_27_3', 'PASS' if passed else 'FAIL', flush=True)
+          raise SystemExit(0 if passed else 1)
+          PY
