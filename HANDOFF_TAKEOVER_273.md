@@ -283,3 +283,10 @@ Joseph 再次要求持续推进。核实取消回归上次未分配、当前无�
 [51862502494](https://github.com/jinzhx2026/duo-reader/actions/runs/51862502494) 实际 iPhone 17/iOS 27.3 编译、冷启动、供件系统保存、馆藏、picker 创建和清理通过，XCTest 0/1，`reader-system-picker root not ready within 45s`。私下验证加密回执全部摘要并检查原片；两个原片 142 帧/22.020 秒与 1786 帧/159.048 秒，完整 FFmpeg 解码退出 0，最大帧间隔 3.710/26.705 秒；10 秒抽样显示白面板后到 Recents，实际测试点 Browse 标签后原片出现「我的 iPhone」标题。日志从 inventory dismissed 到实际 Browse tap 约 50.26 秒，故共享 45 秒总窗口在导航动作时已耗尽；不能当作正常产品速度，也不能称 PDF 已选中。callback/byte_match/catalog/persisted_page_mode 均 false，handoff/created true，selected/dismissed/cancelled false；无实际原文。未证明产品闪退或文件解析故障。
 
 新测试只将旧单一上限拆为初次容器/控件加载 80 秒、真实 Browse 动作后 45 秒、本机位置动作后 40 秒，实际文件出现 60 秒与确认 35 秒分段等待；只有真实导航动作才重置对应期限，最多各一次，不盲点，保留文件唯一性、真实选件、回调、馆藏／原件／原页／重排与持久模式等全部断言。记录 readiness 耗时及超时阶段，不能用加等待掩盖真实设备性能问题。18 项离线测试、锁定 SHA 和实际源准备通过，产品及 PDF 候选一字未改。[51864868081](https://github.com/jinzhx2026/duo-reader/actions/runs/51864868081) 已获公共免费 Mac，Verify and encrypt 正在运行，触发提交 `3d9fa4ea6c8af251a07afaaed591e10d34523958`。若仍未真实选择，按实际阶段重新判断呈现／系统控件／供件问题，非无限延长。Joseph 确认无需登录仅 Linux 的 Altare，因为不能提供所需 macOS/iOS/Duo 环境；不创建资源、不购买额度，保持此唯一免费 27.3 原生批次。
+
+
+### 07:56 第三次实测打通 PDF 真实入馆，单独修订字号控制（2026-12-26）
+
+[51864868081](https://github.com/jinzhx2026/duo-reader/actions/runs/51864868081) 的授权加密回执已私下核对 ZIP、密文、原片、run 与 commit。免费 iPhone 17/iOS 27.3 (24C64) 实际编译、供件系统保存、正式启动、Files 浏览/选件/确认、回到馆藏、阅读全部达到：callback、byte_match、catalog 为 true，handoff/created/selected/dismissed true、cancelled false。第 1/3 页原版与重排均实际显示，原版保留表格和图表、重排可读实际文字层。默认字号 20 磅也读取成功。完整 XCTest 仍 0/1，停止在 `pdf-increase`：现有 Stepper 可见 +/-，嵌套按钮定位没有找到，尚未实际点按，不能据此认定用户操作失败。扫描第 2 页、22 磅、重开和持久锚点均未验；persisted_page_mode false。两个原片 147 帧/23.430 秒及 1665 帧/384.978 秒，FFmpeg 完整解码退出 0 但空输出封装器报告时间戳警告；抽查证实实际链路，不验动画流畅度或速度。
+
+候选修订保留历史 PDF、DOCX 重基输入及正式 copy picker 基线不变。只对校验过的 PDFVolume.swift 替换字号 Stepper：可读数值文本、两个稳定 ID/中文无障碍标签的原生按钮、44 点触控区、16…34 范围及 2 磅步长；原模式、文本、页/保存逻辑不动。候选修订后源 SHA-256 `8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3`。测试实际触发 plus 并验证 22 磅，在扫描页须看不到字号及两个按钮。维持真实导入、精确原件/馆藏、页序与持久状态全部门槛；新增精确替换/漂移拒收回归。19 项离线测试及实际历史重基准备通过，Swift/实测待运行；不得提前接入正式产品分支，待实测后合并该具体控件修订。

@@ -57,6 +57,18 @@ class PDFReceiptTests(unittest.TestCase):
         (self.proof/"run.log").write_text("\n".join("D09 "+m+" 1" for m in p.MARKS))
         return checks
 
+    def test_font_control_revision_is_exact_and_rejects_drift(self):
+        old = "prefix\n" + p.OLD_FONT + "\nsuffix"
+        new = p.font_controls(old)
+        self.assertEqual(new, "prefix\n" + p.NEW_FONT + "\nsuffix")
+        self.assertIn("max(16, anchor.points - 2)", new)
+        self.assertIn("min(34, anchor.points + 2)", new)
+        self.assertIn('accessibilityIdentifier("pdf-increase")', new)
+        self.assertIn('accessibilityIdentifier("pdf-decrease")', new)
+        for v in (new, old + p.OLD_FONT, old.replace("Stepper", "Text")):
+            with self.assertRaisesRegex(RuntimeError, "PDF font control drift"):
+                p.font_controls(v)
+
     def test_complete_and_modified_pdf(self):
         self.assertTrue(all(self.flags().values()))
         self.file.write_bytes(self.expected[:-1]+b"x")

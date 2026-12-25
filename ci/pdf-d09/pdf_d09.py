@@ -39,10 +39,46 @@ def fixture(path=FIXTURE):
     return data
 
 
+OLD_FONT = r"""                        Stepper("\(anchor.points) 磅", value: $anchor.points, in: 16...34, step: 2)
+                            .fixedSize().accessibilityIdentifier("pdf-size")"""
+NEW_FONT = r"""                        Text("\(anchor.points) 磅")
+                            .font(.subheadline).monospacedDigit()
+                            .accessibilityIdentifier("pdf-size")
+                        HStack(spacing: 0) {
+                            Button { anchor.points = max(16, anchor.points - 2) } label: {
+                                Image(systemName: "minus").frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel("减小字号").accessibilityIdentifier("pdf-decrease")
+                            .disabled(anchor.points <= 16)
+                            Divider().frame(height: 20)
+                            Button { anchor.points = min(34, anchor.points + 2) } label: {
+                                Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel("增大字号").accessibilityIdentifier("pdf-increase")
+                            .disabled(anchor.points >= 34)
+                        }
+                        .buttonStyle(.plain)
+                        .background(.quaternary, in: Capsule())"""
+
+
+def font_controls(source):
+    """Isolated candidate revision: explicit native buttons replace Stepper only."""
+    require(source.count(OLD_FONT) == 1 and NEW_FONT not in source, "PDF font control drift")
+    return source.replace(OLD_FONT, NEW_FONT)
+
+
 def prepare():
     fixture()
     for path, sha in POSTIMAGES.items():
         require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "PDF candidate source drift: " + path)
+    # Candidate input hashes above preserve the exact historical rebase. This
+    # explicit accessibility revision stays isolated until native acceptance.
+    pdf = Path("DuoReader/PDFVolume.swift")
+    revised = font_controls(pdf.read_text())
+    require(hashlib.sha256(revised.encode()).hexdigest() ==
+            "8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3",
+            "PDF accessible font revision drift")
+    pdf.write_text(revised)
     test = Path("DuoReaderUITests/PDFRootTests.swift")
     require(not test.exists(), "test already present")
     shutil.copyfile("ci/pdf-d09/PDFRootTests.swift", test)

@@ -166,11 +166,9 @@ final class PDFRootTests: XCTestCase {
 
     private func points(_ app: XCUIApplication, _ number: Int) {
         let deadline = ProcessInfo.processInfo.systemUptime + 8
-        let size = app.steppers["pdf-size"]
+        let size = app.staticTexts["pdf-size"]
         repeat {
-            if size.exists && (size.label.contains("\(number) 磅") ||
-                (size.value as? String)?.contains("\(number) 磅") == true ||
-                size.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "\(number) 磅")).firstMatch.exists) {
+            if size.exists && size.label == "\(number) 磅" {
                 mark("pdf-size-\(number)")
                 return
             }
@@ -243,10 +241,14 @@ final class PDFRootTests: XCTestCase {
         tap(reflow, "page1-reflow")
         XCTAssertTrue(fixed.wait(for: \.isEnabled, toEqual: true, timeout: 15))
         text(reader, "落潮时分")
-        let size = reader.steppers["pdf-size"]
+        let size = reader.staticTexts["pdf-size"]
         ready(size, "pdf-size")
         points(reader, 20)
-        let plus = named(size.buttons, ["Increment", "Increase", "增加", "增大"])
+        let plus = reader.buttons["pdf-increase"]
+        let minus = reader.buttons["pdf-decrease"]
+        ready(minus, "pdf-decrease-available")
+        XCTAssertEqual(plus.label, "增大字号")
+        XCTAssertEqual(minus.label, "减小字号")
         tap(plus, "pdf-increase")
         points(reader, 22)
 
@@ -257,6 +259,8 @@ final class PDFRootTests: XCTestCase {
         XCTAssertFalse(reflow.isEnabled)
         XCTAssertTrue(reader.staticTexts["pdf-line-0"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(size.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(plus.exists)
+        XCTAssertFalse(minus.exists)
         mark("pdf-scan-page2")
 
         tap(reader.buttons["owned-close"], "pdf-close-page2")
