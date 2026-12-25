@@ -247,11 +247,18 @@ struct OpenBookView: View {
             let shineP = clamp01((t - 0.15) / 0.9)
             let openP = ease((t - 0.55) / 0.85)
             let fade = looping ? clamp01((t - 3.05) / 0.3) : 0
+            // Let the real shelf recede during the native inner-screen cover turn,
+            // rather than replacing it with black before the cover reaches its edge.
+            let blendsDuoInnerShelf = !looping && !reduceMotion && layout.spread &&
+                viewport.source == "api" && viewport.hinge.status == .open
+            let shelfPhase = clamp01((t - 0.46) / 0.74)
+            let shelfDarkening = blendsDuoInnerShelf
+                ? shelfPhase * shelfPhase * (3 - 2 * shelfPhase) : appear
             GeometryReader { geo in
                 let bookW = min(geo.size.width * 0.425, geo.size.height * 0.52, 284)
                 let bookH = bookW * 1.60
                 ZStack {
-                    Color.black.opacity(appear * (1 - fade)).ignoresSafeArea()
+                    Color.black.opacity(shelfDarkening * (1 - fade)).ignoresSafeArea()
                     leaves(viewport, insets, width: bookW, height: bookH,
                            open: openP, shine: shineP, appear: appear)
                         .opacity(1 - fade)
