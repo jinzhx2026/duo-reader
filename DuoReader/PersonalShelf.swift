@@ -2,6 +2,7 @@ import SwiftUI
 import CryptoKit
 import NaturalLanguage
 import UniformTypeIdentifiers
+import UIKit
 
 // The catalog recreates Book.id on launch. Persist edition keys only.
 struct PersonalShelf: Codable, Equatable {
@@ -39,6 +40,42 @@ struct PersonalShelf: Codable, Equatable {
     }
 }
 
+// Own one system picker per presentation, with no second modal inside the shelf.
+struct ShelfDocumentPicker: UIViewControllerRepresentable {
+    let finish: ([URL]?) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(finish) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let types = [UTType(filenameExtension: "epub") ?? .data, .plainText]
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ picker: UIDocumentPickerViewController, context: Context) {}
+
+    @MainActor final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private var completion: (([URL]?) -> Void)?
+        init(_ completion: @escaping ([URL]?) -> Void) { self.completion = completion }
+
+        private func resolve(_ urls: [URL]?) {
+            let action = completion
+            completion = nil
+            action?(urls)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            resolve(nil)
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            resolve(urls)
+        }
+    }
+}
+
 struct PersonalShelfView: View {
     var readPassage: (ReadingDestination) -> Void = { _ in }
     let records: [String: ReadingRecord]
@@ -62,14 +99,14 @@ struct PersonalShelfView: View {
     }
 
     @EnvironmentObject private var store: CollectionStore
-    @State private var picking = false
+    let requestLocal: () -> Void
 
     @State private var renaming: OwnedVolume?
     @State private var inspecting: OwnedVolume?
     @State private var newTitle = ""
     @State private var deleting: Set<String>?
-    @State private var groupID = ""
-    @State private var search = ""
+    @Binding var groupID: String
+    @Binding var search: String
     @State private var selecting = false
     @State private var selected: Set<String> = []
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -204,14 +241,6 @@ struct PersonalShelfView: View {
                     }
                 }
             }
-            .fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data, .plainText],
-                          allowsMultipleSelection: true) { result in
-                switch result {
-                case .success(let urls): store.receive(urls)
-                case .failure: store.message = "文件未能打开，请检查文件权限。"
-                }
-            }
-
             .sheet(item: $inspecting) { item in
                 JacketInspection(item: item)
             }
@@ -250,7 +279,7 @@ struct PersonalShelfView: View {
 
     private var actions: some View {
         HStack {
-            Button { picking = true } label: { Label("本地", systemImage: "folder.badge.plus") }
+            Button(action: requestLocal) { Label("本地", systemImage: "folder.badge.plus") }
                 .accessibilityIdentifier("collection-local")
             Spacer()
             NavigationLink { SourceLibrary() } label: { Label("书源", systemImage: "globe.asia.australia") }

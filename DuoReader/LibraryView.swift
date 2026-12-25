@@ -121,6 +121,10 @@ struct LibraryView: View {
     @State private var levelsOpen = false
     @State private var resumeLevelsTour = false
     @State private var personalOpen = false
+    @State private var importAfterShelf = false
+    @State private var localPickerOpen = false
+    @State private var personalGroup = ""
+    @State private var personalSearch = ""
     @State private var holdingRacks = false
     @State private var beforeEdit = 0
     @State private var plaqueCue = ""
@@ -461,6 +465,12 @@ struct LibraryView: View {
             }
         }
         .sheet(isPresented: $personalOpen, onDismiss: {
+            // Keep the current editing session alive across the picker round trip.
+            if importAfterShelf {
+                importAfterShelf = false
+                localPickerOpen = true
+                return
+            }
             holdingRacks = false
             if let book = personalSelection {
                 personalSelection = nil
@@ -482,7 +492,23 @@ struct LibraryView: View {
                 destination = nil
                 personalSelection = book
                 personalOpen = false
-            }, data: $shelfData)
+            }, data: $shelfData, requestLocal: {
+                guard personalOpen, !importAfterShelf, !localPickerOpen else { return }
+                importAfterShelf = true
+                personalOpen = false
+            }, groupID: $personalGroup, search: $personalSearch)
+        }
+        .sheet(isPresented: $localPickerOpen, onDismiss: {
+            // Includes a swipe dismissal without a document-picker delegate call.
+            personalOpen = true
+        }) {
+            ShelfDocumentPicker { urls in
+                defer { localPickerOpen = false }
+                guard let urls, !urls.isEmpty else { return }
+                personalGroup = ""
+                personalSearch = ""
+                collection.receive(urls)
+            }
         }
         .onChange(of: bookstoreOpen) { _, open in
             ArchiveAudit.record("D06-presented-\(open)")
@@ -667,6 +693,8 @@ struct LibraryView: View {
                 if cruising { stopRotation() }
                 beforeEdit = collection.revision
                 holdingRacks = true
+                personalGroup = ""
+                personalSearch = ""
                 personalOpen = true
             } label: {
                 Image(systemName: "plus.square.on.square")

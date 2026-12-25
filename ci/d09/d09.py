@@ -24,19 +24,33 @@ def prepare():
     test = Path("DuoReaderUITests/FilesRootTests.swift")
     require(not test.exists(), "test already present")
     shutil.copyfile("ci/d09/FilesRootTests.swift", test)
-    # Only in this build directory. Observe the actual callback without reading,
-    # substituting, granting access to or forwarding any additional URLs.
+    # The isolated test build records only lifecycle flags and a selection match.
+    # Do not open a file, request access or call receive from the observer.
     shelf = Path("DuoReader/PersonalShelf.swift")
+    library = Path("DuoReader/LibraryView.swift")
     require(hashlib.sha256(shelf.read_bytes()).hexdigest() ==
-            "4ba0f5b5cbc71fb45d9baa3a9ec53b406e80820fdf35702603bbc33b0157ec9c", "picker drift")
-    old = "case .success(let urls): store.receive(urls)"
-    body = shelf.read_text()
+            "750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871" and
+            hashlib.sha256(library.read_bytes()).hexdigest() ==
+            "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1", "picker drift")
+
+    def after(path, statement, name):
+        body = path.read_text()
+        require(body.count(statement) == 1, "observer drift")
+        line = 'try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-' + name + '"), options: .atomic)'
+        indent = statement[:len(statement) - len(statement.lstrip())]
+        path.write_text(body.replace(statement, statement + "\n" + indent + line))
+
+    after(library, "                localPickerOpen = true", "handoff")
+    after(shelf, "        picker.delegate = context.coordinator", "created")
+    after(shelf, "            resolve(nil)", "cancelled")
+    after(library, "            // Includes a swipe dismissal without a document-picker delegate call.", "dismissed")
+    old = "                collection.receive(urls)"
+    body = library.read_text()
     require(body.count(old) == 1, "picker callback")
-    shelf.write_text(body.replace(old, '''case .success(let urls):
-                    let matched = urls.count == 1 && urls[0].isFileURL && urls[0].lastPathComponent == "OrbitHarbor.txt"
-                    store.receive(urls)
-                    let marker = FileManager.default.temporaryDirectory.appendingPathComponent("d09-selected")
-                    try? Data((matched ? "single-match" : "other").utf8).write(to: marker, options: .atomic)'''))
+    library.write_text(body.replace(old, old + """
+                let matched = urls.count == 1 && urls[0].isFileURL && urls[0].lastPathComponent == "OrbitHarbor.txt"
+                let marker = FileManager.default.temporaryDirectory.appendingPathComponent("d09-selected")
+                try? Data((matched ? "single-match" : "other").utf8).write(to: marker, options: .atomic)"""))
     decoder = Path("ci/phone_decode.swift")
     text = decoder.read_text()
     require(text.count('["01-categories", "02-tools"]') == 1, "decoder drift")
@@ -89,8 +103,12 @@ def collect():
     data = Path(sp.check_output(["xcrun", "simctl", "get_app_container", os.environ["PHONE_UDID"],
                                "com.jin.duoreader", "data"], text=True).strip())
     flags = library(data)
-    (OUT / "checks.json").write_text(json.dumps(flags))
-    require(all(flags.values()), "selection or stored book")
+    lifecycle = {name: (data / "tmp" / ("d09-" + name)).is_file()
+                 for name in ("handoff", "created", "cancelled", "dismissed", "selected")}
+    (OUT / "checks.json").write_text(json.dumps(dict(flags, lifecycle=lifecycle)))
+    require(all(flags.values()) and not lifecycle["cancelled"] and
+            all(lifecycle[k] for k in ("handoff", "created", "dismissed", "selected")),
+            "picker lifecycle, selection or stored book")
 
 
 def validate():

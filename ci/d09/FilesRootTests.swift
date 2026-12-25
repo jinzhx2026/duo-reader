@@ -126,7 +126,12 @@ final class FilesRootTests: XCTestCase {
         ready(reader.buttons["collection-local"], "local")
         XCTAssertFalse(owned.exists)
         tap(reader.buttons["collection-local"], "local")
+        XCTAssertTrue(reader.buttons["personal-close"].waitForNonExistence(timeout: 15),
+                      "Inventory sheet did not dismiss before document selection")
+        mark("inventory-dismissed")
         pick(reader, "reader", returned: owned)
+        ready(reader.buttons["collection-local"], "inventory-restored")
+        mark("inventory-restored")
         tap(owned, "read")
         for (i, text) in ["落潮时分，白鹭停在石桥尽头。", "木船绕过浅滩，驶向灯塔。"].enumerated() {
             let ink = reader.staticTexts["owned-ink-\(i)"]

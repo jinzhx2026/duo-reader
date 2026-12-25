@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '2c280e2f16fad5974cf335705421f6eddc5c96ff' &&
-      github.event.head_commit.message == 'Recognize the loaded D09 system export root'
+      github.event.before == 'c4f83c9b08b3240cb29fa2960bde7180ad2a9735' &&
+      github.event.head_commit.message == 'Verify D09 serial presentation on iPhone 17'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -40,19 +40,21 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=78d11051be40ea46964539bfcdfe8f7d3076781d
-          test "$(git show -s --format=%P HEAD)" = "2c280e2f16fad5974cf335705421f6eddc5c96ff"
+          base=c4f83c9b08b3240cb29fa2960bde7180ad2a9735
+          test "$(git show -s --format=%P HEAD)" = "c4f83c9b08b3240cb29fa2960bde7180ad2a9735"
           cat > ../inputs <<'END'
+          34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
+          750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
+          f309fa3f65fed2ba68a7c30f5329a49b0f55eca86a7b4fbb3a9d574686f30649  ci/d09/FilesRootTests.swift
+          df23cab9aa27c9729ef8023594ce46df9354c9dc2c398139247481272adb8bed  ci/d09/d09.py
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
-          1d84a7df4dce272f900d4027198e4ccf097c3c82b36b56cc2113477ea9f2a0cd  ci/d09/FilesRootTests.swift
-          65cc00b96355de982aa5cebbe924592406381e54ff1d00e42b60aebe42b98203  ci/d09/d09.py
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           21ccbd8a59a7eab918635122f0302c2a4e75526538093064cc734f319ce9cf6d  ci/d09/run.sh
           END
-          { echo .github/workflows/duo-d09-root.yml; cut -c67- ../inputs; } | LC_ALL=C sort > ../allow
+          { echo .github/workflows/duo-d09-root.yml; head -n 4 ../inputs | cut -c67-; } | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          git diff --name-only --diff-filter=A "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          git diff --name-only --diff-filter=M "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           shasum -a 256 -c ../inputs
           test -z "$(find ci/d09 -type l -print)"
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
