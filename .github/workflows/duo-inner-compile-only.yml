@@ -1,0 +1,45 @@
+name: Inner observer compile only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-inner-compile-only.yml]
+permissions: {}
+concurrency:
+  group: duo-inner-compile-only
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '6c05c5e24675d5152a2fd716dc01b8614218c753' &&
+      github.event.head_commit.message == 'Compile inner observer only [duo-ticks-compile]'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Native compile checks
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          trap 'echo "BOOTSTRAP FAIL" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/ticks.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=2 \
+            https://github.com/jinzhx2026/duo-reader.git refs/heads/codex/shelf-atlas-273
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -C repo show "$GITHUB_SHA:ci/compile_inner_ticks.py" > check.py
+          echo '7c96a291185378fc8607e4670af2194be496d98c025fa072abbe5568f64ccfbd  check.py' | shasum -a 256 -c -
+          echo 'BOOTSTRAP OK' >&3
+          trap - ERR
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer \
+            GIT_TERMINAL_PROMPT=0 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 \
+            python3 -I -B check.py "$GITHUB_SHA" >&3 3>&-
