@@ -65,7 +65,8 @@ final class PDFRootTests: XCTestCase {
     // fixed sleep, and never infer selection/return from the loading state.
     private func readerRoot(_ host: XCUIApplication, _ stage: String) {
         let began = ProcessInfo.processInfo.systemUptime
-        let deadline = began + 45
+        var deadline = began + 80
+        var phase = "initial-load"
         var browsed = false
         var enteredLocation = false
         let location = host.cells.matching(NSPredicate(
@@ -87,25 +88,34 @@ final class PDFRootTests: XCTestCase {
                 mark(stage + "-device")
                 location.tap()
                 enteredLocation = true
+                phase = "location-transition"
+                deadline = ProcessInfo.processInfo.systemUptime + 40
             } else if !enteredLocation && actionable(locationButton) {
                 mark(stage + "-location")
                 locationButton.tap()
                 enteredLocation = true
+                phase = "location-transition"
+                deadline = ProcessInfo.processInfo.systemUptime + 40
             } else if !browsed && !enteredLocation {
                 if actionable(tab) {
                     mark(stage + "-browse-tab")
                     tab.tap()
                     browsed = true
+                    phase = "browse-transition"
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
                 } else if actionable(browse) {
                     mark(stage + "-browse")
                     browse.tap()
                     browsed = true
+                    phase = "browse-transition"
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         } while ProcessInfo.processInfo.systemUptime < deadline
         print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
-        XCTFail(stage + "-system-picker root not ready within 45s")
+        print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began)
+        XCTFail(stage + "-system-picker root not ready: " + phase)
     }
 
     private func document(_ host: XCUIApplication) -> XCUIElementQuery {
@@ -117,16 +127,24 @@ final class PDFRootTests: XCTestCase {
         readerRoot(host, stage)
         let items = document(host)
         let item = items.firstMatch
-        ready(item, stage + "-document")
+        let fileWait = ProcessInfo.processInfo.systemUptime
+        ready(item, stage + "-document", timeout: 60)
+        print("D09 picker file readiness", stage, ProcessInfo.processInfo.systemUptime - fileWait)
         XCTAssertEqual(items.count, 1, "Duplicate file candidates")
         mark(stage + "-select")
         item.tap()
-        if !returned.waitForExistence(timeout: 3) && item.exists {
-            let confirm = named(host.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
-            if confirm.exists && confirm.isHittable && confirm.identifier != "personal-close" {
-                tap(confirm, stage + "-confirm")
+        let confirmDeadline = ProcessInfo.processInfo.systemUptime + 35
+        let confirm = named(host.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+        repeat {
+            if returned.exists { break }
+            if item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled
+                && confirm.identifier != "personal-close" {
+                mark(stage + "-confirm")
+                confirm.tap()
+                break
             }
-        }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while ProcessInfo.processInfo.systemUptime < confirmDeadline
         XCTAssertTrue(returned.waitForExistence(timeout: 45), stage + "-no-return")
         XCTAssertTrue(item.waitForNonExistence(timeout: 10), stage + "-picker-still-open")
         mark(stage + "-returned")

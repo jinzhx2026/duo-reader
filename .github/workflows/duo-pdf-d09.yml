@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '12b3a0f9ef0601d033fb469be460baef7bb6fe22' &&
-      github.event.head_commit.message == 'Verify PDF picker readiness without changing candidate [duo-pdf-ready]'
+      github.event.before == '48cab375a06e9fcffc9d4a99a65c54687aa0c03d' &&
+      github.event.head_commit.message == 'Verify PDF picker transition budgets without changing candidate [duo-pdf-phases]'
     runs-on: xcode-27
     timeout-minutes: 55
     steps:
@@ -40,9 +40,9 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=12b3a0f9ef0601d033fb469be460baef7bb6fe22
+          base=48cab375a06e9fcffc9d4a99a65c54687aa0c03d
           git diff --quiet de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD -- DuoReader DuoReaderUITests Config Share project.yml
-          test "$(git show -s --format=%P HEAD)" = "12b3a0f9ef0601d033fb469be460baef7bb6fe22"
+          test "$(git show -s --format=%P HEAD)" = "48cab375a06e9fcffc9d4a99a65c54687aa0c03d"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift
@@ -62,7 +62,7 @@ jobs:
           e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
           c02c9cdb50312eaf4c9c2d368bc941a03d0dbe8a9dfc23941eccb3dac9f3edcb  ci/pdf-d09/Courier.swift
           a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5  ci/pdf-d09/HarborMixed.pdf
-          4765ed45c26d50a296814822827685cd5c110cefccce8fc2dcf782f726d08b12  ci/pdf-d09/PDFRootTests.swift
+          5b5459ecd80c5e52c0fa14a8e84727df8bb4169735e4d8af0630a972c7159aba  ci/pdf-d09/PDFRootTests.swift
           52523b2e3a08b38efa6e537b4eb668e3f4efe56f1ecec5a217fd388f30c3d498  ci/pdf-d09/pdf_d09.py
           b0882f75e13f1fd926299508a7a931a8f12948ae1fcd4a6ed504f52f017d914c  ci/pdf-d09/project.yml
           6c7f1b5393c2eba30323281df69610a460f9cbd6873f0438d277af455b52b35b  ci/pdf-d09/run.sh
