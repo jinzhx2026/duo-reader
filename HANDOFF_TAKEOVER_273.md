@@ -101,3 +101,5 @@
 ### DOCX 27.3 首次探针结果
 
 [预检 51777586034](https://github.com/jinzhx2026/duo-reader/actions/runs/51777586034) 拿到云 Mac，通过输入、补丁和 27.3 版本检查，停在独立 iOS zlib 探针，没有进入产品编译。首次探针隐式选择 SDK，导入与符号检查合并，不能据此断言模块缺失。复测显式设定 SDK 后分别测 Swift 基础、模块导入和符号；只公开固定阶段状态，不改 DOCX 候选，不启动模拟器。
+
+[分段预检 51778133486](https://github.com/jinzhx2026/duo-reader/actions/runs/51778133486) 已确认 27.3 iOS SDK 的 Swift 基础和 zlib 模块导入均可通过；随后组合符号探针退出，尚未走到应用编译。下一批把 zlib 的流对象、版本、解压和 CRC 分开诊断，并实际尝试构建 App、分享扩展、XCTest。只公开固定阶段和错误类别，不公开诊断原文；不改候选或宣称 iOS UI 验收。

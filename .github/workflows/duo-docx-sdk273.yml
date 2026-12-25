@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'f7bbdcd06ed8025264623b5c649b31bd970bd553' &&
-      github.event.head_commit.message == 'Check explicit Swift SDK and DOCX zlib stages on 27.3'
+      github.event.before == '9784c65946e89765085f67781b5429b9f413b524' &&
+      github.event.head_commit.message == 'Check DOCX zlib symbols and the actual iOS target'
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
@@ -37,7 +37,7 @@ jobs:
           68886821335fe174836334b12928bae447abee964837f2d3c3a97b3ad3d20c48  ci/docx-sdk273/DOCX.patch
           e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
           bcca2c6767f41706bd00b22620f0424aba42a723cdacebbac4745283ce14b177  ci/docx-sdk273/main.swift
-          b4696b8db201a233a447b875e1d9351ebbda792ed147b6dd3ed428002b323317  ci/docx-sdk273/preflight.sh
+          119505d14b7d32311c69ba9940d99ea8bcaf004b265ddb76ac13519a85a5a231  ci/docx-sdk273/preflight.sh
           END
           shasum -a 256 -c checks >/dev/null 2>&1 || { echo 'ENTRY FAIL'; exit 1; }
           echo 'ENTRY OK'

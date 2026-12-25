@@ -1,6 +1,6 @@
 #!/bin/bash
 set +x
-set -euo pipefail
+set -Eeuo pipefail
 umask 077
 exec 3>&1
 exec >/dev/null 2>&1
@@ -16,7 +16,7 @@ cd repo
 git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
 git checkout -q --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-parent=f7bbdcd06ed8025264623b5c649b31bd970bd553
+parent=9784c65946e89765085f67781b5429b9f413b524
 base=0b7bc3c796b09d9c8ba4d0db48192e56ad5e8d05
 test "$(git show -s --format=%P HEAD)" = "$parent"
 git merge-base --is-ancestor "$base" "$parent"
@@ -61,9 +61,58 @@ printf 'import zlib\n' > ../zlib-import.swift
 probe ../zlib-import.swift
 printf 'IOS_ZLIB_IMPORT OK\n' >&3
 phase=IOS_ZLIB_SYMBOLS
-printf 'import zlib\nlet version = zlibVersion()\nvar stream = z_stream()\n' > ../zlib.swift
-probe ../zlib.swift
-printf 'IOS_ZLIB_SYMBOLS OK\n' >&3
+checks_ok=1
+check_symbol() {
+    local tag="$1" code="$2"
+    printf 'import zlib\n%s\n' "$code" > ../zlib.swift
+    if probe ../zlib.swift; then
+        printf '%s OK\n' "$tag" >&3
+    else
+        printf '%s FAIL\n' "$tag" >&3
+        checks_ok=0
+    fi
+}
+check_symbol IOS_ZLIB_STREAM 'func p() { let _ = z_stream() }'
+check_symbol IOS_ZLIB_VERSION 'func p() { let _ = zlibVersion() }'
+check_symbol IOS_ZLIB_INFLATE 'func p() { var s = z_stream(); let _ = inflate(&s, Z_FINISH) }'
+check_symbol IOS_ZLIB_CRC 'func p() { let _ = crc32(0, nil, 0) }'
+if [[ "$checks_ok" == 1 ]]; then
+    printf 'IOS_ZLIB_SYMBOLS OK\n' >&3
+else
+    printf 'IOS_ZLIB_SYMBOLS FAIL\n' >&3
+fi
+# Attempt the real iOS target even if a separate ad hoc Swift probe fails.
+phase=METAL
+helper metal
+printf 'METAL OK\n' >&3
+phase=GEN_PROJECT
+helper generator_fetch generator_install generate
+printf 'GEN_PROJECT OK\n' >&3
+phase=IOS_BUILD
+if helper build > ../ios-build.log 2>&1; then
+    printf 'IOS_BUILD OK\n' >&3
+else
+    python3 -I -B - <<'CLASS' >&3
+from pathlib import Path
+p=Path('../ios-build.log')
+with p.open('rb') as f:
+    b=f.read(2**22).decode('utf-8','replace')
+lines=[l for l in b.splitlines() if 'error:' in l.lower()]
+near=[l for l in lines if 'ImportedBook.swift:' in l]
+if any(any(x in l for x in ('z_stream','zlibVersion','inflate','crc32','Z_FINISH','Z_OK','Z_STREAM_END')) for l in near):
+    print('IOS_BUILD_ZLIB_SYMBOLS')
+elif any('no such module' in l.lower() for l in lines):
+    print('IOS_BUILD_MODULE')
+elif any('Undefined symbols' in l for l in lines):
+    print('IOS_BUILD_LINK')
+elif near:
+    print('IOS_BUILD_IMPORTED_BOOK')
+else:
+    print('IOS_BUILD_OTHER')
+CLASS
+    printf 'IOS_BUILD FAIL\n' >&3
+    exit 1
+fi
 phase=HOST_DEP
 git init -q ../zip
 git -C ../zip -c credential.helper= fetch -q --no-tags --depth=1 https://github.com/weichsel/ZIPFoundation.git 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
@@ -92,15 +141,6 @@ echo '8a6e7e279d6d803a0f7868331c584555ce6e117acf2bb7e181f1dbaa28b4cde2  ../sampl
 echo 'f442ad0c6b122785755e1f5ae3463191c736dbe6da4df93d1da03f85ee83ce9f  ../samples/Reject.docx' | shasum -a 256 -c -
 ../docx-probe ../samples
 printf 'HOST_DOCX_PARSE OK\n' >&3
-phase=METAL
-helper metal
-printf 'METAL OK\n' >&3
-phase=GEN_PROJECT
-helper generator_fetch generator_install generate
-printf 'GEN_PROJECT OK\n' >&3
-phase=IOS_BUILD
-helper build
-printf 'IOS_BUILD OK\n' >&3
 phase=IOS_OUTPUTS
 products=../derived/Build/Products
 app="$products/Debug-iphonesimulator/DuoReader.app"
