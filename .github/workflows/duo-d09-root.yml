@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'c4f83c9b08b3240cb29fa2960bde7180ad2a9735' &&
-      github.event.head_commit.message == 'Verify D09 serial presentation on iPhone 17'
+      github.event.before == '76b6087eb5129e3bfd2a2b0ccca35e9adc12bdb4' &&
+      github.event.head_commit.message == 'Requeue unchanged D09 picker candidate after allocation cancellation'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -41,7 +41,7 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           base=c4f83c9b08b3240cb29fa2960bde7180ad2a9735
-          test "$(git show -s --format=%P HEAD)" = "c4f83c9b08b3240cb29fa2960bde7180ad2a9735"
+          test "$(git show -s --format=%P HEAD)" = "76b6087eb5129e3bfd2a2b0ccca35e9adc12bdb4"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
