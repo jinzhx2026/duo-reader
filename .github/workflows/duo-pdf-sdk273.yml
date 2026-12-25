@@ -1,0 +1,104 @@
+name: PDF SDK 27.3 build and host PDFKit control
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-sdk273.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '85a1522f5dd4a14205419c7cafdfae7648ba8aeb' &&
+      github.event.head_commit.message == 'Compile PDF SDK 27.3 and check both fixtures once'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age1vgrdqdnv5zdv0pug9nrvqsexe5rr9zdyzhz67v2fk0026h3h79lsknw6y7
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/pdf-sdk.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/pdf-sdk-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=fbc0e775c05521dbcf2e34fbdea294fbe5fb4008
+          parent=85a1522f5dd4a14205419c7cafdfae7648ba8aeb
+          test "$(git show -s --format=%P HEAD)" = "$parent"
+          git merge-base --is-ancestor "$base" "$parent"
+          cat > ../inputs <<'END'
+          be2db6b4e86b79c23ed28d7aa1ff575342ba60e0ea7da7a228f52ae41653ed57  ci/pdf-sdk273/Harbor-image.pdf.b64
+          b0ddd91d94c5e64681db193634f0bb1ee5f952abd0d61ee91247e6e3c90ed802  ci/pdf-sdk273/Harbor-text.pdf.b64
+          d1b0e7754999d85235b64dc53ba157bfa7180799509a37e1a092de20bc24927a  ci/pdf-sdk273/PDF-76b6087.patch
+          e69d03a8b40d35d53939866ad7e28bddc4cd36144aa6b26910e9beaddd7de8a8  ci/pdf-sdk273/check.py
+          END
+          { echo .github/workflows/duo-pdf-sdk273.yml; cut -c67- ../inputs; } | LC_ALL=C sort > ../allow
+          git diff --name-only "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          git diff --name-only --diff-filter=A "$parent" HEAD | LC_ALL=C sort | cmp - ../allow
+          test -z "$(find ci/pdf-sdk273 -type l -print)"
+          shasum -a 256 -c ../inputs
+          phase=PINNED_BASE
+          cp -R ci/pdf-sdk273 ../inputs-copy
+          git checkout -q --detach "$base"
+          test "$(git rev-parse HEAD)" = "$base"
+          test ! -e ci/pdf-sdk273
+          mv ../inputs-copy ci/pdf-sdk273
+          shasum -a 256 -c ../inputs
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py' | shasum -a 256 -c -
+          printf 'INPUTS OK\n' >&3
+          phase=PATCH
+          git apply --check --whitespace=error ci/pdf-sdk273/PDF-76b6087.patch
+          git apply --whitespace=error ci/pdf-sdk273/PDF-76b6087.patch
+          printf 'PATCH OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=SDK_CHECK
+          result=pass
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 \
+            python3 -I -B ci/pdf-sdk273/check.py "$GITHUB_RUN_ID" "$GITHUB_SHA" || result=fail
+          phase=SEAL
+          test -f ../result.json && test ! -L ../result.json || exit 1
+          test -s ../result.json
+          test "$(wc -c < ../result.json)" -le 131072
+          ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age ../result.json 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/pdf-sdk-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/pdf-sdk-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/pdf-sdk-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pdf-sdk273-${{ github.run_id }}
+          path: ${{ runner.temp }}/pdf-sdk-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the preflight outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/pdf-sdk-failed"
