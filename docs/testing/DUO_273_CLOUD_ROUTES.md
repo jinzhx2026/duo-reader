@@ -1,5 +1,11 @@
 # iPhone Duo 27.3 云端验收路线（2026-12-25）
 
+## 09:20 实测更新（北京时间）
+
+- **GitHub 标准云机的 27.3 能力已通过。** [复测原记录](https://github.com/jinzhx2026/duo-reader/actions/runs/51698252672/job/159813127581)确认同一台 Apple Silicon 主机已安装官方 iOS 27.3（24C64），启动原生 Duo `iPhone19,4`，补装匹配的 Metal Toolchain 27C47 后成功编译并链接最小着色器。每台新 VM 仍须检查。无产品测试或产品录屏。
+- **原片须走私有路径。** [私有标准 `xcode-27`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-private-repositories)是候选，但已实际核对本月私有计算免费额度用尽、超额付费被阻止；未更改设置。公开仓库的 GitHub 构建产物不等于私有记录。额度刷新后，可先在独立私有 CI 用非产品小文件证明私有下载，再固定验证分支提交实录。不切换账户、不降到 27.2、不改产品主分支。
+- **其他云提供商。** [GitLab](https://docs.gitlab.com/ci/runners/hosted_runners/macos/)正常的托管 macOS 私有路径要求付费层；[Semaphore 镜像](https://docs.semaphore.io/reference/os-apple)目前公布 Xcode/iOS 27.0，[免费计划也不能建私有项目](https://docs.semaphore.io/getting-started/faq)。两条不作替代。Codemagic 额度刷新后的单项仍为已知最快的私有原片路线；若其他免费合规路径先通过则立即采用。
+
 ## 09:00 实测更新（北京时间）
 
 - **派机与工具链分别判断。** 12 月 12 日同时分到的两台 `xcode-27-arm64` 跑的是 Xcode 27.1。最新[双路对照](https://github.com/jinzhx2026/duo-reader/actions/runs/51694130341)中，`macos-26` 未分配托管机，平台报告 ARM Mac 容量限制；`xcode-27` 分到机器并实际启动 iPhone 17 / iOS 27.2，只是能力对照，不是产品测试。不需要因为这些结果换账号；平台内部调度原因未证实。
