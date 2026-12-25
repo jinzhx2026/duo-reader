@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == 'e7904ee76651c931520b99cc07e49b99be799f3c' &&
-      github.event.head_commit.message == 'Pin the iPhone note product snapshot independently of workflow history'
+      github.event.before == 'd2da7d343af0638faac6b16adc749201e73a8da1' &&
+      github.event.head_commit.message == 'Fetch the note snapshot through a single verified history'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -37,19 +37,20 @@ jobs:
           compile_sha=244c00452cc12ce712e54314a0bd16b1a101ddc5
           base=4486b311b4510a518055fad69159033639a56117
           export GIT_TERMINAL_PROMPT=0
+          phase=PRODUCT_HISTORY
           git init -q repo
-          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=12 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           test "$(git -C repo rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -C repo merge-base --is-ancestor "$base" "$GITHUB_SHA"
+          git -C repo cat-file -e "$base^{tree}"
+          printf '%s OK\n' "$phase" >&3
+          phase=PINNED_DRIVER
           git -C repo show "$GITHUB_SHA:ci/seal_phone_note_evidence.py" > seal.py
           echo '70e6534f4c3b0b323794682f13853db6b74f98078ab8f9c7aaaec4723a623008  seal.py' | shasum -a 256 -c -
-          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$compile_sha"
-          test "$(git -C repo rev-parse FETCH_HEAD)" = "$compile_sha"
-          phase=PRODUCT_SNAPSHOT
-          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=1 https://github.com/jinzhx2026/duo-reader.git "$base"
-          test "$(git -C repo rev-parse FETCH_HEAD)" = "$base"
-          printf '%s OK\n' "$phase" >&3
-          phase=BOOTSTRAP
-          git -C repo show "$compile_sha:ci/compile_inner_ticks.py" > check.py
+          git init -q driver
+          git -C driver -c credential.helper= fetch --quiet --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$compile_sha"
+          test "$(git -C driver rev-parse FETCH_HEAD)" = "$compile_sha"
+          git -C driver show "$compile_sha:ci/compile_inner_ticks.py" > check.py
           echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
           export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
           printf '%s OK\n' "$phase" >&3
