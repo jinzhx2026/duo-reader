@@ -24,3 +24,7 @@
 **PDF**：`.github/workflows/duo-pdf-sdk273.yml` + `ci/pdf-sdk273/check.py`。原生 SDK 类型检查、macOS PDFKit 文字层/纯图片样本、iOS 应用/分享扩展/XCTest 编译均分开。首轮 [51760110615](https://github.com/jinzhx2026/duo-reader/actions/runs/51760110615) 从编译器确认视图状态 `error` 被普通 catch 隐式错误遮挡，已用 `self.error` 作单点修复候选。该入口不启动手机模拟器。UI 后续至少覆盖正式选择两份原件、精确字节、原版、可选重排、按书重开；纯图 PDF 禁用重排，不把扫描件打成 OCR 通过。DOCX 独立处理，旧 DOC 不跟 DOCX 一起算通过。
 
 **TXT（D09）**：[`.github/workflows/duo-d09-root.yml`](../../.github/workflows/duo-d09-root.yml) 验证入口与 `ci/d09/` 的实际供件、录屏和断言脚本；从 [有效供件对照 51744717785](https://github.com/jinzhx2026/duo-reader/actions/runs/51744717785) 对回工作流文件。系统供件先用「存储到文件」→「我的 iPhone」根目录，再用系统选回并核对 80 个字节。别重复嵌套目录死路。正式产品路径：书架 → 馆藏管理 → 本地 → Apple 选择器 → 选确切文件 → 返回回调 → 副本 SHA 和入馆索引 → 打开同一原文段 → 显示听书入口。旧跑观察到白弹层；串联展示候选在 [51752445342](https://github.com/jinzhx2026/duo-reader/actions/runs/51752445342) 在馆藏前就失联，未触发选择器，不能判是否修好；[51756435815](https://github.com/jinzhx2026/duo-reader/actions/runs/51756435815) 未分配。后续先做短启动对照并取应用定向终止诊断，启动稳定再跑完整正式流程；取消、多选、Duo、可听首声各自取证。
+
+### PDF 编译确认后的实际接续
+
+[51764262764](https://github.com/jinzhx2026/duo-reader/actions/runs/51764262764) 的 SDK、原生 PDFKit 样本、全量编译和产物阶段均通过。不要为再次确认编译而自动重复；界面测试用已修正的候选（验证分支 `ci/pdf-sdk273/PDF-76b6087.patch`），而不是首次的归档候选。先确认共用正式入口：以同一 iPhone 17 27.3 在干净条件下跑短启动对照，不预跑供件，只做「启动 → 书架 → 馆藏」。进不到馆藏时先对比进程/动画/资源与 XCTest 失联，保存限定诊断和原片。只有能进馆藏，才进入 Files、选择、导入、阅读的分段验收。
