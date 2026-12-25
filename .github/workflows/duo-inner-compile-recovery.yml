@@ -1,0 +1,46 @@
+name: Inner observer compile allocation recovery
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-inner-compile-recovery.yml]
+permissions: {}
+concurrency:
+  group: duo-inner-compile-only
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'd25586e909f9e4ad4373b2398a53b2d310b83b65' &&
+      github.event.head_commit.message == 'Retry unallocated inner compile [duo-allocation-recovery]'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Native compile checks
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          trap 'echo "BOOTSTRAP FAIL" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/ticks.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          export GIT_TERMINAL_PROMPT=0
+          compile_sha=244c00452cc12ce712e54314a0bd16b1a101ddc5
+          git init -q repo
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=3 \
+            https://github.com/jinzhx2026/duo-reader.git "$compile_sha"
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$compile_sha"
+          git -C repo show "$compile_sha:ci/compile_inner_ticks.py" > check.py
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
+          echo 'BOOTSTRAP OK' >&3
+          trap - ERR
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer \
+            GIT_TERMINAL_PROMPT=0 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 \
+            python3 -I -B check.py "$compile_sha" >&3 3>&-
