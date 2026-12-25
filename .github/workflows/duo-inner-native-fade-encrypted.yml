@@ -1,0 +1,106 @@
+name: Duo native inner shelf fade comparison
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-inner-native-fade-encrypted.yml]
+permissions: {}
+concurrency:
+  group: duo-inner-native-fade-encrypted-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '65bcdda3b0aa506befe5463323f3afac24be5289' &&
+      github.event.head_commit.message == 'Compare native inner shelf fade with sealed evidence'
+    runs-on: xcode-27
+    timeout-minutes: 28
+    steps:
+      - name: Native Duo verification and sealing
+        env:
+          RECIPIENT: age1cdgr3985pypxsgl6xjvrdkka7uwjl6vuwwhzd2lrvdgvjl7hmqes6xlave
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=BOOTSTRAP
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/duo-native.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/duo-sealed"
+          compile_sha=244c00452cc12ce712e54314a0bd16b1a101ddc5
+          base=6c05c5e24675d5152a2fd716dc01b8614218c753
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=1 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -C repo show "$GITHUB_SHA:ci/seal_inner_shelf_fade.py" > seal.py
+          echo '6b39bf736a7bcf2517a3230675f3d2e0fc5d1fc26ff63d9ab2042776da7192f1  seal.py' | shasum -a 256 -c -
+          git -C repo -c credential.helper= fetch --quiet --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$compile_sha"
+          test "$(git -C repo rev-parse FETCH_HEAD)" = "$compile_sha"
+          git -C repo show "$compile_sha:ci/compile_inner_ticks.py" > check.py
+          echo 'bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  check.py' | shasum -a 256 -c -
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          printf '%s OK\n' "$phase" >&3
+          phase=PINNED_PREP
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" \
+            DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 python3 -B - "$compile_sha" <<'PY'
+          from pathlib import Path
+          import os, sys
+          import check
+          os.chdir('repo')
+          check.baseline(sys.argv[1])
+          for func in (check.inputs, check.apply, check.candidate, check.xcode,
+                       check.metal, check.generator_fetch, check.generator_install):
+              func()
+          import base64, hashlib, subprocess
+          patch = base64.b64decode("ZGlmZiAtLWdpdCBhL0R1b1JlYWRlci9TaGVsZlZpZXcuc3dpZnQgYi9EdW9SZWFkZXIvU2hlbGZWaWV3LnN3aWZ0Ci0tLSBhL0R1b1JlYWRlci9TaGVsZlZpZXcuc3dpZnQKKysrIGIvRHVvUmVhZGVyL1NoZWxmVmlldy5zd2lmdApAQCAtMjQ3LDExICsyNDcsMTggQEAKICAgICAgICAgICAgIGxldCBzaGluZVAgPSBjbGFtcDAxKCh0IC0gMC4xNSkgLyAwLjkpCiAgICAgICAgICAgICBsZXQgb3BlblAgPSBlYXNlKCh0IC0gMC41NSkgLyAwLjg1KQogICAgICAgICAgICAgbGV0IGZhZGUgPSBsb29waW5nID8gY2xhbXAwMSgodCAtIDMuMDUpIC8gMC4zKSA6IDAKKyAgICAgICAgICAgIC8vIExldCB0aGUgcmVhbCBzaGVsZiByZWNlZGUgZHVyaW5nIHRoZSBuYXRpdmUgaW5uZXItc2NyZWVuIGNvdmVyIHR1cm4sCisgICAgICAgICAgICAvLyByYXRoZXIgdGhhbiByZXBsYWNpbmcgaXQgd2l0aCBibGFjayBiZWZvcmUgdGhlIGNvdmVyIHJlYWNoZXMgaXRzIGVkZ2UuCisgICAgICAgICAgICBsZXQgYmxlbmRzRHVvSW5uZXJTaGVsZiA9ICFsb29waW5nICYmICFyZWR1Y2VNb3Rpb24gJiYgbGF5b3V0LnNwcmVhZCAmJgorICAgICAgICAgICAgICAgIHZpZXdwb3J0LnNvdXJjZSA9PSAiYXBpIiAmJiB2aWV3cG9ydC5oaW5nZS5zdGF0dXMgPT0gLm9wZW4KKyAgICAgICAgICAgIGxldCBzaGVsZlBoYXNlID0gY2xhbXAwMSgodCAtIDAuNDYpIC8gMC43NCkKKyAgICAgICAgICAgIGxldCBzaGVsZkRhcmtlbmluZyA9IGJsZW5kc0R1b0lubmVyU2hlbGYKKyAgICAgICAgICAgICAgICA/IHNoZWxmUGhhc2UgKiBzaGVsZlBoYXNlICogKDMgLSAyICogc2hlbGZQaGFzZSkgOiBhcHBlYXIKICAgICAgICAgICAgIEdlb21ldHJ5UmVhZGVyIHsgZ2VvIGluCiAgICAgICAgICAgICAgICAgbGV0IGJvb2tXID0gbWluKGdlby5zaXplLndpZHRoICogMC40MjUsIGdlby5zaXplLmhlaWdodCAqIDAuNTIsIDI4NCkKICAgICAgICAgICAgICAgICBsZXQgYm9va0ggPSBib29rVyAqIDEuNjAKICAgICAgICAgICAgICAgICBaU3RhY2sgewotICAgICAgICAgICAgICAgICAgICBDb2xvci5ibGFjay5vcGFjaXR5KGFwcGVhciAqICgxIC0gZmFkZSkpLmlnbm9yZXNTYWZlQXJlYSgpCisgICAgICAgICAgICAgICAgICAgIENvbG9yLmJsYWNrLm9wYWNpdHkoc2hlbGZEYXJrZW5pbmcgKiAoMSAtIGZhZGUpKS5pZ25vcmVzU2FmZUFyZWEoKQogICAgICAgICAgICAgICAgICAgICBsZWF2ZXModmlld3BvcnQsIGluc2V0cywgd2lkdGg6IGJvb2tXLCBoZWlnaHQ6IGJvb2tILAogICAgICAgICAgICAgICAgICAgICAgICAgICAgb3Blbjogb3BlblAsIHNoaW5lOiBzaGluZVAsIGFwcGVhcjogYXBwZWFyKQogICAgICAgICAgICAgICAgICAgICAgICAgLm9wYWNpdHkoMSAtIGZhZGUpCg==", validate=True)
+          assert hashlib.sha256(patch).hexdigest() == "5a3dc9ba2b3304a863016486a365227d0ee83be5f4cfd8b06b28919495347f79"
+          subprocess.run(["git","apply","--check","--whitespace=error","-"],input=patch,check=True)
+          subprocess.run(["git","apply","--whitespace=error","-"],input=patch,check=True)
+          assert hashlib.sha256(Path("DuoReader/ShelfView.swift").read_bytes()).hexdigest() == "d04bd137f36bbf3adeb0caef4c7a579ededb42aed054715a081eadb909aaf478"
+          assert check.git("diff","--name-only","--").splitlines() == [
+              "DuoReader/DemoTimeline.swift","DuoReader/LibraryView.swift","DuoReader/ShelfView.swift"]
+          check.candidate()
+          PY
+          printf '%s OK\n' "$phase" >&3
+          phase=RUNTIME
+          if ! xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'; then
+            xcodebuild -downloadPlatform iOS -buildVersion 27.3
+          fi
+          xcrun simctl list runtimes | grep -F 'com.apple.CoreSimulator.SimRuntime.iOS-27-3' | grep -vq '(unavailable'
+          printf '%s OK\n' "$phase" >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o age.tar.gz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  age.tar.gz' | shasum -a 256 -c -
+          tar -xzf age.tar.gz age/age
+          test "$(./age/age --version)" = v1.3.1
+          printf '%s OK\n' "$phase" >&3
+          phase=NATIVE_RECORDING
+          (
+            cd repo
+            env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+              LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+              CM_COMMIT="$GITHUB_SHA" GIT_TERMINAL_PROMPT=0 bash ci/verify_natural_open.sh "$base" inner
+          )
+          printf '%s OK\n' "$phase" >&3
+          phase=SEALED_EVIDENCE
+          sealed=$(python3 -I -B seal.py "$temp/repo/citation-proof" "$RUNNER_TEMP/duo-sealed/duo-inner-evidence.age" \
+            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$RECIPIENT" "$temp/age/age")
+          [[ "$sealed" =~ ^SEALED[[:space:]][0-9a-f]{64}$ ]]
+          printf '%s\n' "$sealed" >&3
+      - name: Transfer one encrypted bundle only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: duo-inner-sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/duo-sealed/duo-inner-evidence.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
