@@ -30,6 +30,36 @@ rc=0
 python3 -I -B ci/d09/d09.py record "$1" || rc=1
 python3 -I -B ci/d09/d09.py collect || rc=1
 xcrun xcresulttool get test-results summary --path "$out/Phone.xcresult" > "$out/summary.json" || rc=1
+if [[ "$rc" != 0 ]]; then
+  python3 -B - <<'ENTER_DIAGNOSTICS' || true
+import os, pathlib, subprocess, re, time
+print("D09_BOUNDED_TERMINATION_DIAGNOSTICS", flush=True)
+home = pathlib.Path.home()
+device = home / "Library/Developer/CoreSimulator/Devices" / os.environ["PHONE_UDID"]
+paths = (home / "Library/Logs/DiagnosticReports", device / "data/Library/Logs/CrashReporter")
+count = 0
+for folder in paths:
+    for file in sorted(folder.glob("DuoReader*.ips"))[-4:]:
+        if file.is_symlink() or not file.is_file() or time.time() - file.stat().st_mtime > 1200:
+            continue
+        if count == 2:
+            break
+        count += 1
+        print("D09_APP_IPS", file.name, flush=True)
+        with file.open("rb") as fh:
+            print(fh.read(32768).decode("utf8", "replace"), flush=True)
+try:
+    result = subprocess.run(["xcrun","simctl","spawn",os.environ["PHONE_UDID"],"log","show",
+        "--last","12m","--style","compact","--predicate",
+        '(process == "DuoReader") OR (eventMessage CONTAINS[c] "com.jin.duoreader" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "crash"))'],
+        capture_output=True, timeout=18)
+    rows = result.stdout.decode("utf8","replace").splitlines()
+    relevant = [r for r in rows if re.search(r"terminat|exited|crash|watchdog|assert|fatal|exception|metal|GPU|jetsam",r,re.I)]
+    print("\n".join(relevant[-60:])[-24000:], flush=True)
+except (OSError, subprocess.TimeoutExpired):
+    print("D09 simulator log query unavailable", flush=True)
+ENTER_DIAGNOSTICS
+fi
 test "$rc" = 0
 xcrun swift ci/phone_decode.swift > "$out/pts.txt"
 python3 -I -B ci/d09/d09.py validate

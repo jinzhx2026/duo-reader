@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '76b6087eb5129e3bfd2a2b0ccca35e9adc12bdb4' &&
-      github.event.head_commit.message == 'Requeue unchanged D09 picker candidate after allocation cancellation'
+      github.event.before == 'fbc0e775c05521dbcf2e34fbdea294fbe5fb4008' &&
+      github.event.head_commit.message == 'Capture the D09 app termination before the picker'
     runs-on: xcode-27
     timeout-minutes: 28
     steps:
@@ -41,7 +41,7 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           base=c4f83c9b08b3240cb29fa2960bde7180ad2a9735
-          test "$(git show -s --format=%P HEAD)" = "76b6087eb5129e3bfd2a2b0ccca35e9adc12bdb4"
+          test "$(git show -s --format=%P HEAD)" = "fbc0e775c05521dbcf2e34fbdea294fbe5fb4008"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871  DuoReader/PersonalShelf.swift
@@ -50,9 +50,9 @@ jobs:
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
-          21ccbd8a59a7eab918635122f0302c2a4e75526538093064cc734f319ce9cf6d  ci/d09/run.sh
+          d88315113c97ccd772e952bf34de8f49b53634fe79f6c78bcc444eef3308a4ad  ci/d09/run.sh
           END
-          { echo .github/workflows/duo-d09-root.yml; head -n 4 ../inputs | cut -c67-; } | LC_ALL=C sort > ../allow
+          { echo .github/workflows/duo-d09-root.yml; head -n 4 ../inputs | cut -c67-; echo ci/d09/run.sh; } | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           git diff --name-only --diff-filter=M "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           shasum -a 256 -c ../inputs
