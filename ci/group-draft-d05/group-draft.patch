@@ -1,0 +1,230 @@
+diff --git a/DuoReader/GroupDraftPolicy.swift b/DuoReader/GroupDraftPolicy.swift
+new file mode 100644
+index 0000000..dd073da
+--- /dev/null
++++ b/DuoReader/GroupDraftPolicy.swift
+@@ -0,0 +1,80 @@
++import Foundation
++
++/// A classification draft carries its original identity and value. A
++/// position is resolved against the latest order only when saving.
++enum GroupDraftPolicy {
++    struct Row: Equatable {
++        let id: String
++        let name: String
++        let words: [String]
++    }
++
++    enum Intent {
++        case create(id: String)
++        case edit(original: Row)
++    }
++
++    enum Issue: Equatable {
++        case emptyName, longName, duplicateName
++        case invalidIdentity, identityConflict, staleEdit, ambiguousCatalog
++    }
++
++    enum Mutation: Equatable {
++        case insert(Row)
++        case replace(index: Int, row: Row)
++    }
++
++    enum Decision: Equatable {
++        case ready(Mutation)
++        case rejected(Issue)
++    }
++
++    static func trimmed(_ name: String) -> String {
++        name.trimmingCharacters(in: .whitespacesAndNewlines)
++    }
++
++    static func words(_ keywords: String) -> [String] {
++        var result = [String]()
++        for raw in keywords.components(separatedBy: CharacterSet(charactersIn: "，,、;；\n")) {
++            let value = trimmed(raw).lowercased()
++            if !value.isEmpty && !result.contains(value) { result.append(value) }
++        }
++        return result
++    }
++
++    static func evaluate(_ intent: Intent, name: String, keywords: String, current: [Row]) -> Decision {
++        guard Set(current.map(\.id)).count == current.count else { return .rejected(.ambiguousCatalog) }
++        let id: String
++        let position: Int?
++        let existing: Row?
++        switch intent {
++        case .create(let newID):
++            id = newID
++            guard !id.isEmpty && id != "inbox" else { return .rejected(.invalidIdentity) }
++            guard !current.contains(where: { $0.id == id }) else { return .rejected(.identityConflict) }
++            position = nil
++            existing = nil
++        case .edit(let original):
++            id = original.id
++            guard !id.isEmpty else { return .rejected(.invalidIdentity) }
++            // Moving an unchanged classification is fine. Losing or
++            // changing its original value requires reopening the editor.
++            guard let index = current.firstIndex(where: { $0.id == id }),
++                  current[index] == original else { return .rejected(.staleEdit) }
++            position = index
++            existing = current[index]
++        }
++        let title = trimmed(name)
++        guard !title.isEmpty else { return .rejected(.emptyName) }
++        guard title.count <= 24 else { return .rejected(.longName) }
++        guard !current.contains(where: {
++            $0.id != id && $0.name.localizedCaseInsensitiveCompare(title) == .orderedSame
++        }) else { return .rejected(.duplicateName) }
++        // The default inbox has no keyword editor. Its invisible data
++        // cannot be normalized or overwritten by a name-only edit.
++        let storedWords = id == "inbox" ? (existing?.words ?? []) : words(keywords)
++        let row = Row(id: id, name: title, words: storedWords)
++        if let position { return .ready(.replace(index: position, row: row)) }
++        return .ready(.insert(row))
++    }
++}
+diff --git a/DuoReader/GroupEditor.swift b/DuoReader/GroupEditor.swift
+index 8309ee2..5ebdd6b 100644
+--- a/DuoReader/GroupEditor.swift
++++ b/DuoReader/GroupEditor.swift
+@@ -19,7 +19,7 @@ struct CollectionBack: View {
+ 
+ struct GroupEditor: View {
+     @EnvironmentObject private var store: CollectionStore
+-    @State private var draft: StackGroup?
++    @State private var draft: CategoryDraft?
+     @State private var erase: StackGroup?
+     @State private var sorting = false
+     @Environment(\.accessibilityReduceMotion) private var reduced
+@@ -65,7 +65,7 @@ struct GroupEditor: View {
+                             shift(group, up: false)
+                         }
+                     } else {
+-                        Button { draft = group } label: {
++                        Button { draft = CategoryDraft(group: group, isNew: false) } label: {
+                             HStack {
+                                 VStack(alignment: .leading) {
+                                     Text(group.name).foregroundStyle(.primary)
+@@ -85,7 +85,7 @@ struct GroupEditor: View {
+                     }
+                 }
+                 Button("新建分类", systemImage: "plus") {
+-                    draft = StackGroup(id: UUID().uuidString, name: "", words: [])
++                    draft = CategoryDraft(group: StackGroup(id: UUID().uuidString, name: "", words: []), isNew: true)
+                 }.accessibilityIdentifier("add-category")
+             }
+         }
+@@ -94,7 +94,7 @@ struct GroupEditor: View {
+         .navigationBarBackButtonHidden()
+         .toolbar(.hidden, for: .navigationBar)
+         .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "整理分馆") }
+-        .sheet(item: $draft) { group in GroupForm(group: group) }
++        .sheet(item: $draft) { draft in GroupForm(group: draft.group, isNew: draft.isNew) }
+         .alert("删除分类？书籍将移到待整理区，文件会保留。", isPresented: Binding(
+             get: { erase != nil }, set: { if !$0 { erase = nil } }), presenting: erase) { group in
+             Button("取消", role: .cancel) {}
+@@ -105,8 +105,15 @@ struct GroupEditor: View {
+     }
+ }
+ 
++private struct CategoryDraft: Identifiable {
++    let group: StackGroup
++    let isNew: Bool
++    var id: String { group.id }
++}
++
+ private struct GroupForm: View {
+     let group: StackGroup
++    let isNew: Bool
+     @EnvironmentObject private var store: CollectionStore
+     @Environment(\.dismiss) private var dismiss
+     @State private var name: String
+@@ -114,14 +121,43 @@ private struct GroupForm: View {
+     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+     @AppStorage("desk.quiet") private var quiet = false
+     @State private var keywords: String
+-    init(group: StackGroup) {
++    init(group: StackGroup, isNew: Bool) {
+         self.group = group
++        self.isNew = isNew
+         _name = State(initialValue: group.name)
+         _keywords = State(initialValue: group.words.joined(separator: "，"))
+     }
+-    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+-    private var duplicate: Bool {
+-        store.index.groups.contains { $0.id != group.id && $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }
++    private var trimmed: String { GroupDraftPolicy.trimmed(name) }
++    private func snapshot(_ group: StackGroup) -> GroupDraftPolicy.Row {
++        .init(id: group.id, name: group.name, words: group.words)
++    }
++    private var decision: GroupDraftPolicy.Decision {
++        let intent: GroupDraftPolicy.Intent = isNew ? .create(id: group.id) : .edit(original: snapshot(group))
++        return GroupDraftPolicy.evaluate(intent, name: name, keywords: keywords, current: store.index.groups.map(snapshot))
++    }
++    private var canSave: Bool {
++        if case .ready = decision { return true }
++        return false
++    }
++    private var needsReopen: Bool {
++        switch decision {
++        case .rejected(.staleEdit), .rejected(.identityConflict), .rejected(.invalidIdentity), .rejected(.ambiguousCatalog):
++            return true
++        default: return false
++        }
++    }
++    private func save() {
++        // Re-evaluate against the synchronous current store, not just the
++        // disabled state captured during a previous SwiftUI render.
++        guard case .ready(let mutation) = decision else { return }
++        if store.change({ data in
++            switch mutation {
++            case .insert(let row):
++                data.groups.insert(StackGroup(id: row.id, name: row.name, words: row.words), at: 0)
++            case .replace(let index, let row):
++                data.groups[index] = StackGroup(id: row.id, name: row.name, words: row.words)
++            }
++        }) { dismiss() }
+     }
+     var body: some View {
+         NavigationStack {
+@@ -165,7 +201,8 @@ private struct GroupForm: View {
+                         }.accessibilityIdentifier("preset-" + preset)
+                     }
+                 }
+-                if duplicate { Text("这个名称已被使用").foregroundStyle(.orange) }
++                if decision == .rejected(.duplicateName) { Text("这个名称已被使用").foregroundStyle(.orange) }
++                if needsReopen { Text("分类已发生变化，请取消后重新编辑。").foregroundStyle(.orange) }
+                 if trimmed.count > 24 { Text("最多 24 个字符").foregroundStyle(.orange) }
+                 if group.id != "inbox" {
+                     Section("自动分类关键词 · 用逗号分隔") {
+@@ -174,26 +211,15 @@ private struct GroupForm: View {
+                     }
+                 }
+             }
+-            .navigationTitle(group.name.isEmpty ? "新建分类" : "编辑分类")
++            .navigationTitle(isNew ? "新建分类" : "编辑分类")
+             .toolbar {
+                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                 ToolbarItem(placement: .confirmationAction) {
+-                    Button("保存") {
+-                        var words = [String]()
+-                        for raw in keywords.components(separatedBy: CharacterSet(charactersIn: "，,、;；\n")) {
+-                            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+-                            if !value.isEmpty && !words.contains(value) { words.append(value) }
+-                        }
+-                        let updated = StackGroup(id: group.id, name: trimmed, words: words)
+-                        if store.change({ data in
+-                            if let i = data.groups.firstIndex(where: { $0.id == group.id }) { data.groups[i] = updated }
+-                            else { data.groups.insert(updated, at: 0) }
+-                        }) { dismiss() }
+-                    }.disabled(trimmed.isEmpty || trimmed.count > 24 || duplicate)
++                    Button("保存", action: save).disabled(!canSave)
+                     .accessibilityIdentifier("category-save")
+                 }
+             }
+         }
+-        .onAppear { if group.name.isEmpty { editingName = true } }
++        .onAppear { if isNew { editingName = true } }
+     }
+ }

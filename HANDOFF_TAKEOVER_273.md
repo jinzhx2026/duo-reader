@@ -776,3 +776,12 @@ Share+短宿主帮助真实原生仍是独立任务，未混同OS Open。新休�
 ### 22:46 独立产品模块 D06 地区请求回调隔离修复候选（2026-12-26）
 
 用户要求不仅并行验收，也并行开发互不依赖的新功能/缺陷。D06审查发现具体source竞态：RegionLocator复用同一CLLocationManager，旧排队的didFailWithError在新请求checking时可能使用当前generation错误完成；更新时间过滤不能核对实际delegate发送者。新 `ci/source-policy-route-draft` 单文件产品补丁候选（正式 SourcePolicy.swift 未改）：拆开长期授权 observer 与每次实际请求唯一 manager；取消先清 active identity 再解除delegate/停止，成功/失败及异步geocode前后核对实际manager与generation，拒绝迟到旧回调。保持地区判据、语言、原book catalog、版权范围/文案、会话和原始timestamp限制不变，不请求新供应商/下载或声称地区可用。准确preSHA 35461b1e43edec67c4a142beb3b5ca9dd3b040f58ba6e32ea8ca7cc9094dcd3f→post cc81fe1e9f6dce4cb98c1c459d8978f8ae31b1a25d0b9ed02eff87546c1e9c1d，root3项实际隔离patch/结构测试过；Swift fixture已提供，Linux无编译器，CoreLocation真机/Swift仍待，不将source race称实测出现。其他五个独立产品模块仍并行；不碰当前唯一PDF原生入口，正式基线仍锁定。
+
+### 22:50 三个独立产品模块源码候选（2026-12-26）
+
+唯一PDF 180m原生任务[51962903535](https://github.com/jinzhx2026/duo-reader/actions/runs/51962903535)仍排队，以下实为用户要求的其他功能开发，不是从等待凑验收：
+- E06 `ci/chapter-suggestions-draft` 新纯Foundation章末本地摘录建议模块源码及只增加新产品文件的patch（尚未接正式reader）：仅完整已访问UTF16句子、原文本/版本/引用精确，确定性主题择选至多五条且按原文字节去重；一次章末提示、主动再生成、取消/忽略和重新核验，禁止改阅读进度/笔记、不调用任何云或模型。缺失功能新增核心逻辑，实际显示range adapter/独立章末UI待接。4项源/合成离线根复验，提供真实Swift模型测试待编译，无正式产品路径修改。
+- D05 `ci/group-draft-d05`：具体源码缺陷，分类编辑旧稿保存时按当前id是否存在决定编辑或创建，已删除项可能被悄悄复活，别处已更新名称/关键词可被覆盖。明确新建/编辑原基线身份，缺失/修改/冲突拒绝；调序后编辑使用最新位置保持原ID/图案/未编辑字段；收件箱隐藏词及既有字数、重复名称、取消、减动不放宽。只涉及GroupEditor与新纯GroupDraftPolicy源的隔离patch，根在真正detached副本apply/check及5项合成测试过，独立Swift测试未编译，未发生真实UI复现。
+- B08 `ci/paper-haptic-draft`：具体source问题，原landingIntensity使用为防动画过冲而夹紧的Hermite斜率，快甩接近落页反而弱/速度贡献丢失；触点取可变onChanged，不稳绑定本次实际release。隔离修订使用真实释放速度/最后冻结grip独立于动画斜率、唯一landing/序列化impact、撤回和边界无震、安静/减弱动态/preview不震。仅SpreadReader/ReadingWindow两路径候选；不改变翻页接受或动画轨迹/时间，不宣称设备压力/硬件强度，5项源与确定性合成根复验通过，Swift fixture实际编译和真机触感另验。
+
+三项共14项离线复验，均为实际可应用的隔离Swift源码/patch及测试，不是正式产品变更。关联相对独立，让现有真实CI不被打断；后续需统一隔离Mac源码编译/相应原生行为验收后逐项正式整合。音频与馆藏恢复继续独立开发，所有候选无自动网络、无付费或主分支改动。

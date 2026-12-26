@@ -1,0 +1,166 @@
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -22,10 +22,15 @@
+     @State private var drag: CGFloat = 0
+     @State private var pickup: TurnPickup?
+     @State private var landing: PageLanding?
+-    @State private var pageImpact = 0
+-    @State private var landingStrength = 0.3
++    @State private var pageImpact = PageImpact.idle
+     @Environment(\.accessibilityReduceMotion) private var motionOff
+     @AppStorage("desk.quiet") private var silentDesk = false
++    private var reducedLandingFeedback: Bool {
++        #if targetEnvironment(simulator)
++        if ProcessInfo.processInfo.arguments.contains("-stillLab") { return true }
++        #endif
++        return motionOff
++    }
+     @State private var grabYNorm: CGFloat = 0.85
+     @Environment(\.displayScale) private var displayScale
+     @State private var renderer: PaperRenderer?
+@@ -104,21 +109,23 @@
+         }
+         .contentShape(Rectangle())
+         .simultaneousGesture(turnGesture(window), including: flipDemo ? .none : .all)
+-        .sensoryFeedback(.impact(weight: .light, intensity: landingStrength), trigger: pageImpact)
++        .sensoryFeedback(trigger: pageImpact) { old, new in
++            guard let intensity = new.feedbackIntensity(after: old, reduced: reducedLandingFeedback,
++                                                       quiet: silentDesk) else { return nil }
++            return .impact(weight: .light, intensity: intensity)
++        }
+         // Committing a turn must not depend on a particular display tick.
+         // A re-grab or layout change cancels this exact landing.
+-        .task(id: landing?.start) { @MainActor in
++        .task(id: landing?.id) { @MainActor in
+             guard let current = landing else { return }
+             let remaining = max(0, current.duration - Date().timeIntervalSince(current.start))
+             do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+-            guard !Task.isCancelled, landing?.start == current.start else { return }
++            guard !Task.isCancelled, landing?.id == current.id else { return }
+             drag = 0
+             landing = nil
+             if let target = current.target {
+-                if !motionOff && !silentDesk {
+-                    landingStrength = current.landingIntensity(grip: grabYNorm)
+-                    pageImpact += 1
+-                }
++                pageImpact = pageImpact.committing(current, reduced: reducedLandingFeedback,
++                                                   quiet: silentDesk)
+                 page = target
+             }
+         }
+@@ -154,11 +161,8 @@
+                     pickup = current.pickup(at: value.time, translation: value.translation, corner: grabYNorm)
+                     landing = nil
+                 }
+-                let initial = format.stacked ? value.startLocation.x : value.startLocation.y
+-                let travel = format.stacked ? value.translation.width : value.translation.height
+-                let cross = initial + min(64, max(-64, travel)) * 0.38
+-                let location = min(1, max(0, cross / max(format.crossLength, 1)))
+-                grabYNorm = pickup?.grip(location, translation: value.translation) ?? location
++                grabYNorm = PageLanding.grip(start: value.startLocation, translation: value.translation,
++                                             format: format, pickup: pickup)
+                 let amount = min(1, max(-1, turnAmount(value.translation)))
+                 drag = window.target(for: amount) == nil ? 0 : amount
+             }
+@@ -166,11 +170,14 @@
+                 guard canStartTurn(value) else { drag = 0; return }
+                 let end = min(1, max(-1, turnAmount(value.translation)))
+                 let projected = turnAmount(value.predictedEndTranslation)
++                let releasedGrip = PageLanding.grip(start: value.startLocation, translation: value.translation,
++                                                    format: format, pickup: pickup)
+                 pickup = nil
+                 guard window.target(for: end) != nil else { drag = 0; return }
++                grabYNorm = releasedGrip
+                 drag = end
+                 let release = PageLanding(start: Date(), from: end, projected: projected, window: window,
+-                                          speed: format.turnSpeed(value.velocity, at: end))
++                                          speed: format.turnSpeed(value.velocity, at: end), grip: releasedGrip)
+                 landing = release
+                 #if targetEnvironment(simulator)
+                 if ProcessInfo.processInfo.arguments.contains("-turnAudit") {
+--- a/DuoReader/ReadingWindow.swift
++++ b/DuoReader/ReadingWindow.swift
+@@ -90,6 +90,7 @@
+ 
+ /// Signed turn progress: positive toward the next page, negative toward the previous.
+ struct PageLanding {
++    let id = UUID()
+     let start: Date
+     let from: CGFloat
+     let to: CGFloat
+@@ -97,14 +98,22 @@
+     let duration: TimeInterval
+ 
+     let initialSlope: CGFloat
++    // Haptic strength follows the actual directed release speed, independent
++    // of the Hermite animation tangent and how much travel remains.
++    let releaseSpeedAlong: CGFloat
++    let releaseGrip: CGFloat
+ 
+-    init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow, speed: CGFloat = 0) {
++    init(start: Date, from: CGFloat, projected: CGFloat, window: ReadingWindow, speed: CGFloat = 0,
++         grip: CGFloat = 0.5) {
+         self.start = start
+         self.from = from
+         let projectedScreenTravel = (from > 0 ? projected : -projected) * (window.spread || from < 0 ? 1 : 2)
+         let advance = projectedScreenTravel > 0.35
+         target = advance ? window.target(for: from) : nil
+         to = target == nil ? 0 : (from > 0 ? 1 : -1)
++        releaseGrip = Self.normalizedGrip(grip)
++        releaseSpeedAlong = target != nil && speed.isFinite
++            ? max(0, from > 0 ? speed : -speed) : 0
+         let distance = abs(to - from)
+         let along = speed.isFinite ? max(0, to > from ? speed : -speed) : 0
+         let resting = 0.12 + 0.24 * Double(distance)
+@@ -118,9 +127,24 @@
+     // along the completed turn, never the speed of a retreating finger.
+     func landingIntensity(grip: CGFloat) -> Double {
+         guard target != nil else { return 0 }
+-        let edge = min(1, abs(2 * Double(grip) - 1))
+-        let flick = min(1, Double(initialSlope * abs(to - from)) / max(duration * 4, 0.001))
++        let edge = abs(2 * Double(Self.normalizedGrip(grip)) - 1)
++        let flick = min(1, Double(releaseSpeedAlong) / 4)
+         return 0.24 + 0.15 * (1 - edge) + 0.14 * flick
++    }
++
++    static func normalizedGrip(_ grip: CGFloat) -> CGFloat {
++        grip.isFinite ? min(1, max(0, grip)) : 0.5
++    }
++
++    // The same damped cross-axis geometry used while rendering the curl
++    // is sampled again at onEnded, including the existing pickup blend.
++    static func grip(start: CGPoint, translation: CGSize, format: ReaderLayout,
++                     pickup: TurnPickup?) -> CGFloat {
++        let initial = format.stacked ? start.x : start.y
++        let travel = format.stacked ? translation.width : translation.height
++        let cross = initial + min(64, max(-64, travel)) * 0.38
++        let location = normalizedGrip(cross / max(format.crossLength, 1))
++        return normalizedGrip(pickup?.grip(location, translation: translation) ?? location)
+     }
+ 
+     // A new drag takes over at the interpolated position, even when
+@@ -141,3 +165,23 @@
+         return from + (to - from) * min(1, max(0, u))
+     }
+ }
++
++/// The impact trigger captures both a distinct landing event and its exact
++/// strength. Equal consecutive strengths still generate distinct events.
++struct PageImpact: Equatable {
++    let sequence: UInt64
++    let intensity: Double
++    static let idle = PageImpact(sequence: 0, intensity: 0)
++
++    func committing(_ landing: PageLanding, reduced: Bool, quiet: Bool) -> Self {
++        guard !reduced, !quiet, landing.target != nil else { return self }
++        return PageImpact(sequence: sequence &+ 1,
++                          intensity: landing.landingIntensity(grip: landing.releaseGrip))
++    }
++
++    func feedbackIntensity(after previous: Self, reduced: Bool, quiet: Bool) -> Double? {
++        guard !reduced, !quiet, sequence != previous.sequence,
++              intensity.isFinite, intensity > 0 else { return nil }
++        return intensity
++    }
++}
