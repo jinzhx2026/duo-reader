@@ -76,3 +76,8 @@
 
 - D10 [51985163391](https://github.com/jinzhx2026/duo-reader/actions/runs/51985163391) 真实121回归全部过、真实created事件和四检查构建命令返回，确切失败post-build check_manifest unexpected formal input，尚未binary检查、boot、UI或原片。双摘要和V4诊断认证+实际UUID清理确认，原件准备127路径复核。已并行修订生成物严格两plist审计，不放宽整体范围；A03独立native准备接续。
 - A07横竖屏/双页轴向未取消旧目录预览、D04移除末册旧架focus引向不存在/替换书架，两具体源码候选组合后精确35路径通过离线prepare和apply，32其余路径字节不变，新Swift及UI未跑。原第三批34入口不改，正式产品不合入。
+
+## 02:10 当前唯一真实原生作业（2026-12-27）
+
+- [51987691904](https://github.com/jinzhx2026/duo-reader/actions/runs/51987691904) job160738466768 实际Mac Setup成功、Verify and encrypt执行中。精确激活3d093c8e209da4e3058379ac5f5c7ed16027f483/tree4e11bdb64820af0f1f7658fb20864fb2f3c6f614，唯一 .github/workflows/duo-a03-geometry-phone-decoder-preflight.yml SHA256 fc533a66357c12d4331881d127e98021fc42c2022dbe30580c290e6f2b561f95。实际phone-only LTR/RTL、AX真实命中和页锚/未缩放几何、同次两原片严格采样与私下核验，未有本次结论，不证明真实Duo铰链。禁止同时领另一云Mac。
+- D10 V5 ci/archive-live-generated-v5-draft 独立源候选：生成前严格旧scope，实际两个XcodeGen后至两个build前只允许准确两份已知生成plist，原字节大小、语义、重复键、实际PBX lexical references（不冒充完整PBX设置解析）、原源码摘要和文件目录严格集；实际两个build后重复核验。D10实际V4差异路径未知，不宣称历史已证明。独立V5成功回执要求两份实际生成阶段记录、source-manifest与实际created UUID/时间及原片阶段顺序交叉绑定；失败仅可选有效prefix，旧V4真实异常绑定、精确cleanup和正向原片门槛不改。根25项新离线通过，代理实际浅256旧121+新25合计146通过，无本轮实际Mac或UI。后续新独立V5工作流受唯一native lease控制。
