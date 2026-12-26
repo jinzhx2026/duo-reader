@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '7aad400bf66d723a5801bb8c8eff4c7dacdea288' &&
-      github.event.head_commit.message == 'Verify integrated TXT import with original HEVC capture [duo-txt-combined]'
+      github.event.before == '7977e5f2c79fb308e3e6f9e84f1b0f2767e7f4b0' &&
+      github.event.head_commit.message == 'Retry integrated TXT after unassigned free Mac [duo-txt-combined-retry]'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -40,8 +40,8 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=7aad400bf66d723a5801bb8c8eff4c7dacdea288
-          test "$(git show -s --format=%P HEAD)" = "7aad400bf66d723a5801bb8c8eff4c7dacdea288"
+          base=7977e5f2c79fb308e3e6f9e84f1b0f2767e7f4b0
+          test "$(git show -s --format=%P HEAD)" = "7977e5f2c79fb308e3e6f9e84f1b0f2767e7f4b0"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
@@ -71,9 +71,9 @@ jobs:
           ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
           dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
           END
-          printf '%s\n' .github/workflows/duo-txt-combined-d09.yml HANDOFF_TAKEOVER_273.md ci/d09/d09.py ci/d09/run.sh ci/d09/test_d09.py | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-txt-combined-d09.yml | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-txt-combined-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
           git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
           shasum -a 256 -c ../inputs
