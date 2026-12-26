@@ -10,9 +10,9 @@ final class PDFDualRootTests: XCTestCase {
         query.matching(NSPredicate(format: "label IN %@", labels as NSArray)).firstMatch
     }
     private func ready(_ item: XCUIElement, _ stage: String, timeout: TimeInterval = 25) {
-        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage)
-        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage)
-        XCTAssertTrue(item.isEnabled, stage)
+        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage + "-exists")
+        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage + "-hittable")
+        XCTAssertTrue(item.isEnabled, stage + "-enabled")
     }
     private func tap(_ item: XCUIElement, _ stage: String) {
         ready(item, stage)
@@ -230,11 +230,17 @@ final class PDFDualRootTests: XCTestCase {
             mark("dual-import-" + name)
         }
         func closeToInventory(_ label: String) {
+            mark("dual-close-start-" + label)
             tap(reader.buttons["owned-close"], "close-" + label)
-            XCTAssertTrue(reader.buttons["pdf-next"].waitForNonExistence(timeout: 45))
+            mark("dual-close-returned-" + label)
+            XCTAssertTrue(reader.buttons["pdf-next"].waitForNonExistence(timeout: 45), "pdf-reader-gone-" + label)
+            mark("dual-reader-gone-" + label)
             ready(reader.buttons["personal-shelf"], "shelf-return-" + label, timeout: 60)
+            mark("dual-shelf-ready-" + label)
             tap(reader.buttons["personal-shelf"], "open-inventory-" + label)
+            mark("dual-inventory-tap-returned-" + label)
             ready(reader.buttons["personal-close"], "inventory-open-" + label)
+            mark("dual-inventory-ready-" + label)
         }
         let reflow = reader.buttons["pdf-reflow"]
         let fixed = reader.buttons["pdf-fixed"]

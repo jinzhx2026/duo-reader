@@ -130,5 +130,23 @@ class PDFReceiptTests(unittest.TestCase):
                 p.validate()
 
 
+    def test_hevc_rejects_missing_codec_or_nonmonotonic_pts(self):
+        with patch.object(p, "OUT", self.proof):
+            self.complete()
+            with self.assertRaisesRegex(RuntimeError, "HEVC recorder"):
+                p.validate(hevc=True)
+            path = self.proof / "clips.jsonl"
+            rows = [json.loads(row) for row in path.read_text().splitlines()]
+            for row in rows:
+                if row["phase"] == "request":
+                    row["codec"] = "hevc"
+            path.write_text("\n".join(json.dumps(r) for r in rows))
+            p.validate(hevc=True)
+            with (self.proof / "pts.txt").open("a") as stream:
+                stream.write("\nNon-increasing PTS 02-import 12 10\n")
+            with self.assertRaisesRegex(RuntimeError, "non-increasing PTS"):
+                p.validate(hevc=True)
+
+
 if __name__ == "__main__":
     unittest.main()

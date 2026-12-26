@@ -124,9 +124,9 @@ def collect():
     p.successful_checks(checks)
 
 
-def validate():
+def validate(hevc=False):
     p.CASE, p.MARKS = CASE, MARKS
-    p.validate()
+    p.validate(hevc=hevc)
 
 
 if __name__ == "__main__":
@@ -134,4 +134,4 @@ if __name__ == "__main__":
         d09.CASE = CASE
         d09.record(sys.argv[2])
     else:
-        {"prepare": prepare, "collect": collect, "validate": validate}[sys.argv[1]]()
+        {"prepare": prepare, "collect": collect, "validate": validate, "validate-hevc": lambda: validate(hevc=True)}[sys.argv[1]]()

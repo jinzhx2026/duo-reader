@@ -3,8 +3,16 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
-test "$#" = 0
+capture=original
+case "${1:-default}" in
+  default) test "$#" = 0 ;;
+  --hevc) test "$#" = 1; capture=hevc ;;
+  *) exit 2 ;;
+esac
 python3 -I -B ci/pdf-dual-d09/pdf_dual_d09.py prepare
+if [[ "$capture" = hevc ]]; then
+  python3 -I -B ci/epub-d09/epub_d09.py capture-hevc
+fi
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
@@ -42,7 +50,7 @@ sys.path[:0]=["ci/start-ab","ci"]
 import ab, record_phone_layout as ph
 r={}
 try:
-    ab.boot_device(os.environ["PHONE_UDID"],r,ph)
+    ab.boot_device(os.environ["PHONE_UDID"],r,ph,retry_list=True)
 finally:
     print("D09_BOOT",json.dumps(r,sort_keys=True),flush=True)
 BOOT_D09
@@ -84,6 +92,19 @@ except (OSError, subprocess.TimeoutExpired):
 ENTER_DIAGNOSTICS
 fi
 test "$rc" = 0
+if [[ "$capture" = hevc ]]; then
+  python3 -I -B - <<'DECODE_HEVC'
+import pathlib, subprocess, tempfile
+with tempfile.TemporaryDirectory(prefix="d09-decoder-") as folder:
+    decoder = pathlib.Path(folder) / "decode"
+    subprocess.run(["xcrun", "swiftc", "-O", "ci/phone_decode.swift", "-o", str(decoder)],
+                   check=True, timeout=120)
+    with open("citation-proof/pts.txt", "xb") as out:
+        subprocess.run([str(decoder)], stdout=out, check=True, timeout=420)
+DECODE_HEVC
+  python3 -I -B ci/pdf-dual-d09/pdf_dual_d09.py validate-hevc
+  exit 0
+fi
 python3 -B - <<'DECODE_D09'
 import subprocess
 with open("citation-proof/pts.txt", "wb") as out:
