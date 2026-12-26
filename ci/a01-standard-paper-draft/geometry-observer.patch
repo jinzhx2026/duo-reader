@@ -1,0 +1,52 @@
+diff --git a/DuoReader/SpreadReader.swift b/DuoReader/SpreadReader.swift
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -102,6 +102,11 @@
+                 }
+             }
+         }
++        #if targetEnvironment(simulator)
++        .a01Geometry(kind: chapter == nil ? "fixed-paper" : "flow-paper", key: book.storageKey,
++                     page: window.anchor, layout: format,
++                     insets: EdgeInsets(top: topInset, leading: leadingInset, bottom: bottomInset, trailing: trailingInset))
++        #endif
+         .contentShape(Rectangle())
+         .simultaneousGesture(turnGesture(window), including: flipDemo ? .none : .all)
+         .sensoryFeedback(.impact(weight: .light, intensity: landingStrength), trigger: pageImpact)
+@@ -405,6 +410,11 @@
+                         CTFrameDraw(chapter.frame(i), cg)
+                     }
+                 }.frame(width: chapter.size.width, height: chapter.size.height)
++                #if targetEnvironment(simulator)
++                .a01Geometry(kind: "flow-ink", key: book.storageKey, page: i, layout: format,
++                             insets: EdgeInsets(top: topInset, leading: leadingInset, bottom: bottomInset, trailing: trailingInset),
++                             active: !previewOnly)
++                #endif
+                 .contentShape(Rectangle())
+                 .onTapGesture(count: 2) { point in
+                     guard !previewOnly, landing == nil, drag == 0, let onOffset else { return }
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -707,6 +707,10 @@
+                             }
+                         }.scrollTargetLayout().padding()
+                     }
++                    #if targetEnvironment(simulator)
++                    .a01Geometry(kind: "owned-viewport", key: volume.storageKey, page: reading.page,
++                                 layout: viewport.layout, insets: insets)
++                    #endif
+                     .scrollPosition(id: $position, anchor: .top)
+                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
+                     .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
+@@ -766,6 +770,10 @@
+                 }
+             }
+         }
++        #if targetEnvironment(simulator)
++        .a01Geometry(kind: "owned-paper", key: volume.storageKey, page: reading.page,
++                     layout: viewport.layout, insets: insets)
++        #endif
+         .persistentSystemOverlays(.hidden)
+         .allowsHitTesting(!closing && lamp == nil)
+         .overlay {

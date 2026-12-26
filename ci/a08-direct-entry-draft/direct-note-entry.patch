@@ -1,0 +1,36 @@
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -546,20 +546,31 @@
+                 viewport.layout.spread && !viewport.layout.stacked
+         }
+         mode = requested
+     }
+ 
++    // The dedicated notes entry opens the existing editor at the current
++    // reading anchor. Internal Atlas tabs still just switch the shared pane.
++    private func enterComparisonNotes() {
++        guard viewport.layout.spread, record.continuous != true,
++              writingPage == nil, book.pages.indices.contains(record.page) else { return }
++        let anchor = PageAddress(book: book.storageKey, page: record.page)
++        tappedQuote = nil
++        enter(.notes)
++        writingPage = anchor
++    }
++
+     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
+             dockItem("list.bullet", "目录") {
+                 pendingPage = record.page
+                 pendingDisplay = previewDisplay
+                 panel = .contents
+             }
+             dockItem("person.text.rectangle", "设置") { showAppearance = true }
+                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
+             if window.spread {
+-                dockItem("note.text", "笔记") { enter(.notes) }
++                dockItem("note.text", "笔记") { enterComparisonNotes() }
+                     .accessibilityLabel("对照笔记")
+                     .accessibilityIdentifier("compare-notes")
+                 dockItem("sparkles", "星图") { enter(.atlas) }
+                     .accessibilityLabel("对照星图")
+                     .accessibilityIdentifier("compare-atlas")

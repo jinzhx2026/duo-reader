@@ -1,0 +1,111 @@
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -30,6 +30,9 @@
+     @State private var partnerIndex: Int?
+     @State private var showCard = false
+     @State private var showIndex = false
++    @State private var topicSourceChoice: AtlasTopicSourceRoute?
++    @State private var topicSourceRecheck = UUID()
++    @State private var topicSourceCheckScheduled = false
+     @State private var topicFilter: String?
+     @State private var trail = [AtlasFocus]()
+     private let closeLeaf: (() -> Void)?
+@@ -203,6 +206,23 @@
+                 showIndex = false
+             }
+         }
++        .sheet(item: $topicSourceChoice, onDismiss: {
++            if !topicSourceCheckScheduled { topicSourceRecheck = UUID() }
++            topicSourceCheckScheduled = false
++        }) { request in
++            AtlasTopicSources(route: request) { address in
++                defer {
++                    topicSourceCheckScheduled = true
++                    topicSourceRecheck = UUID()
++                    topicSourceChoice = nil
++                }
++                guard tab == .sky, graph.topics.indices.contains(selection),
++                      let next = request.resolve(address, in: graph.topics[selection], root: topicFilter)
++                else { return }
++                partnerIndex = nil
++                offset = next
++            }
++        }
+         .sheet(item: $editing) { draft in
+             let hit = draft.hit
+             ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix("owned.") ? "段" : "页",
+@@ -440,6 +460,18 @@
+                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
+                 }
+             }
++            if citationStore != nil,
++               let request = AtlasTopicSourceRoute(topic: topic, root: topicFilter, selected: hit.address) {
++                Button {
++                    topicSourceCheckScheduled = false
++                    topicSourceChoice = request
++                } label: {
++                    Label("按书选择出处", systemImage: "books.vertical")
++                        .font(.subheadline).frame(minHeight: 44)
++                }
++                .foregroundStyle(palette.ice)
++                .accessibilityIdentifier("atlas-topic-sources")
++            }
+             checkedTopic(topic.name, [hit]) {
+                 if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
+                 sourceTitle(hit)
+@@ -448,6 +480,7 @@
+                     .accessibilityIdentifier("atlas-topic-quote")
+                 actions(hit, quote, subject: topic.name)
+             }
++            .id(topicSourceRecheck)
+         }
+         .padding(.horizontal, 16).padding(.vertical, 10)
+         .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+@@ -615,6 +648,47 @@
+ }
+ 
+ 
++// Only book identity and original page/paragraph numbers appear in this
++// sheet. The selected quote still renders through checkedTopic on return.
++private struct AtlasTopicSources: View {
++    let route: AtlasTopicSourceRoute
++    let choose: (PageAddress) -> Void
++    @Environment(\.dismiss) private var dismiss
++
++    var body: some View {
++        NavigationStack {
++            List {
++                ForEach(route.books) { book in
++                    Section(book.label) {
++                        ForEach(book.entries) { entry in
++                            Button { choose(entry.address) } label: {
++                                HStack {
++                                    Text(entry.label)
++                                    Spacer()
++                                    if entry.address == route.selected {
++                                        Image(systemName: "checkmark")
++                                            .accessibilityHidden(true)
++                                    }
++                                }
++                                .frame(minHeight: 44).contentShape(Rectangle())
++                            }
++                            .accessibilityAddTraits(entry.address == route.selected ? .isSelected : [])
++                            .accessibilityIdentifier(entry.accessibilityID)
++                        }
++                    }
++                }
++            }
++            .navigationTitle("选择主题出处")
++            .navigationBarTitleDisplayMode(.inline)
++            .toolbar {
++                ToolbarItem(placement: .cancellationAction) {
++                    Button("取消") { dismiss() }.accessibilityIdentifier("atlas-topic-sources-close")
++                }
++            }
++        }
++    }
++}
++
+ private struct TopicDirectory: View {
+     let topics: [KnowledgeMap.Topic]
+     let store: CollectionStore?

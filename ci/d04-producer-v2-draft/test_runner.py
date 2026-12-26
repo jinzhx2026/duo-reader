@@ -79,7 +79,11 @@ class Offline(unittest.TestCase):
             p.write_bytes(old)
             # Existing A03 tar transport is loaded under a separate D04 identity;
             # fail receipt has no native binding, cannot become pass with missing media.
-            cap=root/'ci/d04-producer-v2-draft';cap.mkdir();shutil.copy(HERE/'capture.py',cap/'capture.py')
+            cap=root/'ci/d04-producer-v2-draft'
+            if cap.exists():
+                self.assertEqual(c.sha((cap/'capture.py').read_bytes()),r.CAPTURE_SHA)
+            else:
+                cap.mkdir();shutil.copy(HERE/'capture.py',cap/'capture.py')
             transport,_=r.transport(root,BASE,True)
             self.assertEqual(transport.VERSION,r.VERSION);self.assertEqual(transport.ALLOWED,c.REQUIRED)
             (proof/'run.log').write_text('synthetic preparation failure only\n')
