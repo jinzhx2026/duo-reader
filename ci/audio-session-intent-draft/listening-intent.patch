@@ -1,0 +1,427 @@
+diff --git a/DuoReader/ImportListening.swift b/DuoReader/ImportListening.swift
+index c261b4a..84472ba 100644
+--- a/DuoReader/ImportListening.swift
++++ b/DuoReader/ImportListening.swift
+@@ -1,4 +1,5 @@
+ import SwiftUI
++import AVFoundation
+ import UniformTypeIdentifiers
+ 
+ struct ImportListening: View {
+@@ -6,7 +7,7 @@ struct ImportListening: View {
+     @ObservedObject var voice: LampVoice
+     let silence: () -> Void
+     @State private var choosing = false
+-    @State private var pendingStart = false
++    @State private var startIntent = ImportStartIntent()
+     #if targetEnvironment(simulator)
+     @State private var nextFixture = "epub"
+     @State private var requestedAt: TimeInterval?
+@@ -60,6 +61,10 @@ struct ImportListening: View {
+                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                 .accessibilityIdentifier("import-text")
+                         }.id(voice.index)
++                        if !voice.narrationSourceName.isEmpty {
++                            Text(voice.narrationSourceName).font(.caption).foregroundStyle(.secondary)
++                                .accessibilityIdentifier("import-source")
++                        }
+                         Text(voice.notice == "本页已读完" ? "全书已读完" :
+                              (voice.notice.isEmpty ? (voice.playing ? "正在朗读" : "已暂停") : voice.notice))
+                             .font(.callout).accessibilityIdentifier("import-status")
+@@ -93,28 +98,44 @@ struct ImportListening: View {
+                 #endif
+                 .onAppear { startWhenVisible(book) }
+                 .onChange(of: phase) { startWhenVisible(book) }
+-                .onDisappear { voice.stop() }
++                .onDisappear { suspendPlayback() }
++            }
++        }
++        .onChange(of: phase) { if phase == .background { suspendPlayback() } }
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
++            if event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
++                suspendPlayback()
++            }
++        }
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
++            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
++                suspendPlayback()
+             }
+         }
+-        .onChange(of: phase) { if phase == .background { voice.stop() } }
+         if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.secondary) }
+     }
+ 
+     private func startWhenVisible(_ document: ImportedBook) {
+-        guard pendingStart, phase == .active else { return }
+-        pendingStart = false
++        guard startIntent.consume(visible: phase == .active) else { return }
+         toggle(document)
+     }
+ 
+     private func toggle(_ book: ImportedBook) {
++        startIntent.cancel()
+         var system = profile
+-        if StudioEdition.isStudio(system.identifier) { system.identifier = "" }
+-        voice.toggle(book.paragraphs, profile: system, imported: true, language: book.language)
++        let fallback = StudioEdition.isStudio(system.identifier)
++        if fallback { system.identifier = "" }
++        voice.toggle(book.paragraphs, profile: system, imported: true, language: book.language,
++                     fallbackFromRecording: fallback)
+     }
+ 
+-    private func close() {
++    private func suspendPlayback() {
++        startIntent.cancel()
+         voice.stop()
+-        pendingStart = false
++    }
++
++    private func close() {
++        suspendPlayback()
+         book = nil
+     }
+ 
+@@ -124,6 +145,7 @@ struct ImportListening: View {
+         firstRange = nil
+         #endif
+         loading = true
++        startIntent.beginLoad()
+         error = ""
+         Task {
+             defer { loading = false }
+@@ -131,13 +153,16 @@ struct ImportListening: View {
+                 let result = try await Task.detached(priority: .userInitiated) { try ImportedBook.open(url) }.value
+                 voice.stop()
+                 voice.move(to: 0)
+-                pendingStart = true
++                startIntent.finishLoad()
+                 book = result
+             } catch ImportedBook.Failure.tooLarge {
++                startIntent.cancel()
+                 self.error = "文件过大，请分卷导入"
+             } catch ImportedBook.Failure.empty {
++                startIntent.cancel()
+                 self.error = "未找到可朗读正文，暂不支持纯图片书"
+             } catch {
++                startIntent.cancel()
+                 self.error = "请使用未加密的标准 EPUB 或 UTF-8、UTF-16 文本"
+             }
+         }
+diff --git a/DuoReader/ListeningIntent.swift b/DuoReader/ListeningIntent.swift
+new file mode 100644
+index 0000000..71019be
+--- /dev/null
++++ b/DuoReader/ListeningIntent.swift
+@@ -0,0 +1,54 @@
++import Foundation
++
++// Explicit per-wait ticket. Observation delivery can outlive cancellation;
++// a callback for an old wait must not consume a new authorization.
++struct LampVolumeIntent {
++    private(set) var waiting: UUID?
++    mutating func arm() -> UUID {
++        let ticket = UUID()
++        waiting = ticket
++        return ticket
++    }
++    mutating func cancel() { waiting = nil }
++    mutating func consume(_ ticket: UUID, volume: Float, playing: Bool) -> Bool {
++        guard waiting == ticket, playing, volume.isFinite, volume > 0 else { return false }
++        waiting = nil
++        return true
++    }
++}
++
++struct LampPageTransfer {
++    let backward: Bool
++    private(set) var resume: Bool
++    init(backward: Bool, resume: Bool) { self.backward = backward; self.resume = resume }
++    mutating func cancelResume() { resume = false }
++}
++
++// A load completing after background/interruption/route loss cannot re-arm
++// autoplay. The next explicit Play remains available once the book is shown.
++struct ImportStartIntent {
++    private enum State: Equatable { case idle, loading, waiting }
++    private var state = State.idle
++    mutating func beginLoad() { state = .loading }
++    mutating func finishLoad() {
++        if state == .loading { state = .waiting }
++    }
++    mutating func cancel() { state = .idle }
++    mutating func consume(visible: Bool) -> Bool {
++        guard state == .waiting, visible else { return false }
++        state = .idle
++        return true
++    }
++}
++
++// AVAudioPlayer may already be paused by the system when the interruption
++// notification is delivered. Its valid playhead still belongs to that clip.
++enum StudioResumePosition {
++    static func saved(current: TimeInterval?, duration: TimeInterval?, previous: TimeInterval,
++                      reset: Bool) -> TimeInterval {
++        if reset { return 0 }
++        guard let current, let duration, current.isFinite, duration.isFinite,
++              current >= 0, duration > 0, current <= duration else { return previous }
++        return current
++    }
++}
+diff --git a/DuoReader/ParallelReading.swift b/DuoReader/ParallelReading.swift
+index 665e983..f81518d 100644
+--- a/DuoReader/ParallelReading.swift
++++ b/DuoReader/ParallelReading.swift
+@@ -193,7 +193,13 @@ struct ParallelReading: View {
+         .task { comparison.prepare(); await player.load() }
+         .onDisappear { endComparison(); player.pause() }
+         .onChange(of: phase) { if phase == .background { endComparison(); player.pause() } }
+-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
++            guard event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue else { return }
++            endComparison()
++            player.pause()
++        }
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
++            guard event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+             endComparison()
+             player.pause()
+         }
+diff --git a/DuoReader/ReadingLamp.swift b/DuoReader/ReadingLamp.swift
+index 015de51..483805c 100644
+--- a/DuoReader/ReadingLamp.swift
++++ b/DuoReader/ReadingLamp.swift
+@@ -190,6 +190,7 @@ final class LampVoice: ObservableObject {
+     private var languageHint: String?
+     private var forcedLanguage: String?
+     @Published private(set) var systemVoiceName = ""
++    @Published private(set) var narrationSourceName = ""
+     private var offset = 0
+     private var profile = LampProfile()
+     @Published var choices: [LampChoice]?
+@@ -224,9 +225,11 @@ final class LampVoice: ObservableObject {
+     }
+ 
+     private var volumeObservation: NSKeyValueObservation?
++    private var volumeIntent = LampVolumeIntent()
+     private var mediaActive = false
+ 
+     private func releaseMedia() {
++        volumeIntent.cancel()
+         volumeObservation?.invalidate()
+         volumeObservation = nil
+         guard mediaActive else { return }
+@@ -252,10 +255,12 @@ final class LampVoice: ObservableObject {
+         guard session.outputVolume == 0 else { return true }
+         playing = true
+         notice = "媒体音量为零，调高后开始朗读"
++        let ticket = volumeIntent.arm()
+         volumeObservation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] _, _ in
+             Task { @MainActor [weak self] in
+-                guard let self, self.playing, self.volumeObservation != nil,
+-                      AVAudioSession.sharedInstance().outputVolume > 0 else { return }
++                guard let self, self.volumeObservation != nil else { return }
++                guard self.volumeIntent.consume(ticket,
++                    volume: AVAudioSession.sharedInstance().outputVolume, playing: self.playing) else { return }
+                 self.volumeObservation?.invalidate()
+                 self.volumeObservation = nil
+                 self.speak()
+@@ -287,13 +292,14 @@ final class LampVoice: ObservableObject {
+         if resume { speak() }
+     }
+ 
+-    func toggle(_ sentences: [String], profile selected: LampProfile, imported: Bool = false, language: String? = nil, force: String? = nil) {
++    func toggle(_ sentences: [String], profile selected: LampProfile, imported: Bool = false, language: String? = nil, force: String? = nil, fallbackFromRecording: Bool = false) {
+         forcedLanguage = force
+         if !playing { systemVoiceName = "" }
+         self.imported = imported
+         languageHint = language
+         var profile = selected
+-        if StudioEdition.isStudio(profile.identifier) && !StudioEdition.covers(sentences) {
++        let missingRecording = StudioEdition.isStudio(profile.identifier) && !StudioEdition.covers(sentences)
++        if missingRecording {
+             profile.identifier = ""
+             prepare()
+         }
+@@ -309,6 +315,9 @@ final class LampVoice: ObservableObject {
+             stop()
+             notice = ""
+         } else {
++            narrationSourceName = profile.identifier == StudioEdition.harborID ? "朗读路径：本机整页录音" :
++                (StudioEdition.isStudio(profile.identifier) ? "朗读路径：本机逐句录音" :
++                    ((fallbackFromRecording || missingRecording) ? "朗读路径：系统语音（未使用录音）" : "朗读路径：系统语音"))
+             if notice == "本页已读完" { index = 0; offset = 0; spokenRange = nil; clipProgress = nil }
+             speak()
+         }
+@@ -488,7 +497,7 @@ struct ReadingLamp: View {
+     @State private var installed = FileManager.default.fileExists(atPath: StudioEdition.harborURL.path)
+     private var usingEdition: Bool { harbor && installed && narrated }
+     private func installEdition(_ url: URL) {
+-        voice.stop()
++        stopForExit()
+         voice.move(to: voice.index)
+         installing = true
+         voice.notice = "正在核对整本录音"
+@@ -504,7 +513,14 @@ struct ReadingLamp: View {
+             }
+         }
+     }
+-    @State private var transfer: (backward: Bool, resume: Bool)?
++    @State private var transfer: LampPageTransfer?
++    private var transportPlaying: Bool { voice.playing || transfer?.resume == true }
++    private func stopForExit() {
++        transfer?.cancelResume()
++        // No later onAppear or parent page update can reauthorize this play.
++        requestedStart = true
++        voice.stop()
++    }
+     @AppStorage("lamp.harborB") private var narrated = false
+     private var harbor: Bool { pages == LibraryText.harbor.pages }
+     private var playbackProfile: LampProfile {
+@@ -626,7 +642,7 @@ struct ReadingLamp: View {
+         }
+         .onAppear {
+             if !StudioEdition.isStudio(playbackProfile.identifier) { voice.prepare() }
+-            guard startOnEntry, !requestedStart, !text.lines.isEmpty, phase != .background else { return }
++            guard startOnEntry, !requestedStart, !text.lines.isEmpty, phase == .active else { return }
+             requestedStart = true
+             voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
+         }
+@@ -639,7 +655,7 @@ struct ReadingLamp: View {
+         }
+         .onChange(of: voice.pageCompletions) {
+             guard continuous, voice.notice == "本页已读完", !settings, !parallel,
+-                  phase != .background else { return }
++                  phase == .active else { return }
+             changePage(1, resume: true)
+         }
+         .onChange(of: page) {
+@@ -647,25 +663,25 @@ struct ReadingLamp: View {
+             transfer = nil
+             heard = false
+             if pending.backward { voice.move(to: text.lines.count - 1) }
+-            if pending.resume && !settings && !parallel && phase != .background {
++            if pending.resume && !settings && !parallel && phase == .active {
+                 voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
+             }
+         }
+         .sheet(isPresented: $parallel) { ParallelReading() }
+         .sheet(isPresented: $settings) {
+-            ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { voice.stop(); close() })
++            ReaderServiceDesk(start: .voice, voice: voice, returnToBook: { stopForExit(); close() })
+         }
+         .onChange(of: phase) {
+-            if phase == .background { voice.stop() }
++            if phase == .background { stopForExit() }
+         }
+-        .onDisappear { voice.stop() }
++        .onDisappear { stopForExit() }
+         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
+             if event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+-                voice.stop()
++                stopForExit()
+             }
+         }
+         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
+-            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { voice.stop() }
++            if event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { stopForExit() }
+         }
+         .onChange(of: voice.highlight) {
+             if voice.highlight != nil { heard = true }
+@@ -786,7 +802,7 @@ struct ReadingLamp: View {
+         // Zero is valid in both pages while SwiftUI updates the parent record.
+         voice.stop()
+         voice.move(to: 0)
+-        transfer = (step < 0, resume)
++        transfer = LampPageTransfer(backward: step < 0, resume: resume)
+         turn(target, next)
+     }
+ 
+@@ -798,7 +814,7 @@ struct ReadingLamp: View {
+                 }.accessibilityIdentifier("lamp-continuous")
+                 if harbor {
+                     Button(installed ? "更换整页录音包" : "导入整页录音包") {
+-                        voice.stop()
++                        stopForExit()
+                         #if targetEnvironment(simulator)
+                         if ProcessInfo.processInfo.arguments.contains("-lampFixture"),
+                            let url = Bundle.main.url(forResource: "LampFixture", withExtension: "plist") {
+@@ -812,7 +828,7 @@ struct ReadingLamp: View {
+                 if harbor && installed {
+                     Button(narrated ? "切回常规朗读" : "整页叙述 · 中文 B") {
+                         let resume = voice.playing
+-                        voice.stop()
++                        stopForExit()
+                         voice.move(to: voice.index)
+                         narrated.toggle()
+                         if resume { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) }
+@@ -827,14 +843,14 @@ struct ReadingLamp: View {
+             Text("第 " + String(page) + " 页").foregroundStyle(.secondary)
+             Spacer()
+             if text.title == "迟到的信" {
+-                Button { voice.stop(); parallel = true } label: {
++                Button { stopForExit(); parallel = true } label: {
+                     Image(systemName: "globe").frame(width: 44, height: 44)
+                 }.accessibilityLabel("多语共读").accessibilityIdentifier("harbor-parallel")
+             }
+-            Button { voice.stop(); settings = true } label: {
++            Button { stopForExit(); settings = true } label: {
+                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
+             }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")
+-            Button(action: close) {
++            Button { stopForExit(); close() } label: {
+                 Image(systemName: "xmark").frame(width: 44, height: 44)
+             }.accessibilityLabel("回到书页").accessibilityIdentifier("lamp-close")
+         }
+@@ -872,6 +888,10 @@ struct ReadingLamp: View {
+                 .accessibilityIdentifier("lamp-position")
+                 .accessibilityValue("第 " + String(page) + " 页，第 " + String(voice.index + 1) + " 句" +
+                                     (heard ? "，已跟读" : ""))
++            if !voice.narrationSourceName.isEmpty {
++                Text(voice.narrationSourceName).font(.caption2).foregroundStyle(gold)
++                    .accessibilityIdentifier("lamp-source")
++            }
+             HStack(spacing: 26) {
+                 Button {
+                     if voice.index > 0 { voice.move(to: voice.index - 1) }
+@@ -879,8 +899,14 @@ struct ReadingLamp: View {
+                 } label: {
+                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
+                 }.disabled(voice.index == 0 && adjacent(-1) == nil).accessibilityLabel("上一句")
+-                Button { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {
+-                    Image(systemName: voice.playing ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
++                Button {
++                    if transfer != nil {
++                        if transfer?.resume == true { stopForExit() }
++                        return
++                    }
++                    voice.toggle(text.lines, profile: playbackProfile, imported: localImport)
++                } label: {
++                    Image(systemName: transportPlaying ? "pause.fill" : (voice.notice == "本页已读完" ? "arrow.counterclockwise" : "play.fill"))
+                         .frame(width: 48, height: 48).background(gold, in: Circle()).foregroundStyle(.black)
+                         .frame(width: 56, height: 56)
+                         .overlay {
+@@ -890,7 +916,8 @@ struct ReadingLamp: View {
+                                 .rotationEffect(.degrees(-90))
+                                 .animation(reduced ? nil : .linear(duration: 0.14), value: progress)
+                         }
+-                }.accessibilityLabel(voice.playing ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
++                }.disabled(transfer != nil && transfer?.resume != true)
++                    .accessibilityLabel(transportPlaying ? "暂停" : (voice.notice == "本页已读完" ? "重读本页" : "朗读")).accessibilityIdentifier("lamp-play")
+                     .accessibilityValue("本页 " + String(voice.notice == "本页已读完" ? 100 : min(99, Int(progress * 100))) + "%")
+                 Button {
+                     if voice.index + 1 < text.lines.count { voice.move(to: voice.index + 1) }
+diff --git a/DuoReader/StudioPlayer.swift b/DuoReader/StudioPlayer.swift
+index 5eaeca5..5acc59b 100644
+--- a/DuoReader/StudioPlayer.swift
++++ b/DuoReader/StudioPlayer.swift
+@@ -107,8 +107,8 @@ final class StudioPlayer: NSObject, AVAudioPlayerDelegate {
+     func stop(reset: Bool) {
+         ticker?.cancel()
+         ticker = nil
+-        if let player, player.isPlaying { savedTime = player.currentTime }
+-        if reset { savedTime = 0 }
++        savedTime = StudioResumePosition.saved(current: player?.currentTime, duration: player?.duration,
++                                               previous: savedTime, reset: reset)
+         player?.delegate = nil
+         player?.stop()
+         player = nil

@@ -785,3 +785,11 @@ Share+短宿主帮助真实原生仍是独立任务，未混同OS Open。新休�
 - B08 `ci/paper-haptic-draft`：具体source问题，原landingIntensity使用为防动画过冲而夹紧的Hermite斜率，快甩接近落页反而弱/速度贡献丢失；触点取可变onChanged，不稳绑定本次实际release。隔离修订使用真实释放速度/最后冻结grip独立于动画斜率、唯一landing/序列化impact、撤回和边界无震、安静/减弱动态/preview不震。仅SpreadReader/ReadingWindow两路径候选；不改变翻页接受或动画轨迹/时间，不宣称设备压力/硬件强度，5项源与确定性合成根复验通过，Swift fixture实际编译和真机触感另验。
 
 三项共14项离线复验，均为实际可应用的隔离Swift源码/patch及测试，不是正式产品变更。关联相对独立，让现有真实CI不被打断；后续需统一隔离Mac源码编译/相应原生行为验收后逐项正式整合。音频与馆藏恢复继续独立开发，所有候选无自动网络、无付费或主分支改动。
+
+### 22:53 六独立产品模块源码候选齐备（2026-12-26）
+
+C01–C03/C05 `ci/audio-session-intent-draft`：实际代码问题包括初次零音量等候的旧 KVO 回调在新意图发生时可能续播、关闭/背景/音频中断留下待跨页 resume、导入加载晚回调可再起声、录音因系统中断已paused时未保存有效时间。隔离patch在新纯ListeningIntent、ReadingLamp、ImportListening、StudioPlayer、ParallelReading五路径上增加唯一播放意图ticket、退出/暂停立即撤销待处理续播、实际明确用户再启动、音频中断began及旧设备断开事件停止、有效 playhead与清楚显示录音/系统朗读路径（非已发声证明）。原 playback/spokenAudio 不变，不写系统音量，不下载模型或生成音频。根6项静态真源码过，独立纯Swift执行1项因Linux缺编译器跳过；真实媒体音量/耳机/中断/长章/听感待设备验收，未处理播放中零音量策略或独立试听session统一，不宣称硬件过。
+
+D10 `ci/archive-transaction-followup-draft`：扩充已审阅原事务候选 `ci/archive-transaction-draft`，先精确应用原patch再新patch，禁止重复。具体遗漏旧候选允许部分陈旧清单、无关重复bin/live overlap、同digest异格式及初始哈希后incoming临时文件变化；实际新ArchiveRecoveryPlan及CollectionStore/ArchiveFileCheck follow-up 检查全局唯一、确切选择、不可变完整目录stamp/generation与逐条原件id/file/order/stat/取消校验，候选成员全一致才单一既有原子写后发布；新incoming hash/stamp与确切格式、归档提交前核验，变化/清理失败保留，不丢原件。根8项新增source-bound合成测试过，代理原7项复核过；Swift事务、实际存储写失败/真实Files及归档后读仍待原生，正式产品/SourcePolicy不改。
+
+至此六独立模块各自形成可审阅的真实产品patch或纯Swift helper候选：D06、E06、D05、B08、音频、D10。本次已独立核对原六模块基础补丁互不重叠于跨模块路径；归档follow-up内部与原归档补丁重叠必须按精确顺序，新增后需重新精确合并校验。下一步一台独立免费Mac隔离源码中分别纯Swift测试及一次组合build-for-testing，避免每模块重复构建；该编译仅结构/源码层级，不是实际UI/声音/触觉/硬件或原片验收。归档/EPUB恢复共享路径不同候选不能混。当前唯一双PDF180m原生仍未宣称结果；不修改正式产品历史。

@@ -1,0 +1,292 @@
+diff --git a/DuoReader/ArchiveFileCheck.swift b/DuoReader/ArchiveFileCheck.swift
+index d986d2f..120dee6 100644
+--- a/DuoReader/ArchiveFileCheck.swift
++++ b/DuoReader/ArchiveFileCheck.swift
+@@ -105,8 +105,25 @@ enum ArchiveFileCheck {
+     // does not repeat a potentially large SHA-256 scan.
+     static func stillMatches(root: URL, proof: Proof) -> Bool {
+         guard root.isFileURL, (try? canonicalSize(id: proof.id, file: proof.file)) != nil else { return false }
++        return matchesURL(root.appendingPathComponent(proof.file, isDirectory: false), proof: proof)
++    }
++
++    // Duplicate admission must also prove the actual staged incoming path.
++    // Never consume a different or subsequently replaced staged file.
++    static func verifyIncoming(_ incoming: URL, id: String, file: String) throws -> Proof {
++        guard incoming.isFileURL,
++              incoming.pathExtension == URL(fileURLWithPath: file).pathExtension else { throw Failure.invalidIdentity }
++        return try verifyURL(incoming, id: id, file: file)
++    }
++
++    static func stillMatchesIncoming(_ incoming: URL, proof: Proof) -> Bool {
++        guard incoming.isFileURL, (try? canonicalSize(id: proof.id, file: proof.file)) != nil,
++              incoming.pathExtension == URL(fileURLWithPath: proof.file).pathExtension else { return false }
++        return matchesURL(incoming, proof: proof)
++    }
++
++    private static func matchesURL(_ path: URL, proof: Proof) -> Bool {
+         var info = stat()
+-        let path = root.appendingPathComponent(proof.file, isDirectory: false)
+         return path.withUnsafeFileSystemRepresentation { raw in
+             guard let raw else { return false }
+             return lstat(raw, &info) == 0 && proof.matches(info)
+diff --git a/DuoReader/ArchiveRecoveryPlan.swift b/DuoReader/ArchiveRecoveryPlan.swift
+new file mode 100644
+index 0000000..8a3b66e
+--- /dev/null
++++ b/DuoReader/ArchiveRecoveryPlan.swift
+@@ -0,0 +1,94 @@
++import Foundation
++
++// The actor owns publication and the manifest write; this value is the exact
++// immutable selection and catalog witness used by the real restore path.
++struct ArchiveRecoveryPlan {
++    enum Outcome: Equatable { case stale, publicationFailed, restored }
++
++    private struct Entry: Equatable {
++        let book: OwnedVolume
++        let position: Int
++        let batch: UUID
++        init(_ entry: RemovedVolume) {
++            book = entry.book; position = entry.position; batch = entry.batch
++        }
++    }
++
++    private struct Stamp: Equatable {
++        let groups: [StackGroup]
++        let volumes: [OwnedVolume]
++        let automatic: Bool
++        let removedWasNil: Bool
++        let bin: [Entry]
++        init(_ index: CollectionIndex) {
++            groups = index.groups; volumes = index.volumes; automatic = index.automatic
++            removedWasNil = index.removed == nil; bin = index.bin.map(Entry.init)
++        }
++    }
++
++    private let ids: Set<String>
++    private let generation: UUID
++    private let stamp: Stamp
++    private let entries: [Entry]
++
++    static func validHistory(_ index: CollectionIndex) -> Bool {
++        let live = index.volumes.map(\.id), archived = index.bin.map(\.id)
++        let liveSet = Set(live), binSet = Set(archived)
++        return liveSet.count == live.count && binSet.count == archived.count &&
++            liveSet.isDisjoint(with: binSet)
++    }
++
++    // An out-of-date multi-selection must not silently archive a subset.
++    static func canArchive(_ ids: Set<String>, in index: CollectionIndex) -> Bool {
++        !ids.isEmpty && validHistory(index) && ids.isSubset(of: Set(index.volumes.map(\.id)))
++    }
++
++    // A digest identifies bytes, but the admitted edition also includes its
++    // original format. Never consume an incoming copy under a different
++    // extension, even if a parser happens to accept identical bytes.
++    static func acceptsDuplicate(_ book: OwnedVolume, id: String, incoming: URL) -> Bool {
++        let ext = incoming.pathExtension
++        return incoming.isFileURL && book.id == id && ["txt", "epub", "pdf", "docx"].contains(ext) &&
++            book.file == id + "." + ext
++    }
++
++    init?(_ ids: Set<String>, in index: CollectionIndex, generation: UUID) {
++        guard !ids.isEmpty, Self.validHistory(index) else { return nil }
++        let selected = index.bin.filter { ids.contains($0.id) }
++        guard selected.count == ids.count, Set(selected.map(\.id)) == ids else { return nil }
++        self.ids = ids; self.generation = generation
++        stamp = Stamp(index); entries = selected.map(Entry.init)
++    }
++
++    var originals: [(String, String)] {
++        entries.map { ($0.book.id, $0.book.file) }
++    }
++
++    // No mutation until all exact proofs still name these selected files, the
++    // catalog generation AND entire exact stamp still match, and the model
++    // produces a complete non-duplicated candidate. Only the caller's one
++    // atomic manifest publication can commit the candidate.
++    func commit(current: CollectionIndex, generation: UUID, proofs: [ArchiveFileCheck.Proof],
++                root: URL, incoming: (URL, ArchiveFileCheck.Proof)? = nil,
++                publish: (CollectionIndex) -> Bool) -> Outcome {
++        guard !Task.isCancelled, generation == self.generation, Stamp(current) == stamp,
++              Self.validHistory(current), proofs.count == entries.count,
++              zip(proofs, entries).allSatisfy({ pair in
++                  pair.0.id == pair.1.book.id && pair.0.file == pair.1.book.file &&
++                      ArchiveFileCheck.stillMatches(root: root, proof: pair.0)
++              }) else { return .stale }
++        if let (url, proof) = incoming {
++            guard entries.count == 1, proof.id == entries[0].book.id, proof.file == entries[0].book.file,
++                  ArchiveFileCheck.stillMatchesIncoming(url, proof: proof) else { return .stale }
++        }
++        var candidate = current
++        candidate.recover(ids)
++        let live = Set(current.volumes.map(\.id)), archived = Set(current.bin.map(\.id))
++        guard Self.validHistory(candidate),
++              candidate.volumes.count == current.volumes.count + ids.count,
++              candidate.bin.count == current.bin.count - ids.count,
++              Set(candidate.volumes.map(\.id)) == live.union(ids),
++              Set(candidate.bin.map(\.id)) == archived.subtracting(ids) else { return .stale }
++        return publish(candidate) ? .restored : .publicationFailed
++    }
++}
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+index 8235ae0..81ac778 100644
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -613,8 +613,11 @@ final class CollectionStore: ObservableObject {
+     @Published private(set) var lastRemoval: UUID?
+ 
+     func archive(_ ids: Set<String>) -> Bool {
+-        guard index.volumes.contains(where: { ids.contains($0.id) }),
+-              change({ $0.archive(ids) }) else { return false }
++        guard ArchiveRecoveryPlan.canArchive(ids, in: index) else {
++            message = "书目发生变化，未移除任何图书，请重新选择。"
++            return false
++        }
++        guard change({ $0.archive(ids) }) else { return false }
+         lastRemoval = index.bin.first?.batch
+         if let arrival, ids.contains(arrival) { self.arrival = nil }
+         message = nil
+@@ -629,17 +632,13 @@ final class CollectionStore: ObservableObject {
+     // Manual restore and the duplicate-import path share the same all-or-none
+     // catalog transaction. The import path already owns busy; recovery has
+     // its own token so waiting never re-enters the import queue.
+-    private func recoverVerified(_ ids: Set<String>) async -> Bool {
++    private func recoverVerified(_ ids: Set<String>, incoming: (URL, ArchiveFileCheck.Proof)? = nil) async -> Bool {
+         guard !locked, !recovering, !ids.isEmpty else { return false }
+-        let entries = index.bin.filter { ids.contains($0.id) }
+-        let live = index.volumes.map(\.id)
+-        guard entries.count == ids.count, Set(entries.map(\.id)) == ids,
+-              Set(live).count == live.count, ids.isDisjoint(with: Set(live)) else {
++        guard let plan = ArchiveRecoveryPlan(ids, in: index, generation: catalogGeneration) else {
+             message = "回收站书目发生变化，请重新选择。"
+             return false
+         }
+-        let generation = catalogGeneration
+-        let inputs = entries.map { ($0.id, $0.book.file) }
++        let inputs = plan.originals
+         recovering = true
+         defer { recovering = false; drain() }
+         do {
+@@ -649,15 +648,18 @@ final class CollectionStore: ObservableObject {
+             let proofs = try await withTaskCancellationHandler(operation: { try await work.value },
+                                                                onCancel: { work.cancel() })
+             try Task.checkCancellation()
+-            guard !locked, catalogGeneration == generation,
+-                  proofs.count == ids.count,
+-                  proofs.allSatisfy({ ArchiveFileCheck.stillMatches(root: root, proof: $0) }) else {
++            guard !locked else { return false }
++            switch plan.commit(current: index, generation: catalogGeneration, proofs: proofs, root: root, incoming: incoming,
++                               publish: { candidate in change { $0 = candidate } }) {
++            case .stale:
+                 message = "原件或书目发生变化，未恢复任何图书，请重试。"
+                 return false
++            case .publicationFailed:
++                return false
++            case .restored:
++                message = nil
++                return true
+             }
+-            guard change({ $0.recover(ids) }) else { return false }
+-            message = nil
+-            return true
+         } catch is CancellationError {
+             return false
+         } catch ArchiveFileCheck.Failure.missing {
+@@ -803,36 +805,53 @@ final class CollectionStore: ObservableObject {
+                 }.value
+                 let matchesLive = index.volumes.filter { $0.id == id }
+                 let matchesBin = index.bin.filter { $0.id == id }
+-                guard matchesLive.count + matchesBin.count <= 1 else {
++                guard ArchiveRecoveryPlan.validHistory(index),
++                      matchesLive.count + matchesBin.count <= 1 else {
+                     message = "书目存在重复标识，保留待导入副本。"
+                     return
+                 }
+                 if let old = matchesLive.first {
++                    guard ArchiveRecoveryPlan.acceptsDuplicate(old, id: id, incoming: url) else {
++                        message = "馆内原件格式与待导入副本不一致，保留待导入副本。"
++                        return
++                    }
+                     let generation = catalogGeneration
+                     do {
+                         let file = old.file
+-                        let proof = try await Task.detached(priority: .utility) { [root, id, file] in
+-                            try ArchiveFileCheck.verify(root: root, id: id, file: file)
++                        let (proof, staged) = try await Task.detached(priority: .utility) { [root, id, file, url] in
++                            (try ArchiveFileCheck.verify(root: root, id: id, file: file),
++                             try ArchiveFileCheck.verifyIncoming(url, id: id, file: file))
+                         }.value
+                         try Task.checkCancellation()
+                         guard catalogGeneration == generation,
+-                              ArchiveFileCheck.stillMatches(root: root, proof: proof) else {
++                              ArchiveFileCheck.stillMatches(root: root, proof: proof),
++                              ArchiveFileCheck.stillMatchesIncoming(url, proof: staged) else {
+                             message = "书目或馆内原件发生变化，保留待导入副本。"
+                             return
+                         }
+-                        message = "《" + old.title + "》已在馆中"
+                         arrival = id
+-                        try? FileManager.default.removeItem(at: url)
++                        do {
++                            try FileManager.default.removeItem(at: url)
++                            message = "《" + old.title + "》已在馆中"
++                        } catch {
++                            message = "图书已在馆中，待导入副本暂未移除。"
++                        }
+                     } catch {
+                         message = "馆内原件缺失或无法核对，保留待导入副本。"
+                     }
+                     return
+                 }
+                 if let entry = matchesBin.first {
++                    guard ArchiveRecoveryPlan.acceptsDuplicate(entry.book, id: id, incoming: url) else {
++                        message = "回收站原件格式与待导入副本不一致，保留待导入副本。"
++                        return
++                    }
+                     let generation = catalogGeneration
+                     let file = entry.book.file
++                    let staged: ArchiveFileCheck.Proof
+                     do {
+-                        try await Task.detached(priority: .utility) { [root, id, file, url] () -> Void in
++                        staged = try await Task.detached(priority: .utility) { [root, id, file, url] in
++                            let incoming = try ArchiveFileCheck.verifyIncoming(url, id: id, file: file)
+                             do { try ArchiveFileCheck.verify(root: root, id: id, file: file) }
+                             catch ArchiveFileCheck.Failure.missing {
+                                 try ArchiveFileCheck.refillMissing(root: root, id: id, file: file, incoming: url)
+@@ -840,20 +859,30 @@ final class CollectionStore: ObservableObject {
+                             if file.hasSuffix(".pdf") {
+                                 _ = try VolumePDF.read(root.appendingPathComponent(file), id: id)
+                             }
++                            return incoming
+                         }.value
+                         try Task.checkCancellation()
+                     } catch {
+                         message = "回收站原件无法核对，保留原件及待导入副本。"
+                         return
+                     }
+-                    guard catalogGeneration == generation else {
+-                        message = "回收站书目发生变化，保留待导入副本。"
++                    guard catalogGeneration == generation,
++                          ArchiveFileCheck.stillMatchesIncoming(url, proof: staged) else {
++                        message = "回收站书目或待导入副本发生变化，保留待导入副本。"
+                         return
+                     }
+-                    if await recoverVerified([id]) {
+-                        message = "已从回收站恢复《" + entry.book.title + "》"
++                    if await recoverVerified([id], incoming: (url, staged)) {
+                         arrival = id
+-                        try? FileManager.default.removeItem(at: url)
++                        guard ArchiveFileCheck.stillMatchesIncoming(url, proof: staged) else {
++                            message = "已恢复《" + entry.book.title + "》，待导入副本已变化，予以保留。"
++                            return
++                        }
++                        do {
++                            try FileManager.default.removeItem(at: url)
++                            message = "已从回收站恢复《" + entry.book.title + "》"
++                        } catch {
++                            message = "已恢复《" + entry.book.title + "》，待导入副本暂未移除。"
++                        }
+                     }
+                     return
+                 }
