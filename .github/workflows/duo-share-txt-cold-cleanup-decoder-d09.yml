@@ -1,0 +1,316 @@
+name: D09 actual TXT Files Share cold persistence with exact UUID cleanup and decoder preflight
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-share-txt-cold-cleanup-decoder-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'b98f5cd86139912142e9e119789b90235c06c082' &&
+      github.event.head_commit.message == 'Verify actual Files Share TXT cold persistence with exact UUID cleanup and decoder preflight [duo-share-txt-cold-cleanup-decoder]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=256 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=b98f5cd86139912142e9e119789b90235c06c082
+          test "$(git show -s --format=%P HEAD)" = "b98f5cd86139912142e9e119789b90235c06c082"
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf '%s\t%s' A .github/workflows/duo-share-txt-cold-cleanup-decoder-d09.yml)"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-share-txt-cold-cleanup-decoder-d09.yml | cut -d' ' -f1)" = 100644
+          for ancestor in faa576d4cabbb383374537def9d80f13fcb839b8 1cede001a6f0767e31b81f4980e47b206ff31c60 de2f9c57f752ec1bc0b961b2becc6a8107b866e5 2825115d77dff5020ab5af628e58aca4cc9b99cf 11a97c0dc744f38ca840ca50adb63fb844f46524 6b026019af901218f82736af3d9888618b182468 a426260929a13274ae8d4dfdcb4c99d1536cbdbe; do
+            git cat-file -e "$ancestor^{commit}"
+            git merge-base --is-ancestor "$ancestor" HEAD
+            distance=$(git rev-list --count "$ancestor..HEAD")
+            [[ "$distance" =~ ^[0-9]+$ ]]
+            test "$distance" -le 247
+          done
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse 6b026019af901218f82736af3d9888618b182468^{tree})" = "b504cac13bbea9c28e53aa95f7945044708ee276"
+          test "$(git rev-parse a426260929a13274ae8d4dfdcb4c99d1536cbdbe^{tree})" = "d2ad67877733ec94b4b016340ccb0997d90893b8"
+          cat > ../trees <<'TREE_PINS'
+          100644 blob 8a903d1f3e905134fd96aa235e5e580ed99bdfe3	.github/workflows/duo-share-txt-cold-host-help-d09.yml
+          040000 tree 31635d163fc451855eac1e77326705614c9f8878	Config
+          040000 tree 8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77	DuoReader
+          040000 tree 94ea71ebeeb7c80da0c5053796b2222889d59a48	DuoReaderUITests
+          040000 tree 61fabad13dfece066b15583141b9cd2165f5cc26	Share
+          040000 tree a4302cd1996e3a2383f3882c2b88c0d7544a8ac9	ci/cancel-decoder-preflight-draft
+          100644 blob 105c2cbfe901b17bc664a775c06034564138adb3	ci/compile_inner_ticks.py
+          040000 tree 74b0acbe30994845be0ed1e630e76830f85a459e	ci/d09
+          100644 blob cf554a0c7e1c85c9019cec9013429b01e89d4510	ci/d09_original_gate.py
+          100644 blob 4356b67f5b9b4dee9750dd67d4e4bcfb2c4a2564	ci/docx-d09/Courier.swift
+          100644 blob 588e888455b8d5ab4c8d657304e09a1cc94dedf9	ci/docx-d09/docx_d09.py
+          100644 blob c6e17510032b897031f7ff7aad6198efb0edb7aa	ci/docx-d09/project.yml
+          100644 blob 4b557d92ac51e9cbb0da77b9a5b22d72c97171e2	ci/docx-sdk273/Harbor.b64
+          100644 blob f2259e1cc2c1d5528fc74f7588355623432d6246	ci/duo-files-picker-draft/picker_prepare.py
+          040000 tree 7a0d0f59686ac1ba4b60576e810dda5e9ed005a3	ci/epub-d09
+          040000 tree 67b034a3231ea4f2edc1624070e59b7a8237d6b4	ci/exact-uuid-cleanup-v2-draft
+          040000 tree d778120763098a908272064a19fada28c04c5e3d	ci/format-candidates
+          100644 blob 15f11a9d90d0db8462da53bedcf46920baa53c87	ci/original_sample_table.py
+          100644 blob 73b8719829106206ac5e26d466a858513d545a48	ci/pdf-d09/Courier.swift
+          100644 blob 3eee8538dd886164307f3116cede3f3e76db6d18	ci/pdf-d09/HarborMixed.pdf
+          100644 blob 478cbc93e6730563c28b0a4be45959c917deb2e2	ci/pdf-d09/pdf_d09.py
+          100644 blob 7274db0cc0e6ccbe307e6431a654366366093970	ci/pdf-d09/project.yml
+          100644 blob 7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71	ci/phone_decode.swift
+          100644 blob a293623ded4bd53fc49910a5a85d580b5f0ad421	ci/record_duo.py
+          100644 blob e10ad1c1163310e4a22a5847fb48140349be2ba1	ci/record_phone_layout.py
+          100644 blob 20f2c5a6b995672ef16714f24739707740ab85f4	ci/record_shelf76.py
+          040000 tree 96a22adfa05b76cb8407ad2aca7830e48a1d031b	ci/share-format-matrix
+          040000 tree 6c664ce6d672c9a5e440c15f7982ffabda8135e7	ci/share-native-resilience-draft
+          040000 tree 213c0ffd1b854e6357bb9e16c3357ea832cd6bda	ci/share-persistence-draft
+          100644 blob 217cb6c7f0e7d5123c7e9e8f2c954b80e5cdd851	ci/share-persistence-workflow-draft/generate_persistence_workflow.py
+          040000 tree 61d44bc163b735223cb94d16af3a373b38c6bd3b	ci/share-route-draft
+          100644 blob 7cf9361d14c61da2c6d2279bd9ac1ac3af8cef8f	ci/share-workflow-draft/generate_share_workflow.py
+          040000 tree 3d3b8a8f367b1ed2afb4c21d0d546757c4bf87fe	ci/start-ab
+          100644 blob b6a0c97e75c4c518e082d99655154233ed99d84c	ci/test_d09_original_gate.py
+          100644 blob 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94	project.yml
+          TREE_PINS
+          git ls-tree HEAD -- DuoReader Config Share DuoReaderUITests project.yml ci/share-route-draft ci/d09 ci/epub-d09 ci/format-candidates ci/start-ab ci/record_shelf76.py ci/record_phone_layout.py ci/phone_decode.swift ci/compile_inner_ticks.py ci/record_duo.py ci/d09_original_gate.py ci/original_sample_table.py ci/test_d09_original_gate.py ci/share-persistence-draft ci/share-format-matrix ci/share-workflow-draft/generate_share_workflow.py ci/duo-files-picker-draft/picker_prepare.py ci/pdf-d09/Courier.swift ci/pdf-d09/project.yml ci/pdf-d09/pdf_d09.py ci/pdf-d09/HarborMixed.pdf ci/docx-d09/Courier.swift ci/docx-d09/project.yml ci/docx-d09/docx_d09.py ci/docx-sdk273/Harbor.b64 ci/share-persistence-workflow-draft/generate_persistence_workflow.py ci/exact-uuid-cleanup-v2-draft ci/cancel-decoder-preflight-draft .github/workflows/duo-share-txt-cold-host-help-d09.yml ci/share-native-resilience-draft | LC_ALL=C sort -k4,4 | cmp - ../trees
+          cat > ../inputs <<'INPUTS'
+          5e386bd071c0c48a1338ca670fd5cd2dd009872e31ece3b805af5d32f3b433c5  .github/workflows/duo-share-txt-cold-host-help-d09.yml
+          d576b98e3f422136705e9bd9741ed878969d10b71cfe18e18038edb66053d838  ci/cancel-decoder-preflight-draft/README.md
+          26c1b18067d9bb72f3fa4eaa1dc3d3bdd673bfe46a064f497d9d41b0d081c710  ci/cancel-decoder-preflight-draft/decoder.py
+          6737ed3eec1c104434161303ab8421117ebcb975af55f394128b808aaa2e8b74  ci/cancel-decoder-preflight-draft/run.sh
+          fc134f4d622bc4ef718a01ba04f0b1974571cb3cffc50c1119b301ab3b6d843d  ci/cancel-decoder-preflight-draft/test_decoder.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          89838afd9b2c2aa3f9b7bf560aa0a97ffd6ff98f65cf27e006960f0bb0beefba  ci/d09/FilesCancelTests.swift
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          47888c906c13a5e7eea54e5bb23464bdc427d6249fdbd1a62f04afa17b1d1ed7  ci/d09/test_cancel.py
+          acc39d4f4c652ef622d0a5edb18eff918cc68a0f0f6f10eafc36315ff7df579c  ci/d09/test_cancel_picker_gate.py
+          a67254682b4a6a8116297326627505f21c03a59f89ec291c6f27a66ad7f96079  ci/d09/test_combined_gate.py
+          e77c7a969392d3b27611396a5832b2ed794f8937735df8b88c4ee4ce82646a96  ci/d09/test_d09.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          da424a065745043921df528354d2a5308dc5a66d4177c802491fe54937c6f035  ci/docx-d09/Courier.swift
+          8e6e3d016112c2f14603bc4ddd58407954a0534a9797aa8305438282907da545  ci/docx-d09/docx_d09.py
+          d01e561cf9f1375f44f77480dd39fc522701aa7a12ea5216452a4938e635bbe1  ci/docx-d09/project.yml
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          05e46975542b09d95505939fd88239ca1673d0bae415344f173a39bd461df7ec  ci/duo-files-picker-draft/picker_prepare.py
+          1057514e8ae62fd94c7deec1794ccd7d3ca63cab8dd3c81ee49fe6394e50910a  ci/epub-d09/Courier.swift
+          08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed  ci/epub-d09/EPUBRootTests.swift
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
+          6c6503910d3f3c932f6febb590b46b244448af18b63b659c88737d3d5113d13a  ci/epub-d09/project.yml
+          d9497e74290ebc9b9c1333a517860d7c74f29485f86437a4b044951692de519b  ci/epub-d09/run.sh
+          fec9dd2ad112a6bd2874a2076cee0d5f6b2028550eedf9d17c0d6dc365731ce0  ci/epub-d09/test_build_fixture.py
+          a623341e5adc139dca950de40f2a30f29a4ceb41263b95b14f27d5a3d7064664  ci/epub-d09/test_epub_d09.py
+          cb2d06ab49e4edddd6d83d816f602251478467f7a4b172af74386f5b12d87972  ci/epub-d09/test_resume.py
+          428589e89597d6e8326391fa03ae171290843d00986979e1870f057193f294d0  ci/exact-uuid-cleanup-v2-draft/README.md
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          dfa98e84fa2615e09200f219c7198a19efa68feeffef3c972fb17cc049e9a754  ci/exact-uuid-cleanup-v2-draft/test_cleanup.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          2a4a03ea411009c2b766be7ceb439c04e58672380b4334d941a9c97e5981b455  ci/format-candidates/rebase_copy.py
+          1c3c60039fc18d957a7d07d281b543a55133e061260aa0b3811a64dec9598e4e  ci/format-candidates/test_check.py
+          63d30811e761104cb9a8ee0fd2343c76293d4e859d2e6be52d532ae054806599  ci/format-candidates/test_combined.py
+          d5dda4bebfbcad5cd5dab5710178aa1ae2f3892faa8e2e66e39dc98595acfe3e  ci/format-candidates/test_rebase_copy.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          c02c9cdb50312eaf4c9c2d368bc941a03d0dbe8a9dfc23941eccb3dac9f3edcb  ci/pdf-d09/Courier.swift
+          a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5  ci/pdf-d09/HarborMixed.pdf
+          e98b9c79422218fe800c845b32fa6f7285d5dab2eef6a089bd52ce8348e4ab78  ci/pdf-d09/pdf_d09.py
+          b0882f75e13f1fd926299508a7a931a8f12948ae1fcd4a6ed504f52f017d914c  ci/pdf-d09/project.yml
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          e5b2170bcf048caae51a89f405840357a90edc687105fa42638866af6d258cd9  ci/record_duo.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          5ada5cdc421cb3f067d43d19ceb1622c9b9dff6eb3837a3a0ea4e5abb62272e4  ci/share-format-matrix/README.md
+          74e9ea0557e37f8c4dff3d3eeb5476c99b41dfb2e20c66f78dd6511f8733ca1a  ci/share-format-matrix/docx.swift.txt
+          40ca2b6ff5a94a5c1da4f9c5857e1eba67df929cd52cb53729e60ab4235a877b  ci/share-format-matrix/epub.swift.txt
+          296a71bb3793834dc95b2bf97115fbe9befa9dd6865f2a2043942095201bce95  ci/share-format-matrix/matrix.py
+          2b01303286082c91829c10ac5632c6aa119707f8f37ec13cba3c847b78181f27  ci/share-format-matrix/pdf.swift.txt
+          0c0a9616eea97c5f88f0cd114d9579512d02de0e283be9e39b961073688aa766  ci/share-format-matrix/run_matrix.sh
+          d7f4a380f1a34db965e3ff6b062e7b5f93c38d49a549506cf5b85595f738df5b  ci/share-format-matrix/test_matrix.py
+          8838b5a7093650d4963a5ca3be60e57a112749a29591032be58e08614cd3eac2  ci/share-native-resilience-draft/README.md
+          3dcd1757213b4c0d020c89ad44f208b7bc2cfb534d73a37fc806153c5089e270  ci/share-native-resilience-draft/generate_share_resilience.py
+          c1e924d3f54c21812693d3c68009399e1971b2f376ff7ab8ae0191a6da084c3e  ci/share-native-resilience-draft/run_share.sh
+          cef708cce57f11eef4ae0e09013475f76a9be5479b79fe97c83eed17a1451ff0  ci/share-native-resilience-draft/share_resilience.py
+          a930166f20dce7762199046efe3d84b1b02ceeee85100012ae4a2c36f2407dfc  ci/share-native-resilience-draft/test_generate_share_resilience.py
+          389b44cfd6b0f7b8b747407ab225ca3efa606a410164dd633eee59f938eb5186  ci/share-native-resilience-draft/test_share_resilience.py
+          c4e5391f02a1d0b53279bbfb12917e0f471ac7469318e6e1f30829eafd2ab5c0  ci/share-persistence-draft/README.md
+          5f184ea41e3669dee8f358e61f065d98c1f6f43b30585e9692195d6c9e333617  ci/share-persistence-draft/persistence.py
+          ae00a79f10c0be6e51470b907d5215570c6505fd281bd866d553a5a95283e0e0  ci/share-persistence-draft/restart.swift.txt
+          8c402b6dff80945907210d53ea0ceef3f62f9915439cfb10015c3de3ad114832  ci/share-persistence-draft/run_persistence.sh
+          02ba2a47cb855a17686b5ce71ec1faf3cf7e3b30de36f6632068487c8c0bc0c0  ci/share-persistence-draft/save_root.swift.txt
+          dede37f098db8c58f37e10eed6d8900b3ffb347d9fa28e68320f26943c6b9632  ci/share-persistence-draft/test_persistence.py
+          5de57ce873db9a36f4238097b2a1616b9dde3c2d762345a0527926fccebd925f  ci/share-persistence-workflow-draft/generate_persistence_workflow.py
+          c0e12e289b228089e76bcd813366099c5297e0bc22ddfadf11e8cbbbb1242f19  ci/share-route-draft/NativeShareTests.swift
+          2943b5ea0fd6432358dab30f2ad0603a88246ce29d27dde57d9afe45a9950e7d  ci/share-route-draft/README.md
+          b1929cb7eaa80236af0470387fb0afc9fb8f5d9b7067eeb1add592aa0fa2539c  ci/share-route-draft/check_route.py
+          6471f921401ffb5a549e3a3ad7ad1c34e92c91afc1c3276ecfb8f8265d871b44  ci/share-route-draft/main.swift
+          03b95d493238d00ba55bb4283a0d84c32925eae6c9f555efa5a7ad2e35114762  ci/share-route-draft/route.patch
+          9ddc76c861fca216d5e33aafb0e7fc6208d4e9aeec10b60c3d9ac0a0990110d8  ci/share-route-draft/run_host.sh
+          3121a989ef4fd2815b8d07cbc9b44e891cdc2f81ec9bcaf591df79aa9e2fbd77  ci/share-route-draft/run_native.sh
+          c7fcc106ae3c246a2151bb1fb9fc2fde79222cfcfcd0732063f45580d7b6357d  ci/share-route-draft/share_native.py
+          c97b24d322499007905e157a9d321422ac8b7c563d70c921eb4b19f7be8e5977  ci/share-route-draft/test_share_native.py
+          f6f8c63588e883570d4a3ad7f140cffaa286bd4464a6c928d55d76e26da98136  ci/share-workflow-draft/generate_share_workflow.py
+          974d7cec2037766b95a13dc5d3674ec0532b78b635583c6d038d7876393f00a6  ci/start-ab/LaunchInventoryTests.swift
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          6480c552a3422822b0f392e5123e500ca9127e453846ee3f2e66dafb4a3ab083  ci/start-ab/test_boot.py
+          e8a1e5c2d4fa0e07f7b236b5c8820c4caa57402b44ac6bc725bd2eb54ccd5ab3  ci/start-ab/test_single_b.py
+          b987f5af413090a8a13cb4816e66d6171565c53505bb8d1f0af9a71e87ea9ee8  ci/test_d09_original_gate.py
+          INPUTS
+          shasum -a 256 -c ../inputs
+          test -z "$(find ci/share-route-draft ci/d09 ci/epub-d09 ci/format-candidates ci/start-ab -type l -print)"
+          python3 -I -B -m unittest discover -s ci/share-route-draft -q 3>&-
+          python3 -I -B -m unittest discover -s ci/d09 -q 3>&-
+          python3 -I -B -m unittest discover -s ci/format-candidates -q 3>&-
+          test -z "$(find ci/d09_original_gate.py ci/original_sample_table.py ci/test_d09_original_gate.py -type l -print)"
+          python3 -I -B -m unittest discover -s ci -p test_d09_original_gate.py -q 3>&-
+          test -z "$(find ci/share-persistence-draft ci/share-format-matrix ci/duo-files-picker-draft/picker_prepare.py -type l -print)"
+          python3 -I -B -m unittest discover -s ci/share-format-matrix -q 3>&-
+          python3 -I -B -m unittest discover -s ci/share-persistence-draft -q 3>&-
+          test -z "$(find ci/exact-uuid-cleanup-v2-draft ci/cancel-decoder-preflight-draft ci/share-native-resilience-draft -type l -print)"
+          python3 -I -B -m unittest discover -s ci/exact-uuid-cleanup-v2-draft -q 3>&-
+          python3 -I -B -m unittest discover -s ci/cancel-decoder-preflight-draft -q 3>&-
+          python3 -I -B -m unittest discover -s ci/share-native-resilience-draft -p test_share_resilience.py -q 3>&-
+          python3 -I -B ci/share-native-resilience-draft/share_resilience.py emit-run | bash -n
+          printf 'SHARE_RESILIENCE_REGRESSIONS OK\n' >&3
+          phase=CANDIDATE
+          python3 -B ci/format-candidates/check_combined.py --repo . --ref "$GITHUB_SHA" --integrated 3>&-
+          python3 -I -B ci/share-route-draft/check_route.py --root . 3>&-
+          prep=$(mktemp -d "$temp/persistence-prep.XXXXXXXX")
+          git archive HEAD | tar -x -C "$prep"
+          (cd "$prep"
+            git apply --check --whitespace=error ci/share-route-draft/route.patch
+            git apply --whitespace=error ci/share-route-draft/route.patch
+            python3 -I -B ci/share-persistence-draft/persistence.py prepare share 3>&-
+            echo '8f5b78022a338e8f4774bee75a1827bf6bdd85c53449036411cdab8720c30ae5  ci/phone_decode.swift' | shasum -a 256 -c -
+          )
+          rm -rf -- "$prep"
+          test -z "$(git status --short --untracked-files=all)"
+          python3 -I -B - 3>&- <<'PY_COMBINED'
+          import sys
+          sys.path.insert(0, "ci/d09")
+          import d09
+          d09.verify_combined()
+          PY_COMBINED
+          printf 'CANDIDATE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode-27.3.app/Contents/Developer
+          fi
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/share-native-resilience-draft/run_share.sh 3>&- || result=fail
+          phase=PERSIST_RECEIPT_BINDING
+          if [[ "$result" == pass ]]; then
+            if [[ -f citation-proof/run.log && ! -L citation-proof/run.log && -s citation-proof/run.log ]]; then
+              python3 -I -B - share DuoReaderUITests/NativeShareTests/testFilesShareTXTAndRead 8328838cfad77a0fdca93b0c1192e6e6cbd6136a9e5702ba4ba7e1256a04a9ad >> citation-proof/run.log 2>&1 3>&- <<'PERSIST_BIND' || result=fail
+          import json, os, re, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0,"ci/share-persistence-draft")
+          import persistence as p
+          route=sys.argv[1]
+          expected_case=sys.argv[2]
+          expected_observer=sys.argv[3]
+          p.need(p.EXPERIMENT=="actual-txt-share-open-cold-v1" and p.TEST_SHA=="1e3833bea214599725c9b7d4cf40895f0bc2becd455e17f7e2c8c61d037cb583","wrong experiment preparation")
+          p.need(p.m.case(route,"txt")==expected_case and p.OBSERVERS[route][1]==expected_observer,"wrong route/case observer")
+          p.validate(route)
+          proof=Path("citation-proof")
+          p.need(p.d09.absent(proof/"manifest.json"),"pre-seal manifest must not exist")
+          logs=p.d09.evidence_file(proof/"run.log",8<<20).decode(errors="replace")
+          prefix="D09 ORIGINAL SAMPLE GATE OK "
+          rows=[x[len(prefix):] for x in logs.splitlines() if x.startswith(prefix)]
+          p.need(len(rows)==1 and "D09 ORIGINAL SAMPLE GATE REJECTED" not in logs,"missing unique actual native original sample gate")
+          gate=json.loads(rows[0],object_pairs_hook=p.d09.unique_pairs)
+          p.need(set(gate)=={"mode","originals"} and gate["mode"]=="pre-seal" and set(gate["originals"])=={"01-export","02-import"},"wrong original gate identity")
+          for evidence in gate["originals"].values():
+              p.need(set(evidence)=={"count","timescale","codec"} and type(evidence["count"]) is int and evidence["count"]>1 and type(evidence["timescale"]) is int and evidence["timescale"]>0 and evidence["codec"] in ("hvc1","hev1"),"bad exact encoded ledger")
+          sys.path.insert(0,"ci/share-native-resilience-draft")
+          import share_resilience as sr
+          capture=sr.bound(logs,p.d09.read_json(proof/"phone.json"),p.d09.evidence_file(proof/"toolchain.txt",1024))
+          p.need(not any(x.startswith("PERSIST_RECEIPT_BINDING ") for x in logs.splitlines()),"repeated receipt binding")
+          run=os.environ["GITHUB_RUN_ID"]
+          commit=os.environ["GITHUB_SHA"]
+          p.need(re.fullmatch(r"[0-9]{1,20}",run) is not None and re.fullmatch(r"[0-9a-f]{40}",commit) is not None,"invalid receipt run/commit")
+          p.need(subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==commit,"receipt commit not checkout")
+          print("PERSIST_RECEIPT_BINDING",json.dumps(dict(version="D09-1",experiment=p.EXPERIMENT,route=route,case=expected_case,run=run,commit=commit,test=p.TEST_SHA,observer=expected_observer,originals=gate["originals"],capture=capture),sort_keys=True),flush=True)
+          PERSIST_BIND
+            else result=fail; fi
+            printf 'PERSIST_RECEIPT_BINDING %s\n' "$result" >&3
+          fi
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-share-txt-cold-cleanup-decoder-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"
