@@ -8,7 +8,7 @@ test "$#" = 2
 provider=$1
 case_name=$2
 case "$case_name" in
-  probe|txt|cancel|epub|pdf-dual) ;;
+  probe|txt|cancel|epub|docx|pdf-dual) ;;
   *) exit 2 ;;
 esac
 case "$provider" in
@@ -32,7 +32,7 @@ case "$provider" in
   *) exit 2 ;;
 esac
 # Read-only public checkout, exact reviewed integrated product.
-rev=1cede001a6f0767e31b81f4980e47b206ff31c60
+rev=3f44cdab7687df2b8fbd72ca7e1e49435db05aca
 recipient=age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
 output="$(pwd -P)/portable-output"
 test ! -e "$output"
@@ -138,9 +138,33 @@ PY
     ;;
   *)
     case "$case_name" in
-      txt) args=(ci/d09/run.sh --combined) ;;
+      txt) args=(ci/d09/run.sh --combined-hevc) ;;
       cancel) args=(ci/d09/run.sh --combined-cancel) ;;
       epub) args=(ci/epub-d09/run.sh --combined) ;;
+      docx)
+        # The exact SDK/build was checked above. Adapt only the known host
+        # checkout path guard; the product, fixtures and native checks stay pinned.
+        python3 -I -B - 3>&- <<'PY_DOCX_PATH'
+from pathlib import Path
+import hashlib
+p = Path("ci/docx-matrix/run_host.sh")
+raw = p.read_bytes()
+if hashlib.sha256(raw).hexdigest() != "fe8fb8f7f666718856dd33797f50ca6ac45e7624ee5024245a62e05ada39ae6b":
+    raise SystemExit("DOCX host path preimage drift")
+old = b'test "${DEVELOPER_DIR:-}" = /Applications/Xcode_27.3.app/Contents/Developer'
+new = b"""case "${DEVELOPER_DIR:-}" in
+  /Applications/Xcode_27.3.app/Contents/Developer|/Applications/Xcode-27.3.app/Contents/Developer) ;;
+  *) exit 1 ;;
+esac"""
+if raw.count(old) != 1:
+    raise SystemExit("DOCX host path occurrence drift")
+out = raw.replace(old, new)
+if hashlib.sha256(out).hexdigest() != "51b11fb09058082e4456319796e1cdcdf9ebefec586ac618a7e3fb027f75f856":
+    raise SystemExit("DOCX host path postimage drift")
+p.write_bytes(out)
+PY_DOCX_PATH
+        args=(ci/docx-d09/run.sh --combined)
+        ;;
       pdf-dual) args=(ci/pdf-dual-d09/run.sh) ;;
     esac
     env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \

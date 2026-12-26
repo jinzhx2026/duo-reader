@@ -40,3 +40,16 @@ workflows:
         script: test "$(cat portable-output/outcome)" = pass
     artifacts:
       - portable-output/object.age
+  portable_docx:
+    name: 27.3 integrated DOCX matrix and native import
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: "27.3"
+    scripts:
+      - name: Guarded DOCX matrix and native case
+        script: bash portable/run.sh codemagic docx
+      - name: Preserve native result
+        script: test "$(cat portable-output/outcome)" = pass
+    artifacts:
+      - portable-output/object.age

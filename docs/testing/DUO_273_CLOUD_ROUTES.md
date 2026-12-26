@@ -41,3 +41,11 @@
 - **其他路径**：Xcode Cloud [会员含 25 小时](https://developer.apple.com/xcode-cloud/get-started/) 仅现有合格会员可用；不新购。标准 GitHub 其他 Mac 镜像不一定装 Xcode 27.3，不能以换 label 降版本。无可用用户 Mac 连接，本地自托管也不作绕行；公开仓库不接管个人 Mac。历史 Bitrise、Appcircle、Expo/Altare 的限制仍须满足 27.3、Duo、零新增付费和原片门槛才考虑。
 
 已写 [独立双渠道备用配置草案](../../ci/portable-native-draft/README.md)：锁精确合并产品、官方 Xcode 27.3/SDK/Metal、Apple Silicon、精确 runtime；使用已有 TXT/EPUB/取消/双书 PDF 用例，预检单独，回执仅有 age 密文，输出只含阶段和摘要。CircleCI 默认不运行、显式参数及单独 CI 分支、30 分钟墙钟限制；Codemagic M2 15/25 分钟上限、API 触发、无自动触发。不放在激活配置路径、未连接新服务、未消耗免费额度。Bash、配置解析、超时正反例和集成源门槛通过；实际备用提供商账户、Mac 分配和原生仍未验。
+
+### 2026-12-26 12:51 · 备用原生配置完善，等待账户授权
+
+公开免费 Mac 的 [TXT 51897451428](https://github.com/jinzhx2026/duo-reader/actions/runs/51897451428)
+在分配前取消、零步骤零回执，不算产品失败。保留退避重试机制；不改 27.3 或付费，不另并行占用。
+备用模板已更新到同一正式六路径产品与最新 TXT HEVC 取证脚本，新增 DOCX 入口及一次性 checkout
+中的精确宿主路径适配（Xcode 27.3 build 27C47、模拟 SDK、运行时和 Metal 校验保持不变）。
+配置未部署、未登录/授权、未启用任何账单或自动触发；真实免费余额和设备能力仍须验证。

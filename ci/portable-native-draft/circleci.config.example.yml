@@ -7,7 +7,7 @@ parameters:
     default: false
   native_case:
     type: enum
-    enum: [probe, txt, cancel, epub, pdf-dual]
+    enum: [probe, txt, cancel, epub, docx, pdf-dual]
     default: probe
 jobs:
   portable_native:
