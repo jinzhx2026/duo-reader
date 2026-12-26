@@ -762,3 +762,13 @@ DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wir
 ### 22:39 OS Open 独立冷启动及V2清理入口草案（2026-12-26）
 
 Share+短宿主帮助真实原生仍是独立任务，未混同OS Open。新休眠 `ci/os-open-cleanup-draft` 六个文件，路由真实系统 Open With/In、确切独立typed onOpenURL、唯一原始TXT入馆、新进程冷重开、实际两段原字与独立donor重读保持先前严格合同。只从真实sole create取得immutable UUID且在trap后私下注册，使用精确V2独立完整runtime/UUID清理，记录每个shutdown/delete/first check与中性absence，严格失败不能被后续absence改写；真实phone/run/case/runtime及boot freshness，私有有序cleanup marker、原始严格一次、来源revision和run/SHA binding及原ciphertext sealer保持。3 wrapper测试根复验，代理2 generator tests及实际浅克隆、错路径/触发/输入/深度拒绝通过（独立仅测试提交）；待此休眠提交后按真实最新父再次生成及预检。新唯一 .github/workflows/duo-os-open-txt-cold-cleanup-d09.yml，准确消息 `Verify actual OS Open With TXT and second cold persistence with exact UUID cleanup [duo-os-open-txt-cold-cleanup]`，不得与旧Open入口重复，不混Share宿主帮助。仍未编译/真机或实际OS动作验收，无正式产品改动，无新native触发。
+
+### 22:43 双 PDF 180分钟独立真实作业已排队；多功能线并行（2026-12-26）
+
+[51960754649](https://github.com/jinzhx2026/duo-reader/actions/runs/51960754649) Share+帮助 job160653232779 terminal cancelled，steps=null、run failure、无可读日志/密文/分配证据。不能判断产品Share或接口能力，不立即重跑同入口。
+
+唯一新原生 [51962903535](https://github.com/jinzhx2026/duo-reader/actions/runs/51962903535) job160660009786 queued、尚未分配。实际精确激活 `3b47add565c3a94a39ce16263a4518b222100315` tree `e086ebac25d01b27b6501d012e113c306d144dda`，workflow SHA256 `c40e3bef726371039e5e3794ad2b604c6ae1948547195fce0dd8ce287c076bf9`，仅新增 .github/workflows/duo-pdf-dual-deadline-d09.yml 369行；实际最新父57f58290深256/98 pins/120项离线全部复验通过，公开Actions真实五种活动状态筛选均0、最新25已终止、精确父lease。保留两实际独立PDF同一会话及四次归架AX/先编译精确decoder/完整原始strict/180m协作预算/私下cipher/上传终态，尚未执行真实UI。不重跑旧入口，不声称硬时限，不动正式产品/main、不付费、不降版。
+
+双册知识树进一步增加 `ci/knowledge-two-files-original-draft`（23项）与 `ci/knowledge-two-files-state-evidence-draft`（18项）：单连续原始HEVC exact native decoder/source 与独立编码sample-table、原始重复或漏帧拒绝、实际专用iPhone17身份/真实UIcase/13 checkpoint和ACK时间顺序/cleanup；另在真实ACK前保留11次read-only catalog/prefs/original快照，私有独占目录有界96MiB、真实request/ACK nonce+callback原记录、前后再读防修改，严格state replay与原始evidence跨校验，不能从时间吻合推定光学帧。根41项合成离线复验通过，实际Mac复核、逐阶段真实视觉和独立认证密文仍未完成，无原片或产品接受宣称。
+
+用户明确其他无关功能也需专业并行开发，新增独立产品候选工作线：C01–03/C05听书状态与用户暂停/中断、E06章节末本地要点（不自动上云）、D06/D07地区与可用性（不扩大授权或下载）、D03/D05分类交互及稳定装饰、D10馆藏严格恢复、B08纸页触感与减弱动态。各代理在隔离源码候选/测试内工作，不同时更改正式产品五路径，不影响正在运行的验收。真实代码变更及离线/原生层级将在各专项独立审阅后记录。
