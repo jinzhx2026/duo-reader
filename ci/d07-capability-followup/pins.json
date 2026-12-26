@@ -1,0 +1,11 @@
+{
+  "fixture_sha": "2c8494f0c65303c92630f74fab1156bbd9cc0cb1512033464b2a4f01b9581fa4",
+  "patch_sha": "1a298e27cd3a7905c8841a2665ad26775e71a5cbc40b950fee3b06372c1b4599",
+  "post": {
+    "DuoReader/SourcePolicy.swift": "c1f1f8463ee545b8435d58394fc1d5d6bba4d92ca4527f5b8535f340da7637d4"
+  },
+  "pre": {
+    "DuoReader/SourcePolicy.swift": "698ebe5473d766944066d0341beddca434552353da2c76d1d6d102ad76de3c5a"
+  },
+  "rules_sha": "35cdc1789bf707615fca42de4d85b1520dd77bc5b4d22ba085e964f837a4dcf1"
+}

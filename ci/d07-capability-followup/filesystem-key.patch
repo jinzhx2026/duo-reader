@@ -1,0 +1,51 @@
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -53,19 +53,41 @@
+     }
+ }
+ 
+-// Queue identity is a canonical *parent* directory and exact UTF-8 leaf
+-// name, not URL representation (relative/absolute or parent symlink).
+-// Standardize/resolve the parent only: a symlink or hardlink leaf must not
+-// suppress a different actual file. Keep original URL for validation and I/O.
++// Queue identity uses the filesystem bytes the actual URL can represent.
++// Canonicalize the parent only; a symlink or hardlink leaf is a distinct
++// queue entry. Never replace the original URL for validation or I/O.
++// Foundation may already have normalized a constructed String URL: this
++// key cannot recover path bytes that the URL itself cannot represent.
++// Production staged names independently carry UUID prefixes.
+ struct IncomingAdmissionKey: Hashable {
+     private let parent: Data
+     private let leaf: Data
+ 
++    private static func filesystemBytes(_ url: URL) -> Data? {
++        url.withUnsafeFileSystemRepresentation { pointer in
++            guard let pointer else { return nil }
++            var result = Data()
++            var cursor = pointer
++            while cursor.pointee != 0 {
++                result.append(UInt8(bitPattern: cursor.pointee))
++                cursor = cursor.advanced(by: 1)
++            }
++            return result
++        }
++    }
++
+     init?(_ url: URL) {
+         guard url.isFileURL else { return nil }
+         let absolute = url.absoluteURL
+-        parent = Data(absolute.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath().path.utf8)
+-        leaf = Data(absolute.lastPathComponent.utf8)
++        let directory = absolute.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
++        guard let directoryBytes = Self.filesystemBytes(directory),
++              let path = Self.filesystemBytes(absolute),
++              let basename = path.split(separator: 47).last,
++              !basename.isEmpty else { return nil }
++        var normalizedParent = directoryBytes
++        while normalizedParent.count > 1 && normalizedParent.last == 47 { normalizedParent.removeLast() }
++        parent = normalizedParent
++        leaf = Data(basename)
+     }
+ }
+ 
