@@ -107,3 +107,4 @@
 ## 03:12 后独立功能推进（2026-12-27）
 
 - F04 ci/f04-native-35-draft 已精确绑定 final35 product postimages、实际 134 prepared source rows，6 个仅模拟器诊断 delta；复用历史真实 CollectionStore/VolumeSnapshot seed 与确定性自制 EPUB，并非 Files 真实导入证据。分别准备真实损坏/重复决定无法撤销时隐藏旧分组、恢复后实际撤销，以及 #410 建议列表开着直接中断重开（无正常关闭代替）。每例独立新设备；重启核实际原件、目录、原阅读记录及非零段落、确认状态。根独立6项实际源码检查通过；无新 Swift 编译/UI/真实回执，须独立 runner/严格录屏和清理，不重标 #410。
+- 双册PDF独立 ci/pdf-deadline-fresh-workflow-draft：旧180m工作流 [51962903535](https://github.com/jinzhx2026/duo-reader/actions/runs/51962903535) 未分配即取消，无功能结果，不重跑旧一次性路径。新入口精确保留旧98 source pins/双正式 Files、语义 picker、四被动 AX、跨书字号/模式/页位置/关重开、原样 HEVC、严格清理和加密回执，native tail 仅 artifact 名变化；前置补 canonical TMPDIR 和公开固定UTC/退出状态。代理实测深256 116前置、候选检查/clean、两合成 age 命令及3 wiring检查全过；仍无修订 picker 实际UI或旧B-close问题新结论。独立休眠待单一免费Mac，先接现有A03，绝不重跑已成功单书PDF。
