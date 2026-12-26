@@ -723,3 +723,7 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 新 `ci/knowledge-two-files-host-draft` 四文件，源-only独立13阶段真实请求/nonce ACK 状态机，只有经实际导出/独立重开原件、定位真实 picker callback、真实独立馆藏及原件、实际段与 captured+dwell revision、稳定七状态关卡、另一书不变的读-only校验后才对唯一真实 XCTest runner 文件夹原子ACK。被动 observer生成真实 system picker 与两个独立 donor 回调日志的诊断源码，原正式产品无日志不冒充。要求准确新iPhone17/27.3、Xcode27C47、实际已审核四执行文件摘要及进程/容器身份；不存在反馈或实际日志结构不合则拒绝；不写产品数据，不植入资料。16项合成反例离线复验通过。未编译运行，真实 unified log schema、app/runner/录屏/严格原片/清理/加密回执及生命周期协调仍缺，不声称原生验收。
 
 PDF新休眠协调器独立二审确认原锁/清理顺序已修，但复现四个合成反例：严格校验超过active_end仍写OK、0644/private log及追加后超8MiB未拒绝、cleanup JSON重复键、devices重复键覆盖真实UUID可能误判清除。明确阻断任何工作流激活；继续修正post-strict完成截止及外层seal/upload预算和取消边界、完整私有容量权限、严格JSON唯一键，并测反例。只是休眠草案，不影响已通过双取消或正在运行TXT。
+
+### 22:10 DOCX 隔离原生runner源码（2026-12-26）
+
+新增 `ci/docx-anchor-native-draft` 三文件，只做独立runner/support源码与3项离线测试，根复验及Bash语法通过。实际 Mac parser report先于干净detached准备，早期真实日志独立私有临时路径、完成准备后进入proof，保持原数据与精确报告摘要/JSON私下绑定；精确预编译解码器先于新sim，实际原生summary先于collector，严格原片gate一次，实际parser/二进制/UI/原件/持久化和cleanup门槛保留。未来新工作流须精确固定inputs/原始采样 gate / 加密接收绑定并实际验证；当前未编译Swift/未执行Mac、不改变正式产品。仍仅一个免费原生任务，TXT模态回归继续执行。
