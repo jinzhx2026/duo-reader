@@ -2,7 +2,12 @@
 """Dormant exact-parent DOCX provenance workflow generator; stdout only."""
 import argparse, ast, hashlib, re, subprocess, sys
 from pathlib import Path
-BASELINE="6a4879517d1790fe850dfdb07f00742d450e8a5c"
+BASELINE="db3348f9f28eca09e8e76bb3f675fce88012f8d1"
+# This already-reviewed ancestor has the pre-sample-gate native tree.
+# Activation requires the exact reviewed *post* tree below, not any
+# dynamic hash from the caller's parent. Unrelated later commits allowed.
+NATIVE_PRE="040000 tree 1dcd9c2d5360d53e53dc4bdc2604c82aebe705f5"
+NATIVE_SCOPE="ci/docx-provenance-native"
 FORMAL="1cede001a6f0767e31b81f4980e47b206ff31c60"
 COMBINED="de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
 PATH=".github/workflows/duo-docx-provenance-native.yml"
@@ -11,14 +16,14 @@ RECIPIENT="age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg"
 PRODUCT=("DuoReader","Config","Share","DuoReaderUITests","project.yml")
 SUPPORT=("ci/docx-provenance-native","ci/docx-provenance-draft","ci/docx-d09","ci/docx-sdk273",
          "ci/d09","ci/receipt","ci/format-candidates","ci/epub-d09","ci/start-ab",
-         "ci/record_phone_layout.py","ci/record_shelf76.py","ci/record_duo.py","ci/compile_inner_ticks.py","ci/phone_decode.swift")
+         "ci/record_phone_layout.py","ci/record_shelf76.py","ci/record_duo.py","ci/compile_inner_ticks.py","ci/phone_decode.swift","ci/original_sample_table.py")
 TREES={
 "Config":"040000 tree 31635d163fc451855eac1e77326705614c9f8878",
 "DuoReader":"040000 tree 8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77",
 "DuoReaderUITests":"040000 tree 94ea71ebeeb7c80da0c5053796b2222889d59a48",
 "Share":"040000 tree 61fabad13dfece066b15583141b9cd2165f5cc26",
 "project.yml":"100644 blob 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
-"ci/docx-provenance-native":"040000 tree 1dcd9c2d5360d53e53dc4bdc2604c82aebe705f5",
+"ci/docx-provenance-native":"040000 tree 30acc0d24c0854f4c59587f58dc885022e113806",
 "ci/docx-provenance-draft":"040000 tree 680a5855ec2c5b600cc40d8727d1f5f9d9c8e408",
 "ci/docx-d09":"040000 tree 4d97638cec84f26758c46ec323299c7f101417e2",
 "ci/docx-sdk273":"040000 tree 4abacf844653ee947aa0bdbf7487e3b40e7c4cad",
@@ -32,10 +37,13 @@ TREES={
 "ci/record_duo.py":"100644 blob a293623ded4bd53fc49910a5a85d580b5f0ad421",
 "ci/compile_inner_ticks.py":"100644 blob 105c2cbfe901b17bc664a775c06034564138adb3",
 "ci/phone_decode.swift":"100644 blob 7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71",
+"ci/original_sample_table.py":"100644 blob 15f11a9d90d0db8462da53bedcf46920baa53c87",
 }
 CRITICAL={
 "ci/docx-provenance-native/private-run.sh":"8f148c37947bdaa29e17d2dccb3db3e0b9801c9392eb56f4df85c42413400f96",
-"ci/docx-provenance-native/receipt.py":"2c11b3c918a7971be77aef70b3b1d0bd162d8ad6fca040a1951482cc4e7d1d41",
+"ci/docx-provenance-native/receipt.py":"8519c9333ed97feec9a3b4d169fd5433933465f1f878c4dd3687ff59118f0523",
+"ci/docx-provenance-native/Decode.swift":"c8b5af3ebc4ca333004c11a453df09c0cbbd2bab950feb0ad80c646a438cc890",
+"ci/original_sample_table.py":"85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5",
 "ci/docx-provenance-draft/provenance.patch":"9d251c8ac7ae28e4ae95743e9431ddee8648162533ab45bcda7cc03420aa852c",
 "ci/receipt/verify.py":"3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1",
 "ci/d09/seal.py":"906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f",
@@ -63,7 +71,8 @@ def validate_parent(repo,parent):
     require(set(TREES)==set(PRODUCT+SUPPORT),"scope pin mismatch")
     for p,meta in TREES.items():
         expected=meta+"\t"+p
-        require(entry(repo,BASELINE,p)==entry(repo,parent,p)==expected,"reviewed input drift: "+p)
+        pre=(NATIVE_PRE if p==NATIVE_SCOPE else meta)+"\t"+p
+        require(entry(repo,BASELINE,p)==pre and entry(repo,parent,p)==expected,"reviewed input drift: "+p)
     require(not git(repo,"diff","--name-only",FORMAL,parent,"--",*PRODUCT),"formal product drift")
     for p,h in CRITICAL.items():require(digest(blob(repo,parent,p))==h,"critical SHA drift: "+p)
     wrap=blob(repo,parent,"ci/docx-provenance-native/private-run.sh").decode()
@@ -71,6 +80,8 @@ def validate_parent(repo,parent):
     require(members(blob(repo,parent,"ci/docx-provenance-native/receipt.py"),"ALLOWED")==ALLOW
         ==members(blob(repo,parent,"ci/receipt/verify.py"),"DOCX_PROVENANCE"),"receipt allowlist drift")
     require('"docx-provenance": DOCX_PROVENANCE' in blob(repo,parent,"ci/receipt/verify.py").decode(),"missing explicit receipt kind")
+    require('raw_table.verify(out/"01-provenance.mp4",stamps,phone["pixels"],hevc=True)' in
+            blob(repo,parent,"ci/docx-provenance-native/receipt.py").decode(),"missing exact original sample gate")
 def pins(repo,parent):
     rows=[]
     for item in git(repo,"ls-tree","-r",parent,"--",*SUPPORT).decode().splitlines():

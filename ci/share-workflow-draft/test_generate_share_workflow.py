@@ -1,8 +1,9 @@
 from pathlib import Path
-import subprocess as sp, sys, tempfile, unittest
+import os, subprocess as sp, sys, tempfile, unittest
 import yaml
 import generate_share_workflow as g
 SOURCE=Path(sys.argv.pop(1)).resolve()
+LATEST=sp.check_output(["git","-C",str(SOURCE),"rev-parse","HEAD"]).decode().strip()
 class Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -24,9 +25,9 @@ class Tests(unittest.TestCase):
         cmd=["commit-tree",self.git("write-tree"),"-p",parent]
         if extra_parent: cmd+=["-p",extra_parent]
         return self.git(*cmd,"-m",msg)
-    def activation(self,route,parent=g.BASELINE,extra=(),mode="100644",msg=None,override=None):
+    def activation(self,route,parent=g.BASELINE,extra=(),mode="100644",msg=None,override=None,gated=False):
         _,path,label=g.ROUTES[route]
-        data=g.render(self.repo,parent,route).encode() if override is None else override
+        data=g.render(self.repo,parent,route,gated).encode() if override is None else override
         return self.commit(parent,[(path,data,mode),*extra],msg or label)
     def test_structure_pins_and_syntax(self):
         for route in g.ROUTES:
@@ -79,4 +80,89 @@ class Tests(unittest.TestCase):
         for path in ("DuoReader/LibraryView.swift","ci/share-route-draft/route.patch","ci/share-route-draft/extra.py","ci/d09/seal.py","ci/record_phone_layout.py","Config/Groups.entitlements"):
             with self.subTest(path=path),self.assertRaises(ValueError):
                 g.render(self.repo,self.commit(g.BASELINE,[(path,b"drift","100644")],"drift"),"share")
+
+    def test_depth_bounds_and_actual_current_parent(self):
+        for distance,depth in ((0,128),(64,128),(118,128),(119,256),(246,256)):
+            self.assertEqual(g.choose_depth(distance),depth)
+        for d in (-1,247,1.0,True):
+            with self.assertRaises(ValueError):g.choose_depth(d)
+        distance=max(int(self.git("rev-list","--count",a+".."+LATEST)) for a in g.ancestors(True))
+        self.assertEqual(g.validate_parent(self.repo,LATEST,True),g.choose_depth(distance))
+        # Create an actual complete ancestry path beyond the near-boundary
+        # depth. No shared repo/remote write: commit-tree in private clone.
+        parent=LATEST
+        tree=self.git("show","-s","--format=%T",parent)
+        while int(self.git("rev-list","--count",g.COMBINED+".."+parent))<119:
+            parent=self.git("commit-tree",tree,"-p",parent,"-m","offline depth boundary")
+        self.assertIn("--depth=256",g.render(self.repo,parent,"share",True))
+    def test_optional_gate_exact_case_and_pins(self):
+        for route in ("share","open"):
+            plain=g.render(self.repo,LATEST,route)
+            gated=g.render(self.repo,LATEST,route,True)
+            self.assertNotIn("ci/d09_original_gate.py --case",plain)
+            y=yaml.safe_load(gated)
+            run=y["jobs"]["verify"]["steps"][0]["run"]
+            self.assertIn(g.ORIGINAL_GATE_BASE,run)
+            self.assertIn("test_d09_original_gate.py -q",run)
+            self.assertIn("git cat-file -e",run)
+            self.assertIn('test "$distance" -le '+str(g.validate_parent(self.repo,LATEST,True)-1-g.DEPTH_RESERVE),run)
+            for path,meta in g.GATE_TREES.items():
+                self.assertIn(meta+"\t"+path,run)
+                self.assertIn(g.digest(g.git(self.repo,"show",LATEST+":"+path))+"  "+path,run)
+            self.assertEqual(run.count("ci/d09_original_gate.py --case"),1)
+            self.assertIn("--case "+g.GATE_CASES[route]+" >> citation-proof/run.log 2>&1 3>&- || result=fail",run)
+            self.assertLess(run.index("run_native.sh "+route),run.index("ci/d09_original_gate.py --case"))
+            self.assertLess(run.index("ci/d09_original_gate.py --case"),run.index("ci/d09/seal.py \"$result\""))
+            self.assertIn('if [[ "$result" == pass ]]',run)
+            sp.run(["bash","-n"],input=run,text=True,check=True)
+            head=self.activation(route,LATEST,gated=True)
+            g.verify_activation(self.repo,LATEST,head,route,True)
+            with self.assertRaises(ValueError):g.verify_activation(self.repo,LATEST,head,route,False)
+        with self.assertRaises(ValueError):g.render(self.repo,g.BASELINE,"share",True)
+        for path in g.GATE_TREES:
+            parent=self.commit(LATEST,[(path,b"drift","100644")],"drift")
+            with self.assertRaises(ValueError):g.render(self.repo,parent,"open",True)
+    def test_local_fresh_shallow_clone_pretoolchain(self):
+        # Exercise actual generated INPUTS/CANDIDATE shell before any Mac
+        # requirement. Replace only the public fetch URL with our private
+        # offline clone's file URI; no external fetch. Exact child is local.
+        for route in ("share","open"):
+            head=self.activation(route,LATEST,gated=True)
+            self.git("update-ref","refs/heads/offline-pretoolchain-"+route,head)
+            run=yaml.safe_load(g.render(self.repo,LATEST,route,True))["jobs"]["verify"]["steps"][0]["run"]
+            script=run.split("export DEVELOPER_DIR=",1)[0]
+            script=script.replace("https://github.com/jinzhx2026/duo-reader.git",self.repo.as_uri())
+            with tempfile.TemporaryDirectory() as tmp:
+                env=dict(os.environ,RUNNER_TEMP=tmp,GITHUB_SHA=head)
+                env.pop("RUNNER_DEBUG",None)
+                done=sp.run(["bash","-c",script],env=env,text=True,capture_output=True,timeout=120)
+                self.assertEqual(done.returncode,0,done.stdout+done.stderr)
+                self.assertIn("SHARE_ROUTE_REGRESSIONS OK",done.stdout)
+                self.assertIn("CANDIDATE OK",done.stdout)
+            with tempfile.TemporaryDirectory() as tmp:
+                env=dict(os.environ,RUNNER_TEMP=tmp,GITHUB_SHA=head);env.pop("RUNNER_DEBUG",None)
+                shallow=script.replace("--depth="+str(g.validate_parent(self.repo,LATEST,True)),"--depth=64")
+                done=sp.run(["bash","-c",shallow],env=env,text=True,capture_output=True,timeout=120)
+                self.assertNotEqual(done.returncode,0)
+                self.assertNotIn("CANDIDATE OK",done.stdout)
+    def test_generator_refuses_incomplete_local_history(self):
+        self.git("update-ref","refs/heads/offline-shallow-parent",LATEST)
+        with tempfile.TemporaryDirectory() as tmp:
+            shallow=Path(tmp)/"shallow"
+            sp.run(["git","clone","-q","--depth=128","--no-checkout","--branch","offline-shallow-parent",self.repo.as_uri(),str(shallow)],check=True)
+            with self.assertRaisesRegex(ValueError,"complete local ancestry"):
+                g.render(shallow,LATEST,"share",True)
+    def test_gate_control_flow_with_offline_stub_only(self):
+        run=yaml.safe_load(g.render(self.repo,LATEST,"share",True))["jobs"]["verify"]["steps"][0]["run"]
+        block=run.split("phase=ORIGINAL_SAMPLE_GATE\n",1)[1].split("phase=SEAL",1)[0]
+        for initial,stub_rc,expected,invokes in (("pass",0,"pass",True),("pass",1,"fail",True),("fail",0,"fail",False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)
+                (path/"citation-proof").mkdir();(path/"citation-proof/run.log").write_text("offline test log\n")
+                stub=path/"python3";stub.write_text("#!/bin/sh\necho OFFLINE-GATE-STUB\nexit "+str(stub_rc)+"\n");stub.chmod(0o700)
+                script='set -euo pipefail\nexec 3>&1\nresult='+initial+'\ntemp="$PWD"\nDEVELOPER_DIR=dummy\n'+block+'\nprintf "FINAL %s\n" "$result"\n'
+                done=sp.run(["bash","-c",script],cwd=path,env=dict(os.environ,PATH=tmp+":"+os.environ["PATH"]),text=True,capture_output=True,check=True)
+                self.assertIn("FINAL "+expected,done.stdout)
+                self.assertEqual("OFFLINE-GATE-STUB" in (path/"citation-proof/run.log").read_text(),invokes)
+
 if __name__=="__main__":unittest.main()
