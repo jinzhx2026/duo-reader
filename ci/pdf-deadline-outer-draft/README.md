@@ -63,3 +63,54 @@ key, user content, original native evidence, or Mac action used. Local
 age test uses the existing tools-local/age/age executable if present;
 on hosts without it, those two tests skip. Native Darwin age binary remains
 pinned by historical archive hash/version in the exact workflow.
+
+## V2 corrections from independent actual-code review
+
+The preceding V1 text is retained as historical context. V2 now creates
+an immutable prepared ciphertext hash/outcome record before publication,
+then checks the full seal cutoff and full prospective upload allowance after
+durable prepared fsync, immediately before rename, after rename, and after
+durable final transfer-state fsync. The final transfer state binds
+seal_started, seal_finished, prepared_at, rename_started and published_at;
+all must be ordered within admitted seal cutoff, with common prepared and
+published identity/hash/size. Exact late/known-cancelled attempt removes its
+own pending/published ciphertext and state; never report SEALED. The upload
+guard rejects invalid publication chronology, wrong common record, or
+insufficient full transfer budget/cancellation. A known init cancellation
+is persisted as a separate exact-run marker and any later read-boundary
+refuses. After writing allowed=true to GITHUB_OUTPUT, check monotonic,
+remaining full transfer allowance and cancellation again; failure makes
+the guard step fail even if stale output survived.
+
+Body-only workflow adds explicit job success() && !cancelled() fence,
+guard actual outcome success plus allowed=true, separate upload step ID
+and immutable uploader settings (3m timeout). Final step explicitly
+requires successful actual uploader outcome, numeric positive artifact ID,
+64-lowercase-hex reported artifact digest, and no native failure marker;
+it cannot silently pass a skipped upload. Job cancel skips final step.
+These are prospective provider/action fences, not guarantees about
+scheduler delay, signal delivery, provider hard kill, or artifacts already
+uploaded before later cancellation. Terminal successful job and independent
+ciphertext authentication remain required.
+
+13/13 synthetic/offline tests passed including both independently reproduced
+fsync/rename lateness, final-state fsync lateness, altered publication time,
+post-output known cancel/time lapse and init cancellation persisted,
+successful/failed actual transfer-outcome marker fixture, existing actual
+local age synthetic seal and empty-proof rejection. Native Mac, remote
+branch and active workflows untouched. V2 body still not activatable:
+exact one-time new-parent generator/pin/actual shallow pretoolchain remains.
+
+Finalizer extension: the separate final action-result step also verifies the
+copied exact outer script hash and runs finalize against the same immutable
+boundary and publication chronology, with platform uploader success,
+positive artifact ID, lowercase 64-hex digest, no known cancellation, and
+actual final monotonic time no later than upload_end. It does not require
+a second full upload allowance after upload. Scheduler delay beyond the
+10s prospective margin can therefore still produce an already-uploaded
+immutable ciphertext, but the terminal job fails; no relabel/delete of
+that ciphertext. Receiver must require terminal success plus independent
+authenticated receipt, not merely artifact availability. No guarantee of
+provider scheduling or signal delivery. Final suite 14/14 local tests
+passed, including actual terminal completion at cutoff versus late,
+cancelled and malformed uploader output.

@@ -133,6 +133,92 @@ class OuterTests(unittest.TestCase):
         p=folder/"transfer.json";p.write_text(p.read_text().replace('"result": "pass"','"result": "fail", "result": "pass"'))
         with self.assertRaises(RuntimeError):o.guard(folder,transfer,RUN,COMMIT,o.Cancel(),clock=lambda:102)
 
+    def test_late_prepared_fsync_and_final_receipt_fsync_remove_cipher(self):
+        from unittest.mock import patch
+        for target in ("prepared.json","transfer.json"):
+            root,folder,transfer,_=self.fixture(setup=0,observed=100)
+            timeline=o.load_helper(folder/"deadline.py").Plan(**o.PLAN).timeline(100)
+            clock=[timeline.seal_end-420];self.outcome="pass"
+            write=o.write_json
+            def late(path,obj):
+                write(path,obj)
+                if path.name==target:clock[0]=timeline.seal_end+1
+            with patch.object(o,"write_json",side_effect=late):
+                with self.assertRaisesRegex(RuntimeError,"publication outside admitted seal cutoff"):
+                    o.seal(root,folder,transfer,"pass",RUN,COMMIT,Path("/unused"),o.Cancel(),
+                           clock=lambda:clock[0],pipeline=self.synthetic_pipe)
+            self.assertFalse((transfer/"object.age").exists())
+            self.assertFalse((transfer/"private.pending.age").exists())
+            self.assertFalse((folder/"prepared.json").exists())
+            self.assertFalse((folder/"transfer.json").exists())
+
+    def test_rename_crosses_deadline_removes_exact_late_object(self):
+        from unittest.mock import patch
+        root,folder,transfer,_=self.fixture(setup=0,observed=100)
+        timeline=o.load_helper(folder/"deadline.py").Plan(**o.PLAN).timeline(100)
+        clock=[timeline.seal_end-420];self.outcome="pass";rename=os.rename
+        def late(a,b):
+            rename(a,b);clock[0]=timeline.upload_end+1
+        with patch.object(o.os,"rename",side_effect=late):
+            with self.assertRaisesRegex(RuntimeError,"publication outside admitted seal cutoff"):
+                o.seal(root,folder,transfer,"pass",RUN,COMMIT,Path("/unused"),o.Cancel(),
+                       clock=lambda:clock[0],pipeline=self.synthetic_pipe)
+        self.assertFalse((transfer/"object.age").exists())
+        self.assertFalse((folder/"transfer.json").exists())
+
+    def test_guard_publication_chronology_and_post_output_guard(self):
+        from unittest.mock import patch
+        import builtins
+        root,folder,transfer,_=self.fixture(setup=0,observed=100);self.outcome="pass"
+        o.seal(root,folder,transfer,"pass",RUN,COMMIT,Path("/unused"),o.Cancel(),clock=lambda:101,pipeline=self.synthetic_pipe)
+        timeline=o.load_helper(folder/"deadline.py").Plan(**o.PLAN).timeline(100)
+        p=folder/"transfer.json";raw=p.read_text()
+        data=json.loads(raw);data["published_at"]=timeline.seal_end+1;p.write_text(json.dumps(data))
+        with self.assertRaises(RuntimeError):o.guard(folder,transfer,RUN,COMMIT,o.Cancel(),clock=lambda:102)
+        p.write_text(raw)
+        for cancelled in (False,True):
+            clock=[102.];flag=o.Cancel();output=root/("output"+str(cancelled));real_open=builtins.open
+            class LateWrite:
+                def __enter__(self):self.f=real_open(output,"a");return self.f
+                def __exit__(self,*_):
+                    self.f.close()
+                    if cancelled:flag.request()
+                    else:clock[0]=timeline.upload_end-179
+            def open_wrapper(path,*args,**kwargs):
+                return LateWrite() if Path(path)==output else real_open(path,*args,**kwargs)
+            with patch.object(builtins,"open",side_effect=open_wrapper):
+                with self.assertRaises(RuntimeError):o.guard_output(folder,transfer,RUN,COMMIT,flag,output,clock=lambda:clock[0])
+            self.assertEqual(output.read_text(),"allowed=true\n") # step must fail, action also requires success()
+
+    def test_known_init_cancellation_persists_no_later_seal(self):
+        from unittest.mock import patch
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
+        root=Path(t.name);folder=root/"supervisor"
+        flag=o.Cancel();write=o.write_json
+        def signal_after_state(path,obj):
+            write(path,obj)
+            if path.name=="boundary.json":flag.request()
+        with patch.object(o,"write_json",side_effect=signal_after_state):
+            with self.assertRaisesRegex(RuntimeError,"known cancellation"):
+                o.init(folder,ROOT/"ci/native-deadline-draft/deadline.py",0,RUN,COMMIT,clock=lambda:100,cancel=flag)
+        self.assertTrue((folder/"cancelled.json").is_file())
+        helper=o.load_helper(folder/"deadline.py")
+        with self.assertRaisesRegex(RuntimeError,"known prior cancellation"):
+            o.read_boundary(folder,helper,RUN,COMMIT,101)
+
+    def test_finalizer_requires_actual_success_and_completion_within_upload_end(self):
+        root,folder,transfer,_=self.fixture(setup=0,observed=100);self.outcome="pass"
+        o.seal(root,folder,transfer,"pass",RUN,COMMIT,Path("/unused"),o.Cancel(),clock=lambda:101,pipeline=self.synthetic_pipe)
+        timeline=o.load_helper(folder/"deadline.py").Plan(**o.PLAN).timeline(100)
+        self.assertTrue(o.finalize(folder,RUN,COMMIT,o.Cancel(),"success","123","a"*64,clock=lambda:timeline.upload_end))
+        for outcome,aid,digest in (("skipped","",""),("success","0","a"*64),("success","123","bad")):
+            with self.assertRaises(RuntimeError):o.finalize(folder,RUN,COMMIT,o.Cancel(),outcome,aid,digest,clock=lambda:102)
+        with self.assertRaisesRegex(RuntimeError,"outside outer upload cutoff"):
+            o.finalize(folder,RUN,COMMIT,o.Cancel(),"success","123","a"*64,clock=lambda:timeline.upload_end+1)
+        flag=o.Cancel();flag.request()
+        with self.assertRaises(RuntimeError):o.finalize(folder,RUN,COMMIT,flag,"success","123","a"*64,clock=lambda:102)
+        self.assertTrue((transfer/"object.age").is_file()) # immutable uploaded result is not relabelled/deleted
+
     def test_source_only_workflow_action_fence(self):
         import yaml
         raw=(ROOT/".github/workflows/duo-pdf-dual-picker-preflight-d09.yml").read_bytes()
@@ -151,11 +237,24 @@ class OuterTests(unittest.TestCase):
         self.assertIn("!cancelled()",g["if"]);sp.run(["bash","-n"],input=g["run"].encode(),check=True)
         self.assertEqual(upload["timeout-minutes"],3)
         self.assertIn("!cancelled()",upload["if"]);self.assertIn("outputs.allowed == 'true'",upload["if"])
+        self.assertIn("transfer_admit.outcome == 'success'",upload["if"])
+        self.assertEqual(upload["id"],"transfer_ciphertext")
         self.assertEqual(upload["with"]["path"],"${{ runner.temp }}/d09-transfer/object.age")
         self.assertEqual(upload["with"]["retention-days"],1)
         self.assertEqual(upload["with"]["compression-level"],0)
-        self.assertEqual(job["steps"][-1]["run"],'test ! -e "$RUNNER_TEMP/d09-failed"')
+        final=job["steps"][-1];self.assertIn("!cancelled()",final["if"])
+        self.assertIn('test ! -e "$RUNNER_TEMP/d09-failed"',final["run"])
+        self.assertIn("TRANSFER_ARTIFACT_ID",final["env"]);self.assertIn("TRANSFER_ARTIFACT_DIGEST",final["env"])
+        self.assertIn('outer.py" finalize',final["run"])
+        sp.run(["bash","-n"],input=final["run"].encode(),check=True)
+        for env,ok in ((dict(TRANSFER_OUTCOME="success",TRANSFER_ARTIFACT_ID="123",TRANSFER_ARTIFACT_DIGEST="a"*64),True),
+                       (dict(TRANSFER_OUTCOME="skipped",TRANSFER_ARTIFACT_ID="",TRANSFER_ARTIFACT_DIGEST=""),False),
+                       (dict(TRANSFER_OUTCOME="success",TRANSFER_ARTIFACT_ID="123",TRANSFER_ARTIFACT_DIGEST="bad"),False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                result=sp.run(["bash","-s"],input=final["run"].split("echo ",1)[0].encode(),
+                              env=dict(os.environ,RUNNER_TEMP=tmp,**env),stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+                self.assertEqual(result.returncode==0,ok)
         old=yaml.safe_load(raw);self.assertEqual(old["on"],y["on"]) # not an activation
-        self.assertEqual(old["jobs"]["verify"]["if"],job["if"])
+        self.assertEqual("success() && !cancelled() && "+old["jobs"]["verify"]["if"],job["if"])
 
 if __name__=="__main__":unittest.main()

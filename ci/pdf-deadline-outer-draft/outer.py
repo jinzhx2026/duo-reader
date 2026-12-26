@@ -79,7 +79,10 @@ def boundary(setup,observed,run,commit):
                 anchor=anchor,setup_ok=observed<=setup+PLAN["setup_margin"])
 
 def read_boundary(folder,helper,run,commit,now):
-    private_dir(folder);obj=read_json(folder/"boundary.json")
+    private_dir(folder)
+    marker=folder/"cancelled.json"
+    need(not marker.exists() and not marker.is_symlink(),"known prior cancellation")
+    obj=read_json(folder/"boundary.json")
     need(type(obj) is dict and set(obj)=={"version","run","commit","setup","observed","anchor","setup_ok"} and
          type(obj["setup_ok"]) is bool and obj==boundary(obj["setup"],obj["observed"],run,commit),"boundary identity drift")
     now=safe_clock(now);need(now>=obj["observed"],"boundary clock regression")
@@ -94,7 +97,9 @@ class Cancel:
     def install(self):
         signal.signal(signal.SIGTERM,self.request);signal.signal(signal.SIGINT,self.request)
 
-def init(folder,helper_path,setup,run,commit,*,clock=time.monotonic):
+def init(folder,helper_path,setup,run,commit,*,clock=time.monotonic,cancel=None):
+    cancel=Cancel() if cancel is None else cancel
+    cancel.check()
     need(not folder.exists() and not folder.is_symlink(),"fresh private outer folder required")
     folder.mkdir(mode=0o700)
     helper=load_helper(helper_path)
@@ -105,6 +110,11 @@ def init(folder,helper_path,setup,run,commit,*,clock=time.monotonic):
     obj=boundary(setup,clock(),run,commit)
     write_json(folder/"boundary.json",obj)
     read_boundary(folder,helper,run,commit,clock())
+    try:
+        cancel.check()
+    except RuntimeError:
+        write_json(folder/"cancelled.json",dict(version=VERSION,run=run,commit=commit))
+        raise
     return obj["setup_ok"]
 
 def stop_children(procs,stop_end,clock=time.monotonic):
@@ -182,7 +192,8 @@ def seal(root,folder,transfer,result,run,commit,age,cancel,*,clock=time.monotoni
     need(sha(regular(root/"ci/d09/seal.py",64<<10))==SEAL_SHA,"original allowlist sealer drift")
     private_dir(transfer)
     pending=transfer/"private.pending.age";published=transfer/"object.age"
-    need(not any(p.exists() or p.is_symlink() for p in (pending,published,folder/"transfer.json")),"fresh ciphertext required")
+    prepared=folder/"prepared.json";receipt=folder/"transfer.json"
+    need(not any(p.exists() or p.is_symlink() for p in (pending,published,prepared,receipt)),"fresh ciphertext required")
     cancel.check();start=safe_clock(clock())
     end,stop=t.admit("seal",start,PLAN["seal"])
     try:
@@ -191,40 +202,92 @@ def seal(root,folder,transfer,result,run,commit,age,cancel,*,clock=time.monotoni
                  end,stop,cancel,cwd=root,clock=clock)
         cipher=digest_cipher(pending,cancel,deadline=end,clock=clock)
         finished=safe_clock(clock());need(start<=finished<=end,"seal completed outside budget")
-        upload_admit(t,finished,cancel)
-        # Publish only after actual completed ciphertext and full prospective
-        # transfer admission; separate step independently repeats it.
-        write_json(folder/"transfer.json",dict(version=VERSION,run=run,commit=commit,result=result,
-                         seal_started=start,seal_finished=finished,**cipher))
-        upload_admit(t,clock(),cancel);os.rename(pending,published);cancel.check()
+        def checkpoint(last):
+            now=safe_clock(clock())
+            need(last<=now<=end,"cipher publication outside admitted seal cutoff")
+            upload_admit(t,now,cancel)
+            return now
+        checkpoint(finished)
+        base=dict(version=VERSION,run=run,commit=commit,result=result,
+                  seal_started=start,seal_finished=finished,**cipher)
+        # Durable prepared hash/outcome before publish. Fsync can consume
+        # time; recheck both seal cutoff and prospective upload afterward.
+        write_json(prepared,base)
+        prepared_at=checkpoint(finished)
+        rename_started=checkpoint(prepared_at)
+        os.rename(pending,published)
+        published_at=checkpoint(rename_started)
+        # Only a completed rename within the full seal window can produce
+        # final transfer state. If its own fsync runs late, remove both exact
+        # ciphertext and state and fail this step, never report SEALED.
+        write_json(receipt,dict(base,prepared_at=prepared_at,
+                                rename_started=rename_started,published_at=published_at))
+        checkpoint(published_at)
+        cancel.check()
         return cipher["sha256"]
     except BaseException:
         # Only this exact attempt's ciphertext; never remove real evidence.
-        for p in (pending,published):
+        for p in (pending,published,prepared,receipt):
             try:p.unlink()
             except FileNotFoundError:pass
         raise
 
-def guard(folder,transfer,run,commit,cancel,*,clock=time.monotonic):
+def transfer_identity(folder,run,commit,cancel,*,clock=time.monotonic):
     helper=load_helper(folder/"deadline.py");obj,t=read_boundary(folder,helper,run,commit,clock())
-    receipt=read_json(folder/"transfer.json")
-    need(set(receipt)=={"version","run","commit","result","seal_started","seal_finished","bytes","sha256"}
+    prepared=read_json(folder/"prepared.json");receipt=read_json(folder/"transfer.json")
+    common={"version","run","commit","result","seal_started","seal_finished","bytes","sha256"}
+    need(set(prepared)==common and set(receipt)==common|{"prepared_at","rename_started","published_at"}
+         and prepared=={k:receipt[k] for k in common}
          and receipt["version"]==VERSION and receipt["run"]==run and receipt["commit"]==commit
          and receipt["result"] in ("pass","fail") and (receipt["result"]!="pass" or obj["setup_ok"]),
          "transfer identity drift")
     start,end=safe_clock(receipt["seal_started"]),safe_clock(receipt["seal_finished"])
-    need(obj["observed"]<=start<=end<=min(start+PLAN["seal"],t.seal_end),"seal chronology drift")
-    private_dir(transfer);upload_admit(t,clock(),cancel)
-    # Hash only within time left before full upload+dispatch admission; then
-    # recheck the full remaining allowance. No scheduling guarantee.
+    prepared_at,rename_started,published_at=map(safe_clock,(receipt["prepared_at"],receipt["rename_started"],receipt["published_at"]))
+    need(obj["observed"]<=start<=end<=prepared_at<=rename_started<=published_at<=min(start+PLAN["seal"],t.seal_end),
+         "seal/publication chronology drift")
+    now=safe_clock(clock());need(now>=published_at,"transfer clock before publication")
+    upload_admit(t,published_at,cancel)
+    return t,receipt,published_at
+
+def guard(folder,transfer,run,commit,cancel,*,clock=time.monotonic):
+    t,receipt,published_at=transfer_identity(folder,run,commit,cancel,clock=clock)
+    now=safe_clock(clock());need(now>=published_at,"transfer clock before publication")
+    private_dir(transfer);upload_admit(t,now,cancel)
     actual=digest_cipher(transfer/"object.age",cancel,deadline=t.upload_end-PLAN["upload"]-DISPATCH_MARGIN,clock=clock)
     need(actual=={k:receipt[k] for k in ("bytes","sha256")},"published ciphertext changed")
     upload_admit(t,clock(),cancel)
     return True
 
+def guard_output(folder,transfer,run,commit,cancel,output,*,clock=time.monotonic):
+    guard(folder,transfer,run,commit,cancel,clock=clock)
+    helper=load_helper(folder/"deadline.py")
+    before=safe_clock(clock())
+    _,t=read_boundary(folder,helper,run,commit,before)
+    upload_admit(t,before,cancel)
+    with open(output,"a") as out:out.write("allowed=true\n")
+    # A completed output write can consume time or receive cancellation.
+    # The caller must fail its step if this final check fails; the action
+    # additionally requires success() && !cancelled(), so stale true alone
+    # is never sufficient to initiate upload.
+    after=safe_clock(clock());need(after>=before,"transfer output clock regression")
+    _,t=read_boundary(folder,helper,run,commit,after)
+    upload_admit(t,after,cancel)
+
+def finalize(folder,run,commit,cancel,outcome,artifact_id,artifact_digest,*,clock=time.monotonic):
+    # Actual uploader outputs belong to the platform action. No attempt to
+    # delete/relabel immutable late ciphertext; fail terminal job instead.
+    need(outcome=="success" and type(artifact_id) is str and re.fullmatch(r"[1-9][0-9]*",artifact_id)
+         and type(artifact_digest) is str and re.fullmatch(r"[a-f0-9]{64}",artifact_digest),
+         "actual transfer outcome missing")
+    t,receipt,published_at=transfer_identity(folder,run,commit,cancel,clock=clock)
+    now=safe_clock(clock())
+    need(published_at<=now<=t.upload_end,"actual transfer completion outside outer upload cutoff")
+    cancel.check()
+    return True
+
 def main():
     os.umask(0o077)
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("mode",choices=("init","seal","guard"))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("mode",choices=("init","seal","guard","finalize"))
     p.add_argument("--setup");p.add_argument("--result",choices=("pass","fail"));p.add_argument("--age",type=Path)
     args=p.parse_args()
     run=os.environ["GITHUB_RUN_ID"];commit=os.environ["GITHUB_SHA"]
@@ -233,13 +296,14 @@ def main():
     cancel=Cancel();cancel.install()
     if args.mode=="init":
         need(args.setup is not None,"setup clock required")
-        return 0 if init(folder,root/"ci/native-deadline-draft/deadline.py",float(args.setup),run,commit) else 1
+        return 0 if init(folder,root/"ci/native-deadline-draft/deadline.py",float(args.setup),run,commit,cancel=cancel) else 1
     elif args.mode=="seal":
         need(args.result and args.age and os.environ.get("RECIPIENT")==RECIPIENT,"reviewed seal args required")
         print("SEALED "+seal(root,folder,transfer,args.result,run,commit,args.age.resolve(),cancel),flush=True)
+    elif args.mode=="guard":
+        guard_output(folder,transfer,run,commit,cancel,os.environ["GITHUB_OUTPUT"])
     else:
-        guard(folder,transfer,run,commit,cancel)
-        # Exact bounded output consumed by separate action's if expression.
-        with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("allowed=true\n")
+        finalize(folder,run,commit,cancel,os.environ.get("TRANSFER_OUTCOME"),
+                 os.environ.get("TRANSFER_ARTIFACT_ID"),os.environ.get("TRANSFER_ARTIFACT_DIGEST"))
     return 0
 if __name__=="__main__":raise SystemExit(main())

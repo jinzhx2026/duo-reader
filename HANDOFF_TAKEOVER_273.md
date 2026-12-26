@@ -737,3 +737,16 @@ DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wir
 ### 22:19 PDF外层预算草案及独立边界反例（2026-12-26）
 
 唯一 [51958185688](https://github.com/jinzhx2026/duo-reader/actions/runs/51958185688) TXT 模态真实回归仍执行。并行新增休眠 `ci/pdf-deadline-outer-draft` 四文件，真实私有单调边界保留、原确切allowlist tar→原pinned age的两个自有进程直连，不落地明文，420s完整封存、独立直接子进程停止预留；严格实际密文哈希/身份、180+10秒prospective上传预算，单独上传步骤 success且!cancelled+三分钟上限，保留原严格门槛和接收身份。9项离线根复验通过，包含真实Linux age合成失败密文/空证据拒绝。独立复现：持久化transfer.json超出seal_end后仍可能发布，重命名越过upload_end仍报SEALED（后置上传检查会拒绝）；guard输出后未重查取消/时限、init已知取消未拒绝。**继续阻断激活**，修订保存时钟、rename前后及guard输出后重查，任何迟到/cancelled不得发布，已知取消init失败；不承诺调度/宿主硬中断可恢复或硬截止。前述草案仅body，不是新触发、父提交或固定新输入。各专业代理继续独立工作；不改当前TXT或正式产品。
+
+### 22:27 TXT笔记实际功能通过，清理超时；Share下一项及并行收口（2026-12-26）
+
+[51958185688](https://github.com/jinzhx2026/duo-reader/actions/runs/51958185688) job160645176504，精确 `f7bccf2f5eff7762fa6f9159b55b91e80634bb20`，arm64 iPhone17/iOS27.3/24C64，实际 Files、原文检索、上下文、原文返回、笔记初开精确quote、真实输入/保存、重开精确quote及笔记内容、返回原段均1/1 Passed。所有 collector callback/byte_match/catalog/persisted_annotation/source_position/fresh_catalog及生命周期 true，私下原片可见实际输入与重开笔记。云CI整体FAIL，仅已观察收尾 `cleanupConfirmed:false, missing:{shutdown:TimeoutExpired}`，同一原代码后续 delete/list没有异常记录，但原始清单未留，不能推断强独立设备缺席证明或补写通过。Native decoder ledger 289/2830，独立原始 HEVC1206×2622对应全样本，25.275/258.575秒，原始PTS严格递增且best-effort同源，最大间隔4.018333/15.705秒，两片独立像素全解码0；严格原始最终门槛/binder未运行，因此不宣称完整原片验收/流畅度。已认证FAIL，密文 ZIP SHA256 `491ecba24e17ec901c04ff9c5db69883f6fd75027af4636fc7b18175513fd305`，cipher SHA256 `d53f907c218b5b42f0c33f6f92257cfd6a57b9860361a1f79d338b82f108a238`，仅密文保存，不重复已过的笔记功能或改产品。
+
+唯一下一作业 [51960754649](https://github.com/jinzhx2026/duo-reader/actions/runs/51960754649) job160653232779 queued、未分配。精确 `a426260929a13274ae8d4dfdcb4c99d1536cbdbe` tree `d2ad67877733ec94b4b016340ccb0997d90893b8`，workflow SHA256 `5e386bd071c0c48a1338ca670fd5cd2dd009872e31ece3b805af5d32f3b433c5`，实际深256与4项预检，连接器逐个核对最近30提交/15个原生入口均无活动，公开宽查询403不可用。只新增 .github/workflows/duo-share-txt-cold-host-help-d09.yml；验证真实Share入馆、真新进程再读、独立宿主短帮助（不影响产品判定），原始严格一次。无原生/接口结果；不重跑旧Share。
+
+并行独立提交：
+- `ci/pdf-deadline-outer-draft` V2及独立反例测试。封存截止在已准备/最终持久写后和rename前后复核、已知取消init拒绝、迟到cipher只删除本次尚未合法发布的本地对象；guard输出后再查，独立上传实际outcome/正数artifact ID/真实 digest/最终单调 `now<=upload_end` 且未取消，迟到已上传历史不可变对象不删不改标，但任务失败不验收。14项根复验及4项独立反例复验通过；保持原始tar/age身份与单cipher。当前仍是body-only，将另行构建准确父提交生成器及固定输入，保留 provider硬中断/调度限制，不许诺恢复。未激活。
+- `ci/exact-uuid-cleanup-draft` 针对真实关闭超时，6项独立离线过；仅对确切新建的实际UUID shutdown/delete，独立完整真预期runtime列表确切缺席状态，错误/缺席分开记录，有限只读验证重试；既有命令超时仍strict fail，不扩大清理、不修改旧回执。未接入原生。
+- `ci/knowledge-two-files-lifecycle-draft` 独立精确诊断复制及生命周期源，13项离线过。两真实外部 donor/实际XCTest runner/产品与预安装二进制+XCTest插件SHA，专用新iPhone17、实际单LCD HEVC、13实际ACK read-only host、只终止自己确切管理的进程与专用设备、真实成功case/采样原片稳定hash。实际Mac build/sign/install/回调日志/录屏/门槛/回执仍未验，不声称产品通过，不改正式产品。
+
+本批根13+6+14+4独立离线共37项通过；真实原生仍单一免费共享，未改main、不付费/降版、不发IPA。

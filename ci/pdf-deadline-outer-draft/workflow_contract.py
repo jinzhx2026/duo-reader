@@ -21,6 +21,8 @@ def transform(root,raw,outer_sha):
     spec=importlib.util.spec_from_file_location("reviewed_coordinator_contract",path)
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
     s=m.transform(raw).decode()
+    s=replace(s,"      github.repository == 'jinzhx2026/duo-reader' &&",
+              "      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&")
     start=s.index('          phase=NATIVE\n')
     end=s.index('          if [[ "$result" == pass ]]; then\n',start)
     original=s[start:end]
@@ -54,8 +56,25 @@ def transform(root,raw,outer_sha):
     s=s[:start]+new_seal+guard+s[end:]
     s=replace(s,'      - name: Transfer one ciphertext\n',
        '      - name: Transfer one ciphertext\n'
-       "        if: ${{ success() && !cancelled() && steps.transfer_admit.outputs.allowed == 'true' }}\n"
+       '        id: transfer_ciphertext\n'
+       "        if: ${{ success() && !cancelled() && steps.transfer_admit.outcome == 'success' && steps.transfer_admit.outputs.allowed == 'true' }}\n"
        '        timeout-minutes: 3\n')
+    s=replace(s,'      - name: Preserve the native outcome\n        shell: bash\n        run: test ! -e "$RUNNER_TEMP/d09-failed"\n',
+       '      - name: Preserve the native and transfer outcome\n'
+       "        if: ${{ !cancelled() }}\n"
+       '        env:\n'
+       '          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}\n'
+       "          TRANSFER_ARTIFACT_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}\n"
+       "          TRANSFER_ARTIFACT_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}\n"
+       '        shell: bash\n'
+       '        run: |\n'
+       '          set +x\n          set -euo pipefail\n'
+       '          test "$TRANSFER_OUTCOME" = success\n'
+       '          [[ "$TRANSFER_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]\n'
+       '          [[ "$TRANSFER_ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]\n'
+       '          echo "'+outer_sha+'  $RUNNER_TEMP/d09-supervisor/outer.py" | shasum -a 256 -c - >/dev/null\n'
+       '          python3 -I -B "$RUNNER_TEMP/d09-supervisor/outer.py" finalize >/dev/null 2>&1\n'
+       '          test ! -e "$RUNNER_TEMP/d09-failed"\n')
     # Old path/message/parent/ledger still deliberately untouched. Need
     # separate exact-parent one-time trigger generation before activation.
     return s.encode()
