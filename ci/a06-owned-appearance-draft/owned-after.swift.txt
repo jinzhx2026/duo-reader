@@ -1,0 +1,41 @@
+        // Insert after actual imported original paragraphs and owned-tools
+        // command are proved in the same real Files route, before end marker.
+        let a06Settings = reader.buttons["owned-reading-appearance"]
+        ready(a06Settings, "a06-owned-settings")
+        XCTAssertTrue((a06Settings.value as? String ?? "").hasPrefix("24 磅 · 暖白 · "))
+        tap(a06Settings, "a06-owned-desk")
+        XCTAssertTrue(reader.staticTexts["desk-title"].waitForExistence(timeout: 15))
+        XCTAssertEqual(reader.staticTexts["desk-title"].label, "阅读设置")
+        XCTAssertTrue(reader.buttons["desk-阅读"].exists)
+        XCTAssertFalse(reader.buttons["desk-听读"].exists)
+        XCTAssertFalse(reader.buttons["desk-书馆"].exists)
+        XCTAssertFalse(reader.buttons["desk-default-flow"].exists)
+        XCTAssertFalse(reader.buttons["desk-current-flow"].exists)
+        XCTAssertEqual(reader.buttons["desk-font"].value as? String, "24")
+        XCTAssertTrue(reader.buttons["desk-stock-暖白"].isSelected)
+        tap(reader.buttons["desk-smaller"], "a06-owned-font-decrease")
+        XCTAssertEqual(reader.buttons["desk-font"].value as? String, "22")
+        tap(reader.buttons["desk-stock-薄荷"], "a06-owned-paper")
+        XCTAssertTrue(reader.buttons["desk-stock-薄荷"].isSelected)
+        tap(reader.buttons["appearance-done"], "a06-owned-done")
+        let a06Original = reader.staticTexts["owned-ink-0"]
+        ready(a06Original, "a06-original-reader")
+        XCTAssertEqual(a06Original.label, "落潮时分，白鹭停在石桥尽头。")
+        XCTAssertTrue(reader.frame.contains(a06Original.frame))
+        if !a06Settings.exists { tap(reader.buttons["owned-tools"], "a06-owned-tools-reopen") }
+        ready(a06Settings, "a06-owned-values")
+        XCTAssertTrue((a06Settings.value as? String ?? "").hasPrefix("22 磅 · 薄荷 · "))
+        ready(reader.buttons["listen-now"], "a06-listen-separate")
+        tap(reader.buttons["owned-close"], "a06-return-library")
+        let a06Home = reader.buttons["library-settings"]
+        if reader.buttons["personal-close"].waitForExistence(timeout: 4) {
+            tap(reader.buttons["personal-close"], "a06-close-inventory")
+        }
+        // Historical phone reverse hit-test issue stays a genuine gate.
+        ready(a06Home, "a06-reverse-home", timeout: 60)
+        tap(a06Home, "a06-reverse-desk")
+        tap(reader.buttons["desk-阅读"], "a06-reverse-reading")
+        XCTAssertEqual(reader.buttons["desk-font"].value as? String, "22")
+        XCTAssertTrue(reader.buttons["desk-stock-薄荷"].isSelected)
+        tap(reader.buttons["appearance-done"], "a06-reverse-done")
+        mark("a06-settings-roundtrip")

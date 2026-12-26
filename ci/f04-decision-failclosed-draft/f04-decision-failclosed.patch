@@ -1,0 +1,60 @@
+diff --git a/DuoReader/CitationBrowser.swift b/DuoReader/CitationBrowser.swift
+index be7e790..371febd 100644
+--- a/DuoReader/CitationBrowser.swift
++++ b/DuoReader/CitationBrowser.swift
+@@ -174,10 +174,18 @@ struct CitationBrowser: View {
+             } catch CollectionStore.CitationDecisionError.unavailable {
+                 guard !Task.isCancelled else { return }
+                 confirmed = nil
++                grouped = false
++                preview = []
++                conflict = false
+                 rows = []
+             } catch {
+                 guard !Task.isCancelled else { return }
++                // The persisted decision is unknown. Never continue to claim
++                // a manual group after a failed read or atomic write.
+                 confirmed = nil
++                grouped = false
++                preview = []
++                conflict = false
+                 decisionError = "无法保存本机确认记录。请重新打开建议核对。"
+             }
+         }
+@@ -255,7 +263,7 @@ struct CitationBrowser: View {
+                     }
+                 }
+             }
+-            if grouped && !preview.isEmpty {
++            if confirmed == true && grouped && !preview.isEmpty {
+                 ForEach(preview.indices, id: \.self) { i in
+                     let members = preview[i].members
+                     let heading = members.count == 1 ? "分组 \(i + 1) · \(members[0].term)"
+diff --git a/DuoReader/CitationDecision.swift b/DuoReader/CitationDecision.swift
+index 7c6a635..8fc6f29 100644
+--- a/DuoReader/CitationDecision.swift
++++ b/DuoReader/CitationDecision.swift
+@@ -28,20 +28,20 @@ struct CitationDecision: Codable, Hashable {
+ }
+ 
+ extension CollectionStore {
+-    enum CitationDecisionError: Error { case unavailable, unconfirmed, conflict }
++    enum CitationDecisionError: Error { case unavailable, unconfirmed, conflict, invalidRecords }
+ 
+     func readCitationDecisions() throws -> Set<CitationDecision> {
+         do {
+             let records = try JSONDecoder().decode([CitationDecision].self,
+                                                   from: Data(contentsOf: citationDecisionFile))
+             var used = Set<CitationDecision.Location>()
+-            guard Set(records.map(\.basis)).count == records.count else { throw CitationDecisionError.conflict }
++            guard Set(records.map(\.basis)).count == records.count else { throw CitationDecisionError.invalidRecords }
+             for record in records {
+                 guard let display = record.display else { continue }
+                 guard display == AtlasDisplayAction.allowed(for: record.relation),
+                       record.left.key != record.right.key,
+                       used.insert(record.left).inserted, used.insert(record.right).inserted
+-                else { throw CitationDecisionError.conflict }
++                else { throw CitationDecisionError.invalidRecords }
+             }
+             return Set(records)
+         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {

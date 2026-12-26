@@ -45,3 +45,10 @@
 
 - [第二批 51975693900](https://github.com/jinzhx2026/duo-reader/actions/runs/51975693900) 实际7/9主机Swift fixture通过、30路径严格App/BookShare/XCTest编译及生成物范围通过；D07真实目录Unicode别名合并和E06完整字符边界fixture各失败，整体FAIL。独立修订及新增回归见 [最新交接](../../HANDOFF_TAKEOVER_273.md)，最终 [51977744622](https://github.com/jinzhx2026/duo-reader/actions/runs/51977744622) 已锁新候选10组及完整严格编译，01:00仍未分配；没有本次新Swift或UI结论。
 - 正式产品仍为1cede001。D10接续采用新 ci/archive-live-workflow-v3-draft 独立结构化原生回执，A03采用新 ci/a03-decoder-preflight-workflow-draft phone-only独立严格原始门槛；按最新Runbook逐项执行并私下确认录屏，不把编译或合成结构检查等同于产品验收。
+
+## 01:10 增量状态（2026-12-27）
+
+- 第二批最终51977744622未分配取消，无新Swift结果；修订待全量真实门槛。D10独立真实51979727661已分配，停于REGRESSIONS，未到Toolchain/UI，无artifact。实际浅256离线完整85项在规范路径通过；符号链接TMPDIR模拟Darwin真实路径别名独立复现旧test_lifecycle误报。新 ci/archive-live-workflow-v3-tmpdir-draft 仅用于后续不同精确入口，改用规范私有临时根、完整八组原断言和固定公开组状态；真实Mac确切异常仍未取得。原生、加密和原片门槛不变。
+- F04分组确认故障、E01/E02连续版批注事务、A06导入书阅读设置三个独立产品候选已完成离线源码回归。E02与A06各自精确有序重基第二批30源码路径，单独各31路径；A06 ordered PersonalShelf post 6fd3aa06e6bb3034ab912571a79e82b068610d75b6c5af87cc2a4ad36147c926、LampSettings post 5da9baea3de96b7fffbec278d5d47ddeabfba6224f9ac9b2503ddd3e0e84d0ce、OwnedReadingAppearance 9e207478a21b06cda3102fe110722a10eb70083b22cbf7028d729268c3f6f57a，其余28路径精确不变，A03/D10安全区域与E07显式授权/回收逻辑保留。两种候选均未真正Swift编译/UI，不改原30路径门槛；实际组合32路径及F04另设显式验收。正式产品仍1cede001。
+- 根随后对精确第二批30路径在隔离副本实际依次应用E02 ordered、A06 ordered、F04三独立补丁，全部 git apply --check/实际应用/diff --check 成功，7个预期改动后像完全匹配，总共34产品路径。此仅源码组合可行性，不是Swift编译或产品验收，不改旧30路径gate或正式产品。
+- 按01:07最新测试手册增加规范临时根后每脚本固定名、UTC BEGIN/END、真实exit状态，以及校验后Python数字版本/平台/架构。全八组85项及git clean原断言不变；raw日志仍不公开，失败不进入原生。独立V2离线生成/别名回归及退出状态测试通过。

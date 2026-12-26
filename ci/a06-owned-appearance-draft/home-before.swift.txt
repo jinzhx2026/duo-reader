@@ -1,0 +1,19 @@
+        // Insert only into a new reviewed real donor/Files route after this
+        // actual reader reaches the library; no profile/defaults injection.
+        tap(reader.buttons["library-settings"], "a06-home-desk")
+        XCTAssertTrue(reader.staticTexts["desk-title"].waitForExistence(timeout: 15))
+        XCTAssertEqual(reader.staticTexts["desk-title"].label, "读者服务台")
+        XCTAssertTrue(reader.buttons["desk-阅读"].exists)
+        XCTAssertTrue(reader.buttons["desk-听读"].exists)
+        XCTAssertTrue(reader.buttons["desk-书馆"].exists)
+        tap(reader.buttons["desk-阅读"], "a06-home-reading")
+        let a06Font = reader.buttons["desk-font"]
+        XCTAssertTrue(a06Font.waitForExistence(timeout: 15))
+        for _ in 0..<4 where a06Font.value as? String != "24" {
+            tap(a06Font, "a06-home-font-increase")
+        }
+        XCTAssertEqual(a06Font.value as? String, "24")
+        tap(reader.buttons["desk-stock-暖白"], "a06-home-paper")
+        XCTAssertTrue(reader.buttons["desk-stock-暖白"].isSelected)
+        tap(reader.buttons["appearance-done"], "a06-home-done")
+        XCTAssertTrue(reader.buttons["library-settings"].waitForExistence(timeout: 30))

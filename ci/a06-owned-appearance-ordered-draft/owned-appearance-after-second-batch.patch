@@ -1,0 +1,194 @@
+diff --git a/DuoReader/LampSettings.swift b/DuoReader/LampSettings.swift
+index 896f9ecc448582e4734236b58769ae0f464d0f3f..80f9f2be23491d66aeacd8db33832e2f220c2b25 100644
+--- a/DuoReader/LampSettings.swift
++++ b/DuoReader/LampSettings.swift
+@@ -326,6 +326,7 @@ struct ReaderServiceDesk: View {
+     var returnToBook: (() -> Void)? = nil
+     private let currentMode: Binding<Bool>?
+     private let existingPoints: Int?
++    private let readingScope: ReaderAppearanceScope
+     @AppStorage("desk.points") private var points = 20
+     @AppStorage("desk.flowPoints") private var flowPoints = 0
+     @AppStorage("desk.stock") private var stock = PaperTone.white
+@@ -339,8 +340,10 @@ struct ReaderServiceDesk: View {
+     private let brass = Color(red: 0.94, green: 0.79, blue: 0.51)
+     private let vellum = Color(red: 0.973, green: 0.95, blue: 0.878)
+ 
+-    init(start: Drawer, voice: LampVoice? = nil, returnToBook: (() -> Void)? = nil, currentMode: Binding<Bool>? = nil, existingPoints: Int? = nil) {
++    init(start: Drawer, voice: LampVoice? = nil, returnToBook: (() -> Void)? = nil, currentMode: Binding<Bool>? = nil,
++         existingPoints: Int? = nil, readingScope: ReaderAppearanceScope = .full) {
+         self.existingPoints = existingPoints
++        self.readingScope = readingScope
+         initial = start
+         self.returnToBook = returnToBook
+         self.currentMode = currentMode
+@@ -478,14 +481,19 @@ struct ReaderServiceDesk: View {
+                         .accessibilityLabel("亮度")
+                 }
+             }
+-            Section("排版") {
+-                if let currentMode { deskSwitch("本书连续排版", currentMode, "desk-current-flow") }
+-                deskSwitch("新书默认连续排版", $newFlow, "desk-default-flow")
+-                Stepper("连续排版字号  \(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅",
+-                        value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },
+-                                       set: { flowPoints = $0 }), in: 16...28, step: 2)
++            if readingScope.allowsLayout {
++                Section("排版") {
++                    if let currentMode { deskSwitch("本书连续排版", currentMode, "desk-current-flow") }
++                    deskSwitch("新书默认连续排版", $newFlow, "desk-default-flow")
++                    Stepper("连续排版字号  \(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅",
++                            value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },
++                                           set: { flowPoints = $0 }), in: 16...28, step: 2)
++                }
++            }
++            Button("恢复阅读默认值") {
++                points = 20; stock = .white; dim = 0
++                if readingScope.allowsLayout { newFlow = false; flowPoints = 20 }
+             }
+-            Button("恢复阅读默认值") { points = 20; stock = .white; dim = 0; newFlow = false; flowPoints = 20 }
+         }
+         .scrollContentBackground(.hidden)
+     }
+diff --git a/DuoReader/OwnedReadingAppearance.swift b/DuoReader/OwnedReadingAppearance.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..54bb85dc74dabfefb60a7ecdb58dc1fc25b24a05
+--- /dev/null
++++ b/DuoReader/OwnedReadingAppearance.swift
+@@ -0,0 +1,24 @@
++import Foundation
++
++// Owned text is already a continuous, normalized paragraph view. Its desk
++// must not offer or reset layout modes that only apply to bound books.
++enum ReaderAppearanceScope: Equatable {
++    case full, ownedText
++    var allowsLayout: Bool { self == .full }
++}
++
++/// Shared reading appearance keys applied to the owned text renderer.
++/// Dynamic Type supplies the base metrics; the user's point setting scales
++/// those metrics rather than replacing the accessible content size.
++struct OwnedReadingAppearance: Equatable {
++    let points: Int
++    let dim: Double
++    init(points: Int, dim: Double) {
++        self.points = min(24, max(16, points))
++        self.dim = dim.isFinite ? min(0.36, max(0, dim)) : 0
++    }
++    func scaled(_ dynamicMetric: CGFloat) -> CGFloat {
++        dynamicMetric * CGFloat(points) / 20
++    }
++    var brightnessPercent: Int { Int(((1-dim)*100).rounded()) }
++}
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+index 20c7e6e638d2d900314763ea6944e352b3d5b966..6b12e5dd8f84016baad9b2536f411521a57edf0a 100644
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -601,13 +601,20 @@ struct VolumeText: View {
+     @Environment(\.scenePhase) private var readerScene
+     // Default .title3 is 20pt at Large, scaled with the paragraph font.
+     @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20
++    @ScaledMetric(relativeTo: .title) private var headingEm: CGFloat = 28
++    @AppStorage("desk.points") private var deskPoints = 20
++    @AppStorage("desk.stock") private var deskPaper = PaperTone.white
++    @AppStorage("desk.dim") private var deskDim = 0.0
++    private var appearance: OwnedReadingAppearance { .init(points: deskPoints, dim: deskDim) }
++    @State private var showReadingSettings = false
++    @State private var settingsAnchor: Int?
+     @State private var readingBounds = CGRect.zero
+     @State private var rowBounds: [Int: CGRect] = [:]
+     @State private var requestedParagraph: Int?
+     @State private var isStill = true
+ 
+     private var readingAnchor: Int? {
+-        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)
++        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: appearance.scaled(paragraphEm))
+     }
+     private struct Dwell: Equatable {
+         let index: Int
+@@ -616,7 +623,7 @@ struct VolumeText: View {
+     }
+     private var dwell: Dwell? {
+         guard let i = VisibleReading.candidate(readingAnchor, readerScene == .active,
+-                  isStill, closing || annotation != nil || lamp != nil,
++                  isStill, closing || annotation != nil || lamp != nil || showReadingSettings || settingsAnchor != nil,
+                   snapshot?.belongs(to: volume.storageKey) == true),
+               paragraphs.indices.contains(i),
+               store.index.volumes.contains(where: { $0.id == volume.id && $0.file == volume.file }) else { return nil }
+@@ -676,12 +683,27 @@ struct VolumeText: View {
+         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+     }
+     @State private var visibleTools = false
++    private func openReadingSettings() {
++        guard !closing, lamp == nil, annotation == nil, !showReadingSettings else { return }
++        let anchor = requestedParagraph ?? readingAnchor ?? reading.page
++        guard paragraphs.indices.contains(anchor) else { return }
++        settingsAnchor = anchor
++        showReadingSettings = true
++    }
++    private func finishReadingSettings() {
++        if let anchor = settingsAnchor, paragraphs.indices.contains(anchor) {
++            requestedParagraph = anchor
++            position = anchor
++        }
++        settingsAnchor = nil
++        visibleTools = false
++    }
+     private var key: String { volume.storageKey + ".paragraph" }
+     var body: some View {
+         let region = viewport.layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
+                                                        rightToLeft: direction == .rightToLeft)
+         ZStack(alignment: .bottom) {
+-            BookPaper(tone: .white).ignoresSafeArea()
++            BookPaper(tone: deskPaper).ignoresSafeArea()
+             Group {
+                 if failed {
+                     ContentUnavailableView("无法打开馆内副本", systemImage: "doc.badge.ellipsis")
+@@ -692,8 +714,8 @@ struct VolumeText: View {
+                             ForEach(paragraphs.indices, id: \.self) { i in
+                                 let heading = snapshot?.wordHeadings[i]
+                                 Text(paragraphs[i])
+-                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,
+-                                                  weight: heading == nil ? .regular : .bold))
++                                    .font(.system(size: appearance.scaled(heading == 1 ? headingEm : paragraphEm),
++                                                  weight: heading == nil ? .regular : .bold, design: .serif))
+                                     .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+                                     .lineSpacing(6)
+                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+@@ -719,7 +741,7 @@ struct VolumeText: View {
+                         if phase == .interacting { requestedParagraph = nil }
+                     }
+                     .onChange(of: readingAnchor) {
+-                        if let i = readingAnchor, !closing, lamp == nil { keep(i) }
++                        if let i = readingAnchor, !closing, lamp == nil, !showReadingSettings, settingsAnchor == nil { keep(i) }
+                     }
+                     .safeAreaInset(edge: .top, spacing: 4) {
+                         if volume.file.hasSuffix(".docx") {
+@@ -753,6 +775,10 @@ struct VolumeText: View {
+                                 }
+                             } label: { PaperCommand(icon: "headphones", title: "听书") }
+                             .accessibilityIdentifier("listen-now").disabled(paragraphs.isEmpty)
++                            Button(action: openReadingSettings) { PaperCommand(icon: "person.text.rectangle", title: "设置") }
++                                .accessibilityLabel("阅读设置").accessibilityIdentifier("owned-reading-appearance")
++                                .accessibilityValue("\(appearance.points) 磅 · \(deskPaper.rawValue) · \(appearance.brightnessPercent)%")
++                                .disabled(paragraphs.isEmpty)
+                         }
+                         if let source = volume.source {
+                             Link(destination: source.page) { PaperCommand(icon: "link", title: "来源") }
+@@ -773,6 +799,7 @@ struct VolumeText: View {
+         }
+         .persistentSystemOverlays(.hidden)
+         .allowsHitTesting(!closing && lamp == nil)
++        .overlay(Color.black.opacity(appearance.dim).allowsHitTesting(false).accessibilityHidden(true))
+         .overlay {
+             if let lamp {
+                 ReadingLamp(section: store.directory.byBook[volume.storageKey]?.book.address.section ?? .literature,
+@@ -814,6 +841,9 @@ struct VolumeText: View {
+             source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)
+             reading.save(key: volume.storageKey, store: .standard)
+         }
++        .sheet(isPresented: $showReadingSettings, onDismiss: finishReadingSettings) {
++            ReaderServiceDesk(start: .page, readingScope: .ownedText)
++        }
+         .sheet(item: $annotation) { anchor in
+             let i = anchor.page
+             let old = reading.notes[i]

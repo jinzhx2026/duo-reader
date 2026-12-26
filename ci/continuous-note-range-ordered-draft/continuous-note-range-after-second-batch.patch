@@ -1,0 +1,75 @@
+diff --git a/DuoReader/ContinuousReader.swift b/DuoReader/ContinuousReader.swift
+index b782095..4592bc9 100644
+--- a/DuoReader/ContinuousReader.swift
++++ b/DuoReader/ContinuousReader.swift
+@@ -208,16 +208,11 @@ struct ContinuousReader: View {
+                             leadingInset: insets.leading, trailingInset: insets.trailing,
+                             citation: nil, annotations: [:], chapter: edition.chapter, chapterShift: edition.metrics.shift,
+                             onOffset: { offset in
+-            guard let original = edition.body.sourcePage(at: offset),
+-                  source.pages.indices.contains(original) else { return }
+             var next = record
+-            edition.save(offset, into: &next)
++            guard let target = edition.body.annotationTarget(at: offset, edition: source.storageKey, into: &next),
++                  source.pages.indices.contains(target.page) else { return }
+             record = next
+-            let text = source.pages[original] as NSString
+-            let index = offset - edition.body.starts[original]
+-            guard index >= 0, index < text.length else { return }
+-            let range = text.paragraphRange(for: NSRange(location: index, length: 0))
+-            onQuote?(original, text.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines))
++            onQuote?(target.page, target.quote)
+         })
+             .frame(width: layout.size.width, height: layout.size.height)
+             .overlay {
+diff --git a/DuoReader/ReadingRecord.swift b/DuoReader/ReadingRecord.swift
+index fd912b6..dfcc570 100644
+--- a/DuoReader/ReadingRecord.swift
++++ b/DuoReader/ReadingRecord.swift
+@@ -255,6 +255,46 @@ struct ContinuousText {
+         mark.resolve(edition: edition, chapter: "continuous", revision: "1", text: text)?.location
+     }
+ 
++    struct AnnotationTarget: Equatable {
++        let page: Int
++        let quote: String
++        let offset: Int
++    }
++
++    // Core Text reports a UTF-16 insertion index. The last position of a
++    // line may be inside a surrogate pair or a joined Character. Resolve
++    // within the actual original page before committing a reader position.
++    // Synthetic separators and blank paragraphs cannot open a note or
++    // move the existing flow anchor.
++    func annotationTarget(at offset: Int, edition: String, into record: inout ReadingRecord) -> AnnotationTarget? {
++        guard let page = sourcePage(at: offset) else { return nil }
++        let start = starts[page]
++        let end = page + 1 < starts.count ? starts[page + 1] - 2 : text.utf16.count
++        guard offset < end,
++              let pageRange = passageRange(NSRange(location: start, length: end - start), in: text) else { return nil }
++        let original = String(text[pageRange])
++        let local = offset - start
++        let ns = original as NSString
++        guard local >= 0, local < ns.length else { return nil }
++        var character = original.startIndex
++        var boundary = 0
++        while character < original.endIndex {
++            let next = original.index(after: character)
++            let width = original.utf16.distance(from: character, to: next)
++            if local - boundary < width { break }
++            boundary += width
++            character = next
++        }
++        guard character < original.endIndex else { return nil }
++        let paragraph = ns.paragraphRange(for: NSRange(location: boundary, length: 0))
++        guard let range = passageRange(paragraph, in: original) else { return nil }
++        let quote = original[range].trimmingCharacters(in: .whitespacesAndNewlines)
++        guard !quote.isEmpty else { return nil }
++        let target = start + boundary
++        guard resume(at: target, edition: edition, into: &record) else { return nil }
++        return AnnotationTarget(page: page, quote: quote, offset: target)
++    }
++
+     @discardableResult
+     func resume(at offset: Int, edition: String, into record: inout ReadingRecord) -> Bool {
+         guard let original = sourcePage(at: offset), let mark = mark(at: offset, edition: edition),
