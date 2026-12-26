@@ -1,5 +1,5 @@
 """Isolated native DOCX Files/search provenance diagnostic. Never accepts a user library."""
-import base64, hashlib, io, json, os, pathlib, plistlib, shutil, stat, subprocess as sp, sys, tempfile, time, uuid, zipfile
+import base64, hashlib, io, json, os, pathlib, plistlib, shutil, signal, stat, subprocess as sp, sys, tempfile, time, uuid, zipfile
 from pathlib import Path
 DRAFT=Path("ci/docx-provenance-draft/provenance.patch")
 FIXTURE=Path("ci/docx-sdk273/Harbor.b64")
@@ -102,6 +102,7 @@ def prepare():
     original=original[:start]+signal+original[end:]
     for line in ('        try signal("01-export", "start")\n','        try signal("01-export", "end")\n','        try signal("02-import", "start")\n'):
         need(original.count(line)==1,"handshake drift"); original=original.replace(line,"")
+    original=original.replace("        donor.launch()", "        try signal(\"capture-start\")\n        donor.launch()", 1)
     tail=original.index('        mark("docx-all-11")')
     original=original[:tail]+Path(__file__).with_name("UITail.swift").read_text()
     target=Path("DuoReaderUITests/DOCXProvenanceTests.swift")
@@ -164,6 +165,55 @@ def stable_record(data):
             previous=None
         time.sleep(1)
     raise RuntimeError("record not settled")
+def event(out,phase,**fields):
+    with (out/"clips.jsonl").open("a") as f:
+        f.write(json.dumps(dict(clip="01-provenance",phase=phase,epoch=time.time(),**fields))+"\n")
+def digest_movie(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,"rb") as f:
+        a=os.fstat(fd)
+        need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and 0<a.st_size<=1024**3,"unsafe video")
+        z=hashlib.sha256(); n=0
+        for part in iter(lambda:f.read(1<<20),b""):
+            n+=len(part);need(n<=a.st_size,"video grew");z.update(part)
+        b=os.fstat(fd)
+        need(n==a.st_size==b.st_size and a.st_mtime_ns==b.st_mtime_ns and a.st_ctime_ns==b.st_ctime_ns,"video changed")
+        return z.hexdigest(),n
+def ack(req,stage):
+    with req.with_suffix(".request.ack").open("xb") as f:f.write(stage.encode())
+def stop_video(cap,out,complete):
+    alive=cap.poll() is None
+    if alive:cap.send_signal(signal.SIGINT)
+    try:cap.wait(timeout=40)
+    except sp.TimeoutExpired:cap.kill();cap.wait(timeout=15)
+    event(out,"stop",alive=alive,completed=complete,exit=cap.returncode)
+    movie=out/"01-provenance.mp4"
+    if movie.exists() and movie.stat().st_size:
+        sha,size=digest_movie(movie);event(out,"original",sha256=sha,size=size)
+    if complete:need(alive and cap.returncode==0 and movie.exists() and movie.stat().st_size>0,"incomplete original")
+def start_video(udid,out,req,test):
+    sys.path.insert(0,str(Path("ci").resolve()))
+    import record_phone_layout as ph
+    io_cmd=[*SIM,"io",udid]
+    mapping=sh(*io_cmd,"enumerate");screen,pixels=ph.panel(mapping)
+    phone=dict(udid=udid,runtime=RUNTIME,ios=sh(*SIM,"getenv",udid,"SIMULATOR_RUNTIME_VERSION"),
+        model=sh(*SIM,"getenv",udid,"SIMULATOR_MODEL_IDENTIFIER"),kind=DEVICE_TYPE,state="Booted",display=screen,pixels=pixels,case=CASE)
+    need(phone["ios"]=="27.3" and phone["model"]=="iPhone18,3","wrong capture device")
+    (out/"phone.json").write_text(json.dumps(phone));(out/"displays.txt").write_text(mapping)
+    movie=out/"01-provenance.mp4";need(not movie.exists(),"stale video")
+    event(out,"request",codec="hevc",display=screen)
+    with (out/"recorder.log").open("x") as stream:
+        cap=sp.Popen([*io_cmd,"recordVideo","--display="+screen,"--codec=hevc",str(movie)],stdout=stream,stderr=sp.STDOUT,env=dict(os.environ,NSUnbufferedIO="YES"))
+    try:
+        end=time.monotonic()+32
+        while "Recording started" not in (out/"recorder.log").read_text(errors="replace"):
+            need(cap.poll() is None and test.poll() is None and time.monotonic()<end,"recorder not ready");time.sleep(.1)
+        event(out,"ready");time.sleep(.8)
+        need(cap.poll() is None and test.poll() is None,"capture exited")
+        ack(req,"capture-start");event(out,"released")
+        return cap,screen,pixels
+    except BaseException:
+        stop_video(cap,out,False);raise
 def perform(udid,name,bundle,out):
     root=validate_device(udid,name)
     need(BUNDLE not in sh(*SIM,"listapps",udid) and RUNNER not in sh(*SIM,"listapps",udid),"reader or runner already installed")
@@ -171,9 +221,12 @@ def perform(udid,name,bundle,out):
     cmd=["xcodebuild","test-without-building","-xctestrun",bundle,"-destination","platform=iOS Simulator,id="+udid,
          "-parallel-testing-enabled","NO","-resultBundlePath",str(out/"Phone.xcresult"),"-only-testing:"+CASE]
     since=time.time(); proc=sp.Popen(cmd)
-    data=source=baseline=folder=None; mutated=False
+    data=source=baseline=folder=None; mutated=False; cap=None
     try:
+        req=wait_request(proc,udid,root,"capture-start",since,None);folder=req.parent
+        cap,screen,pixels=start_video(udid,out,req,proc)
         for stage in STAGES:
+            need(cap.poll() is None,"original recording interrupted")
             req=wait_request(proc,udid,root,stage,since,folder);folder=req.parent
             if data is None:
                 data=app_data(udid,root,BUNDLE);source=catalog(data)
@@ -186,14 +239,23 @@ def perform(udid,name,bundle,out):
                 replace(source,data,original,changed);mutated=True
             if stage=="restore":
                 replace(source,data,changed,original);mutated=False
-            report={"stage":stage,"digest":sha(safe(source,len(original))),"length":len(original),
+            report={"stage":stage,"epoch":time.time(),"digest":sha(safe(source,len(original))),"length":len(original),
                     "record_sha":sha(current[0]),"paragraph":current[1],"same_progress":True}
             print("PROVENANCE",json.dumps(report,sort_keys=True),flush=True)
             with (out/"stages.jsonl").open("a") as f:f.write(json.dumps(report)+"\n")
-            with req.with_suffix(".request.ack").open("xb") as f:f.write(stage.encode())
+            if stage=="restored":
+                event(out,"result");time.sleep(.8)
+                try:stop_video(cap,out,True)
+                finally:cap=None
+            ack(req,stage)
         need(proc.wait(timeout=180)==0,"XCTest failed")
         need(stable_record(data)==baseline and safe(source,len(original))==original,"final state mismatch")
+        import record_phone_layout as ph
+        need(ph.panel(sh(*SIM,"io",udid,"enumerate"))==(screen,pixels),"capture display changed")
     finally:
+        if cap is not None:
+            try:stop_video(cap,out,False)
+            except Exception:pass
         if proc.poll() is None:
             proc.terminate()
             try:proc.wait(timeout=15)

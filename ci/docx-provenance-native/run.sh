@@ -5,6 +5,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 python3 -B "$here/harness.py" prepare
 out=docx-provenance-proof
 mkdir -m 700 "$out"
+xcodebuild -version > "$out/toolchain.txt"
+xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 read -r PHONE_UDID PHONE_NAME < <(python3 -B "$here/harness.py" create)
 [[ -n "$PHONE_UDID" && -n "$PHONE_NAME" ]]
 export PHONE_UDID
@@ -12,11 +14,12 @@ cleanup() {
   rc=$?
   trap - EXIT
   python3 -B - <<'PY' || rc=1
-import json,os,sys
+import json,os,sys,pathlib
 sys.path.insert(0,"ci/start-ab")
 import ab
 r={}
 ab.cleanup_device(os.environ["PHONE_UDID"],r)
+pathlib.Path("docx-provenance-proof/cleanup.json").write_text(json.dumps(r,sort_keys=True))
 print("PROVENANCE_CLEANUP",json.dumps(r,sort_keys=True))
 raise SystemExit(0 if r.get("cleanupConfirmed") is True else 1)
 PY
@@ -49,5 +52,14 @@ import json,pathlib
 p=pathlib.Path("docx-provenance-proof")
 s=json.loads((p/"summary.json").read_text())
 assert s["result"]=="Passed" and s["totalTestCount"]==s["passedTests"]==1 and s["failedTests"]==s.get("skippedTests",0)==0
-print("DOCX_PROVENANCE_SEARCH_NATIVE_PASS")
+print("DOCX_PROVENANCE_XCTEST_SUMMARY_PASS")
 PY
+
+python3 -B - "$here/Decode.swift" <<'DECODE'
+import pathlib,subprocess,sys,tempfile
+with tempfile.TemporaryDirectory(prefix="provenance-decode-") as folder:
+    decoder=pathlib.Path(folder)/"decode"
+    subprocess.run(["xcrun","swiftc","-O",sys.argv[1],"-o",str(decoder)],check=True,timeout=120)
+    with open("docx-provenance-proof/pts.txt","xb") as out:
+        subprocess.run([str(decoder)],stdout=out,check=True,timeout=600)
+DECODE

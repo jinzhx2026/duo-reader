@@ -278,6 +278,7 @@ def check_pts(rows, expected):
     # Decoder outputs every original sample followed by its exact count and
     # maximum measured gap; a complete marker alone is not sufficient.
     i=0
+    spans={}
     for name in expected:
         stamps=[]
         while i<len(rows):
@@ -297,8 +298,29 @@ def check_pts(rows, expected):
         gap=max(b-a for a,b in zip(stamps,stamps[1:]))
         d09.require(math.isclose(number(float(parts[4])),gap,rel_tol=1e-7,abs_tol=1e-6),
                     "decoder maximum gap mismatch")
+        spans[name]=dict(first=stamps[0],last=stamps[-1],span=stamps[-1]-stamps[0],
+                         maxGap=gap,stamps=stamps)
         i+=1
     d09.require(i==len(rows),"unexpected extra decoder output")
+    return spans
+
+
+def capture_span_review(span, request, released, end, stop):
+    """Metadata plausibility only; not proof of optical time registration."""
+    # No FPS or max-gap threshold: genuine inactive-panel VFR and historical
+    # recordings contain long gaps. First PTS and upper duration bound are
+    # hard constraints; sparse terminal frames may affect the lower bound.
+    d09.require(-.01<=span["first"]<=1., "unknown original video timescale/origin")
+    d09.require(span["span"]<=stop-request+2., "decoded span exceeds recorder lifetime")
+    operation=end-released
+    d09.require(operation>=0, "invalid operation interval")
+    allowance=max(2.,span["maxGap"])
+    # A clip with <=1s of data cannot credibly span a >=10s action unless
+    # original metadata establishes a long terminal sample. No such metadata
+    # exists in the closed-only PTS gate; defer uncertain cases to review.
+    review=span["span"]+allowance<operation
+    return dict(decodedSpan=span["span"],operationSpan=operation,maxGap=span["maxGap"],
+                reviewRequired=review)
 
 
 def check_mapping(row, screen):
@@ -343,7 +365,8 @@ def validate(out=OUT):
     events=[json.loads(row,object_pairs_hook=d09.unique_pairs)
             for row in d09.evidence_file(out/"clips.jsonl",128<<10).decode().splitlines()]
     d09.require(all(e.get("clip") in d09.CLIPS for e in events),"unexpected clip")
-    check_pts(d09.evidence_file(out/"pts.txt",4<<20).decode().splitlines(),d09.CLIPS)
+    spans=check_pts(d09.evidence_file(out/"pts.txt",4<<20).decode().splitlines(),d09.CLIPS)
+    coverage={}
     windows=[]
     last_stop=number(phone["testStarted"])
     for name,mapped in zip(d09.CLIPS,maps["clips"]):
@@ -364,10 +387,12 @@ def validate(out=OUT):
                     and type(stop.get("size")) is int and stop["size"]==movie.lstat().st_size
                     and stop["size"]>0 and stat.S_ISREG(movie.lstat().st_mode)
                     and d09.movie_digest(movie)==original.get("sha256"),"Duo recorder stop/digest mismatch")
+        coverage[name]=capture_span_review(spans[name],stamps[0],stamps[2],end,stamps[4])
         windows.append((start,stamps[2],end))
         last_stop=stamps[4]
     d09.require(check_mapping(maps["final"],screen)>=last_stop,"stale final Duo mapping")
     check_marks(d09.evidence_file(out/"run.log",8<<20).decode(errors="replace"),phone,windows)
+    print("D09_METADATA_COVERAGE_REVIEW",json.dumps(coverage,sort_keys=True),flush=True)
 
 
 if __name__ == "__main__":

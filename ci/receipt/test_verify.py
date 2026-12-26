@@ -10,8 +10,9 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
-from verify import AB, D09, START_B, ReceiptError, check_bundle, check_probe, validate_zip, verify
+from verify import AB, D09, DOCX_PROVENANCE, DUO_TRANSITION, START_B, ReceiptError, check_bundle, check_probe, validate_zip, verify
 
 RUN = "987"
 COMMIT = "a" * 40
@@ -63,7 +64,7 @@ class ReceiptTests(unittest.TestCase):
             check_probe(io.BytesIO(p), RUN, COMMIT, REPO, None)
 
     def test_two_bundle_types(self):
-        for permitted in (D09, AB):
+        for permitted in (D09, AB, DUO_TRANSITION, DOCX_PROVENANCE):
             files = {name: b"fake proof" for name in permitted}
             self.assertEqual(check_bundle(tar(files, manifest(files, permitted)), RUN, COMMIT, permitted), "pass")
 
@@ -77,6 +78,48 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(check_bundle(tar(fail,manifest(fail,START_B,"fail")),RUN,COMMIT,START_B),"fail")
         with self.assertRaises(ReceiptError):
             check_bundle(tar(fail,manifest(fail,START_B,"fail"),[("A.json",b"other arm")]),RUN,COMMIT,START_B)
+
+    def test_docx_provenance_distinct_allowlist(self):
+        files = {name: b"synthetic fixture" for name in DOCX_PROVENANCE}
+        own = manifest(files, DOCX_PROVENANCE)
+        self.assertEqual(check_bundle(tar(files, own), RUN, COMMIT, DOCX_PROVENANCE), "pass")
+        for other in (D09, DUO_TRANSITION, AB, START_B):
+            with self.assertRaises(ReceiptError):
+                check_bundle(tar(files, own), RUN, COMMIT, other)
+        transition = {name: b"synthetic transition" for name in DUO_TRANSITION}
+        with self.assertRaises(ReceiptError):
+            check_bundle(tar(transition, manifest(transition, DUO_TRANSITION)), RUN, COMMIT, DOCX_PROVENANCE)
+
+    def test_docx_provenance_verify_kind_route(self):
+        # Synthetic authentication response tests exact kind routing without an
+        # actual key, plaintext file export, or age invocation.
+        files = {name: b"synthetic fixture" for name in DOCX_PROVENANCE}
+        raw = tar(files, manifest(files, DOCX_PROVENANCE)).read()
+        cipher = b"age-encryption.org/v1\n-> X25519 dummy"
+        def fake_decrypt(args, **kwargs):
+            kwargs["stdout"].write(raw)
+            return subprocess.CompletedProcess(args, 0)
+        with tempfile.TemporaryDirectory() as d:
+            archive = Path(d) / "test.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("object.age", cipher)
+            args = (archive, sha(archive.read_bytes()), sha(cipher))
+            with patch("verify.subprocess.run", side_effect=fake_decrypt):
+                self.assertEqual(verify(*args, "docx-provenance", RUN, COMMIT,
+                                        "synthetic-no-key", "age", REPO), "pass")
+                with self.assertRaises(ReceiptError):
+                    verify(*args, "duo-transition", RUN, COMMIT,
+                           "synthetic-no-key", "age", REPO)
+
+    def test_docx_provenance_partial_failure_only(self):
+        files = {"run.log": b"synthetic failure"}
+        self.assertEqual(check_bundle(tar(files, manifest(files, DOCX_PROVENANCE, "fail")),
+                                      RUN, COMMIT, DOCX_PROVENANCE), "fail")
+        with self.assertRaises(ReceiptError):
+            check_bundle(tar(files, manifest(files, DOCX_PROVENANCE)), RUN, COMMIT, DOCX_PROVENANCE)
+        with self.assertRaises(ReceiptError):
+            check_bundle(tar(files, manifest(files, DOCX_PROVENANCE, "fail"),
+                             [("Phone.xcresult", b"not permitted")]), RUN, COMMIT, DOCX_PROVENANCE)
 
     def test_failed_receipt_preserves_outcome(self):
         files = {"run.log": b"synthetic"}
@@ -154,7 +197,7 @@ class ReceiptTests(unittest.TestCase):
             ident = folder / "receiver.key"
             subprocess.run([keygen,"-o",str(ident)],check=True,stderr=subprocess.DEVNULL)
             recipient = subprocess.check_output([keygen,"-y",str(ident)],text=True).strip()
-            for kind, allowed in (("d09", D09), ("start-ab", AB)):
+            for kind, allowed in (("d09", D09), ("start-ab", AB), ("duo-transition", DUO_TRANSITION), ("docx-provenance", DOCX_PROVENANCE)):
                 fixture = folder / kind
                 fixture.mkdir()
                 for name in allowed:

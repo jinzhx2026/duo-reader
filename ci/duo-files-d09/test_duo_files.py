@@ -95,6 +95,18 @@ class ReceiptTests(unittest.TestCase):
         row.update(changes)
         p.write_text("\n".join(json.dumps(x) for x in rows))
 
+    def test_capture_span_review(self):
+        parsed=d.check_pts(["sample 0 0.0","sample 1 0.25","sample 2 0.5",
+                            "DECODED sample 3 maxGap 0.25"],["sample"])["sample"]
+        self.assertTrue(d.capture_span_review(parsed,25,27,34,36)["reviewRequired"])
+        good=dict(parsed,span=10.,maxGap=5.)
+        self.assertFalse(d.capture_span_review(good,25,27,34,36)["reviewRequired"])
+        sparse=dict(parsed,span=194.,maxGap=19.356667)
+        self.assertFalse(d.capture_span_review(sparse,0,2,214,217)["reviewRequired"])
+        for bad in [dict(parsed,first=1000.),dict(parsed,span=20.)]:
+            with self.assertRaises(RuntimeError):
+                d.capture_span_review(bad,25,27,34,36)
+
     def test_complete_strict_receipt(self):
         self.fixture()
         d.validate(self.path)

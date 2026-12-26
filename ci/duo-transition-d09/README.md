@@ -80,3 +80,8 @@ as native transition verification.
 Exact pinned archive source mutation succeeded; Bash syntax and Python host
 tests passed. No Mac dispatch, Xcode build, simulator run, AVFoundation compile,
 or actual paired movie evidence was generated while preparing this draft.
+
+The first two outer originals also report the closed-cover metadata coverage
+review. Impossible origin/overspan fail; uncertain short VFR span emits
+reviewRequired and must be resolved by examining the original. Temporal
+metadata plausibility is not optical synchronization.

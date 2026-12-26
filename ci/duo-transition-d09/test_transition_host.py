@@ -151,6 +151,14 @@ class NativeHostTest(unittest.TestCase):
         sample("outer-controls",94.);sample("outer-final",102.)
         put("run.log","\n".join(logs))
 
+    def test_outer_metadata_review_is_not_optical_proof(self):
+        span=dict(first=0.,span=.5,maxGap=.25)
+        report=host.closed.capture_span_review(span,25.,27.,34.,36.)
+        self.assertTrue(report["reviewRequired"])
+        for bad in [dict(span,first=1000.),dict(span,span=20.)]:
+            with self.assertRaises(RuntimeError):
+                host.closed.capture_span_review(bad,25.,27.,34.,36.)
+
     def test_sparse_active_panel_rejected(self):
         sparse=dict(first=0.,stamps=[0.,38.])
         with self.assertRaises(RuntimeError):host.active_samples(sparse,63.,64.,72.,80.)

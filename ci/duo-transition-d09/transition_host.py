@@ -235,12 +235,9 @@ def sim_window(out,name,rows,mapped,screen,last_stop):
 
 def decode_spans(out):
     lines=d09.evidence_file(out/"pts.txt",16<<20).decode().splitlines()
-    closed.check_pts(lines,ALL)
-    spans={}
+    spans=closed.check_pts(lines,ALL)
     for name in ALL:
-        stamps=[num(float(w[2])) for line in lines if (w:=line.split())[0]==name]
-        require(stamps[0]>=-0.01 and stamps[0]<=1.0,"unknown video timescale/origin")
-        spans[name]=dict(first=stamps[0],last=stamps[-1],span=stamps[-1]-stamps[0],stamps=stamps)
+        require(-.01<=spans[name]["first"]<=1., "unknown video timescale/origin")
     media=d09.read_json(out/"media.json",32<<10)
     require(set(media)==set(ALL),"missing native decoder media provenance")
     for name in ALL:
@@ -318,6 +315,9 @@ def validate(out=OUT):
             and e.get("size")==attachment["bytes"]==movie.lstat().st_size
             and finished<=num(attachment["exportedAt"])<=num(e["epoch"]),"cover original provenance mismatch")
     spans=decode_spans(out)
+    coverage={n:closed.capture_span_review(spans[n],w["request"],w["released"],w["end"],w["stop"])
+              for n,w in zip(SIM_CLIPS[:2],windows[:2])}
+    print("D09_METADATA_COVERAGE_REVIEW",json.dumps(coverage,sort_keys=True),flush=True)
     evidence=overlap(attachment["epoch"],spans[COVER]["span"],windows[-1],spans[INNER]["span"],
         windows[0],num(phone["testStarted"]),finished,endpoints)
     # Require evidence from the expected active original panel on each

@@ -53,3 +53,10 @@ mapped IDs before transition, original timing/digests, both full decodes)
 still must be wired and validated. No Swift compile or native evidence
 exists for this draft; do not dispatch it as a complete test or infer
 physical hinge, half-fold, upside-down or smoothness.
+
+Independent metadata review also checks plausible original PTS origin and
+rejects decoded span longer than recorder lifetime plus tolerance. A
+conservative short-span review flag is not itself an optical verdict: a
+reviewRequired flag requires independent original timeline/visual inspection
+before anyone treats that clip as complete evidence. No fixed FPS or small
+maximum gap is assumed.
