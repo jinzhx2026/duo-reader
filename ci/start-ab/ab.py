@@ -200,10 +200,18 @@ def boot_step(r, label, args, timeout, allow_nonzero=False):
         row['seconds']=round(time.monotonic()-t,3)
 
 
-def boot_device(udid,r,ph):
+def boot_device(udid,r,ph, *, retry_list=False):
     boot_step(r,'command',[*SIM,'boot',udid],90,allow_nonzero=True)
     boot_step(r,'status',[*SIM,'bootstatus',udid,'-b'],240)
-    devs=json.loads(boot_step(r,'list',[*SIM,'list','devices','-j'],60))['devices']
+    try:
+        raw=boot_step(r,'list',[*SIM,'list','devices','-j'],60)
+    except sp.TimeoutExpired:
+        if not retry_list:
+            raise
+        # A freshly booted host sometimes times out on CoreSimulator's
+        # read-only enumeration. Keep the first failure and retry once.
+        raw=boot_step(r,'list-retry',[*SIM,'list','devices','-j'],120)
+    devs=json.loads(raw)['devices']
     model=boot_step(r,'model',[*SIM,'getenv',udid,'SIMULATOR_MODEL_IDENTIFIER'],45)
     runtime=boot_step(r,'runtime',[*SIM,'getenv',udid,'SIMULATOR_RUNTIME_VERSION'],45)
     r['stage']='boot-confirm'

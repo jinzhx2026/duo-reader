@@ -55,7 +55,7 @@ sys.path[:0]=["ci/start-ab","ci"]
 import ab, record_phone_layout as ph
 r={}
 try:
-    ab.boot_device(os.environ["PHONE_UDID"],r,ph)
+    ab.boot_device(os.environ["PHONE_UDID"],r,ph,retry_list=True)
 finally:
     print("D09_BOOT",json.dumps(r,sort_keys=True),flush=True)
 BOOT_D09
