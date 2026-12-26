@@ -1,0 +1,157 @@
+// Minimal real-Files D10 setup + one actual individual archive/restore.
+// No product seed, fixture launch args, model writes or direct reader jump.
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            #"^OrbitHarbor(\.txt)?([,，\n].*)?$"#, #"^OrbitHarbor(\.txt)?$"#))
+    }
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while ProcessInfo.processInfo.systemUptime < end
+        return false
+    }
+    func testArchiveRecoverRealTXT() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("archive-live-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        // Future real host must verify callback and direct read-only actual app
+        // state BEFORE returning matching nonce. No fake ACK host supplied.
+        func checkpoint(_ name: String, _ id: String = "") throws {
+            let nonce = UUID().uuidString
+            let req = folder.appendingPathComponent(name + ".request")
+            let ack = folder.appendingPathComponent(name + ".ack")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: req.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+            let stamp = Date().timeIntervalSince1970
+            try JSONSerialization.data(withJSONObject: ["name": name, "nonce": nonce, "time": String(stamp), "bookID": id],
+                                       options: .sortedKeys).write(to: req, options: .atomic)
+            guard waitUntil(75, { FileManager.default.fileExists(atPath: ack.path) }) else {
+                throw NSError(domain: "ArchiveNativeHostRequired", code: 1)
+            }
+            XCTAssertEqual(try String(contentsOf: ack, encoding: .utf8), nonce)
+            mark(name)
+        }
+        // A single already-proven donor route is necessary setup, not another
+        // import acceptance run. Its exact actual catalog bytes bind D10.
+        let donor = XCUIApplication(bundleIdentifier: "com.jin.orbitcourier")
+        donor.launch()
+        tap(donor.buttons["courier-export"], "export")
+        guard saveRoot(donor) else { throw NSError(domain: "ArchiveNative", code: 2) }
+        XCTAssertFalse(document(donor).firstMatch.exists)
+        tap(named(donor.buttons, ["Save", "存储", "保存"]), "save")
+        XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+        let app = XCUIApplication()
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        tap(gate, "actual-enter")
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(app.buttons["personal-shelf"], "inventory")
+        ready(app.buttons["personal-close"], "inventory-open")
+        let owned = app.buttons["owned-OrbitHarbor"]
+        XCTAssertFalse(owned.exists)
+        tap(app.buttons["collection-local"], "local")
+        XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+        guard readerRoot(app, "reader") else { throw NSError(domain: "ArchiveNative", code: 3) }
+        let rows = document(app)
+        let item = rows.firstMatch
+        ready(item, "exact-document", timeout: 60)
+        XCTAssertEqual(rows.count, 1)
+        tap(item, "reader-select")
+        let confirm = named(app.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+        var confirmed = false
+        XCTAssertTrue(waitUntil(45) {
+            if owned.exists { return true }
+            if !confirmed && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled && confirm.identifier != "personal-close" {
+                confirm.tap(); confirmed = true
+            }
+            return false
+        })
+        XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+        ready(app.buttons["collection-local"], "inventory-restored")
+        try checkpoint("imported")
+
+        // Establish a genuine nonzero semantic anchor, without note UI or
+        // negative-search regression already covered elsewhere.
+        let quote = "木船绕过浅滩，驶向灯塔。"
+        tap(app.buttons["passage-search"], "search")
+        let query = app.textFields["passage-query"]
+        tap(query, "query")
+        query.typeText("木船绕过浅滩")
+        XCTAssertEqual(query.value as? String, "木船绕过浅滩")
+        query.typeText("\n")
+        let hits = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-hit-"))
+        let hit = app.descendants(matching: .any)["passage-hit-1"].firstMatch
+        ready(hit, "exact-hit", timeout: 60)
+        XCTAssertEqual(hits.count, 1)
+        XCTAssertFalse(app.staticTexts["passage-warning"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["passage-pending"].firstMatch.exists)
+        XCTAssertTrue(hit.label.contains("OrbitHarbor") && hit.label.contains("第 2 段"))
+        tap(hit, "source-context")
+        let original = app.staticTexts["passage-original-1"]
+        ready(original, "source-original")
+        XCTAssertEqual(original.label, quote)
+        tap(app.buttons["passage-read"], "source-reader")
+        XCTAssertTrue(original.waitForNonExistence(timeout: 45))
+        func reader() {
+            let ink = app.staticTexts["owned-ink-1"], tools = app.buttons["owned-tools"]
+            ready(ink, "reader-ink", timeout: 60)
+            ready(tools, "reader-tools")
+            XCTAssertEqual(ink.label, quote)
+            XCTAssertEqual(tools.value as? String, "OrbitHarbor")
+            let scroll = app.scrollViews.firstMatch
+            XCTAssertTrue(scroll.exists)
+            XCTAssertGreaterThanOrEqual(scroll.frame.intersection(ink.frame).height, min(20, ink.frame.height))
+        }
+        reader()
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        reader()
+        tap(app.buttons["owned-tools"], "reader-tools-open")
+        tap(app.buttons["owned-close"], "reader-return")
+        tap(app.buttons["personal-shelf"], "inventory-reopen")
+        ready(owned, "actual-owned-before-archive")
+        try checkpoint("baseline")
+
+        tap(app.buttons["batch-start"], "batch-select")
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "batch-item-"))
+        let choice = choices.firstMatch
+        ready(choice, "actual-unique-digest")
+        XCTAssertEqual(choices.count, 1)
+        let id = String(choice.identifier.dropFirst("batch-item-".count))
+        XCTAssertTrue(id.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil)
+        XCTAssertTrue(choice.label.contains("OrbitHarbor"))
+        tap(choice, "select-real-volume")
+        XCTAssertEqual(choice.value as? String, "已选")
+        XCTAssertTrue(app.staticTexts["batch-count"].label.contains("1"))
+        tap(app.buttons["batch-trash"], "archive")
+        tap(app.alerts.buttons["移除"], "actual-confirm")
+        XCTAssertTrue(owned.waitForNonExistence(timeout: 20))
+        let bin = app.buttons["collection-trash"]
+        ready(bin, "bin-one")
+        XCTAssertEqual(bin.label, "回收站 1 册")
+        try checkpoint("archived", id)
+
+        tap(bin, "open-bin")
+        let restore = app.buttons["restore-" + id]
+        ready(restore, "exact-archived-row")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "restore-")).count, 2) // individual + restore-all
+        tap(restore, "individual-recover")
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 45))
+        XCTAssertTrue(app.buttons["restore-all"].waitForNonExistence(timeout: 15))
+        tap(app.buttons["collection-back"], "return-inventory")
+        ready(owned, "restored-unique-row")
+        XCTAssertEqual(app.buttons.matching(identifier: "owned-OrbitHarbor").count, 1)
+        XCTAssertEqual(bin.label, "回收站 0 册")
+        try checkpoint("restored", id)
+
+        // Normal title open (not a search citation jump) must preserve the
+        // saved nonzero semantic location. The short TXT may show both rows;
+        // do not pretend this proves a physical offset.
+        tap(owned, "normal-reopen")
+        reader()
+        try checkpoint("reopened", id)
+    }
+}

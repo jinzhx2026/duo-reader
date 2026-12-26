@@ -1,0 +1,139 @@
+{
+  "environment": {
+    "cpu_count": 9,
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "storage": "temporary local file; warm OS cache; no live data",
+    "system": "Linux"
+  },
+  "fixture": {
+    "books": 169,
+    "db_bytes": 13225984,
+    "rows": 21632,
+    "seed_ms": 791.844,
+    "source_bytes": 2757715
+  },
+  "metrics": {
+    "healthy_force_retry_baseline": {
+      "max_ms": 12.217,
+      "median_ms": 9.382,
+      "min_ms": 9.155,
+      "n": 7,
+      "samples_ms": [
+        12.217,
+        9.351,
+        9.155,
+        9.282,
+        9.382,
+        9.605,
+        11.05
+      ]
+    },
+    "healthy_force_retry_plus_rank1": {
+      "max_ms": 121.835,
+      "median_ms": 110.327,
+      "min_ms": 106.531,
+      "n": 7,
+      "samples_ms": [
+        109.902,
+        110.327,
+        110.778,
+        121.835,
+        109.493,
+        116.882,
+        106.531
+      ]
+    },
+    "miss_find": {
+      "max_ms": 0.71,
+      "median_ms": 0.578,
+      "min_ms": 0.519,
+      "n": 7,
+      "samples_ms": [
+        0.571,
+        0.667,
+        0.519,
+        0.626,
+        0.573,
+        0.578,
+        0.71
+      ]
+    },
+    "open_snapshot_miss_baseline": {
+      "max_ms": 7.595,
+      "median_ms": 6.813,
+      "min_ms": 6.575,
+      "n": 7,
+      "samples_ms": [
+        7.595,
+        6.575,
+        6.944,
+        6.76,
+        6.84,
+        6.758,
+        6.813
+      ]
+    },
+    "open_snapshot_miss_plus_rank1": {
+      "max_ms": 121.951,
+      "median_ms": 105.231,
+      "min_ms": 100.916,
+      "n": 7,
+      "samples_ms": [
+        121.951,
+        112.035,
+        100.916,
+        114.031,
+        105.069,
+        105.231,
+        105.007
+      ]
+    },
+    "rank1": {
+      "max_ms": 121.747,
+      "median_ms": 101.805,
+      "min_ms": 95.328,
+      "n": 7,
+      "samples_ms": [
+        101.805,
+        97.116,
+        95.328,
+        103.552,
+        101.234,
+        121.747,
+        104.054
+      ]
+    },
+    "rare_hit_find": {
+      "max_ms": 0.902,
+      "median_ms": 0.819,
+      "min_ms": 0.775,
+      "n": 7,
+      "samples_ms": [
+        0.819,
+        0.852,
+        0.775,
+        0.781,
+        0.845,
+        0.902,
+        0.813
+      ]
+    },
+    "snapshot_aggregate": {
+      "max_ms": 6.161,
+      "median_ms": 5.721,
+      "min_ms": 5.592,
+      "n": 7,
+      "samples_ms": [
+        6.026,
+        6.161,
+        5.669,
+        6.075,
+        5.592,
+        5.665,
+        5.721
+      ]
+    }
+  }
+}

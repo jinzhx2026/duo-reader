@@ -1,0 +1,63 @@
+diff --git a/DuoReader/HingeBookWindow.swift b/DuoReader/HingeBookWindow.swift
+index 4560544..00c441b 100644
+--- a/DuoReader/HingeBookWindow.swift
++++ b/DuoReader/HingeBookWindow.swift
+@@ -88,7 +88,9 @@ struct HingeBookWindow<Content: View>: View {
+ 
+     var body: some View {
+         #if targetEnvironment(simulator)
+-        if ProcessInfo.processInfo.arguments.contains("-folioLab") {
++        if ProcessInfo.processInfo.arguments.contains("-a03GeometryFixture") {
++            a03GeometryFixture
++        } else if ProcessInfo.processInfo.arguments.contains("-folioLab") {
+             laboratory
+         } else {
+             surface
+@@ -137,6 +139,47 @@ struct HingeBookWindow<Content: View>: View {
+     }
+ 
+     #if targetEnvironment(simulator)
++    // Disposable A03 UI test only: an actual unscaled product reader within
++    // a measured synthetic viewport. No sensor or real safe-area claim.
++    private var a03GeometryFixture: some View {
++        GeometryReader { host in
++            let args = ProcessInfo.processInfo.arguments
++            let fold = args.contains("-a03AsymmetricFold")
++            let rtl = args.contains("-a03RTL")
++            let size = CGSize(width: fold ? 700 : 400, height: 360)
++            let division = fold ? CGRect(x: 400, y: 0, width: 20, height: size.height) : nil
++            let posture: ReaderHinge.Status = fold ? .partial : .unavailable
++            let sample = BookViewport(layout: ReaderLayout(size: size, division: division,
++                active: fold, posture: posture), hinge: ReaderHinge(posture, degrees: fold ? 90 : nil), source: "a03Fixture")
++            let insets = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: fold ? 100 : 130)
++            if host.size.width >= size.width && host.size.height >= size.height + 20 {
++                VStack(spacing: 0) {
++                    HStack(spacing: 0) {
++                        Text("L").frame(width: 20, height: 20)
++                            .accessibilityIdentifier("a03-fixture-left")
++                        Spacer(minLength: 0)
++                        Text(rtl ? "RTL synthetic" : "LTR synthetic")
++                            .accessibilityIdentifier("a03-fixture-direction")
++                        Spacer(minLength: 0)
++                        Text("R").frame(width: 20, height: 20)
++                            .accessibilityIdentifier("a03-fixture-right")
++                    }
++                    .foregroundStyle(.white)
++                    .frame(width: size.width, height: 20)
++                    content(sample, insets)
++                        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
++                        .frame(width: size.width, height: size.height)
++                }
++                .environment(\.layoutDirection, .leftToRight)
++                .frame(width: host.size.width, height: host.size.height)
++                .background(Color.black)
++            } else {
++                Text("A03 unscaled host too small")
++                    .accessibilityIdentifier("a03-host-too-small")
++            }
++        }.ignoresSafeArea(.container)
++    }
++
+     // Explicitly labelled, scaled test viewport. Never reports sensor evidence.
+     private var laboratory: some View {
+         GeometryReader { host in

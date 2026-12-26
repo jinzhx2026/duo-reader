@@ -1,0 +1,529 @@
+{
+  "additional_host_checks": [
+    {
+      "args": [],
+      "id": "D07-permit",
+      "link": [],
+      "scope": "pure actual permit; synthetic stage; not UI/network",
+      "sources": [
+        "@RegionRules",
+        "ci/store-download-draft/DownloadLifecycleChecks.swift"
+      ],
+      "success_marker": "D07_SOURCE_DOWNLOAD_PERMIT_CHECKS_OK"
+    },
+    {
+      "args": [],
+      "id": "A03-region",
+      "link": [],
+      "scope": "pure geometry",
+      "sources": [
+        "DuoReader/ReaderLayout.swift",
+        "ci/reader-tools-draft/ToolRegionChecks.swift"
+      ],
+      "success_marker": "paper region checks passed"
+    },
+    {
+      "args": [],
+      "id": "A03-RTL",
+      "link": [],
+      "scope": "pure geometry; not device placement",
+      "sources": [
+        "DuoReader/ReaderLayout.swift",
+        "ci/reader-tools-rtl-followup/RTLComparisonChecks.swift"
+      ],
+      "success_marker": "RTL physical comparison pane checks passed"
+    },
+    {
+      "args": [],
+      "id": "F03-lifecycle",
+      "link": [
+        "-lsqlite3"
+      ],
+      "scope": "actual final worker/index with synthetic TXT adapter",
+      "sources": [
+        "DuoReader/CollectionPassages.swift",
+        "DuoReader/PassageIndex.swift",
+        "ci/index-lifecycle-draft/IndexLifecycleCheck.swift"
+      ],
+      "success_marker": "F03 derived index lifecycle checks passed"
+    },
+    {
+      "args": [],
+      "id": "F03-terms",
+      "link": [
+        "-lsqlite3"
+      ],
+      "scope": "actual final worker/index with synthetic TXT adapter",
+      "sources": [
+        "DuoReader/CollectionPassages.swift",
+        "DuoReader/PassageIndex.swift",
+        "ci/index-terms-integrity-draft/TermsIntegrityCheck.swift"
+      ],
+      "success_marker": "F03 actual worker terms integrity checks passed"
+    },
+    {
+      "args": [],
+      "id": "E07-consent",
+      "link": [
+        "-parse-as-library"
+      ],
+      "scope": "pure Foundation; no model/Apple Intelligence",
+      "sources": [
+        "DuoReader/LocalInsightRequest.swift",
+        "ci/local-model-consent-draft/LocalInsightChecks.swift"
+      ],
+      "success_marker": "LOCAL_INSIGHT_REQUEST_CHECKS_OK"
+    },
+    {
+      "args": [
+        "@standard"
+      ],
+      "id": "EPUB-provenance",
+      "link": [
+        "@ZIPFoundation"
+      ],
+      "scope": "actual importer on synthetic archives; ephemeral sidecar only",
+      "sources": [
+        "DuoReader/ImportedBook.swift",
+        "DuoReader/EPUBChapterProvenance.swift",
+        "ci/epub-chapter-provenance-v2-draft/Tests.swift"
+      ],
+      "success_marker": "EPUB source chapter provenance checks passed"
+    },
+    {
+      "args": [
+        "@address"
+      ],
+      "id": "EPUB-address",
+      "link": [
+        "@ZIPFoundation"
+      ],
+      "scope": "actual importer on synthetic archives; V2 exact address negative cases",
+      "sources": [
+        "DuoReader/ImportedBook.swift",
+        "DuoReader/EPUBChapterProvenance.swift",
+        "ci/epub-chapter-provenance-v2-draft/AddressChecks.swift"
+      ],
+      "success_marker": "EPUB exact address regression checks passed"
+    },
+    {
+      "args": [],
+      "id": "E06-presentation",
+      "link": [],
+      "scope": "pure isolated presentation adapter, NOT in app integration or source patch set",
+      "sources": [
+        "DuoReader/ChapterSuggestions.swift",
+        "ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift",
+        "ci/chapter-suggestions-ui-draft/Tests.swift"
+      ],
+      "success_marker": "chapter suggestion presentation checks passed"
+    }
+  ],
+  "base": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "final": {
+    "DuoReader/ArchiveFileCheck.swift": "da16708792f6deaa9a0f917ca13d86b0f911ea8850e9bb34274e5c304f75fbbd",
+    "DuoReader/ArchiveRecoveryPlan.swift": "e7eb4bba593b66d440fd4dd7ea153756126852410b93e208d46eb638270cc43f",
+    "DuoReader/AtlasCard.swift": "9c4bd43f801ef2334327060da8a38797f26e57c176c597f23bcefc0ad70fc737",
+    "DuoReader/AtlasTopicCheck.swift": "1bbd911e25520b68e2eeb5b11fd6515fccf06b6130897030baca7fa3247feb9d",
+    "DuoReader/ChapterSuggestions.swift": "6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715",
+    "DuoReader/CollectionPassages.swift": "6df6cc1f17643bb267c7ae6a97af240bb0fcfcb95b8abed325df3e850e99e3c0",
+    "DuoReader/CollectionStore.swift": "4178727b8231cda6ecb5b6ef6b8afe245fb670fec279357b01e385311641b87c",
+    "DuoReader/ContinuousReader.swift": "7f2ab10e93712866d06366bd3636d7e049c7f29c6a9ad0354bf66a2920c46cea",
+    "DuoReader/EPUBChapterProvenance.swift": "7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b",
+    "DuoReader/GroupDraftPolicy.swift": "475a8d2c521472de1473fa00dd32318c2a93e9f68288e12a6755d2218822aad2",
+    "DuoReader/GroupEditor.swift": "e2d7f3d432bae2c884aa520f91976dcefa7401cf42fe6e082557233073298a37",
+    "DuoReader/ImportListening.swift": "d8f51821a3f93afcf1d366c678346f1272455ddf5ded83c66cdc1a297c5067ae",
+    "DuoReader/ImportedBook.swift": "160c170de3b04af29d4973af9b025677ac737a592aae5028678f635f21d44e03",
+    "DuoReader/LampSettings.swift": "7da1bd773c28b1cf7f4dc82704aaf0acc61cd59ce8cb2bae521de221be4ae0b5",
+    "DuoReader/LeafReveal.swift": "948860d9f7c396f939a62922d15288ca45f869d22b05f796177e919996be7993",
+    "DuoReader/ListeningIntent.swift": "3631bc8cbf8dd88b14a99d3d00a6d928ab78a1ed5371c67ea6a34904e5a1027e",
+    "DuoReader/LocalInsightRequest.swift": "3edca6c801edd1fc136851c8bc84672f039e01864bd285bf4642b2132a114212",
+    "DuoReader/PaperTools.swift": "c41520a086601fdf4e093d54c8b34255c8a84765ac4bb23a0135482bd3d5f9ed",
+    "DuoReader/ParallelReading.swift": "265d8da43fb25f5109faec6b59367850bc9ca6946dcb08804bc495017622cec5",
+    "DuoReader/PassageIndex.swift": "96bb584a44f0559ed1a71ba9458a7aee437e261c13b4eb59c48d45ee717b452e",
+    "DuoReader/PersonalShelf.swift": "2a6d294be5cc2d2891e2a5e7e59faa8f854ce02dd8133d80a5ea4e02767c3b02",
+    "DuoReader/ReaderLayout.swift": "833e5c771e77a8924e14a6cca8bf157911d4cbecee4c0fb9b0212a460acafc06",
+    "DuoReader/ReaderScreen.swift": "c2862ccf2417c1011a910e001abb9a146b69184cbca50119c70524da2ebf8832",
+    "DuoReader/ReadingLamp.swift": "a3ce55fb5a9d114f7dadff285f9264b157e3749366995b0c81ec3c3bd93f9e34",
+    "DuoReader/ReadingWindow.swift": "a78144cebaa679d306019b0982c1e9ab8091953b5beb45d47d1c2b15c43658ff",
+    "DuoReader/SourcePolicy.swift": "6e7e10c11e4f32899ec2fe84499bc66aa0ed92dd232299cd34b9ec80d2ab16d1",
+    "DuoReader/SpreadReader.swift": "14046b24fbcd0c716b7aa4d2153794264bc651f52a9d88bce7163b3f40c33cde",
+    "DuoReader/StarAtlas.swift": "a6f1fc07f7839655db301d9bcb3fb523e3c2f76070dfe9e5be7f07872c5276e9",
+    "DuoReader/StudioPlayer.swift": "00b0a2c2dbb45043142927b1db26e065cb199afa640816cfd05ebab1ef34f8cb",
+    "DuoReaderUITests/DrawerTests.swift": "5b09597bbaacfa6331a6ce3a4d77a9e7acfa372ce986aeaf0508c3cdbdd21935"
+  },
+  "first_manifest_sha": "ca139eb274e6c799f34fcda7712cf08045ec7e328bb4ea249a28a3c40a4d854c",
+  "first_step_count": 7,
+  "fixtures": {
+    "Config/Inbox.swift": "c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7",
+    "DuoReader/DuoReaderApp.swift": "d3dfaba6264999198f5367e4c1536715ee3d5ce73e8dae2d9a47db9fbd9b06f9",
+    "DuoReader/LibraryCatalog.swift": "1dec9eb355a2adca7c7d89db3f6f36720c55a3d5f0b7e410eaac757ce513dec9",
+    "DuoReader/LibraryTexts.swift": "051c91a158f081d937e6cc469901e6a2d9dc8fd9f53d8cadcbcf7e64bb4385d8",
+    "ci/ArchiveTests.swift": "503c9dc32dde75bdbd1a7d50b53d878f476d03fe2cb504baa5426f79396c1758",
+    "ci/CollectionChecks.swift": "721af975451a5c0b918222bb65977624bdace552fea2a08c4b7f93b7409206fc",
+    "ci/CurlMeshTests.swift": "a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e",
+    "ci/HingeLayoutTests.swift": "e9d3d0236dcef0b3466942053b05fccdf0304208b41332525016e4be2f64daab",
+    "ci/KnowledgeTests.swift": "ef080132b637d206d8b17403a5842f3b436f24b5127c7a68946d2e8c3b5d76ea",
+    "ci/ReadingWindowTests.swift": "0d9f76e1a6df6935a17d8ac22a34eeba32b18b68eac47910acad047db2d91a52",
+    "ci/archive-integrity-draft/main.swift": "1691de7422bfb9e7dc462bd2ad4734f5ca4289ff5153f3e0fb19e5ce6dff5f25",
+    "ci/archive-transaction-draft/host_extra.swift": "1aa7f23deaf0196c53c5c0aeadf1187fbdba9e41b72b6521dab866154445b2bd",
+    "ci/archive-transaction-followup-draft/ArchivePlanChecks.swift": "b8559975e50aaeef4b77e4c3669cfb69560032f6331f06ab968bdfd0582ea557",
+    "ci/audio-session-intent-draft/IntentCheck.swift": "af7db08738987605b7d90ffcc4073f0eb8e66aee598dfe4fb1f995691c0708ae",
+    "ci/chapter-suggestions-draft/Tests.swift": "81841844e4cbcb568fad6f8659ae3031c03618d164448017152797f8b0aefa59",
+    "ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift": "f6a5b78709f8f4a60f96f20db51689c11772587636aef8315677a8f3b9e2b528",
+    "ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift": "6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715",
+    "ci/chapter-suggestions-ui-draft/Tests.swift": "eed27c045399a7f26cf6f7e5beb9df0cc1238b1f4dc963aa333a838c525b92a8",
+    "ci/check_sources.py": "8cc42f8693d0da29c9561241a7687db05c96b2245fa57cc36bca6bdb2880d2cb",
+    "ci/compile_inner_ticks.py": "bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4",
+    "ci/docx-matrix/run_host.sh": "fe8fb8f7f666718856dd33797f50ca6ac45e7624ee5024245a62e05ada39ae6b",
+    "ci/docx-nonzero-anchor-draft/host.py": "ba2244af155d6edb31c00c57b0317ceb8146701bbdc97ba6b2f32cbbfa164b52",
+    "ci/docx-sdk273/Harbor.b64": "e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc",
+    "ci/epub-chapter-provenance-v2-draft/AddressChecks.swift": "1933601ac05c0b8c01d960a5d1e84bdee8e3608d1814ce1e44cfdc3648ad6224",
+    "ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift": "7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b",
+    "ci/epub-chapter-provenance-v2-draft/Tests.swift": "29ab849c08f663ae3b78d45c333df38977f9fa252d157cb6f7407939a0b51c82",
+    "ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py": "0ba41782fe4777d98773f4980f779b627ee8f3be82eab18979aad0ec9031012a",
+    "ci/epub-chapter-provenance-v2-draft/make_fixtures.py": "c3d9973317cf33487834fff6e59abd562c319db7b0955d908163aaf0917fb8f5",
+    "ci/epub-d09/build_fixture.py": "dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567",
+    "ci/format-candidates/check.py": "9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d",
+    "ci/format-candidates/check_combined.py": "d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce",
+    "ci/format-candidates/combined-local.patch": "ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b",
+    "ci/group-draft-d05/GroupDraftPolicyTests.swift": "66c1c2edc5f64681d7a24ecaedc5d794230ecedf80092b521076643497025ccf",
+    "ci/index-lifecycle-draft/IndexLifecycleCheck.swift": "c3d58a8c39653f37ec4ceb42c3ec454b565fc37353a2957e3b23a61c17590ab2",
+    "ci/index-terms-integrity-draft/TermsIntegrityCheck.swift": "3655b2243226e5c586c08b6d30e354b1703cabc81998704269ff3b8a1d41f358",
+    "ci/local-model-consent-draft/LocalInsightChecks.swift": "b0c68cc752d6f6ca578ef3901ee845362f44bc2b9268ae3cfce345ca6f0068d7",
+    "ci/modular-compile-account-followup-draft/compile.py": "82ea43fd701e20f3b365f25ca8679165dbb2a8e16514ab1cec93977312cabcdf",
+    "ci/modular-compile-followup-draft/compile.py": "e18fdf0e790637d1a045bf7bd64cfaf7b38f7b83fd40db8b49cb39200d849e53",
+    "ci/modular-compile-gate-draft/compile.py": "dc90402452d587e6e127b69478373c435a73629198d4365a6447cab232554321",
+    "ci/modular-compile-gate-draft/gate.py": "032bb34a89ae82eb36dc8fd0c41c124e75e16ee6d52fd520f551a58c0e05cdb4",
+    "ci/modular-compile-gate-draft/manifest.json": "ca139eb274e6c799f34fcda7712cf08045ec7e328bb4ea249a28a3c40a4d854c",
+    "ci/paper-haptic-draft/PaperHapticChecks.swift": "5fbf15e5259566e721c6c493f208f20f56ac577a9f0e6ab62346b9417e4adb02",
+    "ci/reader-tools-draft/ToolRegionChecks.swift": "c006a0adfc55c2ffa6df735f6388216ea1edff3bd8bc6cdd2fd4115070619e31",
+    "ci/reader-tools-rtl-followup/RTLComparisonChecks.swift": "98459f484b076cf5294a9ea9f3730f0192ab77b2e732e39b1e100edc3a9e5fc0",
+    "ci/source-policy-route-draft/RegionPolicyChecks.swift": "d6e22851ae76314484ad40c93594fbfec546c7e9c3baf4e564fbbd2a70504df5",
+    "ci/store-download-draft/DownloadLifecycleChecks.swift": "7c648656f868ebfe9e5b28c609216bd3cb101d57cf7b96c9085505d765eef99d",
+    "ci/test_collection.sh": "5eb2d7912127e9cf7481c89e3b92808526c721f3ad871b835ad8e5ce75b2ce9a",
+    "ci/test_reader.sh": "20934168c877b6b8a92ed020267ef65f064e9022871044542e35e13301ff2efd",
+    "project.yml": "2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82"
+  },
+  "frozen": "78d4b4766d8e731a753e33da82a1f0bee5f955ae",
+  "frozen_tree": "cda5557c70f25cfe022cf232a50a250876ed21c0",
+  "generated_epub_fixtures": {
+    "address": {
+      "canonical-idref.epub": "9362abc1b98eae019c7679c5303fd59f1db940a3dd240cd43542169dc5f5e0d7",
+      "canonical-nav-missing.epub": "3fc77c5a5cdbc287e9f47a1a822bd01ec0af6fbecfe55d319cff2c1484cd359a",
+      "canonical-spine-missing.epub": "cd926412ee2b437d786a41b0e1a0d4b82d6d7aea2e97d128f9831abb733bd828",
+      "canonical-target-missing.epub": "1e24bb91684c7d72f573a155da914610b61fce7894152ed8ea6aee8008273718",
+      "canonical-target-other.epub": "c9ab7f75639dfb9c7a77b011c75af47fa3c437b2dc2fd0c0499f2466d8b79dfc",
+      "duplicate-zip-nav.epub": "3104c3666701ed4b24f9537d0074278b0d9870c93acb5ae6b77e3416fe65f6e6",
+      "duplicate-zip-source.epub": "6c7ec1919dd5f24dc7fa4e54b108120268fa488e1308669c8ca0ebdbda072a47"
+    },
+    "standard": {
+      "duplicate-link.epub": "ea6ce1627fd41ff41515ad639653d9d9b0a8f2bab49673743e27ad20fd89718b",
+      "duplicate-manifest.epub": "ae5cbf1016f8960b9de1e056080d8a2088a05ce06bdc32088d725e1972b820f5",
+      "duplicate-spine.epub": "7d42067d23445dceb0e8d656e522acbd87fe7ae14b4718f592cfbb6da417a3b5",
+      "external.epub": "8977dbd8dedc3823aed9fe4c52267f383e6ec1df47a75dff079271e34953b331",
+      "fragment.epub": "f6ddd370be8f7a99d78edc017b8478970da8d4cfb6c6e25fe969488552278f80",
+      "missing-chapter.epub": "eada3c36a27494ea1433da6807cd54ffc1ab20607768018ae22e2d6854ad2f86",
+      "nested-chapter.epub": "593593e55db7a3b565652d518bb808612f32745405460b8bc34b60388c9c8fa6",
+      "nested-toc.epub": "3dd2107dd16d8d9c0e4ba890e746314cd67bc9de1a1fcbae53099318c8bc3ce7",
+      "no-nav.epub": "bc536f287f9ae138b4ad3b080ed1596c2be9cf48ce973f6b7986e9fb0e32e13e",
+      "not-chapter.epub": "d2d91f4ba638096f695e86924ffcab1d16d789cab7f3d6f1bfd747f09e11e647",
+      "valid.epub": "f0ddad0c0292767329da59d3e3939d3c7475906465e5ec69a6e75c0aed72568e",
+      "wrong-order.epub": "13f2d088d946943790f1e1be6e234fabf34adae4e300150f1133e803e7b5ca8f"
+    }
+  },
+  "generated_extracts": {
+    "RegionRules.swift": "e852601ac52cc5d4c2000c7433949c8a05359748c4bd47c0745b83ed65c1925a"
+  },
+  "initial": {
+    "DuoReader/ArchiveFileCheck.swift": null,
+    "DuoReader/ArchiveRecoveryPlan.swift": null,
+    "DuoReader/AtlasCard.swift": "9f3e6d75a69e1599aa9f6b649fe9d6239973ae05ce648bbcf0bde10155b61c84",
+    "DuoReader/AtlasTopicCheck.swift": "e7775ca897a87beaea5c40e6de28a2de2b777fe6ba688fc69d1784f3dbb5ba06",
+    "DuoReader/ChapterSuggestions.swift": null,
+    "DuoReader/CollectionPassages.swift": "766d0d15a708c68fa046060d8f059cabae3c05aae7839dbe0f306158c6c6b8b9",
+    "DuoReader/CollectionStore.swift": "3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d",
+    "DuoReader/ContinuousReader.swift": "1207f69f9c35a9315ce18b2ac5bac790c4c8a2b360624455f5bd1e7a85fcde49",
+    "DuoReader/EPUBChapterProvenance.swift": null,
+    "DuoReader/GroupDraftPolicy.swift": null,
+    "DuoReader/GroupEditor.swift": "531fa7d9e9bcdb0e57bf6f8fbbb2142394ab7f620ac44ce4e4166771a1a44114",
+    "DuoReader/ImportListening.swift": "f18687b075f020c3e559ecb08bac828bd76d7ac597aa5bd6a9f50df39e4cd5cd",
+    "DuoReader/ImportedBook.swift": "b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f",
+    "DuoReader/LampSettings.swift": "40d65c4b16f638d66918c8cabcc26ad08195d2ab432cf8f7340187334ae742ab",
+    "DuoReader/LeafReveal.swift": "69be931aa4436df4c59a3a31d5a7fa7e375c0253d4f09f5185bda9acd58e9df8",
+    "DuoReader/ListeningIntent.swift": null,
+    "DuoReader/LocalInsightRequest.swift": null,
+    "DuoReader/PaperTools.swift": "79737c3d5dfd7ddfd2a55df60b03a623c92065846308f0e914cb571fd66e258b",
+    "DuoReader/ParallelReading.swift": "eeb92ecf43d6c8b86b65779dcd2b5852b08519db74929b004bf29b2d594461fd",
+    "DuoReader/PassageIndex.swift": "5db1ed90890aca47a31d685c53af933d2388a45a4fd6483c955602ac3ca3c653",
+    "DuoReader/PersonalShelf.swift": "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89",
+    "DuoReader/ReaderLayout.swift": "bbbb19ece7feccdeda32f6e30ef46f73dc7691626114ea06693daf724d857e54",
+    "DuoReader/ReaderScreen.swift": "da49f53e2b7853895560c5be9689604429e483f4a939a83550a28b30a8d0cd76",
+    "DuoReader/ReadingLamp.swift": "7fd40985ed3d7077ba3e5e516c9c8b04387c734344ec81cf644471e23bd7add0",
+    "DuoReader/ReadingWindow.swift": "283af67148adc1935d3647b3dd2e8d05cf2cd2c711884a03e42c03f7d421a462",
+    "DuoReader/SourcePolicy.swift": "35461b1e43edec67c4a142beb3b5ca9dd3b040f58ba6e32ea8ca7cc9094dcd3f",
+    "DuoReader/SpreadReader.swift": "2397cc563f33b8fa48a1d7d77085fb752cdfe7237cd9bcc389f4ad6370f48ed0",
+    "DuoReader/StarAtlas.swift": "692f39746d0020579e37537b833c1c35ea4478bb5d2cd36cc0acb68368393d13",
+    "DuoReader/StudioPlayer.swift": "d7e60b73a80057e905f35845a0a2eb19c9b9d3abfeee80433d9d0d0af4db153f",
+    "DuoReaderUITests/DrawerTests.swift": "1b631fd6f42791f0f0c7bd839c59307bd0ba9220099696466707eba3b9f82c6d"
+  },
+  "source_scope": [
+    "DuoReader",
+    "Config",
+    "Share",
+    "DuoReaderUITests",
+    "project.yml"
+  ],
+  "steps": [
+    {
+      "id": "E06",
+      "overlap": {},
+      "path": "ci/chapter-suggestions-draft/chapter-suggestions.patch",
+      "post": {
+        "DuoReader/ChapterSuggestions.swift": "6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715"
+      },
+      "pre": {
+        "DuoReader/ChapterSuggestions.swift": null
+      },
+      "sha256": "ee77cd74c655a5c1059d9c6c872769bfbb657dc4bf5bfd64adec803e2028d84f"
+    },
+    {
+      "id": "D05",
+      "overlap": {},
+      "path": "ci/group-draft-d05/group-draft.patch",
+      "post": {
+        "DuoReader/GroupDraftPolicy.swift": "475a8d2c521472de1473fa00dd32318c2a93e9f68288e12a6755d2218822aad2",
+        "DuoReader/GroupEditor.swift": "b8f701615d7428cfab6754f8ef4e0bb3aa3bc37119fb865c6204254719a8cf8c"
+      },
+      "pre": {
+        "DuoReader/GroupDraftPolicy.swift": null,
+        "DuoReader/GroupEditor.swift": "531fa7d9e9bcdb0e57bf6f8fbbb2142394ab7f620ac44ce4e4166771a1a44114"
+      },
+      "sha256": "77e14d44af9df7aa92f0ba8bec5a621d1687769e6f6ce6fdb1712eca95b3e1a5"
+    },
+    {
+      "id": "D06",
+      "overlap": {},
+      "path": "ci/source-policy-route-draft/route.patch",
+      "post": {
+        "DuoReader/SourcePolicy.swift": "cc81fe1e9f6dce4cb98c1c459d8978f8ae31b1a25d0b9ed02eff87546c1e9c1d"
+      },
+      "pre": {
+        "DuoReader/SourcePolicy.swift": "35461b1e43edec67c4a142beb3b5ca9dd3b040f58ba6e32ea8ca7cc9094dcd3f"
+      },
+      "sha256": "c7d011c5004313e70a3b562a9c664d3d5076316b3e54059ae0ad1096f94dce20"
+    },
+    {
+      "id": "B08",
+      "overlap": {},
+      "path": "ci/paper-haptic-draft/b08-paper-impact.patch",
+      "post": {
+        "DuoReader/ReadingWindow.swift": "a78144cebaa679d306019b0982c1e9ab8091953b5beb45d47d1c2b15c43658ff",
+        "DuoReader/SpreadReader.swift": "14046b24fbcd0c716b7aa4d2153794264bc651f52a9d88bce7163b3f40c33cde"
+      },
+      "pre": {
+        "DuoReader/ReadingWindow.swift": "283af67148adc1935d3647b3dd2e8d05cf2cd2c711884a03e42c03f7d421a462",
+        "DuoReader/SpreadReader.swift": "2397cc563f33b8fa48a1d7d77085fb752cdfe7237cd9bcc389f4ad6370f48ed0"
+      },
+      "sha256": "012f1dc73f39c714562c3764c2cec691a9f9e1eb32195b92109c0ad446fa4c5a"
+    },
+    {
+      "id": "C-audio",
+      "overlap": {},
+      "path": "ci/audio-session-intent-draft/listening-intent.patch",
+      "post": {
+        "DuoReader/ImportListening.swift": "d8f51821a3f93afcf1d366c678346f1272455ddf5ded83c66cdc1a297c5067ae",
+        "DuoReader/ListeningIntent.swift": "3631bc8cbf8dd88b14a99d3d00a6d928ab78a1ed5371c67ea6a34904e5a1027e",
+        "DuoReader/ParallelReading.swift": "265d8da43fb25f5109faec6b59367850bc9ca6946dcb08804bc495017622cec5",
+        "DuoReader/ReadingLamp.swift": "a3ce55fb5a9d114f7dadff285f9264b157e3749366995b0c81ec3c3bd93f9e34",
+        "DuoReader/StudioPlayer.swift": "00b0a2c2dbb45043142927b1db26e065cb199afa640816cfd05ebab1ef34f8cb"
+      },
+      "pre": {
+        "DuoReader/ImportListening.swift": "f18687b075f020c3e559ecb08bac828bd76d7ac597aa5bd6a9f50df39e4cd5cd",
+        "DuoReader/ListeningIntent.swift": null,
+        "DuoReader/ParallelReading.swift": "eeb92ecf43d6c8b86b65779dcd2b5852b08519db74929b004bf29b2d594461fd",
+        "DuoReader/ReadingLamp.swift": "7fd40985ed3d7077ba3e5e516c9c8b04387c734344ec81cf644471e23bd7add0",
+        "DuoReader/StudioPlayer.swift": "d7e60b73a80057e905f35845a0a2eb19c9b9d3abfeee80433d9d0d0af4db153f"
+      },
+      "sha256": "f8b661f2370b2c6e0f84b398cd9a0a9d5f4741031c80aee45029cc6b153211fc"
+    },
+    {
+      "id": "D10-archive-1",
+      "overlap": {},
+      "path": "ci/archive-transaction-draft/archive-transaction.patch",
+      "post": {
+        "DuoReader/ArchiveFileCheck.swift": "3ef0efb83912ff0f6d561bca55cf38ae7f675434bf4806a59066579961c132e7",
+        "DuoReader/CollectionStore.swift": "8177de7816bb885d7c3c836f1af654ab8c2ef264e2d3158f6ab11a1ea4def69c",
+        "DuoReader/PersonalShelf.swift": "c81efd649bb8ae072b12d3f416740c247e23067eee3e7e5ebf5d6e42d9f79f29",
+        "DuoReaderUITests/DrawerTests.swift": "5b09597bbaacfa6331a6ce3a4d77a9e7acfa372ce986aeaf0508c3cdbdd21935"
+      },
+      "pre": {
+        "DuoReader/ArchiveFileCheck.swift": null,
+        "DuoReader/CollectionStore.swift": "3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d",
+        "DuoReader/PersonalShelf.swift": "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89",
+        "DuoReaderUITests/DrawerTests.swift": "1b631fd6f42791f0f0c7bd839c59307bd0ba9220099696466707eba3b9f82c6d"
+      },
+      "sha256": "2f630c85f9e405e68a0e163ebaf9c2a61d68271df10541f9c3b1126153e01815"
+    },
+    {
+      "id": "D10-archive-2",
+      "overlap": {
+        "DuoReader/ArchiveFileCheck.swift": "D10-archive-1",
+        "DuoReader/CollectionStore.swift": "D10-archive-1"
+      },
+      "path": "ci/archive-transaction-followup-draft/archive-recovery-followup.patch",
+      "post": {
+        "DuoReader/ArchiveFileCheck.swift": "da16708792f6deaa9a0f917ca13d86b0f911ea8850e9bb34274e5c304f75fbbd",
+        "DuoReader/ArchiveRecoveryPlan.swift": "e7eb4bba593b66d440fd4dd7ea153756126852410b93e208d46eb638270cc43f",
+        "DuoReader/CollectionStore.swift": "da289e27d296b49c819cf2e617f30593a5001e723c9e00aa56db036751548ad4"
+      },
+      "pre": {
+        "DuoReader/ArchiveFileCheck.swift": "3ef0efb83912ff0f6d561bca55cf38ae7f675434bf4806a59066579961c132e7",
+        "DuoReader/ArchiveRecoveryPlan.swift": null,
+        "DuoReader/CollectionStore.swift": "8177de7816bb885d7c3c836f1af654ab8c2ef264e2d3158f6ab11a1ea4def69c"
+      },
+      "sha256": "b1dad5f98549829092706007fe98397160f2e87d22035313bff5c318e2411b4d"
+    },
+    {
+      "id": "D07-V2",
+      "overlap": {
+        "DuoReader/CollectionStore.swift": "D10-archive-2",
+        "DuoReader/GroupEditor.swift": "D05",
+        "DuoReader/SourcePolicy.swift": "D06"
+      },
+      "path": "ci/store-download-draft/download-lifecycle.patch",
+      "post": {
+        "DuoReader/CollectionStore.swift": "4178727b8231cda6ecb5b6ef6b8afe245fb670fec279357b01e385311641b87c",
+        "DuoReader/GroupEditor.swift": "e2d7f3d432bae2c884aa520f91976dcefa7401cf42fe6e082557233073298a37",
+        "DuoReader/SourcePolicy.swift": "6e7e10c11e4f32899ec2fe84499bc66aa0ed92dd232299cd34b9ec80d2ab16d1"
+      },
+      "pre": {
+        "DuoReader/CollectionStore.swift": "da289e27d296b49c819cf2e617f30593a5001e723c9e00aa56db036751548ad4",
+        "DuoReader/GroupEditor.swift": "b8f701615d7428cfab6754f8ef4e0bb3aa3bc37119fb865c6204254719a8cf8c",
+        "DuoReader/SourcePolicy.swift": "cc81fe1e9f6dce4cb98c1c459d8978f8ae31b1a25d0b9ed02eff87546c1e9c1d"
+      },
+      "sha256": "8409b5c6a4831f49cda03fd773cb794082747f4731f72a31547de87000a33c5b"
+    },
+    {
+      "id": "A03-main",
+      "overlap": {},
+      "path": "ci/reader-tools-draft/reader-tools.patch",
+      "post": {
+        "DuoReader/ContinuousReader.swift": "7f2ab10e93712866d06366bd3636d7e049c7f29c6a9ad0354bf66a2920c46cea",
+        "DuoReader/PaperTools.swift": "c41520a086601fdf4e093d54c8b34255c8a84765ac4bb23a0135482bd3d5f9ed",
+        "DuoReader/ReaderLayout.swift": "89f92080cac6396585e3c9f4292d9e94c3c3342e2574e10f4a270f15bf7ae3d0",
+        "DuoReader/ReaderScreen.swift": "0620e8cd4a846b35698be05507f941b84c80530253ba5ff27aac8395fc2a08ef"
+      },
+      "pre": {
+        "DuoReader/ContinuousReader.swift": "1207f69f9c35a9315ce18b2ac5bac790c4c8a2b360624455f5bd1e7a85fcde49",
+        "DuoReader/PaperTools.swift": "79737c3d5dfd7ddfd2a55df60b03a623c92065846308f0e914cb571fd66e258b",
+        "DuoReader/ReaderLayout.swift": "bbbb19ece7feccdeda32f6e30ef46f73dc7691626114ea06693daf724d857e54",
+        "DuoReader/ReaderScreen.swift": "da49f53e2b7853895560c5be9689604429e483f4a939a83550a28b30a8d0cd76"
+      },
+      "sha256": "d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5"
+    },
+    {
+      "id": "A03-D10-import",
+      "overlap": {
+        "DuoReader/PersonalShelf.swift": "D10-archive-1"
+      },
+      "path": "ci/reader-tools-draft/d10-ordered-import-followup.patch",
+      "post": {
+        "DuoReader/PersonalShelf.swift": "2a6d294be5cc2d2891e2a5e7e59faa8f854ce02dd8133d80a5ea4e02767c3b02"
+      },
+      "pre": {
+        "DuoReader/PersonalShelf.swift": "c81efd649bb8ae072b12d3f416740c247e23067eee3e7e5ebf5d6e42d9f79f29"
+      },
+      "sha256": "bb63bce049cfb59742f8507938eae4ba2731c210b557b01dcd899d8a4f2117ea"
+    },
+    {
+      "id": "A03-RTL",
+      "overlap": {
+        "DuoReader/ReaderLayout.swift": "A03-main",
+        "DuoReader/ReaderScreen.swift": "A03-main"
+      },
+      "path": "ci/reader-tools-rtl-followup/rtl-comparison.patch",
+      "post": {
+        "DuoReader/LeafReveal.swift": "948860d9f7c396f939a62922d15288ca45f869d22b05f796177e919996be7993",
+        "DuoReader/ReaderLayout.swift": "833e5c771e77a8924e14a6cca8bf157911d4cbecee4c0fb9b0212a460acafc06",
+        "DuoReader/ReaderScreen.swift": "c2862ccf2417c1011a910e001abb9a146b69184cbca50119c70524da2ebf8832"
+      },
+      "pre": {
+        "DuoReader/LeafReveal.swift": "69be931aa4436df4c59a3a31d5a7fa7e375c0253d4f09f5185bda9acd58e9df8",
+        "DuoReader/ReaderLayout.swift": "89f92080cac6396585e3c9f4292d9e94c3c3342e2574e10f4a270f15bf7ae3d0",
+        "DuoReader/ReaderScreen.swift": "0620e8cd4a846b35698be05507f941b84c80530253ba5ff27aac8395fc2a08ef"
+      },
+      "sha256": "32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b"
+    },
+    {
+      "id": "F03-first",
+      "overlap": {},
+      "path": "ci/index-lifecycle-draft/index-lifecycle.patch",
+      "post": {
+        "DuoReader/CollectionPassages.swift": "c2e7298f8b83f27f7dd8086bf16edafa909152144b106f116f0fa8e11bad9350",
+        "DuoReader/PassageIndex.swift": "80553af1afb2c279ac5e79f21f2fb3786c0515985402ebdfdfcc78a763a9ea47"
+      },
+      "pre": {
+        "DuoReader/CollectionPassages.swift": "766d0d15a708c68fa046060d8f059cabae3c05aae7839dbe0f306158c6c6b8b9",
+        "DuoReader/PassageIndex.swift": "5db1ed90890aca47a31d685c53af933d2388a45a4fd6483c955602ac3ca3c653"
+      },
+      "sha256": "25c99913dc8b7f0b3ec9ea2a1e19346da97e5e844431e17ba2d9f88ce2831138"
+    },
+    {
+      "id": "F03-terms",
+      "overlap": {
+        "DuoReader/CollectionPassages.swift": "F03-first",
+        "DuoReader/PassageIndex.swift": "F03-first"
+      },
+      "path": "ci/index-terms-integrity-draft/terms-integrity.patch",
+      "post": {
+        "DuoReader/CollectionPassages.swift": "6df6cc1f17643bb267c7ae6a97af240bb0fcfcb95b8abed325df3e850e99e3c0",
+        "DuoReader/PassageIndex.swift": "96bb584a44f0559ed1a71ba9458a7aee437e261c13b4eb59c48d45ee717b452e"
+      },
+      "pre": {
+        "DuoReader/CollectionPassages.swift": "c2e7298f8b83f27f7dd8086bf16edafa909152144b106f116f0fa8e11bad9350",
+        "DuoReader/PassageIndex.swift": "80553af1afb2c279ac5e79f21f2fb3786c0515985402ebdfdfcc78a763a9ea47"
+      },
+      "sha256": "3686844a9e22e88659c2b2b496b35430ac2e3575b3ea35b1ce1e4d30aba1a1e1"
+    },
+    {
+      "id": "E07",
+      "overlap": {},
+      "path": "ci/local-model-consent-draft/local-model-consent.patch",
+      "post": {
+        "DuoReader/AtlasCard.swift": "9c4bd43f801ef2334327060da8a38797f26e57c176c597f23bcefc0ad70fc737",
+        "DuoReader/AtlasTopicCheck.swift": "1bbd911e25520b68e2eeb5b11fd6515fccf06b6130897030baca7fa3247feb9d",
+        "DuoReader/LampSettings.swift": "7da1bd773c28b1cf7f4dc82704aaf0acc61cd59ce8cb2bae521de221be4ae0b5",
+        "DuoReader/LocalInsightRequest.swift": "3edca6c801edd1fc136851c8bc84672f039e01864bd285bf4642b2132a114212",
+        "DuoReader/StarAtlas.swift": "a6f1fc07f7839655db301d9bcb3fb523e3c2f76070dfe9e5be7f07872c5276e9"
+      },
+      "pre": {
+        "DuoReader/AtlasCard.swift": "9f3e6d75a69e1599aa9f6b649fe9d6239973ae05ce648bbcf0bde10155b61c84",
+        "DuoReader/AtlasTopicCheck.swift": "e7775ca897a87beaea5c40e6de28a2de2b777fe6ba688fc69d1784f3dbb5ba06",
+        "DuoReader/LampSettings.swift": "40d65c4b16f638d66918c8cabcc26ad08195d2ab432cf8f7340187334ae742ab",
+        "DuoReader/LocalInsightRequest.swift": null,
+        "DuoReader/StarAtlas.swift": "692f39746d0020579e37537b833c1c35ea4478bb5d2cd36cc0acb68368393d13"
+      },
+      "sha256": "c234caa6e90abae91de88b19ab87b6601e315dd009c938d48b97bd788da1a537"
+    },
+    {
+      "id": "EPUB-provenance-V2",
+      "overlap": {},
+      "path": "ci/epub-chapter-provenance-v2-draft/parser.patch",
+      "post": {
+        "DuoReader/EPUBChapterProvenance.swift": "7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b",
+        "DuoReader/ImportedBook.swift": "160c170de3b04af29d4973af9b025677ac737a592aae5028678f635f21d44e03"
+      },
+      "pre": {
+        "DuoReader/EPUBChapterProvenance.swift": null,
+        "DuoReader/ImportedBook.swift": "b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f"
+      },
+      "sha256": "3a29e63084e7942d7151a8496cd04b34eb9cd272a58a6112b85c335133990206"
+    }
+  ],
+  "zipfoundation": {
+    "commit": "02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0",
+    "url": "https://github.com/weichsel/ZIPFoundation.git",
+    "version": "0.9.19"
+  }
+}
