@@ -1,0 +1,20 @@
+    // Exact original in the active note sheet, never the matching reader
+    // paragraph behind the sheet. Actual run 51950954564 resolved the old
+    // unscoped firstMatch to the nonhittable owned-ink-1 behind the modal.
+    private func verifyModalQuote(_ reader: XCUIApplication, _ source: String, _ stage: String) {
+        let noteBar = reader.navigationBars["我的笔记"]
+        XCTAssertTrue(noteBar.waitForExistence(timeout: 25), "Actual note sheet not open")
+        let editor = reader.textViews["note-text"]
+        ready(editor, stage + "-editor")
+        let matches = reader.staticTexts.matching(NSPredicate(
+            format: "label == %@ AND NOT (identifier BEGINSWITH %@)", source, "owned-ink-"))
+        let quote = matches.firstMatch
+        XCTAssertTrue(quote.waitForExistence(timeout: 25), "Exact modal original unavailable")
+        XCTAssertEqual(matches.count, 1, "Ambiguous exact modal original")
+        ready(quote, stage)
+        XCTAssertEqual(quote.label, source)
+        XCTAssertFalse(quote.identifier.hasPrefix("owned-ink-"))
+        XCTAssertTrue(reader.frame.contains(quote.frame))
+        mark(stage)
+    }
+
