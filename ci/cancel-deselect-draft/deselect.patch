@@ -1,0 +1,205 @@
+diff --git a/ci/d09/FilesCancelTests.swift b/ci/d09/FilesCancelTests.swift
+index 1d8e3c4..7d55c61 100644
+--- a/ci/d09/FilesCancelTests.swift
++++ b/ci/d09/FilesCancelTests.swift
+@@ -233,12 +233,51 @@ final class FilesRootTests: XCTestCase {
+             ready(item, "cancel-file-\(attempt)", timeout: 60)
+             print("D09 picker file readiness", "cancel-\(attempt)", ProcessInfo.processInfo.systemUptime - fileWait)
+             XCTAssertEqual(document(reader).count, 1)
+-            // Second round selects the file but never confirms Open.
++            XCTAssertFalse(item.isSelected, "Expected an unselected file on picker entry")
++            // The iOS 27.3 multiple-selection picker replaces the real Cancel X
++            // with Open after a file becomes selected. The observed selected
++            // state has a real Deselect All button; the residual Cancel Other
++            // is one point wide and not a user-visible cancellation control.
++            // Thus round two deliberately proves highlight → deselect → Cancel,
++            // never Open or an attempted cancellation of an active selection.
+             if attempt == 2 {
+                 tap(item, "cancel-select-without-open")
+-                let confirm = named(reader.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
++                XCTAssertTrue(item.wait(for: \.isSelected, toEqual: true, timeout: 20),
++                              "Exact file was not actually selected")
++                XCTAssertEqual(document(reader).count, 1)
++                let confirmLabels = ["Open", "打开"]
++                let confirms = reader.navigationBars.buttons.matching(NSPredicate(
++                    format: "identifier == %@ AND label IN %@",
++                    "DOC.navBarAction.com.apple.DocumentManager.action.multipleSelection",
++                    confirmLabels as NSArray))
++                let confirm = confirms.firstMatch
+                 ready(confirm, "cancel-confirm-visible", timeout: 35)
++                XCTAssertEqual(confirms.count, 1, "Ambiguous system Open action")
+                 XCTAssertFalse(owned.exists)
++                XCTAssertFalse(localButton.exists)
++                mark("cancel-selected-confirmed")
++                let deselects = reader.buttons.matching(NSPredicate(
++                    format: "label IN %@", ["Deselect All", "取消全选", "全部取消选择"] as NSArray))
++                let deselect = deselects.firstMatch
++                ready(deselect, "cancel-deselect-visible", timeout: 35)
++                XCTAssertEqual(deselects.count, 1, "Ambiguous system Deselect All action")
++                XCTAssertTrue(item.isSelected, "File selection disappeared before Deselect All")
++                tap(deselect, "cancel-deselect-all")
++                // No inferred deselection merely because a view disappeared:
++                // the same unique exact file must still exist, be accessible,
++                // and have changed to the unselected state in the local root.
++                XCTAssertTrue(item.wait(for: \.isSelected, toEqual: false, timeout: 25),
++                              "Deselect All did not clear exact file selection")
++                ready(item, "cancel-deselected-file")
++                XCTAssertEqual(document(reader).count, 1)
++                XCTAssertFalse(item.isSelected)
++                XCTAssertTrue(hasNavigationTitle(reader, local), "Lost local Files root")
++                XCTAssertTrue(confirm.waitForNonExistence(timeout: 12) ||
++                              !confirm.isEnabled || !confirm.isHittable,
++                              "Open remains actionable after deselection")
++                XCTAssertFalse(localButton.exists, "Deselect did not leave the picker open")
++                XCTAssertFalse(owned.exists)
++                mark("cancel-selection-cleared")
+             }
+             let labels = ["Cancel", "Close", "Dismiss", "取消", "关闭"]
+             let dismiss = reader.buttons.matching(NSPredicate(
+@@ -250,6 +289,9 @@ final class FilesRootTests: XCTestCase {
+                 return
+             }
+             XCTAssertEqual(dismiss.count, 1, "Ambiguous cancellation controls")
++            ready(close, "cancel-real-control-\(attempt)")
++            XCTAssertGreaterThan(close.frame.width, 1, "Ghost Cancel is not a visible button")
++            XCTAssertFalse(item.isSelected)
+             tap(close, "cancel-press-\(attempt)")
+             XCTAssertTrue(localButton.waitForExistence(timeout: 45), "Catalog did not return")
+             XCTAssertTrue(item.waitForNonExistence(timeout: 10), "Picker stayed open")
+diff --git a/ci/d09/d09.py b/ci/d09/d09.py
+index 3c7632c..fd75f61 100644
+--- a/ci/d09/d09.py
++++ b/ci/d09/d09.py
+@@ -3,6 +3,7 @@ from pathlib import Path
+ import hashlib
+ import json
+ import os
++import re
+ import shutil
+ import stat
+ import subprocess as sp
+@@ -14,6 +15,15 @@ CANCEL_CASE = "DuoReaderUITests/FilesRootTests/testExportCancelTwice"
+ EXPECTED = "落潮时分，白鹭停在石桥尽头。\n木船绕过浅滩，驶向灯塔。\n".encode()
+ DIGEST = "6d97c23a7da31503ece1749e3d25700cfb6f2b945820502de4eda78330412e17"
+ CLIPS = ("01-export", "02-import")
++# Current iOS 27.3 selected-state cancellation semantics. The native test
++# must prove actual selection, actual Deselect All, cleared selection, and
++# actual second Cancel, rather than relying only on a storage snapshot.
++CANCEL_MARKS = ("cancel-open-1", "cancel-1-root", "cancel-press-1",
++                "cancel-return-1", "cancel-open-2", "cancel-2-root",
++                "cancel-select-without-open", "cancel-selected-confirmed",
++                "cancel-deselect-all", "cancel-selection-cleared",
++                "cancel-press-2", "cancel-return-2", "cancel-no-import")
++
+ 
+ 
+ def require(ok, reason):
+@@ -269,6 +279,13 @@ def collect(cancel_mode=False):
+     (successful_cancel_checks if cancel_mode else successful_checks)(checks)
+ 
+ 
++def validate_cancel_marks(logs):
++    ordered = [match.group(1) for match in re.finditer(
++        r"^D09 ([a-z0-9-]+) [0-9]+(?:\.[0-9]+)?[ \t]*$", logs, re.MULTILINE)
++        if match.group(1) in CANCEL_MARKS]
++    require(tuple(ordered) == CANCEL_MARKS, "cancel UI selection/deselection/cancel sequence")
++
++
+ def validate(cancel_mode=False, hevc=False):
+     (successful_cancel_checks if cancel_mode else successful_checks)(read_json(OUT / "checks.json"))
+     summary = read_json(OUT / "summary.json")
+@@ -295,6 +312,9 @@ def validate(cancel_mode=False, hevc=False):
+         digest = movie_digest(OUT / (name + ".mp4"))
+         require(digest == rows[-1]["sha256"] and any(s.startswith("DECODED " + name + " ") for s in pts),
+                 "decode or digest")
++    if cancel_mode:
++        validate_cancel_marks(evidence_file(OUT / "run.log", 8 << 20).decode(errors="replace"))
++
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/ci/d09/test_cancel.py b/ci/d09/test_cancel.py
+index db2db2f..146294a 100644
+--- a/ci/d09/test_cancel.py
++++ b/ci/d09/test_cancel.py
+@@ -92,8 +92,32 @@ class CancelTests(unittest.TestCase):
+                 rows.append(dict(clip=clip,phase=phase,sha256=hashlib.sha256(raw).hexdigest()))
+         (self.proof/"clips.jsonl").write_text("\n".join(json.dumps(e) for e in rows))
+         (self.proof/"pts.txt").write_text("\n".join("DECODED "+clip+" synthetic" for clip in d09.CLIPS))
++        (self.proof/"run.log").write_text("\n".join("D09 "+m+" 123.0" for m in d09.CANCEL_MARKS))
+         return checks
+ 
++    def test_cancel_marks_require_explicit_real_selection_deselection_and_order(self):
++        log = self.proof / "run.log"
++        with patch.object(d09, "OUT", self.proof):
++            self.complete()
++            good = log.read_text()
++            d09.validate(cancel_mode=True)
++            for missing in ("cancel-selected-confirmed", "cancel-deselect-all",
++                            "cancel-selection-cleared", "cancel-press-2", "cancel-return-2"):
++                log.write_text("\n".join(row for row in good.splitlines() if missing not in row))
++                with self.assertRaisesRegex(RuntimeError, "cancel UI"):
++                    d09.validate(cancel_mode=True)
++            shuffled = list(d09.CANCEL_MARKS)
++            first=shuffled.index("cancel-deselect-all")
++            shuffled[first],shuffled[first+1]=shuffled[first+1],shuffled[first]
++            for changed in (shuffled, list(d09.CANCEL_MARKS)+["cancel-press-2"]):
++                log.write_text("\n".join("D09 "+m+" 123" for m in changed))
++                with self.assertRaisesRegex(RuntimeError, "cancel UI"):
++                    d09.validate(cancel_mode=True)
++            log.write_text("XCTest output D09 cancel-selected-confirmed 123.0\n" + good.replace(
++                "D09 cancel-selected-confirmed 123.0", ""))
++            with self.assertRaisesRegex(RuntimeError, "cancel UI"):
++                d09.validate(cancel_mode=True)
++
+     def test_cancel_and_positive_contracts_are_distinct(self):
+         with patch.object(d09, "OUT", self.proof):
+             checks=self.complete()
+diff --git a/ci/d09/test_cancel_picker_gate.py b/ci/d09/test_cancel_picker_gate.py
+index f3d7cf1..92c4ea4 100644
+--- a/ci/d09/test_cancel_picker_gate.py
++++ b/ci/d09/test_cancel_picker_gate.py
+@@ -57,6 +57,43 @@ class CancelPickerGateTests(unittest.TestCase):
+         # still insufficient in an empty or loading root.
+         self.assertFalse(model_ready(False, False, True, 0, False, False))
+ 
++    def test_selected_state_uses_observed_deselect_button_and_real_cancel(self):
++        loop = SOURCE.split("for attempt in 1...2 {", 1)[1]
++        expected = (
++            'tap(item, "cancel-select-without-open")',
++            'item.wait(for: \\.isSelected, toEqual: true',
++            'ready(confirm, "cancel-confirm-visible"',
++            'XCTAssertEqual(confirms.count, 1',
++            'mark("cancel-selected-confirmed")',
++            'XCTAssertEqual(deselects.count, 1',
++            'XCTAssertTrue(item.isSelected',
++            'tap(deselect, "cancel-deselect-all")',
++            'item.wait(for: \\.isSelected, toEqual: false',
++            'ready(item, "cancel-deselected-file")',
++            'XCTAssertEqual(document(reader).count, 1)',
++            'XCTAssertFalse(item.isSelected)',
++            'XCTAssertTrue(hasNavigationTitle(reader, local)',
++            'XCTAssertTrue(confirm.waitForNonExistence',
++            '!confirm.isEnabled || !confirm.isHittable',
++            'mark("cancel-selection-cleared")',
++            'let dismiss = reader.buttons.matching',
++            'XCTAssertGreaterThan(close.frame.width, 1',
++            'tap(close, "cancel-press-',
++        )
++        pos=0
++        for phrase in expected:
++            found=loop.index(phrase,pos)
++            pos=found+len(phrase)
++        self.assertIn('DOC.navBarAction.com.apple.DocumentManager.action.multipleSelection', loop)
++        self.assertIn('["Deselect All",', loop)
++        self.assertNotIn("confirm.tap()", loop)
++        self.assertNotIn("tap(confirm", loop)
++        self.assertNotIn("coordinate(", loop)
++        self.assertNotIn("swipe", loop.lower())
++        self.assertNotIn(".otherElements", loop)
++        self.assertEqual(loop.count("tap(item,"), 1)
++        self.assertEqual(loop.count("tap(deselect,"), 1)
++
+     def test_original_cancel_semantics_still_present(self):
+         self.assertIn("for attempt in 1...2", SOURCE)
+         self.assertIn('guard readerRoot(reader, "cancel-\\(attempt)") else { return }',

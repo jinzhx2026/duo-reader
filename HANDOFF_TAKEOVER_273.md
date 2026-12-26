@@ -502,3 +502,9 @@ Share 与关联打开分别生成精确父提交、固定输入、只允许单�
 ### 15:59 Duo 复测在原生前固定历史深度门槛中止并修正（2026-12-26）
 
 [51918502751](https://github.com/jinzhx2026/duo-reader/actions/runs/51918502751) 精确 `56305b94699bb72fc14414b7d8384ad9fea4a76a` 共享 Mac 已分配、离线回归成功，但 Candidate 门槛失败，**未启动 Swift/模拟器或实际 UI，没有回执/原片**。实际独立复现：当前相对于固定产品基线已累积 64 个提交，原 runner `--depth=64` 无法取到固定 Git 对象，拒绝符合设计；在完全独立新 clone 用 128 深度取同一 SHA 后，原完整 `check_combined.py --integrated`、`d09.verify_combined` 及 clean scope 全部通过。仅恢复必要的有界 Git 历史深度（128），重新锁定精确父提交，34 项输入、原生用例、严谨身份/原始编码样本门槛、接收方和共享免费 27.3 不变。不因此消耗一次已执行的原生 HEVC 功能复测；只派一个修复后的原生作业。
+
+### 16:00 双取消真实 iOS 选择态语义隔离候选（离线）
+
+`ci/cancel-deselect-draft` 固定独立补丁和四个 D09 测试/验证前后摘要，仅在干净 detached 一次性 checkout 应用（正式 D09、Share、EPUB 原输入不变）。第二次明确实际选中的唯一 80 字节文件、真实唯一 Open 但绝不按、真实 Deselect All、同一文件实际取消选择、Open 不可操作、真实可命中的 X 返回并取消，严格录入选择确认、取消选择、两次实际委托返回和零导入的有序标记；不以宽1点的 AX Other 代替按钮、不坐标绕过，也不声明直接高亮状态下取消。独立实际 clone 的补丁前后/范围验证通过，4 项隔离测试和 30 D09 + 13 format + 6 TXT 回归通过；未执行原生。新用例还要求普通 iPhone 严格原始编码样本 gate 在成功 native runner 之后、密文 seal 之前全部通过。仅休眠草案，下批按真实共享队列启用；正式产品不变。
+
+具有 128 深度固定历史门槛的 Duo 完整新用例 [51918777389](https://github.com/jinzhx2026/duo-reader/actions/runs/51918777389) 已排队（`db3348f9f28eca09e8e76bb3f675fce88012f8d1`），旧 preflight-only 失败未启动原生。
