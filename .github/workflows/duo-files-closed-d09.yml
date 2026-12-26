@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '2825115d77dff5020ab5af628e58aca4cc9b99cf' &&
-      github.event.head_commit.message == 'Verify native Duo closed-cover with exact encoded sample ledger [duo-files-closed-retry]'
+      github.event.before == '56305b94699bb72fc14414b7d8384ad9fea4a76a' &&
+      github.event.head_commit.message == 'Retry native Duo after restoring pinned Git ancestry [duo-files-closed-depth]'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -37,11 +37,11 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git init -q repo
           cd repo
-          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c credential.helper= fetch -q --no-tags --depth=128 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=2825115d77dff5020ab5af628e58aca4cc9b99cf
-          test "$(git show -s --format=%P HEAD)" = "2825115d77dff5020ab5af628e58aca4cc9b99cf"
+          base=56305b94699bb72fc14414b7d8384ad9fea4a76a
+          test "$(git show -s --format=%P HEAD)" = "56305b94699bb72fc14414b7d8384ad9fea4a76a"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
