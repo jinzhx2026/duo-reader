@@ -1,0 +1,235 @@
+name: D10 actual Files archive structural native diagnostic v3
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-d10-archive-live-structural-v3.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'aeacf9f2ac150d74a8fa13c479642215dba4841c' && github.event.head_commit.message == 'Verify actual D10 Files archive recover structural evidence v3 [duo-d10-archive-live-structural-v3]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Exact D10 structural diagnostic and ciphertext
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/d10v3-native.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          transfer="$runner_temp/d10v3-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          cd "$temp"
+          mkdir -m 700 scratch
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=256 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=aeacf9f2ac150d74a8fa13c479642215dba4841c
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Verify actual D10 Files archive recover structural evidence v3 [duo-d10-archive-live-structural-v3]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t%s' .github/workflows/duo-d10-archive-live-structural-v3.yml)"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-d10-archive-live-structural-v3.yml | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor c74c2854dcfa178ec747aff22891efd97efe8e44 HEAD
+          git merge-base --is-ancestor e3f0872bf09d988410641219b8a4d01973b7eb23 HEAD
+          git merge-base --is-ancestor a57f7ebd8e2a68eb06ad920723eb201a8fb225a3 HEAD
+          git merge-base --is-ancestor 95ec3533440d8fd68b6b02a990a85b24d90d3f36 HEAD
+          git merge-base --is-ancestor b3ad938dc1978f110277209fa1833790e3e6681b HEAD
+          cat > ../trees <<'TREE_PINS'
+          040000 tree 31635d163fc451855eac1e77326705614c9f8878	Config
+          040000 tree 8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77	DuoReader
+          040000 tree 94ea71ebeeb7c80da0c5053796b2222889d59a48	DuoReaderUITests
+          040000 tree 61fabad13dfece066b15583141b9cd2165f5cc26	Share
+          040000 tree 040b79c3bb1fc3570f20607816afbea1115e6163	ci/archive-live-host-draft
+          040000 tree 16ffe4386c2fcf266e4e42e77e45dbfda8922f27	ci/archive-live-lifecycle-draft
+          040000 tree 18446e794d17279862c667436b81518795a17ecd	ci/archive-live-native-draft
+          040000 tree 40982d691b67cd9c4c84dbac72c54497db544228	ci/archive-live-receipt-draft
+          040000 tree 12463c63f393c961e4caaa1080589b946cbf82c2	ci/archive-live-structural-draft
+          040000 tree 380f1cd91fcc8e05ef8a5eb739ea5ad5dec63ab1	ci/archive-transaction-draft
+          040000 tree b23cf9f4f67104865b9cbde6ee42d3c435b0061d	ci/archive-transaction-followup-draft
+          100644 blob 105c2cbfe901b17bc664a775c06034564138adb3	ci/compile_inner_ticks.py
+          040000 tree 74b0acbe30994845be0ed1e630e76830f85a459e	ci/d09
+          040000 tree 30acc0d24c0854f4c59587f58dc885022e113806	ci/docx-provenance-native
+          040000 tree 522955254d47624e230ebb72017c34e6690bbe14	ci/duo-files-picker-draft
+          040000 tree 3e630c58a43a89439c092c8850fefa158939e77c	ci/knowledge-two-files-host-draft
+          040000 tree 607dbdcd94ec8bb56357e635fcc5e23fd6eb44a4	ci/knowledge-two-files-lifecycle-draft
+          100644 blob 15f11a9d90d0db8462da53bedcf46920baa53c87	ci/original_sample_table.py
+          040000 tree 213c0ffd1b854e6357bb9e16c3357ea832cd6bda	ci/share-persistence-draft
+          040000 tree 14ba473f5e5e5fb358288f75f15b0c6b1e71ed96	ci/txt-passage-d09
+          100644 blob 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94	project.yml
+          TREE_PINS
+          git ls-tree HEAD -- DuoReader DuoReaderUITests Config Share project.yml ci/archive-live-host-draft ci/archive-live-lifecycle-draft ci/archive-live-native-draft ci/archive-live-receipt-draft ci/archive-live-structural-draft ci/archive-transaction-draft ci/archive-transaction-followup-draft ci/compile_inner_ticks.py ci/d09 ci/docx-provenance-native ci/duo-files-picker-draft ci/knowledge-two-files-host-draft ci/knowledge-two-files-lifecycle-draft ci/original_sample_table.py ci/share-persistence-draft ci/txt-passage-d09 | LC_ALL=C sort -k4,4 | cmp - ../trees
+          cat > ../inputs <<'INPUTS'
+          02ba2a47cb855a17686b5ce71ec1faf3cf7e3b30de36f6632068487c8c0bc0c0  ci/share-persistence-draft/save_root.swift.txt
+          05e46975542b09d95505939fd88239ca1673d0bae415344f173a39bd461df7ec  ci/duo-files-picker-draft/picker_prepare.py
+          0c9c2fc83d1bcd7ff15a49bd7466f215cd87e34359dfcef7fbf700b31548dd2c  ci/archive-live-structural-draft/structural.py
+          13aa4e6dcfc95fc7eb0d53644911f71a5d6f61dd4f07ad3ee8cd827028de564f  ci/duo-files-picker-draft/README.md
+          16c699c697993af9e28291d8185ac53737b38014779ae8f537d16e5dc62f16d9  ci/archive-live-native-draft/contract.py
+          19187a8a428539882d74492d168880397084620a52b90631cc9afee6ed4d9765  ci/archive-live-structural-draft/README.md
+          1aa7f23deaf0196c53c5c0aeadf1187fbdba9e41b72b6521dab866154445b2bd  ci/archive-transaction-draft/host_extra.swift
+          1ed9d6d3d4bec8429173ecc14048d0c7b243708beeb177e1849d3248d1a6f3a1  ci/txt-passage-d09/test_passage.py
+          2d8473d543109cae4a02c2487621f3d1f7484141a99e1f2561063b8d735bed7a  ci/archive-live-lifecycle-draft/README.md
+          2f630c85f9e405e68a0e163ebaf9c2a61d68271df10541f9c3b1126153e01815  ci/archive-transaction-draft/archive-transaction.patch
+          3526f679abcd18351cce8e706f63abf032cfbbe520a5d25582eec44e8e7e7a77  ci/archive-transaction-draft/README.md
+          365e17da14beb57229fa9cdb301c70872730e11990fed9c444b5200ed6a4426a  ci/archive-live-native-draft/prepare_ui.py
+          3671d6125f601c0ec24692c52eb394c399d7bfe3d9f860626ef273fca291cec6  ci/archive-live-host-draft/original.py
+          3ed35af3d926379dd0082903ae28651c312f7590b88fedf9eb6826a1cdede1cd  ci/docx-provenance-native/harness.py
+          47888c906c13a5e7eea54e5bb23464bdc427d6249fdbd1a62f04afa17b1d1ed7  ci/d09/test_cancel.py
+          4ac5f251fafc360a1a9e8d0af7f73f9e796717b90924554652b728c5a455883f  ci/archive-live-native-draft/ArchiveRoute.swift.in
+          4b555106edb6a8062b20b29ace34cae96d19616f5f28bb4db1567cdf52ef5d4e  ci/docx-provenance-native/test_receipt.py
+          4cf6a4c7d129c98c53e814a8b93c77c9baae2f044ed892931fb0115792633fbb  ci/txt-passage-d09/run.sh
+          4eb2f56d88ccd673d080a89c9ff2f120978960655e07c2cce56cfbc3756cbd07  ci/knowledge-two-files-host-draft/host.py
+          4f02c0896b2b5039ba453cda5b8d63e10e4c9298ba26a0670f1d55ce8105bd7c  ci/archive-live-native-draft/README.md
+          4fd5a757bc3ab7932e653ea8bb4a7b954ac8a4430e20cd38c381a851757aae5a  ci/archive-live-receipt-draft/test_state.py
+          4fd950ac11edfdaeec5d022b48f832f69402dd0d8a1570068b2985df3980bac7  ci/knowledge-two-files-lifecycle-draft/prepare_build.py
+          541fe2072de7c5147c6b2317c9e4e9b3c12d135af7a6b8fd7f41312a5aa39108  ci/archive-transaction-followup-draft/run_host.sh
+          572c84b837f21d779126612bb5928eb94db41215b9cca96268a78bdf0c8d9736  ci/archive-live-lifecycle-draft/test_lifecycle.py
+          5949e2ff64f65338d791f419c1059871b6dab5b9aedf11cc6cb8c8c62a5e3803  ci/archive-live-receipt-draft/README.md
+          5f184ea41e3669dee8f358e61f065d98c1f6f43b30585e9692195d6c9e333617  ci/share-persistence-draft/persistence.py
+          6124d5c083dee614a96d21a6b63897a676dc485ae2eba84f1b62a5b7342e4ff4  ci/docx-provenance-native/run.sh
+          644cb31b1cd956288f487fc96acdfc16785dac099986a6836a6b607b3e9fa2f0  ci/docx-provenance-native/UITail.swift
+          6490dca23d9225197b5df99be49f343fd360a3e2e4455e1d6a3d53ac52a89420  ci/archive-live-native-draft/test_candidate.py
+          69067c0927521867b1b6fab50bc0279abd68da595091e45a6157400e7a66ee6b  ci/duo-files-picker-draft/test_picker_prepare.py
+          6c95ae2907a8954fdd7b50fb02b6ddd7d863027210e7d78ab23016cd0f81a370  ci/knowledge-two-files-host-draft/README.md
+          70681d2c2991560f6381a497658eb0d3102bba29af265bdb282df326c688b064  ci/archive-live-host-draft/README.md
+          758e513a173253594eb104e836ce02931c950fc81449398f023c475103ba0ac3  ci/archive-transaction-draft/run_host.sh
+          79021dbd87d93a59ac50962c3f358aa4117afdc05077acfd2b38a358523304d8  ci/archive-live-host-draft/test_host.py
+          7e9e9fe7ec31915c60613161a34d2eedd68827c119ee3f006be8b22ba157fd67  ci/archive-live-host-draft/test_original.py
+          8519c9333ed97feec9a3b4d169fd5433933465f1f878c4dd3687ff59118f0523  ci/docx-provenance-native/receipt.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          8940f079624ead8b19e4bb68d89f3c412b106f60db1e26d48d9993eecb7a3f39  ci/knowledge-two-files-lifecycle-draft/README.md
+          89838afd9b2c2aa3f9b7bf560aa0a97ffd6ff98f65cf27e006960f0bb0beefba  ci/d09/FilesCancelTests.swift
+          8c402b6dff80945907210d53ea0ceef3f62f9915439cfb10015c3de3ad114832  ci/share-persistence-draft/run_persistence.sh
+          8f148c37947bdaa29e17d2dccb3db3e0b9801c9392eb56f4df85c42413400f96  ci/docx-provenance-native/private-run.sh
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          92cf26f182d0498732ae838314ae8829177f2c2352853e178c40ce9be2756f08  ci/archive-transaction-draft/test_candidate.py
+          93822b946c6419ecfee5a75bee1c1c96ffbca853274b6127eba1011bb46fc9ac  ci/txt-passage-d09/FilesPassageTests.swift
+          944a4844e2176b86a91bf827d4d1aa096329a7bbfb84953945d8aa4c26e66699  ci/archive-live-host-draft/host.py
+          94c8f9d33cfa3fb72a5bca3f6049cdc962e1d39d2dad813cdfe5d831fb1d275c  ci/archive-transaction-followup-draft/test_followup.py
+          9affe0f2d0c6208b9134405678aacb6ba8654eecfe7608ef8855cefb94295d9e  ci/archive-live-lifecycle-draft/lifecycle.py
+          9cf8d68a7890c4f75d5e05933e8cfd7a1789be2b61cc576e11214d5cc4c57135  ci/knowledge-two-files-host-draft/observer.py
+          a4f50fefbfd078c1aa7ec8799bfe88f1931dcb3078d2aea9f03d96752d886cf8  ci/archive-live-structural-draft/test_structural.py
+          a67254682b4a6a8116297326627505f21c03a59f89ec291c6f27a66ad7f96079  ci/d09/test_combined_gate.py
+          acc39d4f4c652ef622d0a5edb18eff918cc68a0f0f6f10eafc36315ff7df579c  ci/d09/test_cancel_picker_gate.py
+          ad9d7eb9df479987d7584d57fe740894fa56b46bf37ddd59b23b805423da8722  ci/knowledge-two-files-lifecycle-draft/lifecycle.py
+          ae00a79f10c0be6e51470b907d5215570c6505fd281bd866d553a5a95283e0e0  ci/share-persistence-draft/restart.swift.txt
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          b1dad5f98549829092706007fe98397160f2e87d22035313bff5c318e2411b4d  ci/archive-transaction-followup-draft/archive-recovery-followup.patch
+          b8559975e50aaeef4b77e4c3669cfb69560032f6331f06ab968bdfd0582ea557  ci/archive-transaction-followup-draft/ArchivePlanChecks.swift
+          b9789b16d2bc8fab97998eb0bca51bb293798983b77e94cbbe956972022dea62  ci/archive-live-receipt-draft/state_pack.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          bbed995d35b2bbbf4d1f9fb4c31cfdfd10554576d381a3d94a179d65c608cd21  ci/docx-provenance-native/README.md
+          beaf4e7fe8be0514f8f31a49d847b2655ac1771b8685e9887d88e12923f268c0  ci/archive-live-receipt-draft/receipt_contract.py
+          c4e5391f02a1d0b53279bbfb12917e0f471ac7469318e6e1f30829eafd2ab5c0  ci/share-persistence-draft/README.md
+          c860938067dfe04ce8d39bb61754973e175bdccc9d9a096f1de084c4f53195cc  ci/archive-transaction-followup-draft/README.md
+          c8b5af3ebc4ca333004c11a453df09c0cbbd2bab950feb0ad80c646a438cc890  ci/docx-provenance-native/Decode.swift
+          d958634175f74b08d28a9577d6c17139c9f881045b191f33f0b328faff1802c1  ci/duo-files-picker-draft/run.sh
+          da324f05a5675f89cca3337706d22c01c27e2fd8226bb098c59ba772a786e1c0  ci/txt-passage-d09/README.md
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
+          dede37f098db8c58f37e10eed6d8900b3ffb347d9fa28e68320f26943c6b9632  ci/share-persistence-draft/test_persistence.py
+          df68210dfa4da1385841f425e53515e65e241fb5f19d1337687e3f5af57c852c  ci/docx-provenance-native/test_harness.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
+          e77c7a969392d3b27611396a5832b2ed794f8937735df8b88c4ee4ce82646a96  ci/d09/test_d09.py
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          ee2406c218f7a883df8344913d6afa908b76a8569eef03ab3595be17d1422c78  ci/knowledge-two-files-host-draft/test_host.py
+          f5c1deb041365cd625f613692745abed25b72287b9018afc84d7a217fb997a82  ci/txt-passage-d09/passage.py
+          f5e2b6bf4fabf1f9ddf1ae111471bff17667d6dd811711f8f8de48b73347022d  ci/knowledge-two-files-lifecycle-draft/test_lifecycle.py
+          ff3c236399fc7b49a937eb90c9b9096051b9735afaab436d086005b5dd926918  ci/archive-live-workflow-draft/run.py
+          63f1b8d8e05be85876003f72faaa756e2781d07f67d5f31aa72c5c4bfe0f92f7  ci/archive-live-structural-v3-draft/README.md
+          4edec523c8b699c94eaae389366971c92454e92b3b4b366dc92c2949622cb73b  ci/archive-live-structural-v3-draft/structural-review.patch
+          3b4401adf5bf5e0a807eed6df1fa33a75912270382f765bb9d3456c762931a8c  ci/archive-live-structural-v3-draft/structural.py
+          a46983d0b56a21d96b525fb69608524638a922a19eb974973cc88ce7214c47c5  ci/archive-live-structural-v3-draft/test_review.py
+          a4f50fefbfd078c1aa7ec8799bfe88f1931dcb3078d2aea9f03d96752d886cf8  ci/archive-live-structural-v3-draft/test_structural.py
+          7328881ca96e637e551d75b800af1dcab8b5d07acde829758524ada8799ac06f  ci/archive-live-workflow-draft/generate.py
+          d876b5c4b222451200d1151910dbc7b32b7cefd0b46bd1de5b2d29b6694f9783  ci/archive-live-workflow-v3-draft/README.md
+          f45d4222bfe5be2755746a8bce9e1c5bc9e12e16b838bfda107ded31d0e6e5b8  ci/archive-live-workflow-v3-draft/generate.py
+          f8fbfb19cd78a04dc500c970181d929bf1adc5bc976b5c9db57a269effc0faf3  ci/archive-live-workflow-v3-draft/run.py
+          edd73cd59a95993879da8b68d167b23829001432a95467c7400ec1d4beb473af  ci/archive-live-workflow-v3-draft/test_wiring.py
+          INPUTS
+          shasum -a 256 -c ../inputs
+          test "$(grep '^RECIPIENT=' ci/archive-live-structural-draft/structural.py)" = "RECIPIENT='age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg'"
+          test "$(grep '^RECIPIENT=' ci/archive-live-structural-v3-draft/structural.py)" = "RECIPIENT='age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg'"
+          grep -Fq "VERSION='D10-ARCHIVE-3'" ci/archive-live-structural-v3-draft/structural.py
+          phase=REGRESSIONS
+          for pair in 'archive-live-native-draft test_candidate.py' 'archive-live-host-draft test_host.py' 'archive-live-host-draft test_original.py' 'archive-live-lifecycle-draft test_lifecycle.py' 'archive-live-receipt-draft test_state.py' 'archive-live-structural-draft test_structural.py'; do
+            read -r folder file <<< "$pair"
+            python3 -B "ci/$folder/$file" "$PWD" 3>&-
+          done
+          python3 -B ci/archive-live-structural-v3-draft/test_structural.py "$PWD" 3>&-
+          D10_REPO="$PWD" python3 -B ci/archive-live-structural-v3-draft/test_review.py 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'D10 V3 SOURCE REGRESSIONS OK\n' >&3
+          phase=TOOLCHAIN
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then export DEVELOPER_DIR=/Applications/Xcode-27.3.app/Contents/Developer; fi
+          runner_account=$(/usr/bin/id -un)
+          [[ "$runner_account" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,63}$ ]]
+          export USER="$runner_account" LOGNAME="$runner_account"
+          python3 -I -B - 3>&- <<'PY_TOOLCHAIN'
+          import sys
+          sys.path.insert(0,'ci')
+          import compile_inner_ticks as c
+          c.xcode();c.metal();c.generator_fetch();c.generator_install()
+          PY_TOOLCHAIN
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY_RUNTIME'
+          import json,subprocess as sp
+          def available():
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and x['version']=='27.3' and x.get('isAvailable') is True for x in json.loads(sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75))['runtimes'])
+          if not available():sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():raise SystemExit(1)
+          PY_RUNTIME
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=0
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$runner_account" LOGNAME="$runner_account" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 \
+            python3 -I -B ci/archive-live-workflow-v3-draft/run.py --repo "$PWD" --scratch "$temp/scratch" --cipher "$transfer/object.age" --age "$temp/age/age" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || result=$?
+          phase=SEALED
+          test "$result" = 0 || test "$result" = 1
+          test -s "$transfer/object.age"
+          [[ -f "$transfer/object.age" && ! -L "$transfer/object.age" ]]
+          test "$(find "$transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          if [[ "$result" = 1 ]]; then touch "$runner_temp/d10v3-failed-$GITHUB_RUN_ID"; fi
+          printf 'D10 CIPHERTEXT SEALED; VISUAL REVIEW PENDING OR NATIVE FAILED\n' >&3
+      - name: Transfer ciphertext only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d10-archive-live-structural-v3-${{ github.run_id }}
+          path: ${{ runner.temp }}/d10v3-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve native outcome (visual review separate)
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d10v3-failed-$GITHUB_RUN_ID"
+      - name: Remove only this run ciphertext transfer
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          rm -f -- "$RUNNER_TEMP/d10v3-transfer-$GITHUB_RUN_ID/object.age" "$RUNNER_TEMP/d10v3-failed-$GITHUB_RUN_ID"
+          rmdir "$RUNNER_TEMP/d10v3-transfer-$GITHUB_RUN_ID" 2>/dev/null || true
