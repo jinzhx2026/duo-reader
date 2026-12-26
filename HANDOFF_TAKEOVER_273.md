@@ -699,3 +699,7 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 - 独立未来 Share TXT 冷重启 `ci/share-persistence-host-help-workflow-draft` 精确父提交生成器，实际深浅克隆及4项离线正反测试复验通过；保持原本Share实际文件/新进程重读/严格原始账本/回执 binder 与封存，将纯宿主版本/help私有探测置在 native结果及binder之后、封存之前；小型独立临时日志，追加不得使既有8MiB上限超限，不影响正式 pass/fail。当前不激活、不占下一台 Mac、不改原路径；正式结果与实际接口信息严格分开。
 
 本批 6新+3旧DOCX、5PDF、8知识树、4Share 共26项离线复验，全部通过。正式产品与在跑工作流保持不变，源码候选不等于原生或真机验收。
+
+### 21:40 TXT 笔记窗口选择器回归工作流准备完成（2026-12-26）
+
+`ci/txt-note-modal-workflow-draft` 新独立一次性生成器，已在实际最新父提交 d2d884ae2f3203da4db857370e66c98f84efbfdf 复验5项离线及真实浅128前置（深度64拒绝），保留原正式产品、原语义Files和精确 note modal 生成测试，要求初次及重开唯一真实笔记引文 marker、来源revision、原始唯一严格 gate及私有 TXT_NOTE_MODAL_RECEIPT_BINDING。未来唯一新 .github/workflows/duo-txt-note-modal-d09.yml、准确触发 `Verify real TXT literal source and annotation modal quote [duo-txt-note-modal]`，按届时实际父提交重新生成，禁止重跑旧根或复用旧回执。实际云机尚未执行本候选，未改变当前双取消任务；现只使用一个免费共享原生任务。
