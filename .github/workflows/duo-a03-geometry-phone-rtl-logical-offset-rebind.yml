@@ -1,0 +1,233 @@
+name: A03 corrected RTL phone geometry fresh allocation
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-a03-geometry-phone-rtl-logical-offset-rebind.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '88650543f2780bcae73545e36ee1ea97d72eefc5' &&
+      github.event.head_commit.message == 'Verify actual A03 corrected RTL phone geometry in fresh allocation [duo-a03-phone-rtl-logical-offset-rebind]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/a03-rtl-rebind.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/a03-rtl-rebind-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=256 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=88650543f2780bcae73545e36ee1ea97d72eefc5
+          test "$(git show -s --format=%P HEAD)" = "88650543f2780bcae73545e36ee1ea97d72eefc5"
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf '%s\t%s' A .github/workflows/duo-a03-geometry-phone-rtl-logical-offset-rebind.yml)"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-a03-geometry-phone-rtl-logical-offset-rebind.yml | cut -d' ' -f1)" = 100644
+          for ancestor in 1cede001a6f0767e31b81f4980e47b206ff31c60 faa576d4cabbb383374537def9d80f13fcb839b8 816e5a55be785d58fbbc37e69ed9b46c3b039bc6 e3f0872bf09d988410641219b8a4d01973b7eb23 96cd86de0b09408a15f39cc58a1f9bdc3528285d b3ad938dc1978f110277209fa1833790e3e6681b 3d093c8e209da4e3058379ac5f5c7ed16027f483 d68114cb1a26fbdeba28fbeccd47204cc9435784 5aabccb712540de1d46fc791460358efaa5fd25e; do
+            git cat-file -e "$ancestor^{commit}"
+            git merge-base --is-ancestor "$ancestor" HEAD
+            distance=$(git rev-list --count "$ancestor..HEAD")
+            [[ "$distance" =~ ^[0-9]+$ ]]
+            test "$distance" -le 247
+          done
+          test "$(git rev-parse 96cd86de0b09408a15f39cc58a1f9bdc3528285d^{tree})" = a7a9bc75659eb3e775ee22b90227d1ae98cc05c8
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          cat > ../trees <<'TREE_PINS'
+          040000 tree 31635d163fc451855eac1e77326705614c9f8878	Config
+          040000 tree 8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77	DuoReader
+          040000 tree 94ea71ebeeb7c80da0c5053796b2222889d59a48	DuoReaderUITests
+          040000 tree 61fabad13dfece066b15583141b9cd2165f5cc26	Share
+          040000 tree 03597254d683ffb9d6f19b5c2e9639e8c95910d4	ci/a03-geometry-host-draft
+          040000 tree 78ff9006bddb58fc6f8758f146a91a108a5ddeb8	ci/a03-geometry-native-draft
+          040000 tree eeee1ed5f5c0594fafdd9b0e63ecb48373ffb73c	ci/a03-geometry-receipt-draft
+          100644 blob 105c2cbfe901b17bc664a775c06034564138adb3	ci/compile_inner_ticks.py
+          100644 blob 3c7632ca231c4f2abacb808bbb8e080306652434	ci/d09/d09.py
+          100644 blob cf554a0c7e1c85c9019cec9013429b01e89d4510	ci/d09_original_gate.py
+          040000 tree 67b034a3231ea4f2edc1624070e59b7a8237d6b4	ci/exact-uuid-cleanup-v2-draft
+          100644 blob 15f11a9d90d0db8462da53bedcf46920baa53c87	ci/original_sample_table.py
+          100644 blob 7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71	ci/phone_decode.swift
+          040000 tree a99b46efee365e07720d422033f7c547a9cfaabc	ci/reader-tools-draft
+          040000 tree b03f9b48ae93c0d529dbc366a3a285cfa3972df6	ci/reader-tools-rtl-followup
+          100644 blob d8b2ea88e9a692cf02738a7c50facc446f7b6f7b	ci/receipt/verify.py
+          100644 blob a293623ded4bd53fc49910a5a85d580b5f0ad421	ci/record_duo.py
+          100644 blob e10ad1c1163310e4a22a5847fb48140349be2ba1	ci/record_phone_layout.py
+          100644 blob 20f2c5a6b995672ef16714f24739707740ab85f4	ci/record_shelf76.py
+          100644 blob 242f779f0602485c91bfcb9b55c6decd08e76aa1	ci/start-ab/ab.py
+          100644 blob b6a0c97e75c4c518e082d99655154233ed99d84c	ci/test_d09_original_gate.py
+          100644 blob 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94	project.yml
+          TREE_PINS
+          git ls-tree HEAD -- DuoReader Config Share DuoReaderUITests project.yml ci/a03-geometry-native-draft ci/a03-geometry-host-draft ci/a03-geometry-receipt-draft ci/reader-tools-draft ci/reader-tools-rtl-followup ci/exact-uuid-cleanup-v2-draft ci/record_phone_layout.py ci/record_shelf76.py ci/record_duo.py ci/phone_decode.swift ci/start-ab/ab.py ci/d09/d09.py ci/d09_original_gate.py ci/original_sample_table.py ci/test_d09_original_gate.py ci/compile_inner_ticks.py ci/receipt/verify.py | LC_ALL=C sort -k4,4 | cmp - ../trees
+          cat > ../inputs <<'INPUTS'
+          56349931ab12df8673748832192075f366085c2d2a25408f4dad22b5b3dbdc41  ci/a03-geometry-host-draft/README.md
+          88d5f850d8dca809e115d6fc2c7e1ebc94d79128a3df7848f9d8abce2d54277e  ci/a03-geometry-host-draft/capture.py
+          481fb558f94b2717bc040c675fb26fe08d82ccd458e98a443b7a8ad8ac9ac84f  ci/a03-geometry-host-draft/run.sh
+          1266b4d8a7ca27ad037bb455dc3f3a25d25a0fee05b1734513ff0cffef2c9dee  ci/a03-geometry-host-draft/test_capture.py
+          2d4075edaba86d10ff7b4a6577444df5416ee94ecb4405f0d909c008789db16e  ci/a03-geometry-native-draft/A03GeometryTests.swift
+          a74cdfacf8aafe3090cdf341a75b3328e5c3178530543f0c9213733a5ec4122d  ci/a03-geometry-native-draft/README.md
+          d6ed64c249ef3484a40d8426e051d74fa8017061487c05008035a3824e7dcec1  ci/a03-geometry-native-draft/fixture.patch
+          5edd5b31819169c513730f387674d8265c2806e51b9c155b4e4a1ab362c6a015  ci/a03-geometry-native-draft/test_draft.py
+          08094a88c276311a9b0a58d01f9b37bf486b72bdc2cc8a7809312b0a904753cb  ci/a03-geometry-receipt-draft/README.md
+          9407d887834b9a9a1f6888cdd1a89d52cc78272d3258e0a6b51e5ff3fee955a2  ci/a03-geometry-receipt-draft/receipt.py
+          bfb78092f9f6cfb99e5c3f6992cfaf14ccc97618167f91325d56c425979d1ad4  ci/a03-geometry-receipt-draft/seal.sh
+          06af2d2e2e909a42af605ffd4b6d88c8a2a1ad3488a80f9630e5c09d206e1b74  ci/a03-geometry-receipt-draft/test_receipt.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          428589e89597d6e8326391fa03ae171290843d00986979e1870f057193f294d0  ci/exact-uuid-cleanup-v2-draft/README.md
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          dfa98e84fa2615e09200f219c7198a19efa68feeffef3c972fb17cc049e9a754  ci/exact-uuid-cleanup-v2-draft/test_cleanup.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          1a877433fd7a5cea7edd20a61f7c6a7f117539f6a6d9af1011618564d50f9e4b  ci/reader-tools-draft/README.md
+          c006a0adfc55c2ffa6df735f6388216ea1edff3bd8bc6cdd2fd4115070619e31  ci/reader-tools-draft/ToolRegionChecks.swift
+          bb63bce049cfb59742f8507938eae4ba2731c210b557b01dcd899d8a4f2117ea  ci/reader-tools-draft/d10-ordered-import-followup.patch
+          d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5  ci/reader-tools-draft/reader-tools.patch
+          cea27afa265e20d3c1a3f600a828cdca52d8d7c2db2d3dd65e2b66f98e550a30  ci/reader-tools-draft/test_geometry.py
+          0e5afc684a2a0dd4083653e9c0c9238e443e0a0692539dfffb802cbed8184567  ci/reader-tools-rtl-followup/README.md
+          98459f484b076cf5294a9ea9f3730f0192ab77b2e732e39b1e100edc3a9e5fc0  ci/reader-tools-rtl-followup/RTLComparisonChecks.swift
+          32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b  ci/reader-tools-rtl-followup/rtl-comparison.patch
+          645f9ee9ac99dff610473c45a84567245a6f595553037b1dc0c06ba41553c121  ci/reader-tools-rtl-followup/test_geometry.py
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          e5b2170bcf048caae51a89f405840357a90edc687105fa42638866af6d258cd9  ci/record_duo.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          b987f5af413090a8a13cb4816e66d6171565c53505bb8d1f0af9a71e87ea9ee8  ci/test_d09_original_gate.py
+          INPUTS
+          shasum -a 256 -c ../inputs
+          cat > ../preflight-inputs <<'PREFLIGHT_INPUTS'
+          2a209740472b01823785195f134b18b7605869ea5bb6f9f6c24082203269c67e  ci/a03-decoder-preflight-draft/README.md
+          72f7bdad499a59a96c95babebfa70552351215a5ff6896a98980713dc67bd0fb  ci/a03-decoder-preflight-draft/preflight.py
+          cc6e4776fc30561e6c78ccabe7fde4438f06847787fdd4af945cc4c9a8878f3d  ci/a03-decoder-preflight-draft/test_preflight.py
+          bcfda4ba24b5391473462462fd00f36d11195a7cae5a099b859ca2acffe07979  ci/a03-geometry-workflow-draft/generate_a03_phone_workflow.py
+          26c1b18067d9bb72f3fa4eaa1dc3d3bdd673bfe46a064f497d9d41b0d081c710  ci/cancel-decoder-preflight-draft/decoder.py
+          PREFLIGHT_INPUTS
+          shasum -a 256 -c ../preflight-inputs
+          cat > ../rtl-fix-inputs <<'RTL_FIX_INPUTS'
+          fc533a66357c12d4331881d127e98021fc42c2022dbe30580c290e6f2b561f95  .github/workflows/duo-a03-geometry-phone-decoder-preflight.yml
+          fa077edfb8535b94177d2daac5e882ba32e0a4f7a3073679cf38d052d488b34d  ci/a03-rtl-fix-workflow-draft/runner.py
+          3ccfd3e1841013fa6d1270cb1ca766fef4e9ea22ad3fe91cce73bf1dc3459c7a  ci/a03-rtl-fix-workflow-draft/test_runner.py
+          7a82d00d7949d1eeefe178d2e32c8ea4a34e761242e3fb2921fc6af6c17ac4f9  ci/a03-rtl-logical-offset-draft/README.md
+          9597af4b7b6a4673ec94e4c3f99f46f273f76530072b42d8962ebdb427a28884  ci/a03-rtl-logical-offset-draft/RTLToolOffsetChecks.swift
+          54541e0fc8543b8a031f0845a4670dfa4888b3d7607b4e8940703d688c92c5f2  ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch
+          3d2d71b4e9e4db113df3fd7a98a03baf6d1da9e08fed894dc079d27911f0aa5d  ci/a03-rtl-logical-offset-draft/test_candidate.py
+          RTL_FIX_INPUTS
+          shasum -a 256 -c ../rtl-fix-inputs
+          cat > ../rebind-inputs <<'REBIND_INPUTS'
+          f3041a35c5c2c86fd6415a54178449a731a7e9bf9a75d3c13bf1e39f8a71c6be  .github/workflows/duo-a03-geometry-phone-rtl-logical-offset.yml
+          ca29798f135d736852e6d7affa5eaf452274018451a471fbe1b2ccde41e6a5b6  ci/a03-rtl-fix-workflow-draft/generate.py
+          REBIND_INPUTS
+          shasum -a 256 -c ../rebind-inputs
+          test "$(git rev-parse 5aabccb712540de1d46fc791460358efaa5fd25e^{tree})" = 49635731fd5550c71f5712a8dae34b1d746192ca
+          git ls-tree -r HEAD -- ci/a03-rtl-fix-workflow-draft | cmp - <(git ls-tree -r 5aabccb712540de1d46fc791460358efaa5fd25e -- ci/a03-rtl-fix-workflow-draft)
+          test "$(git rev-parse 3d093c8e209da4e3058379ac5f5c7ed16027f483^{tree})" = 4e11bdb64820af0f1f7658fb20864fb2f3c6f614
+          test "$(git rev-parse d68114cb1a26fbdeba28fbeccd47204cc9435784^{tree})" = d208c80a902949fd868b1b7de282040f3aa16a0c
+          git ls-tree -r HEAD -- ci/a03-rtl-logical-offset-draft | cmp - <(git ls-tree -r d68114cb1a26fbdeba28fbeccd47204cc9435784 -- ci/a03-rtl-logical-offset-draft)
+          test -z "$(find ci/a03-rtl-logical-offset-draft ci/a03-rtl-fix-workflow-draft -type l -print)"
+          cat > ../preflight-tree <<'PREFLIGHT_TREE'
+          100644 blob 28d6484c81532dcf3637776184e4cb31de9f1128	ci/a03-decoder-preflight-draft/README.md
+          100644 blob 339176a5c796a790f266028b1d2f2c381e56a4dd	ci/a03-decoder-preflight-draft/preflight.py
+          100644 blob 8cc999f047d9e67305a4b48ae4c6bd899dfee670	ci/a03-decoder-preflight-draft/test_preflight.py
+          PREFLIGHT_TREE
+          git ls-tree -r HEAD -- ci/a03-decoder-preflight-draft | cmp - ../preflight-tree
+          test -z "$(find ci/a03-decoder-preflight-draft -type l -print)"
+          test ! -L ci/a03-geometry-workflow-draft/generate_a03_phone_workflow.py
+          test ! -L ci/cancel-decoder-preflight-draft/decoder.py
+          test -z "$(find ci/a03-geometry-native-draft ci/a03-geometry-host-draft ci/a03-geometry-receipt-draft ci/reader-tools-draft ci/reader-tools-rtl-followup ci/exact-uuid-cleanup-v2-draft ci/record_phone_layout.py ci/record_shelf76.py ci/record_duo.py ci/phone_decode.swift ci/start-ab/ab.py ci/d09/d09.py ci/d09_original_gate.py ci/original_sample_table.py ci/test_d09_original_gate.py ci/compile_inner_ticks.py ci/receipt/verify.py -type l -print)"
+          DUO_READER_REPO="$PWD" python3 -I -B ci/reader-tools-draft/test_geometry.py -q 3>&-
+          DUO_READER_REPO="$PWD" python3 -I -B ci/reader-tools-rtl-followup/test_geometry.py -q 3>&-
+          DUO_READER_REPO="$PWD" python3 -I -B ci/a03-geometry-native-draft/test_draft.py -q 3>&-
+          python3 -I -B ci/a03-geometry-host-draft/test_capture.py . -q 3>&-
+          python3 -I -B ci/a03-geometry-receipt-draft/test_receipt.py . -q 3>&-
+          python3 -I -B -m unittest discover -s ci/exact-uuid-cleanup-v2-draft -q 3>&-
+          python3 -I -B -m unittest discover -s ci -p test_d09_original_gate.py -q 3>&-
+          python3 -I -B ci/a03-decoder-preflight-draft/test_preflight.py . -q 3>&-
+          python3 -I -B ci/a03-rtl-logical-offset-draft/test_candidate.py . 3>&-
+          python3 -I -B ci/a03-rtl-fix-workflow-draft/test_runner.py . -q 3>&-
+          printf 'A03_REGRESSIONS OK\n' >&3
+          phase=CANDIDATE
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'CANDIDATE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode-27.3.app/Contents/Developer
+          fi
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          runner_account=$(/usr/bin/id -un)
+          [[ "$runner_account" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,63}$ ]]
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$runner_account" LOGNAME="$runner_account" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 python3 -I -B ci/a03-rtl-fix-workflow-draft/runner.py run-disposable 3>&- || result=fail
+          printf 'A03_NATIVE_OUTCOME %s\n' "$result" >&3
+          phase=SEAL
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$runner_account" LOGNAME="$runner_account" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" \
+            bash ci/a03-geometry-receipt-draft/seal.sh phone "$result" "$temp/age/age" "$RUNNER_TEMP/a03-rtl-rebind-transfer" 3>&-
+          test -s "$RUNNER_TEMP/a03-rtl-rebind-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/a03-rtl-rebind-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/a03-rtl-rebind-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: a03-geo-phone-rtl-logical-offset-rebind-${{ github.run_id }}
+          path: ${{ runner.temp }}/a03-rtl-rebind-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/a03-rtl-rebind-failed"
