@@ -1,0 +1,28 @@
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -487,19 +487,19 @@
+             }
+             holdingRacks = false
+             defer { beforePersonalRack = nil }
++            let stalePersonalRack = section != nil && (beforePersonalRack == nil || selectedRackIdentity != beforePersonalRack)
+             if let book = personalSelection {
+                 personalSelection = nil
+                 if let edition = collection.edition(for: book.storageKey) { fly(edition) }
+                 else { destination = nil }
+-            } else if beforeEdit != collection.revision && !collection.cue.isEmpty {
++            } else if beforeEdit != collection.revision && (!collection.cue.isEmpty || (collection.focus == nil && stalePersonalRack)) {
+                 if let direction = collection.focus { visit(direction) }
+-                else if section != nil && (beforePersonalRack == nil || selectedRackIdentity != beforePersonalRack) {
+-                    // CollectionStore correctly declined a stale removal focus.
+-                    // The already selected rack may also have vanished or changed
+-                    // floors/groups. Clear its filter and stop stale steering.
++                else if stalePersonalRack {
++                    // A later recycle-bin-only edit can clear the removal cue.
++                    // The selected rack identity, not cue text, owns this guard.
+                     stopRotation()
+                 }
+-                plaqueCue = collection.cue
++                if !collection.cue.isEmpty { plaqueCue = collection.cue }
+             } else if resumePersonalTour && autoTour && !reduceMotion {
+                 cruiseStart = Date()
+             }
