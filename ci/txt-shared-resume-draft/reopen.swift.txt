@@ -1,0 +1,21 @@
+        // Existing exact literal/source/note asserts the nonzero second row.
+        tap(reader.buttons["owned-close"], "resume-close")
+        XCTAssertTrue(ink.waitForNonExistence(timeout: 45), "Actual reader did not close")
+        ready(reader.buttons["personal-shelf"], "resume-shelf", timeout: 60)
+        mark("resume-closed")
+        // Host reads real stored source revision and saved close anchor before
+        // allowing a genuine normal shelf reopen (not a citation or URL).
+        try signal("02-import", "closed")
+        tap(reader.buttons["personal-shelf"], "resume-inventory")
+        ready(reader.buttons["personal-close"], "resume-inventory-open")
+        let reopened = reader.buttons["owned-OrbitHarbor"]
+        ready(reopened, "resume-owned", timeout: 45)
+        XCTAssertEqual(reader.buttons.matching(identifier: "owned-OrbitHarbor").count, 1)
+        tap(reopened, "resume-reopen")
+        let restored = reader.staticTexts["owned-ink-1"]
+        ready(restored, "resume-second", timeout: 45)
+        XCTAssertEqual(restored.label, source)
+        XCTAssertTrue(reader.frame.contains(restored.frame))
+        // No scroll after reopen. This short fixture can display both rows;
+        // host also requires actual measured restored semantic anchor = 1.
+        mark("resume-second-original-no-scroll")

@@ -652,3 +652,9 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 双 PDF [51940123229](https://github.com/jinzhx2026/duo-reader/actions/runs/51940123229) job160588547338 已分配并持续 Verify and encrypt；无本轮结果。更新 `docs/testing/DUO_273_LIVING_RESUME_MATRIX.md`（`2f0daece1311002ddf765f03c0a0753088cdfe7b`）区分 EPUB 的真实功能通过/原始 PTS 拒绝、双 PDF 实测与未验、三次 Duo 功能通过与录屏失败、取消及 Share/Open、Atlas/TXT 同句接续。CoreDevice stage0 生成器在实际父提交 3756f8f 原生前真实浅128检查、13项离线通过，当前不激活。
 
 新增休眠 `ci/epub-resume-integrated-draft/{verify.py,test_verify.py,README.md}`，独立版本化未来正式集成的 SOURCE ONLY 校验而不改历史 gate 与组合基线：固定 1cede001 历史树、从 Git 原对象提取固定旧组合 gate/patch 实际执行，精确候选后代仅允许 100644 的 PersonalShelf.swift 单产品路径净差异，重构已审阅 position.patch 且严格对应纯 postimage（SHA256 77956f1afeb934220c76ddc456588bddcc3b2fcfa77fd110cc7b2d9ac34e0dc7）；拒绝额外产品路径/删除/增加/文件模式/符号链接/探针/历史门槛漂移。独立16项实际临时 Git 正反测试在最新父提交复验全通过。不是产品合入，不激活原生，不重标已失败原片；仍等待原始录屏及共享 TXT/DOCX 回归。
+
+### 20:04 独立 TXT 共享阅读器回归候选及超时预算审查（2026-12-26）
+
+双 PDF [51940123229](https://github.com/jinzhx2026/duo-reader/actions/runs/51940123229) job160588547338 仍运行 Verify and encrypt；暂无日志/密文，60分钟作业上限。发现独立基础设施预算风险：已允许的 runtime/readiness、预编译、boot、4次录制握手、解码时间上限相加4670秒，尚未计入 Xcode 等未限时步骤和清理/封存/传输。长时间执行并不证明产品失败或卡死；不取消、不并行提交，不将无回执等同于功能错误。未来如需修正，应明确单调绝对截止，保留每个真实阶段完整预算，预留有界 TERM/KILL、独立的确切新设备UUID清理校验、密文封存和上传；nested process groups 要明确管理，不能扩大清理范围，宿主硬中断仍无法保证回执。5项隔离内存离线预算/终止测试已过，设计阶段，不修改当前入口。
+
+新增休眠 `ci/txt-shared-resume-draft` 五文件，精确原80B TXT/语义 Files 真导入、真实检索原文、批注及存储 revision；仅在独立临时源码应用已审阅 EPUB 恢复候选及原有被动观察。新增真实关书、实际 host 检查关闭时落盘锚点1且没有恢复标记、正常 shelf 点击重开后不滚动原第2段及实际观察语义锚点1，保留真实来源和修订断言。两段短文可同屏显示，因此这是非零语义锚/原文回归，不证明独占式视觉滚动、冷进程或新真机结果。5新+5 root+6 passage 共16项离线测试复验通过，准确准备/脚本语法通过；未来需独立精确工作流固定所有依赖及严格原始 gate，未执行原生、不改正式产品。
