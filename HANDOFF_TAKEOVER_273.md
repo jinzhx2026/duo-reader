@@ -575,3 +575,9 @@ CI 仍 FAIL：新的严格原 MP4 账本检测第二片5个重复呈现时间戳
 两次真实闭合外屏功能通过后原 HEVC 均含重复编码 PTS；复用已经实际通过的 readerRoot 修订与完全相同 Swift UI 摘要、正式产品、文件/回调、铰链0与真实 LCD 外屏。在一次性 checkout 中独立 `ci/duo-files-h264-draft` 只替换 recorder 的实际原生 simctl H264 请求及事件、真实 Swift AVFoundation 原始 AVC 解码类型检查、phone captureCodec/experiment 身份及原始 MP4 AVC 编码账本验证。必须全解码且逐原始样本时间/计数、尺寸、SHA、正常结束和 UI/设备证明均严格；不接受 HEVC 冒充，不转码、修复时间、不拼接、不用旧片。8项离线正反例（含真实历史 HEVC 回执在新实验下必须拒绝）通过，无实际 Swift 原生编译或 H264 结果，不能提前声称解决。
 
 休眠 `ci/duo-files-h264-workflow-draft` 精确父提交、独立单新增工作流及 D09 原样回执，按128/256深度保护固定历史、68项支持输入、87项本地实际浅克隆预门槛（85通过/2可选私有回执跳过）及额外、错码、重复 PTS、错UI、错设备/祖先等拒绝。独立 native 成功后再次严格原片及真实 AX 事件，失败保持失败。使用当前 v3 密文接收方、同一共享免费组，历史 HEVC 工作流/证据/正式产品保持原样。当前 EPUB 归架诊断排队，不同时激活另一原生。
+
+### 17:32 共享 Mac 排队取消、独立 Duo H264 原生录制已获分配（2026-12-26）
+
+EPUB 被动归架观察 [51925440287](https://github.com/jinzhx2026/duo-reader/actions/runs/51925440287) 的唯一 job 160542237000 显示 completed/cancelled，steps 为 null、日志不存在、artifact 空；此前持续排队，未观察到工具链或真实 UI 执行。不能当作 EPUB 功能失败、成功或诊断证据。保持入口及单独候选，后续另排共享机会，不立即连投同一未分配任务。
+
+下一独立受控 [51928614769](https://github.com/jinzhx2026/duo-reader/actions/runs/51928614769) 精确 `d287aebc92eaaed19166cf4e07f773121b3ef6e3`，job 160552257221 已分配并完成 Set up job，Verify and encrypt 正执行。唯一新增 H264 工作流、68 项固定输入、最新父提交真实浅128/严格原始样本预验通过；当前 v3 接收身份私下重新核对。完全相同的已实测 UI 和真正铰链/LCD/原件门槛，原生 simctl H264 直接录制而非既有 HEVC 转码。正式产品五路径与 `1cede001a6f0767e31b81f4980e47b206ff31c60` 完全一致；尚未取得本轮 UI、原始录像、native 解码或加密回执结论，不并投其他云机。下一轮按实际结果继续 EPUB/PDF 双册归架诊断及独立入口，已完成验收不重复。
