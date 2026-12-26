@@ -152,3 +152,5 @@
 - A03 [51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524) job160776244384 当前唯一共享免费Mac已真实分配，Setup成功，Verify and encrypt执行中（04:02）；没有新的真实UI/原片结论，在终态前不另派。其他源码提交仅[skip ci]，不修改正式产品。
 - 36路径后续 ci/combined36-purge-filelist-draft：精确新D04 purge后旧架筛选修订、严格 full SwiftFileList record新gate，同36完整map29ff3025…、其余35路径原后像不变。实际根旧编译proxy和新精确35App+1XCTest名单、.disabled错误子字符串拒绝、5新Swift组流程控制2/2，以及独立真实深256 pretoolchain/精确scope/深64拒绝3/3通过。126 source pins，旧实际10不重跑，独立新最终marker必须同时持有旧strict App/Share/XCTest及新 filelist marker，实际Xcode文件列表语法未亲测，未知格式必须fail closed。原旧35/36保持不变；真正新Swift/编译/UI仍未验，A03纠正实际结果与单Mac窗口待验。
 - K2 ci/knowledge-two-files-workflow-v2-draft 独立一次性入口：K2-STATE-3/STRUCTURAL-2新版source/回执/owned-age pipe、正确umask077、13有序前置112项（包括实际本地合成age成功和篡改/no cipher）及真实浅256 source check；精确test harness仅旧测试内已提交空diff的synthetic commit允许empty，不改真实callback/ACK/source/runtime/原样录像或任何正向gate。唯一新路径 .github/workflows/duo-knowledge-two-files-structural-v2.yml，单免费xcode-27/180m，失败partial均不上传，光学另验，无真实native。其他原case保持休眠，勿混淆D10。
+
+- [04:09 当前接续优先级与真实证据边界](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)：精确2328c44源状态，A03运行中；后续按依赖顺序推进不同用例。所有实际结果以实时Actions及私密回执为准。

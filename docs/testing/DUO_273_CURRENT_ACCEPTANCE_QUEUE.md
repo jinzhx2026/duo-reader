@@ -1,0 +1,24 @@
+# 知树阅读 · 27.3 原生验证接续优先级
+2026-12-27 04:09 CST，基于实际开发分支 2328c449e210c8de31a6f86ebb4691db25a0a5af。正式五产品路径仍为 1cede001 的内容；以下均区分真实执行、离线、编译、原片、物理设备。检查 [最新交接](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[实时 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。实际运行状态随后可能变化。
+
+## 已完成边界，不重复旧测试
+- TXT、短 DOCX、单册 PDF 真实 Files 导入及相应阅读/重开已经过：[TXT 51900017492](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX 51902245237](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[PDF 51877895414](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414)。不扩大为长文档非零锚、双册隔离、其他格式或物理设备。
+- 双取消 [51954966760](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 实际通过；不重复。
+- 首批 [51969990602](https://github.com/jinzhx2026/duo-reader/actions/runs/51969990602) 及第二批 [51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) 完整严格 App/Share/XCTest 编译通过，后者实际十组 Swift fixture 均过，不重跑旧十组。不能冒充新 UI 或正式合入。
+- EPUB [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741) 非零位置功能实际通过，但原始编码时间戳重复，严格原片未验；TXT 原句批注 [51958185688](https://github.com/jinzhx2026/duo-reader/actions/runs/51958185688) 功能和真实记录通过，旧清理超时导致最终 gate 未执行。不要为徽章重跑已证功能；缺失严格证据应独立、明确处理。
+- A03 首次实际 [51987691904](https://github.com/jinzhx2026/duo-reader/actions/runs/51987691904) LTR 操作、设置和页锚通过，RTL 控件安全区失败；修订后的 [51993909465](https://github.com/jinzhx2026/duo-reader/actions/runs/51993909465) 未分配，无实际结果，不记作产品失败。
+
+## 当前唯一原生任务
+A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524)，激活 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9，04:09 实际 Mac Setup 成功、Verify and encrypt 正执行，等待同次 terminal/加密回执/原始两片/独立源绑定与视觉。若失败按实际证据（分配、源码、UI、原始样本、清理）分类。
+
+## 后续不同用例依赖排序
+1. **D10 V7 归档恢复** [休眠入口](../../ci/archive-live-workflow-v7-draft/README.md)。V5 [51990787645](https://github.com/jinzhx2026/duo-reader/actions/runs/51990787645) 实际 Files 入馆，回调采集超时；V6 [51997361541](https://github.com/jinzhx2026/duo-reader/actions/runs/51997361541) 实际生成/构建、安装启动、清理，日志启动提示阻断，未录屏/未进行 XCTest。V7 168 项离线前置完成，处理已观察控制行、不放宽实际回调、五次 ACK、原件和原始采样；新真实回调/归档恢复尚待。 
+2. **新 36 路径严格合编** [最终候选独立入口](../../ci/combined36-purge-filelist-draft/README.md)，map29ff3025…，同旧35后像+LibraryView窄修订，精确文件清单 35 App/1 XCTest。新五组 Swift + App/Share/XCTest/生成 plist 真实编译待验；旧十组只引用实际历史。新 filelist 原始实际语法未实证，未知格式失败并私下诊断。不合入正式产品直至后续实际门槛。
+3. **系统 Share 冷重启** [休眠入口](../../ci/share-native-resilience-draft/README.md)，旧51960754649未分配，无实际UI；新精确 V2 cleanup/预编译同一原始解码器与原动作、来源读取、不同PID及原片门槛。OS Open 是另一独立case。
+4. **Duo 真实宿主能力探测** [只读18m入口](../../ci/duo-devicectl-cap-rebind-draft/README.md)：旧51948205430未分配；三次真实闭合UI与原始编码时间戳红，应不盲换codec。只有同UUID的真实双 LCD、支持设备、真实附件时间身份和连续录制能力证实后，才推进双屏折展及Atlas稳定同句；不冒充物理硬件。
+5. **双PDF** [独立180m候选](../../ci/pdf-deadline-fresh-workflow-draft/README.md)：旧真实第二选件和跨书返回分别暴露问题，后续曾未分配。新真实语义picker路径及两书实际字体/页位置/隔离/重开、严格两原片。不能扩展到OCR。
+6. **长DOCX非零恢复** [独立入口](../../ci/docx-anchor-semantic-workflow-draft/README.md)：真实29段长文档非零段锚和无重滚重开，实际短文档通过不能替代。随后 DOCX 原段出处/同长度篡改是另一用例，当前验证入口应保持精确原始门槛。
+7. **A06/E02/A07/D04/F04** 各独立实际用例，源候选和一次性入口已准备：[A06真实导入书外观与冷重开](../../ci/a06-owned-cold-workflow-draft/README.md)、[E02实际Canvas批注](../../ci/e02-continuous-workflow-draft/README.md)、[A07同spread旋转取消与确认](../../ci/a07-progress-native-workflow-draft/README.md)、[D04普通手机producer](../../ci/d04-native-workflow-draft/README.md)、[F04真实损坏/重复状态负例](../../ci/f04-native-workflow-draft/README.md)。D04新增消费者两次操作与F04中断列表为独立未运行范围；不混为已验。
+8. **K2两真实Files导入的知识树出处** [新版结构回执入口](../../ci/knowledge-two-files-workflow-v2-draft/README.md)，112 源前置完成，真实13 ACK、防历史回调改写、结构回执与独立原片/视觉。先处理 EPUB 原始严格证据、TXT 真同句证据边界，再实际双文件，不用seed替代真实Files。
+
+所有未激活入口必须从当时最新精确父重新生成、验证唯一新增工作流、只开一个共享免费 xcode-27；不重投刚未分配的同一入口、不购额度、不降级、不碰 main、不发IPA。只传密文，原样录像/日志/密钥不公开，不混拼不同运行。原始sample gate通过、真实功能通过和私下原速光学验收必须分开记录。
