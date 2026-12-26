@@ -1,0 +1,98 @@
+diff --git a/DuoReader/LibraryThreshold.swift b/DuoReader/LibraryThreshold.swift
+index 00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337..9303affeb6be9b121d8e73360fffa884dd1414a3 100644
+--- a/DuoReader/LibraryThreshold.swift
++++ b/DuoReader/LibraryThreshold.swift
+@@ -1,17 +1,39 @@
++import Foundation
+ import SwiftUI
+ import AVFoundation
+ 
++// A notification or KVO callback already queued on the main actor may
++// outlive its player. Consume one terminal event for exactly that start.
++struct CanopyPlaybackGate {
++    private var active: UUID?
++    mutating func begin() -> UUID {
++        let token = UUID()
++        active = token
++        return token
++    }
++    mutating func consume(_ token: UUID) -> Bool {
++        guard active == token else { return false }
++        active = nil
++        return true
++    }
++    mutating func cancel() { active = nil }
++}
++
+ /// The offline render is silent. Decode once and hold the last frame. Keeping
+ /// the player off the SwiftUI update loop leaves the CPU free for the library.
+ private final class CanopyFilmView: UIView {
+     override class var layerClass: AnyClass { AVPlayerLayer.self }
+     private var screen: AVPlayerLayer { layer as! AVPlayerLayer }
+-    private var observer: NSObjectProtocol?
++    private var observers: [NSObjectProtocol] = []
++    private var itemStatus: NSKeyValueObservation?
++    private var playback = CanopyPlaybackGate()
+     var finished: (() -> Void)?
+ 
+     func start() {
++        releasePlayer()
++        let token = playback.begin()
+         guard let url = Bundle.main.url(forResource: "Genesis", withExtension: "mp4") else {
+-            DispatchQueue.main.async { [weak self] in self?.finished?() }
++            DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: false) }
+             return
+         }
+         isOpaque = false
+@@ -23,18 +45,45 @@ private final class CanopyFilmView: UIView {
+         player.allowsExternalPlayback = false
+         player.actionAtItemEnd = .pause
+         screen.player = player
+-        observer = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+-                                                          object: item, queue: .main) { [weak self] _ in
+-            DispatchQueue.main.async { self?.finished?() }
++        observers = [
++            NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
++                                                  object: item, queue: .main) { [weak self] _ in
++                DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: false) }
++            },
++            NotificationCenter.default.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification,
++                                                  object: item, queue: .main) { [weak self] _ in
++                DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: true) }
++            }
++        ]
++        // The initial value also covers failure before the observer is
++        // installed. Only terminal failure, never buffering/unknown, ends it.
++        itemStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] _, change in
++            guard change.newValue == .failed else { return }
++            DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: true) }
+         }
+         player.playImmediately(atRate: 1)
+     }
+ 
+-    func stop() {
+-        if let observer { NotificationCenter.default.removeObserver(observer) }
+-        observer = nil
++    private func terminal(_ token: UUID, failed: Bool) {
++        guard playback.consume(token) else { return }
++        if failed { ArchiveAudit.record("canopy-decoder-failed") }
++        // Keep the last layer until SwiftUI replaces it with the existing
++        // static poster; completion does not request entry or unlock controls.
++        finished?()
++    }
++
++    private func releasePlayer() {
++        playback.cancel()
++        itemStatus?.invalidate()
++        itemStatus = nil
++        for observer in observers { NotificationCenter.default.removeObserver(observer) }
++        observers.removeAll()
+         screen.player?.pause()
+         screen.player = nil
++    }
++
++    func stop() {
++        releasePlayer()
+         finished = nil
+     }
+ }

@@ -1,0 +1,107 @@
+import XCTest
+
+@MainActor
+final class F05DirectTopicTests: XCTestCase {
+    func testDirectSourceChooser() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-f05DirectTopicFixture", "-f05Seed"]
+        app.launch()
+
+        // Exact original digest+paragraph accessibility identities generated
+        // from the actual deterministic seed bytes, never title/slot matching.
+        let north = "atlas-topic-source-owned.__NORTH_ID__-0"
+        let south = "atlas-topic-source-owned.__SOUTH_ID__-0"
+        let northQuote = "灯塔与航线记录北岸。"
+        let southQuote = "灯塔与航线记录南岸。"
+        let quote = app.staticTexts["atlas-topic-quote"].firstMatch
+        let topic = app.staticTexts["selected-topic"].firstMatch
+        func tap(_ id: String, scroll: Bool = false) {
+            let item = app.buttons[id].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 40), id)
+            if scroll {
+                for _ in 0..<3 {
+                    if item.isHittable { break }
+                    if id == "topic-1" { app.swipeDown() } else { app.swipeUp() }
+                }
+            }
+            XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 20), id)
+            XCTAssertTrue(item.isEnabled, id)
+            item.tap()
+        }
+        func expect(_ name: String, _ sentence: String) {
+            XCTAssertTrue(topic.waitForExistence(timeout: 20))
+            XCTAssertEqual(topic.label, name)
+            XCTAssertTrue(quote.waitForExistence(timeout: 25))
+            XCTAssertTrue(quote.wait(for: \.label, toEqual: sentence, timeout: 15))
+            XCTAssertTrue(app.staticTexts["《航迹》 · 第 1 段"].firstMatch.exists)
+        }
+        func chooser() {
+            tap("atlas-topic-sources", scroll: true)
+            XCTAssertTrue(app.navigationBars["选择主题出处"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.staticTexts["航迹（同名藏书 1）"].firstMatch.waitForExistence(timeout: 15))
+            XCTAssertTrue(app.staticTexts["航迹（同名藏书 2）"].firstMatch.waitForExistence(timeout: 15))
+            XCTAssertEqual(app.buttons.matching(identifier: north).count, 1)
+            XCTAssertEqual(app.buttons.matching(identifier: south).count, 1)
+        }
+        func choose(_ id: String) {
+            chooser()
+            tap(id)
+            XCTAssertTrue(app.navigationBars["选择主题出处"].waitForNonExistence(timeout: 12))
+        }
+        tap("library-atlas")
+        XCTAssertTrue(topic.waitForExistence(timeout: 25))
+        XCTAssertTrue(quote.waitForExistence(timeout: 25))
+        let root = topic.label, original = quote.label
+        XCTAssertTrue(["灯塔", "航线"].contains(root))
+        XCTAssertTrue([northQuote, southQuote].contains(original))
+        tap("topic-index")
+        tap("tree-entry-" + root)
+        expect(root, original)
+
+        choose(south)
+        expect(root, southQuote)
+        choose(north)
+        expect(root, northQuote)
+        chooser()
+        tap("atlas-topic-sources-close")
+        XCTAssertTrue(app.navigationBars["选择主题出处"].waitForNonExistence(timeout: 12))
+        expect(root, northQuote)
+
+        // Only the new route's critical proof: stale source selected from
+        // the chooser shows neither its quote nor the source/write actions.
+        tap("f05-topic-fixture-change")
+        choose(south)
+        XCTAssertTrue(app.staticTexts["topic-unavailable"].firstMatch.waitForExistence(timeout: 25))
+        XCTAssertFalse(quote.exists)
+        XCTAssertFalse(app.buttons["source-1"].exists || app.buttons["write-1"].exists)
+        tap("f05-topic-fixture-restore")
+        // Same currently selected address must actively recheck after restore.
+        choose(south)
+        expect(root, southQuote)
+
+        // New direct selection becomes the semantic parent focus; nested
+        // direct selection must not destroy the existing return trail.
+        let related = root == "灯塔" ? "航线" : "灯塔"
+        tap("topic-1", scroll: true)
+        expect(related, southQuote)
+        choose(north)
+        expect(related, northQuote)
+        tap("atlas-focus-back")
+        expect(root, southQuote)
+        tap("atlas-focus-back")
+        expect(root, original)
+        XCTAssertFalse(app.buttons["atlas-focus-back"].exists)
+        tap("atlas-close")
+        let shelf = app.buttons["library-atlas"].firstMatch
+        XCTAssertTrue(shelf.waitForExistence(timeout: 30))
+        XCTAssertTrue(shelf.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertEqual(app.state, .runningForeground)
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
+        app.launchArguments = ["-f05DirectTopicFixture", "-f05After"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["f05-direct-progress-verified"].waitForExistence(timeout: 25))
+        app.terminate()
+    }
+}

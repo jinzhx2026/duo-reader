@@ -1,0 +1,138 @@
+import SwiftUI
+import CryptoKit
+
+// Dedicated simulator diagnostic only: actual seeded originals and product
+// catalog/records; user actions still go through real LibraryView/StarAtlas.
+enum F05DirectTopicSeed {
+    static let north = Data(base64Encoded: "__NORTH__")!
+    static let south = Data(base64Encoded: "__SOUTH__")!
+    static let changed = Data(base64Encoded: "__CHANGED__")!
+    static let title = "航迹"
+
+    static func digest(_ bytes: Data) -> String {
+        SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    }
+
+    @MainActor static func seed(_ collection: CollectionStore) throws {
+        precondition(collection.index.volumes.isEmpty && collection.index.bin.isEmpty)
+        var volumes: [OwnedVolume] = []
+        for (raw, quote) in [(north, "灯塔与航线记录北岸。"), (south, "灯塔与航线记录南岸。")] {
+            let digest = self.digest(raw)
+            let volume = OwnedVolume(id: digest, title: title, author: "自编", file: digest + ".epub",
+                                     source: nil, hints: "", group: "inbox", manual: false)
+            let url = collection.url(volume)
+            precondition(url.deletingLastPathComponent().lastPathComponent == "IsolatedF05TopicSource")
+            let store = UserDefaults.standard
+            precondition(store.data(forKey: volume.storageKey) == nil)
+            try raw.write(to: url, options: .withoutOverwriting)
+            let source = CollectionPassages.Source(digest: digest, file: url)
+            let opened = try VolumeSnapshot.open(source)
+            precondition(opened.paragraphs.count == 2 && opened.paragraphs[0].utf8.elementsEqual(quote.utf8))
+            var record = ReadingRecord()
+            record.paragraphCount = opened.paragraphs.count
+            record.page = 1
+            record.bookmarks = [1]
+            record.visit(ReadingWindow(count: 2, spread: false, anchor: 0))
+            opened.capture(0, key: source.key, quote: quote, terms: ["灯塔", "航线"], into: &record)
+            record.save(key: source.key, store: store)
+            store.set(1, forKey: source.key + ".paragraph")
+            volumes.append(volume)
+        }
+        precondition(collection.change { $0.volumes.append(contentsOf: volumes) })
+    }
+
+    // One explicit equal-length replacement ONLY of the second source's
+    // unseen paragraph, specifically to test fresh chooser revalidation.
+    @MainActor static func changeSouth(_ collection: CollectionStore, restore: Bool) throws {
+        let volume = collection.index.volumes.first { $0.id == digest(south) }!
+        let url = collection.url(volume)
+        precondition(url.deletingLastPathComponent().lastPathComponent == "IsolatedF05TopicSource")
+        let prior = try Data(contentsOf: url)
+        precondition(prior == (restore ? changed : south) && south.count == changed.count)
+        let next = restore ? south : changed
+        try next.write(to: url, options: .atomic)
+        let installed = try Data(contentsOf: url)
+        let paragraphs = try ImportedBook.open(url).paragraphs
+        let original = try ImportedBook.openSnapshot(south, named: url).paragraphs
+        precondition(installed == next && paragraphs[0] == original[0])
+        precondition((paragraphs[1] == original[1]) == restore)
+    }
+}
+
+struct F05DirectTopicFault: View {
+    let store: CollectionStore
+    @State private var changed = false
+
+    var body: some View {
+        Button(changed ? "还原原件" : "替换南册未读段") {
+            try! F05DirectTopicSeed.changeSouth(store, restore: changed)
+            changed.toggle()
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier(changed ? "f05-topic-fixture-restore" : "f05-topic-fixture-change")
+    }
+}
+
+struct F05DirectTopicFixture: View {
+    @EnvironmentObject private var collection: CollectionStore
+    @State private var ready = false
+    @State private var verified = false
+    @State private var hall: Date?
+    @State private var returning: Book?
+
+    @MainActor private func snapshot() throws -> [String: Data] {
+        let folder = collection.citationDecisionFile.deletingLastPathComponent()
+        precondition(folder.lastPathComponent == "IsolatedF05TopicSource")
+        precondition(collection.index.volumes.count == 2 && collection.index.bin.isEmpty)
+        let store = UserDefaults.standard
+        var saved: [String: Data] = ["catalog": try Data(contentsOf: folder.appendingPathComponent("index.json"))]
+        for book in collection.index.volumes {
+            let key = book.storageKey
+            let bytes = try Data(contentsOf: collection.url(book))
+            precondition(F05DirectTopicSeed.digest(bytes) == book.id && book.title == F05DirectTopicSeed.title)
+            saved[key + ".source"] = bytes
+            saved[key] = store.data(forKey: key)!
+            let record = ReadingRecord.load(key: key, count: 2, store: store)
+            precondition(record.page == 1 && record.seen == [0] && record.bookmarks == [1] && record.notes.isEmpty)
+            precondition(store.integer(forKey: key + ".paragraph") == 1)
+            saved[key + ".paragraph"] = Data(String(describing: store.object(forKey: key + ".paragraph")).utf8)
+        }
+        precondition(saved.count == 7)
+        return saved
+    }
+
+    @MainActor private func start() {
+        do {
+            let args = ProcessInfo.processInfo.arguments
+            precondition(args.contains("-f05DirectTopicFixture"))
+            let seed = args.contains("-f05Seed"), after = args.contains("-f05After")
+            precondition(seed != after)
+            let path = URL.documentsDirectory.appendingPathComponent("f05-direct-before.plist")
+            if seed {
+                precondition(!FileManager.default.fileExists(atPath: path.path))
+                try F05DirectTopicSeed.seed(collection)
+                try PropertyListEncoder().encode(snapshot()).write(to: path, options: .withoutOverwriting)
+                ready = true
+            } else {
+                let old = try PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: path))
+                let current = try snapshot()
+                precondition(current == old, "F05 direct chooser changed originals/catalog/reading/progress")
+                verified = true
+            }
+        } catch { preconditionFailure("F05 fixture: \(error)") }
+    }
+
+    var body: some View {
+        Group {
+            if verified {
+                Text("Progress verified").accessibilityIdentifier("f05-direct-progress-verified")
+            } else if ready {
+                LibraryView(arriving: false, hallReady: $hall, reading: false, returning: $returning) { _, _ in
+                    preconditionFailure("Read-only direct topic chooser entered reader")
+                }
+            } else {
+                ProgressView().task { await start() }
+            }
+        }
+    }
+}
