@@ -1,0 +1,217 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -9,15 +9,29 @@
+         let file: URL
+         var key: String { "owned." + digest }
+         var revision: String { "import-1:" + digest }
++
++        static func supports(digest: String, filename: String) -> Bool {
++            digest.utf8.count == 64 &&
++                digest.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) &&
++                [".txt", ".epub", ".docx"].contains(where: { filename == digest + $0 })
++        }
++
++        var paragraphLimit: Int? {
++            guard file.isFileURL, Self.supports(digest: digest, filename: file.lastPathComponent) else { return nil }
++            return file.pathExtension == "epub" ? 128 << 20 : 8 << 20
++        }
+     }
+ 
+     // Process-local only. The first reconciliation and explicit retry verify
+     // bytes off the main actor. Later searches only stat unchanged files.
+     private struct Stamp: Equatable {
++        let device: dev_t
+         let inode: UInt64
+         let size: Int64
+         let seconds: Int
+         let nanos: Int
++        let modifiedSeconds: Int
++        let modifiedNanos: Int
+ 
+         init(_ file: URL) throws {
+             var info = stat()
+@@ -25,13 +39,54 @@
+                 guard let path else { return false }
+                 return lstat(path, &info) == 0 && (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) && access(path, R_OK) == 0
+             }) else { throw PassageIndex.Failure.invalidInput }
++            try self.init(info)
++        }
++
++        init(_ info: stat) throws {
++            guard (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) else {
++                throw PassageIndex.Failure.invalidInput
++            }
++            device = info.st_dev
+             inode = UInt64(info.st_ino)
+             size = info.st_size
+             seconds = info.st_ctimespec.tv_sec
+             nanos = info.st_ctimespec.tv_nsec
++            modifiedSeconds = info.st_mtimespec.tv_sec
++            modifiedNanos = info.st_mtimespec.tv_nsec
+         }
+     }
+     private var verified: [String: Stamp] = [:]
++
++    // The parser consumes the bounded bytes whose digest was verified, never a
++    // second read of the path. Match the descriptor and name before and after.
++    private func checkedSnapshot(_ source: Source, stamp: Stamp) throws -> Data {
++        guard let limit = source.paragraphLimit, stamp.size > 0, stamp.size <= Int64(limit)
++        else { throw PassageIndex.Failure.invalidInput }
++        let fd = source.file.withUnsafeFileSystemRepresentation { path -> Int32 in
++            guard let path else { return -1 }
++            return Darwin.open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
++        }
++        guard fd >= 0 else { throw PassageIndex.Failure.invalidInput }
++        defer { _ = Darwin.close(fd) }
++        var before = stat(), after = stat()
++        guard fstat(fd, &before) == 0, try Stamp(before) == stamp else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        var bytes = Data(), buffer = [UInt8](repeating: 0, count: 256 * 1024)
++        while true {
++            try Task.checkCancellation()
++            let n = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
++            if n < 0 && errno == EINTR { continue }
++            guard n >= 0, n <= limit - bytes.count else { throw PassageIndex.Failure.invalidInput }
++            if n == 0 { break }
++            bytes.append(contentsOf: buffer.prefix(n))
++        }
++        guard Int64(bytes.count) == stamp.size,
++              SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest,
++              fstat(fd, &after) == 0, try Stamp(after) == stamp,
++              try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
++        return bytes
++    }
+ 
+     static func database(_ root: URL) -> URL {
+         root.appendingPathComponent("PassageCache", isDirectory: true).appendingPathComponent("index.sqlite")
+@@ -58,16 +113,14 @@
+         for (key, source) in books {
+             try Task.checkCancellation()
+             do {
++                guard source.paragraphLimit != nil, source.key == key else { throw PassageIndex.Failure.invalidInput }
+                 let stamp = try Stamp(source.file)
+                 let indexed = revisions[key] == source.revision
+                 if !force && indexed && verified[key] == stamp { continue }
+                 try autoreleasepool {
+-                    let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-                    let id = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+-                    guard id == source.digest else { throw PassageIndex.Failure.invalidInput }
+-                    guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
++                    let bytes = try checkedSnapshot(source, stamp: stamp)
+                     if indexed { return }
+-                    let paragraphs = try ImportedBook.open(source.file).paragraphs
++                    let paragraphs = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+                     // CollectionStore cancels this task synchronously on membership changes.
+                     try Task.checkCancellation()
+                     guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+@@ -116,11 +169,9 @@
+         let hit = match.hit
+         guard source.key == hit.book, source.revision == hit.revision else { throw PassageIndex.Failure.invalidInput }
+         let stamp = try Stamp(source.file)
+-        let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest
+-        else { throw PassageIndex.Failure.invalidInput }
++        let bytes = try checkedSnapshot(source, stamp: stamp)
+         try Task.checkCancellation()
+-        let lines = try ImportedBook.open(source.file).paragraphs
++        let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+         let i = hit.paragraph
+         guard try Stamp(source.file) == stamp, lines.indices.contains(i), lines[i] == match.text,
+               let range = Range(hit.selection, in: lines[i]), lines[i][range] == match.phrase
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -455,8 +455,7 @@
+     private func syncPassages(force: Bool = false) {
+         guard !locked else { return }
+         var next: [String: CollectionPassages.Source] = [:]
+-        for item in index.volumes where item.id.utf8.count == 64 &&
+-            (item.file == item.id + ".txt" || item.file == item.id + ".epub") {
++        for item in index.volumes where CollectionPassages.Source.supports(digest: item.id, filename: item.file) {
+             let source = CollectionPassages.Source(digest: item.id, file: url(item))
+             next[source.key] = source
+         }
+diff --git a/DuoReader/AtlasBookDirectory.swift b/DuoReader/AtlasBookDirectory.swift
+--- a/DuoReader/AtlasBookDirectory.swift
++++ b/DuoReader/AtlasBookDirectory.swift
+@@ -5,7 +5,7 @@
+ enum AtlasSourceCheck {
+     @MainActor static func load(_ volume: OwnedVolume, in store: CollectionStore) async -> [CitationReview.Evidence]? {
+         guard store.index.volumes.contains(volume),
+-              volume.file == volume.id + ".epub" || volume.file == volume.id + ".txt" else { return nil }
++              CollectionPassages.Source.supports(digest: volume.id, filename: volume.file) else { return nil }
+         let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))
+         guard let data = UserDefaults.standard.data(forKey: source.key) else { return [] }
+         let work = Task.detached(priority: .userInitiated) { () -> [CitationReview.Evidence]? in
+@@ -39,21 +39,31 @@
+ struct AtlasBookDirectory: View {
+     @ObservedObject var store: CollectionStore
+     @State private var book: OwnedVolume?
++
++    private func bookRow(_ volume: OwnedVolume) -> some View {
++        Label {
++            VStack(alignment: .leading, spacing: 4) {
++                Text(volume.title).font(.headline)
++                if !volume.author.isEmpty {
++                    Text(volume.author).font(.caption).foregroundStyle(.secondary)
++                }
++            }
++        } icon: { Image(systemName: "book.closed") }
++    }
++
+     var body: some View {
+         List {
+             Section {
+                 ForEach(store.index.volumes) { volume in
+-                    Button { book = volume } label: {
+-                        Label {
+-                            VStack(alignment: .leading, spacing: 4) {
+-                                Text(volume.title).font(.headline)
+-                                if !volume.author.isEmpty {
+-                                    Text(volume.author).font(.caption).foregroundStyle(.secondary)
+-                                }
+-                            }
+-                        } icon: { Image(systemName: "book.closed") }
++                    if CollectionPassages.Source.supports(digest: volume.id, filename: volume.file) {
++                        Button { book = volume } label: { bookRow(volume) }
++                            .accessibilityIdentifier("atlas-book-" + volume.id)
++                    } else {
++                        VStack(alignment: .leading, spacing: 4) {
++                            bookRow(volume)
++                            Text("此格式暂不支持原段出处").font(.caption).foregroundStyle(.secondary)
++                        }.accessibilityIdentifier("atlas-unsupported-" + volume.id)
+                     }
+-                    .accessibilityIdentifier("atlas-book-" + volume.id)
+                 }
+             } footer: {
+                 Text("从本地导入的书中查找已翻阅、能核对采集版本的完整原段。查看出处不会改变阅读进度。")
+diff --git a/DuoReader/CitationReview.swift b/DuoReader/CitationReview.swift
+--- a/DuoReader/CitationReview.swift
++++ b/DuoReader/CitationReview.swift
+@@ -80,7 +80,8 @@
+         let volumes = store.index.volumes.filter { keys?.contains($0.storageKey) ?? true }
+         guard volumes.count >= 2 else { return [] }
+         let candidates = volumes.compactMap { volume -> (CollectionPassages.Source, String, Data)? in
+-            guard let data = UserDefaults.standard.data(forKey: volume.storageKey) else { return nil }
++            guard CollectionPassages.Source.supports(digest: volume.id, filename: volume.file),
++                  let data = UserDefaults.standard.data(forKey: volume.storageKey) else { return nil }
+             return (CollectionPassages.Source(digest: volume.id, file: store.url(volume)), volume.title, data)
+         }
+         guard candidates.count >= 2 else { return [] }
+diff --git a/DuoReader/PassageSearchView.swift b/DuoReader/PassageSearchView.swift
+--- a/DuoReader/PassageSearchView.swift
++++ b/DuoReader/PassageSearchView.swift
+@@ -28,9 +28,9 @@
+                     }
+                 }
+                 if store.index.volumes.isEmpty {
+-                    Text("个人藏书为空。请先导入 TXT 或 EPUB。")
++                    Text("个人藏书为空。请先导入 TXT、EPUB 或 DOCX。")
+                 } else if phrase.isEmpty {
+-                    Text("搜索个人藏书的原文。查看上下文不会改变阅读进度。")
++                    Text("搜索 TXT、EPUB 或 DOCX 藏书的原文（PDF 暂不支持原段检索）。查看上下文不会改变阅读进度。")
+                 } else if waiting || completed != request {
+                     ProgressView("正在核对索引并检索…").accessibilityIdentifier("passage-pending")
+                 } else if matches.isEmpty && warning == nil {

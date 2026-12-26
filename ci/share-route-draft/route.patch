@@ -1,5 +1,4 @@
 diff --git a/Config/Inbox.swift b/Config/Inbox.swift
-index 0e6f368..75cc637 100644
 --- a/Config/Inbox.swift
 +++ b/Config/Inbox.swift
 @@ -1,21 +1,75 @@
@@ -83,11 +82,29 @@ index 0e6f368..75cc637 100644
          else { throw CocoaError(.fileReadTooLarge) }
          let fm = FileManager.default
          try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+@@ -25,12 +79,12 @@
+         let name = String(source.deletingPathExtension().lastPathComponent.prefix(42))
+         let dest = folder.appendingPathComponent(id + "-" + name).appendingPathExtension(ext)
+         try fm.copyItem(at: source, to: temp)
+-        if ext == "docx" {
+-            let copy = try temp.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+-            guard copy.isRegularFile == true, copy.isSymbolicLink != true, copy.fileSize == size,
+-                  fm.contentsEqual(atPath: source.path, andPath: temp.path) else {
+-                throw CocoaError(.fileReadCorruptFile)
+-            }
++        // Every supported format must preserve an exact regular-file snapshot,
++        // not just DOCX. Reject a size change or a linked/nonidentical copy.
++        let copy = try temp.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
++        guard copy.isRegularFile == true, copy.isSymbolicLink != true, copy.fileSize == size,
++              fm.contentsEqual(atPath: source.path, andPath: temp.path) else {
++            throw CocoaError(.fileReadCorruptFile)
+         }
+         try fm.moveItem(at: temp, to: dest)
+         return dest
 diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
-index ad378ab..551b652 100644
 --- a/DuoReader/PersonalShelf.swift
 +++ b/DuoReader/PersonalShelf.swift
-@@ -47,8 +47,7 @@ struct ShelfDocumentPicker: UIViewControllerRepresentable {
+@@ -47,8 +47,7 @@
      func makeCoordinator() -> Coordinator { Coordinator(finish) }
  
      func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
@@ -98,10 +115,18 @@ index ad378ab..551b652 100644
          picker.allowsMultipleSelection = true
          picker.delegate = context.coordinator
 diff --git a/Share/ShareViewController.swift b/Share/ShareViewController.swift
-index 1575904..fcbb942 100644
 --- a/Share/ShareViewController.swift
 +++ b/Share/ShareViewController.swift
-@@ -26,17 +26,17 @@ final class ShareViewController: UIViewController {
+@@ -8,6 +8,8 @@
+     override func viewDidLoad() {
+         super.viewDidLoad()
+         view.backgroundColor = .systemBackground
++        status.accessibilityIdentifier = "share-receipt"
++        done.accessibilityIdentifier = "share-done"
+         status.numberOfLines = 0
+         status.textAlignment = .center
+         status.text = "正在接收图书…"
+@@ -26,17 +28,17 @@
          ])
          let items = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
          guard items.count == 1, let provider = items.first, let folder = BookInbox.folder,
@@ -124,10 +149,9 @@ index 1575904..fcbb942 100644
      }
      @objc private func finish() {
 diff --git a/project.yml b/project.yml
-index 47d92dc..207090d 100644
 --- a/project.yml
 +++ b/project.yml
-@@ -33,7 +33,7 @@ targets:
+@@ -33,7 +33,7 @@
            - CFBundleTypeName: Electronic Book
              CFBundleTypeRole: Viewer
              LSHandlerRank: Alternate
@@ -136,12 +160,12 @@ index 47d92dc..207090d 100644
      sources:
        - Config/Inbox.swift
        - path: DuoReader
-@@ -77,7 +77,7 @@ targets:
+@@ -77,7 +77,7 @@
            NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
            NSExtensionAttributes:
              NSExtensionActivationRule: >-
 -              extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, $item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.idpf.epub-container" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count == 1).@count == 1
-+              extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, $item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.idpf.epub-container" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.openxmlformats.wordprocessingml.document").@count == 1).@count == 1
++              extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, $item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers == "org.idpf.epub-container" OR ANY $attachment.registeredTypeIdentifiers == "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers == "public.utf8-plain-text" OR ANY $attachment.registeredTypeIdentifiers == "public.utf16-plain-text" OR ANY $attachment.registeredTypeIdentifiers == "public.utf16-external-plain-text" OR ANY $attachment.registeredTypeIdentifiers == "com.adobe.pdf" OR ANY $attachment.registeredTypeIdentifiers == "org.openxmlformats.wordprocessingml.document").@count == 1).@count == 1
    DuoReaderUITests:
      type: bundle.ui-testing
      platform: iOS

@@ -73,4 +73,46 @@ for format in BookInbox.Format.allCases {
     let final = Set(try fm.contentsOfDirectory(atPath: inbox.path))
     require(before == final, "oversize published a file")
 }
+// The actual Info.plist predicate is sourced from project.yml; test its
+// exact registered identifier semantics independently of Swift routing.
+let config = try String(contentsOfFile: "project.yml", encoding: .utf8)
+let rules = config.split(separator: "\n").map {
+    String($0).trimmingCharacters(in: .whitespaces)
+}.filter { $0.hasPrefix("extensionItems.@count == 1") }
+require(rules.count == 1, "single activation predicate")
+let predicate = NSPredicate(format: rules[0])
+func offered(_ items: [[[String]]]) -> Bool {
+    let value: [String: Any] = ["extensionItems": items.map { attachments in
+        ["attachments": attachments.map { ["registeredTypeIdentifiers": $0] }]
+    }]
+    return predicate.evaluate(with: value)
+}
+for identifier in BookInbox.Format.allCases.flatMap(\.acceptedIdentifiers) {
+    require(offered([[[identifier, "public.file-url"]]]), "typed activation")
+}
+for identifier in ["public.data", "public.file-url", "public.text", "public.rtf", "public.html", "public.zip-archive", "public.image"] {
+    require(!offered([[[identifier]]]), "untyped activation must be hidden")
+}
+require(!offered([[]]) && !offered([[[BookInbox.types[0]], [BookInbox.types[1]]]]) &&
+        !offered([[[BookInbox.types[0]]], [[BookInbox.types[1]]]]), "attachment limit")
+
+let before = Set(try fm.contentsOfDirectory(atPath: inbox.path))
+let empty = root.appendingPathComponent("empty.txt")
+try Data().write(to: empty)
+let unknown = root.appendingPathComponent("invalid.rtf")
+try Data([1, 2, 3]).write(to: unknown)
+let bare = root.appendingPathComponent("untyped")
+try Data([0, 255, 0, 255]).write(to: bare)
+let directory = root.appendingPathComponent("folder.txt")
+try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+let symlink = root.appendingPathComponent("link.txt")
+try fm.createSymbolicLink(at: symlink, withDestinationURL: bare)
+for bad in [empty, unknown, bare, directory, symlink] {
+    do {
+        _ = try BookInbox.stage(bad, into: inbox)
+        fatalError("invalid source was accepted")
+    } catch {}
+}
+let after = Set(try fm.contentsOfDirectory(atPath: inbox.path))
+require(after == before, "invalid source published")
 print("SHARE_ROUTE_HOST_MATRIX_OK")

@@ -1,37 +1,29 @@
-# Share / system Open URL candidate — draft only
+# Typed Share and cold OS Open route, candidate v2 (not native-proven)
 
-Only after the exact local Files combined baseline is actually accepted, check the
-four pinned route preimages with:
+This is an isolated draft over the formal six-path combined product, 1cede001a6f0767e31b81f4980e47b206ff31c60. Do not merge or call it accepted based on host or static results. Existing in-app local Files acceptance is not a Share acceptance.
 
-    python3 -I -B ci/share-route-draft/check_route.py --root .
+## Candidate and offline gates
 
-The checker temporarily applies the exact patch to copies, verifies changed paths,
-postimages and aligned Info.plist/activation declarations; does not modify the
-working checkout. Do not apply to the old copy-only baseline or current product.
-After acceptance of the previous native gates, create a separate disposable candidate
-by `git apply --check --whitespace=error ci/share-route-draft/route.patch` and
-`git apply --whitespace=error ci/share-route-draft/route.patch`. Run the pinned
-macOS 27.3 host test before native compilation, then compile App, Share extension and
-XCTest. Host test is currently unrun (Linux workspace).
+* The four-path patch uses only explicit EPUB, TXT, PDF and DOCX file identifiers (three additional exact standard TXT encodings), with a one-input/one-attachment activation rule; no broad data/item/file URL/UTI-conformance fallback. Runtime rejects ambiguous supported identifier sets. Activation may still expose an ambiguous single attachment carrying two exact types; runtime must reject it without staging.
+* An existing known suffix must agree with the declared type; an extensionless temporary file can only use its exact provider type (or a known exact OS URL resource content type). Wrong/unknown suffix, generic-only provider, empty/oversized/non-regular/symlink source all fail. All four formats now verify staged regular file length and content equality before atomic publication.
+* `check_route.py` pins every before/after source and patch SHA. `main.swift` uses actual Foundation NSPredicate and UniformTypeIdentifiers, then verifies typed stage and rejection matrix on the exact applied candidate. The Linux runner did not execute Swift/NSPredicate or UIKit.
+* Permanent extension accessibility identifiers expose only receipt and Done controls; no debug import button, interception, source substitute, app seeding, or fallback.
+* Offline: exact preimage/postimage static gate, git apply whitespace check, preparation in two fresh exact checkouts separately (share/open), both Bash syntax checks, 6 adversarial Python storage contract tests all pass. The native simulator was NOT run by this workstream.
 
-The single typed format mapping includes EPUB/TXT/PDF/DOCX and existing 128/8/128/8 MiB
-limits. Exact supported provider identifier or text-encoding alias selects its own
-representation; generic and ambiguous formats fail rather than choosing a first
-matching entry. Where a known extension exists it must agree with the typed Share
-provider; extensionless file input requires exact declared type (Share) or known
-resource content type (OS URL). Unknown extension or missing type fails closed.
-The actual share extension still requires precisely one attachment. System open
-continues through the existing onOpenURL/receive/stage route; no new bypass or
-test-only entry point. App-local Files picker keeps asCopy:true, but no longer adds
-generic data when the EPUB UTI is unavailable.
+## Native execution and required evidence
 
-Native acceptance (not satisfied by the static/host matrix): use actual Files share
-sheet for each format, select extension, assert extension UI receipt, launch/foreground
-DuoReader, archive bytes SHA, one catalog item, and reading control. Test Share
-cancel before extension invocation, unsupported type, multi-attachment rejection,
-typed extensionless, deliberately mismatched extension/type and duplicate. Separately
-use real system Open In / document association rather than direct receive injection;
-check correct active or cold launch, actual imported exact bytes and no ingestion of
-rejected requests. Provider errors must not report successful acceptance. Return
-only authorized encrypted native evidence. Native Share is not a proven feature
-until these actual paths pass. No citations/Atlas or archival recovery changes.
+Only after the existing native free queue is available. Run one disposable clean checkout per route, on Xcode 27.3 (27C47), iOS 27.3, first iPhone 17 diagnostic; follow with actual Duo/target device acceptance separately. The draft lives under `ci/share-route-draft/`. Run `bash ci/share-route-draft/run_native.sh share` or `... open` under the already approved sanitized environment, capture/retain outputs via existing private cipher flow below. On unavailable OS controls or app-group entitlement failures, retain a sealed FAIL diagnostic without trying unrelated menu paths, artificial deep links, coordinates to replace Files UI, or fake callbacks.
+
+* **Share positive:** freshly installed independent existing OrbitCourier exporter writes actual OrbitHarbor TXT to On My iPhone. The native Files app long-presses the exact document, taps system Share and the exact target extension, sees the actual extension success receipt and taps Done. Reader remains cold. First untouched HEVC beginning/end clip records the route. At second clip start, test is blocked before reader launch, host independently reads *that exact simulator's* app-group BookInbox; requires one regular .txt with byte-for-byte fixture contents. No app import handler invoked by the test. The reader normal launch/shelf flow must collect one item, show the two exact original paragraphs, and expose Listen. Final sandbox archive matches original fixture, exact single catalog record, correct title/digest/filename/source, collection Incoming empty, group inbox drained. No OS-open observer in this build.
+* **Association positive (separate diagnostic):** independent donor exports again, then actual Files Open With/In menu chooses exact reader. Reader foregrounds as a cold process without `reader.launch()`. A passive observer attached after the genuine `onOpenURL` callback stamps one byte only for the first expected file URL (never calls the handler itself). Prelaunch group must be empty; final archive, catalog, UI and no-pending checks identical, with that positive observer. If iOS does not expose an actual Open With menu for TXT, that run is FAIL/route unavailable, **not** Share acceptance and **not** proof that OS-open route works. A native document provider with OS-owned Open In presentation can be implemented as a distinct route if necessary, never replacing true association callback with direct app receive.
+* Exact Xcode/SDK, generated document association and activation predicate, main and extension group entitlement, iPhone model and integrated LCD, one expected passed/zero-failed XCTest, two original HEVC clips with full request/ready/release/result/stop/original chain and original file digests, decoder evidence, ordered UI marks, prelaunch staging receipt and final strict storage contract are mandatory. Native failure cleanup is bounded and must affirm temporary simulator deletion/shutdown. Phone results cannot substitute for Duo actual.
+
+## Privacy and sealed transfer
+
+Use the reviewed public-repo workflow skeleton `.github/workflows/duo-txt-combined-d09.yml`: pin exact source paths, receipt verifier and runner tools; public logs only static milestone or ciphertext hash/status. Existing `ci/d09/seal.py` streams the ten exact allowlisted artifacts directly into age. New `share-pre.json` is deliberately not separately transferred: its fixed neutral facts appear in sealed run.log and checks.json, no file paths or source bytes. Never upload raw mp4/run.log/diagnostics/AX trees/containers/xcresults or private keys. Encrypt to existing verified public recipient; no key copied into scripts. Use distinct per-route artifact name plus immutable run/SHA, pass/fail result manifest and SHA, disallow malformed/unexpected receipt. Seal even genuine failed native paths (with missing-file manifest), only after the runner cleanup trap. Do not infer PASS from present ciphertext or workflow green alone; authorized verification must validate encrypted manifest, strict route validator and actual clips.
+
+## Next native regression matrix, after the two positive diagnostics
+
+Keep Share and OS Open independent, with one clean simulator per case, direct normal shelf reading and exact original archive bytes versus independent donor fixtures for each EPUB/PDF/DOCX and TXT encoding. For extensionless typed and mismatched/generic inputs, create a separate independent donor with normal `UIActivityViewController` and `NSItemProvider.registerFileRepresentation(forTypeIdentifier:...)` (actual OS Share sheet), no direct extension/controller or reader injection. Supply exactly typed representations and same basename across cases, with extensionless temporary file or deliberately disagreeing suffix; assert actual extension success/rejection, exact group prelaunch, final archive extension/digest, no group or archive on rejection. Add true Files multi-select two files; extension should be absent or explicitly reject, no staged bytes. Generic-only URL/data/HTML/RTF cannot stage. Verify cancel on system share sheet before invoking extension; group/collection both unchanged after normal relaunch. Product currently stages during provider callback before Done, so post-start dismiss/cancel behavior requires explicit transactional product decision and separate test, not silently certified. Test replay of same file (dedup), EPUB content, PDF page and DOCX paragraph preservation and real Listen separately.
+
+Revalidate the current native local Files TXT/PDF/DOCX/EPUB route after any candidate change, because all-format stage integrity and identifier selection influence it. Merge only after the agreed target native evidence is reviewed and SEALED verification passes.

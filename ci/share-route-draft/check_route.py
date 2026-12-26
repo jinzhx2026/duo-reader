@@ -5,21 +5,22 @@ import hashlib
 import subprocess
 import tempfile
 
-PATCH_SHA = "e1b8a8468ff22b9c3410a2358a1df9c9c322a959c98c9b97490d88c5f7dd1a5d"
+PATCH_SHA = "03b95d493238d00ba55bb4283a0d84c32925eae6c9f555efa5a7ad2e35114762"
 PRE = {
-    "Config/Inbox.swift": "c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7",
-    "DuoReader/PersonalShelf.swift": "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89",
-    "Share/ShareViewController.swift": "0f5c604dd93a336bda2ee0c583dfd573f0858de324ea23cdb29b764f6ec8462f",
-    "project.yml": "2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82",
+    'Config/Inbox.swift': 'c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7',
+    'DuoReader/PersonalShelf.swift': 'baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89',
+    'Share/ShareViewController.swift': '0f5c604dd93a336bda2ee0c583dfd573f0858de324ea23cdb29b764f6ec8462f',
+    'project.yml': '2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82',
 }
 POST = {
-    "Config/Inbox.swift": "7174eedeeb0b5937f428c1efe3bc88e1df60ffb37595894fa4ecc0a493878881",
-    "DuoReader/PersonalShelf.swift": "8da7fd6e518acd403e32346abd1b5502801328211a457e08affdf977fe38662b",
-    "Share/ShareViewController.swift": "afe0780758a26671fbacc0c2723eb91b1d5c906b8161e3d7a92df168aa8a59e8",
-    "project.yml": "1428d5e2c67034d6ade1dc04667c409841f2f0185833878b05a605b0c49d9850",
+    'Config/Inbox.swift': '50a9a6363b6ac680131f91105a9dafc9e591e15e978f82c4eeb240d6ef015c6f',
+    'DuoReader/PersonalShelf.swift': '8da7fd6e518acd403e32346abd1b5502801328211a457e08affdf977fe38662b',
+    'Share/ShareViewController.swift': '43df75b0dae8374166f3bdaef059715b7e3d64185a44144c3c008a4fb9d585f1',
+    'project.yml': '07e488bbd76515d3b5b94f37ab8b09970585468bd79a998194aef586265ac6b1',
 }
 TYPES = ("org.idpf.epub-container", "public.plain-text", "com.adobe.pdf",
          "org.openxmlformats.wordprocessingml.document")
+ALIASES = ("public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text")
 
 
 def require(ok, message):
@@ -54,7 +55,7 @@ def verify(root, patch):
                 "extra route output")
         config = (target / "project.yml").read_text()
         require("LSItemContentTypes: [" + ", ".join(TYPES) + "]" in config, "OS declaration drift")
-        require(all(('UTI-CONFORMS-TO "' + item + '"') in config for item in TYPES), "share declaration drift")
+        require("UTI-CONFORMS-TO" not in config and all(('ANY $attachment.registeredTypeIdentifiers == "' + item + '"') in config for item in TYPES + ALIASES), "share declaration drift")
         require("extensionItems.@count == 1" in config and "$item.attachments.@count == 1" in config,
                 "share attachment limit")
     print("SHARE ROUTE STATIC DRAFT ONLY")

@@ -39,3 +39,17 @@ Do not trigger alongside any active Mac. Dispatch a separate exact pinned
 workflow only after existing queued case resolves. Follow with an actual
 native half/open/return case recording both independent screens, not a
 synthetic layout or screenshot substitution.
+
+## Separate transition draft (not executable as a paired proof yet)
+
+transition_prepare.py and transition_validate.py are isolated second-stage
+drafts after the exact hardened closed preparation. The test retains the
+actual imported TXT and requests native 0°→180°→0°, checking the same
+original paragraphs, native hinge/source, logical outer/inner geometry,
+and working reading controls. The validator checks the endpoint/request
+evidence and capture window independently. Host paired-recording
+orchestration (native XCTest cover recording plus simctl inner, distinct
+mapped IDs before transition, original timing/digests, both full decodes)
+still must be wired and validated. No Swift compile or native evidence
+exists for this draft; do not dispatch it as a complete test or infer
+physical hinge, half-fold, upside-down or smoothness.
