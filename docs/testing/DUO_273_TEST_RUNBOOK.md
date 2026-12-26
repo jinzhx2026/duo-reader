@@ -4,13 +4,13 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-1. **先接现有任务，不重投。** 阅读 [交接文档末尾](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)和 [验证分支 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。记录精确分支 HEAD、运行号、激活提交及产品基线。只保留一台公开免费的标准 Mac；未分配、工具链/运行时缺失、编译、UI、取证和清理是独立阶段。
+1. **先接现有任务，不重投。** 阅读 [交接文档末尾](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[接续优先级](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)和 [验证分支 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。记录精确分支 HEAD、运行号、激活提交及产品基线。只保留一台公开免费的标准 Mac；未分配、工具链/运行时缺失、编译、UI、取证和清理是独立阶段。
 2. **保留已经完成的编译门槛。** [首批 51969990602](https://github.com/jinzhx2026/duo-reader/actions/runs/51969990602) 和 [第二批最终复验 51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) 已分别通过严格编译；第二批 10 组 Swift 测试全过，包括旧轮失败的 D07 下载文件识别和 E06 章节建议，不重跑旧入口。两批结果均不等于产品合入、安装或 UI 验收。
 3. **离线与原生是两条门槛。** 在够深的干净仓库根运行 `python3 -B ci/format-candidates/check_combined.py --repo . --ref <exact-commit> --integrated`（只核对已合并后像）。EPUB 检查用 `python3 -I -B -m unittest discover -s ci/epub-d09`；取消和双书 PDF 分别用 `ci/d09` 与 `ci/pdf-dual-d09` 作为同命令的 `-s` 路径。部分批次测试脚本需传仓库根为第一个参数，按各目录 README 的确切命令，不能一律套 discover；每批都用独立干净 checkout。
 4. **原生接续按用例选入口。** D10 归档恢复正向用 `ci/archive-live-workflow-v7-draft/`（结构证据后还要私下复看原片）；A03 工具栏用 `ci/a03-decoder-preflight-workflow-draft/`（普通 iPhone 的独立 LTR/RTL 用例，不证明 Duo 折态）。发车前重核父提交、pin、唯一触发门槛、录屏/解码、严格清理和私有收件；复看同一次真实操作的原速未剪片段。通过一项后才接下一台，不能拿截图、编译或旧录像替代本次实操。
 5. **保留已验收边界，不回头重跑。** 合并到验证分支的 [TXT](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[单书混合 PDF](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 和 [两次取消](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 已有普通 iPhone 27.3 对应的真实用例和原片。双书 PDF 的状态隔离/交叉重开、EPUB 非零原段重开同次合格原片、Duo 真机型折态仍独立待验。TXT 批注已有实操证据，原运行清理超时另记，不为改徽章重跑已证功能。
 
-**原生接续检查点（04:05）。** D10 [V5 51990787645](https://github.com/jinzhx2026/duo-reader/actions/runs/51990787645) 实际 Files 选件入馆，首个回调查询超时，归档恢复未执；[V6 51997361541](https://github.com/jinzhx2026/duo-reader/actions/runs/51997361541) 实时监听器把已识别的启动提示当错误，在录像之前退出。后续用 V7 入口：只识别确切启动提示，仍须真实回调、原件、清理和合格的同次原片。A03 [新分配的右向左复测 51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524) 已在云 Mac 执行，先接现有作业；上一轮 51993909465 无运行步骤即取消。编译和截图不能代替原生实操或原片。
+**原生接续检查点（04:35）。** [A03 51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524) 已通过普通 iPhone 17／iOS 27.3 合成非对称视口的双方向操作和同次原片复核。不重复此用例，不把稀疏静止间隔或普通手机当作 Duo 折态或流畅度实证。D10 [V5 51990787645](https://github.com/jinzhx2026/duo-reader/actions/runs/51990787645) 实际 Files 入馆后回调查询超时，[V6 51997361541](https://github.com/jinzhx2026/duo-reader/actions/runs/51997361541) 监听器因启动提示在录制前退出，[V7 52003205248](https://github.com/jinzhx2026/duo-reader/actions/runs/52003205248) 无 Mac 步骤、未执行。切换其他独立用例等下一分配窗口，保留真实回调、清理、原件与同次原片验收。新 36 路径合编以优先级文档及 Actions 为准，不重复前两批已通过的检查。
 
 ## 1. 分配、版本、项目是三道独立的门
 
