@@ -1,0 +1,53 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+index 73ee907b5a7f391022f3b0da3a3c312057e6f882..e8c1ccab692099150d1b53151147817ae046498d 100644
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -127,6 +127,20 @@ struct LibraryView: View {
+     @State private var personalSearch = ""
+     @State private var holdingRacks = false
+     @State private var beforeEdit = 0
++    // Keep an actual rack identity, not merely its reusable A/B/C/D direction.
++    private struct RackSelectionIdentity: Equatable {
++        let floor: Int
++        let direction: LibrarySection
++        let groupID: String
++    }
++    @State private var beforePersonalRack: RackSelectionIdentity?
++    private var selectedRackIdentity: RackSelectionIdentity? {
++        guard let section else { return nil }
++        let index = collection.floor * 4 + section.rawValue
++        guard collection.racks.indices.contains(index) else { return nil }
++        return RackSelectionIdentity(floor: collection.floor, direction: section,
++                                     groupID: collection.racks[index].groupID)
++    }
+     @State private var plaqueCue = ""
+     @State private var personalSelection: Book?
+     @State private var resumePersonalTour = false
+@@ -472,12 +486,19 @@ struct LibraryView: View {
+                 return
+             }
+             holdingRacks = false
++            defer { beforePersonalRack = nil }
+             if let book = personalSelection {
+                 personalSelection = nil
+                 if let edition = collection.edition(for: book.storageKey) { fly(edition) }
+                 else { destination = nil }
+             } else if beforeEdit != collection.revision && !collection.cue.isEmpty {
+                 if let direction = collection.focus { visit(direction) }
++                else if section != nil && (beforePersonalRack == nil || selectedRackIdentity != beforePersonalRack) {
++                    // CollectionStore correctly declined a stale removal focus.
++                    // The already selected rack may also have vanished or changed
++                    // floors/groups. Clear its filter and stop stale steering.
++                    stopRotation()
++                }
+                 plaqueCue = collection.cue
+             } else if resumePersonalTour && autoTour && !reduceMotion {
+                 cruiseStart = Date()
+@@ -692,6 +713,7 @@ struct LibraryView: View {
+                 resumePersonalTour = cruising
+                 if cruising { stopRotation() }
+                 beforeEdit = collection.revision
++                beforePersonalRack = selectedRackIdentity
+                 holdingRacks = true
+                 personalGroup = ""
+                 personalSearch = ""
