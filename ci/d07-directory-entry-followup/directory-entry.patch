@@ -1,0 +1,168 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -771,8 +771,12 @@
+         }
+     }
+ 
+-    private func enqueue(_ url: URL, source: BookSource? = nil) {
+-        guard let key = IncomingAdmissionKey(url), active.insert(key).inserted else { return }
++    private func enqueue(_ url: URL, source: BookSource? = nil, admittedKey: IncomingAdmissionKey? = nil) {
++        guard let key = admittedKey ?? IncomingAdmissionKey(url) else {
++            message = "无法确认待入馆文件，请重新选择。"
++            return
++        }
++        guard active.insert(key).inserted else { return }
+         pending.append((url, source, key))
+         drain()
+     }
+@@ -982,8 +986,14 @@
+                 // No suspension between eligibility, visibility and queue
+                 // ownership. Subsequent local archive transaction is unchanged.
+                 if let notice = eligibility().notice { message = notice; return }
++                // Reserve the exact generated destination while still hidden.
++                // No actor suspension between this guard, move and ownership.
++                guard let key = IncomingAdmissionKey.generatedDownload(target), !active.contains(key) else {
++                    message = "无法确认待入馆文件，请重新选择。"
++                    return
++                }
+                 try FileManager.default.moveItem(at: staged, to: target)
+-                enqueue(target, source: source)
++                enqueue(target, source: source, admittedKey: key)
+             } catch {
+                 message = eligibility().notice ?? "书源暂不可用或文件不符合要求。请稍后再点《\(source.title)》重试，或查看来源页。"
+             }
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -3,6 +3,7 @@
+ 
+ import StoreKit
+ import Network
++import Darwin
+ 
+ enum CatalogScope: String {
+     case local = "本地典藏", mainland = "中国大陆", general = "通用书源", us = "美国"
+@@ -53,15 +54,19 @@
+     }
+ }
+ 
+-// Queue identity uses the filesystem bytes the actual URL can represent.
+-// Canonicalize the parent only; a symlink or hardlink leaf is a distinct
+-// queue entry. Never replace the original URL for validation or I/O.
+-// Foundation may already have normalized a constructed String URL: this
+-// key cannot recover path bytes that the URL itself cannot represent.
+-// Production staged names independently carry UUID prefixes.
++// Queue identity denotes one actual directory entry. Keep the original
++// URL for I/O and validation. Canonicalize only the parent; never resolve
++// the leaf or merge entries solely because their inode is shared.
+ struct IncomingAdmissionKey: Hashable {
+     private let parent: Data
+     private let leaf: Data
++    private static let maximumEntries = 4096
++
++    private struct Identity: Equatable {
++        let device: dev_t
++        let inode: ino_t
++        let kind: mode_t
++    }
+ 
+     private static func filesystemBytes(_ url: URL) -> Data? {
+         url.withUnsafeFileSystemRepresentation { pointer in
+@@ -76,7 +81,15 @@
+         }
+     }
+ 
+-    init?(_ url: URL) {
++    private static func cPath<T>(_ bytes: Data, _ body: (UnsafePointer<CChar>) -> T) -> T {
++        var terminated = bytes
++        terminated.append(0)
++        return terminated.withUnsafeBytes { raw in
++            body(raw.bindMemory(to: CChar.self).baseAddress!)
++        }
++    }
++
++    private static func components(_ url: URL) -> IncomingAdmissionKey? {
+         guard url.isFileURL else { return nil }
+         let absolute = url.absoluteURL
+         let directory = absolute.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+@@ -84,10 +97,75 @@
+               let path = Self.filesystemBytes(absolute),
+               let basename = path.split(separator: 47).last,
+               !basename.isEmpty else { return nil }
+-        var normalizedParent = directoryBytes
+-        while normalizedParent.count > 1 && normalizedParent.last == 47 { normalizedParent.removeLast() }
+-        parent = normalizedParent
+-        leaf = Data(basename)
++        var parent = directoryBytes
++        while parent.count > 1 && parent.last == 47 { parent.removeLast() }
++        return Self(parent: parent, leaf: Data(basename))
++    }
++
++    private init(parent: Data, leaf: Data) {
++        self.parent = parent
++        self.leaf = leaf
++    }
++
++    private static func identity(_ fd: Int32, _ name: Data) -> Identity? {
++        var info = stat()
++        let result = cPath(name) { Darwin.fstatat(fd, $0, &info, AT_SYMLINK_NOFOLLOW) }
++        guard result == 0 else { return nil }
++        return Identity(device: info.st_dev, inode: info.st_ino, kind: info.st_mode & mode_t(S_IFMT))
++    }
++
++    // For the one internal generated destination, an exact ASCII UUID leaf
++    // can be reserved before hidden->visible publication. No lookup of a
++    // nonexistent destination, and no broad fallback for external file URLs.
++    static func generatedDownload(_ url: URL) -> Self? {
++        guard let key = components(url),
++              let name = String(data: key.leaf, encoding: .utf8),
++              name.hasSuffix("-download.epub"),
++              let uuid = UUID(uuidString: String(name.dropLast("-download.epub".count))),
++              key.leaf == Data((uuid.uuidString + "-download.epub").utf8) else { return nil }
++        return key
++    }
++
++    init?(_ url: URL) {
++        guard let input = Self.components(url),
++              let handle = Self.cPath(input.parent, { Darwin.opendir($0) }) else { return nil }
++        defer { Darwin.closedir(handle) }
++        let fd = Darwin.dirfd(handle)
++        guard fd >= 0, let selected = Self.identity(fd, input.leaf) else { return nil }
++        let requested = String(data: input.leaf, encoding: .utf8)
++        var match: Data?
++        var uncertain = false
++        // Exact raw dirent name always wins; otherwise complete bounded
++        // enumeration before selecting a unique canonical alias with the
++        // same nofollow device/inode/type. No silent fallback on cap/error.
++        for _ in 0..<Self.maximumEntries {
++            errno = 0
++            guard let entry = Darwin.readdir(handle) else {
++                guard errno == 0, !uncertain, let match,
++                      Self.identity(fd, match) == selected,
++                      Self.identity(fd, input.leaf) == selected else { return nil }
++                self.init(parent: input.parent, leaf: match)
++                return
++            }
++            var record = entry.pointee
++            let count = Int(record.d_namlen)
++            let raw = withUnsafeBytes(of: &record.d_name) { Data($0.prefix(count)) }
++            guard count > 0, count == raw.count else { return nil }
++            if raw == input.leaf {
++                guard Self.identity(fd, raw) == selected,
++                      Self.identity(fd, input.leaf) == selected else { return nil }
++                self.init(parent: input.parent, leaf: raw)
++                return
++            }
++            if let requested, let candidate = String(data: raw, encoding: .utf8), candidate == requested {
++                guard let observed = Self.identity(fd, raw) else { uncertain = true; continue }
++                if observed == selected {
++                    if match != nil { uncertain = true }
++                    else { match = raw }
++                }
++            }
++        }
++        return nil
+     }
+ }
+ 
