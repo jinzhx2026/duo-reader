@@ -1,0 +1,242 @@
+name: D09 actual native Duo closed-cover TXT picker original H264 capture on 27.3
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-files-picker-h264-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '86208c56f63a70a80aab630792268e59bc2bb432' &&
+      github.event.head_commit.message == 'Verify original native Duo TXT picker with H264 capture [duo-files-picker-h264]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=128 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=86208c56f63a70a80aab630792268e59bc2bb432
+          test "$(git show -s --format=%P HEAD)" = "86208c56f63a70a80aab630792268e59bc2bb432"
+          test "$(git rev-parse --verify HEAD~50)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse --verify HEAD~81)" = "de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          cat > ../inputs <<'END'
+          c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
+          3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d  DuoReader/CollectionStore.swift
+          b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f  DuoReader/ImportedBook.swift
+          34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
+          8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3  DuoReader/PDFVolume.swift
+          baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
+          1c8fb9ea5d63ea7a702bafbbd38866579618d8de9e4b6c0d3a384ff5717b9cb8  DuoReader/ShelfView.swift
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          89838afd9b2c2aa3f9b7bf560aa0a97ffd6ff98f65cf27e006960f0bb0beefba  ci/d09/FilesCancelTests.swift
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          47888c906c13a5e7eea54e5bb23464bdc427d6249fdbd1a62f04afa17b1d1ed7  ci/d09/test_cancel.py
+          acc39d4f4c652ef622d0a5edb18eff918cc68a0f0f6f10eafc36315ff7df579c  ci/d09/test_cancel_picker_gate.py
+          a67254682b4a6a8116297326627505f21c03a59f89ec291c6f27a66ad7f96079  ci/d09/test_combined_gate.py
+          e77c7a969392d3b27611396a5832b2ed794f8937735df8b88c4ee4ce82646a96  ci/d09/test_d09.py
+          6d8e79c7e943140a01fa102b34dbb81617d2dfaba8483de10223b242fa1a3afc  ci/duo-files-d09/README.md
+          ba9685885ca35c44145c333340dc1b848b2f76770d4f91394e70abd5db0ab114  ci/duo-files-d09/duo_files.py
+          7c064d1f0b97292787e3a8627f6ccdb6b058a9e4db5458e62ce26fce9638b527  ci/duo-files-d09/run.sh
+          7d677825994689293e4a66e0471791eb54eb1682a6d1d8d11e68caa6f9cc43bf  ci/duo-files-d09/test_duo_files.py
+          5df8cb824b9989f671f2f22ebb19b9d43274c3bea03a866709af420cbf1475bd  ci/duo-files-d09/test_sample_table.py
+          5b7d018eead6e00865dac90aafdfd4927d33ce88154092e7b68c55dc12cbe6b3  ci/duo-files-d09/transition_prepare.py
+          3abf558c62328d17666d4184b8bbc0dd83ed1a23e575b8cdf47b1775daf371c2  ci/duo-files-d09/transition_validate.py
+          7a8b257bb113cf2ac8a0b539ad6cdf716323b7c8a101ad8b9fd2169f1ec0e320  ci/duo-files-h264-draft/README.md
+          e70922edd0035ebcb0e66d5db57500005b12d6494b5bf1efa52101df4858cede  ci/duo-files-h264-draft/h264_prepare.py
+          05258e81baf5a0c92a35cba796fe4121d92af22f49c9dab5dbe2c5254d20e0f8  ci/duo-files-h264-draft/run.sh
+          1bb4efae45d3d8059959cecb76ec4c500ab51ae0e5f7efec1f876c64e57e8d8d  ci/duo-files-h264-draft/test_h264_prepare.py
+          c948d4397ab245121662bd4c324585a2091a0d54215c0a6a3eb08329c8042d47  ci/duo-files-h264-workflow-draft/README.md
+          15f16d4d63c11edd7316134ed828eacef5c79cb2b4e139bfd9fc788548017806  ci/duo-files-h264-workflow-draft/build_wiring.py
+          412be1f5f93c4821b605ac213938924575f939094bb193b01b7b6e87f5c4f5b8  ci/duo-files-h264-workflow-draft/test_wiring.py
+          13aa4e6dcfc95fc7eb0d53644911f71a5d6f61dd4f07ad3ee8cd827028de564f  ci/duo-files-picker-draft/README.md
+          05e46975542b09d95505939fd88239ca1673d0bae415344f173a39bd461df7ec  ci/duo-files-picker-draft/picker_prepare.py
+          d958634175f74b08d28a9577d6c17139c9f881045b191f33f0b328faff1802c1  ci/duo-files-picker-draft/run.sh
+          69067c0927521867b1b6fab50bc0279abd68da595091e45a6157400e7a66ee6b  ci/duo-files-picker-draft/test_picker_prepare.py
+          48755482c157a24df0c67118cd490d860842be1557230da61bf6d773894a702e  ci/duo-files-picker-workflow-draft/README.md
+          076a06b5aa4176c349642e564a8f3abb44c1dbf0dd2b3da63ae8b09cfa4029aa  ci/duo-files-picker-workflow-draft/build_wiring.py
+          014345ea4ba9cc8113fc794a4e3f0a81ea976cb0de1f0c438817c92eb8c683f9  ci/duo-files-picker-workflow-draft/test_wiring.py
+          1057514e8ae62fd94c7deec1794ccd7d3ca63cab8dd3c81ee49fe6394e50910a  ci/epub-d09/Courier.swift
+          08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed  ci/epub-d09/EPUBRootTests.swift
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
+          6c6503910d3f3c932f6febb590b46b244448af18b63b659c88737d3d5113d13a  ci/epub-d09/project.yml
+          d9497e74290ebc9b9c1333a517860d7c74f29485f86437a4b044951692de519b  ci/epub-d09/run.sh
+          fec9dd2ad112a6bd2874a2076cee0d5f6b2028550eedf9d17c0d6dc365731ce0  ci/epub-d09/test_build_fixture.py
+          a623341e5adc139dca950de40f2a30f29a4ceb41263b95b14f27d5a3d7064664  ci/epub-d09/test_epub_d09.py
+          cb2d06ab49e4edddd6d83d816f602251478467f7a4b172af74386f5b12d87972  ci/epub-d09/test_resume.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          2a4a03ea411009c2b766be7ceb439c04e58672380b4334d941a9c97e5981b455  ci/format-candidates/rebase_copy.py
+          1c3c60039fc18d957a7d07d281b543a55133e061260aa0b3811a64dec9598e4e  ci/format-candidates/test_check.py
+          63d30811e761104cb9a8ee0fd2343c76293d4e859d2e6be52d532ae054806599  ci/format-candidates/test_combined.py
+          d5dda4bebfbcad5cd5dab5710178aa1ae2f3892faa8e2e66e39dc98595acfe3e  ci/format-candidates/test_rebase_copy.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          4ce221f2c23d6d13e5cf5ddfbc5af3a07979a0a64416ef1ed4f38886eb2e5235  ci/receipt/test_verify.py
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          974d7cec2037766b95a13dc5d3674ec0532b78b635583c6d038d7876393f00a6  ci/start-ab/LaunchInventoryTests.swift
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          6480c552a3422822b0f392e5123e500ca9127e453846ee3f2e66dafb4a3ab083  ci/start-ab/test_boot.py
+          e8a1e5c2d4fa0e07f7b236b5c8820c4caa57402b44ac6bc725bd2eb54ccd5ab3  ci/start-ab/test_single_b.py
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          END
+          printf '%s\n' .github/workflows/duo-files-picker-h264-d09.yml > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-files-picker-h264-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
+          DUO_AUTHENTIC_RECEIPT= python3 -I -B -m unittest discover -s ci/duo-files-d09 -v 3>&-
+          python3 -I -B -m unittest discover -s ci/start-ab -v 3>&-
+          python3 -I -B -m unittest discover -s ci/format-candidates -v 3>&-
+          test -z "$(find ci/d09 ci/duo-files-d09 ci/duo-files-picker-draft ci/duo-files-h264-draft ci/epub-d09 ci/format-candidates ci/start-ab ci/receipt ci/duo-files-picker-workflow-draft ci/duo-files-h264-workflow-draft ci/original_sample_table.py ci/record_shelf76.py ci/record_phone_layout.py ci/phone_decode.swift -type l -print)"
+          python3 -I -B -m unittest discover -s ci/duo-files-picker-draft -v 3>&-
+          python3 -I -B - 3>&- <<'PICKER_PREPARED_PIN'
+          import hashlib, pathlib, subprocess, sys, tempfile
+          sys.path.insert(0,"ci/duo-files-picker-draft")
+          import test_picker_prepare as t
+          with tempfile.TemporaryDirectory(prefix='picker-prepared-') as folder:
+              root=pathlib.Path(folder)
+              t.clone_minimal(root)
+              subprocess.run([sys.executable,'-I','-B','ci/duo-files-picker-draft/picker_prepare.py','prepare'],cwd=root,check=True)
+              assert hashlib.sha256((root/t.TEST).read_bytes()).hexdigest()=='b3f2812768cfa3505967bb05243ff6577dfd31ccaa326255f36f8f8166940edb'
+          PICKER_PREPARED_PIN
+          DUO_HEVC_RECEIPT= python3 -I -B -m unittest discover -s ci/duo-files-h264-draft -v 3>&-
+          printf 'DUO_PICKER_H264_REGRESSIONS_OK\n' >&3
+          phase=CANDIDATE
+          python3 -B ci/format-candidates/check_combined.py --repo . --ref "$GITHUB_SHA" --integrated 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          python3 -I -B - 3>&- <<'PY_COMBINED'
+          import sys
+          sys.path.insert(0, "ci/d09")
+          import d09
+          d09.verify_combined()
+          PY_COMBINED
+          printf 'CANDIDATE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/duo-files-h264-draft/run.sh 3>&- || result=fail
+          phase=ORIGINAL_SAMPLE_GATE
+          if [[ "$result" == pass ]]; then
+            python3 -I -B - >>citation-proof/run.log 2>&1 3>&- <<'PICKER_ORIGINALS' || result=fail
+          import re,sys
+          sys.path.insert(0,"ci/duo-files-d09")
+          import duo_files as closed
+          closed.d09.require(closed.d09.CASE=='DuoReaderUITests/FilesRootTests/testExportPickAndRead','wrong native closed picker case')
+          closed.d09.require({p.name for p in closed.OUT.iterdir() if p.suffix.lower()=='.mp4'}==set(('01-export.mp4', '02-import.mp4')),'exact two original movies required')
+          logs=closed.d09.evidence_file(closed.OUT/'run.log',8<<20).decode(errors='replace')
+          stages=[r'^[ 	]*D09 picker root and exact file readiness reader ',r'^[ 	]*D09 reader-root ',r'^[ 	]*D09 reader-select ',r'^[ 	]*D09 reader-returned ']
+          matches=[list(re.finditer(pattern,logs,re.M)) for pattern in stages]
+          closed.d09.require(all(len(x)==1 for x in matches),'missing exact native reader readiness/selection marks')
+          positions=[x[0].start() for x in matches]
+          closed.d09.require(positions==sorted(positions),'out-of-order native reader picker route')
+          import hashlib
+          from pathlib import Path
+          prepared={
+            'ci/record_shelf76.py':'8fabceac00a456dd7ad259d786c1e001e10f842a6123c02168c24217be5ea4d0',
+            'ci/phone_decode.swift':'81c7ead8faed6acddbc8ebebff1a4a7a98735d8c1dec6cfea3942bb8b39fc8cf',
+            'ci/duo-files-d09/duo_files.py':'0fb031c48a20ca5e85c6a3a47433189d7f712781919442539f6120b7486c1518',
+            'DuoReaderUITests/FilesRootTests.swift':'b3f2812768cfa3505967bb05243ff6577dfd31ccaa326255f36f8f8166940edb',
+          }
+          closed.d09.require(all(hashlib.sha256(Path(p).read_bytes()).hexdigest()==sha for p,sha in prepared.items()),'exact H264 prepared source drift')
+          phone=closed.d09.read_json(closed.OUT/'phone.json')
+          closed.d09.require(phone.get('captureCodec')=='h264' and phone.get('captureExperiment')=='duo-picker-h264-v1','wrong original H264 experiment')
+          closed.validate()
+          PICKER_ORIGINALS
+          fi
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-duo-picker-h264-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"
