@@ -967,3 +967,9 @@ D10实际85回归后确定性事件参数冲突的最小实际修订后像425fb8
 原始加密 Artifact17933081648 SHA256 28225627a8272542c1f874a19595ac8eb9a43b32d5ee59c5df887c4d5373b66f，发送cipher SHA256 604b69d994babb1e075d6208a6ae54d304081f546b88697da144afba44c896b8，私下实际age认证/A03-GEO-1 pass及附加authenticated source binding均通过。两原样 HEVC 1206×2622旋转90，实际51/147帧；原样严格云端 AVFoundation/独立encoded sample gate通过，另独立 FFprobe actual raw PTS严格递增、51/147唯一，推断/raw一致；严格完整独立解码两个均退出0/空stderr（仅对discard输出设定PTS，不修改原片）。私下逐一复核可用198原帧，LTR和RTL工具展收、设置往返、页1，RTL目录进度→连续阅读、摘录目录往返/收起实际可见；实际AX coordinates及断言核得位置，原始最长帧间隔20.655/22.048333秒，不证明每个时刻的连续流畅或动作在静态间隔内的完整细节。专项按普通phone合成几何+原始严格/关键可见证据通过，不声称真实Duo物理铰链、Files或全部产品UI。
 
 下一独立D10 V7 已准备：V6真实生成/构建/boot-install实际完成，但真实日志startup notice旧parser拒绝，未录屏或XCTest，真实清理确认，认证D10-ARCHIVE-6 fail保留；V7仅观察到的启动UID501及正常控制footer窄修订，源/操作/actual callbacks/原片/清理门槛不放宽，168项前置原样和新增专项过。唯一免费Mac空出后按最新父接V7，后续优先精确36 cue-cleared+SwiftFileList strict compile；其他独立验收、最新优先队列见 docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md。正式产品五路径未改，不买额度/降级/IPA/main，不公开原样录像、原始诊断或身份。
+
+### 04:36 D10 V7 本轮未分配取消，继续多模块并行（2026-12-27）
+
+[D10 V7 52003205248](https://github.com/jinzhx2026/duo-reader/actions/runs/52003205248) 实际 outer failure/job160788080083 cancelled，GitHub job无steps/logs，artifacts空。唯一激活7c36343c3d39267d6c605fa9ceb74d2f65502483/tree4d33339dd0dbc10c1084f0c51997e6ed6818928c；本轮**未获得执行机，非新的callback或真实UI失败**，没有生成/编译/运行/加密回执或视频，不能用源168项通过代替。V7源码不变，避免紧接未分配作业原样重投。后续下一独立免费窗口优先最新36精确源/SwiftFileList严格合编，之后按当前优先队列继续不同真实专项（包括D10归档证据仍未过）。
+
+A03上次普通手机专项原始和实际通过不受影响。同时冻结D05分类草稿、D06真实OS权限拒绝及书源会话、A03实际Files导入owned RTL、E07本地归纳授权撤回；并修复D05/D06源回执合成时长绕过、Duo专用模拟器只读探测原旧UUID大小写及实时输出上限问题。已完成独立源码/合成反例/实际浅克隆检查，但没有新原生结果。详细真机/模拟器、原片覆盖与待验分类见 docs/testing/DUO_273_LIVING_RESUME_MATRIX.md 和 docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md。仍不改正式产品五路径，不付费/降版/IPA/main，不公开私有原证据或密钥。

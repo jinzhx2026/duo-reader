@@ -25,3 +25,6 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 
 ## 04:16 实际更新
 [A03 51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524) 已实际成功；右向左控件 x328→458，固定及连续工具、设置和原页锚验证、真实加密回执和源码绑定、双原片严格采样与清理通过。逐帧复核支持关键动作；不把稀疏VFR间隔称流畅、不证明物理Duo或Files。下一个唯一独立 D10 V7，然后新的精确36路径合编。实际状态以当前Actions及认证回执为准。
+
+## 04:36 实际更新
+[D10 V7 52003205248](https://github.com/jinzhx2026/duo-reader/actions/runs/52003205248) 未获执行机，job取消、无步骤/日志/artifact；非新真实callback或UI失败。下一独立免费窗口转本页第2项36路径严格合编，不紧接同入口重投；D10 V7实际归档恢复仍缺真实证据。其余候选源码已并行推进，详见矩阵。
