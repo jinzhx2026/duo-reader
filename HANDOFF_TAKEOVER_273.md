@@ -717,3 +717,9 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 ### 22:07 双PDF独立安全协调器草案（2026-12-26）
 
 独立审查复现旧休眠阶段准入在阻塞flock前时间取样可过期，清理记录阻塞锁可拖延真实设备清理。新休眠 `ci/pdf-deadline-coordinator-draft` 六文件，非阻塞锁、实际读/校验后单调时间与fsync后完整剩余预算复核，清理记录置于原有真实cleanup后而非阻碍清理；独立 exact UUID fresh inventory absence，原native正常成功、原清理标记、phone/case/runtime绑定及全部阶段准入后才严格原始一次，真实私有ledger及独立账本重放/失败门槛，原密文封存不变。六项离线复验通过；派生runner SHA256 925e8565daf77433cc6b227f70569690e2ccee2fff43f230c34e62913eb3a260，180m外层例仅body transform，未替换路径/触发/父提交/新固定输入，不可激活。仍需独立审查私有日志大小/安全、原始门槛及新精确父提交工作流，不能声称硬时限、终止所有子进程或原生成功。正在执行的TXT模态回归不变，正式产品不变。
+
+### 22:09 双册知识树只读host候选；PDF协调器二审阻断（2026-12-26）
+
+新 `ci/knowledge-two-files-host-draft` 四文件，源-only独立13阶段真实请求/nonce ACK 状态机，只有经实际导出/独立重开原件、定位真实 picker callback、真实独立馆藏及原件、实际段与 captured+dwell revision、稳定七状态关卡、另一书不变的读-only校验后才对唯一真实 XCTest runner 文件夹原子ACK。被动 observer生成真实 system picker 与两个独立 donor 回调日志的诊断源码，原正式产品无日志不冒充。要求准确新iPhone17/27.3、Xcode27C47、实际已审核四执行文件摘要及进程/容器身份；不存在反馈或实际日志结构不合则拒绝；不写产品数据，不植入资料。16项合成反例离线复验通过。未编译运行，真实 unified log schema、app/runner/录屏/严格原片/清理/加密回执及生命周期协调仍缺，不声称原生验收。
+
+PDF新休眠协调器独立二审确认原锁/清理顺序已修，但复现四个合成反例：严格校验超过active_end仍写OK、0644/private log及追加后超8MiB未拒绝、cleanup JSON重复键、devices重复键覆盖真实UUID可能误判清除。明确阻断任何工作流激活；继续修正post-strict完成截止及外层seal/upload预算和取消边界、完整私有容量权限、严格JSON唯一键，并测反例。只是休眠草案，不影响已通过双取消或正在运行TXT。
