@@ -793,3 +793,7 @@ C01–C03/C05 `ci/audio-session-intent-draft`：实际代码问题包括初次�
 D10 `ci/archive-transaction-followup-draft`：扩充已审阅原事务候选 `ci/archive-transaction-draft`，先精确应用原patch再新patch，禁止重复。具体遗漏旧候选允许部分陈旧清单、无关重复bin/live overlap、同digest异格式及初始哈希后incoming临时文件变化；实际新ArchiveRecoveryPlan及CollectionStore/ArchiveFileCheck follow-up 检查全局唯一、确切选择、不可变完整目录stamp/generation与逐条原件id/file/order/stat/取消校验，候选成员全一致才单一既有原子写后发布；新incoming hash/stamp与确切格式、归档提交前核验，变化/清理失败保留，不丢原件。根8项新增source-bound合成测试过，代理原7项复核过；Swift事务、实际存储写失败/真实Files及归档后读仍待原生，正式产品/SourcePolicy不改。
 
 至此六独立模块各自形成可审阅的真实产品patch或纯Swift helper候选：D06、E06、D05、B08、音频、D10。本次已独立核对原六模块基础补丁互不重叠于跨模块路径；归档follow-up内部与原归档补丁重叠必须按精确顺序，新增后需重新精确合并校验。下一步一台独立免费Mac隔离源码中分别纯Swift测试及一次组合build-for-testing，避免每模块重复构建；该编译仅结构/源码层级，不是实际UI/声音/触觉/硬件或原片验收。归档/EPUB恢复共享路径不同候选不能混。当前唯一双PDF180m原生仍未宣称结果；不修改正式产品历史。
+
+### 22:59 六模块联合编译入口冻结（2026-12-26）
+
+新休眠 `ci/modular-compile-gate-draft` 7 文件。锁定 32783c9084f9c797e7d42e445ce0e027c87b1001 / b958971ea04a985e7023d2df8a3bcf5de4310d95 的6模块、7个有序补丁、16个最终产品路径（5新增）；精确前后像、路径及权限验证，模块之间无交叉，归档两处内部依赖顺序严格。3项联合隔离Git回归、实浅256前置/准备/复核及深64/混合路径拒绝；34个输入pin。仅在唯一正在排队的双PDF终止后，按实际最新父提交生成唯一新 `.github/workflows/duo-six-module-compile-only.yml`，精确触发 `Compile six frozen independent modules and Swift fixtures only [duo-six-module-compile]`。六 Swift 模块fixture及既有共享reader/collection test，真实27.3/27C47一次 build-for-testing，仅arm64编译app、BookShare和XCTest，不创建/启动sim、不执行UI、不发布IPA。编译诊断精确工具加密给既有接收方，唯一公开artifact为诊断密文，失败保留实际状态；不是正式原生验收收据。当前正式产品保持1cede001，唯一双PDF原生尚未分配，五条下一批功能开发继续独立进行。
