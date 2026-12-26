@@ -1,0 +1,750 @@
+diff --git a/Config/Inbox.swift b/Config/Inbox.swift
+index 54cc0f7..0e6f368 100644
+--- a/Config/Inbox.swift
++++ b/Config/Inbox.swift
+@@ -10,12 +10,12 @@ enum BookInbox {
+     // Copy while the provider's temporary URL is still valid. Publish only complete files.
+     static func stage(_ source: URL, into folder: URL, fallback: String? = nil) throws -> URL {
+         let ext = source.pathExtension.isEmpty ? (fallback ?? "") : source.pathExtension.lowercased()
+-        guard source.isFileURL, ["txt", "epub"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
++        guard source.isFileURL, ["txt", "epub", "pdf", "docx"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
+         let scope = source.startAccessingSecurityScopedResource()
+         defer { if scope { source.stopAccessingSecurityScopedResource() } }
+         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+         guard values.isRegularFile == true, values.isSymbolicLink != true,
+-              let size = values.fileSize, size > 0, size <= (ext == "txt" ? 8 : 128) << 20
++              let size = values.fileSize, size > 0, size <= (["epub", "pdf"].contains(ext) ? 128 : 8) << 20
+         else { throw CocoaError(.fileReadTooLarge) }
+         let fm = FileManager.default
+         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+@@ -25,6 +25,13 @@ enum BookInbox {
+         let name = String(source.deletingPathExtension().lastPathComponent.prefix(42))
+         let dest = folder.appendingPathComponent(id + "-" + name).appendingPathExtension(ext)
+         try fm.copyItem(at: source, to: temp)
++        if ext == "docx" {
++            let copy = try temp.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
++            guard copy.isRegularFile == true, copy.isSymbolicLink != true, copy.fileSize == size,
++                  fm.contentsEqual(atPath: source.path, andPath: temp.path) else {
++                throw CocoaError(.fileReadCorruptFile)
++            }
++        }
+         try fm.moveItem(at: temp, to: dest)
+         return dest
+     }
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+index af7aba0..523db49 100644
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -628,7 +628,7 @@ final class CollectionStore: ObservableObject {
+     func purge(_ book: OwnedVolume) -> Bool {
+         guard !busy, index.bin.contains(where: { $0.book == book }),
+               !index.volumes.contains(where: { $0.id == book.id }),
+-              book.file == book.id + ".txt" || book.file == book.id + ".epub",
++              [".txt", ".epub", ".pdf", ".docx"].contains(where: { book.file == book.id + $0 }),
+               book.file == url(book).lastPathComponent else { return false }
+         let prior = index.bin
+         guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }
+@@ -642,6 +642,7 @@ final class CollectionStore: ObservableObject {
+         }
+         try? FileManager.default.removeItem(at: book.jacketURL)
+         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
++        UserDefaults.standard.removeObject(forKey: book.storageKey + ".pdf-v1")
+         UserDefaults.standard.removeObject(forKey: book.storageKey)
+         message = "已永久删除《" + book.title + "》的本机副本"
+         return true
+@@ -708,7 +709,7 @@ final class CollectionStore: ObservableObject {
+                     try BookInbox.stage(url, into: folder)
+                 }.value
+                 enqueue(local)
+-            } catch { message = "导入失败。请选择有效的 TXT（8 MB 内）或 EPUB（128 MB 内）。" }
++            } catch { message = "导入失败。请选择有效的 TXT、DOCX（各 8 MB 内）或 EPUB、PDF（各 128 MB 内）。" }
+         }
+     }
+ 
+@@ -720,7 +721,7 @@ final class CollectionStore: ObservableObject {
+         for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {
+             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
+                                                                       options: .skipsHiddenFiles)) ?? []
+-            for url in files where ["epub","txt"].contains(url.pathExtension) { enqueue(url) }
++            for url in files where ["epub","txt","pdf","docx"].contains(url.pathExtension) { enqueue(url) }
+         }
+     }
+ 
+@@ -738,8 +739,21 @@ final class CollectionStore: ObservableObject {
+             defer { active.remove(url); busy = false; drain() }
+             do {
+                 let (id, book) = try await Task.detached(priority: .userInitiated) {
+-                    let book = try ImportedBook.open(url)
+-                    let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
++                    let book: ImportedBook
++                    let bytes: Data
++                    if url.pathExtension == "pdf" {
++                        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
++                        guard info.isRegularFile == true, info.isSymbolicLink != true,
++                              let size = info.fileSize, size > 0, size <= 128 << 20
++                        else { throw VolumePDF.Failure.malformed }
++                        bytes = try Data(contentsOf: url)
++                        _ = try VolumePDF.checked(bytes)
++                        book = ImportedBook(name: url.deletingPathExtension().lastPathComponent,
++                                            paragraphs: [], language: nil)
++                    } else {
++                        book = try ImportedBook.open(url)
++                        bytes = try Data(contentsOf: url, options: .mappedIfSafe)
++                    }
+                     let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+                     return (hash, book)
+                 }.value
+@@ -750,8 +764,12 @@ final class CollectionStore: ObservableObject {
+                     return
+                 }
+                 if let entry = index.bin.first(where: { $0.id == id }) {
+-                    if !FileManager.default.fileExists(atPath: self.url(entry.book).path) {
+-                        try FileManager.default.copyItem(at: url, to: self.url(entry.book))
++                    let archived = self.url(entry.book)
++                    if !FileManager.default.fileExists(atPath: archived.path) {
++                        try FileManager.default.copyItem(at: url, to: archived)
++                    }
++                    if url.pathExtension == "pdf" {
++                        _ = try await Task.detached { try VolumePDF.read(archived, id: id) }.value
+                     }
+                     if recover([id]) {
+                         message = "已从回收站恢复《" + entry.book.title + "》"
+@@ -773,6 +791,13 @@ final class CollectionStore: ObservableObject {
+                     if !FileManager.default.fileExists(atPath: dest.path) {
+                         try FileManager.default.copyItem(at: url, to: dest)
+                     }
++                    if url.pathExtension == "pdf" {
++                        _ = try VolumePDF.read(dest, id: id)
++                    } else if dest.pathExtension == "docx" {
++                        let bytes = try Data(contentsOf: dest, options: .mappedIfSafe)
++                        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == id
++                        else { throw CocoaError(.fileReadCorruptFile) }
++                    }
+                     _ = Self.prepareJacket(volume, from: dest)
+                 }.value
+                 if change({ $0.volumes.insert(volume, at: 0) }) {
+@@ -781,6 +806,20 @@ final class CollectionStore: ObservableObject {
+                     message = "已入馆 · " + title
+                 }
+             } catch {
++                if let problem = error as? VolumePDF.Failure {
++                    try? FileManager.default.removeItem(at: url)
++                    switch problem {
++                    case .protectedDocument: message = "这份 PDF 受密码或加密保护，暂时无法入馆。"
++                    case .malformed: message = "无法读取 PDF，请检查文件是否损坏或超过 128 MB。"
++                    case .changed: message = "PDF 副本与原件不一致，已停止入馆。"
++                    }
++                    return
++                }
++                if url.pathExtension == "docx", error is ImportedBook.Failure {
++                    try? FileManager.default.removeItem(at: url)
++                    message = "无法导入此 DOCX。请检查密码保护、文件损坏、文档大小或暂不支持的版式。"
++                    return
++                }
+                 if error is ImportedBook.Failure || url.pathExtension == "epub" {
+                     try? FileManager.default.removeItem(at: url)
+                 }
+diff --git a/DuoReader/ImportedBook.swift b/DuoReader/ImportedBook.swift
+index 44fbc68..e757f01 100644
+--- a/DuoReader/ImportedBook.swift
++++ b/DuoReader/ImportedBook.swift
+@@ -14,6 +14,7 @@ struct ImportedBook: Sendable {
+     var publicationTitle: String? = nil
+     var creator: String? = nil
+     var subjects: [String] = []
++    var wordHeadings: [Int:Int] = [:]
+ 
+     enum Failure: Error { case invalid, tooLarge, empty }
+     private static func extract(_ path: String, from archive: Archive, remaining: inout Int) throws -> Data {
+@@ -84,6 +85,13 @@ struct ImportedBook: Sendable {
+     private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {
+         let name = url.deletingPathExtension().lastPathComponent
+         guard size <= 128 << 20 else { throw Failure.tooLarge }
++        let ext = url.pathExtension.lowercased()
++        if ext == "doc" { throw Failure.invalid }
++        if ext == "docx" {
++            guard size <= 8 << 20 else { throw Failure.tooLarge }
++            let bytes = try snapshot ?? Data(contentsOf: url)
++            return try WordPackage.read(bytes, name: name)
++        }
+         var blocks = [String]()
+         var language: String?
+         var metadata = [String:[String]]()
+@@ -221,3 +229,241 @@ private final class BookXML: NSObject, XMLParserDelegate {
+         }
+     }
+ }
++
++
++// DOCX subset: bounded, non-spanned classic ZIP. No extraction to disk, URL resolution or preview.
++#if os(Linux)
++import CZlib
++#else
++import zlib
++#endif
++
++private enum WordPackage {
++    typealias Failure = ImportedBook.Failure
++
++    // Validate both headers before allocating. Decode into an exact, bounded output buffer.
++    static func read(_ data: Data, name: String) throws -> ImportedBook {
++        guard data.count <= 8 << 20 else { throw Failure.tooLarge }
++        let b = [UInt8](data)
++        func u16(_ i: Int) -> Int { Int(b[i]) | Int(b[i+1]) << 8 }
++        func u32(_ i: Int) -> Int { u16(i) | u16(i+2) << 16 }
++        let end = b.count - 22
++        guard end >= 0, u32(end) == 0x06054b50, u32(end+4) == 0, u16(end+20) == 0,
++              u16(end+8) == u16(end+10), (1...256).contains(u16(end+10)) else { throw Failure.invalid }
++        let directory = u32(end+16)
++        guard directory + u32(end+12) == end else { throw Failure.invalid }
++        var cursor = directory, remaining = 24 << 20
++        var parts = [String:Data](), names = Set<String>(), spans = [Range<Int>]()
++        for _ in 0..<u16(end+10) {
++            guard cursor + 46 <= end, u32(cursor) == 0x02014b50 else { throw Failure.invalid }
++            let flags = u16(cursor+8), method = u16(cursor+10), crc = u32(cursor+16)
++            let packed = u32(cursor+20), size = u32(cursor+24), n = u16(cursor+28)
++            let local = u32(cursor+42), start = cursor+46
++            guard flags & ~0x806 == 0, method == 0 || method == 8,
++                  u16(cursor+34) == 0, u16(cursor+40) & 0xf000 != 0xa000,
++                  (1...240).contains(n), start+n <= end,
++                  let path = String(bytes: b[start..<start+n], encoding: .utf8),
++                  path.unicodeScalars.allSatisfy({ $0.value >= 32 }),
++                  !path.contains("\\"), !path.contains(":"), !path.contains("%"),
++                  !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0 == ".." || $0 == "." || $0.isEmpty }),
++                  names.insert(path.lowercased()).inserted,
++                  !path.lowercased().hasSuffix(".bin"), !path.hasPrefix("word/embeddings/"),
++                  local+30+n <= directory, u32(local) == 0x04034b50, u16(local+6) == flags,
++                  u16(local+8) == method, u32(local+14) == crc, u32(local+18) == packed,
++                  u32(local+22) == size, u16(local+26) == n,
++                  b[local+30..<local+30+n].elementsEqual(b[start..<start+n]) else { throw Failure.invalid }
++            cursor = start+n+u16(cursor+30)+u16(cursor+32)
++            let offset = local+30+n+u16(local+28)
++            guard cursor <= end, offset + packed <= directory else { throw Failure.invalid }
++            let span = local..<offset+packed
++            guard !spans.contains(where: { $0.overlaps(span) }) else { throw Failure.invalid }
++            spans.append(span)
++            guard size <= min(remaining, 8 << 20), size <= max(65536, packed*200) else { throw Failure.tooLarge }
++            remaining -= size
++            let bytes = try inflatePart(Array(b[offset..<offset+packed]), method, size)
++            let checksum = bytes.withUnsafeBufferPointer { crc32(0, $0.baseAddress, UInt32(size)) }
++            guard Int(checksum) == crc else { throw Failure.invalid }
++            if ["[Content_Types].xml","_rels/.rels","word/document.xml","word/footnotes.xml"].contains(path) {
++                guard size <= 4 << 20 else { throw Failure.tooLarge }
++                parts[path] = Data(bytes)
++            }
++        }
++        guard cursor == end, spans.reduce(0, { $0 + $1.count }) == directory,
++              let types = parts["[Content_Types].xml"], let links = parts["_rels/.rels"],
++              let body = parts["word/document.xml"] else { throw Failure.invalid }
++        let reader = WordFlow()
++        try reader.consume(types, root: "Types")
++        try reader.consume(links, root: "Relationships")
++        guard reader.docType, reader.docLink else { throw Failure.invalid }
++        try reader.consume(body, root: "document")
++        guard reader.hasBody, reader.hasText else { throw Failure.empty }
++        if !reader.references.isEmpty {
++            guard let notes = parts["word/footnotes.xml"] else { throw Failure.invalid }
++            try reader.consume(notes, root: "footnotes")
++            guard reader.references == reader.notes else { throw Failure.invalid }
++        }
++        var book = ImportedBook(name: name, paragraphs: reader.rows, language: nil)
++        book.wordHeadings = reader.headings
++        return book
++    }
++
++    private static func inflatePart(_ input: [UInt8], _ method: Int, _ size: Int) throws -> [UInt8] {
++        if method == 0 {
++            guard input.count == size else { throw Failure.invalid }
++            return input
++        }
++        var stream = z_stream()
++        guard inflateInit2_(&stream, -15, zlibVersion(), Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
++            throw Failure.invalid
++        }
++        defer { inflateEnd(&stream) }
++        var output = [UInt8](repeating: 0, count: size+1)
++        let result = input.withUnsafeBufferPointer { src in
++            output.withUnsafeMutableBufferPointer { dst -> Int32 in
++                stream.next_in = UnsafeMutablePointer(mutating: src.baseAddress)
++                stream.avail_in = UInt32(src.count)
++                stream.next_out = dst.baseAddress
++                stream.avail_out = UInt32(dst.count)
++                return inflate(&stream, Z_FINISH)
++            }
++        }
++        guard result == Z_STREAM_END, stream.total_out == size, stream.total_in == input.count else {
++            throw Failure.invalid
++        }
++        output.removeLast()
++        return output
++    }
++}
++
++private final class WordFlow: NSObject, XMLParserDelegate {
++    private let word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
++    private let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
++    private let package = "http://schemas.openxmlformats.org/package/2006/"
++    private var root = "", stack = [String](), count = 0, budget = 2 << 20
++    private var bad = false, text = "", level: Int?, note: Int?
++    private var table = 0, row = 0, column = 0, cell = [String]()
++    var hasBody = false, hasText = false, docType = false, docLink = false
++    var references = Set<Int>(), notes = Set<Int>()
++    private var defined = Set<Int>()
++    var rows = [String](), headings = [Int:Int]()
++
++    func consume(_ data: Data, root: String) throws {
++        guard !data.contains(0), let xml = String(data: data, encoding: .utf8),
++              !xml.contains("<!DOCTYPE"), !xml.contains("<!ENTITY"),
++              !xml.contains("<![CDATA[") else { throw ImportedBook.Failure.invalid }
++        // Strip the declaration only after validating its UTF-8 encoding. Never allow
++        // a second charset to reinterpret bytes after the DTD check above.
++        var content = xml[...]
++        if content.first == "\u{FEFF}" { content = content.dropFirst() }
++        if content.hasPrefix("<?xml") {
++            guard let header = content.prefix(256).range(of: "?>") else { throw ImportedBook.Failure.invalid }
++            let declaration = String(content[..<header.upperBound])
++            guard declaration.range(of: #"^<\?xml\s+version\s*=\s*(['"])1\.0\1(?:\s+encoding\s*=\s*(['"])UTF-8\2)?(?:\s+standalone\s*=\s*(['"])(?:yes|no)\3)?\s*\?>$"#,
++                                    options: [.regularExpression, .caseInsensitive]) != nil else { throw ImportedBook.Failure.invalid }
++            content = content[header.upperBound...]
++        }
++        guard !content.lowercased().contains("<?xml") else { throw ImportedBook.Failure.invalid }
++        self.root = root
++        let p = XMLParser(data: Data(content.utf8))
++        p.shouldProcessNamespaces = true
++        p.shouldResolveExternalEntities = false
++        p.externalEntityResolvingPolicy = .never
++        p.delegate = self
++        guard p.parse(), p.parserError == nil, !bad, stack.isEmpty else { throw ImportedBook.Failure.invalid }
++    }
++
++    private func stop(_ p: XMLParser) { bad = true; p.abortParsing() }
++    private func emit(_ line: String, _ p: XMLParser, heading: Int? = nil) {
++        guard !line.isEmpty else { return }
++        budget -= line.utf8.count
++        guard budget >= 0, rows.count < 20000, line.utf8.count <= 16384 else { stop(p); return }
++        if let heading { headings[rows.count] = heading }
++        rows.append(line)
++    }
++    func parser(_ p: XMLParser, didStartElement name: String, namespaceURI ns: String?,
++                qualifiedName: String?, attributes a: [String:String]) {
++        count += 1
++        guard count <= 150000, stack.count < 64, a.count <= 64 else { stop(p); return }
++        let parent = stack.last
++        if parent == nil {
++            let uri = root == "Types" ? package+"content-types" : (root == "Relationships" ? package+"relationships" : word)
++            guard name == root, ns == uri else { stop(p); return }
++        }
++        if root == "Types" || root == "Relationships" {
++            stack.append(name)
++            if parent == "Types", name == "Override", ns == package+"content-types", a["PartName"] == "/word/document.xml" {
++                guard !docType, a["ContentType"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml" else { stop(p); return }
++                docType = true
++            }
++            if parent == "Relationships", name == "Relationship", ns == package+"relationships", a["Type"] == office {
++                guard !docLink, a["TargetMode"] != "External", ["word/document.xml","/word/document.xml"].contains(a["Target"] ?? "") else { stop(p); return }
++                docLink = true
++            }
++            return
++        }
++        guard ns == word else { stack.append("_"); return }
++        let value = a["w:val"] ?? a["val"] ?? ""
++        switch name {
++        case "body":
++            guard parent == "document", !hasBody else { stop(p); return }
++            hasBody = true
++        case "p":
++            guard !stack.contains("p"), stack.contains("body") || stack.contains("footnote") else { stop(p); return }
++            text = ""; level = nil
++        case "pStyle" where parent == "pPr":
++            let key = value.lowercased().replacingOccurrences(of: " ", with: "")
++            if key == "title" || key == "标题" { level = 1 }
++            for n in 1...9 where key == "heading\(n)" || key == "标题\(n)" { level = n }
++        case "outlineLvl" where parent == "pPr":
++            if let n = Int(value), (0...8).contains(n) { level = n+1 }
++        case "tbl":
++            guard parent == "body" else { stop(p); return }
++            table += 1; row = 0
++        case "tr":
++            guard parent == "tbl" else { stop(p); return }
++            row += 1; column = 0
++        case "tc":
++            guard parent == "tr", column < 64 else { stop(p); return }
++            column += 1; cell = []
++        case "gridSpan","vMerge","hMerge","gridBefore","gridAfter","altChunk","object","txbxContent","del","moveFrom","moveTo":
++            stop(p); return
++        case "footnote":
++            guard parent == "footnotes", let n = Int(a["w:id"] ?? a["id"] ?? ""), defined.insert(n).inserted else { stop(p); return }
++            note = n
++        case "footnoteReference":
++            guard stack.contains("p"), root == "document", let n = Int(a["w:id"] ?? a["id"] ?? ""), n >= 0 else { stop(p); return }
++            references.insert(n); text += "〔脚注\(n)〕"
++        case "tab": text += "\t"
++        case "br","cr": text += "\n"
++        case "drawing","pict": text += "〔图形仅保留于原件〕"
++        default: break
++        }
++        stack.append(name)
++    }
++    func parser(_ p: XMLParser, foundCharacters string: String) {
++        guard stack.last == "t", stack.contains("p") else { return }
++        text += string
++        if root == "document" && !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { hasText = true }
++    }
++    func parser(_ p: XMLParser, didEndElement name: String, namespaceURI ns: String?, qualifiedName: String?) {
++        guard let tag = stack.popLast() else { stop(p); return }
++        guard ns == word else { return }
++        switch tag {
++        case "p":
++            let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
++            guard !line.isEmpty else { return }
++            if let n = note {
++                if references.contains(n) {
++                    notes.insert(n); emit("〔脚注\(n)〕"+line, p)
++                }
++            } else if stack.contains("tc") {
++                cell.append(line)
++            } else { emit(line, p, heading: level) }
++        case "tc":
++            let value = cell.isEmpty ? "（空）" : cell.joined(separator: "\n")
++            emit("表\(table) 第\(row)行 第\(column)列："+value, p)
++        case "footnote": note = nil
++        default: break
++        }
++    }
++}
+diff --git a/DuoReader/PDFVolume.swift b/DuoReader/PDFVolume.swift
+new file mode 100644
+index 0000000..a9cd550
+--- /dev/null
++++ b/DuoReader/PDFVolume.swift
+@@ -0,0 +1,238 @@
++import SwiftUI
++import Combine
++import CoreGraphics
++import PDFKit
++import CryptoKit
++
++// The catalog owns a byte-for-byte copy. Neither reader mode writes a PDF.
++enum VolumePDF {
++    enum Failure: Error { case protectedDocument, malformed, changed }
++
++    static func checked(_ bytes: Data) throws -> PDFDocument {
++        guard !bytes.isEmpty, bytes.count <= 128 << 20,
++              bytes.prefix(1024).range(of: Data("%PDF-".utf8)) != nil,
++              let pdf = PDFDocument(data: bytes) else { throw Failure.malformed }
++        guard !pdf.isEncrypted, !pdf.isLocked else { throw Failure.protectedDocument }
++        guard pdf.pageCount > 0, pdf.page(at: 0) != nil else { throw Failure.malformed }
++        return pdf
++    }
++
++    static func read(_ url: URL, id: String) throws -> Data {
++        let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
++        guard info.isRegularFile == true, info.isSymbolicLink != true, let size = info.fileSize,
++              size > 0, size <= 128 << 20 else { throw Failure.malformed }
++        let data = try Data(contentsOf: url)
++        guard data.count == size,
++              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == id
++        else { throw Failure.changed }
++        return data
++    }
++
++    // Never infer text from a rendered image. Require text-showing operators
++    // in the original page stream before asking PDFKit for searchable text.
++    // Nested form-only pages deliberately fall back to the original.
++    private static func showsText(_ page: CGPDFPage) -> Bool {
++        guard let table = CGPDFOperatorTableCreate() else { return false }
++        defer { CGPDFOperatorTableRelease(table) }
++        let found: CGPDFOperatorCallback = { _, info in
++            info?.assumingMemoryBound(to: Bool.self).pointee = true
++        }
++        for op in ["Tj", "TJ", "'", "\""] {
++            op.withCString { CGPDFOperatorTableSetCallback(table, $0, found) }
++        }
++        let stream = CGPDFContentStreamCreateWithPage(page)
++        defer { CGPDFContentStreamRelease(stream) }
++        var present = false
++        let scanned = withUnsafeMutablePointer(to: &present) { ptr -> Bool in
++            let scanner = CGPDFScannerCreate(stream, table, UnsafeMutableRawPointer(ptr))
++            defer { CGPDFScannerRelease(scanner) }
++            return CGPDFScannerScan(scanner)
++        }
++        return scanned && present
++    }
++
++    static func blocks(_ pdf: PDFDocument, page index: Int) -> [String] {
++        guard pdf.allowsCopying, let page = pdf.page(at: index), let ref = page.pageRef,
++              showsText(ref), let raw = page.string, raw.utf16.count <= 80_000,
++              !raw.unicodeScalars.contains(where: {
++                  $0.value == 0xFFFD || $0.value == 0xFFFC || $0.properties.generalCategory == .privateUse ||
++                  (CharacterSet.controlCharacters.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0))
++              }) else { return [] }
++        let lines = raw.components(separatedBy: .newlines).map {
++            $0.trimmingCharacters(in: .whitespaces)
++        }.filter { !$0.isEmpty }
++        // Avoid enabling reflow on a page with only a folio or a short watermark.
++        let letters = lines.map { $0.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count }
++        let distinct = Set(raw.unicodeScalars.filter { CharacterSet.letters.contains($0) })
++        guard distinct.count >= 6, letters.reduce(0, +) >= 32, (letters.max() ?? 0) >= 12 else { return [] }
++        return lines
++    }
++}
++
++private struct PDFOriginal: UIViewRepresentable {
++    let pdf: PDFDocument
++    let index: Int
++    func makeUIView(context: Context) -> PDFView {
++        let view = PDFView()
++        view.displayMode = .singlePage
++        view.displayBox = .cropBox
++        view.autoScales = true
++        view.document = pdf
++        if let page = pdf.page(at: index) { view.go(to: page) }
++        view.accessibilityIdentifier = "pdf-original"
++        return view
++    }
++    func updateUIView(_ view: PDFView, context: Context) {
++        if let page = pdf.page(at: index), view.currentPage !== page { view.go(to: page) }
++    }
++}
++
++struct PDFVolume: View {
++    let volume: OwnedVolume
++    let insets: EdgeInsets
++    let close: () -> Void
++
++    @EnvironmentObject private var store: CollectionStore
++    @State private var document: PDFDocument?
++    @State private var error: String?
++    @State private var anchor = Anchor()
++    @State private var lines: [String] = []
++    private struct Anchor: Codable, Equatable {
++        var page = 0
++        var reflow = false
++        var line: Int?
++        var points = 20
++    }
++    private var key: String { volume.storageKey + ".pdf-v1" }
++    private var flowing: Bool { anchor.reflow && !lines.isEmpty }
++
++    private func select(_ page: Int, in pdf: PDFDocument) {
++        guard (0..<pdf.pageCount).contains(page) else { return }
++        if page != anchor.page { anchor.line = nil }
++        anchor.page = page
++        lines = VolumePDF.blocks(pdf, page: page)
++        if let line = anchor.line, !lines.indices.contains(line) { anchor.line = nil }
++        var record = ReadingRecord.load(key: volume.storageKey, count: pdf.pageCount, store: .standard)
++        record.page = page
++        record.visit(ReadingWindow(count: pdf.pageCount, spread: false, anchor: page))
++        record.save(key: volume.storageKey, store: .standard)
++        save()
++    }
++
++    private func save() {
++        guard document != nil, let data = try? JSONEncoder().encode(anchor) else { return }
++        UserDefaults.standard.set(data, forKey: key)
++    }
++
++    private func load() async {
++        do {
++            let url = store.url(volume)
++            let digest = volume.id
++            let data = try await Task.detached(priority: .userInitiated) {
++                try VolumePDF.read(url, id: digest)
++            }.value
++            try Task.checkCancellation()
++            let pdf = try VolumePDF.checked(data)
++            if let saved = UserDefaults.standard.data(forKey: key),
++               let prior = try? JSONDecoder().decode(Anchor.self, from: saved) {
++                anchor = prior
++                anchor.points = min(34, max(16, anchor.points))
++            }
++            document = pdf
++            select(min(max(0, anchor.page), pdf.pageCount - 1), in: pdf)
++        } catch is CancellationError {
++            return
++        } catch VolumePDF.Failure.changed {
++            error = "馆内文件已变化，请重新导入。"
++        } catch {
++            self.error = "无法打开这份 PDF，请检查文件是否损坏或受保护。"
++        }
++    }
++
++    var body: some View {
++        VStack(spacing: 0) {
++            HStack {
++                Button { save(); close() } label: {
++                    Label("书架", systemImage: "chevron.backward").frame(minHeight: 44)
++                }.accessibilityIdentifier("owned-close")
++                Spacer()
++                if document != nil {
++                    Button("原版") { anchor.reflow = false }
++                        .disabled(!anchor.reflow).accessibilityIdentifier("pdf-fixed")
++                    Button("重排") { anchor.reflow = true }
++                        .disabled(lines.isEmpty || flowing).accessibilityIdentifier("pdf-reflow")
++                }
++            }.buttonStyle(.bordered).padding(.horizontal, 12)
++            if let pdf = document {
++                if flowing {
++                    ScrollView {
++                        LazyVStack(alignment: .leading, spacing: 12) {
++                            ForEach(lines.indices, id: \.self) { i in
++                                Text(lines[i]).font(.system(size: CGFloat(anchor.points), design: .serif))
++                                    .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
++                                    .accessibilityIdentifier("pdf-line-\(i)").id(i)
++                            }
++                        }.scrollTargetLayout().padding(20)
++                    }
++                    .scrollPosition(id: $anchor.line, anchor: .top)
++                    .id(anchor.page)
++                } else {
++                    PDFOriginal(pdf: pdf, index: anchor.page)
++                        .onReceive(NotificationCenter.default.publisher(for: .PDFViewPageChanged).receive(on: RunLoop.main)) { note in
++                            guard let view = note.object as? PDFView, view.document === pdf,
++                                  let current = view.currentPage else { return }
++                            let target = pdf.index(for: current)
++                            if target != anchor.page { select(target, in: pdf) }
++                        }
++                }
++                if lines.isEmpty {
++                    Text("本页无可靠文字层，仅可查看原版，未进行 OCR。")
++                        .font(.footnote).padding(6).accessibilityIdentifier("pdf-original-only")
++                } else if flowing {
++                    HStack {
++                        Text("仅重排文字，图表请看原版").font(.footnote)
++                        Spacer()
++                        Text("\(anchor.points) 磅")
++                            .font(.subheadline).monospacedDigit()
++                            .accessibilityIdentifier("pdf-size")
++                        HStack(spacing: 0) {
++                            Button { anchor.points = max(16, anchor.points - 2) } label: {
++                                Image(systemName: "minus").frame(minWidth: 44, minHeight: 44)
++                            }
++                            .accessibilityLabel("减小字号").accessibilityIdentifier("pdf-decrease")
++                            .disabled(anchor.points <= 16)
++                            Divider().frame(height: 20)
++                            Button { anchor.points = min(34, anchor.points + 2) } label: {
++                                Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
++                            }
++                            .accessibilityLabel("增大字号").accessibilityIdentifier("pdf-increase")
++                            .disabled(anchor.points >= 34)
++                        }
++                        .buttonStyle(.plain)
++                        .background(.quaternary, in: Capsule())
++                    }.padding(.horizontal, 12)
++                }
++                HStack {
++                    Button("上一页") { select(anchor.page - 1, in: pdf) }
++                        .disabled(anchor.page == 0).accessibilityIdentifier("pdf-back")
++                    Spacer()
++                    Text("第 \(anchor.page + 1) / \(pdf.pageCount) 页")
++                        .monospacedDigit().accessibilityIdentifier("pdf-page")
++                    Spacer()
++                    Button("下一页") { select(anchor.page + 1, in: pdf) }
++                        .disabled(anchor.page + 1 >= pdf.pageCount).accessibilityIdentifier("pdf-next")
++                }.frame(minHeight: 48).padding(.horizontal, 20)
++            } else if let error {
++                ContentUnavailableView(error, systemImage: "doc.badge.ellipsis")
++            } else {
++                Spacer()
++                ProgressView("正在校验原件")
++                Spacer()
++            }
++        }
++        .padding(insets)
++        .background(Color(uiColor: .systemBackground))
++        .task(id: volume.id) { await load() }
++        .onChange(of: anchor) { save() }
++    }
++}
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+index 652fb25..ad378ab 100644
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -47,7 +47,8 @@ struct ShelfDocumentPicker: UIViewControllerRepresentable {
+     func makeCoordinator() -> Coordinator { Coordinator(finish) }
+ 
+     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+-        let types = [UTType(filenameExtension: "epub") ?? .data, .plainText]
++        var types = [UTType(filenameExtension: "epub") ?? .data, .plainText, .pdf]
++        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
+         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+         picker.allowsMultipleSelection = true
+         picker.delegate = context.coordinator
+@@ -324,7 +325,7 @@ struct PersonalShelfView: View {
+                         }
+                     }
+                     if store.index.volumes.isEmpty {
+-                        Text("馆中有四本可读样书。星图书皮代表空位。选择本地文件、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
++                        Text("馆中有四本可读样书。星图书皮代表空位。选择本地 TXT、EPUB、PDF 或 DOCX、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
+                             .font(.caption).foregroundStyle(.secondary)
+                     }
+                     if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }
+@@ -506,10 +507,13 @@ struct PersonalShelfView: View {
+ // Keep the displayed paragraphs and provenance together across the opening transition.
+ struct VolumeSnapshot: Sendable {
+     let paragraphs: [String]
++    let wordHeadings: [Int:Int]
+     private let source: CollectionPassages.Source
+ 
+     static func open(_ source: CollectionPassages.Source) throws -> Self {
+         let url = source.file
++        // A PDF is rendered from its original pages, never as a UTF-8 snapshot.
++        guard url.pathExtension.lowercased() != "pdf" else { throw ImportedBook.Failure.invalid }
+         let limit = url.pathExtension.lowercased() == "epub" ? 128 << 20 : 8 << 20
+         guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+               size <= limit else { throw ImportedBook.Failure.tooLarge }
+@@ -519,7 +523,7 @@ struct VolumeSnapshot: Sendable {
+         guard digest == source.digest else { throw ImportedBook.Failure.invalid }
+         try Task.checkCancellation()
+         let parsed = try ImportedBook.openSnapshot(bytes, named: url)
+-        return Self(paragraphs: parsed.paragraphs, source: source)
++        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source)
+     }
+ 
+     func capture(_ index: Int, key: String, quote: String, terms: [String],
+@@ -682,7 +686,12 @@ struct VolumeText: View {
+                     ScrollView {
+                         LazyVStack(alignment: .leading, spacing: 16) {
+                             ForEach(paragraphs.indices, id: \.self) { i in
+-                                Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6)
++                                let heading = snapshot?.wordHeadings[i]
++                                Text(paragraphs[i])
++                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,
++                                                  weight: heading == nil ? .regular : .bold))
++                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)
++                                    .lineSpacing(6)
+                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+                                     .accessibilityIdentifier("owned-ink-\(i)")
+                                     .onTapGesture(count: 2) {
+@@ -708,6 +717,13 @@ struct VolumeText: View {
+                     .onChange(of: readingAnchor) {
+                         if let i = readingAnchor, !closing, lamp == nil { keep(i) }
+                     }
++                    .safeAreaInset(edge: .top, spacing: 4) {
++                        if volume.file.hasSuffix(".docx") {
++                            Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
++                                .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
++                                .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
++                        }
++                    }
+                     // Hidden system overlays can leave the reader with no top inset.
+                     // Protect the first line on both ordinary and citation entry.
+                     .padding(.top, max(0, 28 - insets.top))
+diff --git a/DuoReader/ShelfView.swift b/DuoReader/ShelfView.swift
+index 3ec50b0..e6eb00a 100644
+--- a/DuoReader/ShelfView.swift
++++ b/DuoReader/ShelfView.swift
+@@ -105,6 +105,13 @@ struct ContentView: View {
+                                 }
+                             }
+                             .transition(.identity)
++                        } else if let volume = book.owned, volume.file.hasSuffix(".pdf") {
++                            PDFVolume(volume: volume, insets: insets) {
++                                guard closing == nil else { return }
++                                closing = book
++                            }
++                            .allowsHitTesting(closing == nil)
++                            .accessibilityHidden(closing != nil)
+                         } else if let volume = book.owned {
+                             VolumeText(close: {
+                                 guard closing == nil else { return }

@@ -26,3 +26,18 @@
 ### 后续独立窄任务：原段索引采集的一致性
 
 `CollectionPassages.reconcile` 和 `original` 当前先读字节计算哈希，再从 URL 独立调用 `ImportedBook.open`，并用文件 stamp 保护。最终格式合并后建议评估将解析限定在已验证的同一份字节快照（`openSnapshot(bytes,named:)` 已存在）；配合源版本、取消竞态、修改中原件、非经验证的缓存命中与大文件内存上限，做独立测试。现在不修改公共产品源以免污染尚待验的独立候选。
+
+## 09:01 本地 Files 合并草案（不接入产品，2026-12-26）
+
+DOCX 在 [51870358595](https://github.com/jinzhx2026/duo-reader/actions/runs/51870358595) 已通过独立宿主矩阵、iOS XCTest 及私下原片复核（云端 AVFoundation 单独失败）；PDF 已在 [51867659659](https://github.com/jinzhx2026/duo-reader/actions/runs/51867659659) 自动全绿，而原片补验 [51874260171](https://github.com/jinzhx2026/duo-reader/actions/runs/51874260171) 正进行。当前不合并正式产品，先保留一个可重复核对的 **仅应用内 Files** 合并草案 `ci/format-candidates/combined-local.patch`，SHA-256 `ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b`。以上述 copy 基线为唯一输入，五个既有文件与一个新增 PDFVolume 的精确合并结果锁定，原始独立补丁及测试历史不变。
+
+三方合并实际出现 7 处冲突（Inbox 1、CollectionStore 5、PersonalShelf 1）；另外自动合并**会静默留下 DOCX 的 EPUB-only 128 MB 条件，把 PDF 错限制为 8 MB**，故显式调整为 TXT/DOCX 各 8 MB，EPUB/PDF 各 128 MB。四种扩展名的 Files 类型、入库收集、永久删除保留，复制选择器一直 asCopy:true；PDF 和 DOCX 各自原件验证及错误提示均保留，PDF 页级位置清理不丢失，两种阅读器的独立后像锁定，新 PDFVolume 包含已实际通过自动测试的 44 点字号 +/- 控件修订（后像 SHA-256 `8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3`）。现有系统分享仍只声明 EPUB/TXT，禁止将此草案解释为 Share、系统打开、原段索引或归档完整支持。
+
+在明确的开发 commit 运行：
+
+```sh
+python3 -B ci/format-candidates/check_combined.py --repo . --ref HEAD
+python3 -I -B -m unittest discover -s ci/format-candidates -v
+```
+
+精确基线、六路径补丁、后像摘要、无额外/链接文件及静态检查均通过（13 项离线回归），没有新 Swift 编译或合并后的 native UI 结果。必须在独立 PDF 原片门槛确认后才决定接入，接入后重新验证四种实际导入、格式大小边界、重复/取消及恢复。Share、出处索引、归档校验及 Duo 仍分阶段。开发分支正式产品此时保持原样。
