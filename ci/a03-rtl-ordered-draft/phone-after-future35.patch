@@ -1,0 +1,43 @@
+diff --git a/DuoReader/ContinuousReader.swift b/DuoReader/ContinuousReader.swift
+index 4592bc9..2e6060d 100644
+--- a/DuoReader/ContinuousReader.swift
++++ b/DuoReader/ContinuousReader.swift
+@@ -267,7 +267,7 @@ struct ContinuousReader: View {
+                             }
+                         }
+                         .padding(.bottom, max(8, insets.bottom))
+-                        .offset(x: region.offset)
++                        .offset(x: region.logicalOffset(rightToLeft: direction == .rightToLeft))
+                     }
+                 }
+             }
+diff --git a/DuoReader/ReaderLayout.swift b/DuoReader/ReaderLayout.swift
+index bb64914..513fd55 100644
+--- a/DuoReader/ReaderLayout.swift
++++ b/DuoReader/ReaderLayout.swift
+@@ -183,6 +183,12 @@ struct PaperToolRegion: Equatable {
+     let containerWidth: CGFloat
+     var width: CGFloat { max(0, maxX - minX) }
+     var offset: CGFloat { (minX + maxX - containerWidth) / 2 }
++
++    // Region coordinates are physical. SwiftUI reverses horizontal view
++    // positions in RTL; convert exactly once at the layout boundary.
++    func logicalOffset(rightToLeft: Bool) -> CGFloat {
++        rightToLeft ? -offset : offset
++    }
+ }
+ 
+ /// In reduced motion the entire comparison is either mounted, fully opaque,
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+index 8b21192..6bbf2a1 100644
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -336,7 +336,7 @@ struct ReaderScreen: View {
+                 }
+             }
+             .padding(.bottom, max(8, insets.bottom))
+-            .offset(x: region.offset)
++            .offset(x: region.logicalOffset(rightToLeft: direction == .rightToLeft))
+         }
+         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+     }

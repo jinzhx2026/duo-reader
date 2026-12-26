@@ -1,0 +1,80 @@
+{
+  "final30": {
+    "imported": {
+      "patch": "imported-after-final30.patch",
+      "post": {
+        "DuoReader/PersonalShelf.swift": "8fa290843598dd52e225839be8992267a213e8b94149b47a9f09420d9b3a0971"
+      },
+      "pre": {
+        "DuoReader/PersonalShelf.swift": "2a6d294be5cc2d2891e2a5e7e59faa8f854ce02dd8133d80a5ea4e02767c3b02"
+      },
+      "sha256": "571c01692ad89b6cb62c32a67f4859f0175801da3c42b4cc6a2111282f103825"
+    },
+    "phone": {
+      "patch": "@bare-phone",
+      "post": {
+        "DuoReader/ContinuousReader.swift": "fe7985d2c9726eaa1475b620423ee027bd41e8c10036a817ad0c97b8c8c56a71",
+        "DuoReader/ReaderLayout.swift": "66208d475a9026081367d4d42053dd44bdd6356cf8a0c23991e8eac11e33ac06",
+        "DuoReader/ReaderScreen.swift": "27538236e889cbedc3989f5ebf733b52494023aaf6ca956208edf3ac6275153e"
+      },
+      "pre": {
+        "DuoReader/ContinuousReader.swift": "7f2ab10e93712866d06366bd3636d7e049c7f29c6a9ad0354bf66a2920c46cea",
+        "DuoReader/ReaderLayout.swift": "833e5c771e77a8924e14a6cca8bf157911d4cbecee4c0fb9b0212a460acafc06",
+        "DuoReader/ReaderScreen.swift": "c2862ccf2417c1011a910e001abb9a146b69184cbca50119c70524da2ebf8832"
+      },
+      "sha256": "54541e0fc8543b8a031f0845a4670dfa4888b3d7607b4e8940703d688c92c5f2"
+    }
+  },
+  "final34": {
+    "imported": {
+      "patch": "imported-after-final34.patch",
+      "post": {
+        "DuoReader/PersonalShelf.swift": "088dab4d780cef788362bfbc9e12480e4d0e6d4f4919b47258c79eeb8bb57059"
+      },
+      "pre": {
+        "DuoReader/PersonalShelf.swift": "6fd3aa06e6bb3034ab912571a79e82b068610d75b6c5af87cc2a4ad36147c926"
+      },
+      "sha256": "d7bcdec2836416ccd2b2fc223950ecaf238dd1f89d959ae3a1414e32125ab4d6"
+    },
+    "phone": {
+      "patch": "phone-after-final34.patch",
+      "post": {
+        "DuoReader/ContinuousReader.swift": "b457289f3fe1c0f7e5afcbaac1e07c77eab3c0512ba16db127d4952dd72c6757",
+        "DuoReader/ReaderLayout.swift": "66208d475a9026081367d4d42053dd44bdd6356cf8a0c23991e8eac11e33ac06",
+        "DuoReader/ReaderScreen.swift": "27538236e889cbedc3989f5ebf733b52494023aaf6ca956208edf3ac6275153e"
+      },
+      "pre": {
+        "DuoReader/ContinuousReader.swift": "fdf83ca9a7fa3798f1be21c0f956649194a32b65ab70b85d66d0830d627f6aa6",
+        "DuoReader/ReaderLayout.swift": "833e5c771e77a8924e14a6cca8bf157911d4cbecee4c0fb9b0212a460acafc06",
+        "DuoReader/ReaderScreen.swift": "c2862ccf2417c1011a910e001abb9a146b69184cbca50119c70524da2ebf8832"
+      },
+      "sha256": "ad0fca7527f4a1e921922b175f77accf4b1c01aa4c92f017216ea85adde8e662"
+    }
+  },
+  "future35": {
+    "imported": {
+      "patch": "imported-after-final34.patch",
+      "post": {
+        "DuoReader/PersonalShelf.swift": "088dab4d780cef788362bfbc9e12480e4d0e6d4f4919b47258c79eeb8bb57059"
+      },
+      "pre": {
+        "DuoReader/PersonalShelf.swift": "6fd3aa06e6bb3034ab912571a79e82b068610d75b6c5af87cc2a4ad36147c926"
+      },
+      "sha256": "d7bcdec2836416ccd2b2fc223950ecaf238dd1f89d959ae3a1414e32125ab4d6"
+    },
+    "phone": {
+      "patch": "phone-after-future35.patch",
+      "post": {
+        "DuoReader/ContinuousReader.swift": "b457289f3fe1c0f7e5afcbaac1e07c77eab3c0512ba16db127d4952dd72c6757",
+        "DuoReader/ReaderLayout.swift": "66208d475a9026081367d4d42053dd44bdd6356cf8a0c23991e8eac11e33ac06",
+        "DuoReader/ReaderScreen.swift": "0a15a1036836b55a3dc5cb0a2e9c6a5e1bd3817b12302615e7de412ae2174b91"
+      },
+      "pre": {
+        "DuoReader/ContinuousReader.swift": "fdf83ca9a7fa3798f1be21c0f956649194a32b65ab70b85d66d0830d627f6aa6",
+        "DuoReader/ReaderLayout.swift": "833e5c771e77a8924e14a6cca8bf157911d4cbecee4c0fb9b0212a460acafc06",
+        "DuoReader/ReaderScreen.swift": "1b17f6ad410d28d03eb9f6eba44baffabd517b3416500bae206312754170ce6b"
+      },
+      "sha256": "f5da6cbd07ab1551c45ed60acff9c50c772817698028d22191b00f005e2c9f06"
+    }
+  }
+}
