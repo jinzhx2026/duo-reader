@@ -309,3 +309,12 @@ PDF 第三次 [实测 51864868081](https://github.com/jinzhx2026/duo-reader/acti
 ### 08:31 取消负例准备延续（2026-12-26）
 
 DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批次未获分配、未执行，仍不能记为通过。这次将 PDF 已实测成功的 readerRoot 阶段逻辑原样迁到 TXT 正式 Files 双取消负例；初次 80 秒、真实 Browse 后 45 秒、实际本机位置后 40 秒，唯一文件可见 60 秒，第二次选中后确认控件与关闭控件最多 35 秒。用例要求第一次不选，第二次选中但绝不按 Open，两次均须实际按取消、返回馆藏；两次回调计数、无导入回调、无原件/待处理入队/馆藏及录屏独立证据条件保持不变。新 `ci/d09/FilesCancelTests.swift` SHA-256 `3a7c1e6785eb3299b2162278f15c60303986b83c8c2a76ef3d7489d6855a154a`。实际当前复制模式基线的隔离准备和 20 项离线 D09 回归通过；没有新增产品改动，Swift/UI 仍待排期。历史工作流不重写、不触发；后续在无活动作业时为该新输入摘要及届时 HEAD/有效接收身份单独绑定。
+
+
+### 08:59 DOCX 实际解析和原生阅读验收通过，PDF 补齐原片（2026-12-26）
+
+[51870358595](https://github.com/jinzhx2026/duo-reader/actions/runs/51870358595)，精确候选 `1cc2f56a6563392f6fff5af75cfe4350dacd0343`。授权加密回执 ZIP SHA-256 `239012c0d128880d36113b0c48042df967d346b58b337c8fdba3822a6a93b367`、密文 `d450a6ce4b64240984b52a15958e63f9aeba2aad1fbfb6933aac135c7f665087`，新接收身份私下验证全部成员、原片及 run/commit，成功解密。macOS 宿主解析矩阵两正八反全部通过：两份合成原件均 11 段和标题 1/2 级，两入口一致、暂存字节不变；八反例两入口均 typed invalid，包括 CRC、路径、外链、重复、加密标志、XML、脚注及内容类型。不是实际密码文件的测试。iPhone 17/iOS 27.3/24C64 实际 XCTest 1/1，callback、byte_match、catalog、persisted_reading 全 true，handoff/created/selected/dismissed true、cancelled false，正式 Files 真实选件确认、唯一馆藏、11 段原文、表格/脚注、图形仅保留在原件中与原版暂不可用提示、朗读入口及关书重开原文均通过，设备清理确认。短样本一页，不宣称朗读实际发声或非零段落恢复。
+
+整体 CI 红仅因云端 AVFoundation 对 01-export 报 Incomplete decode（未产生云端 PTS），非产品编译/XCTest/解析矩阵失败。原始两段视频已私下全部核对哈希：293 帧/29.171667 秒、2463 帧/214.493333 秒，所有声明帧均由独立 FFprobe 解码，均为 1206×2622、PTS 严格递增，最大间隔 4.438333/19.356667 秒；独立 FFmpeg 严格全解码（-xerror、-err_detect explode，仅对丢弃输出重置 PTS，不改原片）两段均退出 0、stderr 空。抽帧看到系统保存、真实 Harbor 34 KB 选件/Open、馆藏、实际 11 段与标题、表格、脚注、占位、阅读工具、关书重开相同内容。不把抽查录像当作流畅度或完整原速验收；不篡改云端失败状态，不伪造 PTS。DOCX 独立功能及私下原片门槛通过，结合后仍需回归，不重复改解析器或 picker。
+
+下一项 [51874260171](https://github.com/jinzhx2026/duo-reader/actions/runs/51874260171) 只将前次已全绿的 PDF 候选工作流绑定当前开发分支、有效接收身份及单次触发（提交 `11d6ca1ccbdfe0ca078a870a94d752ae6c9ebdbe`）；所有原始代码/样本/断言源摘要不变，唯一公共免费 27.3 Mac 已分配并执行。用它补齐前次旧身份丢失的 PDF 原片，不重复修改已通过产品候选。两格式完全核验后按 FORMAT_INTEGRATION_273 分离正式合并、回归 EPUB/取消、Share 及 Duo 后续验收，不提前发布或改 main。仓库私有化仅在全部验收和公共专用作业关闭之后；届时核对公共 fork 状况，不假定已有。
