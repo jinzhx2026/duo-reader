@@ -1,0 +1,33 @@
+# 知树阅读 27.3 · 持续接续与最小验收矩阵
+2026-12-26 17:37（UTC+8）快照；基线 `ed2b2c714c72b3cab420eded90fb7dcf50a6a61a`。正式产品 `1cede001a6f0767e31b81f4980e47b206ff31c60` 的五产品路径未改。本矩阵补充 [最新交接](../../HANDOFF_TAKEOVER_273.md)、[原接续方案](DUO_273_RESUME_PLAN.md)，不更改 ROADMAP 50 项历史统计。历史记录、当前功能实测、原始取证验收、真机是不同层级。
+
+## 当前原生收口与优先队列
+
+| 范围 | 实际已取得的证据 | 仍需验证 |
+| --- | --- | --- |
+| TXT、DOCX、单册 PDF | [TXT 51900017492](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492) 80 B 两段、原始账本复核；[DOCX 51902245237](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237) 34090 B、11 段、表/脚注、原件保留与重开；[PDF 51877895414](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 单书原版/22 磅重排、扫描页、非零页级重开，精确组合已接入正式产品 | 不重复已通过的单件导入；DOCX 短件不等于非零锚，PDF 不等于 OCR/原段/双册隔离；朗读入口不是实际声音 |
+| EPUB、双 PDF | [EPUB 51884295570](https://github.com/jinzhx2026/duo-reader/actions/runs/51884295570) 真实导入/spine/16段、落盘非零但重新打开第一段；[51887571372](https://github.com/jinzhx2026/duo-reader/actions/runs/51887571372) 候选真实恢复，原始时间轴失败；[51890596795](https://github.com/jinzhx2026/duo-reader/actions/runs/51890596795)、[51894122248](https://github.com/jinzhx2026/duo-reader/actions/runs/51894122248) 及[双PDF 51909669528](https://github.com/jinzhx2026/duo-reader/actions/runs/51909669528) 第二次归架后真实 personal-shelf AX 命中无效，尚未重开 | 先分别用 `ci/epub-ax-workflow-draft`（EPUBRootTests/testExportEPUBSpineAndReopen）和 `ci/pdf-ax-workflow-draft`（PDFDualRootTests/testTwoBooksRemainIndependent）严格原样观察实际控制/按钮几何。根据结果只选择 `ci/shared-return-candidates` 一个差异，不坐标绕过，不将未重开称作保存失败。EPUB [51925440287](https://github.com/jinzhx2026/duo-reader/actions/runs/51925440287) 未分配取消，无步骤/日志/回执，不算产品结果 |
+| Duo 封闭及展开 | [51913475462](https://github.com/jinzhx2026/duo-reader/actions/runs/51913475462)、[51923635364](https://github.com/jinzhx2026/duo-reader/actions/runs/51923635364) 真闭合、466×678pt、1398×2034、真实文件选择/80 B/原文通过，原 HEVC 重复编码 PTS，整体 FAIL；另一次 UI 独立失败，不跨运行拼片 | 当前独立原生 [H264 51928614769](https://github.com/jinzhx2026/duo-reader/actions/runs/51928614769) 已分配，Set up job 完成、Verify and encrypt 执行中，尚无本轮 UI、样本解码或回执结论。只在闭合证据收口后用 `ci/duo-transition-workflow-draft`（FilesRootTests/testDuoTXTTransition）实际同会话外→内→外，不称半折、倒扣或真机 |
+| 双取消 | [51921129014](https://github.com/jinzhx2026/duo-reader/actions/runs/51921129014) 两次真实取消委托、无入馆/空馆藏、独立原片通过；Swift decoder 编译超时导致整体 FAIL | `ci/cancel-decoder-workflow-draft` 新鲜预编译，完整云端解码门槛不变；不补写旧结果 |
+| 系统 Share/Open 与冷重启 | 既有真实本机 TXT/DOCX/PDF 没有覆盖独立 OS association、extension 或进程重启；原 Share 测试在 Browse location row 可能误认真实根 | 独立真实 TXT 入口先完成；真实选件/UTI、归档且无待处理、明确 terminate→notRunning→正常重新 launch、再读原文、原件与唯一条目不重复。其后只扩充尚未经验证的格式，避免 smoke 和 matrix 重复跑同一路径；真实 provider basename/UTI 不合时收集失败诊断，不降条件 |
+
+## 历史范围只保留原证据，不扩大
+
+- B04–B10：[内屏首次开书 51712820735](https://github.com/jinzhx2026/duo-reader/actions/runs/51712820735) 后背景渐退、真实 180° LCD-1 与双页原文；[51709939422](https://github.com/jinzhx2026/duo-reader/actions/runs/51709939422) 中间角度可见但背景跳黑。参见 [内屏测试](DUO_273_INNER_FIRST_OPEN.md) 及最新交接。12-25 已有外屏正反翻、短拖、固定样书的 1/3/7/6 双侧叠页和红丝带归架/退签证据；B05/B06 只几何/自动化，B09 固定样书；不同书位、纸色连续、减弱动态、硬件触感另验。不重复完整旧轨迹。
+- B11/A08：历史 [内屏稳定左卡右句及关闭恢复双页](https://codemagic.io/app/6b2cd8db02fc83e8b9f15151/build/6b2d05f62ec2fb6a1d443f63) 已有分项；普通书本实际展开、折回和约90°半折保句与 **Atlas 打开时** 实际切屏不同。ReadingModeVideoTests/FolioTests 的 fixture 对照只能算模拟布局。
+- E06/F05：[Duo 51237921710](https://github.com/jinzhx2026/duo-reader/actions/runs/51237921710)、[iPhone 17 51234298430](https://github.com/jinzhx2026/duo-reader/actions/runs/51234298430)、[集成 Duo 51245819993](https://github.com/jinzhx2026/duo-reader/actions/runs/51245819993) 有隔离宽段驻留、重启、等长换件拒绝/还原和记录不改证据。未完整重看原片，存在约60秒 VFR 间隔；[51250580101](https://github.com/jinzhx2026/duo-reader/actions/runs/51250580101) 早 background 缺口。不把 seeded 路径当两册真正 Files 现场采集。
+- F02/F05：[50864493022](https://github.com/jinzhx2026/duo-reader/actions/runs/50864493022)、[50870601277](https://github.com/jinzhx2026/duo-reader/actions/runs/50870601277)、[50876178625](https://github.com/jinzhx2026/duo-reader/actions/runs/50876178625) 历史按书第20段、错版本/未访/等长变更/退馆拒绝恢复、同名主题切书/邻点返回、记录不改；隔离自编 EPUB、预置记录和故障控件，不是两册实际 Files。现有 AtlasSourceCheck/VolumeSnapshot 核原件摘要、访问、版本与原段。恢复 fileExists 缺口是独立 `ci/archive-transaction-draft`；不宣称已产生假引文。
+- F03 历史169册21632段及取消/失效探针不支持全局改造；F04固定词义旧专项、旧中断和 Metal 未过，不为绕过而停3D；E07端侧模型与撤回未集成。共现不等于语义推理、自动合并。PDF仅页级，DOCX原段候选独立验。
+
+## 当前依赖门槛后的三个最小、不同的原生用例
+
+1. **真实同句与批注 / DOCX 原段出处分别验收。** `ci/txt-passage-d09/FilesPassageTests.swift`（FilesRootTests/testExportPickSearchAndRead）、`ci/txt-passage-workflow-draft`。实际80 B Files→不存在的查询→唯一第二段“木船绕过浅滩，驶向灯塔。”及邻段→真实 passage-read→双击该源、保存/重开批注；独立 host 核真实 reading record/paragraph/quote/revision。不是再跑单纯导入。另用 `ci/docx-provenance-native`（DOCXProvenanceTests/testRealFilesSearchTamperRestore）及 `ci/docx-provenance-workflow-draft`：实际34090 B→D09原段→同长度合法 ZIP 元数据修改拒绝→恢复且进度不改；单连续严格原始账本。通过后才评估 DOCX 知识树。
+2. **纸页 + 原生 Duo 星图打开时折展仍保同一句。** 固定《雾港来信》外屏实际第2页完整句→真实180°内屏稳定1/2→打开独立左卡右句→星图仍开启时真正折回→外屏单第2页、面板收起→再展开默认1/2与原句→重开/关闭星图锚不变。复用 `DuoReaderUITests/ShelfAtlasTests.swift` testShelfInnerAtlasPage2（anchor=2、951×669、左卡右句、无重复 ink）与 testShelfFoldPage2 原生 hinge/settled；`ci/record_shelf76.py` 12-atlas-inner、`ci/record_duo.py`、`ci/duo-transition-d09/{transition_host.py,decode.swift}` 双LCD映射/配对门槛作代码参考，不复用不同用例回执。ReaderScreen.onChange(layout.spread) 重置 mode/panel/showAtlas 保留 record.page 是待验合同。只证明实测稳定状态；动画期间切屏另需真实共同时间锚证明尚未结束，禁止 -foldDuringExit、-switchLab 或固定等待冒充。真正两原片、逐样本时间/尺寸及动作原速复核；关键中间帧缺失则标未证实。不重复已证稳定开合、普通 fold、inner-first。
+3. **两册实际 Files 导入后的知识树出处。** 依赖 EPUB 真归架/非零及 TXT 真同句。复用 `ci/d09/FilesRootTests.swift` 与 donor；`ci/epub-d09/EPUBRootTests.swift` 与 build_fixture.py，真实导入 OrbitHarbor.txt(80 B) 和 PocketOrbit.epub(5481 B、16段)，实际可见段驻留并由 host 实读 capturedRevision/dwellRevision、完整段、段号，1.4s 仅门槛不能独立证明。共同主题“灯塔”，明确排除样书来源；真实 library-atlas/topic-index/tree-entry-灯塔，切换两册出处，按书目录 atlas-book-<digest>、atlas-passage-<observed index> 与真实 citation-original/citation-book/段号/实际 import-1 ID，保持层级、焦点、位置，前后真实 record/paragraph 不改。主题引用按 KnowledgeMap.quote(for:) 验，按书原段才要求完整段。复用 `ci/BookSourceTests.swift/testRoundTrip`、`ci/TopicReturnTests.swift/testReturn` 真 selector/拒绝/返回断言；不运行 `ci/book_sources.py`/ `ci/topic_return.py` 预置记录或 fixture-archive/recover。先验两册现场采集、切出处、按书返回，实际归档恢复与等长变更拒绝另批（先独立 archive transaction）。不额外扩大视觉/聚类/大库故障。
+
+## 原生激活和停止规则
+
+- 真正 27.3 Xcode 27C47 / iOS 24C64；Duo iPhone19,4 实际 hinge/LCD，普通机独立对照。一次只激活一个免费共享 Mac 任务，不降级、不买额度、不碰 main、不发布 IPA；其余可并行做不同离线候选和审查。
+- 每次以实际最新父提交锁定正式产品、支持文件、用例、真实工具链和有限历史深度；独立新工作流/专用证据白名单；旧 `.github/workflows/shelf-atlas-273.yml` / `codemagic.yaml` 仅作历史参考（曾传明文 evidence），不直接激活。
+- 新工作流唯一公共 artifact 为当前 v3 接收方密文 object.age；不公开原始录像、诊断明文或密钥。原生录制完整实际 encoded sample-table、逐帧 PTS、独立解码、尺寸/SHA、原速实际动作；双屏时窗不等于光学同步。只有真实成功及严格原片证据才能验收；失败区分 UI/设备/原始重复/解码器/分配，不反复提交同一未分配例、不拼不同运行的录像。
+- 本快照无新原生或私下回执复核；实际运行及结论以最新交接和证据为准。
