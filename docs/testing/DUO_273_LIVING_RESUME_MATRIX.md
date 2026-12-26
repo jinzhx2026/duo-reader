@@ -162,3 +162,6 @@
 ## 04:16 A03 实际修订验收成功（2026-12-27）
 
 - [51999533524](https://github.com/jinzhx2026/duo-reader/actions/runs/51999533524) terminal SUCCESS，实际iPhone17/iOS27.3/24C64，testAsymmetricPhoneLTRAndRTL 1/1；旧LTR collapsed x328保持，新RTL collapsed x458（安全起点366）和固定7项/RTL连续8项实际AX尺寸/位置、设置、收起、pin sheet往返、原页/offset锚均过；合成400×360 viewport，不是真实Duo、Files或传感器。双摘要、准确A03-GEO-1 pass、附加实际三源码后像绑定、专用UUID清理及原始gate全部认证通过。51/147原帧严格PTS/独立完整解码（无原片修改），逐帧核关键实际画面顺序，最大间隔20.655/22.048秒；不称完整流畅度。专项普通phone几何验收完成，正式产品未合入。下一个独立D10 V7，随后最新精确36路径strict compile；同一时间只有一台免费Mac。
+
+- D05 `ci/d05-native-ui-draft` 独立普通手机分类草稿原生候选：精确既有D05产品2路径 + 新XCTest（共3）；实际普通分类操作的空白/空格/25字符拒绝与24字符边界、Return/Cancel不保存、实际明确保存产生唯一UUID与关键词规范化、大小写重复与有效编辑取消、同进程重进保存分类和合成双书原始架位不变。根独立源码3/3、既有5项合成回归通过。单窗口modal无可达的自然旧编辑冲突，未伪造；不是冷启动/实际UI/原片/物理验收。独立runner和严格原片回执另行审核。
+- D06 `ci/d06-permission-runner-draft` 独立真实拒绝候选的严格原生runner/回执源冻结（6文件）：精确31源输入、两真实HEVC原片、预编译解码器、实际OS拒绝与同进程close/reopen清理、实际原始被动审计、精确生成plist/SwiftFileList/实际UUID、D06-PERMISSION-1独立加密原片回执；根独立3/3隔离真实源码及合成回执/反例通过。仍需独立审查、外层workflow预检和未来单次真实Mac；无真实权限/原片/编译新增结论。
