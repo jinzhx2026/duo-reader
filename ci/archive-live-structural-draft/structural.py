@@ -1,0 +1,222 @@
+"""D10 structural native receipt v2 candidate. No auto-run, no visual acceptance."""
+import hashlib,io,json,math,os,re,stat,subprocess as sp,sys,tarfile,tempfile,types
+from pathlib import Path
+KIND='archive-live-structural';VERSION='D10-ARCHIVE-2';CASE='DuoReaderUITests/ArchiveLiveRestoreTests/testArchiveRecoverRealTXT'
+RECIPIENT='age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg'
+PINS={'ci/archive-live-lifecycle-draft/lifecycle.py':'9affe0f2d0c6208b9134405678aacb6ba8654eecfe7608ef8855cefb94295d9e','ci/archive-live-receipt-draft/state_pack.py':'b9789b16d2bc8fab97998eb0bca51bb293798983b77e94cbbe956972022dea62','ci/archive-live-host-draft/host.py':'944a4844e2176b86a91bf827d4d1aa096329a7bbfb84953945d8aa4c26e66699','ci/archive-live-host-draft/original.py':'3671d6125f601c0ec24692c52eb394c399d7bfe3d9f860626ef273fca291cec6'}
+ALLOW={'archive-state.json':56<<20,'01-archive.mp4':1<<30,'pts.txt':64<<20,'decoder.json':4096,'lifecycle.json':64<<10,'cleanup.json':4096,'native-summary.json':2<<20,'native-tests.json':2<<20,'source-manifest.json':2<<20,'binary-pins.json':64<<10,'phone.json':4096,'displays.txt':64<<10,'record.log':4<<20,'xctest.log':32<<20,'structural.json':64<<10}
+
+def need(ok,msg):
+    if not ok:raise ValueError(msg)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def unique(rows):
+    d={}
+    for k,v in rows:need(k not in d,'duplicate json');d[k]=v
+    return d
+def canonical(v):return json.dumps(v,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+def number(v):need(type(v) in (int,float) and math.isfinite(v),'invalid epoch');return v
+def source(repo,name):
+    p=repo/name;need(p.resolve()==p and p.is_file(),'unsafe support source');b=p.read_bytes();need(sha(b)==PINS[name],'reviewed support drift');return b
+def module(repo,name):
+    p=repo/name;m=types.ModuleType('d10_structural_'+p.stem);m.__file__=str(p)
+    exec(compile(source(repo,name),str(p),'exec'),m.__dict__);return m
+def modules(repo):
+    h=module(repo,'ci/archive-live-host-draft/host.py');l=module(repo,'ci/archive-live-lifecycle-draft/lifecycle.py');s=module(repo,'ci/archive-live-receipt-draft/state_pack.py')
+    # original imports host; bind only pinned host in temporary import slot.
+    old=sys.modules.get('host');sys.modules['host']=h
+    try:o=module(repo,'ci/archive-live-host-draft/original.py')
+    finally:
+        if old is None:sys.modules.pop('host',None)
+        else:sys.modules['host']=old
+    return h,l,s,o
+
+def actual_tests(raw,summary,phone):
+    # Apple xcresulttool modern tree; unrecognized schema fails closed.
+    obj=json.loads(raw,object_pairs_hook=unique);need(type(obj) is dict and type(obj.get('testNodes')) is list,'native test tree schema')
+    leaf=[]
+    def walk(n,ancestors,depth):
+        need(type(n) is dict and depth<12 and type(n.get('nodeType')) is str,'native test node schema')
+        k=n['nodeType'];children=n.get('children',[]);need(type(children) is list,'native test children')
+        if k=='Test Case':
+            need(not children,'unexpected test case children');leaf.append((n,ancestors));return
+        need(k in ('Test Plan','Unit test bundle','UI test bundle','Test Suite','Test Target','Test Bundle') and children,'unexpected native tree node')
+        for c in children:walk(c,ancestors+[n],depth+1)
+    for n in obj['testNodes']:walk(n,[],0)
+    need(len(leaf)==1,'not exactly one actual case');n,parents=leaf[0]
+    ident=n.get('nodeIdentifier');need(type(ident) is str and ident.removesuffix('()')==CASE.split('/',1)[1] and n.get('result')=='Passed','wrong actual case or result')
+    need(any(p.get('name')=='DuoReaderUITests' or p.get('nodeIdentifier')=='DuoReaderUITests' for p in parents),'wrong actual test target')
+    # Device binding comes independently from exact sole summary configuration.
+    c=summary.get('devicesAndConfigurations');need(type(c) is list and len(c)==1,'ambiguous XCTest device')
+    row=c[0];d=row['device'];expected=dict(deviceId=phone['udid'],deviceName=phone['name'],modelName='iPhone 17',architecture='arm64',osVersion='27.3',osBuildNumber='24C64',platform='iOS Simulator')
+    need(all(d.get(k)==v for k,v in expected.items()),'actual XCTest device mismatch')
+    counts=dict(passedTests=1,failedTests=0,skippedTests=0,expectedFailures=0)
+    need(summary.get('result')=='Passed' and type(summary.get('totalTestCount')) is int and summary['totalTestCount']==1 and all(type(x.get(k)) is int and x[k]==v for x in (row,summary) for k,v in counts.items()),'actual XCTest outcome mismatch')
+    return n.get('nodeIdentifier')
+
+def evaluate(repo,out,commit,*,capture=False):
+    repo=Path(repo).resolve();out=Path(out).resolve();h,l,s,o=modules(repo);h.private_dir(out)
+    need(re.fullmatch(r'[0-9a-f]{40}',commit) and l.git(repo,'rev-parse','HEAD').decode().strip()==commit,'exact source commit required')
+    def raw(n):return h.read(out,out/n,ALLOW[n])
+    def obj(n):return json.loads(raw(n),object_pairs_hook=unique)
+    manifest=obj('source-manifest.json')
+    with tempfile.TemporaryDirectory(prefix='d10-source-replay-') as d:
+        need(l.prepare(repo,Path(d).resolve()/'build')==manifest,'source manifest mismatch')
+    phone=obj('phone.json');u=h.uid(phone['udid']);name=phone['name'];h.uid(name.removeprefix('DuoArchive-'))
+    need(set(phone)=={'udid','name','case','model','ios','display','pixels'} and name.startswith('DuoArchive-') and phone['case']==CASE and phone['model']=='iPhone18,3' and phone['ios']=='27.3' and phone['pixels']==[1206,2622] and l.panel(raw('displays.txt').decode())==phone['display'],'actual phone identity')
+    clean=obj('cleanup.json');need(clean==dict(cleanupConfirmed=True,created=True,udid=u,name=name),'exact cleanup unconfirmed')
+    pins=obj('binary-pins.json');need(set(pins)=={'apps','pluginSHA256','planSHA256'} and set(pins['apps'])=={h.BUNDLE,h.RUNNER,h.DONOR} and all(h.digest(x) for x in (*pins['apps'].values(),pins['pluginSHA256'],pins['planSHA256'])),'binary pins')
+    state=obj('lifecycle.json');need(set(state)=={'case','events','diagnosticCompleted','acceptance','name','udid'} and state['case']==CASE and state['name']==name and state['udid']==u and state['diagnosticCompleted'] is True and state['acceptance']=='not-evaluated','lifecycle incomplete')
+    ev=state['events'];need([e.get('event') for e in ev]==['created','record-request','record-ready','test-start','test-exit','record-stop','state-replay'],'actual lifecycle order')
+    ts=[number(e['epoch']) for e in ev];need(all(a<b for a,b in zip(ts,ts[1:])),'actual lifecycle chronology')
+    need(ev[0]['udid']==u and ev[0]['name']==name and ev[1]['display']==phone['display'] and ev[1]['codec']=='hevc' and ev[3]['case']==CASE and ev[4]['status']==0 and ev[6]['scope']=='read-only-state-only' and ev[6]['checkpoints']==5,'event identity')
+    need(all(type(ev[i]['pid']) is int and ev[i]['pid']>0 for i in (1,3)) and ev[1]['pid']!=ev[3]['pid'],'process identity')
+    need(raw('record.log').count(b'Recording started')==1,'actual recorder readiness')
+    summary=obj('native-summary.json')
+    if capture:
+        bundle=out/'Phone.xcresult';h.exact_path(bundle,out);need(bundle.is_dir(),'missing actual native result')
+        need(not (out/'native-tests.json').exists(),'stale actual test tree')
+        b=sp.check_output(['xcrun','xcresulttool','get','test-results','tests','--path',str(bundle)],timeout=60,stderr=sp.DEVNULL);h.store(out,out/'native-tests.json',b,ALLOW['native-tests.json'])
+    case_id=actual_tests(raw('native-tests.json'),summary,phone)
+    # Exact actual invocation and test start/pass, independent of result tree.
+    log=raw('xctest.log').decode();import shlex
+    commands=[]
+    for line in log.splitlines():
+        line=line.strip()
+        if re.search(r'(?:^|/)xcodebuild test-without-building(?: |$)',line):
+            a=shlex.split(line)
+            if Path(a[0]).name=='xcodebuild' and a[1:2]==['test-without-building']:commands.append(a)
+    need(len(commands)==1,'actual invocation absent');a=commands[0]
+    need([x for x in a if x.startswith('-only-testing:')]==['-only-testing:'+CASE],'actual invocation case')
+    for k,v in (('-destination','platform=iOS Simulator,id='+u),('-parallel-testing-enabled','NO')):need(a.count(k)==1 and a[a.index(k)+1]==v,'actual invocation device')
+    for k,v in (('-xctestrun','DuoReader_iphonesimulator27.3-arm64.xctestrun'),('-resultBundlePath','Phone.xcresult')):need(a.count(k)==1 and Path(a[a.index(k)+1]).name==v,'actual invocation path')
+    cases=re.findall(r"(?m)^\s*Test Case '([^']+)' (started|passed|failed|skipped)[^\n]*$",log)
+    expected='-[DuoReaderUITests.ArchiveLiveRestoreTests testArchiveRecoverRealTXT]';need(cases==[(expected,'started'),(expected,'passed')],'actual exact test lifecycle')
+    identity=dict(udid=u,name=name,binaries=pins['apps'],plugin_sha=pins['pluginSHA256'])
+    if capture:
+        packed=s.packed(repo,out,**identity);h.store(out,out/'archive-state.json',packed,ALLOW['archive-state.json'])
+        o.decode_original(repo,out)
+    replay=s.unpacked(repo,raw('archive-state.json'),**identity);times=replay['checkpointEpochs']
+    need(json.loads(canonical(times))==ev[6]['checkpointEpochs'] and replay['checkpoints']==5,'actual replay/lifecycle mismatch')
+    start=number(summary['startTime']);finish=number(summary['finishTime']);need(ts[2]<=ts[3] and ts[3]-2<=start<finish<=ts[4]+2<ts[5]+2,'actual test window')
+    for t,captured,observed in times.values():need(start-2<=t<=captured<=observed<=finish+2,'actual checkpoint test window')
+    sample=o.verify_samples(repo,out,recorded_identity=ev[5]['original'])
+    pts=o.rows(raw('pts.txt'));need(pts[-1]-pts[0]>=finish-start-2 and pts[-1]-pts[0]<=ts[5]-ts[1]+5,'original duration/test window mismatch')
+    return dict(version=VERSION,case=CASE,commit=commit,udid=u,name=name,nativeTest=case_id,checkpoints=5,original=ev[5]['original'],samples=sample['samples'],cleanupConfirmed=True,visualReview='pending',scope='structural-native-only')
+
+def pack_stream(out,stream,run,commit,*,report,reason=None):
+    """Internal stream packer, no plain archive path. Sender calls evaluate first."""
+    need(type(run) is str and re.fullmatch(r'[0-9]{1,20}',run) and re.fullmatch(r'[0-9a-f]{40}',commit),'receipt identity')
+    outcome='native-pass' if report is not None else 'fail'
+    if report is not None:
+        need(report.get('version')==VERSION and report.get('case')==CASE and report.get('commit')==commit and report.get('visualReview')=='pending' and report.get('scope')=='structural-native-only' and reason is None,'structural report scope')
+    else:need(reason in ('native-lifecycle-incomplete','native-structural-gate-failed'),'failure reason')
+    out=Path(out).resolve();need(out.is_dir() and out.stat().st_mode&0o077==0,'private evidence root')
+    files={};missing=[];root=os.open(out,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        with tarfile.open(fileobj=stream,mode='w|') as tar:
+            for name,limit in ALLOW.items():
+                if name=='structural.json':
+                    if report is None:missing.append(name);continue
+                    b=canonical(report);need(len(b)<=limit,'report bound');item=tarfile.TarInfo(name);item.size=len(b);item.mode=0o600;tar.addfile(item,io.BytesIO(b));files[name]={'bytes':len(b),'sha256':sha(b)};continue
+                try:fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=root)
+                except FileNotFoundError:
+                    need(outcome=='fail','required evidence missing');missing.append(name);continue
+                with os.fdopen(fd,'rb') as f:
+                    a=os.fstat(fd);need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and 0<=a.st_size<=limit,'unsafe evidence input')
+                    if not a.st_size:
+                        need(outcome=='fail','required evidence empty');missing.append(name);continue
+                    class HashReader:
+                        def __init__(self):self.d=hashlib.sha256();self.n=0
+                        def read(self,n):
+                            b=f.read(n);self.d.update(b);self.n+=len(b);return b
+                    reader=HashReader();item=tarfile.TarInfo(name);item.mode=0o600;item.size=a.st_size;tar.addfile(item,reader);z=os.fstat(fd)
+                    need(reader.n==a.st_size==z.st_size and (a.st_ino,a.st_dev,a.st_ctime_ns,a.st_mtime_ns)==(z.st_ino,z.st_dev,z.st_ctime_ns,z.st_mtime_ns),'evidence changed during stream')
+                    files[name]={'bytes':reader.n,'sha256':reader.d.hexdigest()}
+            need(files and (outcome=='fail' or not missing),'incomplete evidence pack')
+            m=dict(version=VERSION,kind=KIND,case=CASE,run=run,commit=commit,result=outcome,visualReview='pending' if report else 'not-evaluated',reason=reason,files=files,missing=sorted(missing))
+            b=canonical(m);item=tarfile.TarInfo('manifest.json');item.mode=0o600;item.size=len(b);tar.addfile(item,io.BytesIO(b))
+    finally:os.close(root)
+    return m
+
+def seal(repo,out,cipher,run,commit,*,age='age',native_failed=False):
+    """Future explicit sender only; no age invocation in offline tests.
+    Return ciphertext-only technical outcome. No optical acceptance or upload.
+    """
+    repo,out,cipher=map(lambda p:Path(p).resolve(),(repo,out,cipher));need(not cipher.exists() and not cipher.is_relative_to(repo) and not cipher.is_relative_to(out),'fresh disjoint ciphertext')
+    need(cipher.parent.is_dir() and cipher.parent.stat().st_mode&0o077==0,'private ciphertext directory')
+    report=None;reason='native-lifecycle-incomplete' if native_failed else None
+    if not native_failed:
+        try:report=evaluate(repo,out,commit,capture=True)
+        except (ValueError,RuntimeError,OSError,KeyError,TypeError,IndexError,sp.SubprocessError):reason='native-structural-gate-failed'
+    fd=os.open(cipher,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    try:
+        with os.fdopen(fd,'wb') as dest:
+            p=sp.Popen([age,'-r',RECIPIENT],stdin=sp.PIPE,stdout=dest,stderr=sp.DEVNULL)
+            try:
+                m=pack_stream(out,p.stdin,run,commit,report=report,reason=reason)
+                p.stdin.close();need(p.wait(timeout=180)==0,'age sender failed');dest.flush();os.fsync(dest.fileno())
+            finally:
+                if p.poll() is None:p.kill();p.wait(timeout=15)
+        # Re-evaluate after streaming to refuse changed accepted facts. Also
+        # independently hash every current packed input vs emitted manifest.
+        if report is not None:need(evaluate(repo,out,commit,capture=False)==report,'structural evidence changed')
+        for name,descriptor in m['files'].items():
+            if name=='structural.json':continue
+            path=out/name;fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            with os.fdopen(fd,'rb') as f:
+                a=os.fstat(fd);need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and a.st_size==descriptor['bytes'],'packed file changed');d=hashlib.sha256()
+                for b in iter(lambda:f.read(1<<20),b''):d.update(b)
+                z=os.fstat(fd);need((a.st_ino,a.st_ctime_ns,a.st_mtime_ns)==(z.st_ino,z.st_ctime_ns,z.st_mtime_ns) and d.hexdigest()==descriptor['sha256'],'packed file changed')
+        with cipher.open('rb') as f:need(f.read(31)==b'age-encryption.org/v1\n-> X25519','invalid age ciphertext')
+        return m['result']
+    except BaseException:
+        cipher.unlink(missing_ok=True);raise
+
+def check_tar(stream,run,commit,*,manifest=False):
+    """Structural receipt manifest integrity, no extraction or semantic acceptance.
+    Private receiver must re-run evaluate on bounded, privately restored evidence.
+    """
+    files={};seen=set();m=None;report=None
+    with tarfile.open(fileobj=stream,mode='r|') as t:
+        for e in t:
+            n=e.name;need(n not in seen and (n in ALLOW or n=='manifest.json') and e.type==tarfile.REGTYPE and not e.linkname,'unsafe receipt member');seen.add(n)
+            limit=64<<10 if n=='manifest.json' else ALLOW[n];need(0<e.size<=limit,'receipt member bound');f=t.extractfile(e);need(f is not None,'receipt member missing')
+            if n in ('manifest.json','structural.json'):
+                b=f.read(limit+1);need(len(b)==e.size,'truncated receipt');v=json.loads(b,object_pairs_hook=unique);need(canonical(v)==b,'noncanonical receipt')
+                if n=='manifest.json':m=v;continue
+                report=v;files[n]={'bytes':len(b),'sha256':sha(b)};continue
+            d=hashlib.sha256();count=0
+            for b in iter(lambda:f.read(1<<20),b''):d.update(b);count+=len(b)
+            need(count==e.size,'truncated receipt');files[n]={'bytes':count,'sha256':d.hexdigest()}
+    need(type(m) is dict and set(m)=={'version','kind','case','run','commit','result','visualReview','reason','files','missing'} and (m['version'],m['kind'],m['case'],m['run'],m['commit'])==(VERSION,KIND,CASE,run,commit) and files and m['files']==files and m['missing']==sorted(set(ALLOW)-set(files)),'receipt manifest identity/inventory')
+    if m['result']=='native-pass':need(not m['missing'] and m['reason'] is None and m['visualReview']=='pending' and type(report) is dict and report.get('commit')==commit and report.get('case')==CASE and report.get('visualReview')=='pending' and report.get('scope')=='structural-native-only' and report.get('version')==VERSION,'invalid structural receipt scope')
+    else:need(m['result']=='fail' and m['visualReview']=='not-evaluated' and report is None and m['reason'] in ('native-lifecycle-incomplete','native-structural-gate-failed'),'invalid fail receipt')
+    if manifest:return m
+    return dict(result=m['result'],visualReview=m['visualReview'],semanticReplay='required' if m['result']=='native-pass' else 'not-claimed')
+
+def replay_plain(repo,stream,run,commit):
+    """Receiver after authenticated age decrypt into anonymous seekable stream.
+    Private bounded flat temporary files only; no extraction to arbitrary path.
+    """
+    start=stream.tell();receipt=check_tar(stream,run,commit,manifest=True)
+    if receipt['result']=='fail':return dict(result='fail',visualReview='not-evaluated',semanticReplay='not-claimed')
+    stream.seek(start)
+    with tempfile.TemporaryDirectory(prefix='d10-structural-private-') as d:
+        out=Path(d).resolve();seen=set();declared=None
+        with tarfile.open(fileobj=stream,mode='r|') as t:
+            for e in t:
+                n=e.name;need(n not in seen and (n in ALLOW or n=='manifest.json') and e.type==tarfile.REGTYPE and not e.linkname,'unsafe replay member');seen.add(n)
+                limit=64<<10 if n=='manifest.json' else ALLOW[n];need(0<e.size<=limit,'replay member size')
+                f=t.extractfile(e);need(f is not None,'missing replay member')
+                if n=='manifest.json':continue
+                fd=os.open(out/n,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+                with os.fdopen(fd,'wb') as dest:
+                    count=0;digest=hashlib.sha256()
+                    for b in iter(lambda:f.read(1<<20),b''):count+=len(b);need(count<=limit,'replay member bound');dest.write(b);digest.update(b)
+                    need(count==e.size and receipt['files'].get(n)=={'bytes':count,'sha256':digest.hexdigest()},'replay member digest drift')
+        need(seen==set(ALLOW)|{'manifest.json'},'replay inventory drift')
+        declared=json.loads((out/'structural.json').read_bytes(),object_pairs_hook=unique)
+        # Ensure second pass is byte-identical to authenticated first pass.
+        stream.seek(start);need(check_tar(stream,run,commit,manifest=True)==receipt,'receipt replay drift')
+        actual=evaluate(repo,out,commit,capture=False);need(actual==declared,'structural semantic report mismatch')
+        return dict(result='native-pass',visualReview='pending',semanticReplay='verified',scope='structural-native-only')
