@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path("ci/duo-transition-d09").resolve()))
 import transition_host as host
+from test_sample_table import make_fixture, command_line
 sys.path.insert(0,str(Path("ci/receipt").resolve()))
 import verify
 
@@ -89,12 +90,13 @@ class NativeHostTest(unittest.TestCase):
             ios="27.3",model=host.closed.MODEL,kind=host.closed.KIND,state="Booted",display="1",
             pixels=host.closed.PIXELS,verifiedAt=10,testStarted=20,closed=dict(epoch=22.,angle=0.),
             coverRetention=True))
-        device=dict(deviceId=UDID,modelName="iPhone Duo",osVersion="27.3",platform="iOS Simulator")
+        device=dict(deviceId=UDID,modelName="iPhone",deviceName=host.closed.DEVICE_NAME,architecture=host.closed.ARCH,osBuildNumber=host.closed.OS_BUILD,osVersion="27.3",platform="iOS Simulator")
         put("summary.json",dict(result="Passed",totalTestCount=1,passedTests=1,failedTests=0,
-            skippedTests=0,devicesAndConfigurations=[dict(device=device,passedTests=1,failedTests=0)]))
+            skippedTests=0,expectedFailures=0,startTime=20.5,finishTime=103.5,devicesAndConfigurations=[dict(device=device,passedTests=1,failedTests=0,skippedTests=0,expectedFailures=0)]))
         put("checks.json",dict(callback=True,byte_match=True,catalog=True,lifecycle=dict(
             handoff=True,created=True,cancelled=False,dismissed=True,selected=True)))
-        maps=[];events=[];pts=[];media={};logs=[]
+        maps=[];events=[];pts=[];media={};logs=[command_line(UDID,host.CASE)]
+        durations=dict(zip(host.ALL,(10.,14.,38.,82.)))
         stamps=((23,24,25,26,27,34,35,36),(40,41,42,43,44,55,56,57),
                 (61,62,63,64,65,99,100,101))
         for name,t in zip(host.SIM_CLIPS,stamps):
@@ -102,7 +104,7 @@ class NativeHostTest(unittest.TestCase):
             row=dict(raw=MAPPING,display="1",pixels=host.closed.PIXELS,epoch=mapped,clip=name)
             if name==host.INNER:row.update(inner="3",innerPixels=host.INNER_PIXELS)
             maps.append(row)
-            movie=root/(name+".mp4");movie.write_bytes(name.encode())
+            movie=root/(name+".mp4");make_fixture(movie,[i/2 for i in range(int(durations[name]*2)+1)],host.INNER_PIXELS if name==host.INNER else host.closed.PIXELS)
             for phase,epoch,fields in (
                 ("request",request,dict(runner=start,codec="hevc",display="3" if name==host.INNER else "1")),
                 ("ready",ready,{}),("released",released,{}),("result",result,dict(runner=done)),
@@ -112,7 +114,7 @@ class NativeHostTest(unittest.TestCase):
         final=dict(maps[-1],epoch=105);final.pop("clip")
         put("displays.txt",dict(version="duo-transition-v1",clips=maps,final=final,testFinished=104))
         attachment=host.attachment_record(self.manifest(21.5),UDID)
-        movie=root/(host.COVER+".mp4");movie.write_bytes(b"native")
+        movie=root/(host.COVER+".mp4");make_fixture(movie,[i/2 for i in range(int(durations[host.COVER]*2)+1)],host.closed.PIXELS,codec=b"avc1")
         attachment.update(sha256=host.d09.movie_digest(movie),bytes=movie.stat().st_size,exportedAt=107)
         put("cover-attachment.json",attachment)
         events.append(dict(clip=host.COVER,phase="attachment",epoch=108,case=attachment["case"],

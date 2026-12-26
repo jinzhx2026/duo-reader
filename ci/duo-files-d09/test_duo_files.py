@@ -1,5 +1,6 @@
 import unittest
 import duo_files as d
+from test_sample_table import make_fixture, command_line
 
 
 class DuoIdentity(unittest.TestCase):
@@ -13,7 +14,7 @@ class DuoIdentity(unittest.TestCase):
         with self.assertRaises(RuntimeError): d.select([dict(identifier="other",name="iPhone Duo")],good)
 
     def test_boot_identity(self):
-        row=dict(udid="u",state="Booted",isAvailable=True,deviceTypeIdentifier=d.KIND)
+        row=dict(udid="u",state="Booted",isAvailable=True,deviceTypeIdentifier=d.KIND,name=d.DEVICE_NAME)
         self.assertEqual(d.confirm({d.RUNTIME:[row]},"u",d.KIND,d.MODEL,"27.3"),row)
         for model,version in (("iPhone18,3","27.3"),(d.MODEL,"27.2")):
             with self.assertRaises(RuntimeError): d.confirm({d.RUNTIME:[row]},"u",d.KIND,model,version)
@@ -62,9 +63,9 @@ class ReceiptTests(unittest.TestCase):
         self.put("phone.json",dict(udid=UDID,case=d.d09.CASE,runtime=d.RUNTIME,
             ios="27.3",model=d.MODEL,kind=d.KIND,state="Booted",display="1",
             pixels=d.PIXELS,verifiedAt=10,testStarted=20,closed=dict(epoch=22.0,angle=0.02)))
-        device=dict(deviceId=UDID,modelName="iPhone Duo",osVersion="27.3",platform="iOS Simulator")
+        device=dict(deviceId=UDID,modelName="iPhone Duo",deviceName=d.DEVICE_NAME,architecture=d.ARCH,osBuildNumber=d.OS_BUILD,osVersion="27.3",platform="iOS Simulator")
         self.put("summary.json",dict(result="Passed",totalTestCount=1,passedTests=1,failedTests=0,skippedTests=0,
-                                    devicesAndConfigurations=[dict(device=device,passedTests=1,failedTests=0)]))
+                                    expectedFailures=0,startTime=20.5,finishTime=58,devicesAndConfigurations=[dict(device=device,passedTests=1,failedTests=0,skippedTests=0,expectedFailures=0)]))
         self.put("checks.json",dict(callback=True,byte_match=True,catalog=True, lifecycle=dict(
             handoff=True,created=True,cancelled=False,dismissed=True,selected=True)))
         maps=[dict(raw=OUTER+INNER,display="1",pixels=d.PIXELS,epoch=t,clip=n)
@@ -75,7 +76,7 @@ class ReceiptTests(unittest.TestCase):
         pts=[]
         for name,(start,mapped,request,ready,released,done,result,stop) in zip(
                 d.d09.CLIPS,((23,24,25,26,27,34,35,36),(40,41,42,43,44,55,56,57))):
-            movie=(self.path/(name+".mp4")); movie.write_bytes(name.encode())
+            movie=(self.path/(name+".mp4")); make_fixture(movie,[0,.25,.5])
             digest=hashlib.sha256(movie.read_bytes()).hexdigest()
             for phase,t,fields in (
                     ("request",request,dict(runner=start,codec="hevc",display="1")),
@@ -86,7 +87,7 @@ class ReceiptTests(unittest.TestCase):
             pts.extend([f"{name} 0 0.0",f"{name} 1 0.25",f"{name} 2 0.5",f"DECODED {name} 3 maxGap 0.25"])
         self.put("clips.jsonl","\n".join(json.dumps(x) for x in events))
         self.put("pts.txt","\n".join(pts))
-        self.put("run.log","\n".join(f"D09 {name} {stamp}" for name,stamp in
+        self.put("run.log",command_line(UDID,d.d09.CASE)+"\n"+"\n".join(f"D09 {name} {stamp}" for name,stamp in
                     zip(d.MARKS,(21.0,45.0,51.0,52.0,53.0))))
 
     def mutate_event(self,predicate,changes):
@@ -110,6 +111,41 @@ class ReceiptTests(unittest.TestCase):
     def test_complete_strict_receipt(self):
         self.fixture()
         d.validate(self.path)
+
+    def generic_fixture(self):
+        self.fixture()
+        s=self.get("summary.json");s["devicesAndConfigurations"][0]["device"]["modelName"]="iPhone"
+        self.put("summary.json",s)
+        m=self.get("displays.txt");m["final"]["raw"]=OUTER+INNER;self.put("displays.txt",m)
+
+    def test_exact_generic_xcresult_with_native_corroboration(self):
+        self.generic_fixture();d.validate(self.path)
+
+    def test_generic_imitation_or_missing_binding_rejected(self):
+        for field,bad in (("deviceName","iPhone"),("architecture","x86_64"),
+             ("osBuildNumber","24C63"),("modelName","iPhone 17"),
+             ("deviceId","BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")):
+            self.generic_fixture()
+            s=self.get("summary.json");s["devicesAndConfigurations"][0]["device"][field]=bad
+            self.put("summary.json",s)
+            with self.subTest(field=field):
+                with self.assertRaises(RuntimeError):d.validate(self.path)
+        for mkey,bad in (("model","iPhone18,3"),("kind","com.apple.CoreSimulator.SimDeviceType.iPhone-17"),
+                         ("runtime","com.apple.CoreSimulator.SimRuntime.iOS-27-2")):
+            self.generic_fixture();s=self.get("phone.json");s[mkey]=bad;self.put("phone.json",s)
+            with self.assertRaises(RuntimeError):d.validate(self.path)
+        self.generic_fixture()
+        m=self.get("displays.txt");m["final"]["raw"]=OUTER;self.put("displays.txt",m)
+        with self.assertRaisesRegex(RuntimeError,"dual LCD"):d.validate(self.path)
+        self.generic_fixture()
+        m=self.get("displays.txt");m["clips"][0]["raw"]=OUTER+INNER.replace("(3)","(9)").replace("ID: 3","ID: 9")
+        self.put("displays.txt",m)
+        with self.assertRaisesRegex(RuntimeError,"dual LCD"):d.validate(self.path)
+        self.generic_fixture();p=self.path/"run.log"
+        p.write_text(p.read_text().replace("-only-testing:"+d.d09.CASE,"-only-testing:wrong"))
+        with self.assertRaisesRegex(RuntimeError,"case"):d.validate(self.path)
+        self.generic_fixture();s=self.get("summary.json");s["finishTime"]=56;self.put("summary.json",s)
+        with self.assertRaisesRegex(RuntimeError,"time binding"):d.validate(self.path)
 
     def test_wrong_core_simulator_and_test_identity(self):
         mutations=[

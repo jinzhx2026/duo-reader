@@ -284,7 +284,6 @@ def validate(out=OUT):
     require(all(phone.get(k)==v for k,v in dict(case=CASE,runtime=closed.RUNTIME,ios="27.3",
         model=closed.MODEL,kind=closed.KIND,state="Booted",pixels=closed.PIXELS,coverRetention=True).items()),
         "unexpected actual native transition device")
-    closed.check_summary(d09.read_json(out/"summary.json"),udid)
     maps=d09.read_json(out/"displays.txt",256<<10)
     require(set(maps)=={"version","clips","final","testFinished"} and maps["version"]=="duo-transition-v1"
             and [r["clip"] for r in maps["clips"]]==list(SIM_CLIPS),"wrong original display receipts")
@@ -301,6 +300,8 @@ def validate(out=OUT):
     require(last<=finished<=check_pair(maps["final"],outer,inner),"final paired device mapping stale")
     logs=d09.evidence_file(out/"run.log",8<<20).decode(errors="replace")
     closed.check_marks(logs,phone,[(w["start"],w["released"],w["end"]) for w in windows[:2]])
+    closed.check_summary(d09.read_json(out/"summary.json"),udid,phone=phone,maps=maps,
+                         logs=logs,last_stop=last,expected_case=CASE)
     endpoints=endpoint.verify(out,windows[-1]["released"],windows[-1]["end"],windows[-1]["stop"],logs)
     require(endpoints["lastPostRecordingEndpoint"]<=finished,"postcapture endpoint after test")
     attachment=d09.read_json(out/"cover-attachment.json",8192)
@@ -315,6 +316,9 @@ def validate(out=OUT):
             and e.get("size")==attachment["bytes"]==movie.lstat().st_size
             and finished<=num(attachment["exportedAt"])<=num(e["epoch"]),"cover original provenance mismatch")
     spans=decode_spans(out)
+    for name in ALL:
+        closed.raw_table.verify(out/(name+".mp4"),spans[name]["stamps"],
+             INNER_PIXELS if name==INNER else closed.PIXELS,hevc=name!=COVER)
     coverage={n:closed.capture_span_review(spans[n],w["request"],w["released"],w["end"],w["stop"])
               for n,w in zip(SIM_CLIPS[:2],windows[:2])}
     print("D09_METADATA_COVERAGE_REVIEW",json.dumps(coverage,sort_keys=True),flush=True)

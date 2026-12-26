@@ -85,3 +85,5 @@ The first two outer originals also report the closed-cover metadata coverage
 review. Impossible origin/overspan fail; uncertain short VFR span emits
 reviewRequired and must be resolved by examining the original. Temporal
 metadata plausibility is not optical synchronization.
+
+The same closed-cover identity gate accepts only the observed generic Xcode model label with exact native boot, named device/OS build/arch, invocation, time and dual mapped LCD corroboration. Each original also must match its untouched MP4 encoded sample table/count/raw composition timestamps to every AVFoundation-decoded row. No native paired attachment metadata has been observed in this new route; its existing exact attachment identity requirement is unchanged.

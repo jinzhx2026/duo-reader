@@ -60,3 +60,52 @@ conservative short-span review flag is not itself an optical verdict: a
 reviewRequired flag requires independent original timeline/visual inspection
 before anyone treats that clip as complete evidence. No fixed FPS or small
 maximum gap is assumed.
+
+## Narrow XCResult identity correction and encoded-sample completeness
+
+Actual closed-cover run 51913475462 passed the exact XCTest (1/1), native
+hinge/466×678 reader, real system TXT import/callback/catalog/bytes and
+returned strict AVFoundation PTS output. The Xcode 27.3 XCResult device
+reported **modelName=iPhone**, not iPhone Duo. It reported deviceName
+DuoClosedFiles (the exact created simulator name), architecture arm64,
+iOS 27.3 build 24C64, and the same UUID as the verified native boot record
+(type iPhone-Duo, model iPhone19,4, Booted). The receipt showed distinct
+outer 1398×2034 LCD and inner 2007×2853 LCD-1 mapping in all three
+actual enumeration snapshots. The generic label is not accepted alone:
+actual case/destination/27.3-arm64 build-plan invocation, strict summary
+time window, existing native hinge/viewport marks and all other checks
+are required. For the exact generic label require ≥2 separate matching
+paired maps including the final map. This is hardware-identity
+corroboration only; the closed test still does not record/prove inner UI.
+No other generic/model label, ordinary phone, wrong name/build/arch,
+wrong UUID or missing paired corroboration is accepted.
+
+The historical receipt **remains FAIL**. Crucially, independent original
+MP4 inspection found 397 declared/encoded/decoded/unique PTS on 01-export,
+but 2103 declared/encoded samples on 02-import and only 2101 distinct
+raw PTS and 2101 actual AVFoundation output rows. Two encoded packets
+share each of 8745 and 66849 ticks at timebase 1/600. The native decoder
+omitted one sample per duplicate; its strict decoded-only timestamp
+sequence therefore did not expose the corrupt original timeline.
+
+The new shared `ci/original_sample_table.py` cross-checks the untouched
+original MP4 video stsz/stts/ctts tables and simple unedited video timing,
+encoded native dimensions/codec, full sample count, and exact raw
+composition timestamps against every reported AVFoundation sample.
+Packet decode-order B-frame reordering is expected; duplicate original
+composition timestamps are not. No remux, deduplication, replaced
+timestamps, synthetic frames or lowering of the strict gate. Unsupported
+fragmented or edited sample tables fail closed. Paired host validates
+each of its four distinct originals the same way.
+
+Offline tests exercise the generic model correction, rejecting incorrect
+identity, missing/colliding/drifting LCDs, wrong exact invocation or time
+binding; separate metadata-only sample fixtures reject suppressed duplicate
+samples, missing samples, mismatched PTS, dimensions or codecs. The
+authenticated original receipt can be replayed **read only** by setting
+`DUO_AUTHENTIC_RECEIPT` to its private local directory when running
+`python3 -I -B -m unittest discover -s ci/duo-files-d09 -v`. Exact historical
+identity is recognized, 01-export encoded sample check passes, and full
+strict validation rejects 02-import duplicate raw timestamps. No historical
+artifact, manifest, CI state or native result is changed. A fresh whole
+native run is required for full original evidence acceptance.

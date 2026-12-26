@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess as sp
 import sys
@@ -17,9 +18,13 @@ import d09
 import epub_d09
 import ab
 import record_shelf76 as rec
+import original_sample_table as raw_table
 
 KIND = "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
 MODEL = "iPhone19,4"
+DEVICE_NAME = "DuoClosedFiles"
+OS_BUILD = "24C64"
+ARCH = "arm64"
 PIXELS = [1398, 2034]
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-3"
 TEST_SHA = "e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0"
@@ -48,6 +53,7 @@ def confirm(devices, udid, kind, model, ios):
     d09.require(len(rows) == 1 and rows[0].get("state") == "Booted"
                 and rows[0].get("isAvailable") is True
                 and rows[0].get("deviceTypeIdentifier") == KIND
+                and rows[0].get("name") == DEVICE_NAME
                 and kind == KIND and model == MODEL and ios == "27.3",
                 "expected exact booted Duo 27.3")
     return rows[0]
@@ -84,7 +90,7 @@ def create():
     # will not enumerate device inventories again on a hard 25s timeout.
     kind = select(json.loads(query("list","devicetypes","-j"))["devicetypes"],
                   json.loads(query("list","runtimes","-j"))["runtimes"])
-    print(checked_uuid(query("create","DuoClosedFiles",kind,RUNTIME)),flush=True)
+    print(checked_uuid(query("create",DEVICE_NAME,kind,RUNTIME)),flush=True)
 
 
 def write_json(path, obj, *, exclusive=False):
@@ -258,20 +264,73 @@ def record(bundle):
                 rec.event(name,"original",sha256=d09.movie_digest(movie))
 
 
-def check_summary(summary, udid):
+def check_summary(summary, udid, *, phone, maps, logs, last_stop, expected_case=d09.CASE):
+    # Xcode 27.3/27C47 reported modelName="iPhone" for the verified native
+    # Duo device in run 51913475462. ModelName is a presentation label, not
+    # an independent hardware identity. Only this exact generic value is
+    # allowed with the extra paired LCD and native invocation corroboration.
     d09.require(summary.get("result")=="Passed" and
-        all(type(summary.get(k,0)) is int and summary.get(k,0)==v for k,v in
-            dict(totalTestCount=1,passedTests=1,failedTests=0,skippedTests=0).items())
-        and "failedTests" in summary,"Duo XCTest")
+        all(type(summary.get(k)) is int and summary.get(k)==v for k,v in
+            dict(totalTestCount=1,passedTests=1,failedTests=0,skippedTests=0,expectedFailures=0).items()),
+        "Duo XCTest")
     configurations=summary.get("devicesAndConfigurations")
     d09.require(isinstance(configurations,list) and len(configurations)==1,"unexpected XCTest devices")
-    config=configurations[0]
-    device=config.get("device",{})
-    d09.require(checked_uuid(device.get("deviceId"))==udid and device.get("modelName")=="iPhone Duo"
-                and device.get("osVersion")=="27.3" and device.get("platform")=="iOS Simulator",
-                "XCTest device identity mismatch")
-    d09.require(config.get("passedTests")==1 and config.get("failedTests")==0,
-                "unexpected per-device test outcome")
+    config=configurations[0];device=config.get("device",{})
+    label=device.get("modelName")
+    d09.require(checked_uuid(device.get("deviceId"))==udid and label in ("iPhone Duo","iPhone")
+                and device.get("deviceName")==DEVICE_NAME and device.get("architecture")==ARCH
+                and device.get("osBuildNumber")==OS_BUILD and device.get("osVersion")=="27.3"
+                and device.get("platform")=="iOS Simulator","XCTest device identity mismatch")
+    d09.require(all(type(config.get(k)) is int and config.get(k)==v for k,v in
+        dict(passedTests=1,failedTests=0,skippedTests=0,expectedFailures=0).items()),
+        "unexpected per-device test outcome")
+    expected=dict(udid=udid,case=expected_case,kind=KIND,model=MODEL,runtime=RUNTIME,
+        ios="27.3",state="Booted",pixels=PIXELS)
+    d09.require(all(phone.get(k)==v for k,v in expected.items()),"wrong bound Duo boot identity")
+    # Test summary window must bracket the real native marker and recorded
+    # actions, and precede re-enumeration of the same display mapping.
+    started,finished=number(summary.get("startTime")),number(summary.get("finishTime"))
+    closed=phone.get("closed",{})
+    d09.require(set(closed)=={"epoch","angle"} and abs(number(closed["angle"]))<=.05
+        and number(phone["verifiedAt"])<=number(phone["testStarted"])<=started<=number(closed["epoch"])
+        <=last_stop<=finished<=number(maps["final"]["epoch"]),"XCTest/native marker time binding")
+    # The actual printed command selects the exact same UDID and case; no
+    # generic destination, fixture test or another simulator can substitute.
+    invocations=[]
+    for line in logs.splitlines():
+        if re.search(r"(?:^|/)xcodebuild test-without-building(?: |$)",line.strip()):
+            args=shlex.split(line)
+            if Path(args[0]).name=="xcodebuild" and args[1:2]==["test-without-building"]:
+                invocations.append(args)
+    d09.require(len(invocations)==1,"missing or ambiguous native XCTest invocation")
+    args=invocations[0]
+    for flag,value in (("-destination","platform=iOS Simulator,id="+udid),
+                       ("-parallel-testing-enabled","NO"),
+                       ("-resultBundlePath","citation-proof/Phone.xcresult")):
+        d09.require(args.count(flag)==1 and args[args.index(flag)+1:args.index(flag)+2]==[value],
+                    "native XCTest invocation mismatch")
+    d09.require([x for x in args if x.startswith("-only-testing:")]==["-only-testing:"+expected_case],
+                "wrong exact native XCTest case")
+    d09.require(args.count("-xctestrun")==1 and args.index("-xctestrun")+1<len(args)
+       and Path(args[args.index("-xctestrun")+1]).name=="DuoReader_iphonesimulator27.3-arm64.xctestrun",
+       "unexpected native compiled plan")
+    if label=="iPhone":
+        # Generic label needs at least two separate, chronologically distinct
+        # actual mapping observations of BOTH correctly sized panel IDs,
+        # including the final mapping. These are identity evidence only,
+        # never inner-screen UI/recording acceptance for the closed test.
+        paired=[]
+        for row in [*maps["clips"],maps["final"]]:
+            screen=phone["display"]
+            stamp=check_mapping(row,screen)
+            if re.search(r"(?m)^\s*\(\d+\)\s+LCD-1:\s*$",row["raw"]):
+                inner=rec.display(row["raw"],"LCD-1")
+                d09.require(inner!=screen,"ambiguous generic Duo panel identity")
+                paired.append((stamp,inner))
+        d09.require(len(paired)>=2 and len({x[0] for x in paired})==len(paired)
+          and paired==sorted(paired) and len({x[1] for x in paired})==1
+          and paired[-1][0]==number(maps["final"]["epoch"]),"generic XCTest label lacks bound dual LCD corroboration")
+    return label
 
 
 def check_pts(rows, expected):
@@ -357,7 +416,6 @@ def validate(out=OUT):
                     kind=KIND,state="Booted",pixels=PIXELS)
     d09.require(all(phone.get(k)==v for k,v in expected.items()), "wrong Duo device or case")
     screen=phone.get("display")
-    check_summary(d09.read_json(out/"summary.json"),udid)
     maps=d09.read_json(out/"displays.txt",256<<10)
     d09.require(set(maps)=={"version","clips","final"} and maps.get("version")=="duo-cover-v1"
                 and [x.get("clip") for x in maps["clips"]]==list(d09.CLIPS),
@@ -391,7 +449,15 @@ def validate(out=OUT):
         windows.append((start,stamps[2],end))
         last_stop=stamps[4]
     d09.require(check_mapping(maps["final"],screen)>=last_stop,"stale final Duo mapping")
-    check_marks(d09.evidence_file(out/"run.log",8<<20).decode(errors="replace"),phone,windows)
+    logs=d09.evidence_file(out/"run.log",8<<20).decode(errors="replace")
+    check_marks(logs,phone,windows)
+    check_summary(d09.read_json(out/"summary.json"),udid,phone=phone,maps=maps,
+                  logs=logs,last_stop=last_stop)
+    # AVAssetReader decoded output may omit samples with duplicate raw
+    # timestamps. Enforce the original container table plus full decoded
+    # timeline before evidence is accepted; no edits or repaired PTS.
+    for name in d09.CLIPS:
+        raw_table.verify(out/(name+".mp4"),spans[name]["stamps"],PIXELS,hevc=True)
     print("D09_METADATA_COVERAGE_REVIEW",json.dumps(coverage,sort_keys=True),flush=True)
 
 
