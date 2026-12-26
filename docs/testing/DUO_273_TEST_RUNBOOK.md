@@ -7,8 +7,9 @@
 旧的 SDK、启动与 D09 批次是历史诊断，不是当前派发入口。先读[交接最新一节](../../HANDOFF_TAKEOVER_273.md)和 [Actions](https://github.com/jinzhx2026/duo-reader/actions)，认领在跑的唯一作业，不另开云机。合并产品提交 `1cede001a6f0767e31b81f4980e47b206ff31c60` 已接入 6 个精确文件，仅涵盖应用内 Files，不含 Share、出处索引或 Duo 新验收。后续即使只改文档与 CI，派发仍锁当次 HEAD、父提交、产品基线和工作流锁定输入。
 
 1. **离线重放**：从完整、够深的干净仓库根目录跑 `python3 -B ci/format-candidates/check_combined.py --repo . --ref <exact-commit> --integrated`。该门槛只核对已合并后像。EPUB 跑 `python3 -I -B -m unittest discover -s ci/epub-d09`；保持完整目录和仓库根 CWD，否则缺 `ci/d09` 公共模块或相对路径。其余用例和 `--combined` 入口见 [FORMAT_INTEGRATION_273](FORMAT_INTEGRATION_273.md)。实际 Apple 批次中不要在同一个已 prepare 的 checkout 再跑其它格式。
-2. **原生顺序**：合并后 EPUB 的正式系统选择、原件、馆藏、spine 顺序和非零原段重开先验。再分别验 TXT、DOCX、两次取消与双书 PDF。已通过的单书混合 PDF 不重复旧独立候选，也不拿单书当双书。
+2. **从当前结果接续**：合并后 [TXT 51900017492](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX 51902245237](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237) 与 [单书混合 PDF 51877895414](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 已各有 27.3 实际运行及原片证据，不必重跑旧独立候选。原生接续是两次取消、两本 PDF 状态隔离，然后 Duo 专项。EPUB 非零原段重开仍缺同一次真实操作和合格原片，独立定位，不阻塞其他格式。
 3. **取证接续**：启动前用小合成回执复核已授权私有接收方式可恢复。测试后按同一 run/commit 核对密文、断言、完整原片及关键画面。云端解码失败、按步骤未运行、产品 XCTest 失败分别记录；不把旧一轮自动断言和新一轮录像拼成一次通过。
+4. **取消回归入口**：`.github/workflows/duo-cancel-combined-d09.yml` → `ci/d09/run.sh --combined-cancel-hevc`。[51904485979](https://github.com/jinzhx2026/duo-reader/actions/runs/51904485979) 已分配、通过回归脚本门槛与 27.3 工具链/runtime 检查并上传加密回执，但原生脚本非零退出。先私下核对该批回执的首个失败阶段，再改最小一处；不能从最终红灯判定产品的两次取消失败。静态回归 `python3 -I -B -m unittest discover -s ci/d09`，双书 PDF 为 `python3 -I -B -m unittest discover -s ci/pdf-dual-d09`，都不代替模拟器。
 
 ## 1. 分配、版本、项目是三道独立的门
 
