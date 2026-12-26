@@ -1,0 +1,36 @@
+        mark("before-restart")
+        try signal("02-import", "before-restart")
+        // Do not use a second Files/Share/Open action or a same-process return.
+        reader.terminate()
+        XCTAssertTrue(reader.wait(for: .notRunning, timeout: 30), "Reader did not stop")
+        mark("reader-terminated")
+        try signal("02-import", "terminated")
+        reader.launch()
+        XCTAssertTrue(reader.wait(for: .runningForeground, timeout: 75), "Second cold reader did not launch")
+        mark("second-launch")
+        let freshGate = reader.buttons["enter-library"]
+        XCTAssertTrue(freshGate.waitForExistence(timeout: 60), "Missing second cold entry")
+        mark("second-enter")
+        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(freshGate.waitForNonExistence(timeout: 95))
+        ready(reader.buttons["volume-0"], "second-first-book", timeout: 60)
+        tap(reader.buttons["personal-shelf"], "second-inventory")
+        ready(reader.buttons["personal-close"], "second-inventory-open")
+        let secondOwned = reader.buttons["owned-OrbitHarbor"]
+        ready(secondOwned, "second-collected", timeout: 45)
+        XCTAssertEqual(reader.buttons.matching(identifier: "owned-OrbitHarbor").count, 1, "Duplicate after cold launch")
+        mark("second-collected")
+        tap(secondOwned, "second-read")
+        for (i, text) in ["落潮时分，白鹭停在石桥尽头。", "木船绕过浅滩，驶向灯塔。"].enumerated() {
+            let ink = reader.staticTexts["owned-ink-\(i)"]
+            ready(ink, "second-paragraph-\(i)")
+            XCTAssertEqual(ink.label, text)
+            XCTAssertTrue(reader.frame.contains(ink.frame))
+        }
+        mark("second-original-text")
+        tap(reader.buttons["owned-tools"], "second-tools")
+        ready(reader.buttons["listen-now"], "second-listen")
+        mark("second-listen-enabled")
+        mark("after-restart")
+        try signal("02-import", "after-restart")
+        verifyOriginalSource(donor)

@@ -1,0 +1,101 @@
+    // Donor export is intentionally different from import readiness: an
+    // empty local directory is valid only with actual Save and root evidence.
+    private func saveRoot(_ host: XCUIApplication) -> Bool {
+        let began = ProcessInfo.processInfo.systemUptime
+        let hard = began + 190
+        var deadline = began + 80
+        var browsed = false
+        var enteredLocation = false
+        var localWait = false
+        let foreign = ["Browse", "浏览", "Recents", "最近项目", "Shared", "共享"]
+        let empty = ["On My iPhone is Empty", "“我的 iPhone”为空", "我的 iPhone 为空"]
+        let location = host.cells.matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            local[0], local[1], local[2])).firstMatch
+        let locationButton = named(host.buttons, local)
+        let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
+        let browse = named(host.buttons, ["Browse", "浏览"])
+        let save = named(host.buttons, ["Save", "存储", "保存"])
+        func active(_ item: XCUIElement) -> Bool {
+            item.exists && item.isHittable && item.isEnabled
+        }
+        while ProcessInfo.processInfo.systemUptime < min(hard, deadline) {
+            let localNav = hasNavigationTitle(host, local)
+            let foreignNav = hasNavigationTitle(host, foreign)
+            let locationHere = location.exists || locationButton.exists
+            // A location row named On My iPhone is NOT a local root.
+            // The genuine empty-state text is a separate fallback for export.
+            let localTitle = !foreignNav &&
+                (localNav || (named(host.staticTexts, empty).exists && !locationHere))
+            if localTitle && active(save) {
+                guard !document(host).firstMatch.exists else {
+                    XCTFail("save-root refusal: existing exact source")
+                    return false
+                }
+                mark("save-root")
+                return true
+            }
+            if localTitle && !localWait {
+                localWait = true
+                deadline = ProcessInfo.processInfo.systemUptime + 45
+            }
+            if !localTitle && !enteredLocation && active(location) {
+                tap(location, "save-device")
+                enteredLocation = true
+                deadline = ProcessInfo.processInfo.systemUptime + 40
+            } else if !localTitle && !enteredLocation && active(locationButton) {
+                tap(locationButton, "save-location")
+                enteredLocation = true
+                deadline = ProcessInfo.processInfo.systemUptime + 40
+            } else if !localTitle && !browsed && !enteredLocation {
+                if active(tab) {
+                    tap(tab, "save-browse-tab")
+                    browsed = true
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
+                } else if active(browse) {
+                    tap(browse, "save-browse")
+                    browsed = true
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        print("D09 save-root hierarchy", String(host.debugDescription.prefix(18000)))
+        XCTFail("save-root actionable empty/local export directory not ready")
+        return false
+    }
+
+    private func verifyOriginalSource(_ donor: XCUIApplication) {
+        // The independent donor must still hold its prior export state. Never
+        // launch it anew, re-export or send anything to the reader.
+        XCTAssertNotEqual(donor.state, .notRunning, "Donor export session lost")
+        donor.activate()
+        XCTAssertEqual(donor.state, .runningForeground)
+        tap(donor.buttons["courier-check"], "source-check-start")
+        guard readerRoot(donor, "source-check") else { return }
+        let items = document(donor)
+        XCTAssertEqual(items.count, 1)
+        let item = items.firstMatch
+        tap(item, "source-check-select")
+        let confirmed = named(donor.staticTexts, ["bytes-confirmed"])
+        let mismatch = named(donor.staticTexts, ["mismatch", "wrong-selection", "cancelled"])
+        let confirm = named(donor.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+        let deadline = ProcessInfo.processInfo.systemUptime + 45
+        var confirmedButton = false
+        while ProcessInfo.processInfo.systemUptime < deadline {
+            if confirmed.exists { break }
+            if mismatch.exists {
+                XCTFail("Donor original bytes not confirmed")
+                return
+            }
+            if !confirmedButton && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled {
+                tap(confirm, "source-check-confirm")
+                confirmedButton = true
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        XCTAssertTrue(confirmed.exists, "Independent original source read not confirmed")
+        XCTAssertTrue(item.waitForNonExistence(timeout: 15), "Donor picker still open")
+        mark("source-bytes-confirmed")
+    }
+
