@@ -1,0 +1,161 @@
+name: D09 Duo fresh simulator-only hardened read-only capability (not a product pass)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-devicectl-capability-hardened-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'b13b3a780085dbd34698b280a2898691c86d5de5' &&
+      github.event.head_commit.message == 'Discover exact fresh Duo simulator CoreDevice capability with strict identity [duo-devicectl-capability-hardened]'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Read-only diagnostic and encrypt fail receipt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/cap-hardened.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/cap-hardened-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=b13b3a780085dbd34698b280a2898691c86d5de5
+          test "$(git show -s --format=%P HEAD)" = "b13b3a780085dbd34698b280a2898691c86d5de5"
+          test "$(git rev-parse --verify HEAD~149)" = "c8512515206968fec9a78eb79cc1dc2681dd0773"
+          git merge-base --is-ancestor c8512515206968fec9a78eb79cc1dc2681dd0773 HEAD
+          test "$(git rev-parse --verify HEAD~206)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse --verify HEAD~237)" = "de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-parse --verify HEAD~125)" = "e0afca390e629f4f83d8b783378697587c75b7c7"
+          git merge-base --is-ancestor e0afca390e629f4f83d8b783378697587c75b7c7 HEAD
+          test "$(git rev-parse --verify HEAD~17)" = "7c36343c3d39267d6c605fa9ceb74d2f65502483"
+          git merge-base --is-ancestor 7c36343c3d39267d6c605fa9ceb74d2f65502483 HEAD
+          test "$(git rev-parse --verify HEAD~27)" = "88650543f2780bcae73545e36ee1ea97d72eefc5"
+          git merge-base --is-ancestor 88650543f2780bcae73545e36ee1ea97d72eefc5 HEAD
+          test "$(git rev-parse e0afca390e629f4f83d8b783378697587c75b7c7^{tree})" = 2a90ab7ff7268d2a1563e9ce431525afb302b848
+          test "$(git rev-parse 88650543f2780bcae73545e36ee1ea97d72eefc5^{tree})" = be284ea317388861e7665eec2cf3b0ca6caf0751
+          test "$(git rev-parse 7c36343c3d39267d6c605fa9ceb74d2f65502483^{tree})" = 4d33339dd0dbc10c1084f0c51997e6ed6818928c
+          test "$(git ls-tree HEAD -- .github/workflows/duo-devicectl-capability-hardened-d09.yml | cut -d' ' -f1)" = 100644
+          git ls-tree -r HEAD -- ci/duo-devicectl-cap-workflow-draft | cmp - <(git ls-tree -r e0afca390e629f4f83d8b783378697587c75b7c7 -- ci/duo-devicectl-cap-workflow-draft)
+          git ls-tree -r HEAD -- ci/duo-devicectl-cap-probe-draft | cmp - <(git ls-tree -r e0afca390e629f4f83d8b783378697587c75b7c7 -- ci/duo-devicectl-cap-probe-draft)
+          test "$(git ls-tree HEAD -- ci/duo-devicectl-cap-rebind-draft)" = "040000 tree 5f63b9737b5e7d9f4a0611cf4865c58f76b7f2ad	ci/duo-devicectl-cap-rebind-draft"
+          test "$(git ls-tree HEAD -- ci/exact-uuid-cleanup-v2-draft)" = "040000 tree 67b034a3231ea4f2edc1624070e59b7a8237d6b4	ci/exact-uuid-cleanup-v2-draft"
+          test "$(git ls-tree HEAD -- ci/duo-devicectl-cap-hardened-draft)" = "040000 tree 6cf595833978f190433cf053e5bb47b1735bf6a7	ci/duo-devicectl-cap-hardened-draft"
+          cat > ../inputs <<'END'
+          b4765c9cb5897ff893f8f49a7ac767f5efe17ce968fe1596bb1000dde4b8bef4  .github/workflows/duo-devicectl-capability-d09.yml
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          ccb6b8ebdeedc7b9bf6d6187e244825ca6885581c9335386030caa25d58c76ec  ci/duo-devicectl-cap-hardened-draft/README.md
+          9d59a61eaffe77d85a0da3b993e7b1d85127774a44e2e80a3a1505ceceaebe1b  ci/duo-devicectl-cap-hardened-draft/diagnostic.py
+          dcee2c130beb7b68d214c90cccf772f9ae25d1c8f5be5bad6924b7fa50f0a913  ci/duo-devicectl-cap-hardened-draft/generate.py
+          565371bceef0c7fea5d38186c56c93fd9baa651b2340b65ace880cc1e62f43bd  ci/duo-devicectl-cap-hardened-draft/host_hardened.py
+          91b218c449f46062746f2b91c284e7ff7f64d65e995cdfbce9ab9cb00e545b64  ci/duo-devicectl-cap-hardened-draft/test_generate.py
+          ae4ac236e250bf160533c2fbc7808be825e7df259fb4a3c5ba8506c53cb303ac  ci/duo-devicectl-cap-hardened-draft/test_hardened.py
+          0ababc9b40c087682db7ae6d9816428ba9897669e3e977ded95e0b513eb07169  ci/duo-devicectl-cap-probe-draft/README.md
+          c70e70dcb4bdb7a7d79af56cf79ebb4ef83625ac4c73b1855c8966572e475e89  ci/duo-devicectl-cap-probe-draft/probe.py
+          cc7bd33f0c5a9518769cf03178c23fa99e5747d9ac28932a80155435346d5128  ci/duo-devicectl-cap-probe-draft/test_probe.py
+          da3ac0c09c4136498a3e2da3f7d2dc148674af554ff3b6c9656e463ceb9f206c  ci/duo-devicectl-cap-rebind-draft/generate.py
+          088c86c04be0ca80d91d498be586c97dca0a5e2d31828a77c910e6daadc6eca1  ci/duo-devicectl-cap-workflow-draft/README.md
+          a3dfbcf6b6edbd85998c4403609f165752d99574daebc06a8dd579a3af2fbab6  ci/duo-devicectl-cap-workflow-draft/build_wiring.py
+          af392f255ac1a35d4a8da27dc58b41367b5338b4626b49e616fcad73f7f50316  ci/duo-devicectl-cap-workflow-draft/host.py
+          93e691e5ae341b9ed760021346e7d3651dbe832837deb0418b4bfa0291725848  ci/duo-devicectl-cap-workflow-draft/test_host.py
+          3a35746d7a975cce082419ad884600cdd77fb6996d9df52f4d3c8a561c222de0  ci/duo-devicectl-cap-workflow-draft/test_wiring.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          dfa98e84fa2615e09200f219c7198a19efa68feeffef3c972fb17cc049e9a754  ci/exact-uuid-cleanup-v2-draft/test_cleanup.py
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          END
+          printf '%s\n' .github/workflows/duo-devicectl-capability-hardened-d09.yml > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-devicectl-capability-hardened-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          shasum -a 256 -c ../inputs
+          test -z "$(find ci/duo-devicectl-cap-probe-draft ci/duo-devicectl-cap-workflow-draft ci/start-ab/ab.py ci/d09/seal.py ci/receipt/verify.py -type l -print)"
+          python3 -I -B -m unittest discover -s ci/duo-devicectl-cap-probe-draft -v 3>&-
+          python3 -I -B -m unittest discover -s ci/duo-devicectl-cap-workflow-draft -p test_host.py -v 3>&-
+          python3 -I -B -m unittest discover -s ci/exact-uuid-cleanup-v2-draft -q 3>&-
+          python3 -I -B -m unittest discover -s ci/duo-devicectl-cap-hardened-draft -p test_hardened.py -q 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'STAGE0_SYNTHETIC_GATES_OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=CAPABILITY_STAGE0
+          host_rc=0
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 \
+            python3 -I -B ci/duo-devicectl-cap-hardened-draft/host_hardened.py 3>&- || host_rc=$?
+          # No successful product receipt is possible. Preserve allowed partial
+          # diagnostics even if the host unexpectedly exits before its finalizer.
+          python3 -I -B - "$host_rc" 3>&- <<'CAPTURE_DIAGNOSTIC'
+          import json,os,pathlib,stat,sys
+          root=pathlib.Path("citation-proof")
+          if not root.exists() and not root.is_symlink():root.mkdir(mode=0o700)
+          assert root.is_dir() and not root.is_symlink()
+          allowed={"checks.json","run.log","toolchain.txt"}
+          assert {p.name for p in root.iterdir()}<=allowed
+          for path in root.iterdir():
+              info=path.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and 0<info.st_size<=32<<20
+          if not (root/"checks.json").exists():
+              with (root/"checks.json").open("x") as stream:
+                  json.dump({"kind":"duo-devicectl-capability-readonly","orchestratorExit":int(sys.argv[1]),
+                             "stage":"host-interrupted","deviceScope":"fresh-disposable-simulator-only","physicalDeviceEvidence":False,"nativeHingeVerified":False,"sameCaseEvidence":False,"fullEvidencePass":False,
+                             "recordingAttempted":False,"cleanupConfirmed":None},stream)
+          if not (root/"run.log").exists():
+              with (root/"run.log").open("x") as stream:stream.write("Stage-0 host diagnostics missing; cleanup unconfirmed.\n")
+          CAPTURE_DIAGNOSTIC
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py fail "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/cap-hardened-transfer/object.age"
+          test "$(find "$RUNNER_TEMP/cap-hardened-transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          cipher_sha="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$RUNNER_TEMP/cap-hardened-transfer/object.age" 3>&-)"
+          [[ "$cipher_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'SEALED %s\n' "$cipher_sha" >&3
+          printf 'CAPABILITY_STAGE0_BLOCKED_NOT_PRODUCT_PASS\n' >&3
+      - name: Transfer one diagnostic ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-duo-devicectl-capability-hardened-${{ github.run_id }}
+          path: ${{ runner.temp }}/cap-hardened-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve intentionally blocked diagnostic outcome
+        shell: bash
+        run: exit 1
