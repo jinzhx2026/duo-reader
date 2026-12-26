@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '6a4879517d1790fe850dfdb07f00742d450e8a5c' &&
-      github.event.head_commit.message == 'Verify actual Duo closed-cover Files import with native hinge [duo-files-closed]'
+      github.event.before == '2825115d77dff5020ab5af628e58aca4cc9b99cf' &&
+      github.event.head_commit.message == 'Verify native Duo closed-cover with exact encoded sample ledger [duo-files-closed-retry]'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -40,8 +40,8 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=6a4879517d1790fe850dfdb07f00742d450e8a5c
-          test "$(git show -s --format=%P HEAD)" = "6a4879517d1790fe850dfdb07f00742d450e8a5c"
+          base=2825115d77dff5020ab5af628e58aca4cc9b99cf
+          test "$(git show -s --format=%P HEAD)" = "2825115d77dff5020ab5af628e58aca4cc9b99cf"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
@@ -72,13 +72,15 @@ jobs:
           ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
           ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
           dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
-          58d1362bc249572c70efdfe45c67136593a7d2a5f7a239177ca0d4b77329a742  ci/duo-files-d09/duo_files.py
+          ba9685885ca35c44145c333340dc1b848b2f76770d4f91394e70abd5db0ab114  ci/duo-files-d09/duo_files.py
           7c064d1f0b97292787e3a8627f6ccdb6b058a9e4db5458e62ce26fce9638b527  ci/duo-files-d09/run.sh
-          a11b1f806235bf5dfba79d1d0bf97b0e147d4d949255b9f2fd904c8f469d8dce  ci/duo-files-d09/test_duo_files.py
+          7d677825994689293e4a66e0471791eb54eb1682a6d1d8d11e68caa6f9cc43bf  ci/duo-files-d09/test_duo_files.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          5df8cb824b9989f671f2f22ebb19b9d43274c3bea03a866709af420cbf1475bd  ci/duo-files-d09/test_sample_table.py
           END
           printf '%s\n' .github/workflows/duo-files-closed-d09.yml HANDOFF_TAKEOVER_273.md | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-files-closed-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
           git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
           shasum -a 256 -c ../inputs
@@ -86,7 +88,7 @@ jobs:
           python3 -I -B -m unittest discover -s ci/duo-files-d09 -v 3>&-
           python3 -I -B -m unittest discover -s ci/start-ab -v 3>&-
           python3 -I -B -m unittest discover -s ci/format-candidates -v 3>&-
-          test -z "$(find ci/duo-files-d09 ci/start-ab ci/epub-d09 ci/d09 ci/format-candidates -type l -print)"
+          test -z "$(find ci/duo-files-d09 ci/original_sample_table.py ci/start-ab ci/epub-d09 ci/d09 ci/format-candidates -type l -print)"
           printf 'DUO_CLOSED_REGRESSIONS OK\n' >&3
           phase=CANDIDATE
           python3 -B ci/format-candidates/check_combined.py --repo . --ref "$GITHUB_SHA" --integrated 3>&-
