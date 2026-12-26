@@ -1,0 +1,13 @@
+# D10 live callback V7 observed startup/controlled-stop parser
+
+Actual V6 run 51997361541 authenticated encrypted failure showed exact generated before/after and binary pins, device-created and confirmed dedicated cleanup, **no recording, no XCTest, no archive product UI**. Source parser rejected stderr exact startup notice `getpwuid_r did not find a match for uid 501`. Actual stdout filtering header was followed by blank line and after controlled termination by `{"count":0,"finished":1}`. Only these reported control facts used; no private artifact access or key.
+
+V7 allows at most one exact UID501 notice before readiness with exact frozen startup stderr bytes; any late bytes, other warning, duplicate or malformed line fails closed. Terminal stdout footer optional only after a successfully delivered owned-process SIGINT and completed wait; exact keys `count`, `finished`, exact nonnegative integer count within signed64 representation, exact integer finished=1, one terminal row only. No assumption about count semantics, not interpreted as number of callbacks. Zero-event startup footer never satisfies final mandatory two actual callbacks. Footer observed during pre-stop capture, records after footer, unknown rows and incomplete final bytes rejected. An untimestamped final footer cannot independently prove causal ordering relative to SIGINT in the unsampled interval; signal delivery and exact two actual callbacks remain mandatory. Report D10-CALLBACK-STREAM-2 adds exact startup stderr SHA and controlled-stop request epoch after actual XCTest exit before recorder stop; receiver independently replays raw bytes. No archival or visual proof inferred from footer.
+
+All previous native route, formal source, generated raw/semantic evidence, actual installed binary/process identities, 70/75-second ACK and five states, original HEVC/strict native decoder vs encoded sample table, lifecycle, cleanup, strict failure-only raw encryption and v3 public recipient preserved. V7 lifecycle function bodies and structural function bodies identical to V6 aside from source-path substitution, exact version/pins separate. No footage retiming/repair, no actual native, age, dispatch or push.
+
+Offline invocation from checkout:
+```
+PYTHONDONTWRITEBYTECODE=1 python ci/archive-live-callback-v7-draft/test_callback_stream.py "$PWD"
+```
+13 synthetic/source tests, including reported control bytes only and actual V6 source-function parity. Startup notice and terminal footer syntax on actual V6 known; successful callback rows and count semantics on Mac27.3 remain unverified. No actual case completion claimed.
