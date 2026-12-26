@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+umask 077
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1

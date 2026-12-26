@@ -1,18 +1,21 @@
 """Actual closed iPhone Duo 27.3 Files test. No simulated-hinge substitutions."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess as sp
 import sys
+import time
+import uuid
 
 CI = Path("ci").resolve()
 sys.path[:0] = [str(CI/"d09"), str(CI/"epub-d09"), str(CI/"start-ab"), str(CI)]
 import d09
 import epub_d09
 import ab
-import record_phone_layout as ph
 import record_shelf76 as rec
 
 KIND = "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
@@ -20,6 +23,12 @@ MODEL = "iPhone19,4"
 PIXELS = [1398, 2034]
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-3"
 TEST_SHA = "e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0"
+OUT = Path("citation-proof")
+BOOT = Path(".duo-boot.json")
+TOOLCHAIN = ["Xcode 27.3", "Build version 27C47", "27.3"]
+MARKER = "duo-hinge-closed.json"
+MARKS = ("duo-hinge-closed", "duo-outer-frame", "original-text",
+         "listen-enabled", "duo-hinge-remained-closed")
 
 
 def select(inventory, runtimes):
@@ -53,19 +62,41 @@ def panel(mapping):
     return outer, PIXELS.copy()
 
 
-def adapt():
-    ph.select, ph.confirm, ph.panel = select, confirm, panel
+def check_toolchain(out=OUT):
+    d09.require(d09.evidence_file(out/"toolchain.txt",1024).decode().splitlines()==TOOLCHAIN,
+                "exact pinned toolchain required")
+
+
+def checked_uuid(value):
+    d09.require(isinstance(value,str) and re.fullmatch(
+        r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",value) is not None,
+        "invalid simulator UDID")
+    return str(uuid.UUID(value)).upper()
+
+
+def query(*args, timeout=90):
+    return sp.check_output([*ab.SIM,*args],text=True,timeout=timeout).strip()
 
 
 def create():
-    adapt()
-    sys.argv = ["record_phone_layout.py", "create"]
-    ph.main()
+    check_toolchain()
+    # Each inventory is obtained once here. Unlike ph.main() the recorder
+    # will not enumerate device inventories again on a hard 25s timeout.
+    kind = select(json.loads(query("list","devicetypes","-j"))["devicetypes"],
+                  json.loads(query("list","runtimes","-j"))["runtimes"])
+    print(checked_uuid(query("create","DuoClosedFiles",kind,RUNTIME)),flush=True)
+
+
+def write_json(path, obj, *, exclusive=False):
+    with path.open("x" if exclusive else "w") as stream:
+        json.dump(obj,stream,sort_keys=True,allow_nan=False)
 
 
 def boot():
     r = {}
-    udid = os.environ["PHONE_UDID"]
+    udid = checked_uuid(os.environ["PHONE_UDID"])
+    check_toolchain()
+    d09.require(not BOOT.exists() and not BOOT.is_symlink(),"stale boot proof")
     try:
         ab.boot_step(r,"command",[*ab.SIM,"boot",udid],90,allow_nonzero=True)
         ab.boot_step(r,"status",[*ab.SIM,"bootstatus",udid,"-b"],240)
@@ -76,10 +107,16 @@ def boot():
         devices = json.loads(raw)["devices"]
         model = ab.boot_step(r,"model",[*ab.SIM,"getenv",udid,"SIMULATOR_MODEL_IDENTIFIER"],45)
         runtime = ab.boot_step(r,"runtime",[*ab.SIM,"getenv",udid,"SIMULATOR_RUNTIME_VERSION"],45)
-        data = Path(confirm(devices,udid,KIND,model,runtime)["dataPath"])
+        device=confirm(devices,udid,KIND,model,runtime)
+        data = Path(device["dataPath"])
         d09.require(data.is_dir() and "/Devices/"+udid+"/data" in str(data), "Duo data path")
         apps = ab.boot_step(r,"freshness",[*ab.SIM,"listapps",udid],60)
         d09.require(ab.BUNDLE not in apps, "existing reader on fresh Duo")
+        # Local disposable boot evidence, never included in the public receipt.
+        # Keep the path local; the receipt records only device identity.
+        write_json(BOOT,dict(udid=udid,kind=KIND,model=model,ios=runtime,
+                             state=device["state"],runtime=RUNTIME,dataPath=str(data),
+                             verifiedAt=time.time()),exclusive=True)
     finally:
         print("D09_BOOT",json.dumps(r,sort_keys=True),flush=True)
 
@@ -90,19 +127,28 @@ def prepare():
     test = Path("DuoReaderUITests/FilesRootTests.swift")
     d09.require(hashlib.sha256(test.read_bytes()).hexdigest() == TEST_SHA, "original test drift")
     body = test.read_text()
-    old = "        continueAfterFailure = false"
+    old = "        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)"
     new = old + """
         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
         let nativeHinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Actual Duo hinge required")
         nativeHinge.angle = 0
         XCTAssertEqual(nativeHinge.angle, 0, accuracy: 0.05)
         mark("duo-hinge-closed")
+        let closedEvidence = try JSONSerialization.data(withJSONObject: [
+            "epoch": Date().timeIntervalSince1970, "angle": Double(nativeHinge.angle)
+        ])
+        try closedEvidence.write(to: dir.appendingPathComponent("duo-hinge-closed.json"), options: .atomic)
         #else
         XCTFail("Actual Duo hinge unavailable")
         return
         #endif"""
     d09.require(body.count(old) == 1, "Duo setup source drift")
     body = body.replace(old,new)
+    # Only the recorder synchronization allowance grows; no product/UI
+    # assertion or timeout is weakened. Mapping is now queried after start.
+    old = "            let limit = ProcessInfo.processInfo.systemUptime + 55"
+    d09.require(body.count(old) == 1,"recorder synchronization drift")
+    body=body.replace(old,"            let limit = ProcessInfo.processInfo.systemUptime + 90")
     old = "        XCTAssertEqual(reader.state, .runningForeground)"
     new = old + """
         XCTAssertEqual(reader.frame.width, 466, accuracy: 2)
@@ -120,43 +166,208 @@ def prepare():
     test.write_text(body.replace(old,new))
 
 
+def number(value):
+    d09.require(type(value) in (int,float) and math.isfinite(value),"invalid numeric evidence")
+    return float(value)
+
+
+def closed_marker(path, since, first_start):
+    value = d09.read_json(path,1024)
+    d09.require(set(value)=={"epoch","angle"},"invalid closed marker")
+    epoch,angle=number(value["epoch"]),number(value["angle"])
+    d09.require(since<=epoch<=first_start and abs(angle)<=0.05,
+                "missing fresh native closed marker before export")
+    return dict(epoch=epoch,angle=angle)
+
+
+def mapping(udid):
+    # Two bounded read-only queries, not a device enumeration. The first
+    # begins after the native hinge marker. 35s total + clip readiness
+    # fits the 90s recorder synchronization budget.
+    try:
+        raw = query("io",udid,"enumerate",timeout=15)
+    except sp.TimeoutExpired:
+        raw = query("io",udid,"enumerate",timeout=20)
+    screen,pixels=panel(raw)
+    return dict(epoch=time.time(),raw=raw,display=screen,pixels=pixels)
+
+
+def boot_record(udid, path=BOOT):
+    data = d09.read_json(path,4096)
+    expected=dict(udid=udid,kind=KIND,model=MODEL,ios="27.3",state="Booted",runtime=RUNTIME)
+    d09.require(set(data)==set(expected)|{"dataPath","verifiedAt"} and
+                all(data.get(k)==v for k,v in expected.items()),"mismatched boot evidence")
+    d09.require(number(data["verifiedAt"]) <= time.time(),"future boot verification")
+    root = Path(data["dataPath"])
+    d09.require(root.is_dir() and "/Devices/"+udid+"/data" in str(root),"wrong boot data path")
+    return data, root/"Containers/Data/Application"
+
+
 def record(bundle):
-    adapt()
-    d09.record(bundle)
+    check_toolchain()
+    udid=checked_uuid(os.environ["PHONE_UDID"])
+    data,root=boot_record(udid)
+    plan=Path(bundle)
+    d09.require(plan.is_file() and not plan.is_symlink() and plan.suffix==".xctestrun",
+                "Need exact fresh compiled test bundle")
+    d09.require(root.is_dir() and not any(OUT.glob("*.mp4")) and
+                not any((OUT/f).exists() for f in ("phone.json","clips.jsonl","displays.txt","Phone.xcresult")),
+                "Need fresh Duo proof")
+    command=["xcodebuild","test-without-building","-xctestrun",str(plan),
+             "-destination","platform=iOS Simulator,id="+udid,"-parallel-testing-enabled","NO",
+             "-resultBundlePath",str(OUT/"Phone.xcresult"),"-only-testing:"+d09.CASE]
+    since=time.time()
+    test=sp.Popen(command)
+    maps=dict(version="duo-cover-v1",clips=[])
+    try:
+        first=rec.wait_for(test,root,"*/Documents/phone-layout-*/01-export.start",since)
+        first_start=float(d09.evidence_file(first,128).decode())
+        observed=closed_marker(first.parent/MARKER,since,first_start)
+        # First display read is now after the actual angle=0 assertion.
+        screen=None
+        io=[*ab.SIM,"io",udid]
+        for name in d09.CLIPS:
+            start=rec.wait_for(test,first.parent,name+".start",since)
+            row=mapping(udid)
+            if screen is None:
+                screen=row["display"]
+                evidence={k:data[k] for k in ("udid","runtime","ios","model","kind","state")}
+                evidence.update(display=screen,pixels=PIXELS.copy(),case=d09.CASE,
+                                verifiedAt=data["verifiedAt"],testStarted=since,closed=observed)
+                write_json(OUT/"phone.json",evidence,exclusive=True)
+            d09.require(row["display"]==screen and row["pixels"]==PIXELS,"outer mapping changed")
+            row["clip"]=name
+            maps["clips"].append(row)
+            write_json(OUT/"displays.txt",maps)
+            rec.clip(name,io,screen,test,start)
+        d09.require(test.wait(timeout=100)==0,"XCTest failed")
+        maps["final"]=mapping(udid)
+        d09.require(maps["final"]["display"]==screen and maps["final"]["pixels"]==PIXELS,
+                    "outer mapping changed after test")
+        write_json(OUT/"displays.txt",maps)
+    finally:
+        if test.poll() is None:
+            try:
+                test.wait(timeout=75)
+            except sp.TimeoutExpired:
+                test.terminate()
+                test.wait(timeout=15)
+        for name in d09.CLIPS:
+            movie=OUT/(name+".mp4")
+            if movie.is_file():
+                rec.event(name,"original",sha256=d09.movie_digest(movie))
 
 
-def validate(out=Path("citation-proof")):
+def check_summary(summary, udid):
+    d09.require(summary.get("result")=="Passed" and
+        all(type(summary.get(k,0)) is int and summary.get(k,0)==v for k,v in
+            dict(totalTestCount=1,passedTests=1,failedTests=0,skippedTests=0).items())
+        and "failedTests" in summary,"Duo XCTest")
+    configurations=summary.get("devicesAndConfigurations")
+    d09.require(isinstance(configurations,list) and len(configurations)==1,"unexpected XCTest devices")
+    config=configurations[0]
+    device=config.get("device",{})
+    d09.require(checked_uuid(device.get("deviceId"))==udid and device.get("modelName")=="iPhone Duo"
+                and device.get("osVersion")=="27.3" and device.get("platform")=="iOS Simulator",
+                "XCTest device identity mismatch")
+    d09.require(config.get("passedTests")==1 and config.get("failedTests")==0,
+                "unexpected per-device test outcome")
+
+
+def check_pts(rows, expected):
+    # Decoder outputs every original sample followed by its exact count and
+    # maximum measured gap; a complete marker alone is not sufficient.
+    i=0
+    for name in expected:
+        stamps=[]
+        while i<len(rows):
+            words=rows[i].split()
+            if words and words[0]=="DECODED":
+                break
+            d09.require(len(words)==3 and words[0]==name and words[1]==str(len(stamps)),
+                        "PTS row sequence or clip mismatch")
+            value=number(float(words[2]))
+            d09.require(not stamps or value>stamps[-1],"non-increasing PTS")
+            stamps.append(value)
+            i+=1
+        d09.require(i<len(rows) and len(stamps)>1,"missing completed PTS sequence")
+        parts=rows[i].split()
+        d09.require(len(parts)==5 and parts[:4]==["DECODED",name,str(len(stamps)),"maxGap"],
+                    "decoder count mismatch")
+        gap=max(b-a for a,b in zip(stamps,stamps[1:]))
+        d09.require(math.isclose(number(float(parts[4])),gap,rel_tol=1e-7,abs_tol=1e-6),
+                    "decoder maximum gap mismatch")
+        i+=1
+    d09.require(i==len(rows),"unexpected extra decoder output")
+
+
+def check_mapping(row, screen):
+    raw=row.get("raw")
+    d09.require(isinstance(raw,str) and len(raw)>0 and panel(raw)==(screen,PIXELS)
+                and row.get("display")==screen and row.get("pixels")==PIXELS,
+                "Duo outer display evidence")
+    return number(row.get("epoch"))
+
+
+def check_marks(logs, phone, windows):
+    times=[]
+    for stage in MARKS:
+        matches=re.findall(r"(?m)^\s*D09 "+re.escape(stage)+r" ([0-9]+(?:\.[0-9]+)?)\s*$",logs)
+        d09.require(len(matches)==1,"missing or duplicate Duo mark: "+stage)
+        times.append(number(float(matches[0])))
+    d09.require(times==sorted(times),"out-of-order Duo marks")
+    observed=phone.get("closed",{})
+    d09.require(set(observed)=={"epoch","angle"} and abs(number(observed["angle"]))<=0.05,
+                "native hinge marker missing")
+    d09.require(number(phone["verifiedAt"])<=number(phone["testStarted"])<=times[0]
+                <=number(observed["epoch"])<=windows[0][0],
+                "initial hinge evidence outside actual operation")
+    d09.require(windows[1][1]<=times[1]<=times[2]<=times[3]<=times[4]<=windows[1][2],
+                "closed reader marks outside actual second recording")
+
+
+def validate(out=OUT):
+    check_toolchain(out)
     d09.successful_checks(d09.read_json(out/"checks.json"))
-    summary = d09.read_json(out/"summary.json")
-    d09.require(summary.get("result") == "Passed" and
-        all(type(summary.get(k, 0)) is int and summary.get(k, 0) == v for k,v in
-            dict(totalTestCount=1,passedTests=1,failedTests=0,skippedTests=0).items()) and
-        "failedTests" in summary, "Duo XCTest")
-    phone = d09.read_json(out/"phone.json")
+    phone=d09.read_json(out/"phone.json")
+    udid=checked_uuid(phone.get("udid"))
     expected = dict(case=d09.CASE,runtime=RUNTIME,ios="27.3",model=MODEL,
                     kind=KIND,state="Booted",pixels=PIXELS)
     d09.require(all(phone.get(k)==v for k,v in expected.items()), "wrong Duo device or case")
-    mapping = d09.evidence_file(out/"displays.txt",128<<10).decode()
-    d09.require(panel(mapping)==(phone.get("display"),PIXELS), "Duo outer display evidence")
-    events = [json.loads(row,object_pairs_hook=d09.unique_pairs)
-              for row in d09.evidence_file(out/"clips.jsonl",128<<10).decode().splitlines()]
-    d09.require(all(e.get("clip") in d09.CLIPS for e in events), "unexpected clip")
-    pts = d09.evidence_file(out/"pts.txt",4<<20).decode().splitlines()
-    d09.require(not any(row.startswith("Non-increasing PTS") for row in pts),"non-increasing PTS")
-    for name in d09.CLIPS:
+    screen=phone.get("display")
+    check_summary(d09.read_json(out/"summary.json"),udid)
+    maps=d09.read_json(out/"displays.txt",256<<10)
+    d09.require(set(maps)=={"version","clips","final"} and maps.get("version")=="duo-cover-v1"
+                and [x.get("clip") for x in maps["clips"]]==list(d09.CLIPS),
+                "missing per-clip mapped Duo evidence")
+    events=[json.loads(row,object_pairs_hook=d09.unique_pairs)
+            for row in d09.evidence_file(out/"clips.jsonl",128<<10).decode().splitlines()]
+    d09.require(all(e.get("clip") in d09.CLIPS for e in events),"unexpected clip")
+    check_pts(d09.evidence_file(out/"pts.txt",4<<20).decode().splitlines(),d09.CLIPS)
+    windows=[]
+    last_stop=number(phone["testStarted"])
+    for name,mapped in zip(d09.CLIPS,maps["clips"]):
         rows=[e for e in events if e["clip"]==name]
         d09.require([e["phase"] for e in rows]==["request","ready","released","result","stop","original"],
                     "incomplete Duo clip")
-        d09.require(rows[0].get("codec")=="hevc" and rows[0].get("display")==phone["display"],
+        request,ready,release,result,stop,original=rows
+        d09.require(request.get("codec")=="hevc" and request.get("display")==screen,
                     "wrong Duo original capture")
-        d09.require(d09.movie_digest(out/(name+".mp4")) == rows[-1]["sha256"] and
-                    any(row.startswith("DECODED "+name+" ") for row in pts),"Duo decode or digest")
-    logs = d09.evidence_file(out/"run.log",8<<20).decode(errors="replace")
-    cursor = 0
-    for mark in ("duo-hinge-closed","duo-outer-frame","original-text","listen-enabled","duo-hinge-remained-closed"):
-        pos = logs.find("D09 "+mark+" ",cursor)
-        d09.require(pos>=cursor,"missing or out-of-order Duo mark: "+mark)
-        cursor=pos+len(mark)
+        m=check_mapping(mapped,screen)
+        start=number(request["runner"])
+        end=number(result["runner"])
+        stamps=[number(r["epoch"]) for r in rows]
+        d09.require(last_stop<=start<=m<=stamps[0]<=stamps[1]<=stamps[2]<=end<=stamps[3]
+                    <=stamps[4]<=stamps[5],"Duo clip/capture handshake times mismatch")
+        movie=out/(name+".mp4")
+        d09.require(stop.get("alive") is True and type(stop.get("exit")) is int and stop["exit"]==0
+                    and type(stop.get("size")) is int and stop["size"]==movie.lstat().st_size
+                    and stop["size"]>0 and stat.S_ISREG(movie.lstat().st_mode)
+                    and d09.movie_digest(movie)==original.get("sha256"),"Duo recorder stop/digest mismatch")
+        windows.append((start,stamps[2],end))
+        last_stop=stamps[4]
+    d09.require(check_mapping(maps["final"],screen)>=last_stop,"stale final Duo mapping")
+    check_marks(d09.evidence_file(out/"run.log",8<<20).decode(errors="replace"),phone,windows)
 
 
 if __name__ == "__main__":

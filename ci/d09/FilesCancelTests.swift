@@ -10,9 +10,9 @@ final class FilesRootTests: XCTestCase {
         query.matching(NSPredicate(format: "label IN %@", labels as NSArray)).firstMatch
     }
     private func ready(_ item: XCUIElement, _ stage: String, timeout: TimeInterval = 25) {
-        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage)
-        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage)
-        XCTAssertTrue(item.isEnabled, stage)
+        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage + "-exists")
+        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage + "-hittable")
+        XCTAssertTrue(item.isEnabled, stage + "-enabled")
     }
     private func tap(_ item: XCUIElement, _ stage: String) {
         ready(item, stage)
@@ -60,43 +60,92 @@ final class FilesRootTests: XCTestCase {
         XCTAssertTrue(atRoot(host, timeout: 12), stage + " missing local root title")
         mark(stage + "-root")
     }
-    // The remote Files sheet can draw white before its navigation controls
-    // enter the accessibility tree. Wait for those exact controls, not a
-    // fixed sleep, and never infer selection/return from the loading state.
-    private func readerRoot(_ host: XCUIApplication, _ stage: String) {
+    private func hasNavigationTitle(_ host: XCUIApplication, _ labels: [String]) -> Bool {
+        let bars = host.navigationBars
+        let title = bars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@",
+                                               labels as NSArray, labels as NSArray)).firstMatch
+        return title.exists || named(bars.staticTexts, labels).exists
+    }
+
+    // In the Browse/Locations overview, the On My iPhone location row can
+    // expose the same static text as a real local root. A title or empty-state
+    // label alone is therefore not readiness. Preserve the exact unique file
+    // gate, and actually enter the local location from Browse when needed.
+    private func readerRoot(_ host: XCUIApplication, _ stage: String) -> Bool {
         let began = ProcessInfo.processInfo.systemUptime
+        let hardDeadline = began + 225  // original initial/navigation/file waits combined
         var deadline = began + 80
         var phase = "initial-load"
         var browsed = false
         var enteredLocation = false
+        var beganFileWait = false
+        var lastRootNavigation = false
+        var lastBrowseNavigation = false
+        var lastFileExists = false
+        let items = document(host)
+        let item = items.firstMatch
         let location = host.cells.matching(NSPredicate(
             format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
             local[0], local[1], local[2])).firstMatch
         let locationButton = named(host.buttons, local)
-        let browse = named(host.buttons, ["Browse", "浏览"])
-        let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
+        let browseLabels = ["Browse", "浏览"]
+        let browse = named(host.buttons, browseLabels)
+        let tab = named(host.tabBars.buttons, browseLabels)
         func actionable(_ element: XCUIElement) -> Bool {
             element.exists && element.isHittable && element.isEnabled
         }
         repeat {
-            if atRoot(host, timeout: 0) {
-                print("D09 picker root readiness", stage, ProcessInfo.processInfo.systemUptime - began)
-                mark(stage + "-root")
-                return
+            let localNavigation = hasNavigationTitle(host, local)
+            let browseNavigation = hasNavigationTitle(host, browseLabels)
+            // Remote Files can put the real root title in static text instead
+            // of a NavigationBar. Only use that fallback outside a Browse
+            // navigation header, and only with the exact actionable file.
+            let rootCandidate = localNavigation || (!browseNavigation && atRoot(host, timeout: 0))
+            let fileExists = rootCandidate && item.exists
+            lastRootNavigation = localNavigation
+            lastBrowseNavigation = browseNavigation
+            lastFileExists = fileExists
+            if fileExists {
+                let matches = items.count
+                if matches != 1 {
+                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
+                    XCTFail(stage + "-duplicate-document: " + String(matches))
+                    return false
+                }
+                if item.isHittable && item.isEnabled {
+                    print("D09 picker root and exact file readiness", stage, phase,
+                          ProcessInfo.processInfo.systemUptime - began)
+                    mark(stage + "-root")
+                    return true
+                }
             }
-            if !enteredLocation && actionable(location) {
+
+            if localNavigation && !browseNavigation && !beganFileWait {
+                // Local navigation was observed, not just a location row.
+                // Preserve the original 60-second file loading budget once.
+                beganFileWait = true
+                phase = "local-file"
+                deadline = ProcessInfo.processInfo.systemUptime + 60
+                mark(stage + "-local-title")
+            }
+
+            // A visible actionable location row is navigation, not a document.
+            // Do not tap it while inside the real local root waiting for a file.
+            // Browse navigation permits it even if a stale root title exists.
+            let mayNavigate = !localNavigation || browseNavigation
+            if !fileExists && mayNavigate && !enteredLocation && actionable(location) {
                 mark(stage + "-device")
                 location.tap()
                 enteredLocation = true
                 phase = "location-transition"
                 deadline = ProcessInfo.processInfo.systemUptime + 40
-            } else if !enteredLocation && actionable(locationButton) {
+            } else if !fileExists && mayNavigate && !enteredLocation && actionable(locationButton) {
                 mark(stage + "-location")
                 locationButton.tap()
                 enteredLocation = true
                 phase = "location-transition"
                 deadline = ProcessInfo.processInfo.systemUptime + 40
-            } else if !browsed && !enteredLocation {
+            } else if !fileExists && mayNavigate && !browsed && !enteredLocation {
                 if actionable(tab) {
                     mark(stage + "-browse-tab")
                     tab.tap()
@@ -112,10 +161,13 @@ final class FilesRootTests: XCTestCase {
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-        } while ProcessInfo.processInfo.systemUptime < deadline
+        } while ProcessInfo.processInfo.systemUptime < min(deadline, hardDeadline)
         print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
-        print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began)
-        XCTFail(stage + "-system-picker root not ready: " + phase)
+        print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began,
+              "local-navigation", lastRootNavigation, "browse-navigation", lastBrowseNavigation,
+              "exact-file", lastFileExists, "entered-location", enteredLocation)
+        XCTFail(stage + "-system-picker exact file not ready: " + phase)
+        return false
     }
 
     private func document(_ host: XCUIApplication) -> XCUIElementQuery {
@@ -175,7 +227,7 @@ final class FilesRootTests: XCTestCase {
             XCTAssertFalse(owned.exists)
             tap(localButton, "cancel-open-\(attempt)")
             XCTAssertTrue(reader.buttons["personal-close"].waitForNonExistence(timeout: 15))
-            readerRoot(reader, "cancel-\(attempt)")
+            guard readerRoot(reader, "cancel-\(attempt)") else { return }
             let item = document(reader).firstMatch
             let fileWait = ProcessInfo.processInfo.systemUptime
             ready(item, "cancel-file-\(attempt)", timeout: 60)

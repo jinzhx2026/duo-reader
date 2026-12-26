@@ -5,8 +5,10 @@ unaccepted EPUB or return-console patches). A real iPhone Duo simulator
 device type, iPhone19,4, iOS 27.3 runtime, Xcode 27.3 build 27C47 and simulator
 SDK 27.3 are mandatory. The test uses the original TXT actual export and
 system Files selection, unique catalog, the two exact paragraphs and listen
-entry, and adds explicit real XCUIHinge closed-angle and 466×678pt outer
-reader frame assertions. HAS_XCUI_HINGE is required; no injected angle.
+entry, and adds explicit native XCUIHinge angle=0 endpoint and 466×678pt outer
+reader frame assertions. The initial hinge observation is before export;
+angle=0 is checked again at the end. These are endpoint observations, not a
+continuous-angle trace. HAS_XCUI_HINGE is required; no injected angle.
 The original HEVC outer recordings use the exact mapped 1398×2034 LCD.
 A second display may be mapped while closed, but is not recorded here.
 Never claim the inner display, half-fold, unfolded, return crossing, upside
@@ -15,12 +17,22 @@ down, audio or physical hinge from this closed-cover test.
 The run.sh driver uses a disposable checkout; it adds the existing passive Files
 markers and modifies only the test/recorder/decoder there, not product.
 The boot gate uses one bounded read-only listing timeout retry, identity
-and empty-app checks are unchanged. It records and verifies device, mapped
-LCD, original video digests and strict PTS, full decode, actual hinge and
-viewport marks, selection, bytes and catalog. Independently verify the
+and empty-app checks are unchanged. One local boot record carries its
+verified identity to the recorder, avoiding the repeated hard-25s list query.
+The recorder waits for the fresh test runner's native closed marker and first
+export start before querying the outer LCD; each clip has its own mapping and
+the final mapping is checked. The raw mapping strings and their timestamps
+are kept in the existing displays.txt receipt member as a JSON object.
+Only the recorder synchronization budget is extended from 55s to 90s to fit
+the bounded mapping read before recorder readiness; UI action timeouts and
+assertions are not changed. Validation binds toolchain, actual XCResult
+device UUID/model/OS, the mapped LCD, capture and XCTest times, normal stop
+and byte size, original digests and every monotonic PTS sample/count, actual
+hinge and viewport marks, selection, bytes and catalog. Independently verify the
 ciphertext and original media before acceptance, retain failures.
 
-3 Linux device/runtime/model/mapping tests, exact integrated archive
+10 Linux tests (device/runtime/model/mapping, synthetic receipt positive and
+negative cases, and marker-before-mapping order), exact integrated archive
 prepare including original pinned test and capture adapter, Python/Bash
 syntax passed. No Swift compilation or native test in preparing this draft.
 Do not trigger alongside any active Mac. Dispatch a separate exact pinned
