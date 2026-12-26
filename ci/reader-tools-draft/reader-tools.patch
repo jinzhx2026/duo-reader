@@ -1,0 +1,155 @@
+diff --git a/DuoReader/ReaderLayout.swift b/DuoReader/ReaderLayout.swift
+--- a/DuoReader/ReaderLayout.swift
++++ b/DuoReader/ReaderLayout.swift
+@@ -143,12 +143,40 @@
+         return max(0, min(size.width - trailing, right) - leading)
+     }
+ 
++    // The system safe area is logical (leading/trailing); the hinge rectangle
++    // and offsets are physical x coordinates. Measure and center the same pane.
++    func paperToolRegion(leading: CGFloat, trailing: CGFloat, rightToLeft: Bool) -> PaperToolRegion {
++        let left = min(size.width, max(0, rightToLeft ? trailing : leading))
++        let right = max(left, size.width - max(0, rightToLeft ? leading : trailing))
++        guard spread, !stacked else {
++            return PaperToolRegion(minX: left, maxX: right, containerWidth: size.width)
++        }
++        let leftEnd = max(left, min(right, fold?.minX ?? spine))
++        let rightStart = min(right, max(left, fold?.maxX ?? spine))
++        // Keep the familiar physical pane unless it cannot fit one existing
++        // 44pt command plus the two 7pt toolbar background insets.
++        let preferredRight = size.width - (fold?.maxX ?? spine) >= (fold?.minX ?? spine)
++        let leftWidth = leftEnd - left, rightWidth = right - rightStart
++        if preferredRight ? (rightWidth >= 58 || rightWidth >= leftWidth) : (leftWidth < 58 && rightWidth > leftWidth) {
++            return PaperToolRegion(minX: rightStart, maxX: right, containerWidth: size.width)
++        }
++        return PaperToolRegion(minX: left, maxX: leftEnd, containerWidth: size.width)
++    }
++
+     var controlsOffset: CGFloat {
+         guard spread, !stacked else { return 0 }
+         let right = fold?.maxX ?? spine
+         let left = fold?.minX ?? spine
+         return size.width - right >= left ? right / 2 : (left - size.width) / 2
+     }
++}
++
++struct PaperToolRegion: Equatable {
++    let minX: CGFloat
++    let maxX: CGFloat
++    let containerWidth: CGFloat
++    var width: CGFloat { max(0, maxX - minX) }
++    var offset: CGFloat { (minX + maxX - containerWidth) / 2 }
+ }
+ 
+ /// In reduced motion the entire comparison is either mounted, fully opaque,
+diff --git a/DuoReader/PaperTools.swift b/DuoReader/PaperTools.swift
+--- a/DuoReader/PaperTools.swift
++++ b/DuoReader/PaperTools.swift
+@@ -60,6 +60,7 @@
+     let id: String
+     var value: String = ""
++    var availableWidth: CGFloat = 88
+     let reveal: () -> Void
+     @AppStorage("reader.marginHint.v1") private var introduced = false
+     @State private var hint = false
+     @Environment(\.accessibilityReduceMotion) private var reduced
+@@ -68,7 +69,7 @@
+             introduced = true
+             reveal()
+         } label: {
+-            Color.clear.frame(width: 88, height: 44).contentShape(Rectangle())
++            Color.clear.frame(width: min(88, max(44, availableWidth)), height: 44).contentShape(Rectangle())
+         }
+         .buttonStyle(.plain)
+         .accessibilityLabel("展开阅读工具")
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -54,6 +54,7 @@
+     @State private var pendingPage = 0
+     @State private var inserting = false
+     @State private var tappedQuote: String?
++    @Environment(\.layoutDirection) private var direction
+     @Environment(\.accessibilityReduceMotion) private var deviceReduced
+     @AppStorage("desk.quiet") private var quietDesk = false
+     private var systemReducedMotion: Bool { deviceReduced || quietDesk }
+@@ -291,14 +292,15 @@
+ 
+     private func chrome(layout: ReaderLayout, insets: EdgeInsets,
+                         window: ReadingWindow, feedback: String) -> some View {
+-        let width = layout.size.width - abs(layout.controlsOffset) * 2 - insets.leading - insets.trailing
++        let region = layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
++                                            rightToLeft: direction == .rightToLeft)
+         return ZStack(alignment: .bottom) {
+             if controlsVisible {
+                 Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggleTools)
+             }
+             Group {
+                 if controlsVisible {
+-                    PaperTools(width: width) {
++                    PaperTools(width: region.width) {
+                         header(window: window)
+                         readingActions(window)
+                         Button(action: toggleTools) { PaperCommand(icon: "chevron.down", title: "收起") }
+@@ -307,11 +309,11 @@
+                             .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
+                     }
+                 } else if !inserting {
+-                    PaperMargin(id: "controls", value: trace ? feedback : "第 \(record.page + 1) 页", reveal: toggleTools)
++                    PaperMargin(id: "controls", value: trace ? feedback : "第 \(record.page + 1) 页", availableWidth: region.width, reveal: toggleTools)
+                 }
+             }
+             .padding(.bottom, max(8, insets.bottom))
+-            .offset(x: layout.controlsOffset + (readingOnRight ? (insets.leading - insets.trailing) / 2 : 0))
++            .offset(x: region.offset)
+         }
+         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+     }
+diff --git a/DuoReader/ContinuousReader.swift b/DuoReader/ContinuousReader.swift
+--- a/DuoReader/ContinuousReader.swift
++++ b/DuoReader/ContinuousReader.swift
+@@ -5,6 +5,7 @@
+ /// The page index is always derived from the passage, never the other way round
+ /// during a change of font, safe area, or display posture.
+ struct ContinuousReader: View {
++    @Environment(\.layoutDirection) private var direction
+     let source: Book
+     let viewport: BookViewport
+     let insets: EdgeInsets
+@@ -180,6 +181,8 @@
+ 
+     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
+         let layout = viewport.layout
++        let region = layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
++                                            rightToLeft: direction == .rightToLeft)
+         let points = edition.metrics.points
+         let pages = edition.chapter.pages
+         let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
+@@ -245,7 +248,8 @@
+                         if !focusReading { Color.clear.contentShape(Rectangle()).onTapGesture { focusReading = true } }
+                         Group {
+                             if focusReading {
+-                                PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具") { focusReading = false }
++                                PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具",
++                                            availableWidth: region.width, reveal: { focusReading = false })
+                             } else {
+                                 VStack(spacing: 5) {
+                                 Text("\(page + 1) / \(pages.count)")
+@@ -253,7 +257,7 @@
+                                     .padding(.horizontal, 12).padding(.vertical, 4).background(.black.opacity(0.72), in: Capsule())
+                                     .accessibilityIdentifier("flow-position")
+                                     .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+-                                PaperTools(width: layout.size.width - 2 * abs(layout.controlsOffset) - insets.leading - insets.trailing) {
++                                PaperTools(width: region.width) {
+                                     Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                                         .accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
+                                     Button { focusReading = true; listen() } label: {
+@@ -268,7 +272,7 @@
+                             }
+                         }
+                         .padding(.bottom, max(8, insets.bottom))
+-                        .offset(x: layout.controlsOffset)
++                        .offset(x: region.offset)
+                     }
+                 }
+             }

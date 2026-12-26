@@ -1,0 +1,191 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -946,24 +946,45 @@
+         } catch { message = "请检查可用空间。" }
+     }
+ 
+-    func download(_ source: BookSource) {
++    func download(_ source: BookSource, eligibility: @escaping @MainActor () -> SourceDownloadEligibility) {
++        guard !locked else { message = "书目暂时不可写"; return }
+         guard !busy else { return }
++        if let notice = eligibility().notice { message = notice; return }
+         busy = true
+         message = "正在从" + source.site + "下载…"
+-        let target = root.appendingPathComponent("Incoming").appendingPathComponent(UUID().uuidString + "-download.epub")
++        let name = UUID().uuidString + "-download.epub"
++        let incoming = root.appendingPathComponent("Incoming")
++        let target = incoming.appendingPathComponent(name)
++        // The normal Incoming scan skips hidden items. A completed remote
++        // transfer must not become visible to it before synchronous admission.
++        let staged = incoming.appendingPathComponent("." + name)
+         Task {
+-            defer { busy = false; drain() }
++            defer {
++                try? FileManager.default.removeItem(at: staged)
++                busy = false
++                drain()
++            }
+             do {
++                if let notice = eligibility().notice { message = notice; return }
+                 do {
+-                    try await Self.fetch(source, to: target)
++                    try await Self.fetch(source, to: staged)
+                 } catch let error as URLError where [.timedOut, .networkConnectionLost].contains(error.code) {
++                    if let notice = eligibility().notice { message = notice; return }
+                     message = "连接中断，正在重试一次…"
+                     try await Task.sleep(for: .seconds(1))
+-                    try await Self.fetch(source, to: target)
+-                }
++                    if let notice = eligibility().notice { message = notice; return }
++                    try await Self.fetch(source, to: staged)
++                }
++                // A locked archive cannot drain the queue. Never publish a
++                // provider file that a later launch could scan without provenance.
++                guard !locked else { message = "书目暂时不可写"; return }
++                // No suspension between eligibility, visibility and queue
++                // ownership. Subsequent local archive transaction is unchanged.
++                if let notice = eligibility().notice { message = notice; return }
++                try FileManager.default.moveItem(at: staged, to: target)
+                 enqueue(target, source: source)
+             } catch {
+-                message = "书源暂不可用或文件不符合要求。请稍后再点《\(source.title)》重试，或查看来源页。"
++                message = eligibility().notice ?? "书源暂不可用或文件不符合要求。请稍后再点《\(source.title)》重试，或查看来源页。"
+             }
+         }
+     }
+@@ -987,6 +1008,7 @@
+         defer { try? fm.removeItem(at: temp) }
+         guard fm.createFile(atPath: temp.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+         let file = try FileHandle(forWritingTo: temp)
++        defer { try? file.close() }
+         var chunk = Data(), count = 0
+         for try await byte in stream {
+             count += 1
+@@ -995,6 +1017,7 @@
+             if count == 4 && !chunk.starts(with: [80,75,3,4]) { throw URLError(.cannotDecodeContentData) }
+             if chunk.count == 65536 { try file.write(contentsOf: chunk); chunk.removeAll(keepingCapacity: true) }
+         }
++        guard count >= 4 else { throw URLError(.cannotDecodeContentData) }
+         try file.write(contentsOf: chunk)
+         try file.close()
+         try fm.moveItem(at: temp, to: url)
+diff --git a/DuoReader/GroupEditor.swift b/DuoReader/GroupEditor.swift
+--- a/DuoReader/GroupEditor.swift
++++ b/DuoReader/GroupEditor.swift
+@@ -3,10 +3,14 @@
+ struct CollectionBack: View {
+     let title: String
+     var close: (() -> Void)? = nil
++    var beforeClose: (() -> Void)? = nil
+     @Environment(\.dismiss) private var dismiss
+     var body: some View {
+         HStack {
+-            Button { if let close { close() } else { dismiss() } } label: {
++            Button {
++                beforeClose?()
++                if let close { close() } else { dismiss() }
++            } label: {
+                 Label(close == nil ? "馆藏" : "首页", systemImage: "chevron.backward").frame(minHeight: 44)
+             }.accessibilityIdentifier("collection-back")
+             Spacer()
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -50,6 +50,39 @@
+             }
+         }
+         return country == "CN" ? .chinese : .all
++    }
++}
++
++// A download admission belongs to the observed source session and exact
++// eligibility generation. Closing the source session is distinct from a
++// region/account/network recheck within that session.
++struct SourceDownloadPermit: Equatable {
++    let session: Int
++    let generation: Int
++    let scope: CatalogScope
++
++    static func issue(session: Int, generation: Int, scope: CatalogScope) -> Self? {
++        guard scope == .general || scope == .us else { return nil }
++        return Self(session: session, generation: generation, scope: scope)
++    }
++
++    func eligibility(session: Int, generation: Int, scope: CatalogScope) -> SourceDownloadEligibility {
++        guard self.session == session else { return .sessionEnded }
++        guard self.generation == generation, self.scope == scope,
++              scope == .general || scope == .us else { return .sourceChanged }
++        return .allowed
++    }
++}
++
++enum SourceDownloadEligibility: Equatable {
++    case allowed, sourceChanged, sessionEnded
++
++    var notice: String? {
++        switch self {
++        case .allowed: return nil
++        case .sourceChanged: return "书源地区或网络核验已变化，本次未入馆。请重新核对书源后再试。"
++        case .sessionEnded: return "书源核验会话已结束，本次未入馆。请重新打开书店后再试。"
++        }
+     }
+ }
+ 
+@@ -159,6 +192,19 @@
+         ArchiveAudit.record("D06-matrix-14x2-language-3")
+     }
+     #endif
++
++    private func downloadScope(system: String?) -> CatalogScope {
++        guard shopReady, !checking else { return .local }
++        return SourcePolicy.scope(shop: shop, fix: country, system: system, online: online == true)
++    }
++
++    func downloadPermit(system: String?) -> SourceDownloadPermit? {
++        SourceDownloadPermit.issue(session: session, generation: generation, scope: downloadScope(system: system))
++    }
++
++    func downloadEligibility(_ permit: SourceDownloadPermit, system: String?) -> SourceDownloadEligibility {
++        permit.eligibility(session: session, generation: generation, scope: downloadScope(system: system))
++    }
+ 
+     private func applyPath(_ available: Bool, token: Int) {
+         guard session == token else { return }
+@@ -452,7 +498,15 @@
+                     Section("免费书源 · 轻点下载") {
+                         ForEach(directSources.filter { language == .all || $0.language == language }) { source in
+                             VStack(alignment: .leading, spacing: 7) {
+-                                Button { store.download(source) } label: {
++                                Button {
++                                    guard scope == .general || scope == .us,
++                                          let permit = locator.downloadPermit(system: fallbackRegion) else { return }
++                                    let observed = locator
++                                    let fallback = fallbackRegion
++                                    store.download(source) {
++                                        observed.downloadEligibility(permit, system: fallback)
++                                    }
++                                } label: {
+                                     Label(source.title, systemImage: "arrow.down.circle")
+                                 }.buttonStyle(.borderless).disabled(store.busy).accessibilityIdentifier("direct-" + source.title)
+                                 Text(source.author + " · " + source.rights).font(.caption)
+@@ -487,11 +541,17 @@
+         .navigationTitle("免费书源")
+         .navigationBarBackButtonHidden()
+         .toolbar(.hidden, for: .navigationBar)
+-        .safeAreaInset(edge: .top, spacing: 0) { CollectionBack(title: "免费书源", close: closeStore) }
++        .safeAreaInset(edge: .top, spacing: 0) {
++            CollectionBack(title: "免费书源", close: closeStore, beforeClose: { locator.clear() })
++        }
+         .navigationBarTitleDisplayMode(.inline)
++        // Revoke at the observed phase change rather than waiting for a newly
++        // scheduled asynchronous task. Disappearance remains the system fallback.
++        .onChange(of: phase) { _, current in
++            if current != .active { locator.clear() }
++        }
+         .task(id: phase) {
+             if phase == .active { await locator.observe() }
+-            else { locator.clear() }
+         }
+         .onDisappear {
+             ArchiveAudit.record("D06-store-disappeared")

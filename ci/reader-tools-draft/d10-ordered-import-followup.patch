@@ -1,0 +1,45 @@
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -596,6 +596,7 @@
+ }
+ 
+ struct VolumeText: View {
++    @Environment(\.layoutDirection) private var direction
+     @Environment(\.scenePhase) private var readerScene
+     // Default .title3 is 20pt at Large, scaled with the paragraph font.
+     @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20
+@@ -676,6 +677,8 @@
+     @State private var visibleTools = false
+     private var key: String { volume.storageKey + ".paragraph" }
+     var body: some View {
++        let region = viewport.layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
++                                                       rightToLeft: direction == .rightToLeft)
+         ZStack(alignment: .bottom) {
+             BookPaper(tone: .white).ignoresSafeArea()
+             Group {
+@@ -737,7 +740,7 @@
+             if !closing {
+                 if visibleTools || failed {
+                     if !failed { Color.clear.contentShape(Rectangle()).onTapGesture { visibleTools = false } }
+-                    PaperTools(width: viewport.layout.size.width - 2 * abs(viewport.layout.controlsOffset) - insets.leading - insets.trailing) {
++                    PaperTools(width: region.width) {
+                         Button(action: closeBook) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                             .accessibilityLabel("返回书架").accessibilityIdentifier("owned-close")
+                         if !failed {
+@@ -758,11 +761,12 @@
+                         }
+                     }
+                     .padding(.bottom, max(insets.bottom, 8))
+-                    .offset(x: viewport.layout.controlsOffset)
++                    .offset(x: region.offset)
+                 } else {
+-                    PaperMargin(id: "owned-tools", value: volume.title) { visibleTools = true }
++                    PaperMargin(id: "owned-tools", value: volume.title,
++                                availableWidth: region.width, reveal: { visibleTools = true })
+                         .padding(.bottom, max(insets.bottom, 8))
+-                        .offset(x: viewport.layout.controlsOffset)
++                        .offset(x: region.offset)
+                 }
+             }
+         }

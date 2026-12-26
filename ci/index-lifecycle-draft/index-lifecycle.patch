@@ -1,0 +1,141 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+index 18d0699..bef5179 100644
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -31,7 +31,11 @@ actor CollectionPassages {
+             nanos = info.st_ctimespec.tv_nsec
+         }
+     }
+-    private var verified: [String: Stamp] = [:]
++    private struct Verified {
++        let stamp: Stamp
++        let rows: Int
++    }
++    private var verified: [String: Verified] = [:]
+ 
+     static func database(_ root: URL) -> URL {
+         root.appendingPathComponent("PassageCache", isDirectory: true).appendingPathComponent("index.sqlite")
+@@ -49,8 +53,8 @@ actor CollectionPassages {
+         flags.isExcludedFromBackup = true
+         try folder.setResourceValues(flags)
+         let index = try PassageIndex(file: file)
+-        let revisions = try index.revisions()
+-        for key in revisions.keys where books[key] == nil {
++        let snapshots = try index.snapshots()
++        for key in snapshots.keys where books[key] == nil {
+             try Task.checkCancellation()
+             try index.remove(book: key)
+         }
+@@ -59,25 +63,30 @@ actor CollectionPassages {
+             try Task.checkCancellation()
+             do {
+                 let stamp = try Stamp(source.file)
+-                let indexed = revisions[key] == source.revision
+-                if !force && indexed && verified[key] == stamp { continue }
+-                try autoreleasepool {
++                let current = snapshots[key]
++                let indexed = current.map {
++                    $0.contiguous && $0.revision == source.revision &&
++                        (verified[key]?.rows ?? $0.rows) == $0.rows
++                } ?? false
++                if !force && indexed && verified[key]?.stamp == stamp { continue }
++                let rows = try autoreleasepool { () throws -> Int in
+                     let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+                     let id = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+                     guard id == source.digest else { throw PassageIndex.Failure.invalidInput }
+                     guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+-                    if indexed { return }
++                    if indexed, let current { return current.rows }
+                     let paragraphs = try ImportedBook.open(source.file).paragraphs
+                     // CollectionStore cancels this task synchronously on membership changes.
+                     try Task.checkCancellation()
+                     guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+                     try index.replace(book: key, revision: source.revision, paragraphs: paragraphs)
++                    return paragraphs.count
+                 }
+-                verified[key] = stamp
++                verified[key] = Verified(stamp: stamp, rows: rows)
+             } catch {
+                 verified[key] = nil
+                 try Task.checkCancellation()
+-                if revisions[key] != nil { try index.remove(book: key) }
++                if snapshots[key] != nil { try index.remove(book: key) }
+                 failures += 1
+             }
+         }
+@@ -95,15 +104,26 @@ actor CollectionPassages {
+         try Task.checkCancellation()
+         guard !sources.isEmpty else { return ([], 0) }
+         let db = try PassageIndex(file: Self.database(root))
++        // sqlite3_open may create an empty replacement cache while verified
++        // still remembers the source. Do not turn lost derived rows into a
++        // successful zero-hit result without the existing retry affordance.
++        let snapshots = try db.snapshots()
+         var unavailable = 0
+         for (key, source) in sources {
+             try Task.checkCancellation()
+-            guard let stamp = verified[key], (try? Stamp(source.file)) == stamp else {
+-                if verified[key] != nil { try db.remove(book: key) }
+-                verified[key] = nil
+-                unavailable += 1
+-                continue
++            let expected = verified[key]
++            let actual = snapshots[key]
++            if let expected, (try? Stamp(source.file)) == expected.stamp,
++               let actual, actual.contiguous, actual.revision == source.revision,
++               actual.rows == expected.rows { continue }
++            verified[key] = nil
++            // No process-local witness (e.g. a canceled cold reconcile) is
++            // not proof of corrupt rows. Preserve a structurally valid
++            // matching revision for the next reconciliation to hash/reuse.
++            if let actual, !actual.contiguous || actual.revision != source.revision || expected != nil {
++                try db.remove(book: key)
+             }
++            unavailable += 1
+         }
+         let matches: [Match] = try db.find(phrase).compactMap { hit in
+             guard verified[hit.book] != nil, sources[hit.book]?.revision == hit.revision else { return nil }
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+index 72e4720..ba62e13 100644
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -74,6 +74,39 @@ final class PassageIndex {
+         }
+     }
+ 
++    struct Snapshot {
++        let revision: String
++        let rows: Int
++        // UNIQUE(book,pos) holds; min=0/max=count-1 proves no internal gap.
++        // A missing trailing row is detectable against a known process-local count.
++        let contiguous: Bool
++    }
++
++    /// Check the actual persistent derived rows, not just process-local source stamps.
++    func snapshots() throws -> [String: Snapshot] {
++        try Task.checkCancellation()
++        sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++        defer { sqlite3_progress_handler(db, 0, nil, nil) }
++        return try statement("SELECT book,MIN(rev),MAX(rev),COUNT(*),MIN(pos),MAX(pos) FROM passages GROUP BY book") { stmt in
++            var result = [String: Snapshot]()
++            while true {
++                try Task.checkCancellation()
++                let code = sqlite3_step(stmt)
++                if code == SQLITE_INTERRUPT { try Task.checkCancellation() }
++                if code == SQLITE_DONE { return result }
++                guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
++                let book = String(cString: sqlite3_column_text(stmt, 0))
++                let revision = String(cString: sqlite3_column_text(stmt, 1))
++                let lastRevision = String(cString: sqlite3_column_text(stmt, 2))
++                let count = sqlite3_column_int64(stmt, 3)
++                guard let rows = Int(exactly: count), rows > 0 else { throw Failure.invalidInput }
++                let contiguous = !revision.isEmpty && revision == lastRevision &&
++                    sqlite3_column_int64(stmt, 4) == 0 && sqlite3_column_int64(stmt, 5) == count - 1
++                result[book] = Snapshot(revision: revision, rows: rows, contiguous: contiguous)
++            }
++        }
++    }
++
+     /// Complete ordered snapshot. Revision includes the parser version. A changed
+     /// revision invalidates old anchors, even for paragraphs whose text is unchanged.
+     @discardableResult

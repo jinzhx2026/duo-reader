@@ -1,0 +1,123 @@
+diff --git a/DuoReader/LeafReveal.swift b/DuoReader/LeafReveal.swift
+index a109118..52c8f32 100644
+--- a/DuoReader/LeafReveal.swift
++++ b/DuoReader/LeafReveal.swift
+@@ -58,6 +58,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
+ }
+ 
+ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
++    @Environment(\.layoutDirection) private var direction
+     var progress: CGFloat
+     let layout: ReaderLayout
+     let paper: PaperTone
+@@ -77,7 +78,8 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
+         let stacked = layout.stacked
+         let other = layout.leafSize(second: !readingSecond)
+         let page = layout.leafSize(second: readingSecond)
+-        let side: Alignment = stacked ? .bottom : (readingSecond ? .leading : .trailing)
++        let readingTrailing = stacked ? readingSecond : ReaderLayout.physicalPaneOnTrailing(second: readingSecond, rightToLeft: direction == .rightToLeft)
++        let side: Alignment = stacked ? .bottom : (readingTrailing ? .leading : .trailing)
+         let pivot: UnitPoint = stacked ? .top : (readingSecond ? .trailing : .leading)
+         let phase = ComparisonPhase(progress: progress, reduced: reduced)
+         let reveal = reduced ? 1 : phase.interval(0.08, 1)
+@@ -91,11 +93,11 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
+             // during a reversal. Never expose a rotated back face at the fold.
+             paper.color.allowsHitTesting(false)
+             reading.frame(width: page.width, height: page.height).clipped()
+-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topTrailing : .topLeading)
++                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingTrailing ? .topTrailing : .topLeading)
+             if !reduced && reveal < 1 && destinationSecond == readingSecond {
+                 printed.frame(width: other.width, height: other.height).clipped()
+                     .opacity(Double(1 - reveal))
+-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topLeading : .bottomTrailing)
++                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingTrailing ? .topLeading : .bottomTrailing)
+                     .allowsHitTesting(false).accessibilityHidden(true)
+             }
+             partner
+diff --git a/DuoReader/ReaderLayout.swift b/DuoReader/ReaderLayout.swift
+index 6c4faca..bb64914 100644
+--- a/DuoReader/ReaderLayout.swift
++++ b/DuoReader/ReaderLayout.swift
+@@ -143,6 +143,12 @@ struct ReaderLayout: Equatable {
+         return max(0, min(size.width - trailing, right) - leading)
+     }
+ 
++    // A physical second leaf is right, regardless of the user's text direction.
++    // SwiftUI alignment is logical, so use this mapping for comparison panes.
++    static func physicalPaneOnTrailing(second: Bool, rightToLeft: Bool) -> Bool {
++        second != rightToLeft
++    }
++
+     // The system safe area is logical (leading/trailing); the hinge rectangle
+     // and offsets are physical x coordinates. Measure and center the same pane.
+     func paperToolRegion(leading: CGFloat, trailing: CGFloat, rightToLeft: Bool) -> PaperToolRegion {
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+index fed6632..72fb863 100644
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -138,7 +138,11 @@ struct ReaderScreen: View {
+         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
+         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
+         let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + " tools=horizontal" + (pulse.map { " topic=" + $0.term } ?? "")
+-        let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
++        let textOnTrailing = ReaderLayout.physicalPaneOnTrailing(second: textSecond, rightToLeft: direction == .rightToLeft)
++        let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textOnTrailing ? .trailing : .leading)
++        // The comparison page width is physical; only chrome uses the
++        // corrected logical fold-edge inset. Keep existing ink/pagination input.
++        let toolPadding = compare && !layout.stacked ? leafToolInsets(layout, second: textSecond, outer: insets) : padding
+         return ZStack {
+             // Keep the original ink under the reveal. The resting backing
+             // has no gestures, visit side effects, or second Metal renderer.
+@@ -183,7 +187,7 @@ struct ReaderScreen: View {
+                 resting.pageSlot(full.base + (textSecond ? 0 : 1))
+             }
+             .frame(width: layout.size.width, height: layout.size.height)
+-            chrome(layout: pages, insets: padding, window: window, feedback: feedback)
++            chrome(layout: pages, insets: toolPadding, window: window, feedback: feedback)
+                 .frame(width: pages.size.width, height: pages.size.height)
+                 .overlay {
+                     ReadingRibbon(layout: pages, second: window.anchor != window.base,
+@@ -253,6 +257,18 @@ struct ReaderScreen: View {
+                           trailing: !layout.stacked && !second ? gap : outer.trailing)
+     }
+ 
++    private func leafToolInsets(_ layout: ReaderLayout, second: Bool, outer: EdgeInsets) -> EdgeInsets {
++        let gap = layout.foldInset + 12
++        let trailing = ReaderLayout.physicalPaneOnTrailing(second: second, rightToLeft: direction == .rightToLeft)
++        return EdgeInsets(top: outer.top, leading: trailing ? gap : outer.leading,
++                          bottom: outer.bottom, trailing: trailing ? outer.trailing : gap)
++    }
++
++    private var companionOnTrailing: Bool {
++        guard viewport.layout.spread, !viewport.layout.stacked else { return !readingOnRight }
++        return ReaderLayout.physicalPaneOnTrailing(second: !readingOnRight, rightToLeft: direction == .rightToLeft)
++    }
++
+     private func restoreSpread() {
+         controlsVisible = false
+         closeLeaves($exitTicket, reduced: reduceMotion) { mode = .book }
+@@ -270,8 +286,8 @@ struct ReaderScreen: View {
+             record.page = destination.address.page
+             controlsVisible = false
+         }
+-        .padding(.leading, readingOnRight ? max(0, insets.leading - 18) : 0)
+-        .padding(.trailing, readingOnRight ? 0 : max(0, insets.trailing - 18))
++        .padding(.leading, companionOnTrailing ? 0 : max(0, insets.leading - 18))
++        .padding(.trailing, companionOnTrailing ? max(0, insets.trailing - 18) : 0)
+         .padding(.top, layout.stacked ? 0 : max(0, insets.top - 20))
+         .padding(.bottom, max(0, insets.bottom - 20))
+         .clipped()
+@@ -413,11 +429,11 @@ struct ReaderScreen: View {
+         }
+         .allowsHitTesting(writingPage == nil)
+         .accessibilityHidden(writingPage != nil)
+-        .overlay(alignment: readingOnRight ? .bottomLeading : .bottomTrailing) {
++        .overlay(alignment: companionOnTrailing ? .bottomTrailing : .bottomLeading) {
+             if let anchor = writingPage {
+                 let layout = viewport.layout
+                 let size = layout.leafSize(second: !readingOnRight)
+-                let edge: Edge = layout.stacked ? .bottom : (readingOnRight ? .leading : .trailing)
++                let edge: Edge = layout.stacked ? .bottom : (companionOnTrailing ? .trailing : .leading)
+                 editor(anchor)
+                     .id(anchor)
+                     .frame(width: layout.spread && !layout.stacked ? size.width : nil,

@@ -797,3 +797,26 @@ D10 `ci/archive-transaction-followup-draft`：扩充已审阅原事务候选 `ci
 ### 22:59 六模块联合编译入口冻结（2026-12-26）
 
 新休眠 `ci/modular-compile-gate-draft` 7 文件。锁定 32783c9084f9c797e7d42e445ce0e027c87b1001 / b958971ea04a985e7023d2df8a3bcf5de4310d95 的6模块、7个有序补丁、16个最终产品路径（5新增）；精确前后像、路径及权限验证，模块之间无交叉，归档两处内部依赖顺序严格。3项联合隔离Git回归、实浅256前置/准备/复核及深64/混合路径拒绝；34个输入pin。仅在唯一正在排队的双PDF终止后，按实际最新父提交生成唯一新 `.github/workflows/duo-six-module-compile-only.yml`，精确触发 `Compile six frozen independent modules and Swift fixtures only [duo-six-module-compile]`。六 Swift 模块fixture及既有共享reader/collection test，真实27.3/27C47一次 build-for-testing，仅arm64编译app、BookShare和XCTest，不创建/启动sim、不执行UI、不发布IPA。编译诊断精确工具加密给既有接收方，唯一公开artifact为诊断密文，失败保留实际状态；不是正式原生验收收据。当前正式产品保持1cede001，唯一双PDF原生尚未分配，五条下一批功能开发继续独立进行。
+
+### 23:06 新编译任务及第二批功能开发（2026-12-26）
+
+[双PDF 51962903535](https://github.com/jinzhx2026/duo-reader/actions/runs/51962903535) job160660009786 terminal cancelled、steps=null、run failure、无日志/密文/分配；不能判断实际双PDF功能，不连续重投同入口。此前冻结编译入口 91a7956760bc2fea14da7780a961f18ee9fd67a0；根实际复验34 pins、浅256/错深64/错scope及3联合源测试。确认公开5种活动状态皆0、最近25终止后，唯一新编译 [51965052189](https://github.com/jinzhx2026/duo-reader/actions/runs/51965052189) job160666762425，精确激活 244b796d218f965a1006b7470a8eec6304db34c7 tree a68c045e514c215c013368a965c2ccace6ae6032；唯一新workflow SHA256 cffb2b8be0b5c1cf08b8279f5fc96949a5331aa4ea8efdfb5b8d2273ec79ae35。当前queued，未分配。仅实际Swift fixtures与一次Mac编译，非原生UI验收；加密编译诊断仍独立，未见结果。
+
+新增三条独立候选：
+- `ci/chapter-suggestions-ui-draft`：依赖既有冻结E06 helper。实际正式源不保留语义章节边界，EPUB spine被扁平化，连续正文初始显示不等于读完，当前驻留只核前缀/局部。故只新增实际源精确UTF16/原字节、前台无遮挡且稳定显示、本次ticket、真实相邻向前到章末的适配器及未来导航映射方案；真实章末和UI尚未接入，不能假定spine为chapter、不改笔记进度。6项离线根复验通过，Swift未执行。
+- `ci/reader-tools-draft`：A03工具栏宽度与中心点原先分别计算，400pt宽/右安全边130pt时原工具可越界。新同一实际物理安全区/RTL、折痕、宽度和中心，保留工具按钮尺寸与原优先页，四产品路径及D10后独立PersonalShelf补丁；5项根离线和实际有序patch应用通过。独立二审另发现既有RTL非对称内屏对照页物理位置会与逻辑leading/trailing相反，不是该修复新回归；后续独立修正或原生验证，不能宣称整个内屏RTL已验收。
+- `ci/index-lifecycle-draft`：F03真实派生SQLite索引被移除或部分损坏时可误报0个正常结果；现在真实book revision、行数、连续区间、原件核验联合检查，坏索引标未核验、保留有效其他书、使用原重试；二审修复冷启动无本进程见证时不删除正常旧cache，避免重复解析。5项根离线（含真实SQLite）通过，实际Swift worker fixture未运行。当前schema不能证明冷启动后同revision未知尾部缺失，真实169册延迟待测。
+D07下载与E07端侧模型候选独立二审中（D07显式关店回调早于onDisappear/馆藏locked后迟到入馆；E07已观察目录/记录变化后结果失效）。EPUB实际章节metadata先做独立源码片段。正式产品保持1cede001，全部候选在隔离树，不被当前六模块编译摄入；不动main/付费/降版/IPA。
+
+E07 `ci/local-model-consent-draft` 最终修订后8项根离线复验通过（实际Swift未运行）：旧默认true不能证明自愿启用，改显式版本UUID许可、关闭后原文保留、重新开启新token；实际请求和生成完成前后核真实引文/原件/版次/可用状态，观察目录revision与选中原阅读记录内容变化即使引文相同也撤旧结果；生成引文只能精确匹配实际提供的prefix420。仅Apple本机显式用户调用候选，不连云、不上传、不调用实际模型；仅前后真实校验及已观察状态变化，不宣称无观察的外部文件突变持续监测。真实设备支持/中文模型/用户操作仍须独立验收。
+
+### 23:09 第二批联合隔离源码收口（2026-12-26）
+
+- D07 `ci/store-download-draft` 只保存最终V2：精确依赖D05/D06/D10，核真实source session/generation/scope，先隐藏暂存、重试前后及最终原子发布前核许可；显式关店先同步撤权再原有返回/解散，形式/标签不变；馆藏locked入口与发布最后检查，避免下次无来源入馆。保留版权、地区、本地来源、归档事务，0–3字节不合法直接拒绝，7项根实际源码隔离测试通过。未进行网络下载、Swift或iOS实测。
+- `ci/reader-tools-rtl-followup` 按A03先后像、物理页与逻辑RTL位置修正非对称fold 400–420例，原LTR布局算式不变，不改纸页分页、翻页或动画，独立3项根实际有序patch/算式测试通过。仍需真实SwiftUI/AX/视觉命中，不宣称RTL阅读所有路径验收。
+- `ci/epub-chapter-provenance-draft` 真实解析器可选原字节EPUB snapshot章节映射候选：唯一OPF nav、明确whole-body epub:type=chapter、flat内链唯一且升序；不把spine或页标题认作章，歧义/fragment/nested/重复/预算超限即nil，不改旧段落规范化/字节、顺序、索引、digest、进度或DOCX。12个合成EPUB样例、5项根离线检查通过；实际Swiftparser未运行，未连VolumeSnapshot/UI，仍需真实原始来源与显示UTF16覆盖。不得与历史EPUB位置或DOCX解析候选随意混用。
+根复验第二批累计39项实际离线检查（E06适配6、A03基础5、F03 5、E07 8、D07 V2 7、RTL3、EPUB metadata5），两项Swift harness仅因编译器不可用跳过，另多项待Mac执行；清理三处测试本地绝对路径改为checkout相对路径，全部重跑通过。独立临时精确源树先准备正式冻结6模块7补丁，再有序应用本批7实际patch（含D05/D06/D10内部依赖、A03 followup有序）后全部git apply --check/实际套用/git diff --check通过，共30个产品路径（23修改、7新增；E06展示适配本身仍休眠不接UI）。这是源码联合准备，绝非Swift编译或原生验收。正式产品路径仍1cede001；现有唯一Mac作业固定前六模块，不追加本批，后续独立全量复核后才考虑集成。
+
+### 23:09 六模块真实 Mac Swift fixture 实测成功，旧共享馆藏测试入口中断（2026-12-26）
+
+[51965052189](https://github.com/jinzhx2026/duo-reader/actions/runs/51965052189) job160666762425，真实分配与运行，源码准备成功；真实27.3主机上 E06、D05、D06、B08、C-audio、D10-helper、D10-plan 全部实际Swift compile+fixture OK，既有共享reader tests OK。共享collection脚本在其临时Book.swift找不到 VolumeSnapshot 类型（正式Book现已引用它，旧脚本只提取Book定义），在 APP-COMPILE 之前中断。作业整体FAIL，不能称整App已编译或实际UI通过；根取回并私下验证唯一密文 artifact17919470063，ZIP SHA256 0765e8bf8d55adc4bd7e7cedba6252660a551dd78a39e38e1f637628ed290d48，cipher SHA256 0d0b2119cd89572410076277fec6da4d470854698a66279f9800453f2106496b，密文保留；真实阶段失败状态不改。下个独立编译入口精确修复旧共享collection测试依赖，再以同冻结源实际一次build-for-testing；已经通过的Swift fixture结果保留，不伪造或将旧结果视作新运行。单一Mac队列、无正式产品改动。
