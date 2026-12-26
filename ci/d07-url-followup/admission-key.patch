@@ -1,0 +1,63 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -476,8 +476,8 @@
+             catch { return -1 } // Derived state is retried on next launch.
+         }
+     }
+-    private var pending = [(URL, BookSource?)]()
+-    private var active = Set<URL>()
++    private var pending = [(URL, BookSource?, IncomingAdmissionKey)]()
++    private var active = Set<IncomingAdmissionKey>()
+ 
+     init() {
+         defer { arrange(); syncPassages() }
+@@ -772,17 +772,18 @@
+     }
+ 
+     private func enqueue(_ url: URL, source: BookSource? = nil) {
+-        guard active.insert(url).inserted else { return }
+-        pending.append((url, source))
++        guard let key = IncomingAdmissionKey(url), active.insert(key).inserted else { return }
++        pending.append((url, source, key))
+         drain()
+     }
+ 
+     private func drain() {
+         guard !busy, !recovering, !pending.isEmpty, !locked else { return }
+-        let (url, source) = pending.removeFirst()
++        let (url, source, key) = pending.removeFirst()
+         busy = true
+         Task {
+-            defer { active.remove(url); busy = false; drain() }
++            // Retain the admitted key even after the original file is removed.
++            defer { active.remove(key); busy = false; drain() }
+             do {
+                 let (id, book) = try await Task.detached(priority: .userInitiated) {
+                     let book: ImportedBook
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -50,6 +50,22 @@
+             }
+         }
+         return country == "CN" ? .chinese : .all
++    }
++}
++
++// Queue identity is a canonical *parent* directory and exact UTF-8 leaf
++// name, not URL representation (relative/absolute or parent symlink).
++// Standardize/resolve the parent only: a symlink or hardlink leaf must not
++// suppress a different actual file. Keep original URL for validation and I/O.
++struct IncomingAdmissionKey: Hashable {
++    private let parent: Data
++    private let leaf: Data
++
++    init?(_ url: URL) {
++        guard url.isFileURL else { return nil }
++        let absolute = url.absoluteURL
++        parent = Data(absolute.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath().path.utf8)
++        leaf = Data(absolute.lastPathComponent.utf8)
+     }
+ }
+ 
