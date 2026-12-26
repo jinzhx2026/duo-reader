@@ -164,3 +164,10 @@ Joseph 再次要求持续推进。核实取消回归上次未分配、当前无�
 [51862502494](https://github.com/jinzhx2026/duo-reader/actions/runs/51862502494) 实际 iPhone 17/iOS 27.3 编译、冷启动、供件系统保存、馆藏、picker 创建和清理通过，XCTest 0/1，`reader-system-picker root not ready within 45s`。私下验证加密回执全部摘要并检查原片；两个原片 142 帧/22.020 秒与 1786 帧/159.048 秒，完整 FFmpeg 解码退出 0，最大帧间隔 3.710/26.705 秒；10 秒抽样显示白面板后到 Recents，实际测试点 Browse 标签后原片出现「我的 iPhone」标题。日志从 inventory dismissed 到实际 Browse tap 约 50.26 秒，故共享 45 秒总窗口在导航动作时已耗尽；不能当作正常产品速度，也不能称 PDF 已选中。callback/byte_match/catalog/persisted_page_mode 均 false，handoff/created true，selected/dismissed/cancelled false；无实际原文。未证明产品闪退或文件解析故障。
 
 新测试只将旧单一上限拆为初次容器/控件加载 80 秒、真实 Browse 动作后 45 秒、本机位置动作后 40 秒，实际文件出现 60 秒与确认 35 秒分段等待；只有真实导航动作才重置对应期限，最多各一次，不盲点，保留文件唯一性、真实选件、回调、馆藏／原件／原页／重排与持久模式等全部断言。记录 readiness 耗时及超时阶段，不能用加等待掩盖真实设备性能问题。18 项离线测试、锁定 SHA 和实际源准备通过，产品及 PDF 候选一字未改。[51864868081](https://github.com/jinzhx2026/duo-reader/actions/runs/51864868081) 已获公共免费 Mac，Verify and encrypt 正在运行，触发提交 `3d9fa4ea6c8af251a07afaaed591e10d34523958`。若仍未真实选择，按实际阶段重新判断呈现／系统控件／供件问题，非无限延长。Joseph 确认无需登录仅 Linux 的 Altare，因为不能提供所需 macOS/iOS/Duo 环境；不创建资源、不购买额度，保持此唯一免费 27.3 原生批次。
+
+
+### 08:01 PDF 字号候选排队时，延续后续格式的实测准备（2026-12-26）
+
+PDF 第三次 [实测 51864868081](https://github.com/jinzhx2026/duo-reader/actions/runs/51864868081) 已证实分阶段就绪方案能在该次模拟器真实完成选择、原件校验、馆藏及第一页阅读；不等于所有设备加载稳定。字号控制的下一独立候选 [51867659659](https://github.com/jinzhx2026/duo-reader/actions/runs/51867659659) 已触发，候选 commit `6c5a18c7d74b682789030503bbaffaf72f9acf0e`，仍待云机原生全链结果。
+
+在其等待期间只把已经实际完成 PDF 选件的 readerRoot/pick 阶段就绪逻辑原样迁移到 DOCX 和 EPUB 用例。初始 80 秒、真实 Browse 后 45 秒、实际本机位置动作后 40 秒，具体正确文件出现 60 秒，确认控件轮询 35 秒；一次真实动作、没有盲点，没有更换两种文件的精确匹配、无产品或供件改动，所有实际选件、回调、原件、唯一馆藏及原文/重开断言保留。DOCX SHA-256 `f938effa40a17d603edebe943e67b91206dc1b62baaa42f47fe047063ae6063d`，EPUB SHA-256 `08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed`。独立 DOCX 重基、两种断言源准备、精确供件检查及 7+9 项离线回归全部通过；没有实际 DOCX/EPUB Swift/UI 结果。下次独立免费原生任务用新摘要，不与已触发 PDF 同时抢占云机。
