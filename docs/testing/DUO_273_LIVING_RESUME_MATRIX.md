@@ -93,3 +93,10 @@
 - A03实际RTL按钮左移候选 ci/a03-rtl-logical-offset-draft：原A03物理范围RTL [130,400]、center265、offset+65，但逻辑RTL位移可能再镜像到center135，正好实际x328；转换为逻辑-65才预期物理x458。实际RTL书页右对齐图像支持方向确已变化，不能由离线公式代替真实命中。最小3路径ReaderLayout/ReaderScreen/ContinuousReader改物理到逻辑边界，原测试、宽度/范围/录屏门槛不改。根准确重建实际失败activation prepared源码及反例检查通过；Swift fixture未当地执行，真实独立工作流需确认。本次未触及另外有同类偏移的导入版路径，后续精确30/34/35有序兼容另核。
 - A03 ci/a03-rtl-ordered-draft 精确三个既有源码路径的physical→logical修订分别有实际final30、final34、future35独立有序后像，所有旧其他品路径字节及逆向恢复保持（保留E02回调、A07预览保护、D04焦点等）。另单独两处owned导入VolumeText工具栏相同物理偏移→逻辑候选，分别final30与final34/future35，一条PersonalShelf路径，仅两调用，未真实导入RTL验收。根实际三上下文prepare/overlay及反向检查通过，未新增Swift/native通过。真正失败phone fixture续跑只用裸3路径最小修订，不混入其他功能或旧gate。
 - 02:47 已冻结下一独立 ci/combined35-compile-draft：原actual30+第三34，再A07/D04到35及两种最小A03 RTL有序偏移。根3项实际浅256源码/执行控制通过，F04真实4源码checks与D04实际纯模型提取（非CollectionStore实例/UI）及全35源码后像精确。计划新E02/A06/A07/D04/A03 RTL五实际Swift host组与严格整App/扩展/XCTest/两生成物审计；已实际过第二批10组保留历史不重复。原第三34/原门槛历史不变，不能激活已知旧RTL偏移的旧third入口当最终；当前仅休眠runner，未Swift/Native，无实际进口RTL或楼层/旋转UI结论，D10与修订A03原生优先。
+
+## 03:03 增量及唯一原生作业（2026-12-27）
+
+- [D10 V5 51990787645](https://github.com/jinzhx2026/duo-reader/actions/runs/51990787645) terminal FAILURE，实际生成前后两份准确 plist、严格构建、真实三二进制 pin、iPhone17/iOS27.3、正式 Files 实点 TXT 选件/确认、馆藏显示该合成书；认证 fail receipt、实际 127 项 prepared 源清单独立重建、专用设备清理均通过。真实 host 第一次状态采集时系统 callback 日志查询 20 秒超时，XCTest 中断，无完整 checkpoint/ACK 或归档恢复结果。原样 2647 HEVC 帧独立解码过，但显示 PTS 非严格递增，无法称完整视觉/时序通过。专门代理定点优化回调采集，保留真实来源、ACK、原片及全部产品断言。只有加密回执，不放宽旧 gate。
+- [A03 51993909465](https://github.com/jinzhx2026/duo-reader/actions/runs/51993909465) job160758240026 新唯一共享免费真实作业。激活 5aabccb712540de1d46fc791460358efaa5fd25e，三路径最小 RTL 修订，单一新 workflow SHA256 f3041a35c5c2c86fd6415a54178449a731a7e9bf9a75d3c13bf1e39f8a71c6be；实际最新父三项离线预检及 direct head scope 已过，真实新 UI 尚无结果。严格原回执及新增 authenticated source binder 均须通过，仍需私下原片。
+- 35 路径外层休眠编译入口由另一代理独立开发，当前仍仅源码候选；旧十组已实际通过不重复，无正式产品集成或第二原生作业。
+- 后续 combined35 独立休眠入口 ci/combined35-workflow-draft 已完成：冻结真实第二批模板84历史输入加后续114固定pin；根实际深256前置、真实 F04 四源码测试及 D04 精确抽取、35路径prepare与错误深128/scope/输出路径拒绝均过。仅准备五个新真实Swift组+整App/扩展/XCTest严格编译，不重跑旧十组；当前无真实新Swift或UI。只在修订A03实际结果确认后按新父重新绑定，不同时领免费Mac。
