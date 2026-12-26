@@ -733,3 +733,7 @@ PDF新休眠协调器独立二审确认原锁/清理顺序已修，但复现四�
 休眠 `ci/pdf-deadline-coordinator-draft` V2仅README、coordinator与测试更新，真实原runner transform和原cleanup顺序保持原样。严格完成时间要求既不超过所准入完整阶段时间也不超过active_end，迟到不能写成功；私有0600单链接run.log、0700目录，预约及追加后8MiB容量严格；cleanup/原生phone/inventory重复JSON键拒绝，实际旧四反例修复。10项离线根复验与独立二审全过。仍未连接真实外层 seal/upload 预算及已知取消状态，须独立保留真实剩余时间、明确禁止迟到PASS发布、真实失败封存仅在已有证据且预算允许，记录完成/界限时钟。不可激活，不能承诺硬终止恢复。
 
 DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wiring.py}`，独立实际来源与临时仅fixture提交上实测82 pins、七祖先，实际浅128前置及旧深度/mixed拒绝，包括历史88+DOCX12+runner3=103项离线全部通过。新独立 .github/workflows/duo-docx-anchor-long-d09.yml，准确消息 `Verify actual long DOCX nonzero semantic restoration [duo-docx-anchor-long]`，仅以后真实最新父提交再生成、检查实际历史深度（需要256时采用原设计）；新独立密文回执，不重写旧DOCX结果。当前未编译Swift/未执行云Mac、未改正式产品或当前TXT任务。根另外复验三项runner tests。
+
+### 22:19 PDF外层预算草案及独立边界反例（2026-12-26）
+
+唯一 [51958185688](https://github.com/jinzhx2026/duo-reader/actions/runs/51958185688) TXT 模态真实回归仍执行。并行新增休眠 `ci/pdf-deadline-outer-draft` 四文件，真实私有单调边界保留、原确切allowlist tar→原pinned age的两个自有进程直连，不落地明文，420s完整封存、独立直接子进程停止预留；严格实际密文哈希/身份、180+10秒prospective上传预算，单独上传步骤 success且!cancelled+三分钟上限，保留原严格门槛和接收身份。9项离线根复验通过，包含真实Linux age合成失败密文/空证据拒绝。独立复现：持久化transfer.json超出seal_end后仍可能发布，重命名越过upload_end仍报SEALED（后置上传检查会拒绝）；guard输出后未重查取消/时限、init已知取消未拒绝。**继续阻断激活**，修订保存时钟、rename前后及guard输出后重查，任何迟到/cancelled不得发布，已知取消init失败；不承诺调度/宿主硬中断可恢复或硬截止。前述草案仅body，不是新触发、父提交或固定新输入。各专业代理继续独立工作；不改当前TXT或正式产品。
