@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '1cede001a6f0767e31b81f4980e47b206ff31c60' &&
-      github.event.head_commit.message == 'Verify integrated EPUB spine and resume with durable receipt [duo-epub-integrated]'
+      github.event.before == '407186b5b18bb63de376afa2bba22c1c3278551e' &&
+      github.event.head_commit.message == 'Retry unassigned integrated EPUB 27.3 native regression [duo-epub-integrated-retry]'
     runs-on: xcode-27
     timeout-minutes: 55
     steps:
@@ -40,8 +40,8 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=1cede001a6f0767e31b81f4980e47b206ff31c60
-          test "$(git show -s --format=%P HEAD)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          base=407186b5b18bb63de376afa2bba22c1c3278551e
+          test "$(git show -s --format=%P HEAD)" = "407186b5b18bb63de376afa2bba22c1c3278551e"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
@@ -76,7 +76,7 @@ jobs:
           END
           printf '%s\n' .github/workflows/duo-epub-d09.yml | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
-          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = .github/workflows/duo-epub-d09.yml
+          test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
           shasum -a 256 -c ../inputs
           python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
