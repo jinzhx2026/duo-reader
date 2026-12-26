@@ -608,3 +608,13 @@ EPUB 51925440287 首次排队取消且无执行。间隔上述实际 H264 后重
 
 - `60a8091632d1e1614215ce5a29a60e14fd4cd062` 只读 CoreDevice 一次性工作流休眠生成器：18分钟上限，精确已安装 help/SDK/runtime 闸门先于新建临时 Duo，独立编号清理确认或未确认，实际 device/display JSON 只在私下批准回执，永远保留 diagnostic FAIL、无 UI 或录像。13项离线与真实本地浅128预验通过，不占额外原生。
 - `bb6de5692867d6c3025f2be0a931f778dc62dce2` 只含 Share/Open 冷持久性两个独立精确工作流休眠生成器，单独实际路由/原件/第二次进程/唯一回调/强账本。8项离线含两条真实浅128 pre-toolchain、64拒绝、256选择及错入口/重放/范围/证据门禁对抗，已在最新父提交复跑。两条均不激活，后续只选一个单独原生。五正式产品路径不改。
+
+### 18:34 EPUB 真归架观察/非零段落功能通过；云原片技术门槛未过；新双 PDF 实际执行（2026-12-26）
+
+[51932303080](https://github.com/jinzhx2026/duo-reader/actions/runs/51932303080)，精确 `138e749cc43a80818e361800340445b9682680fb`，实际 iPhone 17 / Xcode 27.3 27C47 / iOS 27.3 24C64。被动观察下 XCTest **1/1 Passed**，真实 PocketOrbit EPUB 导入、真实原件字节/回调/馆藏、spine 0/7/8/15 段校验、真实关闭/正常 AX 命中馆藏、打开后未额外滚动且恢复到段15（第16段），host persisted_reading、observed_restored_anchor 均 true，实际原片最终第16段可见。不是无观察正式产品修复；位置候选在一次性 checkout，正式产品未改。
+
+本轮观察：实际 close 回调后，馆藏目标在 0.846 秒已存在/启用/有效框 (10,761.667,44,44)，但完整 App 控制返回约 5.263 秒（owned-close→jacket seated→outer closing false→returning→returned→inner controls ready），此后真实 XCUI return-exists 观察窗约 7 秒，邻控件 volume-4/hall-levels 恢复且最终正常命中。这支持区分“按钮存在/启用”和实际归架完成，而非证明 SwiftUI activation 根因；观察遍历本身可能改变时序，不直接套入任何产品候选。准备独立无观察的实际明确阶段等待（读者退出、相邻实际书位和 hall-levels 返回、原唯一等义启用目标；仍必须真 isHittable 和 normal tap、无滚动恢复第16段、不加固定睡眠/坐标绕过），同时复用 exact SHA Swift 解码器编译前置以避免浪费原生回合，任何失败保留。
+
+CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120秒，没有 native pts.txt。原 HEVC 1206×2622 原样368/5023样本、27.155/232.563333秒；独立完整严格 FFmpeg 像素解码两段均退出0。首片原始时间轴严格增；第二片原编码 PTS tick97412（1/600）重复1个，FFmpeg best-effort 1952 个不同，最大间隔3.871667/6.005秒。保留真实功能进展与独立录制时间轴失败、云 native 解码缺失三种不同结论，绝不隐瞒或重写旧片。密文 ZIP SHA256 `0142f8898bf78e36edc5ca521da9f0fba2a6e578ef7de22ae09734f7ce14e107`、密文 SHA256 `478ece8e877a751def15f43d175222b296b0220d2021234a17687d6ef044892c`，真实认证 FAIL，只有密文持久保存；设备清理确认。
+
+双 PDF 新一次性生成器精确 `cbbf25093832c03e773fa1373213d14a308a8350`，旧 workflow 新增第71 pin；实际本地浅128/65项离线、旧路径同提交/篡改/额外路径拒绝，原专用观察/严格原始账本/密文完整保留。现在唯一实际 [51935266535](https://github.com/jinzhx2026/duo-reader/actions/runs/51935266535) 精确 `945cface301e9b914cdb97b4046dcb2f81cebf3d`，job160573247415 已获免费共享 Mac，Set up job 成功、Verify and encrypt 正执行。最新实际父提交复验通过，不能提前声称真实双书成功。正式产品不变；根据双 PDF 真实两册比较及 EPUB 无观察结果再决定共享产品差异，不盲目改门槛。
