@@ -1,0 +1,91 @@
+    // Reads actual element frames and ordinary actionable AX controls only.
+    // Explicit unscaled synthetic viewport; not a real safe-area or hinge claim.
+    private func uniqueButton(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let matches = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id, id))
+        let item = matches.firstMatch
+        ready(item, "owned-rtl-control-" + id, timeout: 45)
+        XCTAssertEqual(matches.count, 1, "ambiguous actual owned control")
+        return item
+    }
+    private func ownedViewport(_ app: XCUIApplication) -> CGRect {
+        let left = app.staticTexts["a03-owned-fixture-left"]
+        let right = app.staticTexts["a03-owned-fixture-right"]
+        XCTAssertTrue(left.waitForExistence(timeout: 60))
+        XCTAssertTrue(right.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["a03-owned-host-too-small"].exists)
+        XCTAssertEqual(app.staticTexts["a03-owned-fixture-direction"].label, "RTL synthetic")
+        XCTAssertEqual(right.frame.midX - left.frame.midX, 380, accuracy: 1)
+        XCTAssertEqual(left.frame.midY, right.frame.midY, accuracy: 1)
+        let view = CGRect(x: left.frame.midX - 10, y: left.frame.midY + 10, width: 400, height: 360)
+        XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(view))
+        mark("owned-rtl-viewport")
+        return view
+    }
+    private func contained(_ frame: CGRect, _ view: CGRect, _ id: String) {
+        XCTAssertFalse(frame.isEmpty)
+        XCTAssertTrue(view.insetBy(dx: -1, dy: -1).contains(frame))
+        XCTAssertGreaterThanOrEqual(frame.width, 43.9, id)
+        XCTAssertGreaterThanOrEqual(frame.height, 43.9, id)
+        XCTAssertGreaterThanOrEqual(frame.minX, view.minX + 129, id)
+        XCTAssertLessThanOrEqual(frame.maxX, view.minX + 401, id)
+        print("A03_OWNED_AX", id, frame, view)
+    }
+    private func margin(_ app: XCUIApplication, _ view: CGRect) -> XCUIElement {
+        let item = uniqueButton(app, "owned-tools")
+        XCTAssertEqual(item.value as? String, "OrbitHarbor")
+        contained(item.frame, view, "owned-tools")
+        XCTAssertEqual(item.frame.width, 88, accuracy: 1)
+        XCTAssertEqual(item.frame.height, 44, accuracy: 1)
+        XCTAssertEqual(item.frame.midX, view.minX + 265, accuracy: 2)
+        mark("owned-rtl-margin")
+        return item
+    }
+    private func tools(_ app: XCUIApplication, _ view: CGRect) {
+        XCTAssertTrue(app.buttons["owned-tools"].waitForNonExistence(timeout: 15))
+        let ids = ["owned-close", "listen-now", "owned-reading-appearance", "收起"]
+        var union = CGRect.null
+        var seen: [CGRect] = []
+        for id in ids {
+            let frame = uniqueButton(app, id).frame
+            contained(frame, view, id)
+            XCTAssertFalse(seen.contains { $0.insetBy(dx: 0.5, dy: 0.5).intersects(frame.insetBy(dx: 0.5, dy: 0.5)) })
+            seen.append(frame); union = union.union(frame)
+        }
+        XCTAssertEqual(union.midX, view.minX + 265, accuracy: 2)
+        mark("owned-rtl-tool-union")
+    }
+    private func originals(_ app: XCUIApplication, _ view: CGRect) -> (String, CGRect) {
+        let expected = ["落潮时分，白鹭停在石桥尽头。", "木船绕过浅滩，驶向灯塔。"]
+        for (i, text) in expected.enumerated() {
+            let item = app.staticTexts["owned-ink-\(i)"]
+            ready(item, "owned-rtl-original-\(i)")
+            XCTAssertEqual(item.label, text)
+            XCTAssertTrue(view.insetBy(dx: -1, dy: -1).contains(item.frame))
+        }
+        let first = app.staticTexts["owned-ink-0"]
+        print("A03_OWNED_ANCHOR", first.label, first.frame, view)
+        mark("owned-rtl-original-visible")
+        return (first.label, first.frame)
+    }
+    private func returnShelf(_ app: XCUIApplication) -> XCUIElement {
+        // One actual shelf-stage budget; no coordinate or hit-point bypass.
+        let limit = ProcessInfo.processInfo.systemUptime + 60
+        func remaining() -> TimeInterval { max(0, limit - ProcessInfo.processInfo.systemUptime) }
+        XCTAssertTrue(app.buttons["owned-close"].waitForNonExistence(timeout: remaining()))
+        XCTAssertTrue(app.staticTexts["owned-ink-0"].waitForNonExistence(timeout: remaining()))
+        XCTAssertTrue(app.staticTexts["a03-owned-fixture-direction"].waitForNonExistence(timeout: remaining()))
+        for id in ["hall-levels", "library-settings", "personal-shelf"] {
+            let match = app.buttons.matching(identifier: id)
+            XCTAssertTrue(match.firstMatch.waitForExistence(timeout: remaining()), id)
+            XCTAssertEqual(match.count, 1)
+            XCTAssertTrue(match.firstMatch.wait(for: \.isEnabled, toEqual: true, timeout: remaining()), id)
+        }
+        XCTAssertFalse(app.buttons["personal-close"].exists)
+        let shelf = app.buttons["personal-shelf"]
+        XCTAssertTrue(shelf.wait(for: \.isHittable, toEqual: true, timeout: remaining()))
+        XCTAssertTrue(app.frame.contains(shelf.frame))
+        XCTAssertGreaterThan(remaining(), 0)
+        mark("owned-rtl-return-stage")
+        return shelf
+    }
+

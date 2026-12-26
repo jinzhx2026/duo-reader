@@ -1,0 +1,38 @@
+        // Only the actual owned reader receives the labelled synthetic geometry.
+        // Keep the ordinary portrait recording unchanged throughout;
+        // the explicit 400pt host fit must pass or fail closed.
+        tap(owned, "owned-rtl-read")
+        let view = ownedViewport(reader)
+        let first = originals(reader, view)
+        let collapsed = margin(reader, view)
+        collapsed.tap()
+        mark("owned-rtl-expanded")
+        tools(reader, view)
+        XCTAssertEqual(reader.staticTexts["owned-ink-0"].label, first.0)
+        uniqueButton(reader, "收起").tap()
+        mark("owned-rtl-collapsed")
+        _ = margin(reader, view)
+        let again = originals(reader, view)
+        XCTAssertEqual(again.0, first.0)
+        XCTAssertEqual(again.1.minY, first.1.minY, accuracy: 2, "visible anchor changed on reveal/collapse")
+        margin(reader, view).tap()
+        tools(reader, view)
+        uniqueButton(reader, "owned-close").tap()
+        mark("owned-rtl-close")
+        let back = returnShelf(reader)
+        back.tap()
+        ready(reader.buttons["personal-close"], "owned-rtl-inventory")
+        mark("owned-rtl-inventory")
+        tap(uniqueButton(reader, "owned-OrbitHarbor"), "owned-rtl-reopen")
+        let reopenedView = ownedViewport(reader)
+        XCTAssertEqual(reopenedView.width, view.width, accuracy: 1)
+        XCTAssertEqual(reopenedView.height, view.height, accuracy: 1)
+        let restored = originals(reader, reopenedView)
+        XCTAssertEqual(restored.0, first.0)
+        XCTAssertEqual(restored.1.minY - reopenedView.minY, first.1.minY - view.minY, accuracy: 2,
+                       "visible first source anchor not restored; no scroll performed")
+        _ = margin(reader, reopenedView)
+        mark("owned-rtl-reopened-original")
+        try signal("02-import", "end")
+    }
+}
