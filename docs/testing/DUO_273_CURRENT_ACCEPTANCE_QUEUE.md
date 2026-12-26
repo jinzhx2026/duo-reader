@@ -43,3 +43,6 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 
 - EPUB 第16段短片补证 [独立源码](../../ci/epub-targeted-resume-draft/README.md)：完整原功能 Files/EPUB/spine/页锚路线保留，原片只从spine proof后/工具及真实归架前开始，到重开无需滚动恢复第16段后结束。严格独立单片序列、真实阶段时间窗/原件与设备清理，不冒充新真实录像；独立加密回执/入口待。旧双原片不重跑、不修旧片。
 - OS Open With 独立实际路线仍需真实验收。独立审查复现旧严格原样时长覆盖缺口，新 [原始跨度候选](../../ci/os-open-original-span-draft/README.md) 4/4离线验证；旧入口暂不激活，新outer待。下一独立短窗口优先真实A06 V2 已精确准备的导入外观/冷恢复，不重复刚取消的Share/D10/Duo。
+
+## 07:29 实际原生接续
+[A06 V2 52025005890](https://github.com/jinzhx2026/duo-reader/actions/runs/52025005890) 已真实分配Mac，Setup成功、Verify and encrypt运行中；唯一本轮活跃免费云机，需等待同次实际终态及认证回执/原始视频，不提前判功能验收通过。其他独立候选在不占用Mac时继续源码/严格门槛。OS Open V2跨度新入口另保留，未激活。
