@@ -1,0 +1,9 @@
+# D04 distinct selected last-A collapse dormant one-time outer
+
+Exact source freeze 3afb9076/tree deaad3e5; exact lifecycle freeze 60809a1/tree4567d0af. Distinct one actual ordinary phone case on exact current cue-cleared combined36, synthetic digest-addressed A-only local original, normal 2-A01 selection then batch archive of last A, dismissal collapses second floor to ground unfiltered four racks/titles, unchanged management roundtrip. A remains archived with exact original bytes at position0. No B replay, no purge, Files, restore, physical or Duo claim. Actual combined36 52008882181 passed five new Swift checks and strict app/extension/XCTest; this new diagnostic exact 132 paths and 35 App+2 XCTest records require native pass. No new Swift/GUI/original result from this outer.
+
+After committing only these three dormant files from complete clean non-shallow repo:
+    python -B ci/d04-collapse-workflow-draft/test_wiring.py "$PWD" "$(git rev-parse HEAD)"
+    python -B ci/d04-collapse-workflow-draft/generate.py --repo "$PWD" --parent "$(git rev-parse HEAD)" > /private/disjoint/d04-collapse-preview.yml
+
+Exact unique .github/workflows/duo-d04-last-a-collapse-native-v1.yml, exact parent/message/first attempt only, one shared free xcode-27 120m noncancel lease. Exact source and lifecycle freeze, current actual combined36 compile ancestor and its exact workflow source, formal/support/whole ci tree, bounded shallow256 replay, only 3+5 current source/synthetic suites and CLEAN. No old producer, B-purge consumer, or actual Swift fixture repeated. Canonical private TMPDIR, clean env-i python3 -B sibling sender import, exact V5 vetted AGE/cipher toolkit, current v3 public recipient and ciphertext-only one artifact. Distinct D04-COLLAPSE-1 structural native result pending optical; failures retain truthful encrypted partial evidence. No raw output/public logs, no age/native/workflow activation or push in this draft.
