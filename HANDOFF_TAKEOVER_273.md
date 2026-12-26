@@ -658,3 +658,9 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 双 PDF [51940123229](https://github.com/jinzhx2026/duo-reader/actions/runs/51940123229) job160588547338 仍运行 Verify and encrypt；暂无日志/密文，60分钟作业上限。发现独立基础设施预算风险：已允许的 runtime/readiness、预编译、boot、4次录制握手、解码时间上限相加4670秒，尚未计入 Xcode 等未限时步骤和清理/封存/传输。长时间执行并不证明产品失败或卡死；不取消、不并行提交，不将无回执等同于功能错误。未来如需修正，应明确单调绝对截止，保留每个真实阶段完整预算，预留有界 TERM/KILL、独立的确切新设备UUID清理校验、密文封存和上传；nested process groups 要明确管理，不能扩大清理范围，宿主硬中断仍无法保证回执。5项隔离内存离线预算/终止测试已过，设计阶段，不修改当前入口。
 
 新增休眠 `ci/txt-shared-resume-draft` 五文件，精确原80B TXT/语义 Files 真导入、真实检索原文、批注及存储 revision；仅在独立临时源码应用已审阅 EPUB 恢复候选及原有被动观察。新增真实关书、实际 host 检查关闭时落盘锚点1且没有恢复标记、正常 shelf 点击重开后不滚动原第2段及实际观察语义锚点1，保留真实来源和修订断言。两段短文可同屏显示，因此这是非零语义锚/原文回归，不证明独占式视觉滚动、冷进程或新真机结果。5新+5 root+6 passage 共16项离线测试复验通过，准确准备/脚本语法通过；未来需独立精确工作流固定所有依赖及严格原始 gate，未执行原生、不改正式产品。
+
+### 20:32 双 PDF 平台取消；独立 CoreDevice 能力探测接续（2026-12-26）
+
+[51940123229](https://github.com/jinzhx2026/duo-reader/actions/runs/51940123229) job160588547338 terminal cancelled。先前已完成 setup，Verify and encrypt 长时间执行；最终 transfer/preserve 未完成，无可用 job log、无 artifact、无 SEALED，未知是否真正执行本轮 UI/录屏、清理未确认。不得称双书功能通过或失败，也未证实取消原因就是时限；上一条记录的总预算风险需独立修正。保留历史失败证据，不重跑同一取消任务。
+
+独立下一唯一免费共享 Mac [51948205430](https://github.com/jinzhx2026/duo-reader/actions/runs/51948205430) job160613896740 queued。激活 `e0afca390e629f4f83d8b783378697587c75b7c7` tree `2a90ab7ff7268d2a1563e9ce431525afb302b848`，workflow SHA256 `b4765c9cb5897ff893f8f49a7ac767f5efe17ce968fe1596bb1000dde4b8bef4`。只新增 .github/workflows/duo-devicectl-capability-d09.yml（130行）；真实浅128前置、13项离线测试及精确祖先边界通过，激活前两次确认无其他活动任务并检查分支租约。只读能力探测要求实际 Xcode 27.3/真实 runtime 和本机命令帮助、独立新设备身份/JSON，不能被当作录屏或产品测试；无 app/build、无录制，设计为有界 fail-closed 的诊断密文，未获分配则无结论。收到真实诊断后才决定新的原样录制技术路线，避免重复编码。仍仅开发分支，无 main、无付费、无降版。
