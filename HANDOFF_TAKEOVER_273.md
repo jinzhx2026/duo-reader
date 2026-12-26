@@ -754,3 +754,7 @@ DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wir
 ### 22:33 双PDF协作式180分钟独立工作流预检通过（2026-12-26）
 
 [51960754649](https://github.com/jinzhx2026/duo-reader/actions/runs/51960754649) Share+宿主短帮助仍 queued 无分配或结果。在独立离线准备中，新 `ci/pdf-deadline-workflow-draft` 精确一次性生成器/测试/说明，将98 pins（历史80+18独立新/原workflow）、十祖先（当前最大130，真实深256）、原actual双书/AX/先编译精确解码器、协作全阶段预算/独立UUID确认、原始strict一次、原allowlist直管age、预留封存上传、实际上传outcome/id/digest/最终时间及已知取消门槛组合。根在真实父提交8f75df7147c8ec7e56fbadef172ecd4bc11dda9b独立复验：实际浅256前置116测试、本地2 source YAML fixture、2实际授权本地age合成管道=120，全部成功；错误历史深度、旧入口/多路径/错触发/篡改/取消等反例拒绝。该父预览SHA256 `4b0eb1ce282c09ad8ea5304968f79f5f397f8ee9ca1cbbc103e489445e2737f8`，只对该父有效；未来现有原生任务终止以后，按实际最新父重新生成和复验唯一新 .github/workflows/duo-pdf-dual-deadline-d09.yml，触发 `Verify actual dual PDF semantic picker and AX with cooperative 180m deadline [duo-pdf-dual-deadline]`。保留所有真实等待和原样严门槛，180m外层不等于保证任何原生未限时步骤、调度或强制取消可恢复。目前未激活，无真实双PDF结论。更新 living matrix 反映真实笔记功能通过/清理超时及 Share 排队、双册独立候选。另精确UUID清理V1有四个新独立反例（超截止判真、无关行状态缺、输出不限、解码中断），V2修订在独立审查；不接入旧或当前任务。
+
+### 22:35 精确新设备清理V2独立复验（2026-12-26）
+
+`ci/exact-uuid-cleanup-v2-draft` 最终冻结版独立修复五项反例：总时限后命令返回、清单缺失/未知无关行状态、无界输出、文本解码异常、清单解析后迟到与最终strict cutoff。真实本地子进程输出两流分别1MiB上限，严格解码并在预算允许时继续真实UUID删除/校验；期望runtime和实际所有已知状态/UUID唯一性、时间有限/不倒退/post-parse及最终检查，保留先前命令失败不被中性absence覆盖，任何异常不降低正式门槛。11项离线根复验、独立原五反例全部正确拒绝严格通过。目前只是独立休眠辅助，不修改旧证据或当前 Share 任务；未来 OS Open 独立入口需绑定真实成功的新device create、实际完整清单、错误/中性absence/严格结果以及真实原始gate和现有密文。无实际simctl执行、无启用。
