@@ -1,0 +1,89 @@
+--- a/ci/atlas-fold-native-draft/pair_gate.py
++++ b/ci/atlas-fold-native-draft/pair_gate.py
+@@ -103,19 +103,22 @@
+         need(len(values)==count,"missing or duplicate mark "+name)
+         return [number(float(v)) for v in values]
+     def one(name):return marks(name)[0]
++    controls_taps=marks("tap-controls",2)
+     atlas_taps=marks("tap-compare-atlas",2)
++    atlas_close=one("tap-atlas-close")
+     a,b,c,d,e,f,g,h,i=[samples[p] for p in PHASES]
+     chain=[one("page-turn"),*a,one("outer-ready"),one("capture-start"),*b,one("outer-before"),
+-           requests["unfold"],one("unfold-request"),one("unfold-returned"),*c,one("inner-before"),atlas_taps[0],
++           requests["unfold"],one("unfold-request"),one("unfold-returned"),*c,one("inner-before"),controls_taps[0],atlas_taps[0],
+            *d,one("atlas-before-fold"),requests["fold"],one("fold-request"),one("fold-returned"),*e,one("outer-after-fold"),
+-           requests["reexpand"],one("reexpand-request"),one("reexpand-returned"),*f,one("inner-after-reexpand"),atlas_taps[1],
+-           *g,one("atlas-reopened"),one("tap-atlas-close"),*h,one("inner-final"),one("capture-end"),*i,one("inner-post-record")]
++           requests["reexpand"],one("reexpand-request"),one("reexpand-returned"),*f,one("inner-after-reexpand"),controls_taps[1],atlas_taps[1],
++           *g,one("atlas-reopened"),atlas_close,*h,one("inner-final"),one("capture-end"),*i,one("inner-post-record")]
+     need(all(x<=y for x,y in zip(chain,chain[1:])),"native actions or panel state out of order")
+     # Stable observation is not evidence of frames. Media checks below require
+     # actual sampled rows in the two active panel windows.
+     return {"pageTurn":one("page-turn"),"firstRequest":requests["unfold"],"lastInner":h[-1],
+             "captureStart":one("capture-start"),"captureEnd":one("capture-end"),
+-            "postEnd":i[-1],"samples":samples,"requests":requests}
++            "postEnd":i[-1],"samples":samples,"requests":requests,
++            "controlsTaps":controls_taps,"atlasClose":atlas_close}
+ def movie_digest(p):
+     fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+     with os.fdopen(fd,"rb") as f:
+@@ -188,10 +191,13 @@
+     need(cover<=endpoints["pageTurn"] and endpoints["lastInner"]<=cover+outer_span<=finish+2,
+          "cover original does not cover actual page turn and hinge operations")
+     active_samples(outer,cover,cover,s["outer-before"][-1],r["unfold"])
++    # The first collapsed inner spread must have genuine recorded samples
++    # before controls are actually opened, not just after Atlas appears.
++    active_samples(inner,a,b,s["inner-before"][-1],endpoints["controlsTaps"][0])
+     active_samples(inner,a,b,s["atlas-before-fold"][-1],r["fold"])
+     active_samples(outer,cover,cover,s["outer-after-fold"][-1],r["reexpand"])
+-    active_samples(inner,a,b,s["inner-after-reexpand"][-1],s["atlas-reopened"][0])
+-    active_samples(inner,a,b,s["atlas-reopened"][-1],s["inner-final"][0])
++    active_samples(inner,a,b,s["inner-after-reexpand"][-1],endpoints["controlsTaps"][1])
++    active_samples(inner,a,b,s["atlas-reopened"][-1],endpoints["atlasClose"])
+     active_samples(inner,a,b,s["inner-final"][-1],d)
+     return "endpoint/sample windows checked; actual identity/attachment/cleanup and visual review still required"
+ if __name__=="__main__":
+--- a/ci/atlas-fold-native-draft/test_candidate.py
++++ b/ci/atlas-fold-native-draft/test_candidate.py
+@@ -76,10 +76,10 @@
+                    "reexpand":dict(epoch=15,fromRadians=0,toRadians=math.pi,source=endpoint("cover",14.99))}
+     for p,row in self.requests.items():self.obj("atlas-fold-"+p+"-request.json",row)
+     self.marks=[("page-turn",2),("outer-ready",3.2),("capture-start",5),("outer-before",5.4),
+-       ("unfold-request",7),("unfold-returned",7.1),("inner-before",8.2),("tap-compare-atlas",9.5),
++       ("unfold-request",7),("unfold-returned",7.1),("inner-before",8.2),("tap-controls",9.2),("tap-compare-atlas",9.5),
+        ("atlas-before-fold",10.2),("fold-request",12),("fold-returned",12.1),("outer-after-fold",13.2),
+        ("reexpand-request",15),("reexpand-returned",15.1),("inner-after-reexpand",16.2),
+-       ("tap-compare-atlas",17.5),("atlas-reopened",18.2),("tap-atlas-close",19.5),("inner-final",20.2),
++       ("tap-controls",17.2),("tap-compare-atlas",17.5),("atlas-reopened",18.2),("tap-atlas-close",19.5),("inner-final",20.2),
+        ("capture-end",22),("inner-post-record",22.4)]
+     self.pts={g.CLIPS[0]:[i/10 for i in range(181)],g.CLIPS[1]:[i/10 for i in range(221)]}
+     self.media={k:dict(width=g.SIZES[k][0],height=g.SIZES[k][1],trackStart=0,
+@@ -152,6 +152,28 @@
+     endpoints=g.verify_endpoints(self.out,self.log())
+     with self.assertRaisesRegex(RuntimeError,"missing frames"):
+         g.verify_windows(endpoints,self.pts,**self.windows)
++ def remove_guaranteed_inner_samples(self,start,end):
++    # New synthetic original and exact native row sequence keep full span
++    # and every encoded sample; only the stable active window is empty.
++    name=g.CLIPS[0];before=self.pts[name]
++    self.pts[name]=[p for p in before if not (4+p>=start and 4.2+p<=end)]
++    self.assertLess(len(self.pts[name]),len(before))
++    self.movie(name,self.pts[name]);self.write_pts()
++ def test_first_inner_spread_requires_original_before_controls(self):
++    self.remove_guaranteed_inner_samples(8.2,9.2)
++    with self.assertRaisesRegex(RuntimeError,"missing frames"):self.verify()
++ def test_reexpanded_spread_requires_original_before_controls(self):
++    self.remove_guaranteed_inner_samples(16.2,17.2)
++    with self.assertRaisesRegex(RuntimeError,"missing frames"):self.verify()
++ def test_reopened_atlas_requires_original_before_close(self):
++    self.remove_guaranteed_inner_samples(18.2,19.5)
++    with self.assertRaisesRegex(RuntimeError,"missing frames"):self.verify()
++ def test_missing_or_out_of_order_actual_controls_marker(self):
++    old=self.marks[:]
++    self.marks=[x for x in old if x!=("tap-controls",9.2)]
++    with self.assertRaisesRegex(RuntimeError,"missing or duplicate mark"):self.verify()
++    self.marks=[("tap-controls",9.6) if x==("tap-controls",9.2) else x for x in old]
++    with self.assertRaisesRegex(RuntimeError,"out of order"):self.verify()
+  def test_attachment_start_after_actual_page_turn(self):
+     self.windows["cover_start"]=2.1
+     with self.assertRaisesRegex(RuntimeError,"capture timing"):self.verify()
