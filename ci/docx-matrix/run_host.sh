@@ -3,14 +3,23 @@
 # This is native macOS parser/staging evidence, not actual iOS Files or UI.
 set -euo pipefail
 umask 077
-test "$#" = 0
 test "${DEVELOPER_DIR:-}" = /Applications/Xcode_27.3.app/Contents/Developer
-cat <<'END' | shasum -a 256 -c -
+if [[ "${1:-}" = --combined && "$#" = 1 ]]; then
+  python3 -I -B - <<'COMBINED'
+import sys
+sys.path.insert(0, "ci/d09")
+import d09
+d09.verify_combined()
+COMBINED
+else
+  test "$#" = 0
+  cat <<'END' | shasum -a 256 -c -
 ada33e6a1a08018b81f2d301195f745136e7956b1a38a8522a3e6487070dd872  Config/Inbox.swift
 ccc886bbd2344e6c34f1e99ab7f3831f902fad4c60b69d05cf8706e02fd833e4  DuoReader/CollectionStore.swift
 b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f  DuoReader/ImportedBook.swift
 88de9b0e4f87fed9ceb558289cfb33c9dd864f24f5a7b01a253341c0270104ed  DuoReader/PersonalShelf.swift
 END
+fi
 temp=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/docx-matrix.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT
 base64 -D -i ci/docx-sdk273/Harbor.b64 -o "$temp/Harbor.docx"

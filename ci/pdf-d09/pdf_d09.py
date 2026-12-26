@@ -67,18 +67,21 @@ def font_controls(source):
     return source.replace(OLD_FONT, NEW_FONT)
 
 
-def prepare():
+def prepare(combined=False):
     fixture()
-    for path, sha in POSTIMAGES.items():
-        require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "PDF candidate source drift: " + path)
-    # Candidate input hashes above preserve the exact historical rebase. This
-    # explicit accessibility revision stays isolated until native acceptance.
-    pdf = Path("DuoReader/PDFVolume.swift")
-    revised = font_controls(pdf.read_text())
-    require(hashlib.sha256(revised.encode()).hexdigest() ==
-            "8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3",
-            "PDF accessible font revision drift")
-    pdf.write_text(revised)
+    if combined:
+        d09.verify_combined()
+    else:
+        for path, sha in POSTIMAGES.items():
+            require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "PDF candidate source drift: " + path)
+        # Candidate input hashes above preserve the exact historical rebase. This
+        # explicit accessibility revision stays isolated until native acceptance.
+        pdf = Path("DuoReader/PDFVolume.swift")
+        revised = font_controls(pdf.read_text())
+        require(hashlib.sha256(revised.encode()).hexdigest() ==
+                "8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3",
+                "PDF accessible font revision drift")
+        pdf.write_text(revised)
     test = Path("DuoReaderUITests/PDFRootTests.swift")
     require(not test.exists(), "test already present")
     shutil.copyfile("ci/pdf-d09/PDFRootTests.swift", test)
@@ -203,4 +206,5 @@ if __name__ == "__main__":
         d09.CASE = CASE
         d09.record(sys.argv[2])
     else:
-        {"prepare": prepare, "collect": collect, "validate": validate}[sys.argv[1]]()
+        {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
+         "collect": collect, "validate": validate}[sys.argv[1]]()

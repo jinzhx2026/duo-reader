@@ -41,10 +41,13 @@ def fixture(raw=None):
     return data
 
 
-def prepare():
+def prepare(combined=False):
     input_bytes = fixture()
-    for path, sha in POSTIMAGES.items():
-        require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "EPUB candidate source drift: " + path)
+    if combined:
+        d09.verify_combined()
+    else:
+        for path, sha in POSTIMAGES.items():
+            require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "EPUB candidate source drift: " + path)
     test = Path("DuoReaderUITests/EPUBRootTests.swift")
     require(not test.exists(), "test already present")
     shutil.copyfile("ci/epub-d09/EPUBRootTests.swift", test)
@@ -168,4 +171,5 @@ if __name__ == "__main__":
         d09.CASE = CASE
         d09.record(sys.argv[2])
     else:
-        {"prepare": prepare, "collect": collect, "validate": validate}[sys.argv[1]]()
+        {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
+         "collect": collect, "validate": validate}[sys.argv[1]]()

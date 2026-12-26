@@ -41,3 +41,7 @@ python3 -I -B -m unittest discover -s ci/format-candidates -v
 ```
 
 精确基线、六路径补丁、后像摘要、无额外/链接文件及静态检查均通过（13 项离线回归），没有新 Swift 编译或合并后的 native UI 结果。必须在独立 PDF 原片门槛确认后才决定接入，接入后重新验证四种实际导入、格式大小边界、重复/取消及恢复。Share、出处索引、归档校验及 Duo 仍分阶段。开发分支正式产品此时保持原样。
+
+### 合并后专用回归模式（离线准备）
+
+每种实际回归使用独立、可丢弃、精确 commit 的 checkout，禁止在已被观察器插入的 checkout 连续跑多个 prepare。新增显式入口：`ci/d09/run.sh --combined`（TXT）、`ci/d09/run.sh --combined-cancel`（取消两次）、`ci/pdf-d09/run.sh --combined`、`ci/docx-d09/run.sh --combined`（包含其宿主矩阵）、`ci/epub-d09/run.sh --combined`。它们首先检查六路径精确后像和原 LibraryView；PDF 合并后已经是新 +/- 控件，不再重写该文件。独立候选的默认模式仍保持原摘要检查。取消检查扩展至四种格式且拒绝链接、挂起文件、非空馆藏。合并草案实际应用后五条 prepare 均通过，离线 46 项测试通过；尚无合并后的 Swift 或原生结果。正式 dispatch 仍须利用新 commit 绑定、全产品路径差异检查、CI 输入 SHA、精确 27.3 工具链及既有加密回执，一次只运行一个免费 Mac。

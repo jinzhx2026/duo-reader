@@ -21,8 +21,22 @@ def require(ok, reason):
         raise RuntimeError(reason)
 
 
-def prepare(copy_mode=False, cancel_mode=False):
-    require(not cancel_mode or copy_mode, "cancellation requires copy mode")
+def verify_combined(root=Path(".")):
+    """Only accept the reviewed six-file combination and unchanged LibraryView."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "format-candidates"))
+    from check_combined import POST
+    expected = dict(POST, **{"DuoReader/LibraryView.swift":
+        "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1"})
+    for name, sha in expected.items():
+        path = root / name
+        require(path.is_file() and not path.is_symlink() and
+                hashlib.sha256(path.read_bytes()).hexdigest() == sha, "combined source drift: " + name)
+
+
+def prepare(copy_mode=False, cancel_mode=False, combined=False):
+    require(not (cancel_mode or combined) or copy_mode, "cancellation/combined requires copy mode")
+    if combined:
+        verify_combined()
     require(hashlib.sha256(EXPECTED).hexdigest() == DIGEST, "fixture")
     test = Path("DuoReaderUITests/FilesRootTests.swift")
     require(not test.exists(), "test already present")
@@ -33,9 +47,10 @@ def prepare(copy_mode=False, cancel_mode=False):
     library = Path("DuoReader/LibraryView.swift")
     shelf_sha = ("1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5" if copy_mode else
                  "750178e55b4d931ca6598d8ea9b68a0996a214d7619df8d87c99f27d988c5871")
-    require(hashlib.sha256(shelf.read_bytes()).hexdigest() == shelf_sha and
-            hashlib.sha256(library.read_bytes()).hexdigest() ==
-            "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1", "picker drift")
+    if not combined:
+        require(hashlib.sha256(shelf.read_bytes()).hexdigest() == shelf_sha and
+                hashlib.sha256(library.read_bytes()).hexdigest() ==
+                "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1", "picker drift")
 
     def after(path, statement, name):
         body = path.read_text()
@@ -211,7 +226,7 @@ def cancel_library(data):
         pass
     try:
         require(stat.S_ISDIR(root.lstat().st_mode), "collection")
-        flags["no_books"] = all(not f.is_symlink() and f.suffix.lower() not in (".txt", ".epub")
+        flags["no_books"] = all(not f.is_symlink() and f.suffix.lower() not in (".txt", ".epub", ".pdf", ".docx")
                                 for f in root.iterdir())
         incoming = root / "Incoming"
         flags["no_pending"] = absent(incoming) or (stat.S_ISDIR(incoming.lstat().st_mode)
@@ -284,6 +299,8 @@ if __name__ == "__main__":
     else:
         {"prepare": prepare, "prepare-copy": lambda: prepare(copy_mode=True),
          "prepare-cancel": lambda: prepare(copy_mode=True, cancel_mode=True),
+         "prepare-combined": lambda: prepare(copy_mode=True, combined=True),
+         "prepare-combined-cancel": lambda: prepare(copy_mode=True, cancel_mode=True, combined=True),
          "collect": collect, "validate": validate,
          "collect-cancel": lambda: collect(cancel_mode=True),
          "validate-cancel": lambda: validate(cancel_mode=True)}[sys.argv[1]]()

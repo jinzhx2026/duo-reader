@@ -8,6 +8,8 @@ case "${1:-default}" in
   default) test "$#" = 0; python3 -I -B ci/d09/d09.py prepare ;;
   --copy-mode) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-copy ;;
   --cancel) test "$#" = 1; suffix="-cancel"; python3 -I -B ci/d09/d09.py prepare-cancel ;;
+  --combined) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-combined ;;
+  --combined-cancel) test "$#" = 1; suffix="-cancel"; python3 -I -B ci/d09/d09.py prepare-combined-cancel ;;
   *) exit 2 ;;
 esac
 xcodebuild -version > "$out/toolchain.txt"

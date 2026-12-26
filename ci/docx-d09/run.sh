@@ -3,13 +3,21 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
-test "$#" = 0
+case "${1:-default}" in
+  default) test "$#" = 0; prepare=prepare ;;
+  --combined) test "$#" = 1; prepare=prepare-combined ;;
+  *) exit 2 ;;
+esac
 # The host parser matrix runs before prepare instruments app sources.
 # Preserve separate outcomes: a host failure does not skip actual iOS UI.
 matrix_rc=0
-bash ci/docx-matrix/run_host.sh || matrix_rc=$?
+if [[ "$prepare" = prepare-combined ]]; then
+  bash ci/docx-matrix/run_host.sh --combined || matrix_rc=$?
+else
+  bash ci/docx-matrix/run_host.sh || matrix_rc=$?
+fi
 printf 'DOCX_MATRIX_STATUS %s\n' "$matrix_rc"
-python3 -I -B ci/docx-d09/docx_d09.py prepare
+python3 -I -B ci/docx-d09/docx_d09.py "$prepare"
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)

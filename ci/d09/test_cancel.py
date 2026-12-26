@@ -50,10 +50,11 @@ class CancelTests(unittest.TestCase):
         self.assertFalse(self.flags()["exactly_two_cancels"])
 
     def test_persisted_and_staged_books_rejected(self):
-        file = self.root / (d09.DIGEST + ".txt")
-        file.write_bytes(d09.EXPECTED)
-        self.assertFalse(self.flags()["no_books"])
-        file.unlink()
+        for suffix in (".txt", ".epub", ".PDF", ".DOCX"):
+            file = self.root / (d09.DIGEST + suffix)
+            file.write_bytes(d09.EXPECTED)
+            self.assertFalse(self.flags()["no_books"])
+            file.unlink()
         incoming = self.root / "Incoming"
         incoming.mkdir()
         (incoming / ".partial").write_bytes(b"pending")

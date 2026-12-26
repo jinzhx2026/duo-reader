@@ -3,8 +3,12 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
-test "$#" = 0
-python3 -I -B ci/epub-d09/epub_d09.py prepare
+case "${1:-default}" in
+  default) test "$#" = 0; prepare=prepare ;;
+  --combined) test "$#" = 1; prepare=prepare-combined ;;
+  *) exit 2 ;;
+esac
+python3 -I -B ci/epub-d09/epub_d09.py "$prepare"
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
