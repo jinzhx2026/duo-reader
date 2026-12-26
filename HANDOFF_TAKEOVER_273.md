@@ -689,3 +689,13 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 针对已确证断点，新休眠 `ci/txt-note-modal-draft` 仅生成测试源两处笔记 quote 调用和一个 helper：真实 sheet navigation/editor，加精确 Unicode 原句排除 owned-ink-*，唯一实际可命中/可见有效匹配，初开及重开顺序 marker；所有原有查询/原文/批注输入保存重开/来源revision/原始 gate保持。生成测试 SHA256 `79b1ae16e72ecf6cdfcb6a997477831e301a544c3917e8b31d4556d19ee9a12a`，`txt-passage-modal-quote-v1`；独立25项原离线证据及根本次5+5+6+11=27项复验通过，未跑Swift/native，未来不同精确激活，非改产品。
 
 唯一下一 [51954966760](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) job160635108517 已分配，Set up success，Verify/encrypt in_progress。精确激活 `49bc6211b649a41dc9ed384cc3e3fc84e9b712ca` tree `971c6e40314386b61211b90f4b8721097baf617e`，workflow SHA256 `003683a9531c224fe50e1d6c4b6b9a985081ef499e8dc785b2f59c05fb7ad6e1`，.github/workflows/duo-cancel-decoder-preflight-d09.yml 单路径新增225行，90 pins、真实浅256与离线门槛通过。真实双取消旧 UI/独立原片过但解码器编译超时，本次先编译精确解码器再实际双取消并严格原片，一切结果待实际回执。当前只动开发分支，不动主分支、不付费、不降版。
+
+### 21:38 四个专项从合同进一步落实源码（2026-12-26）
+
+双取消 [51954966760](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 仍运行，独立并行完成并复验如下：
+- DOCX `ci/docx-nonzero-anchor-draft` 增加只读 collector 与真实 ImportedBook 直接/snapshot/stage parser 探针源码，要求精确29段/标题层级、真实原件和选件生命周期、动态实际关闭/重开锚点一致、真实持久化、精确设备和唯一XC测试。6项新反例 +3原离线通过，parser未编译、实际报告需绑定，独立严格原始取证另行验收。
+- PDF `ci/pdf-deadline-admission-draft` 5项离线过，基于180m reviewed plan 和严格原runner SHA 的唯一插入式 pre-phase 准入/私有账本，恢复原字节验证通过；不缩短已规定的等候、不在 capture 事务中打断、不谎称 phase完成/设备清理、不更改 UI 和 strict。保留原 Exit trap；外层协调/未限时阶段安全拥有/严格 gate 与独立密文封存尚待审阅接入，不能称已实现硬截止时间。
+- 知识树 `ci/knowledge-two-files-ui-draft` 两个真实UIKit donor的独立生成，以及真实 Files各自导出/导入/上下文→实际阅读→目标段驻留→实际归零→主题子焦点与真实出处返回；源测试 KnowledgeTwoFilesTests/testTwoFilesKnowledgeReturn，8项离线生成检查通过，之前的11项状态合同独立保留，真实host 13个请求/nonce ACK（6前置+7状态合同）尚未实现，不自动ACK、不预置资料。未编译与执行，无原生或回执结论。
+- 独立未来 Share TXT 冷重启 `ci/share-persistence-host-help-workflow-draft` 精确父提交生成器，实际深浅克隆及4项离线正反测试复验通过；保持原本Share实际文件/新进程重读/严格原始账本/回执 binder 与封存，将纯宿主版本/help私有探测置在 native结果及binder之后、封存之前；小型独立临时日志，追加不得使既有8MiB上限超限，不影响正式 pass/fail。当前不激活、不占下一台 Mac、不改原路径；正式结果与实际接口信息严格分开。
+
+本批 6新+3旧DOCX、5PDF、8知识树、4Share 共26项离线复验，全部通过。正式产品与在跑工作流保持不变，源码候选不等于原生或真机验收。

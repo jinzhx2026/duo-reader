@@ -1,0 +1,205 @@
+// Candidate only. Real donor apps and native host handshake required.
+// No seeded product data and no native acceptance inferred by this source.
+    private var fileBase = ""
+    private var fileExt = ""
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        let base = NSRegularExpression.escapedPattern(for: fileBase)
+        let ext = NSRegularExpression.escapedPattern(for: fileExt)
+        let exact = "^" + base + "(\\." + ext + ")?"
+        return host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            exact + "([,，\\n].*)?$", exact + "$"))
+    }
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while ProcessInfo.processInfo.systemUptime < end
+        return false
+    }
+    func testTwoFilesKnowledgeReturn() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("knowledge-two-files-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        // The future native host must read real state / capture original samples,
+        // never issue an ACK from marker existence alone. No host supplied here.
+        func checkpoint(_ name: String) throws {
+            let nonce = UUID().uuidString
+            let file = directory.appendingPathComponent(name + ".request")
+            let ack = directory.appendingPathComponent(name + ".ack")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+            let request = ["name": name, "nonce": nonce, "time": String(Date().timeIntervalSince1970)]
+            try JSONSerialization.data(withJSONObject: request, options: .sortedKeys).write(to: file, options: .atomic)
+            guard waitUntil(75, { FileManager.default.fileExists(atPath: ack.path) }) else {
+                throw NSError(domain: "KnowledgeNativeHostRequired", code: 1)
+            }
+            XCTAssertEqual(try String(contentsOf: ack, encoding: .utf8), nonce, "stale/wrong host acknowledgement")
+            mark(name)
+        }
+        let books: [(id: String, base: String, ext: String, title: String)] = [
+            ("com.jin.knowledge.txtcourier", "OrbitHarbor", "txt", "OrbitHarbor"),
+            ("com.jin.knowledge.epubcourier", "PocketOrbit", "epub", "潮汐回声")]
+        for book in books {
+            fileBase = book.base; fileExt = book.ext
+            let donor = XCUIApplication(bundleIdentifier: book.id)
+            donor.launch()
+            tap(donor.buttons["courier-export"], book.ext + "-export")
+            guard saveRoot(donor) else { throw NSError(domain: "KnowledgeNative", code: 2) }
+            XCTAssertFalse(document(donor).firstMatch.exists)
+            tap(named(donor.buttons, ["Save", "存储", "保存"]), book.ext + "-save")
+            XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+            // Independent donor re-opens the real original through Files.
+            verifyOriginalSource(donor)
+            XCTAssertTrue(named(donor.staticTexts, ["bytes-confirmed"]).exists)
+            try checkpoint(book.ext + "-export-confirmed")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        tap(gate, "real-enter")
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(app.buttons["personal-shelf"], "inventory")
+        ready(app.buttons["personal-close"], "inventory-open")
+        for book in books { XCTAssertFalse(app.buttons["owned-" + book.title].exists) }
+        for book in books {
+            fileBase = book.base; fileExt = book.ext
+            let returned = app.buttons["owned-" + book.title]
+            tap(app.buttons["collection-local"], book.ext + "-import")
+            XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+            guard readerRoot(app, book.ext + "-reader") else { throw NSError(domain: "KnowledgeNative", code: 3) }
+            let rows = document(app)
+            let item = rows.firstMatch
+            ready(item, book.ext + "-document", timeout: 60)
+            XCTAssertEqual(rows.count, 1)
+            tap(item, book.ext + "-select")
+            let confirm = named(app.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+            var confirmed = false
+            let didReturn = waitUntil(45) {
+                if returned.exists { return true }
+                if !confirmed && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled && confirm.identifier != "personal-close" {
+                    confirm.tap(); confirmed = true
+                }
+                return false
+            }
+            XCTAssertTrue(didReturn)
+            XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+            ready(app.buttons["collection-local"], book.ext + "-inventory-restored")
+            try checkpoint(book.ext + "-import-returned")
+        }
+        func epub(_ i: Int) -> String {
+            let n = String(format: "%02d", i + 1)
+            return "第\(n)段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。远处的灯塔闪了一下，眼前的蓝色小旗在河风里轻轻摆动。这是合成阅读校验段\(n)。"
+        }
+        let txt0 = "落潮时分，白鹭停在石桥尽头。"
+        let txt1 = "木船绕过浅滩，驶向灯塔。"
+        let lamp = "远处的灯塔闪了一下，眼前的蓝色小旗在河风里轻轻摆动。"
+        let tide = "第09段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。"
+        func verifyReader(_ title: String, _ paragraph: Int, _ original: String) {
+            let tools = app.buttons["owned-tools"]
+            let ink = app.staticTexts["owned-ink-\(paragraph)"]
+            ready(tools, "reader-tools", timeout: 60)
+            XCTAssertEqual(tools.value as? String, title)
+            ready(ink, "reader-original", timeout: 60)
+            XCTAssertEqual(ink.label, original)
+            let scroll = app.scrollViews.firstMatch
+            XCTAssertTrue(scroll.exists)
+            XCTAssertGreaterThanOrEqual(scroll.frame.intersection(ink.frame).height, min(20, ink.frame.height))
+        }
+        func closeAndInventory() {
+            tap(app.buttons["owned-tools"], "reader-tools-open")
+            tap(app.buttons["owned-close"], "reader-close")
+            tap(app.buttons["personal-shelf"], "inventory-reopen")
+            ready(app.buttons["personal-close"], "inventory-ready")
+        }
+        func search(_ title: String, _ paragraph: Int, _ phrase: String, _ original: String) {
+            tap(app.buttons["passage-search"], "search")
+            let field = app.textFields["passage-query"]
+            tap(field, "query")
+            XCTAssertEqual(field.value as? String, "输入原文，区分大小写")
+            field.typeText(phrase)
+            XCTAssertEqual(field.value as? String, phrase)
+            field.typeText("\n")
+            let hits = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-hit-"))
+            let hit = app.descendants(matching: .any)["passage-hit-\(paragraph)"].firstMatch
+            ready(hit, "literal-hit", timeout: 60)
+            XCTAssertEqual(hits.count, 1)
+            XCTAssertFalse(app.descendants(matching: .any)["passage-pending"].firstMatch.exists)
+            XCTAssertFalse(app.staticTexts["passage-warning"].exists)
+            XCTAssertTrue(hit.label.contains(title) && hit.label.contains("第 \(paragraph + 1) 段"))
+            tap(hit, "literal-context")
+            let context = app.staticTexts["passage-original-\(paragraph)"]
+            ready(context, "exact-context")
+            XCTAssertEqual(context.label, original)
+            tap(app.buttons["passage-read"], "source-read")
+            XCTAssertTrue(context.waitForNonExistence(timeout: 45))
+            verifyReader(title, paragraph, original)
+        }
+        search("OrbitHarbor", 1, "木船绕过浅滩", txt1)
+        RunLoop.current.run(until: Date().addingTimeInterval(2.0))
+        try checkpoint("txt-target-dwell")
+        closeAndInventory()
+        search("OrbitHarbor", 0, "白鹭停在石桥", txt0)
+        closeAndInventory()
+        search("潮汐回声", 8, "合成阅读校验段09", epub(8))
+        RunLoop.current.run(until: Date().addingTimeInterval(2.0))
+        try checkpoint("epub-target-dwell")
+        closeAndInventory()
+        search("潮汐回声", 0, "合成阅读校验段01", epub(0))
+        closeAndInventory()
+        tap(app.buttons["personal-close"], "inventory-close")
+        try checkpoint("before_atlas")
+        func choose(_ name: String) {
+            tap(app.buttons["topic-index"], "topic-index")
+            let entry = app.buttons["tree-entry-" + name]
+            if !entry.exists || !entry.isHittable {
+                let field = app.searchFields.firstMatch
+                tap(field, "tree-query")
+                field.typeText(name + "\n")
+            }
+            tap(entry, "tree-" + name)
+            let selected = app.staticTexts["selected-topic"]
+            ready(selected, "selected-topic")
+            XCTAssertEqual(selected.label, name)
+        }
+        func exactSource(_ title: String, _ p: Int, _ quote: String) -> Bool {
+            let text = app.staticTexts["atlas-topic-quote"]
+            let label = app.staticTexts["《\(title)》 · 第 \(p + 1) 段"]
+            return text.exists && text.isHittable && text.label == quote && label.exists && label.isHittable
+        }
+        func seek(_ title: String, _ p: Int, _ quote: String) {
+            for _ in 0..<18 {
+                if waitUntil(8, { exactSource(title, p, quote) }) { return }
+                XCTAssertFalse(app.staticTexts["topic-unavailable"].exists)
+                tap(app.buttons["atlas-next"], "next-actual-source")
+            }
+            XCTFail("Exact source title, paragraph and quote not found")
+        }
+        tap(app.buttons["library-atlas"], "atlas-open")
+        choose("灯塔")
+        XCTAssertTrue(app.staticTexts["跨书"].exists)
+        seek("潮汐回声", 8, lamp)
+        try checkpoint("epub_focus")
+        choose("潮汐")
+        XCTAssertTrue(waitUntil(25, { exactSource("潮汐回声", 8, tide) }))
+        try checkpoint("child_focus")
+        tap(app.buttons["atlas-focus-back"], "restore-focus")
+        XCTAssertEqual(app.staticTexts["selected-topic"].label, "灯塔")
+        XCTAssertTrue(waitUntil(25, { exactSource("潮汐回声", 8, lamp) }))
+        try checkpoint("restored_focus")
+        tap(app.buttons["source-9"], "epub-source")
+        verifyReader("潮汐回声", 8, epub(8))
+        try checkpoint("epub_reader")
+        tap(app.buttons["owned-tools"], "epub-reader-tools")
+        tap(app.buttons["owned-close"], "epub-reader-close")
+        tap(app.buttons["library-atlas"], "atlas-reopen")
+        choose("灯塔")
+        seek("OrbitHarbor", 1, txt1)
+        try checkpoint("txt_focus")
+        tap(app.buttons["source-2"], "txt-source")
+        verifyReader("OrbitHarbor", 1, txt1)
+        try checkpoint("txt_reader")
+    }
+}

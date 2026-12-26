@@ -54,3 +54,14 @@ existing keep/scroll calls unchanged. No Swift parse/build, native parser,
 XCTest or receipt acceptance claimed. Test source may require native timing
 adjustment; do not promote uncompiled draft. Distinct source only,
 no product/shared harness/workflow modifications or push.
+
+## Subsequent dormant read-only collector and native parser probe
+
+collect.py verifies exact native parser report for actual direct and
+snapshot routes, all 29 rows and exact heading map 0:1,2:2, stage bytes,
+actual imported original, unique fresh catalogue and real lifecycle,
+exact phone and one passed XCTest, ordered dynamic target/reopen markers
+10...25, matching passive one-byte observations and saved integer. main.swift
+uses actual ImportedBook parser/staging, but it is uncompiled; pin real
+native toolchain, source and report authenticity before activation. Six
+synthetic offline collector tests pass; no native or strict original proof.
