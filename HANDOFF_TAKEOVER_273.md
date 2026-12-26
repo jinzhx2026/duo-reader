@@ -820,3 +820,9 @@ E07 `ci/local-model-consent-draft` 最终修订后8项根离线复验通过（�
 ### 23:09 六模块真实 Mac Swift fixture 实测成功，旧共享馆藏测试入口中断（2026-12-26）
 
 [51965052189](https://github.com/jinzhx2026/duo-reader/actions/runs/51965052189) job160666762425，真实分配与运行，源码准备成功；真实27.3主机上 E06、D05、D06、B08、C-audio、D10-helper、D10-plan 全部实际Swift compile+fixture OK，既有共享reader tests OK。共享collection脚本在其临时Book.swift找不到 VolumeSnapshot 类型（正式Book现已引用它，旧脚本只提取Book定义），在 APP-COMPILE 之前中断。作业整体FAIL，不能称整App已编译或实际UI通过；根取回并私下验证唯一密文 artifact17919470063，ZIP SHA256 0765e8bf8d55adc4bd7e7cedba6252660a551dd78a39e38e1f637628ed290d48，cipher SHA256 0d0b2119cd89572410076277fec6da4d470854698a66279f9800453f2106496b，密文保留；真实阶段失败状态不改。下个独立编译入口精确修复旧共享collection测试依赖，再以同冻结源实际一次build-for-testing；已经通过的Swift fixture结果保留，不伪造或将旧结果视作新运行。单一Mac队列、无正式产品改动。
+
+### 23:15 修订共享馆藏测试入口后的独立整App编译已排队（2026-12-26）
+
+第二批全部候选/真实Swift首批证据已冻结于 d7c58b74cdd678b2d498e14f5b6172e51fd61aaf（tree 1be5447f9fcf46378231f9df76a2cfa80fc0f244，36文件）。新休眠 `ci/modular-compile-followup-draft` 精确 dd6359e8d1c5b628ac2984bfe708c5fcd9863929；根真实浅256、41 pins、深64/混合路径拒绝、精确旧Book/VolumeSnapshot抽取及错误URL/意外引用反例通过。仅旧host纯馆藏测试隔离空间中无case的VolumeSnapshot enum（只能Optional nil，无行为，精确证明实际纯fixture不引用/使用snapshot，真正app仍编译原实际类型），原有纯断言保留、只检本地6个HTTPS URL与4主机，不声称联网书源检验。历史已通过7组Swift fixture与共享reader证据引用实际51965052189，不重跑、不伪造本轮结果。
+
+五种公开活动状态皆0、最新25终止后唯一新真实编译 [51966622768](https://github.com/jinzhx2026/duo-reader/actions/runs/51966622768) job160671765152 queued / steps=null，精确激活 76b048ba743333c0a6e99ae79ccc4effe5cd3db6 tree 1e493db540e01c8e25c5a5fa023dbdc7f40396d7；仅新增 .github/workflows/duo-six-module-compile-followup.yml，SHA256 4101529b86046a365befb79a96154f7b467478c59d9da81b78df1a7464bd1188。实际corrected shared collection随后原有27.3一次build-for-testing及实际编译产品/输入文件证明，唯一诊断密文artifact；不能宣称已编译或UI。本轮仍只含冻结第一批六模块，不追加第二批、不动正式产品或main、不付费、不降版。
