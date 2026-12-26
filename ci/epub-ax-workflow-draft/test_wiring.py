@@ -49,17 +49,20 @@ def main():
     distances=builder.baseline_distances(a.parent)
     expected_depth=builder.choose_depth(distances)
     workflow=".github/workflows/duo-epub-return-ax-d09.yml"
-    runner="ci/epub-d09/run.sh"
+    runner=builder.RUNNER
+    original_runner=builder.ORIGINAL_RUNNER
     with tempfile.TemporaryDirectory(prefix="epub-return-ax-check-") as d:
         dest=Path(d)/"repo"
         check("git","clone","--shared","--no-checkout",str(repo),str(dest))
         check("git","checkout","--detach",a.parent,cwd=dest)
-        for n in (workflow,runner):
-            shutil.copyfile(a.wired/n,dest/n)
+        shutil.copyfile(a.wired/workflow,dest/workflow)
+        assert builder.digest((dest/original_runner).read_bytes())==builder.RUN_PRE
+        assert builder.digest((dest/runner).read_bytes())==builder.AX_RUN_SHA
+        assert builder.derive_runner((dest/original_runner).read_bytes())==(dest/runner).read_bytes()
         if a.handoff:
             with (dest/"HANDOFF_TAKEOVER_273.md").open("ab") as f:
                 f.write(b"\nOffline fixture for exact trigger scope.\n")
-        check("git","add",workflow,runner,*(["HANDOFF_TAKEOVER_273.md"] if a.handoff else []),cwd=dest)
+        check("git","add",workflow,*(["HANDOFF_TAKEOVER_273.md"] if a.handoff else []),cwd=dest)
         check("git","-c","user.name=Offline observer check","-c","user.email=offline@example.invalid",
               "commit","--no-verify","-m","Observe actual EPUB return accessibility without bypass [duo-epub-ax]",cwd=dest)
         y=yaml.safe_load((dest/workflow).read_text())
@@ -69,7 +72,9 @@ def main():
         assert y["concurrency"]=={"group":"duo-d09-root-273","cancel-in-progress":False}
         script=y["jobs"]["verify"]["steps"][0]["run"]
         assert script.count(a.parent)==2
-        assert "ci/epub-d09/run.sh --return-ax" in script
+        assert "bash "+runner+" --return-ax" in script
+        assert "bash "+original_runner not in script
+        assert not check("git","diff","--name-only",a.parent,"HEAD","--",runner,original_runner,cwd=dest)
         assert re.findall(r"--depth=(\d+)",script)==[str(expected_depth)]
         assert script.index("# BEGIN PINNED BASELINE ANCESTRY")<script.index("phase=TOOLCHAIN")
         assert script.count("git merge-base --is-ancestor")==len(builder.BASELINES)
@@ -114,12 +119,15 @@ def main():
         gate=script.split("cat > ../inputs <<'END'\n",1)[1].split("printf 'EPUB_AX_REGRESSIONS OK",1)[0]
         check("bash","-n",cwd=dest,input=script.encode())
         check("bash","-n",runner,cwd=dest)
+        check("bash","-n",original_runner,cwd=dest)
         # Use the exact generated checksum/diff/test shell rather than a
         # parallel re-implementation. No runner or network command is executed.
         shell="set -euo pipefail\nbase="+a.parent+"\nexec 3>&1\ncat > ../inputs <<'END'\n"+gate
         output=check("bash","-s",cwd=dest,input=shell.encode())
         assert "ci/epub-return-controls/observe.py: OK" in output
-        assert "ci/epub-d09/run.sh: OK" in output
+        assert original_runner+": OK" in output
+        assert runner+": OK" in output
+        assert builder.digest((dest/original_runner).read_bytes())==builder.RUN_PRE
         assert not check("git","status","--short","--untracked-files=all",cwd=dest)
         check("python3","-B","ci/format-candidates/check_combined.py","--repo",".","--ref","HEAD","--integrated",cwd=dest)
         print("PASS: ready workflow YAML/bash, exact parent/commit scope, all input pins, offline test suites, unchanged seal and clean integrated product.")

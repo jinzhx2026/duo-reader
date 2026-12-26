@@ -1,4 +1,4 @@
-"""Build an exact-parent, dormant EPUB diagnostic workflow + runner outside checkout.
+"""Build an exact-parent, dormant EPUB diagnostic workflow outside checkout.
 
 Run from repository root: python3 -B /path/build_wiring.py --parent <full-sha> --out <dir>
 Add --handoff only if the trigger commit WILL also modify HANDOFF_TAKEOVER_273.md.
@@ -12,7 +12,9 @@ import subprocess
 
 WORKFLOW = ".github/workflows/duo-epub-return-ax-d09.yml"
 TEMPLATE = ".github/workflows/duo-epub-d09.yml"
-RUNNER = "ci/epub-d09/run.sh"
+ORIGINAL_RUNNER = "ci/epub-d09/run.sh"
+RUNNER = "ci/epub-ax-workflow-draft/return_ax_run.sh"
+AX_RUN_SHA = "7383e1a2c507c572345486076eb0de9420d70457ed2296918fc906eeb1decef8"
 PRODUCT_BASE = "1cede001a6f0767e31b81f4980e47b206ff31c60"
 COMBINED_BASE = "de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
 TEMPLATE_SHA = "c2de4015874996eff23fcbc8495c67f8862c5132bc2d13e9284b600daccb13bf"
@@ -82,19 +84,7 @@ def baseline_distances(parent):
         values[base] = int(git("rev-list", "--count", base+".."+parent))
     return values
 
-def build(parent, out, handoff, strict_original=False):
-    if not re.fullmatch(r"[a-f0-9]{40}", parent) or git("rev-parse", parent).decode().strip() != parent:
-        raise RuntimeError("exact full parent SHA required")
-    distances = baseline_distances(parent)
-    depth = choose_depth(distances)
-    if git("ls-tree", parent, "--", WORKFLOW):
-        raise RuntimeError("workflow already exists; re-review trigger scope")
-    if git("diff", "--name-only", PRODUCT_BASE, parent, "--", "DuoReader", "Config", "Share", "DuoReaderUITests", "project.yml"):
-        raise RuntimeError("product changed since verified combined baseline")
-    for p, h in dict(OBS_PINS, **(STRICT_PINS if strict_original else {})).items():
-        if digest(blob(parent, p)) != h:
-            raise RuntimeError("observer drift: " + p)
-    run = blob(parent, RUNNER)
+def derive_runner(run):
     if digest(run) != RUN_PRE:
         raise RuntimeError("runner drift")
     run = run.decode()
@@ -110,8 +100,26 @@ def build(parent, out, handoff, strict_original=False):
        'python3 -I -B ci/epub-d09/epub_d09.py record "$1" || rc=1\n'
        'if [[ "$observe" = return-ax ]]; then\n'
        '  python3 -I -B ci/epub-return-controls/observe.py collect || rc=1\nfi\n')
+    return run.encode()
+
+def build(parent, out, handoff, strict_original=False):
+    if not re.fullmatch(r"[a-f0-9]{40}", parent) or git("rev-parse", parent).decode().strip() != parent:
+        raise RuntimeError("exact full parent SHA required")
+    distances = baseline_distances(parent)
+    depth = choose_depth(distances)
+    if git("ls-tree", parent, "--", WORKFLOW):
+        raise RuntimeError("workflow already exists; re-review trigger scope")
+    if git("diff", "--name-only", PRODUCT_BASE, parent, "--", "DuoReader", "Config", "Share", "DuoReaderUITests", "project.yml"):
+        raise RuntimeError("product changed since verified combined baseline")
+    for p, h in dict(OBS_PINS, **(STRICT_PINS if strict_original else {})).items():
+        if digest(blob(parent, p)) != h:
+            raise RuntimeError("observer drift: " + p)
+    original = blob(parent, ORIGINAL_RUNNER)
+    reviewed = derive_runner(original)
+    if digest(reviewed) != AX_RUN_SHA or blob(parent, RUNNER) != reviewed:
+        raise RuntimeError("dedicated AX runner no longer equals exact reviewed derivation")
     # Parent files and all discovered test modules are pinned. No checkout is edited.
-    files=set(EXTRA)|{BOOT_TEST}
+    files=set(EXTRA)|{BOOT_TEST,RUNNER,ORIGINAL_RUNNER}
     if strict_original:
         files.update(STRICT_PINS)
     for row in git("ls-tree", "-r", parent, "--", *DIRS).decode().splitlines():
@@ -128,7 +136,7 @@ def build(parent, out, handoff, strict_original=False):
         entry = git("ls-tree", parent, "--", path).decode().splitlines()
         if len(entry) != 1 or not re.fullmatch(r"100(?:644|755) blob [a-f0-9]{40}\t"+re.escape(path), entry[0]):
             raise RuntimeError("pinned input is not an exact regular blob: " + path)
-        raw = run.encode() if path == RUNNER else blob(parent, path)
+        raw = blob(parent, path)
         pins.append("          "+digest(raw)+"  "+path)
     template = blob(parent, TEMPLATE)
     if digest(template) != TEMPLATE_SHA:
@@ -155,7 +163,7 @@ def build(parent, out, handoff, strict_original=False):
     ancestor_gate.append("          # END PINNED BASELINE ANCESTRY")
     start = wf.index("          cat > ../inputs <<'END'\n")
     end = wf.index("          shasum -a 256 -c ../inputs",start)
-    changes = sorted([RUNNER, WORKFLOW]+(["HANDOFF_TAKEOVER_273.md"] if handoff else []))
+    changes = sorted([WORKFLOW]+(["HANDOFF_TAKEOVER_273.md"] if handoff else []))
     gating = "\n".join([
         *ancestor_gate,
         "          cat > ../inputs <<'END'",
@@ -170,7 +178,7 @@ def build(parent, out, handoff, strict_original=False):
     wf=wf[:start]+gating+wf[end:]
     wf=replace(wf,"          test -z \"$(find ci/epub-d09 ci/d09 ci/format-candidates -type l -print)\"",
        "          python3 -I -B -m unittest discover -s ci/epub-return-controls -v 3>&-\n"
-       "          test -z \"$(find ci/epub-d09 ci/epub-return-controls ci/d09 ci/format-candidates ci/start-ab"
+       "          test -z \"$(find ci/epub-d09 ci/epub-return-controls ci/d09 ci/format-candidates ci/start-ab "+RUNNER
        + (" "+" ".join(sorted(STRICT_PINS)) if strict_original else "")
        + " -type l -print)\"")
     wf=replace(wf,"EPUB_REGRESSIONS OK","EPUB_AX_REGRESSIONS OK")
@@ -186,13 +194,13 @@ def build(parent, out, handoff, strict_original=False):
             '            python3 -I -B ci/d09_original_gate.py --case '+STRICT_CASE+' >> citation-proof/run.log 2>&1 3>&- || result=fail\n'
             '          fi\n'
             "          phase=SEAL")
-    wf=replace(wf,"bash ci/epub-d09/run.sh --return-controls","bash ci/epub-d09/run.sh --return-ax")
+    wf=replace(wf,"bash ci/epub-d09/run.sh --return-controls","bash "+RUNNER+" --return-ax")
     # Keep compatible encrypted artifact naming; the unique workflow identifies this run.
-    output(out,RUNNER,run); output(out,WORKFLOW,wf)
+    output(out,WORKFLOW,wf)
     print("parent",parent,"message",MESSAGE)
     print("allowed",*changes)
     print("bounded fetch depth",depth,"parent baseline distances",distances,"strict original",strict_original)
-    print("runner",digest(run.encode()),"workflow",digest(wf.encode()),"pins",len(pins))
+    print("original runner",digest(original),"dedicated runner",digest(reviewed),"workflow",digest(wf.encode()),"pins",len(pins))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
