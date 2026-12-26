@@ -86,3 +86,8 @@
 ## 02:30 增量（2026-12-27）
 
 - A03 [51987691904](https://github.com/jinzhx2026/duo-reader/actions/runs/51987691904) 实际普通iPhone17 27.3真实AX、LTR操作/设置往返/页锚1通过；RTL首次controls x328<实际要求366，XCTest1失败，无完整第二臂、严格原始PTS或checks。私密A03-GEO-1双摘要/原片独立解码通过，47/28帧，最大PTS间隔20.857/60.678秒，抽帧仅支持LTR稳定动作/RTL页右对齐并退到主页，不称原速连续或UI整体通过。专用设备严格清理已确认。明确候选为物理偏移→RTL逻辑转换，另验实际环境和原断言，先接独立D10 V5。
+
+## 02:35 当前唯一真实原生作业（2026-12-27）
+
+- D10 V5 [51990787645](https://github.com/jinzhx2026/duo-reader/actions/runs/51990787645) job160748283091 已实际分配，Setup成功、Exact D10 structural diagnostic and ciphertext执行中，尚无真实V5 UI或生成物审计结论。精确激活f3203e5861106c1a91ec063e1dbfe47be0bc0e5a/tree0fe9760af79865f7880db7d92f933a1dede108b1；唯一 .github/workflows/duo-d10-archive-live-generated-v5.yml SHA256 5ef4a8cd66cd87b35656e194edfa9cb9f74b89102844dcbf4f9af34afd239f07。根对最新父完整浅256前置146项、深64/错scope/pin验证通过，唯一免费Mac不并发。
+- A03实际RTL按钮左移候选 ci/a03-rtl-logical-offset-draft：原A03物理范围RTL [130,400]、center265、offset+65，但逻辑RTL位移可能再镜像到center135，正好实际x328；转换为逻辑-65才预期物理x458。实际RTL书页右对齐图像支持方向确已变化，不能由离线公式代替真实命中。最小3路径ReaderLayout/ReaderScreen/ContinuousReader改物理到逻辑边界，原测试、宽度/范围/录屏门槛不改。根准确重建实际失败activation prepared源码及反例检查通过；Swift fixture未当地执行，真实独立工作流需确认。本次未触及另外有同类偏移的导入版路径，后续精确30/34/35有序兼容另核。
