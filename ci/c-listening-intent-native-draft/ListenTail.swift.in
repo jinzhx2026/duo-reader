@@ -1,0 +1,59 @@
+        tap(owned, "c-owned-read")
+        let first = "第01段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。远处的灯塔闪了一下，眼前的蓝色小旗在河风里轻轻摆动。这是合成阅读校验段01。"
+        let original = reader.staticTexts["owned-ink-0"]
+        func paper(_ stage: String) {
+            ready(original, stage)
+            XCTAssertEqual(original.label, first)
+            XCTAssertTrue(reader.frame.intersects(original.frame))
+            XCTAssertFalse(reader.buttons["lamp-close"].exists)
+            mark(stage)
+        }
+        paper("c-original-before")
+        func enterLamp(_ stage: String) {
+            tap(reader.buttons["owned-tools"], stage + "-tools")
+            tap(reader.buttons["listen-now"], stage + "-listen")
+            ready(reader.buttons["lamp-play"], stage + "-lamp")
+            let source = reader.staticTexts["lamp-source"]
+            XCTAssertTrue(source.waitForExistence(timeout: 40))
+            XCTAssertEqual(source.label, "朗读路径：系统语音（未使用录音）")
+            let line = reader.staticTexts["lamp-line"]
+            XCTAssertTrue(line.waitForExistence(timeout: 20))
+            XCTAssertTrue(first.contains(line.label) && !line.label.isEmpty)
+            let position = reader.staticTexts["lamp-position"]
+            let heard = NSPredicate(format: "value CONTAINS %@", "已跟读")
+            XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: heard, object: position)], timeout: 40) == .completed,
+                          "Actual system range callback was not observed")
+            XCTAssertTrue(reader.buttons["lamp-play"].wait(for: \.label, toEqual: "暂停", timeout: 10))
+            mark(stage + "-range-visible")
+        }
+        enterLamp("c-first")
+        let play = reader.buttons["lamp-play"], position = reader.staticTexts["lamp-position"]
+        tap(play, "c-pause")
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "朗读", timeout: 12))
+        let frozenPosition = position.value as? String
+        let frozenProgress = play.value as? String
+        XCTAssertNotNil(frozenPosition); XCTAssertNotNil(frozenProgress)
+        // Bounded paused-state observation, not a latency/audio assertion.
+        for _ in 0..<6 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            XCTAssertEqual(play.label, "朗读")
+            XCTAssertEqual(position.value as? String, frozenPosition)
+            XCTAssertEqual(play.value as? String, frozenProgress)
+        }
+        mark("c-pause-stable")
+        tap(play, "c-resume")
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "暂停", timeout: 20))
+        let resumedProgress = NSPredicate(format: "value != %@", frozenProgress ?? "")
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resumedProgress, object: play)], timeout: 40) == .completed)
+        mark("c-resume-visible")
+        tap(reader.buttons["lamp-close"], "c-direct-close")
+        XCTAssertTrue(play.waitForNonExistence(timeout: 30))
+        paper("c-original-after-close")
+        enterLamp("c-second")
+        tap(reader.buttons["lamp-settings"], "c-settings")
+        tap(reader.buttons["listen-return"], "c-settings-return")
+        XCTAssertTrue(play.waitForNonExistence(timeout: 30))
+        paper("c-original-after-settings")
+        try signal("02-import", "end")
+    }
+}

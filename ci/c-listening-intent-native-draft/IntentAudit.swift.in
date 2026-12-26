@@ -1,0 +1,36 @@
+// Disposable simulator diagnostic: only IDs, source digests, ranges, epochs.
+// No speech, audio, preference, network, model or playback-state mutation.
+private final class CIntentAudit: @unchecked Sendable {
+    static let shared = CIntentAudit()
+    private let lock = NSLock()
+    private var count = 0
+    static func digest(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    func emit(_ kind: String, owner: String = "", request: String = "",
+              index: Int = -1, offset: Int = -1, length: Int = -1, digest: String = "") {
+        #if targetEnvironment(simulator)
+        lock.withLock {
+            guard count < 512 else { return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("c-intent-observed.jsonl")
+            if count == 0 {
+                guard !FileManager.default.fileExists(atPath: url.path),
+                      FileManager.default.createFile(atPath: url.path, contents: nil) else { return }
+            }
+            let row: [String: Any] = ["seq": count + 1, "epoch": Date().timeIntervalSince1970,
+                "kind": kind, "owner": owner, "request": request, "index": index,
+                "offset": offset, "length": length, "digest": digest]
+            do {
+                var bytes = try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
+                bytes.append(10)
+                let file = try FileHandle(forWritingTo: url)
+                defer { try? file.close() }
+                _ = try file.seekToEnd()
+                try file.write(contentsOf: bytes)
+                count += 1
+            } catch { /* missing diagnostic is rejected by independent host, never changes playback */ }
+        }
+        #endif
+    }
+}
+
