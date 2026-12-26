@@ -10,6 +10,8 @@
 4. **原生接续按用例选入口。** D10 归档恢复正向用 `ci/archive-live-workflow-draft/`（结构证据后还要私下复看原片）；A03 工具栏用 `ci/a03-geometry-workflow-draft/`（普通 iPhone 的独立 LTR/RTL 用例，不证明 Duo 折态）。发车前重核父提交、pin、唯一触发门槛、录屏/解码、严格清理和私有收件；复看同一次真实操作的原速未剪片段。通过一项后才接下一台，不能拿截图、编译或旧录像替代本次实操。
 5. **保留已验收边界，不回头重跑。** 合并到验证分支的 [TXT](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[单书混合 PDF](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 和 [两次取消](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 已有普通 iPhone 27.3 对应的真实用例和原片。双书 PDF 的状态隔离/交叉重开、EPUB 非零原段重开同次合格原片、Duo 真机型折态仍独立待验。TXT 批注已有实操证据，原运行清理超时另记，不为改徽章重跑已证功能。
 
+**01:07 接续检查点。** 第二批最终修订 [51977744622](https://github.com/jinzhx2026/duo-reader/actions/runs/51977744622) 无 job steps、无产物，记为未执行。D10 V3 [51979727661](https://github.com/jinzhx2026/duo-reader/actions/runs/51979727661) 已分配 Mac，但 `REGRESSIONS` 在 Xcode 探针之前退出；没有启动模拟器、没有原始取证。按该 workflow 的 `phase=REGRESSIONS` 段在精确提交 `fdf98336046c9d4a7b0f4f9b86cf599d130b45a9` 的浅 256 干净副本复跑，Linux 85 项均通过、工作树干净，尚不能解释 Mac 差异。Mac 复跑先逐脚本记录名称、开始/结束与退出码，以及 Python 版本和平台；不得因自检失败进入原生测试，也不得公开原始日志。先看交接末尾是否有人已派修订版，避免重复领机。
+
 ## 1. 分配、版本、项目是三道独立的门
 
 1. 先看当前验证分支 SHA、Actions 的确切运行号、事件、实现基线和是否已有活跃任务。标准公开 GitHub Actions 的 `xcode-27` 线路有成功实例：[27.3 环境](https://github.com/jinzhx2026/duo-reader/actions/runs/51698252672)、[内屏开书](https://github.com/jinzhx2026/duo-reader/actions/runs/51712820735)。不要拿私有仓库额度推断公开 runner 不能用。
