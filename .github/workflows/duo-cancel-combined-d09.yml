@@ -12,8 +12,8 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '33b727be40f2b11899ebe9a13138d5c07f3806ed' &&
-      github.event.head_commit.message == 'Retry double cancellation with bounded boot-list recovery [duo-cancel-boot-retry]'
+      github.event.before == 'a57f7ebd8e2a68eb06ad920723eb201a8fb225a3' &&
+      github.event.head_commit.message == 'Verify true local root before both cancellation gestures [duo-cancel-root]'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -40,8 +40,8 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=33b727be40f2b11899ebe9a13138d5c07f3806ed
-          test "$(git show -s --format=%P HEAD)" = "33b727be40f2b11899ebe9a13138d5c07f3806ed"
+          base=a57f7ebd8e2a68eb06ad920723eb201a8fb225a3
+          test "$(git show -s --format=%P HEAD)" = "a57f7ebd8e2a68eb06ad920723eb201a8fb225a3"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
@@ -54,7 +54,7 @@ jobs:
           e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
-          3a7c1e6785eb3299b2162278f15c60303986b83c8c2a76ef3d7489d6855a154a  ci/d09/FilesCancelTests.swift
+          89838afd9b2c2aa3f9b7bf560aa0a97ffd6ff98f65cf27e006960f0bb0beefba  ci/d09/FilesCancelTests.swift
           e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
           eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
           e77c7a969392d3b27611396a5832b2ed794f8937735df8b88c4ee4ce82646a96  ci/d09/test_d09.py
@@ -71,8 +71,9 @@ jobs:
           ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
           dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
           6480c552a3422822b0f392e5123e500ca9127e453846ee3f2e66dafb4a3ab083  ci/start-ab/test_boot.py
+          acc39d4f4c652ef622d0a5edb18eff918cc68a0f0f6f10eafc36315ff7df579c  ci/d09/test_cancel_picker_gate.py
           END
-          printf '%s\n' .github/workflows/duo-cancel-combined-d09.yml HANDOFF_TAKEOVER_273.md ci/d09/run.sh ci/start-ab/ab.py ci/start-ab/test_boot.py | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-cancel-combined-d09.yml HANDOFF_TAKEOVER_273.md | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
