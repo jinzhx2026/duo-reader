@@ -1,4 +1,4 @@
-name: D09 native mixed PDF Files and reflow on iPhone 17
+name: D09 combined candidate mixed PDF Files on iPhone 17
 'on':
   push:
     branches: [codex/shelf-atlas-273]
@@ -12,14 +12,14 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '1e971e1176a41379ee2f2c2ee634cb547100264f' &&
-      github.event.head_commit.message == 'Repeat passing PDF candidate for private visual receipt [duo-pdf-receipt]'
+      github.event.before == '0952a9fb7f4ad9c317abaa770fe33529e015b4a0' &&
+      github.event.head_commit.message == 'Verify exact combined local Files PDF candidate with durable receipt [duo-pdf-combined]'
     runs-on: xcode-27
     timeout-minutes: 55
     steps:
       - name: Verify and encrypt
         env:
-          RECIPIENT: age1qjs5hag8hdnqf93jykp5k4sxa3p9q2x0c9dpkhjqprtantnlp43snj58dw
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
         shell: bash
         run: |
           set +x
@@ -40,13 +40,13 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=1e971e1176a41379ee2f2c2ee634cb547100264f
+          base=0952a9fb7f4ad9c317abaa770fe33529e015b4a0
           git diff --quiet de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD -- DuoReader DuoReaderUITests Config Share project.yml
-          test "$(git show -s --format=%P HEAD)" = "1e971e1176a41379ee2f2c2ee634cb547100264f"
+          test "$(git show -s --format=%P HEAD)" = "0952a9fb7f4ad9c317abaa770fe33529e015b4a0"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift
-          13a6883f630d3ca41a0294e18835cb2d15b7e0f59eb1965f5d8b22c9a00c30a6  ci/d09/d09.py
+          2f1fe303a5279281a608205eaa16d6aa75bd3712e431ba3f33363db24f941664  ci/d09/d09.py
           906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
           a5ed0d7b5d7a71ed4d270f7b92e8cc9b7ce718fcac1b827c7bb515817f8d9ace  ci/start-ab/ab.py
           bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
@@ -63,27 +63,39 @@ jobs:
           c02c9cdb50312eaf4c9c2d368bc941a03d0dbe8a9dfc23941eccb3dac9f3edcb  ci/pdf-d09/Courier.swift
           a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5  ci/pdf-d09/HarborMixed.pdf
           9f1d407ad2968803582e1f67c1a691b87bf5133872f39462205565f2d54b80ea  ci/pdf-d09/PDFRootTests.swift
-          48e6266e9a96c09a8d04fbdf4a1a581f3845ddedfbbcc9ffb9783c94f3fbeba8  ci/pdf-d09/pdf_d09.py
+          9cdfaa72775c676ccb724453bbd412b5c789fd1c7c098263886e1abf85b8e22b  ci/pdf-d09/pdf_d09.py
           b0882f75e13f1fd926299508a7a931a8f12948ae1fcd4a6ed504f52f017d914c  ci/pdf-d09/project.yml
-          6c7f1b5393c2eba30323281df69610a460f9cbd6873f0438d277af455b52b35b  ci/pdf-d09/run.sh
+          01dc3ae5b7b725d03c0fd08765b1c69c6738e2d04b56921d9ddabe9adba8ff28  ci/pdf-d09/run.sh
           272ff5f82041e7186fc0f32e61f00d74a0713591b937401bf7969950589bb257  ci/pdf-d09/test_pdf_d09.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          63d30811e761104cb9a8ee0fd2343c76293d4e859d2e6be52d532ae054806599  ci/format-candidates/test_combined.py
+          a67254682b4a6a8116297326627505f21c03a59f89ec291c6f27a66ad7f96079  ci/d09/test_combined_gate.py
+          8e9d89b52e514bbfd70c41e6a2c1117b8e0c030bf95401e79e24eba3eb13e9d3  ci/d09/test_cancel.py
+          623d6f590ceec4a3dde74e0b0856698759770aaefc04fe327ba32946b0c3f8de  ci/d09/test_d09.py
           END
           printf '%s\n' .github/workflows/duo-pdf-d09.yml | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
           shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
           python3 -I -B -m unittest discover -s ci/pdf-d09 -v 3>&-
           python3 -I -B -m unittest discover -s ci/format-candidates -v 3>&-
           test -z "$(find ci/pdf-d09 ci/d09 ci/format-candidates -type l -print)"
           printf 'PDF_REGRESSIONS OK\n' >&3
           phase=CANDIDATE
-          python3 -B ci/format-candidates/rebase_copy.py --repo . --ref "$GITHUB_SHA" --out ../rebased 3>&-
-          echo 'c3dbe8db425b9a0fe04e7ed4cdcf63d9cc0c469e2f98390c12ff51e9f51ef0df  ../rebased/pdf-copy.patch' | shasum -a 256 -c -
-          git apply --check --whitespace=error ../rebased/pdf-copy.patch
-          git apply --whitespace=error ../rebased/pdf-copy.patch
-          printf '%s\n' ' M Config/Inbox.swift' ' M DuoReader/CollectionStore.swift' ' M DuoReader/PersonalShelf.swift' ' M DuoReader/ShelfView.swift' '?? DuoReader/PDFVolume.swift' | LC_ALL=C sort > ../expected-status
+          python3 -B ci/format-candidates/check_combined.py --repo . --ref "$GITHUB_SHA" 3>&-
+          git apply --check --whitespace=error ci/format-candidates/combined-local.patch
+          git apply --whitespace=error ci/format-candidates/combined-local.patch
+          printf '%s\n' ' M Config/Inbox.swift' ' M DuoReader/CollectionStore.swift' ' M DuoReader/PersonalShelf.swift' ' M DuoReader/ImportedBook.swift' ' M DuoReader/ShelfView.swift' '?? DuoReader/PDFVolume.swift' | LC_ALL=C sort > ../expected-status
           git status --short --untracked-files=all | LC_ALL=C sort | cmp - ../expected-status
+          python3 -I -B - 3>&- <<'PY_COMBINED'
+          import sys
+          sys.path.insert(0, "ci/d09")
+          import d09
+          d09.verify_combined()
+          PY_COMBINED
           printf 'CANDIDATE OK\n' >&3
           export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
           phase=TOOLCHAIN
@@ -121,7 +133,7 @@ jobs:
           result=pass
           env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
             LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
-            GIT_TERMINAL_PROMPT=0 bash ci/pdf-d09/run.sh 3>&- || result=fail
+            GIT_TERMINAL_PROMPT=0 bash ci/pdf-d09/run.sh --combined 3>&- || result=fail
           phase=SEAL
           python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
             ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
