@@ -132,7 +132,7 @@ def collect():
     successful_checks(checks)
 
 
-def validate():
+def validate(hevc=False):
     successful_checks(d09.read_json(OUT / "checks.json"))
     summary = d09.read_json(OUT / "summary.json")
     require(summary["result"] == "Passed" and all(type(summary.get(k, 0)) is int and
@@ -147,10 +147,14 @@ def validate():
               d09.evidence_file(OUT / "clips.jsonl", 128 << 10).decode().splitlines()]
     require(all(e.get("clip") in CLIPS for e in events), "unexpected clip")
     pts = d09.evidence_file(OUT / "pts.txt", 4 << 20).decode().splitlines()
+    if hevc:
+        require(not any(row.startswith("Non-increasing PTS") for row in pts), "non-increasing PTS")
     for name in CLIPS:
         rows = [e for e in events if e["clip"] == name]
         require([e["phase"] for e in rows] == ["request","ready","released","result","stop","original"],
                 "incomplete clip")
+        if hevc:
+            require(rows[0].get("codec") == "hevc", "HEVC recorder evidence missing")
         require(d09.movie_digest(OUT / (name + ".mp4")) == rows[-1]["sha256"] and
                 any(s.startswith("DECODED " + name + " ") for s in pts), "DOCX decode or digest")
     logs = d09.evidence_file(OUT / "run.log", 8 << 20).decode(errors="replace")
@@ -169,4 +173,4 @@ if __name__ == "__main__":
         d09.record(sys.argv[2])
     else:
         {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
-         "collect": collect, "validate": validate}[sys.argv[1]]()
+         "collect": collect, "validate": validate, "validate-hevc": lambda: validate(hevc=True)}[sys.argv[1]]()
