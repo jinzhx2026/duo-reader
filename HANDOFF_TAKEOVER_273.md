@@ -664,3 +664,7 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 [51940123229](https://github.com/jinzhx2026/duo-reader/actions/runs/51940123229) job160588547338 terminal cancelled。先前已完成 setup，Verify and encrypt 长时间执行；最终 transfer/preserve 未完成，无可用 job log、无 artifact、无 SEALED，未知是否真正执行本轮 UI/录屏、清理未确认。不得称双书功能通过或失败，也未证实取消原因就是时限；上一条记录的总预算风险需独立修正。保留历史失败证据，不重跑同一取消任务。
 
 独立下一唯一免费共享 Mac [51948205430](https://github.com/jinzhx2026/duo-reader/actions/runs/51948205430) job160613896740 queued。激活 `e0afca390e629f4f83d8b783378697587c75b7c7` tree `2a90ab7ff7268d2a1563e9ce431525afb302b848`，workflow SHA256 `b4765c9cb5897ff893f8f49a7ac767f5efe17ce968fe1596bb1000dde4b8bef4`。只新增 .github/workflows/duo-devicectl-capability-d09.yml（130行）；真实浅128前置、13项离线测试及精确祖先边界通过，激活前两次确认无其他活动任务并检查分支租约。只读能力探测要求实际 Xcode 27.3/真实 runtime 和本机命令帮助、独立新设备身份/JSON，不能被当作录屏或产品测试；无 app/build、无录制，设计为有界 fail-closed 的诊断密文，未获分配则无结论。收到真实诊断后才决定新的原样录制技术路线，避免重复编码。仍仅开发分支，无 main、无付费、无降版。
+
+### 20:35 原生流程截止时间监督器候选（2026-12-26）
+
+在单一 CoreDevice [51948205430](https://github.com/jinzhx2026/duo-reader/actions/runs/51948205430) 仍排队时，新增独立休眠 `ci/native-deadline-draft/{deadline.py,test_deadline.py,README.md}`。明确绝对单调时间线，从首个受控命令计时、完整阶段准入、保留 setup/upload 与 active/cleanup/seal 各自 stop、精确新子进程组 TERM/KILL、取消和未知状态 fail-closed、仅注册的真实新设备UUID独立库存确认 absence 才允许候选通过，严格原始及真实 UI 门槛不变。独立10项Linux临时进程/时限正反测试复验通过，包含同组子进程退出、不会终止无关进程、完整预算不足拒绝、取消但保留失败清理时间、未知证据不能标 pass。现有预编译器另起 session，不得直接套外层 killpg；未来逐项审查组所有权/注册、Darwin waitid 能力、真实 provider 限额及完整阶段预算后再接入。当前不修改原生入口，取消原因仍未知，不承诺宿主硬中断后可清理/封存，不降低原始证据门槛、不公开明文。
