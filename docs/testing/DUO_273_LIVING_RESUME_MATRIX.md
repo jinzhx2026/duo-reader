@@ -66,3 +66,7 @@
 
 - [51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) terminal SUCCESS：实际十组独立Swift fixture全过（含修复D07真实Unicode别名与E06完整Character边界），STRICT_APP PASS、App/BookShare/XCTest编译产物、实际30路径编译输入/范围、生成/编译后两条plist精确稳定及最终marker均过。加密诊断官方ZIP/发送密文双摘要和私密实际解密独立重核通过。首批和第二批严格编译层完成，正式产品未合入；UI、录像、物理设备、第三批34源码范围另验。
 - D10 V4 11文件 exact 97e3940c4e06c5510e71b928607437072374eaef 事件单参数修订、失败真实诊断/phase/摘要绑定、独立正向不变，经121项旧+新离线验证；新V4工作流独立生成器待唯一原生接续。下一仍是D10真实创建、编译、iOS27.3界面、实际归档/恢复及独立原片门槛，不能只凭回归通过。
+
+## 01:49 当前唯一真实原生作业（2026-12-27）
+
+- [51985163391](https://github.com/jinzhx2026/duo-reader/actions/runs/51985163391) job160730441246 queued/steps=null；精确激活8a10d83ba17c743df801d50c269ecde4689b5c1e/treeae090e667723f2158c23df5274514ae8097490b6，唯一 .github/workflows/duo-d10-archive-live-structural-v4.yml SHA256 4c5420ea2b05de9f4061e6eaeb44422b477469f4057aa62459cff83cbf11b8fc。根对实际最新父完成深256完整121项离线预检及错误scope/深64反例，V4确切事件修订+独立加密失败诊断；没有本批真实Mac或UI结论。只派这一个免费Mac，成功后仍要同次原片/结构和私下光学验收。A03独立模拟过程调用审计无确定性缺陷，未实际native。第三批A06/E02/F04 34路径源码编译入口在其他代理独立准备，不纳入当前D10。
