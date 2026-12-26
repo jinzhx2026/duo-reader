@@ -269,7 +269,7 @@ def collect(cancel_mode=False):
     (successful_cancel_checks if cancel_mode else successful_checks)(checks)
 
 
-def validate(cancel_mode=False):
+def validate(cancel_mode=False, hevc=False):
     (successful_cancel_checks if cancel_mode else successful_checks)(read_json(OUT / "checks.json"))
     summary = read_json(OUT / "summary.json")
     require(summary["result"] == "Passed" and all(type(summary.get(k, 0)) is int and
@@ -284,10 +284,14 @@ def validate(cancel_mode=False):
               evidence_file(OUT / "clips.jsonl", 128 << 10).decode().splitlines()]
     require(all(e.get("clip") in CLIPS for e in events), "unexpected clip")
     pts = evidence_file(OUT / "pts.txt", 4 << 20).decode().splitlines()
+    if hevc:
+        require(not any(row.startswith("Non-increasing PTS") for row in pts), "non-increasing PTS")
     for name in CLIPS:
         rows = [e for e in events if e["clip"] == name]
         require([e["phase"] for e in rows] == ["request","ready","released","result","stop","original"],
                 "incomplete clip")
+        if hevc:
+            require(rows[0].get("codec") == "hevc", "HEVC recorder evidence missing")
         digest = movie_digest(OUT / (name + ".mp4"))
         require(digest == rows[-1]["sha256"] and any(s.startswith("DECODED " + name + " ") for s in pts),
                 "decode or digest")
@@ -302,5 +306,6 @@ if __name__ == "__main__":
          "prepare-combined": lambda: prepare(copy_mode=True, combined=True),
          "prepare-combined-cancel": lambda: prepare(copy_mode=True, cancel_mode=True, combined=True),
          "collect": collect, "validate": validate,
+         "validate-hevc": lambda: validate(hevc=True),
          "collect-cancel": lambda: collect(cancel_mode=True),
          "validate-cancel": lambda: validate(cancel_mode=True)}[sys.argv[1]]()

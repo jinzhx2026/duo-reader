@@ -135,5 +135,23 @@ class D09Tests(unittest.TestCase):
             f.write("\n"+json.dumps(dict(clip="unrelated",phase="original")))
         with self.assertRaises(RuntimeError): self.validate()
 
+    def test_hevc_requires_codec_and_monotonic_pts(self):
+        self.complete()
+        with patch.object(d09, "OUT", self.proof):
+            with self.assertRaisesRegex(RuntimeError, "HEVC recorder"):
+                d09.validate(hevc=True)
+            path = self.proof / "clips.jsonl"
+            rows = [json.loads(row) for row in path.read_text().splitlines()]
+            for row in rows:
+                if row["phase"] == "request":
+                    row["codec"] = "hevc"
+            path.write_text("\n".join(json.dumps(r) for r in rows))
+            d09.validate(hevc=True)
+            with (self.proof / "pts.txt").open("a") as stream:
+                stream.write("\nNon-increasing PTS 02-import 12 10\n")
+            with self.assertRaisesRegex(RuntimeError, "non-increasing PTS"):
+                d09.validate(hevc=True)
+
+
 if __name__=="__main__":
     unittest.main()
