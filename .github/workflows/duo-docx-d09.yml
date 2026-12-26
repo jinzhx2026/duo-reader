@@ -1,0 +1,148 @@
+name: D09 native DOCX parser matrix and Files on iPhone 17
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '5b02eafcbd60d3a30a0c7f966bb987317fa4389a' &&
+      github.event.head_commit.message == 'Verify DOCX parser matrix and real Files import [duo-docx-native]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age1qjs5hag8hdnqf93jykp5k4sxa3p9q2x0c9dpkhjqprtantnlp43snj58dw
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=5b02eafcbd60d3a30a0c7f966bb987317fa4389a
+          git diff --quiet de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD -- DuoReader DuoReaderUITests Config Share project.yml
+          test "$(git show -s --format=%P HEAD)" = "5b02eafcbd60d3a30a0c7f966bb987317fa4389a"
+          cat > ../inputs <<'END'
+          34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
+          1b9555becbbe838f5ccf274f44d3ba9f5723f8e8de6157dbc7f0ee904f08c6e5  DuoReader/PersonalShelf.swift
+          13a6883f630d3ca41a0294e18835cb2d15b7e0f59eb1965f5d8b22c9a00c30a6  ci/d09/d09.py
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          a5ed0d7b5d7a71ed4d270f7b92e8cc9b7ce718fcac1b827c7bb515817f8d9ace  ci/start-ab/ab.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          2a4a03ea411009c2b766be7ceb439c04e58672380b4334d941a9c97e5981b455  ci/format-candidates/rebase_copy.py
+          1de49ad0b239b6571b70287f623720776dc0b531532e0eca4248c9cc603fd1ae  ci/pdf-sdk273/PDF-76b6087.patch
+          b0ddd91d94c5e64681db193634f0bb1ee5f952abd0d61ee91247e6e3c90ed802  ci/pdf-sdk273/Harbor-text.pdf.b64
+          be2db6b4e86b79c23ed28d7aa1ff575342ba60e0ea7da7a228f52ae41653ed57  ci/pdf-sdk273/Harbor-image.pdf.b64
+          68886821335fe174836334b12928bae447abee964837f2d3c3a97b3ad3d20c48  ci/docx-sdk273/DOCX.patch
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          da424a065745043921df528354d2a5308dc5a66d4177c802491fe54937c6f035  ci/docx-d09/Courier.swift
+          ace69769b81aec6788b8a6bd1a274548747791f1f9327d6945444546a54a0043  ci/docx-d09/run.sh
+          f938effa40a17d603edebe943e67b91206dc1b62baaa42f47fe047063ae6063d  ci/docx-d09/DOCXRootTests.swift
+          f4cd223990d059c3b8156b893c0008328e90733c8f7029fbe182e323b5d895e1  ci/docx-d09/test_docx_d09.py
+          a9b30799276ad4f5da93214e393e45e6bece8403a74553e9ed5a2ff1eec03203  ci/docx-d09/docx_d09.py
+          d01e561cf9f1375f44f77480dd39fc522701aa7a12ea5216452a4938e635bbe1  ci/docx-d09/project.yml
+          f493f617a0ae360fee645bae95a3fb126ea73dfb774d17b43e410f60c8d71967  ci/docx-matrix/run_host.sh
+          3356f01569fcc340e36ff2f88bb561e1b4e04a19ecead3f1d98dfbd894406ec7  ci/docx-matrix/main.swift
+          6e2c1f25b51f3255a004ed2ed7a77818caae46ef82eb7500a2a12d5707b055bb  ci/docx-matrix/build_fixtures.py
+          c4a8e8c6f0ccbaecc427bac9ced9303aa07125280924fc6d35197ab91fda0164  ci/docx-matrix/test_build_fixtures.py
+          END
+          printf '%s\n' .github/workflows/duo-docx-d09.yml ci/docx-d09/run.sh | LC_ALL=C sort > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-docx-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/docx-d09 -v 3>&-
+          python3 -I -B -m unittest discover -s ci/docx-matrix -v 3>&-
+          python3 -I -B -m unittest discover -s ci/format-candidates -v 3>&-
+          test -z "$(find ci/docx-d09 ci/docx-matrix ci/d09 ci/format-candidates -type l -print)"
+          printf 'DOCX_REGRESSIONS OK\n' >&3
+          phase=CANDIDATE
+          python3 -B ci/format-candidates/rebase_copy.py --repo . --ref "$GITHUB_SHA" --out ../rebased 3>&-
+          echo '2b42ba12a2e464bdd4ad0d7d127678918b35789a8d33b2bb6391e718fdd11126  ../rebased/docx-copy.patch' | shasum -a 256 -c -
+          git apply --check --whitespace=error ../rebased/docx-copy.patch
+          git apply --whitespace=error ../rebased/docx-copy.patch
+          printf '%s\n' ' M Config/Inbox.swift' ' M DuoReader/CollectionStore.swift' ' M DuoReader/PersonalShelf.swift' ' M DuoReader/ImportedBook.swift' | LC_ALL=C sort > ../expected-status
+          git status --short --untracked-files=all | LC_ALL=C sort | cmp - ../expected-status
+          printf 'CANDIDATE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/docx-d09/run.sh 3>&- || result=fail
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-docx-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"

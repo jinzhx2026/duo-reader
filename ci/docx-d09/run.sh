@@ -4,6 +4,11 @@ out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
 test "$#" = 0
+# The host parser matrix runs before prepare instruments app sources.
+# Preserve separate outcomes: a host failure does not skip actual iOS UI.
+matrix_rc=0
+bash ci/docx-matrix/run_host.sh || matrix_rc=$?
+printf 'DOCX_MATRIX_STATUS %s\n' "$matrix_rc"
 python3 -I -B ci/docx-d09/docx_d09.py prepare
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
@@ -90,3 +95,4 @@ with open("citation-proof/pts.txt", "wb") as out:
     subprocess.run(["xcrun","swift","ci/phone_decode.swift"],stdout=out,check=True,timeout=180)
 DECODE_D09
 python3 -I -B ci/docx-d09/docx_d09.py validate
+test "$matrix_rc" = 0
