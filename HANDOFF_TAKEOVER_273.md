@@ -618,3 +618,15 @@ EPUB 51925440287 首次排队取消且无执行。间隔上述实际 H264 后重
 CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120秒，没有 native pts.txt。原 HEVC 1206×2622 原样368/5023样本、27.155/232.563333秒；独立完整严格 FFmpeg 像素解码两段均退出0。首片原始时间轴严格增；第二片原编码 PTS tick97412（1/600）重复1个，FFmpeg best-effort 1952 个不同，最大间隔3.871667/6.005秒。保留真实功能进展与独立录制时间轴失败、云 native 解码缺失三种不同结论，绝不隐瞒或重写旧片。密文 ZIP SHA256 `0142f8898bf78e36edc5ca521da9f0fba2a6e578ef7de22ae09734f7ce14e107`、密文 SHA256 `478ece8e877a751def15f43d175222b296b0220d2021234a17687d6ef044892c`，真实认证 FAIL，只有密文持久保存；设备清理确认。
 
 双 PDF 新一次性生成器精确 `cbbf25093832c03e773fa1373213d14a308a8350`，旧 workflow 新增第71 pin；实际本地浅128/65项离线、旧路径同提交/篡改/额外路径拒绝，原专用观察/严格原始账本/密文完整保留。现在唯一实际 [51935266535](https://github.com/jinzhx2026/duo-reader/actions/runs/51935266535) 精确 `945cface301e9b914cdb97b4046dcb2f81cebf3d`，job160573247415 已获免费共享 Mac，Set up job 成功、Verify and encrypt 正执行。最新实际父提交复验通过，不能提前声称真实双书成功。正式产品不变；根据双 PDF 真实两册比较及 EPUB 无观察结果再决定共享产品差异，不盲目改门槛。
+
+### 18:55 双 PDF 第二次真实选择器误判已从原片定位；独立 EPUB 回归已派发（2026-12-26）
+
+[51935266535](https://github.com/jinzhx2026/duo-reader/actions/runs/51935266535)，精确 `945cface301e9b914cdb97b4046dcb2f81cebf3d`，iPhone17/iOS27.3 24C64/Xcode27.3 27C47。真实 donor 两份 HarborMixed、Harbor-text 均完成导出，第一份真实本机选择、Open/返回/dual-import-HarborMixed，原片见实际入馆近新书。第二次 XCTest 0/1，具体 `pick-Harbor-text-document-exists`，整批 callback/byte_match/catalog/persisted_page_mode 均 false；不能把第一份标整体通过。未到 A/B 归架、读页/模式/持久差异，observer 只有初始 App 控制门槛，无真实归架新结论，不据此改共用产品。
+
+实际原片证实更精确机制：第二次系统选择器**最初已经真实进入** On My iPhone，两件 Harbor-text/HarborMixed 可见；旧 helper 仍点已选 Browse，实际退到 Browse Locations 页面。该位置列表里静态 On My iPhone 被误当文档根，连续等待 Cell 60秒，未实际选择 Harbor-text。后段多个真实帧仍在 Locations，非真实文件不存在或产品归架失败。针对已实际观察到的错误路由，准备独立 per-document 真实根标题/唯一实际可操作文件检测，识别已打开真实根而不误点 Browse；如已见标题/目标尚加载，等待实际条件，不提前离开；仅已确认 Recents/Shared 才允许 Browse，真实 Locations 的独立本机行再正常导航。Donor Save 单独空根状态、真实原件检验及原四次归架 AX 断言、原正常点击/双书互不影响、严格原样取证均保留。不做坐标或产品绕过。
+
+原样 HEVC 1206×2622，273/3111编码/独立解码样本、29.656667/226.323333秒，独立完整严格 FFmpeg 像素解码均退出0；首片重复源 PTS 17779，第二片 34694（均1/600），最大间隔3.106667/16.808333秒，第二片 best effort 差异2157。未执行末尾 native 解码/原始通过 gate。密文 ZIP SHA256 `6081b0cc379258fced437ff9e382338c018d5d58632ddc329bbdb3fbe3024254`、cipher SHA256 `f44a0fda422036870a71098df58918d2e3991d2e38d24a945d67bb785f33600d`，私下认证 FAIL、仅密文已保存，清理确认。
+
+下一唯一正式云机 [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741)，精确 `edd3593481157208907f8531751e1526a4a4e43d` job160580170859 queued；单新增独立 EPUB 回归入口、61固定输入、88项离线和真实浅128 preflight。无重型 AX 观察器、原始60秒预算实际阶段 readiness→原 isHittable和正常 tap→非零结果不滚动；相同精确 decoder 先 bounded300秒编译后开始实际 sim、同一二进制/源/工具链、420秒原样解码、严格原始 gate 一次和完整 seal；产品五路径不变。编译前置不解决已观察到重复 PTS，不宣称此次 UI 或证据已通过。
+
+并行：`466f14c8b6797588f83234f1830b2b4a3c2efa52` EPUB 阶段/预编译候选、`0c39a0b15786606d7b10b4baec3dede026a048c9` 精确休眠生成器已保存；`7b987458830cab226d9e69af5c2477dd8e175288` 真实 TXT 同句/批注专用语义根候选四文件仅改变生成测试的旧误判根帮助和两调用点，保持原成功语义、真实独立 Save/reader、原文字/段落/批注/存储revision和严格原片，5+6+9项离线检查通过，原生未验。另准备固定样书真实星图开启时折回→展开保同句的独立最小用例，不重做旧已证轨迹。所有工作只用现有开发分支，未更改正式产品或重复分配 Mac。
