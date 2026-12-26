@@ -1,0 +1,112 @@
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+index 749521d..7a5d5c4 100644
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -32,6 +32,14 @@ enum SourcePolicy {
+         return .general
+     }
+ 
++    // A queued CLLocationManager callback must belong to the active lookup,
++    // not merely arrive while a later lookup is checking. Object identity is
++    // intentionally independent of CLLocation's timestamp and generation.
++    static func acceptsLocationCallback(active: AnyObject?, callback: AnyObject,
++                                        enabled: Bool, checking: Bool) -> Bool {
++        enabled && checking && active === callback
++    }
++
+     static func language(_ setting: CatalogLanguage, preferences: [String], country: String?) -> CatalogLanguage {
+         guard setting == .automatic else { return setting }
+         for identifier in preferences {
+@@ -52,7 +60,10 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
+     @Published private(set) var shop: String?
+     @Published private(set) var online: Bool?
+     @Published private(set) var shopReady = false
++    // This manager observes permission only; every actual location request
++    // gets a distinct delegate sender so stale errors cannot finish a newer one.
+     private let manager = CLLocationManager()
++    private var locationRequest: CLLocationManager?
+     private let coder = CLGeocoder()
+     private var enabled = false
+     private var generation = 0
+@@ -155,9 +166,22 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
+         online = available
+     }
+ 
++    private func stopLocationRequest() {
++        let old = locationRequest
++        locationRequest = nil
++        old?.delegate = nil
++        old?.stopUpdatingLocation()
++    }
++
++    private func accepts(_ sender: CLLocationManager) -> Bool {
++        SourcePolicy.acceptsLocationCallback(active: locationRequest, callback: sender,
++                                             enabled: enabled, checking: checking)
++    }
++
+     private func finish(_ code: String?, request: Int) {
+         guard enabled, checking, request == generation else { return }
+         generation += 1
++        stopLocationRequest()
+         country = SourcePolicy.valid(code)
+         checking = false
+     }
+@@ -235,7 +259,7 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
+         enabled = automatic
+         generation += 1
+         expiry?.cancel()
+-        manager.stopUpdatingLocation()
++        stopLocationRequest()
+         coder.cancelGeocode()
+         checking = false
+         country = nil
+@@ -249,13 +273,17 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
+         case .authorizedAlways, .authorizedWhenInUse:
+             checking = true
+             requestedAt = Date()
+-            manager.requestLocation()
++            let active = CLLocationManager()
++            active.desiredAccuracy = kCLLocationAccuracyThreeKilometers
++            locationRequest = active
++            active.delegate = self
+             let request = generation
++            active.requestLocation()
+             Task {
+                 try? await Task.sleep(for: .seconds(12))
+                 if request == generation && checking {
+                     generation += 1
+-                    manager.stopUpdatingLocation()
++                    stopLocationRequest()
+                     coder.cancelGeocode()
+                     checking = false
+                 }
+@@ -268,22 +296,25 @@ final class RegionLocator: NSObject, ObservableObject, @preconcurrency CLLocatio
+         #if targetEnvironment(simulator)
+         if testingChanges { return }
+         #endif
++        // Request managers also emit initial authorization callbacks; only
++        // the dedicated observer may refresh the active authorization state.
++        guard manager === self.manager else { return }
+         if enabled { refresh(automatic: true) }
+     }
+     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+-        guard enabled, checking else { return }
++        guard accepts(manager) else { return }
+         finish(nil, request: generation)
+         coder.cancelGeocode()
+     }
+     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+-        guard enabled, checking, authorized, let fix = locations.last,
++        guard accepts(manager), authorized, let fix = locations.last,
+               fix.horizontalAccuracy >= 0, fix.timestamp >= requestedAt,
+               abs(fix.timestamp.timeIntervalSinceNow) < 15 else { return }
+         let request = generation
+         Task {
+-            guard enabled, checking, authorized, generation == request else { return }
++            guard accepts(manager), authorized, generation == request else { return }
+             let code = try? await coder.reverseGeocodeLocation(fix).first?.isoCountryCode
+-            guard enabled, checking, generation == request else { return }
++            guard accepts(manager), generation == request else { return }
+             finish(authorized ? code : nil, request: request)
+             guard country != nil else { return }
+             let accepted = generation

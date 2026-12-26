@@ -772,3 +772,7 @@ Share+短宿主帮助真实原生仍是独立任务，未混同OS Open。新休�
 双册知识树进一步增加 `ci/knowledge-two-files-original-draft`（23项）与 `ci/knowledge-two-files-state-evidence-draft`（18项）：单连续原始HEVC exact native decoder/source 与独立编码sample-table、原始重复或漏帧拒绝、实际专用iPhone17身份/真实UIcase/13 checkpoint和ACK时间顺序/cleanup；另在真实ACK前保留11次read-only catalog/prefs/original快照，私有独占目录有界96MiB、真实request/ACK nonce+callback原记录、前后再读防修改，严格state replay与原始evidence跨校验，不能从时间吻合推定光学帧。根41项合成离线复验通过，实际Mac复核、逐阶段真实视觉和独立认证密文仍未完成，无原片或产品接受宣称。
 
 用户明确其他无关功能也需专业并行开发，新增独立产品候选工作线：C01–03/C05听书状态与用户暂停/中断、E06章节末本地要点（不自动上云）、D06/D07地区与可用性（不扩大授权或下载）、D03/D05分类交互及稳定装饰、D10馆藏严格恢复、B08纸页触感与减弱动态。各代理在隔离源码候选/测试内工作，不同时更改正式产品五路径，不影响正在运行的验收。真实代码变更及离线/原生层级将在各专项独立审阅后记录。
+
+### 22:46 独立产品模块 D06 地区请求回调隔离修复候选（2026-12-26）
+
+用户要求不仅并行验收，也并行开发互不依赖的新功能/缺陷。D06审查发现具体source竞态：RegionLocator复用同一CLLocationManager，旧排队的didFailWithError在新请求checking时可能使用当前generation错误完成；更新时间过滤不能核对实际delegate发送者。新 `ci/source-policy-route-draft` 单文件产品补丁候选（正式 SourcePolicy.swift 未改）：拆开长期授权 observer 与每次实际请求唯一 manager；取消先清 active identity 再解除delegate/停止，成功/失败及异步geocode前后核对实际manager与generation，拒绝迟到旧回调。保持地区判据、语言、原book catalog、版权范围/文案、会话和原始timestamp限制不变，不请求新供应商/下载或声称地区可用。准确preSHA 35461b1e43edec67c4a142beb3b5ca9dd3b040f58ba6e32ea8ca7cc9094dcd3f→post cc81fe1e9f6dce4cb98c1c459d8978f8ae31b1a25d0b9ed02eff87546c1e9c1d，root3项实际隔离patch/结构测试过；Swift fixture已提供，Linux无编译器，CoreLocation真机/Swift仍待，不将source race称实测出现。其他五个独立产品模块仍并行；不碰当前唯一PDF原生入口，正式基线仍锁定。
