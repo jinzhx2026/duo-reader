@@ -1,0 +1,38 @@
+# TEMPLATE ONLY - copy to .circleci/config.yml in the approved isolated CI repo branch.
+# Default pipeline parameter is false. No automatic paid usage or artifact publishing.
+version: 2.1
+parameters:
+  run_native:
+    type: boolean
+    default: false
+  native_case:
+    type: enum
+    enum: [probe, txt, cancel, epub, pdf-dual]
+    default: probe
+jobs:
+  portable_native:
+    macos:
+      xcode: "27.3.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Guarded native case and ciphertext
+          command: python3 -I -B portable/limit.py 1800 bash portable/run.sh circleci << pipeline.parameters.native_case >>
+          no_output_timeout: 45m
+      - store_artifacts:
+          path: portable-output/object.age
+          destination: object.age
+      - run:
+          name: Preserve native result
+          command: test "$(cat portable-output/outcome)" = pass
+workflows:
+  manual_native:
+    when: << pipeline.parameters.run_native >>
+    jobs:
+      - portable_native:
+          filters:
+            branches:
+              only: ci-mac-27-3
+            tags:
+              ignore: /.*/

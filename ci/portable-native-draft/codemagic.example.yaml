@@ -1,0 +1,42 @@
+# TEMPLATE ONLY - copy as codemagic.yaml in the approved isolated CI repo branch.
+# Use API/manual authorization only; no push/pull request triggering or paid machine.
+workflows:
+  portable_probe:
+    name: 27.3 Duo empty-device probe
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      xcode: "27.3"
+    scripts:
+      - name: Guarded blank Duo probe
+        script: bash portable/run.sh codemagic probe
+      - name: Preserve probe result
+        script: test "$(cat portable-output/outcome)" = pass
+    artifacts:
+      - portable-output/object.age
+  portable_txt:
+    name: 27.3 integrated TXT native regression
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: "27.3"
+    scripts:
+      - name: Guarded TXT native case
+        script: bash portable/run.sh codemagic txt
+      - name: Preserve native result
+        script: test "$(cat portable-output/outcome)" = pass
+    artifacts:
+      - portable-output/object.age
+  portable_cancel:
+    name: 27.3 integrated double cancellation native regression
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: "27.3"
+    scripts:
+      - name: Guarded cancellation native case
+        script: bash portable/run.sh codemagic cancel
+      - name: Preserve native result
+        script: test "$(cat portable-output/outcome)" = pass
+    artifacts:
+      - portable-output/object.age

@@ -32,3 +32,12 @@
 - **暂不采用：** [GitHub 最近预检](https://github.com/jinzhx2026/duo-reader/actions/runs/51619261830/job/159550714700)没有分配托管机，无测试步骤，不代表永久不可用；无恢复信号不重复排队。[Bitrise](https://docs.bitrise.io/en/bitrise-ci/getting-started/getting-started)试用要验证卡并暂扣 0.01 美元；[Expo 托管 Duo](https://docs.expo.dev/eas/simulators/reference/devices/)目前使用 Xcode 27.1，不能替代 27.3。Xcode Cloud 仅在已有合资格会员及可取原片条件下考虑。
 
 独立渠道通过条件：先用无产品数据的检查确认主机架构、Xcode/SDK/runtime、iPhone19,4、Metal、内外屏映射及能取原片；再用锁定提交的同一正式用例实录。免费和权限范围必须实际核对。不上产品主分支、不打开自动触发、不触达本地 Mac、不公开原片或日志。
+## 10:35–10:39 多渠道复核（2026-12-26）
+
+最新 [GitHub EPUB](https://github.com/jinzhx2026/duo-reader/actions/runs/51884295570) 已获标准免费 Mac 并运行，不另投相同原生批次。上一次分配前取消与 [actions/runner#4833](https://github.com/actions/runner/issues/4833)、[GitHub 社区持续反馈](https://github.com/orgs/community/discussions/211885) 及 [GitHub 官方 runner 容量说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 一致；别把无执行的队列终止当代码失败，增加 job timeout 不能保证排队窗口更长。历史解决方案是精确工具链/运行时/Metal 检查、短批次、无分配后退避单次重试，以及既有 Codemagic 独立项目；非 Apple 预检继续在普通云机执行。
+
+- **Codemagic** 现有 Duo 项目历史真实通过；其 [官方镜像](https://docs.codemagic.io/specs-macos/xcode-27-3/) 同时有 Xcode 27.3 (27C47)、iOS 27.3、iPhone 17 与 Duo。官方 [个人 M2 免费额度](https://docs.codemagic.io/billing/pricing/) 250 分钟/月。历史 243/250 已用不代表当前；云浏览器当前退出登录，GitHub 身份授权关卡未通过，等待用户明确登录许可后核实时余额、关闭超额付费和已接入独立 CI 仓库。没有换账户、注册或触发收费。
+- **CircleCI** [官方 27.3 镜像](https://circleci.com/docs/guides/execute/using-macos/)、[公开 macOS 免费 30,000 credits](https://circleci.com/docs/guides/plans-pricing/credits/) 及 [只授权公开仓库的登录选项](https://circleci.com/docs/guides/getting-started/first-steps/) 仍成立；直接只读获取 [官方 VM manifest](https://circle-macos-docs.s3.amazonaws.com/image-manifest/v20305/manifest.txt) 再次确认 27C47、iOS 27.3 及 iPhone Duo 设备。需要账户登录、真实免费额度及只选独立 repo 的范围确认；先空白 Duo probe（runtime/机型/双屏/Metal/清理），再正式一项真实 UI。
+- **其他路径**：Xcode Cloud [会员含 25 小时](https://developer.apple.com/xcode-cloud/get-started/) 仅现有合格会员可用；不新购。标准 GitHub 其他 Mac 镜像不一定装 Xcode 27.3，不能以换 label 降版本。无可用用户 Mac 连接，本地自托管也不作绕行；公开仓库不接管个人 Mac。历史 Bitrise、Appcircle、Expo/Altare 的限制仍须满足 27.3、Duo、零新增付费和原片门槛才考虑。
+
+已写 [独立双渠道备用配置草案](../../ci/portable-native-draft/README.md)：锁精确合并产品、官方 Xcode 27.3/SDK/Metal、Apple Silicon、精确 runtime；使用已有 TXT/EPUB/取消/双书 PDF 用例，预检单独，回执仅有 age 密文，输出只含阶段和摘要。CircleCI 默认不运行、显式参数及单独 CI 分支、30 分钟墙钟限制；Codemagic M2 15/25 分钟上限、API 触发、无自动触发。不放在激活配置路径、未连接新服务、未消耗免费额度。Bash、配置解析、超时正反例和集成源门槛通过；实际备用提供商账户、Mac 分配和原生仍未验。
