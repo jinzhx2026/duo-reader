@@ -1,0 +1,25 @@
+        let counter = reader.staticTexts["pdf-page"]
+        ready(counter, "pdf-page-counter", timeout: 60)
+        XCTAssertTrue(counter.wait(for: \.label, toEqual: "第 1 / 3 页", timeout: 12))
+        let reflow = reader.buttons["pdf-reflow"]
+        let fixed = reader.buttons["pdf-fixed"]
+        let only = reader.staticTexts["pdf-original-only"]
+        ready(reflow, "page1-reflow-available")
+        XCTAssertFalse(fixed.isEnabled)
+        XCTAssertFalse(only.exists)
+        XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
+        mark("pdf-original-page1")
+        tap(reflow, "page1-reflow")
+        XCTAssertTrue(fixed.wait(for: \.isEnabled, toEqual: true, timeout: 15))
+        let line = reader.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pdf-line-", "落潮时分")).firstMatch
+        ready(line, "pdf-reflow-phrase")
+        mark("pdf-reflow-original-text")
+        tap(reader.buttons["pdf-next"], "pdf-next-page2")
+        ready(counter, "pdf-page-counter", timeout: 60)
+        XCTAssertTrue(counter.wait(for: \.label, toEqual: "第 2 / 3 页", timeout: 12))
+        ready(only, "pdf-scan-original-only")
+        XCTAssertTrue(only.label.contains("未进行 OCR"))
+        XCTAssertFalse(reflow.isEnabled)
+        XCTAssertTrue(reader.staticTexts["pdf-line-0"].waitForNonExistence(timeout: 10))
+        mark("pdf-scan-page2")

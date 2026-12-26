@@ -1,0 +1,38 @@
+        let scroll = reader.scrollViews.firstMatch
+        ready(scroll, "epub-scroll")
+        func expected(_ i: Int) -> String {
+            let n = String(format: "%02d", i + 1)
+            return "第\(n)段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。远处的灯塔闪了一下，眼前的蓝色小旗在河风里轻轻摆动。这是合成阅读校验段\(n)。"
+        }
+        func visible(_ ink: XCUIElement) -> Bool {
+            ink.exists && ink.isHittable && scroll.frame.intersection(ink.frame).height >= min(20, ink.frame.height)
+        }
+        func paragraph(_ i: Int, mayScroll: Bool) {
+            let ink = reader.staticTexts["owned-ink-\(i)"]
+            if mayScroll {
+                for _ in 0..<24 {
+                    if visible(ink) { break }
+                    // Small scroll gestures prevent skipping the spine boundary.
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+                        .press(forDuration: 0.1, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)))
+                }
+            }
+            ready(ink, "epub-paragraph-\(i)")
+            XCTAssertEqual(ink.label, expected(i))
+            XCTAssertTrue(visible(ink))
+            mark("epub-ink-\(i)")
+        }
+        paragraph(0, mayScroll: false)
+        // The manifest lists chapter B before A, and a nonlinear nav between
+        // them; actual content must respect A->B and skip the nav.
+        paragraph(7, mayScroll: true)
+        paragraph(8, mayScroll: true)
+        paragraph(15, mayScroll: true)
+        XCTAssertFalse(reader.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "SKIP-NAV-D09")).firstMatch.exists)
+        XCTAssertFalse(reader.staticTexts["owned-ink-16"].exists)
+        XCTAssertFalse(visible(reader.staticTexts["owned-ink-0"]))
+        mark("epub-spine-order")
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        tap(reader.buttons["owned-tools"], "epub-tools")
+        ready(reader.buttons["listen-now"], "epub-listen")
+        mark("listen-enabled")

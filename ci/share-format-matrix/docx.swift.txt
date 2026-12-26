@@ -1,0 +1,26 @@
+        let notice = reader.staticTexts["docx-reflow-only"]
+        ready(notice, "docx-reflow-only")
+        XCTAssertTrue(notice.label.contains("原版暂不可用"))
+        XCTAssertTrue(notice.label.contains("图形仅保留在原件中"))
+        let expected = ["雾港观测记录", "清晨，白鹭停在石桥尽头。〔脚注1〕", "第一节 潮线",
+                        "表1 第1行 第1列：区域", "表1 第1行 第2列：水位", "表1 第2行 第1列：东岸",
+                        "表1 第2行 第2列：三米", "〔图形仅保留于原件〕", "图一：蓝色与绿色柱。",
+                        "原文末句：潮线 D09。", "〔脚注1〕此处为合成读数。"]
+        let scroll = reader.scrollViews.firstMatch
+        ready(scroll, "docx-scroll")
+        for (i, value) in expected.enumerated() {
+            let ink = reader.staticTexts["owned-ink-\(i)"]
+            // A short fixture may fit on one screen. Scroll only as necessary.
+            for _ in 0..<5 {
+                if ink.exists && ink.isHittable && scroll.frame.intersects(ink.frame) { break }
+                scroll.swipeUp(velocity: .slow)
+            }
+            ready(ink, "docx-paragraph-\(i)")
+            XCTAssertEqual(ink.label, value)
+            XCTAssertTrue(scroll.frame.intersects(ink.frame))
+            mark("docx-ink-\(i)")
+        }
+        mark("docx-all-11")
+        tap(reader.buttons["owned-tools"], "docx-tools")
+        ready(reader.buttons["listen-now"], "docx-listen")
+        mark("listen-enabled")
