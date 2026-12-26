@@ -668,3 +668,14 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 ### 20:35 原生流程截止时间监督器候选（2026-12-26）
 
 在单一 CoreDevice [51948205430](https://github.com/jinzhx2026/duo-reader/actions/runs/51948205430) 仍排队时，新增独立休眠 `ci/native-deadline-draft/{deadline.py,test_deadline.py,README.md}`。明确绝对单调时间线，从首个受控命令计时、完整阶段准入、保留 setup/upload 与 active/cleanup/seal 各自 stop、精确新子进程组 TERM/KILL、取消和未知状态 fail-closed、仅注册的真实新设备UUID独立库存确认 absence 才允许候选通过，严格原始及真实 UI 门槛不变。独立10项Linux临时进程/时限正反测试复验通过，包含同组子进程退出、不会终止无关进程、完整预算不足拒绝、取消但保留失败清理时间、未知证据不能标 pass。现有预编译器另起 session，不得直接套外层 killpg；未来逐项审查组所有权/注册、Darwin waitid 能力、真实 provider 限额及完整阶段预算后再接入。当前不修改原生入口，取消原因仍未知，不承诺宿主硬中断后可清理/封存，不降低原始证据门槛、不公开明文。
+
+### 20:59 六专项并行成果，新 TXT 同句回归已分配（2026-12-26）
+
+[CoreDevice 51948205430](https://github.com/jinzhx2026/duo-reader/actions/runs/51948205430) job160613896740 cancelled、steps=null、run failure；无日志/密文/已分配证据，不得到接口、设备或清理结论，未重复激活。下一唯一真实原生 [51950954564](https://github.com/jinzhx2026/duo-reader/actions/runs/51950954564) job160622526160 已分配，Set up success、Verify and encrypt in_progress。精确提交 `2a7484638792b880e6f2921a0a5531d0360e3923` tree `2b49e368a226db883eb2e4e593b4c6030f32b96e`，workflow SHA256 `f346e6a057ad56f1ebf1caae01e423d1fdd0860587aee6a0deeea15388eeebc6`，仅新增 .github/workflows/duo-txt-passage-root-d09.yml；8项离线与真实浅128前置及深度拒绝通过，激活前分支100运行均终止、仓库4种活动状态为0，pending查询403不可用但无已知并发。只验证真实80B TXT语义目录、同句/第二段原文、实际批注版本与原始严格 gate，不是重复单书导入或声称新验收通过。
+
+- 录屏：`ci/duo-host-help-draft` 独立休眠五条已安装版本/帮助命令，每条≤10s、共享50s，不创建/启动/查询具体设备、不录屏；私有运行日志限定、单独非产品标记，7项离线复验通过。未来不同必要原生任务可审阅后顺带执行，不能替代真实设备映射/原始时间戳。当前 TXT 工作流未修改。
+- 双 PDF：`docs/testing/PDF_DUAL_NATIVE_TIME_BUDGET.md` 七项实际历史公开安全状态时间戳，区分测量和上限；官方标准公共 xcode-27 免费，作业上限6小时，项目现60分钟不是服务商上限，也未证实取消因此发生。现有已指定 active 等待上限累计约94m02（未含未限时阶段或清理/封存/上传）。`docs/testing/PDF_DUAL_DEADLINE_ADAPTER.md` 具体原始 phase/ACK/stop/UUID所有权及独立预留设计，180分钟仅预算示例，需完整审阅真实平台和未限时阶段，禁止降低原断言/原片要求、不把 nested process group 视为可安全外部终止；无新原生激活或已实现适配器宣称。
+- DOCX：`ci/docx-nonzero-anchor-draft` 源码候选3项离线复验。保持原 Harbor 短件、新独立可重建的合成 HarborAnchor.docx（834603B，SHA256 f25eba022b3545150b0073cd4c1b92a0b8ec857fd103dbc584af3271de551898），只改 document.xml 载荷，18独特长段，预期29段，实际手势滚动至非零首可见段，关闭后正常重开、未滚动恢复同原句和实际段。仅被动观察保存/恢复，不改变正式产品；未编译，真实解析、录屏及绑定 collector 待做，不上传生成二进制。
+- 知识树：`ci/knowledge-two-files-draft` 两册真正 Files（TXT/EPUB）源和真实出处切换/灯塔↔潮汐子焦点返回/实际源第9与第2段返回的独立合同、11项合成 host 状态正反离线复验。两真实导入、真实段驻留revision、两册不互改、七快照严格顺序，明确无预置资料。仍缺完整原生 host/test/严格原片回执，不能声称功能过。
+
+上述21项独立离线测试本次复验通过，源码候选/文档进开发分支；正式五产品路径及正在运行工作流不改。一个共享免费原生作业，保持原片及报告真实、先实测再宣称。
