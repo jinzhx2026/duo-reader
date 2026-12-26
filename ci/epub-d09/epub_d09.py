@@ -77,13 +77,32 @@ def resume_candidate():
     shelf.write_text(body)
 
 
-def prepare(combined=False, resume=False):
+def return_controls_candidate():
+    library = Path("DuoReader/LibraryView.swift")
+    patch = Path("ci/epub-return-controls/controls.patch")
+    require(hashlib.sha256(library.read_bytes()).hexdigest() ==
+            "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1", "return controls input drift")
+    require(hashlib.sha256(patch.read_bytes()).hexdigest() ==
+            "040ed3d9f5c6410e41828ea06130a3d49d74daa1beb23c44e859d47c83a53d22", "return controls patch drift")
+    rows = sp.check_output(["git", "apply", "--numstat", "-z", str(patch)]).split(b"\0")
+    require({row.split(b"\t", 2)[-1] for row in rows if row} == {b"DuoReader/LibraryView.swift"},
+            "return controls path drift")
+    sp.run(["git", "apply", "--check", "--whitespace=error", str(patch)], check=True)
+    sp.run(["git", "apply", "--whitespace=error", str(patch)], check=True)
+    require(hashlib.sha256(library.read_bytes()).hexdigest() ==
+            "a696137e51e3fff726e08b3d5614978c7fc79af8cc0f1efae6a63530176471ef", "return controls output drift")
+
+
+def prepare(combined=False, resume=False, return_controls=False):
     input_bytes = fixture()
     require(not resume or combined, "resume requires combined source")
+    require(not return_controls or resume, "return controls needs resume candidate")
     if combined:
         d09.verify_combined()
         if resume:
             resume_candidate()
+        if return_controls:
+            return_controls_candidate()
     else:
         for path, sha in POSTIMAGES.items():
             require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "EPUB candidate source drift: " + path)
@@ -250,6 +269,7 @@ if __name__ == "__main__":
     else:
         {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
          "prepare-resume": lambda: prepare(combined=True, resume=True),
+         "prepare-return-controls": lambda: prepare(combined=True, resume=True, return_controls=True),
          "capture-hevc": prepare_hevc_capture,
          "collect": collect, "validate": validate,
          "collect-resume": lambda: collect(resume=True), "validate-resume": lambda: validate(resume=True),

@@ -10,6 +10,7 @@ case "${1:-default}" in
   --combined) test "$#" = 1; prepare=prepare-combined ;;
   --resume) test "$#" = 1; prepare=prepare-resume; suffix="-resume" ;;
   --resume-hevc) test "$#" = 1; prepare=prepare-resume; suffix="-resume"; capture=hevc ;;
+  --return-controls) test "$#" = 1; prepare=prepare-return-controls; suffix="-resume"; capture=hevc ;;
   *) exit 2 ;;
 esac
 python3 -I -B ci/epub-d09/epub_d09.py "$prepare"

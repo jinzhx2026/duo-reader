@@ -75,3 +75,28 @@ class CaptureEvidence(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "decoder source drift"):
             p.prepare_hevc_capture(self.root)
         self.assertEqual(before, self.recorder.read_bytes())
+
+
+class ReturnControlsCandidate(unittest.TestCase):
+    def test_pinned_controls_candidate_and_drift(self):
+        import os
+        import shutil
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        for path in ("DuoReader/LibraryView.swift", "ci/epub-return-controls/controls.patch"):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        cwd = Path.cwd()
+        try:
+            os.chdir(root)
+            p.return_controls_candidate()
+            text = Path("DuoReader/LibraryView.swift").read_text()
+            self.assertIn("if controlsReady {", text)
+            self.assertIn(".accessibilityHidden(true)", text)
+            self.assertNotIn(".id(controlsReady)", text)
+            with self.assertRaisesRegex(RuntimeError, "return controls input drift"):
+                p.return_controls_candidate()
+        finally:
+            os.chdir(cwd)
