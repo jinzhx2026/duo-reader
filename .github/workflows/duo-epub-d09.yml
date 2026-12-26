@@ -1,4 +1,4 @@
-name: D09 EPUB visible paragraph restoration candidate on iPhone 17
+name: D09 EPUB restoration with HEVC original capture on iPhone 17
 'on':
   push:
     branches: [codex/shelf-atlas-273]
@@ -12,10 +12,10 @@ jobs:
     if: >-
       github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
-      github.event.before == '8a5f058e7f1ba52bc93ae4adb9900b196dd35a60' &&
-      github.event.head_commit.message == 'Verify bounded visible paragraph restoration on EPUB 27.3 [duo-epub-resume]'
+      github.event.before == '101950f4ac805f3c6fc3924c37864e5bf1cf55c6' &&
+      github.event.head_commit.message == 'Retest EPUB restoration using independent HEVC capture [duo-epub-hevc]'
     runs-on: xcode-27
-    timeout-minutes: 55
+    timeout-minutes: 60
     steps:
       - name: Verify and encrypt
         env:
@@ -40,8 +40,8 @@ jobs:
           git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=8a5f058e7f1ba52bc93ae4adb9900b196dd35a60
-          test "$(git show -s --format=%P HEAD)" = "8a5f058e7f1ba52bc93ae4adb9900b196dd35a60"
+          base=101950f4ac805f3c6fc3924c37864e5bf1cf55c6
+          test "$(git show -s --format=%P HEAD)" = "101950f4ac805f3c6fc3924c37864e5bf1cf55c6"
           cat > ../inputs <<'END'
           34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
           baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
@@ -63,9 +63,9 @@ jobs:
           1057514e8ae62fd94c7deec1794ccd7d3ca63cab8dd3c81ee49fe6394e50910a  ci/epub-d09/Courier.swift
           08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed  ci/epub-d09/EPUBRootTests.swift
           dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
-          d54fe5caa34353e49357218a2515ff3a20b5ad0f584dc3122273354acb5867c1  ci/epub-d09/epub_d09.py
+          0d9acbd7e886c8a762bfbdca47f1c05089e00f57f0d3a5ed60c5e3f2ca14f62b  ci/epub-d09/epub_d09.py
           6c6503910d3f3c932f6febb590b46b244448af18b63b659c88737d3d5113d13a  ci/epub-d09/project.yml
-          23e35ff75dfef12168668c8b2807a44468070d19f3e94042c3ff58fc4e21522f  ci/epub-d09/run.sh
+          739bd704d0f7cc89bb2f78a10555fdeb3f4e2866a74d52ccffe7842c1f7acaba  ci/epub-d09/run.sh
           fec9dd2ad112a6bd2874a2076cee0d5f6b2028550eedf9d17c0d6dc365731ce0  ci/epub-d09/test_build_fixture.py
           a623341e5adc139dca950de40f2a30f29a4ceb41263b95b14f27d5a3d7064664  ci/epub-d09/test_epub_d09.py
           c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
@@ -73,10 +73,10 @@ jobs:
           b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f  DuoReader/ImportedBook.swift
           8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3  DuoReader/PDFVolume.swift
           1c8fb9ea5d63ea7a702bafbbd38866579618d8de9e4b6c0d3a384ff5717b9cb8  DuoReader/ShelfView.swift
-          e7889c528cac6039ef71a728e5c3a3ceed21fcda9a3c8c7b5f194adf1f8e6002  ci/epub-d09/test_resume.py
+          68538c298c3acc4da8fa4de28dbeb244d785b718313ad04153306a81eb0b10fd  ci/epub-d09/test_resume.py
           63864743ce853e0ef4be88b8a41ef6b3e9998dbd519952cd49f1354a2a7c58c2  ci/epub-resume/position.patch
           END
-          printf '%s\n' .github/workflows/duo-epub-d09.yml | LC_ALL=C sort > ../allow
+          printf '%s\n' .github/workflows/duo-epub-d09.yml HANDOFF_TAKEOVER_273.md ci/epub-d09/epub_d09.py ci/epub-d09/run.sh ci/epub-d09/test_resume.py ci/epub-resume/README.md | LC_ALL=C sort > ../allow
           git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
           test -z "$(git diff --name-only --diff-filter=A "$base" HEAD)"
           test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
@@ -132,7 +132,7 @@ jobs:
           result=pass
           env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
             LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
-            GIT_TERMINAL_PROMPT=0 bash ci/epub-d09/run.sh --resume 3>&- || result=fail
+            GIT_TERMINAL_PROMPT=0 bash ci/epub-d09/run.sh --resume-hevc 3>&- || result=fail
           phase=SEAL
           python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
             ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-

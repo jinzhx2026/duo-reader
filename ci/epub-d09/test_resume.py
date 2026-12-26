@@ -45,3 +45,33 @@ class RestoreEvidence(unittest.TestCase):
         self.a.rename(target)
         self.a.symlink_to(target)
         self.assertFalse(p.resume_evidence(self.data))
+
+
+class CaptureEvidence(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root / "ci").mkdir()
+        self.recorder = self.root / "ci/record_shelf76.py"
+        self.decoder = self.root / "ci/phone_decode.swift"
+        self.recorder.write_bytes(Path("ci/record_shelf76.py").read_bytes())
+        self.decoder.write_text(Path("ci/phone_decode.swift").read_text().replace(
+            '["01-categories", "02-tools"]', '["01-export", "02-import"]'))
+
+    def test_exact_capture_sources_only(self):
+        p.prepare_hevc_capture(self.root)
+        self.assertIn('"--codec=hevc"', self.recorder.read_text())
+        self.assertIn('codec="hevc"', self.recorder.read_text())
+        self.assertIn("kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange", self.decoder.read_text())
+        self.assertIn("CMSampleBufferGetPresentationTimeStamp", self.decoder.read_text())
+        self.assertIn("Non-increasing PTS", self.decoder.read_text())
+        with self.assertRaisesRegex(RuntimeError, "recorder source drift"):
+            p.prepare_hevc_capture(self.root)
+
+    def test_decoder_drift_does_not_modify_recorder(self):
+        before = self.recorder.read_bytes()
+        self.decoder.write_text("invalid")
+        with self.assertRaisesRegex(RuntimeError, "decoder source drift"):
+            p.prepare_hevc_capture(self.root)
+        self.assertEqual(before, self.recorder.read_bytes())

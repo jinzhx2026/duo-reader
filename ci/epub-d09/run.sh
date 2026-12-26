@@ -4,13 +4,18 @@ out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
 suffix=""
+capture=original
 case "${1:-default}" in
   default) test "$#" = 0; prepare=prepare ;;
   --combined) test "$#" = 1; prepare=prepare-combined ;;
   --resume) test "$#" = 1; prepare=prepare-resume; suffix="-resume" ;;
+  --resume-hevc) test "$#" = 1; prepare=prepare-resume; suffix="-resume"; capture=hevc ;;
   *) exit 2 ;;
 esac
 python3 -I -B ci/epub-d09/epub_d09.py "$prepare"
+if [[ "$capture" = hevc ]]; then
+  python3 -I -B ci/epub-d09/epub_d09.py capture-hevc
+fi
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
 PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
@@ -90,6 +95,21 @@ except (OSError, subprocess.TimeoutExpired):
 ENTER_DIAGNOSTICS
 fi
 test "$rc" = 0
+if [[ "$capture" = hevc ]]; then
+  # Compile once; decode every sample in NV12 instead of high-memory BGRA.
+  # The original files and original presentation timestamps remain untouched.
+  python3 -I -B - <<'DECODE_HEVC'
+import pathlib, subprocess, tempfile
+with tempfile.TemporaryDirectory(prefix="d09-decoder-") as folder:
+    decoder = pathlib.Path(folder) / "decode"
+    subprocess.run(["xcrun", "swiftc", "-O", "ci/phone_decode.swift", "-o", str(decoder)],
+                   check=True, timeout=120)
+    with open("citation-proof/pts.txt", "xb") as out:
+        subprocess.run([str(decoder)], stdout=out, check=True, timeout=420)
+DECODE_HEVC
+  python3 -I -B ci/epub-d09/epub_d09.py validate-resume-hevc
+  exit 0
+fi
 python3 -B - <<'DECODE_D09'
 import subprocess
 with open("citation-proof/pts.txt", "wb") as out:

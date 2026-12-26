@@ -30,3 +30,14 @@ non-increasing PTS for this resume case. All private receipt policies remain.
 Do not apply the patch to product until actual candidate results, including
 original recording, are verified; afterwards regenerate the integrated
 source postimage gate deliberately and retest TXT/DOCX shared text reader.
+
+Run 51887571372 passed the original XCTest (1/1) and all actual anchor
+checks (including observed restoration). The raw recordings both decoded
+independently, but one tail PTS went backwards (181.466667 -> 172.605) and
+the native BGRA decoder timed out at 180 seconds, so the complete evidence
+gate still failed. Do not integrate from this run alone.
+The additional `--resume-hevc` case retains the exact product patch and
+all UI assertions, changes only the disposable capture/decoder sources,
+logs the HEVC encoder at capture request, compiles the decoder in advance,
+and reads native NV12 samples at unchanged timestamps with a 420s cap.
+No retiming, remuxing, filtering or repairing the original recordings.

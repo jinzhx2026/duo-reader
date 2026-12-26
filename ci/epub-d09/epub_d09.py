@@ -123,6 +123,25 @@ def prepare(combined=False, resume=False):
     decoder.write_text(text.replace('["01-categories", "02-tools"]', json.dumps(CLIPS)))
 
 
+def prepare_hevc_capture(root=Path(".")):
+    """Change only the disposable recorder/decoder, never the original movie."""
+    recorder = root / "ci/record_shelf76.py"
+    decoder = root / "ci/phone_decode.swift"
+    before = "ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c"
+    decode_before = "0d687f245762a62f8375b1603c233115eeb1a1e6c0bdaf36cb8db28e6e432d9c"
+    require(hashlib.sha256(recorder.read_bytes()).hexdigest() == before, "recorder source drift")
+    require(hashlib.sha256(decoder.read_bytes()).hexdigest() == decode_before, "decoder source drift")
+    code = recorder.read_text()
+    old = 'event(name, "request", display=screen, runner=float(start.read_text()))'
+    require(code.count(old) == 1 and code.count('"--codec=h264"') == 1, "codec source drift")
+    code = code.replace(old, 'event(name, "request", display=screen, codec="hevc", runner=float(start.read_text()))')
+    decoder_code = decoder.read_text()
+    require(decoder_code.count("kCVPixelFormatType_32BGRA") == 1, "pixel format drift")
+    recorder.write_text(code.replace('"--codec=h264"', '"--codec=hevc"'))
+    decoder.write_text(decoder_code.replace("kCVPixelFormatType_32BGRA", "kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange"))
+
+
+
 def library(data, expected):
     root = data / "Library/Application Support/Collection"
     marker = data / "tmp/d09-selected"
@@ -189,7 +208,7 @@ def collect(resume=False):
     successful_checks(checks, resume=resume)
 
 
-def validate(resume=False):
+def validate(resume=False, hevc=False):
     successful_checks(d09.read_json(OUT / "checks.json"), resume=resume)
     summary = d09.read_json(OUT / "summary.json")
     require(summary["result"] == "Passed" and all(type(summary.get(k, 0)) is int and
@@ -210,6 +229,8 @@ def validate(resume=False):
         rows = [e for e in events if e["clip"] == name]
         require([e["phase"] for e in rows] == ["request","ready","released","result","stop","original"],
                 "incomplete clip")
+        if hevc:
+            require(rows[0].get("codec") == "hevc", "HEVC recorder evidence missing")
         require(d09.movie_digest(OUT / (name + ".mp4")) == rows[-1]["sha256"] and
                 any(s.startswith("DECODED " + name + " ") for s in pts), "EPUB decode or digest")
     logs = d09.evidence_file(OUT / "run.log", 8 << 20).decode(errors="replace")
@@ -229,5 +250,7 @@ if __name__ == "__main__":
     else:
         {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
          "prepare-resume": lambda: prepare(combined=True, resume=True),
+         "capture-hevc": prepare_hevc_capture,
          "collect": collect, "validate": validate,
-         "collect-resume": lambda: collect(resume=True), "validate-resume": lambda: validate(resume=True)}[sys.argv[1]]()
+         "collect-resume": lambda: collect(resume=True), "validate-resume": lambda: validate(resume=True),
+         "validate-resume-hevc": lambda: validate(resume=True, hevc=True)}[sys.argv[1]]()
