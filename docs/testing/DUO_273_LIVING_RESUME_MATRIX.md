@@ -40,3 +40,8 @@
 - 正式产品仍是 1cede001；OS Open、EPUB、DOCX 非零锚、Duo 实际切屏与双册知识树各自门槛不变。新开发候选与此原生入口及前六冻结模块分别版本锁定，后续按实际依赖再核验。
 - 23:09 实际运行更新：[51965052189](https://github.com/jinzhx2026/duo-reader/actions/runs/51965052189) 已完成分配；全部六模块（归档两组）实际Swift编译/fixture及共享reader测试通过。旧共享馆藏测试提取Book.swift未包含VolumeSnapshot，先于完整App编译中断，整体FAIL。加密诊断已认证。下一独立入口修复确切测试依赖，保留源与历史结果，不把独立fixture通过当应用或UI验收。
 - 2026-12-27 00:00 实际首批完整编译验收：[51969990602](https://github.com/jinzhx2026/duo-reader/actions/runs/51969990602) terminal SUCCESS，真实Xcode27.3/27C47 arm64，App/BookShare/XCTest编译及真实二进制/候选编译输入验证、16源码路径与2精确生成plist最终范围均通过。此前真实7组fixture/共享reader、共享馆藏证据独立保存。此非真实UI或设备验收；候选未正式合入。第二批独立编译与D10/A03真实功能门槛分别推进。
+
+## 01:00 增量状态（2026-12-27）
+
+- [第二批 51975693900](https://github.com/jinzhx2026/duo-reader/actions/runs/51975693900) 实际7/9主机Swift fixture通过、30路径严格App/BookShare/XCTest编译及生成物范围通过；D07真实目录Unicode别名合并和E06完整字符边界fixture各失败，整体FAIL。独立修订及新增回归见 [最新交接](../../HANDOFF_TAKEOVER_273.md)，最终 [51977744622](https://github.com/jinzhx2026/duo-reader/actions/runs/51977744622) 已锁新候选10组及完整严格编译，01:00仍未分配；没有本次新Swift或UI结论。
+- 正式产品仍为1cede001。D10接续采用新 ci/archive-live-workflow-v3-draft 独立结构化原生回执，A03采用新 ci/a03-decoder-preflight-workflow-draft phone-only独立严格原始门槛；按最新Runbook逐项执行并私下确认录屏，不把编译或合成结构检查等同于产品验收。
