@@ -2,6 +2,14 @@
 
 适用产品：jinzhx2026/duo-reader，唯一验证分支 `codex/shelf-atlas-273`。不改 main；独立 CI 仓库不是产品源。云端优先、不接管本地 Mac、不触发收费。每次只投一个有明确断言的小批。
 
+## 0. 接手先看：合并后的实际测试入口（2026-12-26）
+
+旧的 SDK、启动与 D09 批次是历史诊断，不是当前派发入口。先读[交接最新一节](../../HANDOFF_TAKEOVER_273.md)和 [Actions](https://github.com/jinzhx2026/duo-reader/actions)，认领在跑的唯一作业，不另开云机。合并产品提交 `1cede001a6f0767e31b81f4980e47b206ff31c60` 已接入 6 个精确文件，仅涵盖应用内 Files，不含 Share、出处索引或 Duo 新验收。后续即使只改文档与 CI，派发仍锁当次 HEAD、父提交、产品基线和工作流锁定输入。
+
+1. **离线重放**：从完整、够深的干净仓库根目录跑 `python3 -B ci/format-candidates/check_combined.py --repo . --ref <exact-commit> --integrated`。该门槛只核对已合并后像。EPUB 跑 `python3 -I -B -m unittest discover -s ci/epub-d09`；保持完整目录和仓库根 CWD，否则缺 `ci/d09` 公共模块或相对路径。其余用例和 `--combined` 入口见 [FORMAT_INTEGRATION_273](FORMAT_INTEGRATION_273.md)。实际 Apple 批次中不要在同一个已 prepare 的 checkout 再跑其它格式。
+2. **原生顺序**：合并后 EPUB 的正式系统选择、原件、馆藏、spine 顺序和非零原段重开先验。再分别验 TXT、DOCX、两次取消与双书 PDF。已通过的单书混合 PDF 不重复旧独立候选，也不拿单书当双书。
+3. **取证接续**：启动前用小合成回执复核已授权私有接收方式可恢复。测试后按同一 run/commit 核对密文、断言、完整原片及关键画面。云端解码失败、按步骤未运行、产品 XCTest 失败分别记录；不把旧一轮自动断言和新一轮录像拼成一次通过。
+
 ## 1. 分配、版本、项目是三道独立的门
 
 1. 先看当前验证分支 SHA、Actions 的确切运行号、事件、实现基线和是否已有活跃任务。标准公开 GitHub Actions 的 `xcode-27` 线路有成功实例：[27.3 环境](https://github.com/jinzhx2026/duo-reader/actions/runs/51698252672)、[内屏开书](https://github.com/jinzhx2026/duo-reader/actions/runs/51712820735)。不要拿私有仓库额度推断公开 runner 不能用。
@@ -19,7 +27,7 @@
 - 公开 artifact 仅收对应运行的 `object.age`。先确认运行/分支和官方 ZIP SHA，再检查 ZIP 唯一普通条目、大小与公开 SEALED 密文 SHA；用已授权的私有解密环境处理。D09 内部是受限归档，PDF SDK 是单份 JSON，不用同一接收器混解。按报告核对 run/head/base、样本 SHA 和每阶段；不要在公开仓库、日志或 issue 写明文录屏、原私密日志、密钥或临时下载链接。原片只由已授权私有渠道交付。无密钥访问则找项目负责会话核验，不请求或转发密钥。
 - 每批在交接主文档留下链接、已验证、没验证、失败发生在哪一步、最小下一步，并把重要结果发到项目聊天。没有新证据不重复跑，切到能独立施工的任务。保持已有定时跟进指向唯一运行，终态立即推进/改指向，不等用户催。
 
-## 4. 当前两个复现入口
+## 4. 历史复现入口（不替代 §0 合并回归）
 
 **PDF**：`.github/workflows/duo-pdf-sdk273.yml` + `ci/pdf-sdk273/check.py`。原生 SDK 类型检查、macOS PDFKit 文字层/纯图片样本、iOS 应用/分享扩展/XCTest 编译均分开。首轮 [51760110615](https://github.com/jinzhx2026/duo-reader/actions/runs/51760110615) 从编译器确认视图状态 `error` 被普通 catch 隐式错误遮挡，已用 `self.error` 作单点修复候选。该入口不启动手机模拟器。UI 后续至少覆盖正式选择两份原件、精确字节、原版、可选重排、按书重开；纯图 PDF 禁用重排，不把扫描件打成 OCR 通过。DOCX 独立处理，旧 DOC 不跟 DOCX 一起算通过。
 
