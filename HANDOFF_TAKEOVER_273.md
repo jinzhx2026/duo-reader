@@ -973,3 +973,8 @@ D10实际85回归后确定性事件参数冲突的最小实际修订后像425fb8
 [D10 V7 52003205248](https://github.com/jinzhx2026/duo-reader/actions/runs/52003205248) 实际 outer failure/job160788080083 cancelled，GitHub job无steps/logs，artifacts空。唯一激活7c36343c3d39267d6c605fa9ceb74d2f65502483/tree4d33339dd0dbc10c1084f0c51997e6ed6818928c；本轮**未获得执行机，非新的callback或真实UI失败**，没有生成/编译/运行/加密回执或视频，不能用源168项通过代替。V7源码不变，避免紧接未分配作业原样重投。后续下一独立免费窗口优先最新36精确源/SwiftFileList严格合编，之后按当前优先队列继续不同真实专项（包括D10归档证据仍未过）。
 
 A03上次普通手机专项原始和实际通过不受影响。同时冻结D05分类草稿、D06真实OS权限拒绝及书源会话、A03实际Files导入owned RTL、E07本地归纳授权撤回；并修复D05/D06源回执合成时长绕过、Duo专用模拟器只读探测原旧UUID大小写及实时输出上限问题。已完成独立源码/合成反例/实际浅克隆检查，但没有新原生结果。详细真机/模拟器、原片覆盖与待验分类见 docs/testing/DUO_273_LIVING_RESUME_MATRIX.md 和 docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md。仍不改正式产品五路径，不付费/降版/IPA/main，不公开私有原证据或密钥。
+
+### 07:19 第三批实际合编独立认证完成，继续并行专项
+[52008882181](https://github.com/jinzhx2026/duo-reader/actions/runs/52008882181) 实际SUCCESS，全5步骤，精确激活78e94919ff2500b96f36e271248faf99b0763621/tree6d0a2ebc1246d6cae466db487b587b5fe17bb7c0，唯一scope独立核验。实际官方artifact17936910285 ZIP摘要与发送端独立cipher SHA256均正确，私下age认证。实际私密compile.log确认五新Swift E02/A06/A07/D04/A03 PASS、完整App/Share/XCTest严格PASS、两生成plist前后哈希一致及精确目标35App/1XCTest原始文件记录门槛唯一标记、最终COMBINED36_PURGE_EXACT_FILELIST_COMPILE_ONLY OK。编译专项已完成，不重复旧10与新5；不等同真实界面、视频或正式产品合入。
+
+[D10新分配52012283816](https://github.com/jinzhx2026/duo-reader/actions/runs/52012283816)、[Share冷重启52015762694](https://github.com/jinzhx2026/duo-reader/actions/runs/52015762694)、[Duo只读52019107795](https://github.com/jinzhx2026/duo-reader/actions/runs/52019107795) 三轮实际job取消、无steps/no artifact，非功能/环境错误结论。c4457d00恢复并冻结七独立源入口，后续C实际Files听书和D04末册A归档回落另行保留，E02/EPUB原始证据、A02首次提示、E06章末真实边界独立推进。以07:05后优先级清单和当前实际Actions为准，仅下一独立免费分配窗口投一项，不重复刚取消；不购额/降版/main/IPA、不公开原样诊断或秘钥。

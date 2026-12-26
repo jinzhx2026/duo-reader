@@ -1,0 +1,21 @@
+        if ProcessInfo.processInfo.arguments.contains("-d04LastAProof") {
+            // Isolated one-book local synthetic fixture, no external imports.
+            guard root.lastPathComponent.hasPrefix("FiveRacks-"),
+                  try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty else {
+                throw CocoaError(.fileWriteFileExists)
+            }
+            let group = StackGroup(id: "orbit-d05", name: "星港深空观测与航行档案甲", words: [])
+            index = CollectionIndex()
+            index.groups.insert(group, at: 0)
+            let body = "Orbit Harbor A.\nD04 synthetic local archive test A.\n"
+            let bytes = Data(body.utf8)
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            let item = OwnedVolume(id: digest, title: "Orbit1", author: "目录测试",
+                                   file: digest + ".txt", source: nil, hints: body, group: group.id, manual: true)
+            let path = root.appendingPathComponent(item.file)
+            try bytes.write(to: path, options: .atomic)
+            guard try Data(contentsOf: path) == bytes else { throw CocoaError(.fileReadCorruptFile) }
+            index.volumes = [item]
+            try JSONEncoder().encode(index).write(to: manifest, options: .atomic)
+            return
+        }
