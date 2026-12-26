@@ -47,7 +47,8 @@ struct ShelfDocumentPicker: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(finish) }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let types = [UTType(filenameExtension: "epub") ?? .data, .plainText]
+        var types = [UTType(filenameExtension: "epub") ?? .data, .plainText, .pdf]
+        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         picker.allowsMultipleSelection = true
         picker.delegate = context.coordinator
@@ -324,7 +325,7 @@ struct PersonalShelfView: View {
                         }
                     }
                     if store.index.volumes.isEmpty {
-                        Text("馆中有四本可读样书。星图书皮代表空位。选择本地文件、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
+                        Text("馆中有四本可读样书。星图书皮代表空位。选择本地 TXT、EPUB、PDF 或 DOCX、从书源下载，或从其他 App 分享 EPUB、TXT，新书会替换书皮。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if let message = store.message { Text(message).font(.caption).foregroundStyle(.cyan) }
@@ -506,10 +507,13 @@ struct PersonalShelfView: View {
 // Keep the displayed paragraphs and provenance together across the opening transition.
 struct VolumeSnapshot: Sendable {
     let paragraphs: [String]
+    let wordHeadings: [Int:Int]
     private let source: CollectionPassages.Source
 
     static func open(_ source: CollectionPassages.Source) throws -> Self {
         let url = source.file
+        // A PDF is rendered from its original pages, never as a UTF-8 snapshot.
+        guard url.pathExtension.lowercased() != "pdf" else { throw ImportedBook.Failure.invalid }
         let limit = url.pathExtension.lowercased() == "epub" ? 128 << 20 : 8 << 20
         guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               size <= limit else { throw ImportedBook.Failure.tooLarge }
@@ -519,7 +523,7 @@ struct VolumeSnapshot: Sendable {
         guard digest == source.digest else { throw ImportedBook.Failure.invalid }
         try Task.checkCancellation()
         let parsed = try ImportedBook.openSnapshot(bytes, named: url)
-        return Self(paragraphs: parsed.paragraphs, source: source)
+        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source)
     }
 
     func capture(_ index: Int, key: String, quote: String, terms: [String],
@@ -682,7 +686,12 @@ struct VolumeText: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 16) {
                             ForEach(paragraphs.indices, id: \.self) { i in
-                                Text(paragraphs[i]).font(.system(.title3, design: .serif)).lineSpacing(6)
+                                let heading = snapshot?.wordHeadings[i]
+                                Text(paragraphs[i])
+                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,
+                                                  weight: heading == nil ? .regular : .bold))
+                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+                                    .lineSpacing(6)
                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
                                     .accessibilityIdentifier("owned-ink-\(i)")
                                     .onTapGesture(count: 2) {
@@ -707,6 +716,13 @@ struct VolumeText: View {
                     }
                     .onChange(of: readingAnchor) {
                         if let i = readingAnchor, !closing, lamp == nil { keep(i) }
+                    }
+                    .safeAreaInset(edge: .top, spacing: 4) {
+                        if volume.file.hasSuffix(".docx") {
+                            Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
+                                .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
+                        }
                     }
                     // Hidden system overlays can leave the reader with no top inset.
                     // Protect the first line on both ordinary and citation entry.

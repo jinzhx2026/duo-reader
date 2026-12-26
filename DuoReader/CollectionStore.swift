@@ -628,7 +628,7 @@ final class CollectionStore: ObservableObject {
     func purge(_ book: OwnedVolume) -> Bool {
         guard !busy, index.bin.contains(where: { $0.book == book }),
               !index.volumes.contains(where: { $0.id == book.id }),
-              book.file == book.id + ".txt" || book.file == book.id + ".epub",
+              [".txt", ".epub", ".pdf", ".docx"].contains(where: { book.file == book.id + $0 }),
               book.file == url(book).lastPathComponent else { return false }
         let prior = index.bin
         guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }
@@ -642,6 +642,7 @@ final class CollectionStore: ObservableObject {
         }
         try? FileManager.default.removeItem(at: book.jacketURL)
         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
+        UserDefaults.standard.removeObject(forKey: book.storageKey + ".pdf-v1")
         UserDefaults.standard.removeObject(forKey: book.storageKey)
         message = "已永久删除《" + book.title + "》的本机副本"
         return true
@@ -708,7 +709,7 @@ final class CollectionStore: ObservableObject {
                     try BookInbox.stage(url, into: folder)
                 }.value
                 enqueue(local)
-            } catch { message = "导入失败。请选择有效的 TXT（8 MB 内）或 EPUB（128 MB 内）。" }
+            } catch { message = "导入失败。请选择有效的 TXT、DOCX（各 8 MB 内）或 EPUB、PDF（各 128 MB 内）。" }
         }
     }
 
@@ -720,7 +721,7 @@ final class CollectionStore: ObservableObject {
         for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
                                                                       options: .skipsHiddenFiles)) ?? []
-            for url in files where ["epub","txt"].contains(url.pathExtension) { enqueue(url) }
+            for url in files where ["epub","txt","pdf","docx"].contains(url.pathExtension) { enqueue(url) }
         }
     }
 
@@ -738,8 +739,21 @@ final class CollectionStore: ObservableObject {
             defer { active.remove(url); busy = false; drain() }
             do {
                 let (id, book) = try await Task.detached(priority: .userInitiated) {
-                    let book = try ImportedBook.open(url)
-                    let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+                    let book: ImportedBook
+                    let bytes: Data
+                    if url.pathExtension == "pdf" {
+                        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+                        guard info.isRegularFile == true, info.isSymbolicLink != true,
+                              let size = info.fileSize, size > 0, size <= 128 << 20
+                        else { throw VolumePDF.Failure.malformed }
+                        bytes = try Data(contentsOf: url)
+                        _ = try VolumePDF.checked(bytes)
+                        book = ImportedBook(name: url.deletingPathExtension().lastPathComponent,
+                                            paragraphs: [], language: nil)
+                    } else {
+                        book = try ImportedBook.open(url)
+                        bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+                    }
                     let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
                     return (hash, book)
                 }.value
@@ -750,8 +764,12 @@ final class CollectionStore: ObservableObject {
                     return
                 }
                 if let entry = index.bin.first(where: { $0.id == id }) {
-                    if !FileManager.default.fileExists(atPath: self.url(entry.book).path) {
-                        try FileManager.default.copyItem(at: url, to: self.url(entry.book))
+                    let archived = self.url(entry.book)
+                    if !FileManager.default.fileExists(atPath: archived.path) {
+                        try FileManager.default.copyItem(at: url, to: archived)
+                    }
+                    if url.pathExtension == "pdf" {
+                        _ = try await Task.detached { try VolumePDF.read(archived, id: id) }.value
                     }
                     if recover([id]) {
                         message = "已从回收站恢复《" + entry.book.title + "》"
@@ -773,6 +791,13 @@ final class CollectionStore: ObservableObject {
                     if !FileManager.default.fileExists(atPath: dest.path) {
                         try FileManager.default.copyItem(at: url, to: dest)
                     }
+                    if url.pathExtension == "pdf" {
+                        _ = try VolumePDF.read(dest, id: id)
+                    } else if dest.pathExtension == "docx" {
+                        let bytes = try Data(contentsOf: dest, options: .mappedIfSafe)
+                        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == id
+                        else { throw CocoaError(.fileReadCorruptFile) }
+                    }
                     _ = Self.prepareJacket(volume, from: dest)
                 }.value
                 if change({ $0.volumes.insert(volume, at: 0) }) {
@@ -781,6 +806,20 @@ final class CollectionStore: ObservableObject {
                     message = "已入馆 · " + title
                 }
             } catch {
+                if let problem = error as? VolumePDF.Failure {
+                    try? FileManager.default.removeItem(at: url)
+                    switch problem {
+                    case .protectedDocument: message = "这份 PDF 受密码或加密保护，暂时无法入馆。"
+                    case .malformed: message = "无法读取 PDF，请检查文件是否损坏或超过 128 MB。"
+                    case .changed: message = "PDF 副本与原件不一致，已停止入馆。"
+                    }
+                    return
+                }
+                if url.pathExtension == "docx", error is ImportedBook.Failure {
+                    try? FileManager.default.removeItem(at: url)
+                    message = "无法导入此 DOCX。请检查密码保护、文件损坏、文档大小或暂不支持的版式。"
+                    return
+                }
                 if error is ImportedBook.Failure || url.pathExtension == "epub" {
                     try? FileManager.default.removeItem(at: url)
                 }

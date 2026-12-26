@@ -105,6 +105,13 @@ struct ContentView: View {
                                 }
                             }
                             .transition(.identity)
+                        } else if let volume = book.owned, volume.file.hasSuffix(".pdf") {
+                            PDFVolume(volume: volume, insets: insets) {
+                                guard closing == nil else { return }
+                                closing = book
+                            }
+                            .allowsHitTesting(closing == nil)
+                            .accessibilityHidden(closing != nil)
                         } else if let volume = book.owned {
                             VolumeText(close: {
                                 guard closing == nil else { return }

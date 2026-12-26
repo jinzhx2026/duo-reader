@@ -10,12 +10,12 @@ enum BookInbox {
     // Copy while the provider's temporary URL is still valid. Publish only complete files.
     static func stage(_ source: URL, into folder: URL, fallback: String? = nil) throws -> URL {
         let ext = source.pathExtension.isEmpty ? (fallback ?? "") : source.pathExtension.lowercased()
-        guard source.isFileURL, ["txt", "epub"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
+        guard source.isFileURL, ["txt", "epub", "pdf", "docx"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
         let scope = source.startAccessingSecurityScopedResource()
         defer { if scope { source.stopAccessingSecurityScopedResource() } }
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
         guard values.isRegularFile == true, values.isSymbolicLink != true,
-              let size = values.fileSize, size > 0, size <= (ext == "txt" ? 8 : 128) << 20
+              let size = values.fileSize, size > 0, size <= (["epub", "pdf"].contains(ext) ? 128 : 8) << 20
         else { throw CocoaError(.fileReadTooLarge) }
         let fm = FileManager.default
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -25,6 +25,13 @@ enum BookInbox {
         let name = String(source.deletingPathExtension().lastPathComponent.prefix(42))
         let dest = folder.appendingPathComponent(id + "-" + name).appendingPathExtension(ext)
         try fm.copyItem(at: source, to: temp)
+        if ext == "docx" {
+            let copy = try temp.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+            guard copy.isRegularFile == true, copy.isSymbolicLink != true, copy.fileSize == size,
+                  fm.contentsEqual(atPath: source.path, andPath: temp.path) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+        }
         try fm.moveItem(at: temp, to: dest)
         return dest
     }
