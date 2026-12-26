@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+test "$#" = 3
+result=$1; age_bin=$2; transfer=$3
+case "$result" in pass|fail) ;; *) exit 2;; esac
+test -x "$age_bin"
+test -d "$transfer" && test ! -L "$transfer"
+python3 -I -B - "$transfer" <<'PRIVATE'
+import os,stat,sys
+s=os.lstat(sys.argv[1])
+if not (stat.S_ISDIR(s.st_mode) and s.st_uid==os.getuid() and s.st_mode&0o077==0):raise SystemExit(1)
+PRIVATE
+test ! -e "$transfer/object.age" && test ! -L "$transfer/object.age"
+temp=$(mktemp "$transfer/.d05-object.XXXXXXXX")
+log=$(mktemp "$transfer/.d05-seal.XXXXXXXX")
+trap 'rm -f -- "$temp" "$log"' EXIT
+if ! (python3 -I -B ci/d05-native-runner-v2-draft/receipt.py pack --result "$result" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" | "$age_bin" --encrypt -r 'age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg' > "$temp") 2>"$log"; then
+  printf '%s\n' 'D05 receipt encryption failed' >&2
+  exit 1
+fi
+python3 -I -B - "$temp" "$transfer/object.age" <<'PUBLISH'
+import os,stat,sys
+s=os.lstat(sys.argv[1])
+if not (stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=4*1024*1024*1024):raise SystemExit(1)
+with open(sys.argv[1],'rb') as f:
+    if f.read(31)!=b'age-encryption.org/v1\n-> X25519':raise SystemExit(1)
+os.link(sys.argv[1],sys.argv[2],follow_symlinks=False)
+PUBLISH
+rm -- "$temp" "$log"
+trap - EXIT
