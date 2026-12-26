@@ -41,10 +41,49 @@ def fixture(raw=None):
     return data
 
 
-def prepare(combined=False):
+RESUME_PRE = "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89"
+RESUME_POST = "77956f1afeb934220c76ddc456588bddcc3b2fcfa77fd110cc7b2d9ac34e0dc7"
+RESUME_PATCH = "63864743ce853e0ef4be88b8a41ef6b3e9998dbd519952cd49f1354a2a7c58c2"
+
+
+def resume_candidate():
+    shelf = Path("DuoReader/PersonalShelf.swift")
+    patch = Path("ci/epub-resume/position.patch")
+    require(hashlib.sha256(shelf.read_bytes()).hexdigest() == RESUME_PRE, "resume input drift")
+    require(hashlib.sha256(patch.read_bytes()).hexdigest() == RESUME_PATCH, "resume patch drift")
+    rows = sp.check_output(["git", "apply", "--numstat", "-z", str(patch)]).split(b"\0")
+    require({row.split(b"\t", 2)[-1] for row in rows if row} == {b"DuoReader/PersonalShelf.swift"},
+            "resume patch path drift")
+    sp.run(["git", "apply", "--check", "--whitespace=error", str(patch)], check=True)
+    sp.run(["git", "apply", "--whitespace=error", str(patch)], check=True)
+    require(hashlib.sha256(shelf.read_bytes()).hexdigest() == RESUME_POST, "resume output drift")
+    # Passive marker records the exact persisted close position and the
+    # already-observed geometry of the subsequent actual restoration.
+    body = shelf.read_text()
+    old = "        keep(requestedParagraph ?? readingAnchor ?? reading.page)"
+    require(body.count(old) == 1, "resume close marker drift")
+    body = body.replace(old, old + """
+        let savedAnchor = UserDefaults.standard.integer(forKey: key)
+        if (0...255).contains(savedAnchor) {
+            try? Data([UInt8(savedAnchor)]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-epub-close-anchor"), options: .atomic)
+        }""")
+    old = "                                if readingAnchor == target {"
+    require(body.count(old) == 1, "resume observed marker drift")
+    body = body.replace(old, old + """
+                                    let folder = FileManager.default.temporaryDirectory
+                                    if FileManager.default.fileExists(atPath: folder.appendingPathComponent("d09-epub-close-anchor").path), (0...255).contains(target) {
+                                        try? Data([UInt8(target)]).write(to: folder.appendingPathComponent("d09-epub-restored-anchor"), options: .atomic)
+                                    }""")
+    shelf.write_text(body)
+
+
+def prepare(combined=False, resume=False):
     input_bytes = fixture()
+    require(not resume or combined, "resume requires combined source")
     if combined:
         d09.verify_combined()
+        if resume:
+            resume_candidate()
     else:
         for path, sha in POSTIMAGES.items():
             require(hashlib.sha256(Path(path).read_bytes()).hexdigest() == sha, "EPUB candidate source drift: " + path)
@@ -115,28 +154,43 @@ def library(data, expected):
     return flags
 
 
-def successful_checks(checks):
+def resume_evidence(data):
+    try:
+        a = d09.evidence_file(data / "tmp/d09-epub-close-anchor", 1)
+        b = d09.evidence_file(data / "tmp/d09-epub-restored-anchor", 1)
+        prefs = plistlib.loads(d09.evidence_file(data / "Library/Preferences/com.jin.duoreader.plist", 4 << 20))
+        saved = prefs["owned." + DIGEST + ".paragraph"]
+        return len(a) == len(b) == 1 and a == b and 8 <= a[0] < 16 and type(saved) is int and saved == a[0]
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, plistlib.InvalidFileException):
+        return False
+
+
+def successful_checks(checks, resume=False):
     expected = {"callback", "byte_match", "catalog", "persisted_reading", "lifecycle"}
+    if resume:
+        expected.add("observed_restored_anchor")
     require(isinstance(checks, dict) and set(checks) == expected, "EPUB checks schema")
     require(all(checks[k] is True for k in expected - {"lifecycle"}), "EPUB preserved storage")
-    d09.successful_checks({k: v for k, v in checks.items() if k != "persisted_reading"})
+    d09.successful_checks({k: v for k, v in checks.items() if k not in {"persisted_reading", "observed_restored_anchor"}})
 
 
-def collect():
+def collect(resume=False):
     data = Path(sp.check_output(["xcrun","simctl","get_app_container",os.environ["PHONE_UDID"],
                                  "com.jin.duoreader","data"],text=True).strip())
     flags = library(data, fixture())
+    if resume:
+        flags["observed_restored_anchor"] = resume_evidence(data)
     lifecycle = {name: d09.lifecycle_marker(data / "tmp" / ("d09-" + name), name == "selected")
                  for name in ("handoff", "created", "cancelled", "dismissed", "selected")}
     if not d09.absent(data / "tmp/d09-cancelled"):
         lifecycle["cancelled"] = True
     checks = dict(flags, lifecycle=lifecycle)
     (OUT / "checks.json").write_text(json.dumps(checks))
-    successful_checks(checks)
+    successful_checks(checks, resume=resume)
 
 
-def validate():
-    successful_checks(d09.read_json(OUT / "checks.json"))
+def validate(resume=False):
+    successful_checks(d09.read_json(OUT / "checks.json"), resume=resume)
     summary = d09.read_json(OUT / "summary.json")
     require(summary["result"] == "Passed" and all(type(summary.get(k, 0)) is int and
             summary.get(k, 0) == v for k, v in dict(totalTestCount=1, passedTests=1,
@@ -150,6 +204,8 @@ def validate():
               d09.evidence_file(OUT / "clips.jsonl", 128 << 10).decode().splitlines()]
     require(all(e.get("clip") in CLIPS for e in events), "unexpected clip")
     pts = d09.evidence_file(OUT / "pts.txt", 4 << 20).decode().splitlines()
+    if resume:
+        require(not any(row.startswith("Non-increasing PTS") for row in pts), "non-increasing PTS")
     for name in CLIPS:
         rows = [e for e in events if e["clip"] == name]
         require([e["phase"] for e in rows] == ["request","ready","released","result","stop","original"],
@@ -172,4 +228,6 @@ if __name__ == "__main__":
         d09.record(sys.argv[2])
     else:
         {"prepare": prepare, "prepare-combined": lambda: prepare(combined=True),
-         "collect": collect, "validate": validate}[sys.argv[1]]()
+         "prepare-resume": lambda: prepare(combined=True, resume=True),
+         "collect": collect, "validate": validate,
+         "collect-resume": lambda: collect(resume=True), "validate-resume": lambda: validate(resume=True)}[sys.argv[1]]()

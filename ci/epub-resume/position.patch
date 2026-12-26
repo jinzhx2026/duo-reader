@@ -1,0 +1,148 @@
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+index ad378ab..5598b86 100644
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -602,6 +602,7 @@ struct VolumeText: View {
+     @State private var readingBounds = CGRect.zero
+     @State private var rowBounds: [Int: CGRect] = [:]
+     @State private var requestedParagraph: Int?
++    @State private var pendingPositionRestore: Int?
+     @State private var isStill = true
+ 
+     private var readingAnchor: Int? {
+@@ -683,51 +684,78 @@ struct VolumeText: View {
+                     ContentUnavailableView("无法打开馆内副本", systemImage: "doc.badge.ellipsis")
+                 } else if paragraphs.isEmpty { ProgressView() }
+                 else {
+-                    ScrollView {
+-                        LazyVStack(alignment: .leading, spacing: 16) {
+-                            ForEach(paragraphs.indices, id: \.self) { i in
+-                                let heading = snapshot?.wordHeadings[i]
+-                                Text(paragraphs[i])
+-                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,
+-                                                  weight: heading == nil ? .regular : .bold))
+-                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+-                                    .lineSpacing(6)
+-                                    .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+-                                    .accessibilityIdentifier("owned-ink-\(i)")
+-                                    .onTapGesture(count: 2) {
+-                                        annotation = PageAddress(book: volume.storageKey, page: i)
+-                                    }
+-                                    .background {
+-                                        GeometryReader { proxy in
+-                                            Color.clear.preference(key: ParagraphFrames.self,
+-                                                value: [i: proxy.frame(in: .global)])
++                    ScrollViewReader { proxy in
++                        ScrollView {
++                            LazyVStack(alignment: .leading, spacing: 16) {
++                                ForEach(paragraphs.indices, id: \.self) { i in
++                                    let heading = snapshot?.wordHeadings[i]
++                                    Text(paragraphs[i])
++                                        .font(.system(heading == 1 ? .title : .title3, design: .serif,
++                                                      weight: heading == nil ? .regular : .bold))
++                                        .accessibilityAddTraits(heading == nil ? [] : .isHeader)
++                                        .lineSpacing(6)
++                                        .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
++                                        .accessibilityIdentifier("owned-ink-\(i)")
++                                        .onTapGesture(count: 2) {
++                                            annotation = PageAddress(book: volume.storageKey, page: i)
+                                         }
+-                                    }
+-                                    .id(i)
++                                        .background {
++                                            GeometryReader { proxy in
++                                                Color.clear.preference(key: ParagraphFrames.self,
++                                                    value: [i: proxy.frame(in: .global)])
++                                            }
++                                        }
++                                        .id(i)
++                                }
++                            }.scrollTargetLayout().padding()
++                        }
++                        .scrollPosition(id: $position, anchor: .top)
++                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
++                        .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
++                        .onScrollPhaseChange { _, phase in
++                            isStill = phase == .idle
++                            if phase == .interacting {
++                                pendingPositionRestore = nil
++                                requestedParagraph = nil
+                             }
+-                        }.scrollTargetLayout().padding()
+-                    }
+-                    .scrollPosition(id: $position, anchor: .top)
+-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
+-                    .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
+-                    .onScrollPhaseChange { _, phase in
+-                        isStill = phase == .idle
+-                        if phase == .interacting { requestedParagraph = nil }
+-                    }
+-                    .onChange(of: readingAnchor) {
+-                        if let i = readingAnchor, !closing, lamp == nil { keep(i) }
+-                    }
+-                    .safeAreaInset(edge: .top, spacing: 4) {
+-                        if volume.file.hasSuffix(".docx") {
+-                            Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
+-                                .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+-                                .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
+                         }
++                        .task(id: pendingPositionRestore) {
++                            guard let target = pendingPositionRestore else { return }
++                            // A binding set before the lazy rows appear may be ignored.
++                            // Wait for measured layout and explicitly scroll if the
++                            // requested row has not actually entered the viewport.
++                            for _ in 0..<40 {
++                                guard !Task.isCancelled, !closing,
++                                      requestedParagraph == target,
++                                      pendingPositionRestore == target,
++                                      paragraphs.indices.contains(target) else { return }
++                                if readingAnchor == target {
++                                    pendingPositionRestore = nil
++                                    return
++                                }
++                                if !readingBounds.isEmpty, !rowBounds.isEmpty {
++                                    var transaction = Transaction()
++                                    transaction.disablesAnimations = true
++                                    withTransaction(transaction) { proxy.scrollTo(target, anchor: .top) }
++                                }
++                                do { try await Task.sleep(for: .milliseconds(200)) }
++                                catch { return }
++                            }
++                        }
++                        .onChange(of: readingAnchor) {
++                            if let i = readingAnchor, !closing, lamp == nil { keep(i) }
++                        }
++                        .safeAreaInset(edge: .top, spacing: 4) {
++                            if volume.file.hasSuffix(".docx") {
++                                Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
++                                    .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
++                                    .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
++                            }
++                        }
++                        // Hidden system overlays can leave the reader with no top inset.
++                        // Protect the first line on both ordinary and citation entry.
++                        .padding(.top, max(0, 28 - insets.top))
+                     }
+-                    // Hidden system overlays can leave the reader with no top inset.
+-                    // Protect the first line on both ordinary and citation entry.
+-                    .padding(.top, max(0, 28 - insets.top))
+-
+                 }
+             }
+             .foregroundStyle(Color(red: 0.14, green: 0.12, blue: 0.10))
+@@ -775,6 +803,7 @@ struct VolumeText: View {
+                             pages: paragraphs, bookTitle: volume.title, importedHeading: headings.keys.filter { $0 <= (requestedParagraph ?? readingAnchor ?? reading.page) }.max().flatMap { headings[$0] }, startOnEntry: true, localImport: true, turn: { target, next in
+                     requestedParagraph = target
+                     position = target
++                    pendingPositionRestore = target
+                     keep(target)
+                     self.lamp = next
+                 }) { self.lamp = nil }
+@@ -834,6 +863,7 @@ struct VolumeText: View {
+                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
+                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+                 requestedParagraph = position
++                pendingPositionRestore = position
+                 if let position { keep(position) }
+                 #if targetEnvironment(simulator)
+                 if ProcessInfo.processInfo.arguments.contains("-passageUI") {

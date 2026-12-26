@@ -358,3 +358,9 @@ DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批�
 ### 10:19 EPUB 首轮未获免费 Mac（2026-12-26）
 
 [51880958713](https://github.com/jinzhx2026/duo-reader/actions/runs/51880958713) 已终止；作业 160399941568 状态 completed、conclusion cancelled、steps:null，整个 run failure，零 artifact。没有设备分配、构建、XCTest 或原片，因此不记产品通过或失败；准确集成源和已准备的 EPUB 用例仍不变。保留既有 PDF/TXT/DOCX 证据，等待下一合理免费 Mac 窗口单次重新绑定，不改原生版本或付费、不并发重复占用。
+
+### 10:59 EPUB 实际回归定位：导入和原段顺序通过，重开回首段（2026-12-26）
+
+[51884295570](https://github.com/jinzhx2026/duo-reader/actions/runs/51884295570)，提交 `5db508d15879c293d8f3395444b4c01731d0a494`，Mac 实际分配、编译、XCTest、设备清理完成。ZIP `0cc718dab1aff067d03115223863d50482969b1e96b6517d5e32b8da9ffa9307`、密文 `25e593cf3bafbc1233d33b4e7531327668e489f9c889268b5045a782d7a794f2`，以恢复的私有身份认证全部成员和原片；密文亦私下保存。iPhone 17/iOS 27.3/24C64/Xcode 27C47，实际 Files 唯一馆藏、题名作者、原件 5481 字节、回调、保存非零段落索引检查均 true；真实 UI 精确第 1/8/9/16 段、spine 顺序、不出现非线性导航、朗读入口通过。关书重开后没有主动滑动，实际画面却从第 1 段开始；XCTest 失败于 `epub-paragraph-15`，不是 Mac 未分配或单纯定位误判，不记 EPUB 全链通过。原始两段本地严格 FFmpeg 全解码退出 0、139/2994 帧、1206×2622、31.908333/346.971667 秒；第 2 段有 2 个非递增时间戳及最大 59.99 秒间隔（失败退出后 Springboard），不作完整时间轴/流畅度合格。关键静帧仍足以确认重开实际首段，云端未运行最终 PTS 校验。
+
+代码审查发现 `VolumeText` 在异步加载段落和建立 LazyVStack 布局时即设置 scrollPosition 绑定，已保存位置和实际滚动可能脱节；未证实唯一原因。准备独立 [恢复候选](ci/epub-resume/README.md)，基线和补丁摘要锁定，唯一产品文件 PersonalShelf.swift 临时后像 `77956f1afeb934220c76ddc456588bddcc3b2fcfa77fd110cc7b2d9ac34e0dc7`（补丁 `63864743ce853e0ef4be88b8a41ef6b3e9998dbd519952cd49f1354a2a7c58c2`）。实际布局就绪后对同一请求原段做有上限的显式恢复，并在界面实际看到目标或用户开始拖拽后停止；不改解析或原断言。新增只读观察保存/恢复实际非零锚一致的回执门槛，12 项离线 EPUB 正反例通过、原生临时 prepare 通过。只在一次性候选运行，未接入正式产品或声称已修。

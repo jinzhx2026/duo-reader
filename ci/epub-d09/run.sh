@@ -3,9 +3,11 @@ set -euo pipefail
 out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
+suffix=""
 case "${1:-default}" in
   default) test "$#" = 0; prepare=prepare ;;
   --combined) test "$#" = 1; prepare=prepare-combined ;;
+  --resume) test "$#" = 1; prepare=prepare-resume; suffix="-resume" ;;
   *) exit 2 ;;
 esac
 python3 -I -B ci/epub-d09/epub_d09.py "$prepare"
@@ -55,7 +57,7 @@ set -- build/Build/Products/DuoReader*.xctestrun
 test "$#" = 1 && test -f "$1" || exit 1
 rc=0
 python3 -I -B ci/epub-d09/epub_d09.py record "$1" || rc=1
-python3 -I -B ci/epub-d09/epub_d09.py collect || rc=1
+python3 -I -B ci/epub-d09/epub_d09.py "collect$suffix" || rc=1
 xcrun xcresulttool get test-results summary --path "$out/Phone.xcresult" > "$out/summary.json" || rc=1
 if [[ "$rc" != 0 ]]; then
   python3 -B - <<'ENTER_DIAGNOSTICS' || true
@@ -93,4 +95,4 @@ import subprocess
 with open("citation-proof/pts.txt", "wb") as out:
     subprocess.run(["xcrun","swift","ci/phone_decode.swift"],stdout=out,check=True,timeout=180)
 DECODE_D09
-python3 -I -B ci/epub-d09/epub_d09.py validate
+python3 -I -B ci/epub-d09/epub_d09.py "validate$suffix"
