@@ -25,7 +25,7 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 4. **Duo 专用模拟器宿主只读探测** [加固25m入口](../../ci/duo-devicectl-cap-hardened-draft/README.md)：旧51948205430未分配；三次真实闭合UI与原始编码时间戳红，应不盲换codec。新入口严防已有设备UUID冲突、输出超限，不连接或选择物理手机，不部署；即使实际同UUID只读JSON成功，也仅供后续schema审查，不能跳过真实双LCD、附件时间身份与连续录制能力证明。旧18m入口保持休眠。
 5. **双PDF** [独立180m V2候选](../../ci/pdf-deadline-inventory-v2-draft/README.md)：旧真实第二选件和跨书返回分别暴露问题，后续曾未分配。新真实语义picker路径及两书实际字体/页位置/隔离/重开、严格两原片，V2完整独立设备清单与清理时限。旧fresh入口保留休眠。不能扩展到OCR。
 6. **长DOCX非零恢复** [独立入口](../../ci/docx-anchor-semantic-workflow-draft/README.md)：真实29段长文档非零段锚和无重滚重开，实际短文档通过不能替代。随后 DOCX 原段出处/同长度篡改是另一用例，当前验证入口应保持精确原始门槛。
-7. **A06/E02/A07/D04/F04** 各独立实际用例，源候选和一次性入口已准备：[A06真实导入书外观与冷重开V2](../../ci/a06-owned-cold-native-v2-workflow-draft/README.md)、[E02实际Canvas批注](../../ci/e02-continuous-workflow-draft/README.md)、[A07同spread旋转取消与确认V2](../../ci/a07-progress-native-v2-workflow-draft/README.md)、[D04普通手机producer](../../ci/d04-native-workflow-draft/README.md)、[F04真实损坏/重复状态负例V3](../../ci/f04-negative-v3-workflow-draft/README.md)（旧V2保持休眠）。[D04新增真实消费者归档/永久删除B保留A](../../ci/d04-consumer-workflow-draft/README.md)与[F04中断列表](../../ci/f04-interrupted-workflow-draft/README.md)为独立未运行范围；不混为已验。
+7. **A06/E02/A07/D04/F04** 各独立实际用例，源候选和一次性入口已准备：[A06真实导入书外观与冷重开V2](../../ci/a06-owned-cold-native-v2-workflow-draft/README.md)、[E02实际Canvas批注V2](../../ci/e02-generated-workflow-draft/README.md)、[A07同spread旋转取消与确认V2](../../ci/a07-progress-native-v2-workflow-draft/README.md)、[D04普通手机producer](../../ci/d04-native-workflow-draft/README.md)、[F04真实损坏/重复状态负例V3](../../ci/f04-negative-v3-workflow-draft/README.md)（旧V2保持休眠）。[D04新增真实消费者归档/永久删除B保留A](../../ci/d04-consumer-workflow-draft/README.md)与[F04中断列表](../../ci/f04-interrupted-workflow-draft/README.md)为独立未运行范围；不混为已验。
 8. **K2两真实Files导入的知识树出处** [新版结构回执入口](../../ci/knowledge-two-files-workflow-v2-draft/README.md)，112 源前置完成，真实13 ACK、防历史回调改写、结构回执与独立原片/视觉。先处理 EPUB 原始严格证据、TXT 真同句证据边界，再实际双文件，不用seed替代真实Files。
 
 所有未激活入口必须从当时最新精确父重新生成、验证唯一新增工作流、只开一个共享免费 xcode-27；不重投刚未分配的同一入口、不购额度、不降级、不碰 main、不发IPA。只传密文，原样录像/日志/密钥不公开，不混拼不同运行。原始sample gate通过、真实功能通过和私下原速光学验收必须分开记录。
@@ -39,4 +39,7 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 ## 07:19 独立复核与并行接续
 - 第三批合编 [52008882181](https://github.com/jinzhx2026/duo-reader/actions/runs/52008882181) 的官方ZIP摘要、发送端密文摘要、私下age认证与独立精确激活范围均通过；五组新增Swift/完整App、Share、XCTest，以及精确35+1文件记录实际通过，两个生成plist前后字节一致。**编译专项完成，不再重复。** 仍不声称实际UI或正式合入。
 - D10 V7新分配、Share冷重启、Duo只读三轮job无steps/artifacts复核一致。独立短用例另选下一分配窗口，保持一台免费Mac；EPUB目标原片新方案同时准备；不紧接重复提交刚取消入口。
-- 七独立源候选精确恢复（A06 V2、B08、D04 B-purge、F04中断及负例V3、C听书、E02原样span），见 c4457d00 与矩阵。E02旧入口保持休眠，需新outer绑定两精确冻结。C听书另有独立真实Files/本地语音意图运行器及D04选中末册A归档楼层回落的独立源码，均无新实际native；其余A02首次hint、E06章末源证据、EPUB第16段短片由独立专业路线推进。
+- 七独立源候选精确恢复（A06 V2、B08、D04 B-purge、F04中断及负例V3、C听书、E02原样span），见 c4457d00 与矩阵。E02旧入口保持休眠，新outer已绑定两精确冻结。C听书另有独立真实Files/本地语音意图运行器及D04选中末册A归档楼层回落的独立源码，均无新实际native；其余A02首次hint、E06章末源证据、EPUB第16段短片由独立专业路线推进。
+
+- EPUB 第16段短片补证 [独立源码](../../ci/epub-targeted-resume-draft/README.md)：完整原功能 Files/EPUB/spine/页锚路线保留，原片只从spine proof后/工具及真实归架前开始，到重开无需滚动恢复第16段后结束。严格独立单片序列、真实阶段时间窗/原件与设备清理，不冒充新真实录像；独立加密回执/入口待。旧双原片不重跑、不修旧片。
+- OS Open With 独立实际路线仍需真实验收。独立审查复现旧严格原样时长覆盖缺口，新 [原始跨度候选](../../ci/os-open-original-span-draft/README.md) 4/4离线验证；旧入口暂不激活，新outer待。下一独立短窗口优先真实A06 V2 已精确准备的导入外观/冷恢复，不重复刚取消的Share/D10/Duo。
