@@ -1,0 +1,105 @@
+diff --git a/DuoReader/ProgressPreviewDisplay.swift b/DuoReader/ProgressPreviewDisplay.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..770249cbf2d1356c7aeca9f62b12dd4bd6bac00f
+--- /dev/null
++++ b/DuoReader/ProgressPreviewDisplay.swift
+@@ -0,0 +1,21 @@
++import Foundation
++
++/// The stable presentation topology for an unconfirmed progress scrub.
++/// Hinge angle and small same-axis geometry changes are not a new screen.
++struct ProgressPreviewDisplay: Equatable {
++    private enum Orientation: Equatable { case portrait, landscape, square }
++    private let orientation: Orientation
++    private let spread: Bool
++    private let stacked: Bool
++
++    init(_ layout: ReaderLayout) {
++        orientation = layout.size.width == layout.size.height ? .square :
++            (layout.size.width > layout.size.height ? .landscape : .portrait)
++        spread = layout.spread
++        stacked = layout.stacked
++    }
++    func confirmedPage(_ pending: Int, opened: Self?, count: Int) -> Int? {
++        guard opened == self, pending >= 0, pending < count else { return nil }
++        return pending
++    }
++}
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+index 72fb863a287e856a314cd7ec19f3bc6c0ade3a62..8b21192f484920e0491b995f21d6cda70a4400a9 100644
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -52,6 +52,14 @@ struct ReaderScreen: View {
+     @Environment(\.labStep) private var labStep
+     #endif
+     @State private var pendingPage = 0
++    @State private var pendingDisplay: ProgressPreviewDisplay?
++    private var previewDisplay: ProgressPreviewDisplay { .init(viewport.layout) }
++
++    private func cancelProgressPreview() {
++        panel = nil
++        pendingDisplay = nil
++        pendingPage = record.page
++    }
+     @State private var inserting = false
+     @State private var tappedQuote: String?
+     @Environment(\.layoutDirection) private var direction
+@@ -229,8 +237,7 @@ struct ReaderScreen: View {
+             choosePage = false
+             // A changed display invalidates the unconfirmed selection.
+             // Leave the separate note editor and its draft alone.
+-            panel = nil
+-            pendingPage = record.page
++            cancelProgressPreview()
+             showAtlas = false
+         }
+         #if targetEnvironment(simulator)
+@@ -448,7 +455,15 @@ struct ReaderScreen: View {
+                 enter(.notes)
+             }
+         }
+-        .sheet(item: $panel) { panel in
++        .onChange(of: previewDisplay) {
++            // Same-spread phone rotations and inner-axis changes invalidate
++            // a scrub too. Keep comparison and note editors independent.
++            if panel == .contents { cancelProgressPreview() }
++        }
++        .sheet(item: $panel, onDismiss: {
++            pendingDisplay = nil
++            pendingPage = record.page
++        }) { panel in
+             NavigationStack {
+                 contents
+                 .navigationTitle(panel.rawValue)
+@@ -456,13 +471,15 @@ struct ReaderScreen: View {
+                 .toolbar {
+                     ToolbarItem(placement: .confirmationAction) {
+                         Button("完成") {
+-                            if self.panel == .contents && book.pages.indices.contains(pendingPage) { record.page = pendingPage }
+-                            self.panel = nil
++                            if self.panel == .contents,
++                               let target = previewDisplay.confirmedPage(pendingPage, opened: pendingDisplay,
++                                                                        count: book.pages.count) { record.page = target }
++                            cancelProgressPreview()
+                         }
+                     }
+                     Group {
+                         ToolbarItem(placement: .cancellationAction) {
+-                            Button("取消") { self.panel = nil }
++                            Button("取消") { cancelProgressPreview() }
+                         }
+                     }
+                 }
+@@ -532,7 +549,11 @@ struct ReaderScreen: View {
+     }
+ 
+     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
+-            dockItem("list.bullet", "目录") { pendingPage = record.page; panel = .contents }
++            dockItem("list.bullet", "目录") {
++                pendingPage = record.page
++                pendingDisplay = previewDisplay
++                panel = .contents
++            }
+             dockItem("person.text.rectangle", "设置") { showAppearance = true }
+                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
+             if window.spread {

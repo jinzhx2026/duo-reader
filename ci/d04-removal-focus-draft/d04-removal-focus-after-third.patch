@@ -1,0 +1,41 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -538,7 +538,8 @@
+         do {
+             try JSONEncoder().encode(next).write(to: manifest, options: .atomic)
+             let previous = index
+-            let prior = display
++            let priorDirectory = directory
++            let priorFloor = floor
+             index = next
+             catalogGeneration = UUID()
+             syncPassages()
+@@ -563,7 +564,8 @@
+             } else if previous.volumes.count > next.volumes.count {
+                 let left = Set(next.volumes.map(\.id))
+                 if let removed = previous.volumes.first(where: { !left.contains($0.id) }) {
+-                    focus = prior.first(where: { $0.storageKey == removed.storageKey })?.address.section
++                    focus = priorDirectory.removalFocus(for: removed.storageKey, previousFloor: priorFloor,
++                                                        currentFloor: floor, racks: racks)
+                     let count = previous.volumes.count - next.volumes.count
+                     cue = "移出 · " + (count > 1 ? String(count) + " 册" : removed.title)
+                 }
+@@ -1092,6 +1094,17 @@
+         }
+     }
+ 
++    // A removed book's old direction is usable only while that same physical
++    // rack still belongs to its group on the same visible floor. Never steer
++    // into a deleted slot, a replacement group, or the clamped lower floor.
++    func removalFocus(for key: String, previousFloor: Int, currentFloor: Int,
++                      racks: [HallRack]) -> LibrarySection? {
++        guard let place = byBook[key], place.floor == previousFloor,
++              currentFloor == previousFloor, racks.indices.contains(place.rack),
++              let group = place.book.owned?.group, racks[place.rack].groupID == group else { return nil }
++        return place.book.address.section
++    }
++
+     func lookup(_ input: String) -> Place? {
+         let code = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+         guard let key = keys[code] else { return nil }
