@@ -65,3 +65,29 @@ exact phone and one passed XCTest, ordered dynamic target/reopen markers
 uses actual ImportedBook parser/staging, but it is uncompiled; pin real
 native toolchain, source and report authenticity before activation. Six
 synthetic offline collector tests pass; no native or strict original proof.
+
+## Dormant detached preparation and actual parser invocation
+
+The isolated Python entrypoints need their pinned local module directory
+available; do not run bare python -I script.py without it. From exact
+clean detached repository root (replace PATH/arguments for each entrypoint):
+
+    python3 -I -B -c 'import sys,runpy; sys.path.insert(0,"ci/docx-nonzero-anchor-draft"); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name="__main__")' ci/docx-nonzero-anchor-draft/host.py --report /fresh/private/parser.json
+
+Same explicit isolated invocation for prepare.py --disposable and collect.py
+--data ... --proof ... --parser-report .... The host requires actual Darwin
+Xcode 27.3/27C47, reviewed ZIPFoundation commit, bounded actual compile
+and two native parsers/staging. Linux refuses native execution. Host report
+must be fresh, bounded regular JSON in private temporary storage; retain
+exact report digest/bytes before and after native, bind exact JSON plus
+digest into the private run.log and unique actual run/commit/case binder.
+Execute host before prepare and native. The exact preparation requires a
+clean detached formal checkout, reconstructs pure EPUB position postimage
+then applies only digest-specific passive DOCX and lifecycle markers,
+unique donor/resource and real test, pinned eight generated paths. Native
+summary must be emitted before read-only collector and before exact device
+cleanup; write checks exclusively, gate strict original exactly once only
+after actual reader/collector/decoder succeed, then unchanged ciphertext
+receipt with fail-closed result. Do not pass a fabricated report or publish
+parser report separately. Native host/Swift/recorder has not run. Root
+re-tested all 12 source/collector/prepare offline tests.
