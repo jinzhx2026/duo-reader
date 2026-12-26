@@ -51,18 +51,42 @@ def verify(repo, ref, patch, temp):
     verify_outputs(root, POST)
 
 
+def verify_integrated(repo, ref, patch):
+    """Verify a committed combined product, not an instrumented working tree."""
+    check.require(check.digest(patch) == PATCH_SHA, "combined patch drift")
+    check.git(repo, "merge-base", "--is-ancestor", BASE, ref)
+    raw = check.git(repo, "diff", "--no-renames", "--name-status", "-z", BASE, ref, "--", *check.SCOPE)
+    parts = raw.decode().split("\0")
+    expected = {(("A" if path in NEW else "M"), path) for path in POST}
+    check.require(parts[-1] == "" and len(parts) == 2 * len(expected) + 1 and
+                  set(zip(parts[0:-1:2], parts[1:-1:2])) == expected, "integrated product path drift")
+    for path, digest in POST.items():
+        row = check.git(repo, "ls-tree", "-z", ref, "--", path)
+        check.require(row.startswith(b"100644 blob "), "integrated product mode drift: " + path)
+        check.require(check.digest(check.blob(repo, ref, path)) == digest, "integrated product digest drift: " + path)
+    library = "DuoReader/LibraryView.swift"
+    check.require(check.digest(check.blob(repo, ref, library)) ==
+                  "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1",
+                  "integrated LibraryView drift")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
     parser.add_argument("--ref", required=True)
+    parser.add_argument("--integrated", action="store_true", help="check an already committed exact combined product")
     args = parser.parse_args()
     repo = Path(args.repo).resolve()
     try:
         ref = check.resolve(repo, args.ref)
         patch = check.blob(repo, ref, PATCH)
-        with tempfile.TemporaryDirectory() as folder:
-            verify(repo, ref, patch, Path(folder))
-        print("COMBINED STATIC ONLY", ref, PATCH_SHA)
+        if args.integrated:
+            verify_integrated(repo, ref, patch)
+            print("COMBINED INTEGRATED SOURCE ONLY", ref, PATCH_SHA)
+        else:
+            with tempfile.TemporaryDirectory() as folder:
+                verify(repo, ref, patch, Path(folder))
+            print("COMBINED STATIC ONLY", ref, PATCH_SHA)
         return 0
     except (check.Drift, OSError, ValueError, subprocess.SubprocessError) as e:
         print("COMBINED DRIFT GATE FAILED:", str(e))
