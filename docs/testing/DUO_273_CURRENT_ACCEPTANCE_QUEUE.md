@@ -1,6 +1,13 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 2026-12-27 04:09 CST，基于实际开发分支 2328c449e210c8de31a6f86ebb4691db25a0a5af。正式五产品路径仍为 1cede001 的内容；以下均区分真实执行、离线、编译、原片、物理设备。检查 [最新交接](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[实时 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。实际运行状态随后可能变化。
 
+## 07:05 当前接续点（优先于下方历史快照）
+
+- [第三批合编 52008882181](https://github.com/jinzhx2026/duo-reader/actions/runs/52008882181) 已真实通过 5 组 Swift、完整 App／Share／XCTest 和 35 App／1 XCTest 精确文件清单。无需重跑；不等于 UI 或产品合入。
+- [D10 V7 新分配 52012283816](https://github.com/jinzhx2026/duo-reader/actions/runs/52012283816)、[Share 冷重启 52015762694](https://github.com/jinzhx2026/duo-reader/actions/runs/52015762694)、[Duo 模拟器只读探测 52019107795](https://github.com/jinzhx2026/duo-reader/actions/runs/52019107795) 三轮均无 job steps、无 artifact，记为未执行，不能归因于产品、Xcode 或 27.3 不可用。最后一个已证分配是上面的第三批合编。
+- 当前暂停继续密集领机。下一个分配窗口只投一项，短用例优先且不重投刚取消的入口：有可用受控 27.3 Mac 才开始同次真机型识别和双屏能力；分配不代表支持相应命令，读出能力也不等于真实折展或原片合格。重启、归档等用例分别保留。
+- 无执行机时接续 EPUB 第 16 段原片补证：原行为已实测通过，但原始 PTS 重复。下一份测试先用短、有界的目标录制，仅覆盖归架、再次点书和第 16 段不滚动恢复；同次记录真实 UI 里程碑与录制起止，保留 untouched 原片。独立核 encoded sample table、AVFoundation 解码/PTS、实际可见关键动作，再考虑接入；不修复旧原片、不拼断言与视频、不拿缩短片段替代遮挡/恢复证据。若新短片仍有重复或缺关键动作，保留失败并转已验证的其他原生捕获能力，不盲换编码。
+
 ## 已完成边界，不重复旧测试
 - TXT、短 DOCX、单册 PDF 真实 Files 导入及相应阅读/重开已经过：[TXT 51900017492](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX 51902245237](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[PDF 51877895414](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414)。不扩大为长文档非零锚、双册隔离、其他格式或物理设备。
 - 双取消 [51954966760](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 实际通过；不重复。
