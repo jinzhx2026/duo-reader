@@ -1,0 +1,19 @@
+    private func captureFolder() throws -> URL {
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("phone-layout-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+    private func signal(_ folder: URL, _ clip: String, _ phase: String) throws {
+        let file = folder.appendingPathComponent(clip + "." + phase)
+        let epoch = Date().timeIntervalSince1970
+        try Data(String(epoch).utf8).write(to: file, options: .atomic)
+        print("E02_CAPTURE_ARM", clip, phase, epoch)
+        let deadline = ProcessInfo.processInfo.systemUptime + 55
+        while !FileManager.default.fileExists(atPath: file.appendingPathExtension("ack").path) {
+            if ProcessInfo.processInfo.systemUptime > deadline {
+                throw NSError(domain: "E02Recorder", code: 1)
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+    }
