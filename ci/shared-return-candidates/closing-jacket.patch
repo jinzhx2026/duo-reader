@@ -1,0 +1,13 @@
+diff --git a/DuoReader/ClosingJacket.swift b/DuoReader/ClosingJacket.swift
+--- a/DuoReader/ClosingJacket.swift
++++ b/DuoReader/ClosingJacket.swift
+@@ -40,6 +40,9 @@
+         .opacity(blended ? 0 : 1)
+         .ignoresSafeArea()
+         .accessibilityHidden(true)
++        // A closing board is purely visual, including at zero blend opacity.
++        // The reader and library own their interaction gates during the transition.
++        .allowsHitTesting(false)
+         .onAppear {
+             withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.68), completionCriteria: .removed) {
+                 covered = true

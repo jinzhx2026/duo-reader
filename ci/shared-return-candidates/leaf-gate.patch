@@ -1,0 +1,126 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -108,6 +108,9 @@
+     @Binding var hallReady: Date?
+     var reading: Bool
+     @Binding var returning: Book?
++    // The library's NavigationStack stays mounted while another surface covers it.
++    // Gate its actual scene and controls instead of disabling the navigation host.
++    var readerTransitionActive = false
+     @State private var returningSince: Date?
+     @State private var returnFromCruise: ArchiveCourse?
+     @State private var bookSeated = false
+@@ -148,7 +151,9 @@
+     private var retrieveDemo: Bool { ProcessInfo.processInfo.arguments.contains("-retrievedemo") }
+     private var entranceDemo: Bool { ProcessInfo.processInfo.arguments.contains("-entrance") }
+     private var selected: Book? { returning ?? flying }
+-    private var controlsReady: Bool { !arriving && hallReady != nil && selected == nil }
++    private var controlsReady: Bool {
++        !arriving && !reading && !readerTransitionActive && hallReady != nil && selected == nil
++    }
+     private var inMotion: Bool { returning != nil || (flying != nil && !held) }
+ 
+     @State private var course = ArchiveCourse()
+@@ -293,23 +298,29 @@
+     private var gallery: some View {
+         HingeBookWindow { viewport, insets in
+             let native = viewport.barEdge != nil && !viewport.layout.stacked
+-            let shown = native && controlsReady && !reading
++            let shown = native && controlsReady
+             let geo = viewport.layout
+             ZStack {
+                 Color(red: 0.004, green: 0.008, blue: 0.015)
+-                if retrieveDemo || entranceDemo || shelfDemo {
+-                    DemoTimeline { t in
+-                        let view: ArchiveCourse = shelfDemo ? .demonstration(t)
+-                            : (entranceDemo ? .entrance(t) : ArchiveCourse())
+-                        let transit = BookTransit.demonstration(retrieveDemo ? t : 0)
+-                        scene(geo.size, from: view, transit: transit, checkpoint: (retrieveDemo || shelfDemo) ? t : nil)
+-                    }
+-                } else {
+-                    liveScene(geo.size)
+-                }
++                    .accessibilityHidden(true)
++                    .allowsHitTesting(false)
++                Group {
++                    if retrieveDemo || entranceDemo || shelfDemo {
++                        DemoTimeline { t in
++                            let view: ArchiveCourse = shelfDemo ? .demonstration(t)
++                                : (entranceDemo ? .entrance(t) : ArchiveCourse())
++                            let transit = BookTransit.demonstration(retrieveDemo ? t : 0)
++                            scene(geo.size, from: view, transit: transit, checkpoint: (retrieveDemo || shelfDemo) ? t : nil)
++                        }
++                    } else {
++                        liveScene(geo.size)
++                    }
++                }
++                .allowsHitTesting(controlsReady)
++                .accessibilityHidden(!controlsReady)
+                 LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .clear, .black.opacity(0.55)],
+                                startPoint: .top, endPoint: .bottom)
+-                    .ignoresSafeArea().allowsHitTesting(false)
++                    .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+                 // Prewarm the 3D scene only. A transparent phone console can still
+                 // expose its buttons to accessibility while the threshold is up.
+                 if !arriving {
+@@ -318,6 +329,9 @@
+                         .onAppear { ArchiveAudit.mark("console-appear") }
+                         #endif
+                         .opacity(hallReady != nil && (selected == nil || retrieveDemo || bookSeated) ? 1 : 0)
++                        // Preview remains visible but cannot receive touch or accessibility input.
++                        .allowsHitTesting(controlsReady)
++                        .accessibilityHidden(!controlsReady)
+                 }
+             }
+             .navigationBarTitleDisplayMode(.inline)
+@@ -394,8 +408,6 @@
+                     retrieve()
+                 }
+             }
+-            .allowsHitTesting(controlsReady)
+-            .accessibilityHidden(!controlsReady)
+             .onChange(of: controlsReady) { _, enabled in
+                 if enabled { ArchiveAudit.record("controls-enabled") }
+             }
+@@ -688,6 +700,7 @@
+                                     : max(60, min(104, floor((width - 88) / 4)))
+         return HStack(spacing: 0) {
+             Button {
++                guard controlsReady else { return }
+                 editing = false
+                 resumePersonalTour = cruising
+                 if cruising { stopRotation() }
+@@ -703,9 +716,7 @@
+                     .glassPill(radius: 22)
+                     .contentShape(Rectangle())
+             }
+-            // The returning book previews the controls before interaction resumes.
+-            // Give the live target a fresh identity after that disabled preview.
+-            .id(controlsReady)
++            // Preserve the actual button's identity through the disabled return preview.
+             .accessibilityLabel("馆藏管理与导入")
+             .accessibilityIdentifier("personal-shelf")
+             .padding(.leading, 10)
+diff --git a/DuoReader/ShelfView.swift b/DuoReader/ShelfView.swift
+--- a/DuoReader/ShelfView.swift
++++ b/DuoReader/ShelfView.swift
+@@ -78,7 +78,8 @@
+             } else {
+                 if ContentView.openingLab { Color.black.ignoresSafeArea() }
+                 if !ContentView.openingLab && (shelfMounted || opened == nil) {
+-                    LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil, returning: $returning) { book, target in
++                    LibraryView(arriving: splash, hallReady: $hallReady, reading: opened != nil,
++                                returning: $returning, readerTransitionActive: opening != nil || closing != nil) { book, target in
+                         destination = target
+                         withAnimation(.easeInOut(duration: 0.26)) { opening = book }
+                     }
+@@ -88,8 +89,6 @@
+                         #endif
+                         shelfMounted = true
+                     }
+-                    .accessibilityHidden(splash || opened != nil || opening != nil || closing != nil)
+-                    .allowsHitTesting(!splash && opened == nil && opening == nil && closing == nil)
+                 }
+                 // Preserve the sensor subscription when the preview becomes interactive.
+                 if let book = opening ?? opened {
