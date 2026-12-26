@@ -1,0 +1,56 @@
+// Simulator-only, opt-in read-only geometry from the actual painted CTFrame.
+// This modifier never receives or invokes the live annotation callback.
+private struct E02CanvasDiagnostic: ViewModifier {
+    let chapter: ChapterPagination
+    let page: Int
+    let enabled: Bool
+
+    #if targetEnvironment(simulator)
+    private var probe: String? {
+        guard enabled, ProcessInfo.processInfo.arguments.contains("-e02CanvasProbe"),
+              chapter.pages.indices.contains(page), NSLocationInRange(12, chapter.pages[page]),
+              chapter.size.width > 0, chapter.size.height > 0 else { return nil }
+        let frame = chapter.frame(page)
+        let lines = CTFrameGetLines(frame) as! [CTLine]
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+        for (i, line) in lines.enumerated() {
+            let range = CTLineGetStringRange(line)
+            guard range.location <= 12, range.location + range.length > 13 else { continue }
+            var up: CGFloat = 0, down: CGFloat = 0
+            let width = CGFloat(CTLineGetTypographicBounds(line, &up, &down, nil))
+            let left = CTLineGetOffsetForStringIndex(line, 12, nil)
+            let right = CTLineGetOffsetForStringIndex(line, 13, nil)
+            guard right > left, up > 2, down >= 0 else { continue }
+            // Choose a robust interior of the real glyph's hit interval, not
+            // a synthetic frame or a point sent to the production callback.
+            for fraction in [CGFloat(0.2), 0.3, 0.4, 0.5, 0.6] {
+                let x = left + (right-left)*fraction
+                guard x > 1, x < width-1 else { continue }
+                let offsets = [-1.0, 0.0, 1.0].map { delta in
+                    CTLineGetStringIndexForPosition(line, CGPoint(x: x + CGFloat(delta), y: 0))
+                }
+                guard offsets.allSatisfy({ $0 != kCFNotFound && min($0, range.location+range.length-1) == 12 }) else { continue }
+                let px = origins[i].x + x
+                let py = chapter.size.height-origins[i].y-up/2
+                guard px > 2, px < chapter.size.width-2, py > 2, py < chapter.size.height-2 else { continue }
+                return String(format: "offset=12 x=%.8f y=%.8f w=%.8f h=%.8f", locale: Locale(identifier: "en_US_POSIX"),
+                              Double(px), Double(py), Double(chapter.size.width), Double(chapter.size.height))
+            }
+        }
+        return nil
+    }
+    #endif
+    @ViewBuilder func body(content: Content) -> some View {
+        #if targetEnvironment(simulator)
+        if let value = probe {
+            content.accessibilityElement(children: .ignore)
+                .accessibilityLabel("E02 actual rendered Canvas")
+                .accessibilityIdentifier("e02-actual-canvas")
+                .accessibilityValue(value)
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
