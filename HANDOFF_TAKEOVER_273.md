@@ -713,3 +713,7 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 ### 22:05 DOCX 长文档隔离准备完成（2026-12-26）
 
 `ci/docx-nonzero-anchor-draft` 增加独立 prepare / Mac host parser / 3项准备反例测试；根全12项源码/collector/准备离线复验过。干净 detached正式源码、重构精确 EPUB 位置补丁纯postimage、仅该真实长件的被动位置和 picker 标记、真实 donor resource/实际XCT，锁定准确8个隔离生成路径与真实 HEVC 流程源码。host 要求 Darwin Xcode27C47、固定 ZIPFoundation、实际有界编译/两种原生parser及stage正向核验，Linux明确拒绝。README 明确 Python -I 必须显式提供固定本地模块目录（实际三脚本 --help 已通过）、host parser 先于准备与实际运行，实际 summary 先于只读 collector，parser报告同字节/摘要及JSON独立私下绑定并仅原始严格门槛成功后才能通过、仍用既有单密文。未实际编译/执行，未来独立原生runner/generator另审阅，正式产品无改动。不改当前 TXT 模态测试。
+
+### 22:07 双PDF独立安全协调器草案（2026-12-26）
+
+独立审查复现旧休眠阶段准入在阻塞flock前时间取样可过期，清理记录阻塞锁可拖延真实设备清理。新休眠 `ci/pdf-deadline-coordinator-draft` 六文件，非阻塞锁、实际读/校验后单调时间与fsync后完整剩余预算复核，清理记录置于原有真实cleanup后而非阻碍清理；独立 exact UUID fresh inventory absence，原native正常成功、原清理标记、phone/case/runtime绑定及全部阶段准入后才严格原始一次，真实私有ledger及独立账本重放/失败门槛，原密文封存不变。六项离线复验通过；派生runner SHA256 925e8565daf77433cc6b227f70569690e2ccee2fff43f230c34e62913eb3a260，180m外层例仅body transform，未替换路径/触发/父提交/新固定输入，不可激活。仍需独立审查私有日志大小/安全、原始门槛及新精确父提交工作流，不能声称硬时限、终止所有子进程或原生成功。正在执行的TXT模态回归不变，正式产品不变。
