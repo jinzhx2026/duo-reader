@@ -1,0 +1,10 @@
+# E07 actual normal consent/revoke dormant one-time outer
+
+One exact normal UI case only: actual built-in two-source card, default-off, voluntary enable, cold retained consent, revoke, re-enable distinct token, final cold-off. No inference/model request/download, no system Apple Intelligence changes, no network/data transmission by the product. Actual local availability is passive. Earlier E07 pure host fixture and actual final30 strict compile remain historical; no re-run. No product/source change or actual native acceptance in this outer. Source/host and native receipt exact frozen directories, one actual case and exact private stream contract E07-CONSENT-1; structural-only pending optical. D10/F04 template support reused only generic proven tooling, never their case or receipt result.
+
+After committing only these outer source files, render from complete clean checkout:
+```
+python -B ci/e07-consent-workflow-draft/test_wiring.py "$PWD" "$(git rev-parse HEAD)"
+python -B ci/e07-consent-workflow-draft/generate.py --repo "$PWD" --parent "$(git rev-parse HEAD)" > /private/disjoint/e07-preview.yml
+```
+Exact future one-file path `.github/workflows/duo-e07-local-consent-structural-v1.yml`, exact parent and message, first attempt only, no workflow_dispatch, shared one public free xcode-27 noncancel concurrency group, 120m standard macro cap. Bounded shallow256 and explicit ancestor checks; exact formal product, previous final30 and UI/native freeze/source file pins, whole parent ci tree protected. Sender sibling import requires exact pinned `python3 -B` with clean env-i, not -I. Two source-only suites (six UI+five native synthetic/source checks) and git clean before toolchain. Canonical private TMPDIR, no raw output to public logs. Verified original age v1.3.1 archive and stable ciphertext SHA helper, one encrypted-only artifact, distinct E07 run/commit/case, structural native success pending private visual or encrypted failure with red job; no public raw preferences, source records, native logs or movie. No actual native, age, model, online service, activation or push in this draft.
