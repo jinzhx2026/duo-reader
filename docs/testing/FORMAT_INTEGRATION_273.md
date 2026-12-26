@@ -48,3 +48,7 @@ python3 -I -B -m unittest discover -s ci/format-candidates -v
 
 
 已合并的准确提交另用 `python3 -B ci/format-candidates/check_combined.py --ref "$GITHUB_SHA" --integrated` 校验（只读 Git 对象，六路径且无其他产品变化）；原不带参数的模式用于未合并基线临时应用草案。两者不能混用。合并后须有 [双书 PDF 隔离回归](PDF_MIXED_273_CASE.md#合并回归两本书的重排字号和页码互不串用)，不把历史单书证据拓宽。
+
+## 09:35 Share/系统打开的下一阶段静态草案
+
+在本地 Files 合并候选原生测试排队期间，单独准备 [Share 与系统打开草案](../../ci/share-route-draft/README.md)。准确四路径补丁 SHA-256 `e1b8a8468ff22b9c3410a2358a1df9c9c322a959c98c9b97490d88c5f7dd1a5d`，只有合并后确切源才能应用。统一四种类型映射和大小上限，真实 provider 只能选择一种明确支持类型，不再用数组第一项推断格式；扩展名与声明冲突、缺失且无可靠类型、泛型或歧义拒收。单附件 Share activation 与系统文件类型声明对齐，保留现有 onOpenURL 和 copy 入口。静态补丁、前后像、配置与额外差异拒绝通过；Swift 宿主测试代码已准备但未执行，实际 Share / Open In 仍待分阶段 native 门槛，无正式产品修改。

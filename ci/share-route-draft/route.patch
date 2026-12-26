@@ -1,0 +1,147 @@
+diff --git a/Config/Inbox.swift b/Config/Inbox.swift
+index 0e6f368..75cc637 100644
+--- a/Config/Inbox.swift
++++ b/Config/Inbox.swift
+@@ -1,21 +1,75 @@
+ import Foundation
++import UniformTypeIdentifiers
+ 
+ enum BookInbox {
+-    static let types = ["org.idpf.epub-container", "public.plain-text"]
++    enum Format: String, CaseIterable, Hashable {
++        case epub, txt, pdf, docx
++
++        var typeIdentifier: String {
++            switch self {
++            case .epub: return "org.idpf.epub-container"
++            case .txt: return "public.plain-text"
++            case .pdf: return "com.adobe.pdf"
++            case .docx: return "org.openxmlformats.wordprocessingml.document"
++            }
++        }
++
++        var acceptedIdentifiers: [String] {
++            if self == .txt {
++                return [typeIdentifier, "public.utf8-plain-text", "public.utf16-plain-text",
++                        "public.utf16-external-plain-text"]
++            }
++            return [typeIdentifier]
++        }
++
++        var maxBytes: Int { (self == .epub || self == .pdf ? 128 : 8) << 20 }
++    }
++
++    static let types = Format.allCases.map(\.typeIdentifier)
++
++    // A provider may advertise both a broad file URL and one exact format.
++    // Reject two distinct supported formats rather than choosing by array order.
++    static func shareType(_ identifiers: [String]) -> (format: Format, identifier: String)? {
++        let available = Set(identifiers)
++        let formats = Format.allCases.filter { $0.acceptedIdentifiers.contains(where: available.contains) }
++        guard formats.count == 1, let format = formats.first,
++              let identifier = format.acceptedIdentifiers.first(where: available.contains)
++        else { return nil }
++        return (format, identifier)
++    }
++
++    // Existing explicit extensions remain authoritative only in the local/OS
++    // URL case. Sharing a differently named file cannot silently change type.
++    static func resolveFormat(suffix: String, declared: Format?) -> Format? {
++        if suffix.isEmpty { return declared }
++        guard let actual = Format(rawValue: suffix.lowercased()),
++              declared == nil || declared == actual else { return nil }
++        return actual
++    }
+     static var folder: URL? {
+         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.jin.duoreader")?
+             .appendingPathComponent("BookInbox", isDirectory: true)
+     }
+ 
+     // Copy while the provider's temporary URL is still valid. Publish only complete files.
+-    static func stage(_ source: URL, into folder: URL, fallback: String? = nil) throws -> URL {
+-        let ext = source.pathExtension.isEmpty ? (fallback ?? "") : source.pathExtension.lowercased()
+-        guard source.isFileURL, ["txt", "epub", "pdf", "docx"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
++    static func stage(_ source: URL, into folder: URL, declared: Format? = nil) throws -> URL {
++        guard source.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
+         let scope = source.startAccessingSecurityScopedResource()
+         defer { if scope { source.stopAccessingSecurityScopedResource() } }
++        // For extensionless OS-open URLs, accept only a known exact resource
++        // identifier, not arbitrary .data or a guessed default extension.
++        var hint = declared
++        if source.pathExtension.isEmpty, hint == nil,
++           let type = try? source.resourceValues(forKeys: [.contentTypeKey]).contentType {
++            hint = shareType([type.identifier])?.format
++        }
++        guard let format = resolveFormat(suffix: source.pathExtension, declared: hint) else {
++            throw CocoaError(.fileReadUnsupportedScheme)
++        }
++        let ext = format.rawValue
+         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+         guard values.isRegularFile == true, values.isSymbolicLink != true,
+-              let size = values.fileSize, size > 0, size <= (["epub", "pdf"].contains(ext) ? 128 : 8) << 20
++              let size = values.fileSize, size > 0, size <= format.maxBytes
+         else { throw CocoaError(.fileReadTooLarge) }
+         let fm = FileManager.default
+         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+index ad378ab..551b652 100644
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -47,8 +47,7 @@ struct ShelfDocumentPicker: UIViewControllerRepresentable {
+     func makeCoordinator() -> Coordinator { Coordinator(finish) }
+ 
+     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+-        var types = [UTType(filenameExtension: "epub") ?? .data, .plainText, .pdf]
+-        if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
++        let types = BookInbox.types.compactMap { UTType($0) }
+         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+         picker.allowsMultipleSelection = true
+         picker.delegate = context.coordinator
+diff --git a/Share/ShareViewController.swift b/Share/ShareViewController.swift
+index 1575904..fcbb942 100644
+--- a/Share/ShareViewController.swift
++++ b/Share/ShareViewController.swift
+@@ -26,17 +26,17 @@ final class ShareViewController: UIViewController {
+         ])
+         let items = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
+         guard items.count == 1, let provider = items.first, let folder = BookInbox.folder,
+-              let type = BookInbox.types.first(where: { provider.hasItemConformingToTypeIdentifier($0) })
++              let type = BookInbox.shareType(provider.registeredTypeIdentifiers)
+         else { show(false); return }
+-        provider.loadFileRepresentation(forTypeIdentifier: type) { [weak self] url, _ in
+-            let staged = url.flatMap { try? BookInbox.stage($0, into: folder, fallback: type == BookInbox.types[0] ? "epub" : "txt") }
++        provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { [weak self] url, error in
++            let staged = (error == nil ? url : nil).flatMap { try? BookInbox.stage($0, into: folder, declared: type.format) }
+             DispatchQueue.main.async { self?.show(staged != nil) }
+         }
+     }
+ 
+     private func show(_ ok: Bool) {
+         accepted = ok
+-        status.text = ok ? "图书已接收。打开知树阅读后自动入馆。" : "无法接收。请将 EPUB 或 TXT 存到「文件」，通过书架导入。"
++        status.text = ok ? "图书已接收。打开知树阅读后自动入馆。" : "无法接收。请将 EPUB、TXT、PDF 或 DOCX 存到「文件」，通过书架导入。"
+         done.isEnabled = true
+     }
+     @objc private func finish() {
+diff --git a/project.yml b/project.yml
+index 47d92dc..207090d 100644
+--- a/project.yml
++++ b/project.yml
+@@ -33,7 +33,7 @@ targets:
+           - CFBundleTypeName: Electronic Book
+             CFBundleTypeRole: Viewer
+             LSHandlerRank: Alternate
+-            LSItemContentTypes: [org.idpf.epub-container, public.plain-text]
++            LSItemContentTypes: [org.idpf.epub-container, public.plain-text, com.adobe.pdf, org.openxmlformats.wordprocessingml.document]
+     sources:
+       - Config/Inbox.swift
+       - path: DuoReader
+@@ -77,7 +77,7 @@ targets:
+           NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+           NSExtensionAttributes:
+             NSExtensionActivationRule: >-
+-              extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, $item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.idpf.epub-container" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count == 1).@count == 1
++              extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, $item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.idpf.epub-container" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "org.openxmlformats.wordprocessingml.document").@count == 1).@count == 1
+   DuoReaderUITests:
+     type: bundle.ui-testing
+     platform: iOS
