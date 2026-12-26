@@ -63,3 +63,37 @@ exact source and Bash, lock/stale post-fsync rejection, actual cleanup
 first, synthetic successful strict once and failure cases, private ledger
 digest/marker negative fixtures, source-only workflow body and isolated -I
 CLI import smoke. Synthetic proof is not native evidence.
+
+## V2 independent safety review corrections
+
+The strict phase's admission is not enough to publish a completion marker:
+sample the monotonic clock immediately before invocation, after the actual
+strict return, and again immediately before the paired ledger/OK append.
+Completion must fit BOTH the admitted strict row's full allowance and active
+phase cutoff. A late strict return fails even when its native/encoded sample
+checks succeeded. This is a cooperative observation, not a hard-time
+guarantee; clock can cross a cutoff while logging or scheduling.
+
+Proof directory must be regular directory mode0700, and run.log must be
+regular single-link nofollow mode0600. Enforce prospective 8MiB cap,
+including exact ledger+OK bytes and a 16KiB returned original gate log
+reservation before strict. The exact original gate runs once, its returned
+output goes through private bounded log append; no native output exposed.
+Reject duplicate JSON keys in cleanup outcome (including conflicting true/
+false), fresh independent simulator inventory (including duplicate devices
+maps), and native phone identity. These were actual independently reproduced
+counterexamples against V1.
+
+Outer seal/upload remains deliberately unwired in this BODY-ONLY partial
+draft: exact activation generator/outer coordinator must independently check
+the remaining full seal and upload reservations and known cancellation at each
+boundary, reject late pass labeling or cancellation even if native strict
+passed, and preserve a failure receipt only if enough genuine proof exists
+and the seal/transfer can actually be attempted. Do not start full seal or
+upload after admission denial or claim provider hard cancellation recoverable.
+The historical ciphertext seal itself is unchanged; this draft does not
+assert an enforced seal/upload deadline or cancellation monitor.
+
+10 offline tests pass (original six plus strict-return >strict allowance
+and >active cutoff, mode0644/parent0755/prospective cap, duplicate cleanup
+fields, duplicate fresh devices mapping and duplicate phone UUID).

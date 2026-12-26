@@ -32,9 +32,10 @@ class CoordinatorTests(unittest.TestCase):
             stage.access(root,self.a,ledger,"admit",phase,clock=lambda:101)
             if phase=="create":stage.access(root,self.a,ledger,"register",UUID,clock=lambda:101)
         stage.access(root,self.a,ledger,"cleanup",UUID,clock=lambda:102)
-        proof=root/"citation-proof";proof.mkdir()
+        proof=root/"citation-proof";proof.mkdir(mode=0o700)
         (proof/"phone.json").write_text(json.dumps(dict(udid=UUID,case=c.CASE,runtime=c.RUNTIME)))
         (proof/"run.log").write_text('D09_CLEANUP {"cleanupConfirmed":true}\n')
+        (proof/"run.log").chmod(0o600)
         return root,ledger
 
     def test_native_success_exact_absence_and_strict_once(self):
@@ -134,5 +135,56 @@ class CoordinatorTests(unittest.TestCase):
                     log.replace("D09 PDF_DEADLINE_COOPERATIVE_OK ","D09 PDF_DEADLINE_COOPERATIVE_OK 0")):
             (root/c.LOG).write_text(bad)
             with self.assertRaises(RuntimeError):evidence.verify(root)
+
+    def test_strict_completion_outside_admitted_and_active_cutoffs(self):
+        for late in (224., 8711.):
+            with self.subTest(late=late):
+                root,ledger=self.fixture()
+                clock=[103.]
+                calls=[]
+                def strict(r):
+                    calls.append(r)
+                    clock[0]=late
+                with self.assertRaisesRegex(RuntimeError,"strict completed outside"):
+                    c.finish(root,self.a,self.d,ledger,True,now=lambda:clock[0],
+                        query=lambda:{"devices":{c.RUNTIME:[]}},strict=strict)
+                self.assertEqual(calls,[root])
+                log=(root/c.LOG).read_text()
+                self.assertNotIn("D09 PDF_DEADLINE_COOPERATIVE_OK",log)
+                self.assertNotIn("D09 PDF_DEADLINE_LEDGER",log)
+
+    def test_private_log_mode_and_prospective_byte_limit(self):
+        root,ledger=self.fixture()
+        p=root/c.LOG
+        p.chmod(0o644)
+        with self.assertRaises(RuntimeError):c.append_log(root,"new")
+        self.assertNotIn("new",p.read_text())
+        p.chmod(0o600);p.write_bytes(b"x"*(c.MAX_LOG-1))
+        with self.assertRaises(RuntimeError):c.append_log(root,"new")
+        self.assertEqual(p.stat().st_size,c.MAX_LOG-1)
+        p.parent.chmod(0o755)
+        with self.assertRaises(RuntimeError):c.append_log(root,"x")
+
+    def test_duplicate_cleanup_result_rejected(self):
+        self.assertFalse(c.native_cleanup_ok('D09_CLEANUP {"cleanupConfirmed":false,"cleanupConfirmed":true}\n'))
+        root,ledger=self.fixture();calls=[]
+        (root/c.LOG).write_text('D09_CLEANUP {"cleanupConfirmed":false,"cleanupConfirmed":true}\n')
+        with self.assertRaises(RuntimeError):c.finish(root,self.a,self.d,ledger,True,now=lambda:103,
+            query=lambda:{"devices":{c.RUNTIME:[]}},strict=lambda r:calls.append(r))
+        self.assertEqual(calls,[])
+
+    def test_duplicate_device_inventory_mapping_rejected(self):
+        from unittest.mock import patch
+        raw=('{"devices":{"'+c.RUNTIME+'":[{"udid":"'+UUID+'"}]},'
+             '"devices":{"'+c.RUNTIME+'":[]}}').encode()
+        with patch.object(c.sp,"check_output",return_value=raw):
+            with self.assertRaisesRegex(RuntimeError,"duplicate JSON key"):c.fresh_inventory()
+        # Also refuse duplicate keys anywhere in phone receipt.
+        root,ledger=self.fixture();calls=[]
+        (root/"citation-proof/phone.json").write_text('{"udid":"'+UUID+'","udid":"'+UUID+
+             '","case":"'+c.CASE+'","runtime":"'+c.RUNTIME+'"}')
+        with self.assertRaises(RuntimeError):c.finish(root,self.a,self.d,ledger,True,now=lambda:103,
+            query=lambda:{"devices":{c.RUNTIME:[]}},strict=lambda r:calls.append(r))
+        self.assertEqual(calls,[])
 
 if __name__=="__main__":unittest.main()

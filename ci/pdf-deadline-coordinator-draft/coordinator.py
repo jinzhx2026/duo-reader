@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess as sp
 import sys
 import tempfile
@@ -23,6 +24,8 @@ PINS={ADMISSION:"e74b09d05775681fbcb75972dd82d9a8101209d309312a16ae522c77213e848
       CANDIDATE:"21d64d628ce2ad4b530926bf834949c0c717cd4fee8ec820b1d649f4bdead877"}
 DERIVED="925e8565daf77433cc6b227f70569690e2ccee2fff43f230c34e62913eb3a260"
 LOG=Path("citation-proof/run.log")
+MAX_LOG=8<<20
+MAX_GATE_OUTPUT=16<<10
 
 def require(ok,msg):
     if not ok:raise RuntimeError(msg)
@@ -39,16 +42,43 @@ def load_module(root,path,name):
 def modules(root):
     return load_module(root,ADMISSION,"pdf_admission"),load_module(root,CANDIDATE,"pdf_picker")
 
+def unique_pairs(items):
+    result={}
+    for k,v in items:
+        require(k not in result,"duplicate JSON key")
+        result[k]=v
+    return result
+
+def log_fd(root,prospective=0,*,append=False):
+    p=root/LOG
+    parent=p.parent
+    require(parent.is_dir() and not parent.is_symlink() and stat.S_IMODE(parent.stat().st_mode)==0o700,
+            "private proof directory required")
+    require(type(prospective) is int and 0<=prospective<=MAX_LOG,"invalid log reservation")
+    flags=(os.O_WRONLY|os.O_APPEND if append else os.O_RDONLY)|os.O_NOFOLLOW|os.O_NONBLOCK
+    fd=os.open(p,flags)
+    try:
+        st=os.fstat(fd)
+        require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and stat.S_IMODE(st.st_mode)==0o600
+                and 0<=st.st_size<=MAX_LOG-prospective,"unsafe or full private run log")
+        return fd
+    except BaseException:
+        os.close(fd);raise
+
+def reserve_log(root,prospective):
+    fd=log_fd(root,prospective);os.close(fd)
+
+def append_bytes(root,data):
+    require(type(data) is bytes and data.endswith(b"\n"),"invalid private log append")
+    fd=log_fd(root,len(data),append=True)
+    with os.fdopen(fd,"ab") as out:
+        out.write(data)
+
 def append_log(root,line):
     # Never create or synthesize evidence if actual runner did not create it.
     p=root/LOG
-    if not p.exists():return
-    fd=os.open(p,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW|os.O_NONBLOCK)
-    with os.fdopen(fd,"ab") as out:
-        import stat
-        st=os.fstat(out.fileno())
-        require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=8<<20,"unsafe private run log")
-        out.write((line+"\n").encode())
+    if not p.exists() and not p.is_symlink():return
+    append_bytes(root,(line+"\n").encode())
 
 def ledger_rows(a,d,path):
     raw=d.regular(path,a.MAX_LEDGER)
@@ -61,27 +91,27 @@ def fresh_inventory():
     # A timeout is UNKNOWN, never proof of absence.
     raw=sp.check_output(["xcrun","simctl","list","devices","-j"],timeout=60)
     require(0<len(raw)<=8<<20,"invalid fresh inventory size")
-    return json.loads(raw)
+    return json.loads(raw,object_pairs_hook=unique_pairs)
 
 def native_cleanup_ok(log):
     rows=re.findall(r"(?m)^D09_CLEANUP (\{[^\n]+\})$",log)
     if len(rows)!=1:return False
     try:
-        row=json.loads(rows[0])
+        row=json.loads(rows[0],object_pairs_hook=unique_pairs)
         return isinstance(row,dict) and row.get("cleanupConfirmed") is True
-    except (TypeError,ValueError):return False
+    except (TypeError,ValueError,RuntimeError):return False
 
 def gate(root):
-    # Existing strict gate is called once; wrapper does not run
-    # root_ready.run_disposable (which would duplicate it).
-    p=root/LOG
-    fd=os.open(p,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW|os.O_NONBLOCK)
-    with os.fdopen(fd,"ab") as log:
-        import stat
-        st=os.fstat(log.fileno())
-        require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=8<<20,"unsafe private original gate log")
-        sp.run(["python3","-I","-B","ci/d09_original_gate.py","--case",CASE],cwd=root,
-               stdout=log,stderr=sp.STDOUT,check=True)
+    # Preserve exact original gate once. Bound its *returned log output*
+    # before appending, not a claim its run time or temporary output is bounded.
+    reserve_log(root,MAX_GATE_OUTPUT)
+    with tempfile.TemporaryFile() as log:
+        proc=sp.run(["python3","-I","-B","ci/d09_original_gate.py","--case",CASE],cwd=root,
+                    stdout=log,stderr=sp.STDOUT,check=False)
+        log.seek(0);data=log.read(MAX_GATE_OUTPUT+1)
+    require(0<len(data)<=MAX_GATE_OUTPUT and data.endswith(b"\n"),"strict original log output missing/oversized")
+    append_bytes(root,data)
+    require(proc.returncode==0,"strict original gate failed")
 
 def finish(root,a,d,ledger,native_ok,*,now=time.monotonic,query=fresh_inventory,strict=gate):
     import stage
@@ -100,20 +130,36 @@ def finish(root,a,d,ledger,native_ok,*,now=time.monotonic,query=fresh_inventory,
     require(native_ok and not denied and index==len(a.PHASES)-1,"native or phase admission incomplete")
     log=d.regular(root/LOG,8<<20).decode(errors="replace")
     require(native_cleanup_ok(log),"original cleanup outcome missing/failed")
-    phone=json.loads(d.regular(root/"citation-proof/phone.json",4096))
+    phone=json.loads(d.regular(root/"citation-proof/phone.json",4096),object_pairs_hook=unique_pairs)
     require(a.exact_uuid(phone.get("udid"))==device and phone.get("case")==CASE and phone.get("runtime")==RUNTIME,
             "actual native receipt UUID/case/runtime mismatch")
     row=stage.access(root,a,ledger,"admit","strict",clock=now)
     require(row["kind"]=="admitted","strict original full phase allowance denied")
-    strict(root)
     final,raw=ledger_rows(a,d,ledger)
     _,index,uid,denied,clean,_=a.replay(root,final)
     require(index==len(a.PHASES) and uid==device and clean and not denied,"final admission ledger incomplete")
-    # This label is proof of cooperative admissions + actual normal
-    # successful native runner + independent exact absence + strict gate,
-    # not a hard bound or proof all descendant sessions were killed.
-    append_log(root,"D09 PDF_DEADLINE_LEDGER "+base64.b64encode(raw).decode("ascii"))
-    append_log(root,"D09 PDF_DEADLINE_COOPERATIVE_OK "+sha(raw))
+    # Reserve both complete ledger+OK append and exact original gate output
+    # before invoking it. Append the success pair together only after the
+    # actual gate returns and all cooperative cutoffs still hold.
+    packet=("D09 PDF_DEADLINE_LEDGER "+base64.b64encode(raw).decode("ascii")+"\n"+
+            "D09 PDF_DEADLINE_COOPERATIVE_OK "+sha(raw)+"\n").encode()
+    reserve_log(root,len(packet)+MAX_GATE_OUTPUT)
+    cutoff=min(timeline.active_end,row["now"]+row["allowance"])
+    started=a.clock(now())
+    require(started>=row["now"] and started<=cutoff,"strict gate start outside admitted allowance")
+    # If intermediate reserve/log I/O consumed the phase allowance, do not
+    # launch strict with less than its full originally reviewed allowance.
+    require(a.decision(timeline,started,row["allowance"]),"strict gate full active allowance lost before launch")
+    strict(root)
+    completed=a.clock(now())
+    require(completed>=started and completed<=cutoff,"strict completed outside admitted allowance or active cutoff")
+    reserve_log(root,len(packet))
+    final_time=a.clock(now())
+    require(final_time>=completed and final_time<=cutoff,"strict success marker outside cooperative cutoff")
+    # This is not a hard-time guarantee: provider may interrupt the append
+    # or subsequent binder/seal. Seal/upload remain outer-owned reservations;
+    # no success if outer cancellation is known.
+    append_bytes(root,packet)
     return True
 
 def run(root,setup_start):
@@ -139,7 +185,8 @@ def run(root,setup_start):
         except (RuntimeError,ValueError,TypeError,KeyError,OSError,sp.SubprocessError) as e:
             # Actual partially emitted evidence remains untouched except a
             # bounded private failure classification; never fabricate receipt.
-            append_log(root,"D09 PDF_DEADLINE_COOPERATIVE_FAILED "+type(e).__name__)
+            try:append_log(root,"D09 PDF_DEADLINE_COOPERATIVE_FAILED "+type(e).__name__)
+            except (OSError,RuntimeError):pass
             return False
 
 def main():

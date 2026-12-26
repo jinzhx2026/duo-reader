@@ -727,3 +727,9 @@ PDF新休眠协调器独立二审确认原锁/清理顺序已修，但复现四�
 ### 22:10 DOCX 隔离原生runner源码（2026-12-26）
 
 新增 `ci/docx-anchor-native-draft` 三文件，只做独立runner/support源码与3项离线测试，根复验及Bash语法通过。实际 Mac parser report先于干净detached准备，早期真实日志独立私有临时路径、完成准备后进入proof，保持原数据与精确报告摘要/JSON私下绑定；精确预编译解码器先于新sim，实际原生summary先于collector，严格原片gate一次，实际parser/二进制/UI/原件/持久化和cleanup门槛保留。未来新工作流须精确固定inputs/原始采样 gate / 加密接收绑定并实际验证；当前未编译Swift/未执行Mac、不改变正式产品。仍仅一个免费原生任务，TXT模态回归继续执行。
+
+### 22:12 PDF二审四反例已修复；DOCX新独立入口准备（2026-12-26）
+
+休眠 `ci/pdf-deadline-coordinator-draft` V2仅README、coordinator与测试更新，真实原runner transform和原cleanup顺序保持原样。严格完成时间要求既不超过所准入完整阶段时间也不超过active_end，迟到不能写成功；私有0600单链接run.log、0700目录，预约及追加后8MiB容量严格；cleanup/原生phone/inventory重复JSON键拒绝，实际旧四反例修复。10项离线根复验与独立二审全过。仍未连接真实外层 seal/upload 预算及已知取消状态，须独立保留真实剩余时间、明确禁止迟到PASS发布、真实失败封存仅在已有证据且预算允许，记录完成/界限时钟。不可激活，不能承诺硬终止恢复。
+
+DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wiring.py}`，独立实际来源与临时仅fixture提交上实测82 pins、七祖先，实际浅128前置及旧深度/mixed拒绝，包括历史88+DOCX12+runner3=103项离线全部通过。新独立 .github/workflows/duo-docx-anchor-long-d09.yml，准确消息 `Verify actual long DOCX nonzero semantic restoration [duo-docx-anchor-long]`，仅以后真实最新父提交再生成、检查实际历史深度（需要256时采用原设计）；新独立密文回执，不重写旧DOCX结果。当前未编译Swift/未执行云Mac、未改正式产品或当前TXT任务。根另外复验三项runner tests。
