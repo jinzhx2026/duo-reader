@@ -354,3 +354,7 @@ DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批�
 在 09:56 验收后平台再次完全清空临时工作区。此次从用户授权私有文件库独立恢复同一身份和同一 PDF 加密 ZIP（新目录、原始 SHA-256 一致），重新安装经 SHA 核对的加密工具后，实测认证解密 run/commit、所有内部文件及原始回执通过，确认不再依赖临时工作区存活。没有重新运行已通过 PDF，也未公开原片或身份。
 
 正式开发分支合并产品 `1cede001a6f0767e31b81f4980e47b206ff31c60` 已核对精确六路径；新一轮 [51880958713](https://github.com/jinzhx2026/duo-reader/actions/runs/51880958713) 使用准确合并产品，提交 `6c978d9cae95d571307b01736656dc06a768fb42` 只新增 EPUB 工作流。22+9+13 项离线回归、源后像、输入 SHA、YAML/Bash、实际组合 prepare 已通过，仍等待唯一免费 27.3 Mac 分配。该批测试真实导入两 spine 顺序、非零段落重开、字节和馆藏；尚无实际结果。后续 TXT、DOCX、取消与 PDF 双书仍按序，不另抢并行 Mac。
+
+### 10:19 EPUB 首轮未获免费 Mac（2026-12-26）
+
+[51880958713](https://github.com/jinzhx2026/duo-reader/actions/runs/51880958713) 已终止；作业 160399941568 状态 completed、conclusion cancelled、steps:null，整个 run failure，零 artifact。没有设备分配、构建、XCTest 或原片，因此不记产品通过或失败；准确集成源和已准备的 EPUB 用例仍不变。保留既有 PDF/TXT/DOCX 证据，等待下一合理免费 Mac 窗口单次重新绑定，不改原生版本或付费、不并发重复占用。
