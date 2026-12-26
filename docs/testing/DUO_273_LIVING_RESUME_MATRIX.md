@@ -82,3 +82,7 @@
 - [51987691904](https://github.com/jinzhx2026/duo-reader/actions/runs/51987691904) job160738466768 实际Mac Setup成功、Verify and encrypt执行中。精确激活3d093c8e209da4e3058379ac5f5c7ed16027f483/tree4e11bdb64820af0f1f7658fb20864fb2f3c6f614，唯一 .github/workflows/duo-a03-geometry-phone-decoder-preflight.yml SHA256 fc533a66357c12d4331881d127e98021fc42c2022dbe30580c290e6f2b561f95。实际phone-only LTR/RTL、AX真实命中和页锚/未缩放几何、同次两原片严格采样与私下核验，未有本次结论，不证明真实Duo铰链。禁止同时领另一云Mac。
 - D10 V5 ci/archive-live-generated-v5-draft 独立源候选：生成前严格旧scope，实际两个XcodeGen后至两个build前只允许准确两份已知生成plist，原字节大小、语义、重复键、实际PBX lexical references（不冒充完整PBX设置解析）、原源码摘要和文件目录严格集；实际两个build后重复核验。D10实际V4差异路径未知，不宣称历史已证明。独立V5成功回执要求两份实际生成阶段记录、source-manifest与实际created UUID/时间及原片阶段顺序交叉绑定；失败仅可选有效prefix，旧V4真实异常绑定、精确cleanup和正向原片门槛不改。根25项新离线通过，代理实际浅256旧121+新25合计146通过，无本轮实际Mac或UI。后续新独立V5工作流受唯一native lease控制。
 - V5 独立新入口 ci/archive-live-workflow-v5-draft：根/代理实际浅256本地完整146项、三次CLEAN和规范临时根预检，旧V4 121项及阶段标记和原生工具链/原片/清理门槛字节保持；追加新25、精确9文件与既有audit/gate依赖pin、唯一V5 sender/receipt和cipher SHA，深64和额外范围/错误父拒绝。休眠未激活，当前A03实际Mac执行中，下一native lease内才按实际终态重绑。
+
+## 02:30 增量（2026-12-27）
+
+- A03 [51987691904](https://github.com/jinzhx2026/duo-reader/actions/runs/51987691904) 实际普通iPhone17 27.3真实AX、LTR操作/设置往返/页锚1通过；RTL首次controls x328<实际要求366，XCTest1失败，无完整第二臂、严格原始PTS或checks。私密A03-GEO-1双摘要/原片独立解码通过，47/28帧，最大PTS间隔20.857/60.678秒，抽帧仅支持LTR稳定动作/RTL页右对齐并退到主页，不称原速连续或UI整体通过。专用设备严格清理已确认。明确候选为物理偏移→RTL逻辑转换，另验实际环境和原断言，先接独立D10 V5。
