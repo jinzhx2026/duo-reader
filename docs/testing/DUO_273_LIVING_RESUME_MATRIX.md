@@ -103,3 +103,7 @@
 - D10 V5 精确原片只读诊断补充：实际 2647 个原编码样本/decoded count，600 ticks/s，两个原编码 composition PTS 重复各1次（43852、43864），原始 frame PTS 无负跳变但不严格递增；单次负跳变为 FFmpeg best-effort 推断，不能冒充原始 PTS。DTS严格、独立完整解码仍不能替代原时间证据；不修复或重编码原片、不放宽门槛。另独立 D10 V6 ci/archive-live-callback-v6-draft 真正单一 bounded log stream、实际启动就绪、实际设备与安装二进制路径身份、保留原始流、拒绝遗漏/重复/错路径和未完成输出，原五阶段 ACK/旧生成物及原片 gate 不变。失败保留 raw bounded 流加密独立诊断，正向必须真实原流与所有 checkpoint/state 互相重放验证。根9/9新合成测试通过、独立代理再审通过；实际 macOS 27.3 NDJSON header/flush/退出行为尚未执行，未宣称已修复原生，无新激活。实际 A03 继续唯一共享Mac作业。
 - 独立 ci/d10-original-timestamp-draft 仅只读诊断工具：根实际5项合成测试及本次授权原片整数 ledger 对比执行，原编码与 raw decoded PTS 多重集完全一致、2647/2647、缺失或额外0、两个重复 raw/encoded ticks 一致，FFmpeg inferred 2228 与原值不同；诊断按预期退出1。正向原 AVFoundation 与 encoded gate 均不可替代；未改原片/产品/录制器或实际 native。本工具可用于下一次失败证据的准确分类，不重复跑旧成功用例。
 - D10 V6 独立休眠入口 ci/archive-live-workflow-v6-draft 使用实际 V5 workflow 模板、精确五文件 V6 source freeze 与旧146项前置及三次 CLEAN 原样，追加9项新合成专项和第四次 CLEAN；代理真实最新父浅256三项生成器测试全过，深64/额外路径/错误trigger/pin均拒绝。新唯一触发路径 .github/workflows/duo-d10-archive-live-callback-v6.yml；正式发车前必须重绑实际最新父且仅单一文件scope，真实新 V6 Mac/原片未验，A03仍为唯一共享免费作业。V6 新版本密文回执只保留 raw stream 私下加密，有效正向必须原结构和原片门槛及真实 stream/state 互相绑定，不能由旧 V5 回执或本地测试替代。
+
+## 03:12 后独立功能推进（2026-12-27）
+
+- F04 ci/f04-native-35-draft 已精确绑定 final35 product postimages、实际 134 prepared source rows，6 个仅模拟器诊断 delta；复用历史真实 CollectionStore/VolumeSnapshot seed 与确定性自制 EPUB，并非 Files 真实导入证据。分别准备真实损坏/重复决定无法撤销时隐藏旧分组、恢复后实际撤销，以及 #410 建议列表开着直接中断重开（无正常关闭代替）。每例独立新设备；重启核实际原件、目录、原阅读记录及非零段落、确认状态。根独立6项实际源码检查通过；无新 Swift 编译/UI/真实回执，须独立 runner/严格录屏和清理，不重标 #410。

@@ -1,0 +1,86 @@
+import SwiftUI
+import CryptoKit
+
+// Dedicated simulator diagnostic only. Exactly historical actual stored
+// evidence seeding, followed by actual formal LibraryView and CitationBrowser.
+// No production launch path, no synthetic store or synthetic navigation.
+enum F04AcceptanceSeed {
+    private static let left = Data(base64Encoded: "__LEFT__")!
+    private static let right = Data(base64Encoded: "__RIGHT__")!
+__EXACT_SEED_FUNCTIONS__
+}
+
+struct F04AcceptanceFixture: View {
+    @EnvironmentObject private var collection: CollectionStore
+    @State private var ready = false
+    @State private var finished = false
+    @State private var hall: Date?
+    @State private var returning: Book?
+
+    @MainActor private func snapshot() throws -> [String: Data] {
+        // Actual original bytes, catalog bytes and serialized record/anchor.
+        // Neither confirmation nor grouping may mutate any of them.
+        let folder = collection.citationDecisionFile.deletingLastPathComponent()
+        precondition(folder.lastPathComponent == "IsolatedF04Invalid")
+        precondition(collection.index.volumes.count == 2 && collection.index.bin.isEmpty)
+        let store = UserDefaults.standard
+        var saved: [String: Data] = ["catalog": try Data(contentsOf: folder.appendingPathComponent("index.json"))]
+        for book in collection.index.volumes {
+            let key = book.storageKey
+            let bytes = try Data(contentsOf: collection.url(book))
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            precondition(digest == book.id)
+            saved[key + ".source"] = bytes
+            saved[key] = store.data(forKey: key)!
+            precondition(store.integer(forKey: key + ".paragraph") == 1)
+            saved[key + ".paragraph"] = Data(String(describing: store.object(forKey: key + ".paragraph")).utf8)
+        }
+        precondition(saved.count == 7)
+        return saved
+    }
+
+    @MainActor private func prepare() async {
+        do {
+            precondition(ProcessInfo.processInfo.arguments.contains("-f04AcceptanceFixture"))
+            let args = ProcessInfo.processInfo.arguments
+            let path = URL.documentsDirectory.appendingPathComponent("f04-acceptance-before.plist")
+            let seed = args.contains("-f04Invalid")
+            let resume = args.contains("-f04ResumeDecision")
+            let after = args.contains("-f04After")
+            precondition([seed, resume, after].filter { $0 }.count == 1)
+            if seed {
+                precondition(!FileManager.default.fileExists(atPath: path.path))
+                precondition(!FileManager.default.fileExists(atPath: collection.citationDecisionFile.path))
+                try F04AcceptanceSeed.seed(collection)
+            }
+            let saved = try snapshot()
+            if seed { try PropertyListEncoder().encode(saved).write(to: path, options: .withoutOverwriting) }
+            else {
+                let prior = try PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: path))
+                precondition(prior == saved, "F04 original/index/records/anchor changed")
+            }
+            if after {
+                // Actual independent product decision read, no fallback/fake.
+                let suggestions = await CitationReview.review(in: collection)
+                let pairs = suggestions.filter { $0.relation == .alias }
+                precondition(pairs.count == 1)
+                let actual = try collection.readCitationDecisions()
+                precondition(actual.count == 1)
+                precondition(actual.first?.basis == CitationDecision(pairs[0]) && actual.first?.display == nil)
+                finished = true
+                print("F04 ACTUAL PERSISTED ORIGINAL RECORD ANCHOR DECISION PASS")
+            } else { ready = true }
+        } catch { preconditionFailure("F04 acceptance fixture failure: \(error)") }
+    }
+    var body: some View {
+        Group {
+            if finished {
+                Text("Progress verified").accessibilityIdentifier("citation-unchanged")
+            } else if ready {
+                LibraryView(arriving: false, hallReady: $hall, reading: false, returning: $returning) { _, _ in
+                    preconditionFailure("Read-only citation entered the reader")
+                }
+            } else { ProgressView().task { await prepare() } }
+        }
+    }
+}
