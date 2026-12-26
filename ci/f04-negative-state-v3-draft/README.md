@@ -1,0 +1,3 @@
+# Dormant F04 negative V3
+The shared prepared manifest returns Python tuple `cases`; persisted JSON necessarily decodes that to a list. V2's direct Python equality therefore rejects actual structurally valid evidence. V3 binds the exact negative V2 state and ACK corrections and exactly one source-level comparison change in the pinned V1 transport: canonical JSON equality, preserving every field, array order, and value. New F04-NEGATIVE-3 identity; old receipt cannot be relabeled. Same seeded negative native lifecycle, strict encoder metadata and cleanup, no #410 interrupted case or Files claim.
+Synthetic full evaluator and independent replay only: umask 077; python3 -I -B -m unittest discover -s ci/f04-negative-state-v3-draft -v
