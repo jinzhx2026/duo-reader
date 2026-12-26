@@ -630,3 +630,11 @@ CI 整体 FAIL：真实 UI 后 `swiftc -O ci/phone_decode.swift` 编译超过120
 下一唯一正式云机 [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741)，精确 `edd3593481157208907f8531751e1526a4a4e43d` job160580170859 queued；单新增独立 EPUB 回归入口、61固定输入、88项离线和真实浅128 preflight。无重型 AX 观察器、原始60秒预算实际阶段 readiness→原 isHittable和正常 tap→非零结果不滚动；相同精确 decoder 先 bounded300秒编译后开始实际 sim、同一二进制/源/工具链、420秒原样解码、严格原始 gate 一次和完整 seal；产品五路径不变。编译前置不解决已观察到重复 PTS，不宣称此次 UI 或证据已通过。
 
 并行：`466f14c8b6797588f83234f1830b2b4a3c2efa52` EPUB 阶段/预编译候选、`0c39a0b15786606d7b10b4baec3dede026a048c9` 精确休眠生成器已保存；`7b987458830cab226d9e69af5c2477dd8e175288` 真实 TXT 同句/批注专用语义根候选四文件仅改变生成测试的旧误判根帮助和两调用点，保持原成功语义、真实独立 Save/reader、原文字/段落/批注/存储revision和严格原片，5+6+9项离线检查通过，原生未验。另准备固定样书真实星图开启时折回→展开保同句的独立最小用例，不重做旧已证轨迹。所有工作只用现有开发分支，未更改正式产品或重复分配 Mac。
+
+### 19:00 原生 EPUB 已获分配，三项独立离线推进（2026-12-26）
+
+[51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741) job160580170859 已完成 Set up job，Verify and encrypt 正执行。未收到真实 UI/录屏/原始样本或密文结果，唯一免费共享 Mac。
+
+- `c8a76b1707ebcdedc4a5dbaa999b3d463a9b4d9b`：根据真实双 PDF 第二 picker 从本机目录误退 Browse 的原片，`ci/pdf-dual-picker-draft` 仅修订一次性 XCTest per-document 根就绪；已打开本机目录/文件尚在加载不离开，只有真正 Recents/Shared 才允许 Browse，真实 Locations 本机行导航，保存原来真正的两个选择、四次归架观察及双书页/模式/重开。可选同精确 Swift decoder 预编译（300秒/420秒）；严格原始 gate 一次，6+9项离线通过。独立新一次性激活入口准备中，无原生结论。
+- `a1ed18f08819fa9da547323bb69d25554ddf2ded`：独立同句与批注的语义 File readiness 生成器 `ci/txt-passage-root-workflow-draft`，真实浅128/8项离线在最新父提交复跑通过，保持真实 Unicode 检索、第二段、实际出处点击、批注保存、实际存储 revision，严格原始、加密和真实 run/SHA 绑定。仅 seed-free 的新独立真实用例待验，不重新消耗已验单 TXT 导入。
+- `c436042af0d5649382435d63daa04d217c3b4b9c`：`ci/atlas-fold-native-draft` 六个隔离文件，真实固定样书第2页原句、实际 Duo 展开左 Atlas/右原句、Atlas 仍可见时真实折回、外屏同句/面板消失、再展开双页原句和实际打开/关闭 Atlas 的独立候选，18项离线门槛通过。Swift编译和真实双屏 capture 尚无证据；需要独立准确的一次性成对 host，不能套用既有不对应旧单Atlas/旧TXT transition 回执。仅测试源/严格原片 gate 组件，当前无 runner/验收宣称。
