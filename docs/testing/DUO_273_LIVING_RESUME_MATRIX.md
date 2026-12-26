@@ -56,3 +56,8 @@
 ## 01:30 增量状态（2026-12-27）
 
 - D10 [51981046004](https://github.com/jinzhx2026/duo-reader/actions/runs/51981046004) 实际85项Mac前置回归全部通过、工作区干净；真实失败回执认证、127文件准备后像与根独立重建完全匹配、专用设备UUID清理确认。失败位于create确认之后至created记账前，未编译/boot/真实UI/原片。仅对无匹配追加有界确认和真实私有失败取证候选，错误身份不放宽。旧Mac异常仍未取得；不改历史红灯。第二批最终候选先转新的单次准确重绑定；三独立新产品候选仍待Swift/UI。
+
+## 01:35 当前唯一真实作业（2026-12-27）
+
+- [51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) job160725327245 已进入新的分配窗口，01:35仍queued/steps=null。准确激活 f3452710e0748055f2738935a79a9ad3752800af，单一新workflow .github/workflows/duo-second-batch-final-d07-e06-rebind.yml SHA256 0ae675c10b90ad1242666ecc7055005759371a049a9ee62d3a006aed15bcb2e9；原84输入、10组独立Swift fixture、30路径strict App及加密诊断原样，根真实新父浅256准备通过、浅128拒绝。当前不再派其他Mac、不修改正式产品、不把等待当作测试通过。
+- D10独立确切 created 事件重名修订和回归源码已在 0a21652dddb8946a859c07ae56058e17a595e86d 休眠，旧代码实际TypeError重现，新代码mock首次build调用和清理证明，根2+7项离线通过，未真实编译/UI。V4私密失败取证、cipher SHA与独立workflow正在并行审查；不绕过当前唯一任务。
