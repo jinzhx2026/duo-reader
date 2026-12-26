@@ -70,3 +70,4 @@
 ## 01:49 当前唯一真实原生作业（2026-12-27）
 
 - [51985163391](https://github.com/jinzhx2026/duo-reader/actions/runs/51985163391) job160730441246 queued/steps=null；精确激活8a10d83ba17c743df801d50c269ecde4689b5c1e/treeae090e667723f2158c23df5274514ae8097490b6，唯一 .github/workflows/duo-d10-archive-live-structural-v4.yml SHA256 4c5420ea2b05de9f4061e6eaeb44422b477469f4057aa62459cff83cbf11b8fc。根对实际最新父完成深256完整121项离线预检及错误scope/深64反例，V4确切事件修订+独立加密失败诊断；没有本批真实Mac或UI结论。只派这一个免费Mac，成功后仍要同次原片/结构和私下光学验收。A03独立模拟过程调用审计无确定性缺陷，未实际native。第三批A06/E02/F04 34路径源码编译入口在其他代理独立准备，不纳入当前D10。
+- 第三批独立 ci/third-batch-compile-draft 精确复用已通过的f345271 84输入与30路径准备，E02→A06→F04有序到34路径，仅三处既有后像依赖。根3项实际浅256 source及独立执行控制离线检查通过，含F04原4项源码投影实际运行。未来仅E02及A06新实际Swift主机fixture和整App/扩展/XCTest及两plist严格审计；已通过前10组只引用历史，不再跑。F04真实CollectionStore依赖iOS原件验证，无可靠独立Mac fixture，不造fake store，保留UI独立真实验收。此仅休眠runner，不是第三批已编译、已激活或真实UI；D10/A03优先。
