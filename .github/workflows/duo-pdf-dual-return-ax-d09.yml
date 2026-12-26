@@ -1,0 +1,208 @@
+name: D09 actual dual PDF return AX diagnostic on iPhone 17
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-dual-return-ax-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '11a97c0dc744f38ca840ca50adb63fb844f46524' &&
+      github.event.head_commit.message == 'Observe actual dual PDF return accessibility without bypass [duo-pdf-dual-ax]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/d09.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/d09-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=128 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=11a97c0dc744f38ca840ca50adb63fb844f46524
+          test "$(git show -s --format=%P HEAD)" = "11a97c0dc744f38ca840ca50adb63fb844f46524"
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          git cat-file -e de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{commit}
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          cat > ../inputs <<'END'
+          c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
+          3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d  DuoReader/CollectionStore.swift
+          b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f  DuoReader/ImportedBook.swift
+          34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1  DuoReader/LibraryView.swift
+          8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3  DuoReader/PDFVolume.swift
+          baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89  DuoReader/PersonalShelf.swift
+          1c8fb9ea5d63ea7a702bafbbd38866579618d8de9e4b6c0d3a384ff5717b9cb8  DuoReader/ShelfView.swift
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          89838afd9b2c2aa3f9b7bf560aa0a97ffd6ff98f65cf27e006960f0bb0beefba  ci/d09/FilesCancelTests.swift
+          e8ec9338c4c210fe47fe383afc921001230d986f7a991cbebb0354e1de0449f0  ci/d09/FilesRootTests.swift
+          dcfad076edd44b9d914a2708ff05b874b7508b8e01e5827843aa2d9c171efcd5  ci/d09/copy-mode.patch
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          47888c906c13a5e7eea54e5bb23464bdc427d6249fdbd1a62f04afa17b1d1ed7  ci/d09/test_cancel.py
+          acc39d4f4c652ef622d0a5edb18eff918cc68a0f0f6f10eafc36315ff7df579c  ci/d09/test_cancel_picker_gate.py
+          a67254682b4a6a8116297326627505f21c03a59f89ec291c6f27a66ad7f96079  ci/d09/test_combined_gate.py
+          e77c7a969392d3b27611396a5832b2ed794f8937735df8b88c4ee4ce82646a96  ci/d09/test_d09.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          1057514e8ae62fd94c7deec1794ccd7d3ca63cab8dd3c81ee49fe6394e50910a  ci/epub-d09/Courier.swift
+          08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed  ci/epub-d09/EPUBRootTests.swift
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          ca12651d0c0934c5a1f2e2f677968c140d72cfc31134e41212ea06212e7de62a  ci/epub-d09/epub_d09.py
+          6c6503910d3f3c932f6febb590b46b244448af18b63b659c88737d3d5113d13a  ci/epub-d09/project.yml
+          d9497e74290ebc9b9c1333a517860d7c74f29485f86437a4b044951692de519b  ci/epub-d09/run.sh
+          fec9dd2ad112a6bd2874a2076cee0d5f6b2028550eedf9d17c0d6dc365731ce0  ci/epub-d09/test_build_fixture.py
+          a623341e5adc139dca950de40f2a30f29a4ceb41263b95b14f27d5a3d7064664  ci/epub-d09/test_epub_d09.py
+          cb2d06ab49e4edddd6d83d816f602251478467f7a4b172af74386f5b12d87972  ci/epub-d09/test_resume.py
+          110c40b66965209c4c19e470f6fb81ca18f59dd0dae9d8c020084c61efc6fddd  ci/epub-return-controls/README-observe.md
+          1adf21c0b5ccc6b27c51dc752bbd894d28a2ed6747ade7fd229ef0b6e5d3f02a  ci/epub-return-controls/README.md
+          040ed3d9f5c6410e41828ea06130a3d49d74daa1beb23c44e859d47c83a53d22  ci/epub-return-controls/controls.patch
+          9d0c015b7e1c55a51615cd0d07e79f92884230db016744f6c9ba1544d2a01274  ci/epub-return-controls/observe.py
+          02a8230102d1ce53921adbed10155fe203d23fccd457471ea1f626c2f53a465a  ci/epub-return-controls/test_observe.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          2a4a03ea411009c2b766be7ceb439c04e58672380b4334d941a9c97e5981b455  ci/format-candidates/rebase_copy.py
+          1c3c60039fc18d957a7d07d281b543a55133e061260aa0b3811a64dec9598e4e  ci/format-candidates/test_check.py
+          63d30811e761104cb9a8ee0fd2343c76293d4e859d2e6be52d532ae054806599  ci/format-candidates/test_combined.py
+          d5dda4bebfbcad5cd5dab5710178aa1ae2f3892faa8e2e66e39dc98595acfe3e  ci/format-candidates/test_rebase_copy.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          c02c9cdb50312eaf4c9c2d368bc941a03d0dbe8a9dfc23941eccb3dac9f3edcb  ci/pdf-d09/Courier.swift
+          a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5  ci/pdf-d09/HarborMixed.pdf
+          9f1d407ad2968803582e1f67c1a691b87bf5133872f39462205565f2d54b80ea  ci/pdf-d09/PDFRootTests.swift
+          e98b9c79422218fe800c845b32fa6f7285d5dab2eef6a089bd52ce8348e4ab78  ci/pdf-d09/pdf_d09.py
+          b0882f75e13f1fd926299508a7a931a8f12948ae1fcd4a6ed504f52f017d914c  ci/pdf-d09/project.yml
+          01dc3ae5b7b725d03c0fd08765b1c69c6738e2d04b56921d9ddabe9adba8ff28  ci/pdf-d09/run.sh
+          f4c1cefd27875e5bb7fc6fb03ccf8006049f5b543c539ae003604da21942c73c  ci/pdf-d09/test_pdf_d09.py
+          736eed7c6c91bf869ade4f194d2213a7d26617b04c71959c7a0c36486ff47e96  ci/pdf-dual-d09/Courier.swift
+          97c8c11e9c8cc817938dd3921778eac5626c84d0ea8d5d28ababcad7aa5bf77c  ci/pdf-dual-d09/PDFDualRootTests.swift
+          31e66e12a9d81f63a71fa2cfac3396926a78bae7a45c68c922077df224493181  ci/pdf-dual-d09/README-observe.md
+          a165f1d0b7a49fb422aefe29c16f3d5b4bb7181b00a36eb6a689779decdbb13e  ci/pdf-dual-d09/observe_return.py
+          dc960ea759a212d15508c92874bc714d566eb83eabb26cf169d22a37c8195ca5  ci/pdf-dual-d09/pdf_dual_d09.py
+          9a52e6732ad013aa1d81e87e96213c2d4359b06848a57bfa54e0e78dac8cb80f  ci/pdf-dual-d09/project.yml
+          2dcbf0d06e6ce2fd1d11e35e607748f728ccfded4a5a25367033d42b70ad3add  ci/pdf-dual-d09/run.sh
+          5bf2af94a5ac288e9e6613d61dbcad07c78c62df5c0aa269308a33e549df43db  ci/pdf-dual-d09/test_observe_return.py
+          17dd5a07ba2ab02d68dc601897e60f79fd45a50232f477e44b79b2b94c3f01a4  ci/pdf-dual-d09/test_pdf_dual_d09.py
+          be2db6b4e86b79c23ed28d7aa1ff575342ba60e0ea7da7a228f52ae41653ed57  ci/pdf-sdk273/Harbor-image.pdf.b64
+          b0ddd91d94c5e64681db193634f0bb1ee5f952abd0d61ee91247e6e3c90ed802  ci/pdf-sdk273/Harbor-text.pdf.b64
+          1de49ad0b239b6571b70287f623720776dc0b531532e0eca4248c9cc603fd1ae  ci/pdf-sdk273/PDF-76b6087.patch
+          c72c6a0502a8cd682d719507b87d1449f44a09aad781aa719edc14dba78fc877  ci/pdf-sdk273/check.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          b987f5af413090a8a13cb4816e66d6171565c53505bb8d1f0af9a71e87ea9ee8  ci/test_d09_original_gate.py
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          END
+          printf '%s\n' .github/workflows/duo-pdf-dual-return-ax-d09.yml > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-pdf-dual-return-ax-d09.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          shasum -a 256 -c ../inputs
+          python3 -I -B -m unittest discover -s ci/d09 -v 3>&-
+          python3 -I -B -m unittest discover -s ci/pdf-d09 -v 3>&-
+          python3 -I -B -m unittest discover -s ci/pdf-dual-d09 -v 3>&-
+          python3 -I -B -m unittest discover -s ci/format-candidates -v 3>&-
+          python3 -I -B ci/test_d09_original_gate.py -v 3>&-
+          test -z "$(find ci/d09 ci/pdf-d09 ci/pdf-dual-d09 ci/epub-d09 ci/epub-return-controls ci/format-candidates ci/pdf-sdk273 -type l -print)"
+          printf 'PDF_DUAL_AX_REGRESSIONS OK\n' >&3
+          phase=CANDIDATE
+          python3 -B ci/format-candidates/check_combined.py --repo . --ref "$GITHUB_SHA" --integrated 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          python3 -I -B - 3>&- <<'PY_COMBINED'
+          import sys
+          sys.path.insert(0, "ci/d09")
+          import d09
+          d09.verify_combined()
+          PY_COMBINED
+          printf 'CANDIDATE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/pdf-dual-d09/run.sh --hevc-return-ax 3>&- || result=fail
+          if [[ "$result" == pass ]]; then
+            python3 -I -B ci/d09_original_gate.py --case DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependent >> citation-proof/run.log 2>&1 3>&- || result=fail
+          fi
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/d09-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/d09-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/d09-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: d09-pdf-dual-ax-${{ github.run_id }}
+          path: ${{ runner.temp }}/d09-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/d09-failed"
