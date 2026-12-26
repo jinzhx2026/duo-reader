@@ -1,0 +1,109 @@
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -110,8 +110,17 @@
+         .contentShape(Rectangle())
+         .simultaneousGesture(turnGesture(window), including: flipDemo ? .none : .all)
+         .sensoryFeedback(trigger: pageImpact) { old, new in
+-            guard let intensity = new.feedbackIntensity(after: old, reduced: reducedLandingFeedback,
+-                                                       quiet: silentDesk) else { return nil }
++            let observedIntensity = new.feedbackIntensity(after: old, reduced: reducedLandingFeedback,
++                                                          quiet: silentDesk)
++            #if targetEnvironment(simulator)
++            logB08("feedback", [
++                "oldSequence": old.sequence, "newSequence": new.sequence,
++                "oldIntensity": old.intensity, "newIntensity": new.intensity,
++                "request": observedIntensity.map { $0 as Any } ?? NSNull(),
++                "reduced": reducedLandingFeedback, "quiet": silentDesk
++            ])
++            #endif
++            guard let intensity = observedIntensity else { return nil }
+             return .impact(weight: .light, intensity: intensity)
+         }
+         // Committing a turn must not depend on a particular display tick.
+@@ -121,6 +130,10 @@
+             let remaining = max(0, current.duration - Date().timeIntervalSince(current.start))
+             do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+             guard !Task.isCancelled, landing?.id == current.id else { return }
++            #if targetEnvironment(simulator)
++            let priorImpact = pageImpact
++            let priorPage = page
++            #endif
+             drag = 0
+             landing = nil
+             if let target = current.target {
+@@ -128,6 +141,16 @@
+                                                    quiet: silentDesk)
+                 page = target
+             }
++            #if targetEnvironment(simulator)
++            logB08("settled", [
++                "landing": current.id.uuidString,
++                "target": current.target.map { $0 as Any } ?? NSNull(),
++                "pageBefore": priorPage, "pageAfter": page,
++                "oldSequence": priorImpact.sequence, "newSequence": pageImpact.sequence,
++                "oldIntensity": priorImpact.intensity, "newIntensity": pageImpact.intensity,
++                "reduced": reducedLandingFeedback, "quiet": silentDesk
++            ])
++            #endif
+         }
+         .onChange(of: layout, initial: true) {
+             drag = 0
+@@ -173,13 +196,31 @@
+                 let releasedGrip = PageLanding.grip(start: value.startLocation, translation: value.translation,
+                                                     format: format, pickup: pickup)
+                 pickup = nil
+-                guard window.target(for: end) != nil else { drag = 0; return }
++                guard window.target(for: end) != nil else {
++                    #if targetEnvironment(simulator)
++                    logB08("boundary", [
++                        "base": window.base, "page": page, "from": Double(end),
++                        "projected": Double(projected), "target": NSNull(),
++                        "sequence": pageImpact.sequence, "intensity": pageImpact.intensity,
++                        "reduced": reducedLandingFeedback, "quiet": silentDesk
++                    ])
++                    #endif
++                    drag = 0; return
++                }
+                 grabYNorm = releasedGrip
+                 drag = end
+                 let release = PageLanding(start: Date(), from: end, projected: projected, window: window,
+                                           speed: format.turnSpeed(value.velocity, at: end), grip: releasedGrip)
+                 landing = release
+                 #if targetEnvironment(simulator)
++                logB08("release", [
++                    "landing": release.id.uuidString, "base": window.base, "page": page,
++                    "from": Double(release.from), "projected": Double(projected),
++                    "target": release.target.map { $0 as Any } ?? NSNull(),
++                    "grip": Double(release.releaseGrip), "speed": Double(release.releaseSpeedAlong),
++                    "sequence": pageImpact.sequence, "intensity": pageImpact.intensity,
++                    "reduced": reducedLandingFeedback, "quiet": silentDesk
++                ])
+                 if ProcessInfo.processInfo.arguments.contains("-turnAudit") {
+                     logTurn(window, release)
+                 }
+@@ -188,6 +229,25 @@
+     }
+ 
+     #if targetEnvironment(simulator)
++    // Passive, opt-in native diagnostic. Never mutate page, impact, motion,
++    // settings, release velocity or sensoryFeedback output.
++    private func logB08(_ phase: String, _ fields: [String: Any]) {
++        guard ProcessInfo.processInfo.arguments.contains("-b08ImpactAudit") else { return }
++        var row = fields
++        row["phase"] = phase
++        row["epoch"] = Date().timeIntervalSince1970
++        guard var data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]) else { return }
++        data.append(10)
++        let file = FileManager.default.temporaryDirectory.appendingPathComponent("b08-impact.jsonl")
++        if let handle = try? FileHandle(forWritingTo: file) {
++            defer { try? handle.close() }
++            _ = try? handle.seekToEnd()
++            try? handle.write(contentsOf: data)
++        } else {
++            try? data.write(to: file, options: .atomic)
++        }
++    }
++
+     private func logTurn(_ window: ReadingWindow, _ release: PageLanding) {
+         let leaf = TurningLeaf(base: window.base, spread: window.spread, backward: release.from < 0)
+         let reverse = leaf.back.flatMap { leafImages[$0] } ?? (window.spread ? nil : paperStock)
