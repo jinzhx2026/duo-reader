@@ -118,5 +118,23 @@ class CancelTests(unittest.TestCase):
                 d09.successful_cancel_checks(checks)
 
 
+    def test_cancel_hevc_keeps_exact_storage_and_pts(self):
+        with patch.object(d09, "OUT", self.proof):
+            self.complete()
+            with self.assertRaisesRegex(RuntimeError, "HEVC recorder"):
+                d09.validate(cancel_mode=True, hevc=True)
+            path = self.proof / "clips.jsonl"
+            rows = [json.loads(row) for row in path.read_text().splitlines()]
+            for row in rows:
+                if row["phase"] == "request":
+                    row["codec"] = "hevc"
+            path.write_text("\n".join(json.dumps(r) for r in rows))
+            d09.validate(cancel_mode=True, hevc=True)
+            with (self.proof / "pts.txt").open("a") as stream:
+                stream.write("\nNon-increasing PTS 02-import 12 10\n")
+            with self.assertRaisesRegex(RuntimeError, "non-increasing PTS"):
+                d09.validate(cancel_mode=True, hevc=True)
+
+
 if __name__=="__main__":
     unittest.main()

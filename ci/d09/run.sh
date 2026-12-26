@@ -12,6 +12,7 @@ case "${1:-default}" in
   --combined) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-combined ;;
   --combined-hevc) test "$#" = 1; python3 -I -B ci/d09/d09.py prepare-combined; capture=hevc ;;
   --combined-cancel) test "$#" = 1; suffix="-cancel"; python3 -I -B ci/d09/d09.py prepare-combined-cancel ;;
+  --combined-cancel-hevc) test "$#" = 1; suffix="-cancel"; python3 -I -B ci/d09/d09.py prepare-combined-cancel; capture=hevc ;;
   *) exit 2 ;;
 esac
 if [[ "$capture" = hevc ]]; then
@@ -106,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix="d09-decoder-") as folder:
     with open("citation-proof/pts.txt", "xb") as out:
         subprocess.run([str(decoder)], stdout=out, check=True, timeout=420)
 DECODE_HEVC
-  python3 -I -B ci/d09/d09.py validate-hevc
+  python3 -I -B ci/d09/d09.py "validate${suffix}-hevc"
   exit 0
 fi
 python3 -B - <<'DECODE_D09'

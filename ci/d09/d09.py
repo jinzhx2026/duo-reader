@@ -308,4 +308,5 @@ if __name__ == "__main__":
          "collect": collect, "validate": validate,
          "validate-hevc": lambda: validate(hevc=True),
          "collect-cancel": lambda: collect(cancel_mode=True),
-         "validate-cancel": lambda: validate(cancel_mode=True)}[sys.argv[1]]()
+         "validate-cancel": lambda: validate(cancel_mode=True),
+         "validate-cancel-hevc": lambda: validate(cancel_mode=True, hevc=True)}[sys.argv[1]]()
