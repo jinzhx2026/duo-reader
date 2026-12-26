@@ -1,0 +1,13 @@
+diff --git a/ci/archive-live-lifecycle-draft/lifecycle.py b/ci/archive-live-lifecycle-draft/lifecycle.py
+index be68bca..0566888 100644
+--- a/ci/archive-live-lifecycle-draft/lifecycle.py
++++ b/ci/archive-live-lifecycle-draft/lifecycle.py
+@@ -120,7 +120,7 @@ def diagnostic(repo,build,out):
+     need(not out.exists() and all(not out.is_relative_to(p) and not p.is_relative_to(out) for p in (repo,build)),'private disjoint output')
+     need(command(['xcodebuild','-version'])=='Xcode 27.3\nBuild version 27C47' and command(['xcrun','--sdk','iphonesimulator','--show-sdk-version'])=='27.3','toolchain drift')
+     h=module(repo,'ci/archive-live-host-draft/host.py');lease=h.DeviceLease();out.mkdir(mode=0o700);test=record=None;events=[];success=False
+-    def event(name,**kw):events.append(dict(event=name,epoch=time.time(),**kw))
++    def event(kind,**kw):events.append(dict(event=kind,epoch=time.time(),**kw))
+     def save(name,value):h.store(out,out/name,h.canonical(value),2<<20)
+     try:
+         manifest=prepare(repo,build);save('source-manifest.json',manifest)

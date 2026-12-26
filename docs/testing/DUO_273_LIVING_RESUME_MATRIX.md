@@ -52,3 +52,7 @@
 - F04分组确认故障、E01/E02连续版批注事务、A06导入书阅读设置三个独立产品候选已完成离线源码回归。E02与A06各自精确有序重基第二批30源码路径，单独各31路径；A06 ordered PersonalShelf post 6fd3aa06e6bb3034ab912571a79e82b068610d75b6c5af87cc2a4ad36147c926、LampSettings post 5da9baea3de96b7fffbec278d5d47ddeabfba6224f9ac9b2503ddd3e0e84d0ce、OwnedReadingAppearance 9e207478a21b06cda3102fe110722a10eb70083b22cbf7028d729268c3f6f57a，其余28路径精确不变，A03/D10安全区域与E07显式授权/回收逻辑保留。两种候选均未真正Swift编译/UI，不改原30路径门槛；实际组合32路径及F04另设显式验收。正式产品仍1cede001。
 - 根随后对精确第二批30路径在隔离副本实际依次应用E02 ordered、A06 ordered、F04三独立补丁，全部 git apply --check/实际应用/diff --check 成功，7个预期改动后像完全匹配，总共34产品路径。此仅源码组合可行性，不是Swift编译或产品验收，不改旧30路径gate或正式产品。
 - 按01:07最新测试手册增加规范临时根后每脚本固定名、UTC BEGIN/END、真实exit状态，以及校验后Python数字版本/平台/架构。全八组85项及git clean原断言不变；raw日志仍不公开，失败不进入原生。独立V2离线生成/别名回归及退出状态测试通过。
+
+## 01:30 增量状态（2026-12-27）
+
+- D10 [51981046004](https://github.com/jinzhx2026/duo-reader/actions/runs/51981046004) 实际85项Mac前置回归全部通过、工作区干净；真实失败回执认证、127文件准备后像与根独立重建完全匹配、专用设备UUID清理确认。失败位于create确认之后至created记账前，未编译/boot/真实UI/原片。仅对无匹配追加有界确认和真实私有失败取证候选，错误身份不放宽。旧Mac异常仍未取得；不改历史红灯。第二批最终候选先转新的单次准确重绑定；三独立新产品候选仍待Swift/UI。
