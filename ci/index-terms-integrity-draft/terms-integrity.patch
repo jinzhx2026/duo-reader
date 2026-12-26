@@ -1,0 +1,100 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+index bef5179..de5c7f1 100644
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -53,6 +53,7 @@ actor CollectionPassages {
+         flags.isExcludedFromBackup = true
+         try folder.setResourceValues(flags)
+         let index = try PassageIndex(file: file)
++        if force { try index.repairTermsOnRetry() }
+         let snapshots = try index.snapshots()
+         for key in snapshots.keys where books[key] == nil {
+             try Task.checkCancellation()
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+index ba62e13..2d2019a 100644
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -9,7 +9,7 @@ final class PassageIndex {
+         let paragraph: Int
+         let selection: NSRange   // UTF-16 within ImportedBook.paragraphs[paragraph]
+     }
+-    enum Failure: Error { case invalidInput, database(String) }
++    enum Failure: Error { case invalidInput, database(String), termsMismatch }
+     private var db: OpaquePointer!
+ 
+     init(file: URL) throws {
+@@ -149,6 +149,53 @@ final class PassageIndex {
+         }
+     }
+ 
++    // FTS5 external-content rank=1 verifies terms against passages, unlike
++    // rank=0 or SELECT COUNT(*) FROM terms. Only SQLITE_CORRUPT_VTAB (267)
++    // authorizes a terms rebuild, never ordinary IO/lock/readonly/interrupt.
++    private func verifyTerms() throws {
++        try Task.checkCancellation()
++        sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++        defer { sqlite3_progress_handler(db, 0, nil, nil) }
++        try statement("INSERT INTO terms(terms,rank) VALUES('integrity-check',1)") { stmt in
++            let code = sqlite3_step(stmt)
++            let extended = sqlite3_extended_errcode(db)
++            try Task.checkCancellation()
++            guard code == SQLITE_DONE else {
++                if extended == 267 { throw Failure.termsMismatch } // SQLITE_CORRUPT_VTAB
++                throw Failure.database(String(cString: sqlite3_errmsg(db)))
++            }
++        }
++    }
++
++    /// Only the explicit existing user retry may repair a confirmed mismatch.
++    func repairTermsOnRetry() throws {
++        do {
++            try verifyTerms()
++            return // Healthy cache: never rebuild.
++        } catch Failure.termsMismatch { }
++        try Task.checkCancellation()
++        try execute("BEGIN IMMEDIATE")
++        do {
++            // Recheck under the write transaction in case another connection
++            // has repaired it since the first observed mismatch.
++            do { try verifyTerms() }
++            catch Failure.termsMismatch {
++                try Task.checkCancellation()
++                sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++                defer { sqlite3_progress_handler(db, 0, nil, nil) }
++                try execute("INSERT INTO terms(terms) VALUES('rebuild')")
++                try Task.checkCancellation()
++            }
++            try verifyTerms()
++            try Task.checkCancellation()
++            try execute("COMMIT")
++        } catch {
++            try? execute("ROLLBACK")
++            try Task.checkCancellation()
++            throw error
++        }
++    }
++
+     /// One literal match per paragraph. Short Chinese words need the exact scan
+     /// because FTS5 trigrams cannot represent fewer than three Unicode scalars.
+     func find(_ phrase: String, limit: Int = 100) throws -> [Hit] {
+@@ -172,7 +219,7 @@ final class PassageIndex {
+         }
+         defer { if prefilter { sqlite3_progress_handler(db, 0, nil, nil) } }
+         sql += " ORDER BY book,pos"
+-        return try statement(sql) { stmt in
++        let hits = try statement(sql) { stmt in
+             try bind(stmt, args)
+             var results: [Hit] = []
+             while results.count < limit {
+@@ -191,5 +238,11 @@ final class PassageIndex {
+             }
+             return results
+         }
++        // Missing FTS terms can otherwise masquerade as a genuine zero hit
++        // even when every external-content row is present. Keep the normal
++        // literal/short scan unchanged. Positive partial hits are not audited
++        // by this targeted zero-result guard.
++        if !short && hits.isEmpty { try verifyTerms() }
++        return hits
+     }
+ }
