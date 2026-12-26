@@ -758,3 +758,7 @@ DOCX长文档新增休眠 `ci/docx-anchor-native-draft/{build_wiring.py,test_wir
 ### 22:35 精确新设备清理V2独立复验（2026-12-26）
 
 `ci/exact-uuid-cleanup-v2-draft` 最终冻结版独立修复五项反例：总时限后命令返回、清单缺失/未知无关行状态、无界输出、文本解码异常、清单解析后迟到与最终strict cutoff。真实本地子进程输出两流分别1MiB上限，严格解码并在预算允许时继续真实UUID删除/校验；期望runtime和实际所有已知状态/UUID唯一性、时间有限/不倒退/post-parse及最终检查，保留先前命令失败不被中性absence覆盖，任何异常不降低正式门槛。11项离线根复验、独立原五反例全部正确拒绝严格通过。目前只是独立休眠辅助，不修改旧证据或当前 Share 任务；未来 OS Open 独立入口需绑定真实成功的新device create、实际完整清单、错误/中性absence/严格结果以及真实原始gate和现有密文。无实际simctl执行、无启用。
+
+### 22:39 OS Open 独立冷启动及V2清理入口草案（2026-12-26）
+
+Share+短宿主帮助真实原生仍是独立任务，未混同OS Open。新休眠 `ci/os-open-cleanup-draft` 六个文件，路由真实系统 Open With/In、确切独立typed onOpenURL、唯一原始TXT入馆、新进程冷重开、实际两段原字与独立donor重读保持先前严格合同。只从真实sole create取得immutable UUID且在trap后私下注册，使用精确V2独立完整runtime/UUID清理，记录每个shutdown/delete/first check与中性absence，严格失败不能被后续absence改写；真实phone/run/case/runtime及boot freshness，私有有序cleanup marker、原始严格一次、来源revision和run/SHA binding及原ciphertext sealer保持。3 wrapper测试根复验，代理2 generator tests及实际浅克隆、错路径/触发/输入/深度拒绝通过（独立仅测试提交）；待此休眠提交后按真实最新父再次生成及预检。新唯一 .github/workflows/duo-os-open-txt-cold-cleanup-d09.yml，准确消息 `Verify actual OS Open With TXT and second cold persistence with exact UUID cleanup [duo-os-open-txt-cold-cleanup]`，不得与旧Open入口重复，不混Share宿主帮助。仍未编译/真机或实际OS动作验收，无正式产品改动，无新native触发。
