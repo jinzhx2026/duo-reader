@@ -4,14 +4,19 @@ out=citation-proof
 mkdir -m 700 "$out"
 exec >"$out/run.log" 2>&1
 capture=original
+observe=none
 case "${1:-default}" in
   default) test "$#" = 0 ;;
   --hevc) test "$#" = 1; capture=hevc ;;
+  --hevc-return-ax) test "$#" = 1; capture=hevc; observe=return-ax ;;
   *) exit 2 ;;
 esac
 python3 -I -B ci/pdf-dual-d09/pdf_dual_d09.py prepare
 if [[ "$capture" = hevc ]]; then
   python3 -I -B ci/epub-d09/epub_d09.py capture-hevc
+fi
+if [[ "$observe" = return-ax ]]; then
+  python3 -I -B ci/pdf-dual-d09/observe_return.py prepare
 fi
 xcodebuild -version > "$out/toolchain.txt"
 xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
@@ -59,6 +64,9 @@ set -- build/Build/Products/DuoReader*.xctestrun
 test "$#" = 1 && test -f "$1" || exit 1
 rc=0
 python3 -I -B ci/pdf-dual-d09/pdf_dual_d09.py record "$1" || rc=1
+if [[ "$observe" = return-ax ]]; then
+  python3 -I -B ci/pdf-dual-d09/observe_return.py collect || rc=1
+fi
 python3 -I -B ci/pdf-dual-d09/pdf_dual_d09.py collect || rc=1
 xcrun xcresulttool get test-results summary --path "$out/Phone.xcresult" > "$out/summary.json" || rc=1
 if [[ "$rc" != 0 ]]; then
