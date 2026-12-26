@@ -599,3 +599,12 @@ EPUB 51925440287 首次排队取消且无执行。间隔上述实际 H264 后重
 - `588a32a32a8d064379a059e6b1be5ff84cd417dd`：`ci/epub-ax-fresh-workflow-draft` 休眠生成器，另一个一次性的工作流和触发标记，旧 workflow、53 项含历史 workflow 的固定输入、原有专用 runner、实际 UI 断言、严格原始账本、密文接口与 attempt=1 门禁全部保留。真实浅128及78项离线检查、旧/新混合路径和输入漂移拒绝通过。仅在当前双PDF任务终止后按实际最新父提交重新生成/测试，不触发已被门禁跳过的旧 attempt。
 - `c8512515206968fec9a78eb79cc1dc2681dd0773`：依据 Apple [Device Hub](https://developer.apple.com/videos/play/wwdc2026/260/) 与 [Duo 27.1 开发者实测](https://foldhunt.com/guides/everything-your-agent-needs-for-iphone-duo/) 的 `devicectl device capture screen-record` 独立路径，建立 `ci/duo-devicectl-cap-probe-draft` 只读能力探测。安装版本帮助、精确27.3临时模拟器与原生LCD端口、独立受限JSON文件读取、大小/路径/硬软链接/重复字段/失败不重试等8项离线反例通过。实际27.3完整JSON字段、LCD跨API对应、捕获时钟和同步未证；当前程序**不录制**、永远不声明产品/录像通过，最多形成仅三项批准诊断文件的加密 FAIL 回执（合成已核验）。先检查真实环境，再决定是否值得独立25秒新原片能力试验；不是对旧片改码或时间轴修改。
 - 双 PDF [51930478441](https://github.com/jinzhx2026/duo-reader/actions/runs/51930478441) 18:00 检查仍排队，无实际结果。两条新工作流仅并行准备：Share/Open 冷持久性强证据独立激活、CoreDevice 只读能力短入口。待唯一免费任务终止后按依赖逐项推进，正式产品未变。
+
+### 18:08 双 PDF 未分配取消；全新 EPUB 诊断已获分配（2026-12-26）
+
+双 PDF 51930478441 job160558104952 completed/cancelled，steps null、日志404、artifact 空，未真正执行工具链或UI；不作产品结论，另准备独立新一次性入口，不重试既有 attempt==1 工作流。
+
+唯一下一共享 Mac 实际 [51932303080](https://github.com/jinzhx2026/duo-reader/actions/runs/51932303080)，精确 `138e749cc43a80818e361800340445b9682680fb`，job160563857719 已 in_progress 开始设置。新 EPUB 独立触发保留53项历史固定输入、最新父提交真实浅128及78项离线校验、严格原始账本和实际正常 AX 命中要求；同历史专用观察 runner，不改正式产品或共享代码。仅流程已开始，尚无 EPUB 功能或原始回执结论。
+
+- `60a8091632d1e1614215ce5a29a60e14fd4cd062` 只读 CoreDevice 一次性工作流休眠生成器：18分钟上限，精确已安装 help/SDK/runtime 闸门先于新建临时 Duo，独立编号清理确认或未确认，实际 device/display JSON 只在私下批准回执，永远保留 diagnostic FAIL、无 UI 或录像。13项离线与真实本地浅128预验通过，不占额外原生。
+- `bb6de5692867d6c3025f2be0a931f778dc62dce2` 只含 Share/Open 冷持久性两个独立精确工作流休眠生成器，单独实际路由/原件/第二次进程/唯一回调/强账本。8项离线含两条真实浅128 pre-toolchain、64拒绝、256选择及错入口/重放/范围/证据门禁对抗，已在最新父提交复跑。两条均不激活，后续只选一个单独原生。五正式产品路径不改。
