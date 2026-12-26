@@ -60,6 +60,64 @@ final class FilesRootTests: XCTestCase {
         XCTAssertTrue(atRoot(host, timeout: 12), stage + " missing local root title")
         mark(stage + "-root")
     }
+    // The remote Files sheet can draw white before its navigation controls
+    // enter the accessibility tree. Wait for those exact controls, not a
+    // fixed sleep, and never infer selection/return from the loading state.
+    private func readerRoot(_ host: XCUIApplication, _ stage: String) {
+        let began = ProcessInfo.processInfo.systemUptime
+        var deadline = began + 80
+        var phase = "initial-load"
+        var browsed = false
+        var enteredLocation = false
+        let location = host.cells.matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            local[0], local[1], local[2])).firstMatch
+        let locationButton = named(host.buttons, local)
+        let browse = named(host.buttons, ["Browse", "浏览"])
+        let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
+        func actionable(_ element: XCUIElement) -> Bool {
+            element.exists && element.isHittable && element.isEnabled
+        }
+        repeat {
+            if atRoot(host, timeout: 0) {
+                print("D09 picker root readiness", stage, ProcessInfo.processInfo.systemUptime - began)
+                mark(stage + "-root")
+                return
+            }
+            if !enteredLocation && actionable(location) {
+                mark(stage + "-device")
+                location.tap()
+                enteredLocation = true
+                phase = "location-transition"
+                deadline = ProcessInfo.processInfo.systemUptime + 40
+            } else if !enteredLocation && actionable(locationButton) {
+                mark(stage + "-location")
+                locationButton.tap()
+                enteredLocation = true
+                phase = "location-transition"
+                deadline = ProcessInfo.processInfo.systemUptime + 40
+            } else if !browsed && !enteredLocation {
+                if actionable(tab) {
+                    mark(stage + "-browse-tab")
+                    tab.tap()
+                    browsed = true
+                    phase = "browse-transition"
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
+                } else if actionable(browse) {
+                    mark(stage + "-browse")
+                    browse.tap()
+                    browsed = true
+                    phase = "browse-transition"
+                    deadline = ProcessInfo.processInfo.systemUptime + 45
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
+        print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began)
+        XCTFail(stage + "-system-picker root not ready: " + phase)
+    }
+
     private func document(_ host: XCUIApplication) -> XCUIElementQuery {
         // Exact basename, optional hidden extension and VoiceOver metadata.
         host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
@@ -117,22 +175,24 @@ final class FilesRootTests: XCTestCase {
             XCTAssertFalse(owned.exists)
             tap(localButton, "cancel-open-\(attempt)")
             XCTAssertTrue(reader.buttons["personal-close"].waitForNonExistence(timeout: 15))
-            root(reader, "cancel-\(attempt)")
+            readerRoot(reader, "cancel-\(attempt)")
             let item = document(reader).firstMatch
-            ready(item, "cancel-file-\(attempt)")
+            let fileWait = ProcessInfo.processInfo.systemUptime
+            ready(item, "cancel-file-\(attempt)", timeout: 60)
+            print("D09 picker file readiness", "cancel-\(attempt)", ProcessInfo.processInfo.systemUptime - fileWait)
             XCTAssertEqual(document(reader).count, 1)
             // Second round selects the file but never confirms Open.
             if attempt == 2 {
                 tap(item, "cancel-select-without-open")
                 let confirm = named(reader.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
-                ready(confirm, "cancel-confirm-visible")
+                ready(confirm, "cancel-confirm-visible", timeout: 35)
                 XCTAssertFalse(owned.exists)
             }
             let labels = ["Cancel", "Close", "Dismiss", "取消", "关闭"]
             let dismiss = reader.buttons.matching(NSPredicate(
                 format: "label IN %@ OR identifier IN %@", labels as NSArray, labels as NSArray))
             let close = dismiss.firstMatch
-            if !close.waitForExistence(timeout: 8) {
+            if !close.waitForExistence(timeout: 35) {
                 print("D09 cancellation hierarchy", String(reader.debugDescription.prefix(18_000)))
                 XCTFail("cancel-control-inaccessible")
                 return
