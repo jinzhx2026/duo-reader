@@ -22,6 +22,8 @@
 2. 无步骤、runner 未分配或无产物，只记「未运行」；不降版本、不以同一设置连投。拿到机器才记录 Xcode、iOS Simulator SDK、runtime 及设备是否可用，并确认 Metal 工具链。缺 runtime、缺 Metal、编译失败、启动失败分别记。不需要 27.3 的普通功能才允许在确认 27.3 不可用后做 27.2 补测；27.3 和 Duo 专项不算通过。Codemagic M2 仅在余额够、Pay-as-you-go 关闭且无重复运行时备用。
 3. 专项工作流常用一次性 push 门槛。重跑按钮可能被 `run_attempt == 1` 跳过。重新投前核对 workflow 中的分支、父 SHA、提交信息、文件白名单和 SHA；区分 workflow 提交与实际编译的产品 SHA。保持单工作及上述保护，不为过门禁而取消校验。若分支已变，重新核对，不强推。
 
+**Runner 镜像更新（12 月 27 日）。** GitHub [runner-images #15553](https://github.com/actions/runner-images/issues/15553) 维护者 12 月 25 日确认：共享 CoreSimulator 的安装顺序修订已合入，预计随下一批镜像发布；尚未看到已部署的新镜像编号。检查 [EPUB 52028090319 的 Set up job](https://github.com/jinzhx2026/duo-reader/actions/runs/52028090319/job/160867706657) 确认实际镜像为 `20261216.0451.1`、Compute Agent `20261207.648`。它与上游受影响镜像一致；本项目停在启动就绪等待，但同镜像也有实际通过 iOS 27.3 启动并进入 UI 的作业，因此这是已分配机器启动挂起的一条线索，不是本项目 27.3 根因已证，更不能解释无步骤的分配取消。下次已安排的 EPUB 测试记录 Set up job 镜像、Xcode/SDK/runtime、初次 boot 与 bootstatus 各自时长和退出状态。滚动发布时仍收到旧镜像不算复验修复；分配、就绪和原片门槛一律不放宽。上游在公开和私有仓库均复现，不因此换账户或仓库。
+
 ## 2. 真机型与原生模拟操作
 
 - 原生 Duo 是 iPhone19,4、iOS 27.3；普通 iPhone 17（iPhone18,3）只做对照。选明确 UDID，启动后再查实际 runtime/机型和显示映射。Duo 折叠用 Apple 原生铰链（`HAS_XCUI_HINGE`），单独检查角度命令和真实屏幕状态。分别记内屏、外屏、半折和往返；两屏分别保存并对齐，屏幕旋转、调窗口、应用内拟态不能代替，倒扣未看到就仍待验。
