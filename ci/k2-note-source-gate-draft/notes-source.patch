@@ -1,0 +1,17 @@
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -569,9 +569,11 @@
+                     VStack(alignment: .leading, spacing: 12) {
+                         personal(hit, compact: false)
+                         Divider()
+-                        sourceTitle(hit)
+-                        Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
+-                        actions(hit, quote)
++                        checkedTopic(quote, [hit]) {
++                            sourceTitle(hit)
++                            Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
++                            actions(hit, quote)
++                        }
+                     }
+                     .padding(16)
+                     .background(palette.gold.opacity(hit.important ? 0.13 : 0.045),
