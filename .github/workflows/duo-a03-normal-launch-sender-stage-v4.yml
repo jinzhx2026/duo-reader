@@ -1,0 +1,285 @@
+name: A03 normal launch passive sender checkpoint stages V4
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-a03-normal-launch-sender-stage-v4.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'cea6063336ec684ec1def1018d08aee5faafae58' &&
+      github.event.head_commit.message == 'Verify A03 normal launch with passive sender checkpoint stages [duo-a03-normal-launch-sender-stage-v4]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Verify normal launch with private sender checkpoint stages
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/a03-normal-sender-stage.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          export TMPDIR="$temp"
+          cd "$temp"
+          test "$(pwd -P)" = "$TMPDIR"
+          transfer="$runner_temp/a03-normal-sender-stage-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          mkdir -m 700 "$temp/native-private"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          # BEGIN LOCAL VERIFIED INPUTS
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=cea6063336ec684ec1def1018d08aee5faafae58
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git rev-parse --verify HEAD~594)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          test "$(git rev-parse --verify HEAD~414)" = "26a01e2faa2836e9228d44a634b0fdc85d7fb3b9"
+          git merge-base --is-ancestor 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9 HEAD
+          test "$(git rev-parse 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9^{tree})" = "c4e1b5a957d987e502eef1233d10836bc234dc49"
+          test "$(git rev-parse --verify HEAD~286)" = "68ea69846222a7edf5a37ee611438b54caa545ec"
+          git merge-base --is-ancestor 68ea69846222a7edf5a37ee611438b54caa545ec HEAD
+          test "$(git rev-parse 68ea69846222a7edf5a37ee611438b54caa545ec^{tree})" = "2b7d394ec6fe0976af4365b70fc7a6394f3a81b1"
+          test "$(git rev-parse --verify HEAD~282)" = "04c3432358d6cd2717ce492d5415764a160a8deb"
+          git merge-base --is-ancestor 04c3432358d6cd2717ce492d5415764a160a8deb HEAD
+          test "$(git rev-parse 04c3432358d6cd2717ce492d5415764a160a8deb^{tree})" = "1a7a959b0725070f93b4bc1acd082e7b9dfb2a24"
+          test "$(git rev-parse --verify HEAD~280)" = "81d506984b426e250ade17b8f66009670529dbd4"
+          git merge-base --is-ancestor 81d506984b426e250ade17b8f66009670529dbd4 HEAD
+          test "$(git rev-parse 81d506984b426e250ade17b8f66009670529dbd4^{tree})" = "528742d346cf43c781a65ebe6810df1d4b8b15e4"
+          test "$(git rev-parse --verify HEAD~276)" = "74054ba123160bc1132542816987e404f70f0665"
+          git merge-base --is-ancestor 74054ba123160bc1132542816987e404f70f0665 HEAD
+          test "$(git rev-parse 74054ba123160bc1132542816987e404f70f0665^{tree})" = "406410481e846c01c624e2fc45b054bad5300c98"
+          test "$(git rev-parse --verify HEAD~339)" = "be5eba5e8cd0a1189a27e6b5ce66c7c93008a8bb"
+          git merge-base --is-ancestor be5eba5e8cd0a1189a27e6b5ce66c7c93008a8bb HEAD
+          test "$(git rev-parse be5eba5e8cd0a1189a27e6b5ce66c7c93008a8bb^{tree})" = "44cedba6256712ce32afb1b63fa70218ee898232"
+          test "$(git rev-parse --verify HEAD~301)" = "7751f0aae46023e1e939c38a228b8c9d0ad16fb9"
+          git merge-base --is-ancestor 7751f0aae46023e1e939c38a228b8c9d0ad16fb9 HEAD
+          test "$(git rev-parse 7751f0aae46023e1e939c38a228b8c9d0ad16fb9^{tree})" = "0ed0d31096b0fc05246bc182d25ef60551c69f40"
+          test "$(git rev-parse --verify HEAD~290)" = "9e8ebf4fb7c2f5012867b586e356771e0607cc39"
+          git merge-base --is-ancestor 9e8ebf4fb7c2f5012867b586e356771e0607cc39 HEAD
+          test "$(git rev-parse 9e8ebf4fb7c2f5012867b586e356771e0607cc39^{tree})" = "532cfc5e16ac2723fc0f4c54be64cd839718978a"
+          test "$(git rev-parse --verify HEAD~246)" = "b2e4813c3a1f75013cacd8ff7039b4167397e0e2"
+          git merge-base --is-ancestor b2e4813c3a1f75013cacd8ff7039b4167397e0e2 HEAD
+          test "$(git rev-parse b2e4813c3a1f75013cacd8ff7039b4167397e0e2^{tree})" = "4e01629de283a2291c02724014ca46eaec6c8936"
+          test "$(git rev-parse --verify HEAD~236)" = "cd8e4ae6bb1c471eba258f209f772e4df18ae641"
+          git merge-base --is-ancestor cd8e4ae6bb1c471eba258f209f772e4df18ae641 HEAD
+          test "$(git rev-parse cd8e4ae6bb1c471eba258f209f772e4df18ae641^{tree})" = "4602a622829b4aba1b8b47f4b0888feff9c9489c"
+          test "$(git rev-parse --verify HEAD~33)" = "ceba33fa1f1ba43901ca31c42c74d68475a10da1"
+          git merge-base --is-ancestor ceba33fa1f1ba43901ca31c42c74d68475a10da1 HEAD
+          test "$(git rev-parse ceba33fa1f1ba43901ca31c42c74d68475a10da1^{tree})" = "050cebbeed3d99da093a0ce1d9215efc0e9142ba"
+          test "$(git rev-parse --verify HEAD~21)" = "2d8a9044f2740a42a2cb56aefca7272351357882"
+          git merge-base --is-ancestor 2d8a9044f2740a42a2cb56aefca7272351357882 HEAD
+          test "$(git rev-parse 2d8a9044f2740a42a2cb56aefca7272351357882^{tree})" = "740b3a016f5b601d829642bd15ad2793c5f06f78"
+          test "$(git rev-parse --verify HEAD~308)" = "9fa185f46f262776da22faec6cbe62d9a0375069"
+          git merge-base --is-ancestor 9fa185f46f262776da22faec6cbe62d9a0375069 HEAD
+          test "$(git rev-parse 9fa185f46f262776da22faec6cbe62d9a0375069^{tree})" = "c43b62f38400ceef5674100239debd16bee65011"
+          test "$(git rev-parse --verify HEAD~16)" = "11be956e1111944abd4451d0bb6814b9bb7d7df3"
+          git merge-base --is-ancestor 11be956e1111944abd4451d0bb6814b9bb7d7df3 HEAD
+          test "$(git rev-parse 11be956e1111944abd4451d0bb6814b9bb7d7df3^{tree})" = "756cb5953b67f184875dc3d36fdceb3840b9c6bc"
+          test "$(git rev-parse --verify HEAD~5)" = "0fef9bbef84fc938387857d16f7cd05378220371"
+          git merge-base --is-ancestor 0fef9bbef84fc938387857d16f7cd05378220371 HEAD
+          test "$(git rev-parse 0fef9bbef84fc938387857d16f7cd05378220371^{tree})" = "de9998130fceeb564b6663b793ce0aa79b53175b"
+          git ls-tree -r HEAD -- ci/a03-minimal-formal-integration-draft | cmp - <(git ls-tree -r 68ea69846222a7edf5a37ee611438b54caa545ec -- ci/a03-minimal-formal-integration-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-launch-draft | cmp - <(git ls-tree -r 04c3432358d6cd2717ce492d5415764a160a8deb -- ci/a03-normal-launch-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-sender-draft | cmp - <(git ls-tree -r 81d506984b426e250ade17b8f66009670529dbd4 -- ci/a03-normal-sender-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-receipt-draft | cmp - <(git ls-tree -r 74054ba123160bc1132542816987e404f70f0665 -- ci/a03-normal-receipt-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-sender-stage-draft | cmp - <(git ls-tree -r 0fef9bbef84fc938387857d16f7cd05378220371 -- ci/a03-normal-sender-stage-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-boot-inventory-retry-draft | cmp - <(git ls-tree -r 2d8a9044f2740a42a2cb56aefca7272351357882 -- ci/a03-normal-boot-inventory-retry-draft)
+          git ls-tree -r HEAD -- ci/a03-normal-boot-trace-draft | cmp - <(git ls-tree -r cd8e4ae6bb1c471eba258f209f772e4df18ae641 -- ci/a03-normal-boot-trace-draft)
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          test "$(git rev-parse HEAD:ci)" = "ba40553acb611e5ade037864a878cb6b25abe4ff"
+          cat > ../inputs <<'END'
+          ab241d574fd18a923c7363f2a54e7c97e0a9c18bbf83dd870ad019da4e7827a6  .github/workflows/duo-a03-geometry-phone-rtl-logical-offset-rebind.yml
+          d866590b349edb7a4170e948b8f28793acba1439ab80ffc52a09f6f79f1179fd  .github/workflows/duo-a03-normal-launch-boot-inventory-retry-v3.yml
+          f1506c1a509aa275473b4ef0578b7b8df3517d64e1321ca78ad26c424b5df2d5  .github/workflows/duo-a03-normal-launch-boot-trace-v2.yml
+          ae451cd70a32cf52a55b6279579838698a0005a64b76295da736ed8675342c3a  .github/workflows/duo-a03-normal-launch-original-v1.yml
+          11944bb1c83883705ba2b011ab74d4ba10557b0845298eefd046e0d60da46d6c  .github/workflows/duo-epub16-targeted-boot-policy-v1.yml
+          88d5f850d8dca809e115d6fc2c7e1ebc94d79128a3df7848f9d8abce2d54277e  ci/a03-geometry-host-draft/capture.py
+          2d4075edaba86d10ff7b4a6577444df5416ee94ecb4405f0d909c008789db16e  ci/a03-geometry-native-draft/A03GeometryTests.swift
+          d6ed64c249ef3484a40d8426e051d74fa8017061487c05008035a3824e7dcec1  ci/a03-geometry-native-draft/fixture.patch
+          9407d887834b9a9a1f6888cdd1a89d52cc78272d3258e0a6b51e5ff3fee955a2  ci/a03-geometry-receipt-draft/receipt.py
+          37d34ecbdd06e24e0cc1b15a28a6dc57ee34e260e952ca8bcf49eab779a2b3a9  ci/a03-minimal-formal-integration-draft/README.md
+          6e2bc57ed97dde33e5692880201ea1a0f3a4096158eb39802e5d76eb54383ac3  ci/a03-minimal-formal-integration-draft/a03-minimal-five-path.patch
+          63af6634dd5a1dcc08f330c9a4e5510e94bba05cb917674ebeae4c052d75f928  ci/a03-minimal-formal-integration-draft/check.py
+          023f2264b37a28e51e83250f1f50b46a5205f905bd049f38a90632acced12b01  ci/a03-minimal-formal-integration-draft/manifest.json
+          61a049030d37ea6d43fa99a9d8e04d2365eee175224db356eb6669979574a3ef  ci/a03-minimal-formal-integration-draft/test_check.py
+          5ed7217eb3ce14a17a3719e64ed234f2cdccafdd3442e239fee9c7a2caaa4ffd  ci/a03-normal-boot-inventory-retry-draft/README.md
+          f300ec573d06d3bc97855d68abd2d9be705f15bdcca4b682554165a768db891f  ci/a03-normal-boot-inventory-retry-draft/boot_trace.py
+          5ef73dbf0f7f39336a495cc57fed1989539a2440f54dee71014f8b4cec4b1aeb  ci/a03-normal-boot-inventory-retry-draft/pack_worker.py
+          f3e3fb2f249172c0ca78fc5b77f24eea5de4799440762e3b8a7b1ac780b6dc3c  ci/a03-normal-boot-inventory-retry-draft/receipt.py
+          c1f64fe994c294c730dbff56eacd4fbae70a61f1077551796a45bd0c77493164  ci/a03-normal-boot-inventory-retry-draft/run.py
+          4c626aa0448c7b46abeec2b35926ce4581c04fc37e9b01eaf70a5f017965bf52  ci/a03-normal-boot-inventory-retry-draft/test_trace.py
+          0498bbed645febf0d956e83dbf774c52423eb492768e069ed7a74968c5870a88  ci/a03-normal-boot-inventory-retry-workflow-draft/README.md
+          0407f771dd74218634b59642e0f576e56e3e65fd2f8b5d2014d56d9641c82b9a  ci/a03-normal-boot-inventory-retry-workflow-draft/generate.py
+          cfac6adc190f42306548912bca10cecb8b9772bd02decfeed9f39856ae3c4643  ci/a03-normal-boot-inventory-retry-workflow-draft/test_generate.py
+          ef5657233c986cf0504651bdfd1b0826208f13893339dd6c4a0b8c4e6a90759d  ci/a03-normal-boot-trace-draft/README.md
+          ff5e14afe17bec5d9f2d5ab60286e0a82d1f2735ee82d414aba64bdbf5b18268  ci/a03-normal-boot-trace-draft/boot_trace.py
+          ad762d74218993d6d965577cec134627fdf2e2911441a01e77924565fb067506  ci/a03-normal-boot-trace-draft/pack_worker.py
+          16f680871ab444e7ddd0bb6ac344e7c48d44293890fe473485b9f27695a8813d  ci/a03-normal-boot-trace-draft/receipt.py
+          c1f64fe994c294c730dbff56eacd4fbae70a61f1077551796a45bd0c77493164  ci/a03-normal-boot-trace-draft/run.py
+          dd49bdc1795b25491ff93dd4e26aadd06f9296dda15001c73fb616045b8c76f7  ci/a03-normal-boot-trace-draft/test_trace.py
+          d50f455b9d6cb91eba17533c10bcbe59aa455cdd4dc9e6f2b8fc99549a16ebcc  ci/a03-normal-boot-trace-workflow-draft/README.md
+          8d12ba4d76d56b10137e346a0149bb266b42cd1471c36a831016e59d0e2eb6ae  ci/a03-normal-boot-trace-workflow-draft/generate.py
+          11440f5539f290b70127e6a27c18c6b4e92777da40e057abf3e536dbf0c6b343  ci/a03-normal-boot-trace-workflow-draft/test_generate.py
+          22d0a9a6f324208cea4c55a430d544e01b08446229d3dbc89cfc0775ad06d85f  ci/a03-normal-launch-draft/A03NormalLaunchUITests.swift
+          3d815ece16eff722df64a3824e5a62bd88e8c9603d7d4501d30ba62661f5a230  ci/a03-normal-launch-draft/README.md
+          273e0267859f329a5dcf964f0c285bd217a23937374d5bbafbb348c272c1a227  ci/a03-normal-launch-draft/build_scope.py
+          6c41e81e57a9887a7b72ea8526594d686c081ba574a5aec65da69f8e68bf515f  ci/a03-normal-launch-draft/checkpoints.py
+          00a7310458244f57da23cd2769de179f868ee3f42117e49cab58f60cb894358c  ci/a03-normal-launch-draft/manifest.json
+          507029d6264820cd868bb9a3a902788a25db92845835395fa9ada87c7326db06  ci/a03-normal-launch-draft/test_source.py
+          4c4f016d97819f2e9580b6851f0abba22c275939b08a5a945999e6e5ebcff735  ci/a03-normal-receipt-draft/README.md
+          55bf585a23876b416037c361d4f146545a4fd5fdd1908e326b2d6031d98ba59d  ci/a03-normal-receipt-draft/pack_worker.py
+          8063fe0ac09474c1f4dbcee149c5dbfe9f797c776b482fd1f6d391e4ef102421  ci/a03-normal-receipt-draft/receipt.py
+          c1f64fe994c294c730dbff56eacd4fbae70a61f1077551796a45bd0c77493164  ci/a03-normal-receipt-draft/run.py
+          91f43f2e30fe2d049e0ba6731fead28bee0002b8c7e1c19cab75817e86b15c3f  ci/a03-normal-receipt-draft/setup.py
+          24d991bd462ff7cf9f0e40a53efa70c100624b77ae8ff0e11754c34118d77935  ci/a03-normal-receipt-draft/test_receipt.py
+          95ddc51a4a7d6284362fcebbc6cb233737d1a342867c99036f1fe2e284e097e2  ci/a03-normal-sender-draft/README.md
+          102c3c8c453528bd5fb90799d718390406c97d0046fcb1feccd43f992b3962ea  ci/a03-normal-sender-draft/host.py
+          2d99a387b70e9733f38632c9971673b24e4800d86fdaf3db7d33e877c1409a28  ci/a03-normal-sender-draft/lifecycle.py
+          ce3e0632d1b708714faa979f46c084e0d92318a4d34c82e39cc46170d34542e1  ci/a03-normal-sender-draft/test_host.py
+          fb8e87803d5dc6197195a8b74c0f5d7ca315228e24e58bb6febdbf4e2cbb1610  ci/a03-normal-sender-stage-draft/README.md
+          7a00aa96283b005e3d4aa3e842ac7a3a91ee99f0b5159a8bd40bf2a2717a8ed8  ci/a03-normal-sender-stage-draft/boot_trace.py
+          fa01867d83f715f2dc5414febb4fa14a7880334573eeceb2d9ea6a9e369b0179  ci/a03-normal-sender-stage-draft/pack_worker.py
+          d05ec9648c8525c2855586cbce5e62efec7bdcaaeef73f2f4db686193d8fa10d  ci/a03-normal-sender-stage-draft/receipt.py
+          c1f64fe994c294c730dbff56eacd4fbae70a61f1077551796a45bd0c77493164  ci/a03-normal-sender-stage-draft/run.py
+          f72c0fac61c7eb07c668aa81229c46534b64eb727f16dd49464b1d631e48c1b7  ci/a03-normal-sender-stage-draft/sender_trace.py
+          a153226495ebcce170f5f26a469d5e3a20fbd8039ac0434c6e63a36a2835df09  ci/a03-normal-sender-stage-draft/test_trace.py
+          b1a80a35d31450946636515e876f0752f22cc4a769137ecc7400af7cc6c77d0d  ci/a03-normal-sender-stage-workflow-draft/README.md
+          07058138da41d66df5145099fae63c01625785b28cd138b6ea646ddf14819778  ci/a03-normal-sender-stage-workflow-draft/generate.py
+          999c94ff7a41a1ea78f8481fc03e335bcc6fd8d14571ed29bcd0db6d309484b0  ci/a03-normal-sender-stage-workflow-draft/test_generate.py
+          482426bf5fe17938a2b2c893fc0baae6c924fd3b506c7a37e6bedd411b6883f2  ci/a03-normal-workflow-draft/README.md
+          e64c236830573d1debb21511a7169b3cfae0c2e105f7827921a62c29715c54f1  ci/a03-normal-workflow-draft/generate.py
+          0cde7ade402bc744fb0309b9c83fe7f0d2a132a3c1cac09f21a6ded13a3fc4cf  ci/a03-normal-workflow-draft/test_generate.py
+          fa077edfb8535b94177d2daac5e882ba32e0a4f7a3073679cf38d052d488b34d  ci/a03-rtl-fix-workflow-draft/runner.py
+          54541e0fc8543b8a031f0845a4670dfa4888b3d7607b4e8940703d688c92c5f2  ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          4c6b441c9e6ae9444b94043d4cd6782825cf4484e2e7700064f1eea394371802  ci/archive-live-generated-v5-draft/generated.py
+          a174df0c6651ce4acf74746e671f0a91ca3a83c1ea12ebf4eedae3993c39f317  ci/archive-live-generated-v5-draft/structural.py
+          944a4844e2176b86a91bf827d4d1aa096329a7bbfb84953945d8aa4c26e66699  ci/archive-live-host-draft/host.py
+          3671d6125f601c0ec24692c52eb394c399d7bfe3d9f860626ef273fca291cec6  ci/archive-live-host-draft/original.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          c8b5af3ebc4ca333004c11a453df09c0cbbd2bab950feb0ad80c646a438cc890  ci/docx-provenance-native/Decode.swift
+          9adc991d3d3691675c7815f69a936ec899c5d732b556507b3ebb4730c42e311b  ci/duo-pose-afterboot-retry-draft/run.py
+          f5db230ec012cfdbefc1b6d76157f439039c723113970419a3acf06bb99a0d86  ci/duo-pose-metal-prefix-v5-draft/run.py
+          337a6ffffed3198f9dde1b31bddd7e1fa436251e604757e7c62ba4789d0aad05  ci/duo-pose-metal-toolchain-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          cb2a32a999181442161f916244ba8e665edc273d72235ea7809c79152cc5e876  ci/e07-consent-native-draft/lifecycle.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          4eb2f56d88ccd673d080a89c9ff2f120978960655e07c2cce56cfbc3756cbd07  ci/knowledge-two-files-host-draft/host.py
+          4fd950ac11edfdaeec5d022b48f832f69402dd0d8a1570068b2985df3980bac7  ci/knowledge-two-files-lifecycle-draft/prepare_build.py
+          17362bc196027b81589c9a2b4d5172bccd5aaf890e4ef31614a8a64e6ed62927  ci/modular-compile-final-audit-draft/audit.py
+          032bb34a89ae82eb36dc8fd0c41c124e75e16ee6d52fd520f551a58c0e05cdb4  ci/modular-compile-gate-draft/gate.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          680ce0a8af7a6b59242e63ef64f63ba9dd4f687eaf8a08a362678a381cdce5ca  ci/pdf-deadline-outer-draft/outer.py
+          d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5  ci/reader-tools-draft/reader-tools.patch
+          32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b  ci/reader-tools-rtl-followup/rtl-comparison.patch
+          920f692a9d6b8c88571a9d1909f3219263b518ef4b5a35d4d0ab877cbe5d1d3d  ci/strict-swift-filelist-draft/filelist.py
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          END
+          printf '%s\n' .github/workflows/duo-a03-normal-launch-sender-stage-v4.yml | LC_ALL=C sort > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-a03-normal-launch-sender-stage-v4.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git show -s --format=%B HEAD)" = "Verify A03 normal launch with passive sender checkpoint stages [duo-a03-normal-launch-sender-stage-v4]"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-a03-normal-launch-sender-stage-v4.yml | cut -d' ' -f1)" = 100644
+          shasum -a 256 -c ../inputs
+          grep -Fq "VERSION='A03-NORMAL-SENDER-STAGE-4'" ci/a03-normal-sender-stage-draft/receipt.py
+          test "$RECIPIENT" = age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+          test -z "$(git status --short --untracked-files=all)"
+          # END LOCAL VERIFIED INPUTS
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age age/age-keygen
+          test "$(../age/age --version)" = v1.3.1
+          phase=NORMAL_SENDER_STAGE
+          env -u PYTHONPATH python3 -B ci/a03-normal-launch-draft/test_source.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          env -u PYTHONPATH python3 -B ci/a03-normal-sender-draft/test_host.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          env -u PYTHONPATH A03_TEST_AGE="$temp/age/age" A03_TEST_AGE_KEYGEN="$temp/age/age-keygen" python3 -B ci/a03-normal-sender-stage-draft/test_trace.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'A03 NORMAL SENDER STAGE SOURCE ONLY OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=NATIVE
+          status=0
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" \
+            python3 -B ci/a03-normal-sender-stage-draft/run.py --repo "$PWD" --scratch "$temp/native-private" --cipher "$transfer/object.age" --age "$temp/age/age" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || status=$?
+          test "$status" = 0 || test "$status" = 1
+          if [[ "$status" == 1 ]]; then touch "$transfer/failed"; fi
+          phase=SEAL
+          test -f "$transfer/object.age" && test ! -L "$transfer/object.age"
+          python3 -I -B - "$transfer/object.age" 3>&- <<'BOUND'
+          import os,sys
+          assert 31<os.stat(sys.argv[1],follow_symlinks=False).st_size<=512<<20
+          BOUND
+          test "$(find "$transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = "$((1+status))"
+          digest="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$transfer/object.age" 3>&-)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          printf 'A03 NORMAL SENDER STAGE CIPHERTEXT SHA256 %s\n' "$digest" >&3
+          printf 'A03 NORMAL SENDER STAGE SEALED; VISUAL REVIEW SEPARATE\n' >&3
+      - name: Transfer one ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: a03-normal-launch-sender-stage-v4-${{ github.run_id }}
+          path: ${{ runner.temp }}/a03-normal-sender-stage-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve native and actual transfer result (visual review separate)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/a03-normal-sender-stage-transfer-$GITHUB_RUN_ID/failed"
+      - name: Remove only this native transfer
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          transfer="$RUNNER_TEMP/a03-normal-sender-stage-transfer-$GITHUB_RUN_ID"
+          test ! -L "$transfer"
+          if [[ -d "$transfer" ]]; then rm -f -- "$transfer/object.age" "$transfer/failed"; rmdir -- "$transfer"; fi
