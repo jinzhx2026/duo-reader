@@ -1,0 +1,227 @@
+name: CoreDevice owned Duo observed active-field display V4 (not a product pass)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-coredevice-display-active-field-v4.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'dbf73093da42a155e22149ee5e119999f1eaf67f' &&
+      github.event.head_commit.message == 'Observe exact owned Duo CoreDevice display active-field schema [duo-coredevice-display-active-field-v4]'
+    runs-on: xcode-27
+    timeout-minutes: 36
+    steps:
+      - name: Read-only diagnostic and encrypt fail receipt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/coredevice-display-active-field-v4.XXXXXXXX")"
+          export TMPDIR="$temp"
+          test "$(cd "$temp" && pwd -P)" = "$temp"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$runner_temp/coredevice-display-active-field-v4-transfer-$GITHUB_RUN_ID"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=dbf73093da42a155e22149ee5e119999f1eaf67f
+          test "$(git show -s --format=%P HEAD)" = "dbf73093da42a155e22149ee5e119999f1eaf67f"
+          test "$(git rev-parse --verify HEAD~393)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse --verify HEAD~129)" = "b405274151e4feedc1422c8e2b6cad46767952de"
+          git merge-base --is-ancestor b405274151e4feedc1422c8e2b6cad46767952de HEAD
+          test "$(git rev-parse --verify HEAD~52)" = "46f06e5fd588c8d586022578e043bd2991af0885"
+          git merge-base --is-ancestor 46f06e5fd588c8d586022578e043bd2991af0885 HEAD
+          test "$(git rev-parse --verify HEAD~49)" = "988aa48ac6b5c6816d5d5c89118cef7ad328257a"
+          git merge-base --is-ancestor 988aa48ac6b5c6816d5d5c89118cef7ad328257a HEAD
+          test "$(git rev-parse --verify HEAD~50)" = "f590810349109051be0cfca0bbe6c1f46866ab5a"
+          git merge-base --is-ancestor f590810349109051be0cfca0bbe6c1f46866ab5a HEAD
+          test "$(git rev-parse --verify HEAD~46)" = "7ab7c7e8d523dcbd3c304a4416cbb45b8776287e"
+          git merge-base --is-ancestor 7ab7c7e8d523dcbd3c304a4416cbb45b8776287e HEAD
+          test "$(git rev-parse --verify HEAD~37)" = "8b7d50238355bec276d8406e0c131e3f0290c5e0"
+          git merge-base --is-ancestor 8b7d50238355bec276d8406e0c131e3f0290c5e0 HEAD
+          test "$(git rev-parse --verify HEAD~38)" = "21977d2f29f8eea4741bfdaa651fa4b42a529d8a"
+          git merge-base --is-ancestor 21977d2f29f8eea4741bfdaa651fa4b42a529d8a HEAD
+          test "$(git rev-parse --verify HEAD~26)" = "4cea0e6ed3ce29c52da06344fbae888441726473"
+          git merge-base --is-ancestor 4cea0e6ed3ce29c52da06344fbae888441726473 HEAD
+          test "$(git rev-parse --verify HEAD~22)" = "7f3817c42770bb1f9fc11239ca2be95998a29584"
+          git merge-base --is-ancestor 7f3817c42770bb1f9fc11239ca2be95998a29584 HEAD
+          test "$(git rev-parse --verify HEAD~23)" = "63452ab3b7dd11ae38c886190506c486ec0b79c4"
+          git merge-base --is-ancestor 63452ab3b7dd11ae38c886190506c486ec0b79c4 HEAD
+          test "$(git rev-parse --verify HEAD~12)" = "8f822bbeee7e05464800a99f469db7e61012f62d"
+          git merge-base --is-ancestor 8f822bbeee7e05464800a99f469db7e61012f62d HEAD
+          test "$(git rev-parse --verify HEAD~10)" = "40f45a0e73de5482d70a53951d4c908f8f7552bd"
+          git merge-base --is-ancestor 40f45a0e73de5482d70a53951d4c908f8f7552bd HEAD
+          test "$(git rev-parse --verify HEAD~11)" = "41bfb78dca5d1ef8064b0a0c25ddc4a9735aa23b"
+          git merge-base --is-ancestor 41bfb78dca5d1ef8064b0a0c25ddc4a9735aa23b HEAD
+          test "$(git rev-parse --verify HEAD~4)" = "1f4436fab17424394fa4425f066b6cb14ce44a77"
+          git merge-base --is-ancestor 1f4436fab17424394fa4425f066b6cb14ce44a77 HEAD
+          test "$(git rev-parse b405274151e4feedc1422c8e2b6cad46767952de^{tree})" = fb3c6522f9fcbc2ba2ea878451ca36682c76a3ec
+          test "$(git rev-parse 46f06e5fd588c8d586022578e043bd2991af0885^{tree})" = d073df433224ff02cc06beafd9a037ba6c496abb
+          test "$(git rev-parse 988aa48ac6b5c6816d5d5c89118cef7ad328257a^{tree})" = 72438c45ef76c08b77fa4d89682ff2d5b04259a1
+          test "$(git rev-parse f590810349109051be0cfca0bbe6c1f46866ab5a^{tree})" = 9524dac5ec3bbc2238541b24a7336e470909a4d8
+          test "$(git rev-parse 7ab7c7e8d523dcbd3c304a4416cbb45b8776287e^{tree})" = 04f1211f9ce54167d827a585279dbea57415e2cb
+          test "$(git rev-parse 8b7d50238355bec276d8406e0c131e3f0290c5e0^{tree})" = eae77d9ad98063bd2a9f0e88f5f5b69f57ff45ce
+          test "$(git rev-parse 21977d2f29f8eea4741bfdaa651fa4b42a529d8a^{tree})" = b12518d342d560595d7e392da131d847a226107d
+          test "$(git rev-parse 4cea0e6ed3ce29c52da06344fbae888441726473^{tree})" = 2dbe68af2276e328825a814b0ad7fe7e90799ad3
+          test "$(git rev-parse 7f3817c42770bb1f9fc11239ca2be95998a29584^{tree})" = 73680320d3e31ffdd5db29729e0ce09711cc35d0
+          test "$(git rev-parse 63452ab3b7dd11ae38c886190506c486ec0b79c4^{tree})" = 0d628a7c713c2604a531173fcc3863a484e41370
+          test "$(git rev-parse 8f822bbeee7e05464800a99f469db7e61012f62d^{tree})" = 7f00f9c2bc7192d9fe11e690e56d152ec32c14b1
+          test "$(git rev-parse 40f45a0e73de5482d70a53951d4c908f8f7552bd^{tree})" = 10db319f8e44b35c4ab5b14bb2b4d3f77cdb4238
+          test "$(git rev-parse 41bfb78dca5d1ef8064b0a0c25ddc4a9735aa23b^{tree})" = 678f98f98ea8ea9c7475e632ecc267564ac21515
+          test "$(git rev-parse 1f4436fab17424394fa4425f066b6cb14ce44a77^{tree})" = 170a7165f187bc458198ec3bb3cffe74758fc5cd
+          test "$(git rev-parse HEAD:ci)" = "176ba1d880a25f2086f0e2ca23abebdbab3efa9b"
+          test "$(git show -s --format=%B HEAD)" = 'Observe exact owned Duo CoreDevice display active-field schema [duo-coredevice-display-active-field-v4]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t.github/workflows/duo-coredevice-display-active-field-v4.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-coredevice-display-active-field-v4.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          cat > ../inputs <<'END'
+          8e9266622e12e26ccbb9f129815b8eded8800a0dca66c41ff8df1d2f0ce85239  .github/workflows/duo-coredevice-display-boot-observation-v3.yml
+          5417e9872768d873682c9884011dbf58faa4185e6b74128a3eb7c6289abb0b4a  .github/workflows/duo-coredevice-display-bracketed-v2.yml
+          881454074cfcb834b45ff91b7c57203f2d342797229984195e1582bd5e764300  .github/workflows/duo-coredevice-display-readonly-v1.yml
+          b38846eddbdc4675f8436d0d4946fed1931e58aeae6f03bb4e42978c3c4eabdf  .github/workflows/duo-devicectl-capability-hardened-reallocate-d09.yml
+          6a1db28f0269c508d27f950c11151e11c1eebfbfcacacfb9a23cd9218b7bdfaa  .github/workflows/duo-devicectl-screenrecording-help-v1.yml
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          e98018cbce9b0af1c6de6a6308685402c5ee1929898bf2f4a8ee3630ae11f302  ci/devicectl-screenrecording-help-draft/README.md
+          e63afb1f3f6eb6e455d2264255e3767c109ba1800969701e8a5a60dbfe318eed  ci/devicectl-screenrecording-help-draft/help.py
+          7f01bdab8b05cf46f7928071db915f37f28cc48714d484b17a59ce1ae4b045cb  ci/devicectl-screenrecording-help-draft/test_help.py
+          07e9c0c6c75589c209579ccddf233badd9740ec05dc659f0df5f2c4a84a0797f  ci/devicectl-screenrecording-help-outer-draft/README.md
+          8dbe0eb05066b2c5fde639fc44de7d5271cb26d1c7d4167039ff9b78636d12af  ci/devicectl-screenrecording-help-outer-draft/generate.py
+          2835824ce50741f745d3b0df2f931fe9474b4868e8235f3c6980920458c1c864  ci/devicectl-screenrecording-help-outer-draft/test_wiring.py
+          56f8a102a6ea5f2bad94e507c803aa86dfe1eb3604f7ded09c20fe4563724b04  ci/duo-coredevice-display-active-field-v4-draft/README.md
+          852013ae5119197e57a7f538575d91fcb8626ec983ba52fad9d878603ba0f09c  ci/duo-coredevice-display-active-field-v4-draft/diagnostic.py
+          ba53a51c90c622e26878407791df0febc353dbd949c834d4084e810244557ed1  ci/duo-coredevice-display-active-field-v4-draft/test_active.py
+          6528ba873c5e27d844c0217f263177a3b9af9a7ad2b67b9c2d821db83984e8f4  ci/duo-coredevice-display-active-field-v4-outer-draft/README.md
+          54b70cb0ea4189a49fe1efa817e2b52f6a73e96aba612851d01c791e5463ae08  ci/duo-coredevice-display-active-field-v4-outer-draft/finalize.py
+          d938757d4abb9da7871770069fec8ac82169056586f6e0996434a1ccef05d6d4  ci/duo-coredevice-display-active-field-v4-outer-draft/generate.py
+          e2978b299c8fabe00fda3f2deaf840ddbfabddefc5c747a4501aa7e0b04b6edd  ci/duo-coredevice-display-active-field-v4-outer-draft/test_generate.py
+          647c0d3bc1b910d77a62e3914f48a850112e6cc5237e08373bd0c615f827cf9f  ci/duo-coredevice-display-boot-observation-v3-draft/README.md
+          42dc331a01af78900a00a0c89cf26f4ab651cad71072387339749e6f56aad28b  ci/duo-coredevice-display-boot-observation-v3-draft/diagnostic.py
+          9dc5924aa90a53421c294232e330e4f55f840d4702c6fdce80c0e0e99720460f  ci/duo-coredevice-display-boot-observation-v3-draft/test_boot.py
+          b893559c972800ddce18ad3261f9322d100d246b4a8ad3627e38e97f81109cd6  ci/duo-coredevice-display-boot-observation-v3-outer-draft/README.md
+          55a85d7795e36cd9545b8ccf5de406eb44d0c777c290c4deb52e711c0c4bc2ef  ci/duo-coredevice-display-boot-observation-v3-outer-draft/finalize.py
+          93ada2a17b16b5f8b4d64fd93ee19a703dc30589d38efc2f82dc21918ed9475d  ci/duo-coredevice-display-boot-observation-v3-outer-draft/generate.py
+          e23c7e6802f88a749a48ba59c1e88ae01e31b5172865d2aebc52b71e5f8781e5  ci/duo-coredevice-display-boot-observation-v3-outer-draft/test_generate.py
+          8b6e12b13296fa16a2a0488d125c5e00ee912a2b43b149cd37459925ba03f236  ci/duo-coredevice-display-bracketed-v2-draft/README.md
+          7b8c7443d7de52a9b8fa28236d2d946e6b5338c7dbc49725693271e3ffc8d77d  ci/duo-coredevice-display-bracketed-v2-draft/diagnostic.py
+          34f7c38ce792c3539d6b3c0f343e16b0c6d96f4ac3a8d1470999839777b90c2b  ci/duo-coredevice-display-bracketed-v2-draft/test_bracket.py
+          0586f2c0874051fade16ba012c78a12a80251855510373648808d676e54ac59e  ci/duo-coredevice-display-bracketed-v2-outer-draft/README.md
+          22207efbdf700ff460c921ef2798bc595d37c0a81180361dc63cf21f208d04bf  ci/duo-coredevice-display-bracketed-v2-outer-draft/finalize.py
+          3e3ffa28d97562ff6b7624fbca98257198341a914d595963660d5c6978805f29  ci/duo-coredevice-display-bracketed-v2-outer-draft/generate.py
+          795a9a8d2ddae355345cba696f5bf699e881299d641f7a0789bc6ba75d77f884  ci/duo-coredevice-display-bracketed-v2-outer-draft/test_generate.py
+          38a4661c792d0b1a08aefc10a8f90a5e8c7c898224b52908728fcc666c4a9c5e  ci/duo-coredevice-display-readonly-draft/README.md
+          aa66453762d28e1cb436f84c3977e4f7cb3ca9bc3ddee29d7c8aada00ffc079c  ci/duo-coredevice-display-readonly-draft/diagnostic.py
+          50831ecd8da7ef5a791d67b6292ade6953a712c476474783a7ac9517dabf6f21  ci/duo-coredevice-display-readonly-draft/test_diagnostic.py
+          a296df32e48b9da8d1fb19ebdb1f60c3071d02148a0b3be12bccef943220cad2  ci/duo-coredevice-display-readonly-outer-draft/README.md
+          90c22ac9aea390fd28b4dc35e73eba3d718227bf1b65bc258c2f441e1a46ee74  ci/duo-coredevice-display-readonly-outer-draft/finalize.py
+          c4a8000415cb781a78c5eb49a9ac7b05f0e6a4995fc2428be4b4db0fff5f54db  ci/duo-coredevice-display-readonly-outer-draft/generate.py
+          a9de2a237159518f6ee84cdbcc89972acced1e7743f7738860110d3c5e7f8c1c  ci/duo-coredevice-display-readonly-outer-draft/test_generate.py
+          565371bceef0c7fea5d38186c56c93fd9baa651b2340b65ace880cc1e62f43bd  ci/duo-devicectl-cap-hardened-draft/host_hardened.py
+          c70e70dcb4bdb7a7d79af56cf79ebb4ef83625ac4c73b1855c8966572e475e89  ci/duo-devicectl-cap-probe-draft/probe.py
+          9adc991d3d3691675c7815f69a936ec899c5d732b556507b3ebb4730c42e311b  ci/duo-pose-afterboot-retry-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          END
+          shasum -a 256 -c ../inputs
+          git ls-tree -r HEAD -- ci/duo-coredevice-display-readonly-draft | cmp - <(git ls-tree -r 7ab7c7e8d523dcbd3c304a4416cbb45b8776287e -- ci/duo-coredevice-display-readonly-draft)
+          git ls-tree -r HEAD -- ci/duo-coredevice-display-bracketed-v2-draft | cmp - <(git ls-tree -r 4cea0e6ed3ce29c52da06344fbae888441726473 -- ci/duo-coredevice-display-bracketed-v2-draft)
+          git ls-tree -r HEAD -- ci/duo-coredevice-display-boot-observation-v3-draft | cmp - <(git ls-tree -r 8f822bbeee7e05464800a99f469db7e61012f62d -- ci/duo-coredevice-display-boot-observation-v3-draft)
+          git ls-tree -r HEAD -- ci/duo-coredevice-display-active-field-v4-draft | cmp - <(git ls-tree -r 1f4436fab17424394fa4425f066b6cb14ce44a77 -- ci/duo-coredevice-display-active-field-v4-draft)
+          test -z "$(find ci/duo-coredevice-display-readonly-draft ci/duo-coredevice-display-readonly-outer-draft ci/duo-coredevice-display-bracketed-v2-draft ci/duo-coredevice-display-bracketed-v2-outer-draft ci/duo-coredevice-display-boot-observation-v3-draft ci/duo-coredevice-display-boot-observation-v3-outer-draft ci/duo-coredevice-display-active-field-v4-draft ci/duo-coredevice-display-active-field-v4-outer-draft -type l -print)"
+          test -z "$(git status --short --untracked-files=all)"
+          python3 -I -B ci/duo-coredevice-display-active-field-v4-draft/diagnostic.py check --repo "$PWD" --ref "$GITHUB_SHA" 3>&-
+          python3 -B ci/duo-coredevice-display-active-field-v4-draft/test_active.py "$PWD" 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=COREDEVICE_ACTIVE_FIELD_V4
+          host_rc=0
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+            python3 -I -B ci/duo-coredevice-display-active-field-v4-draft/diagnostic.py run --repo "$PWD" --ref "$GITHUB_SHA" --out "$PWD/citation-proof" 3>&- || host_rc=$?
+          python3 -I -B ci/duo-coredevice-display-active-field-v4-outer-draft/finalize.py prepare --repo "$PWD" --ref "$GITHUB_SHA" --out "$PWD/citation-proof" --host-exit "$host_rc" 3>&-
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py fail "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$runner_temp/coredevice-display-active-field-v4-transfer-$GITHUB_RUN_ID/object.age"
+          test "$(find "$runner_temp/coredevice-display-active-field-v4-transfer-$GITHUB_RUN_ID" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          cipher_sha="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$runner_temp/coredevice-display-active-field-v4-transfer-$GITHUB_RUN_ID/object.age" 3>&-)"
+          [[ "$cipher_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'COREDEVICE DISPLAY ACTIVE FIELD V4 CIPHERTEXT SHA256 %s\n' "$cipher_sha" >&3
+          printf 'COREDEVICE_DISPLAY_ACTIVE_FIELD_V4_NOT_PRODUCT_PASS\n' >&3
+      - name: Transfer one diagnostic ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: coredevice-display-active-field-v4-${{ github.run_id }}
+          path: ${{ runner.temp }}/coredevice-display-active-field-v4-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Validate actual transfer and preserve intentionally blocked diagnostic outcome
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          exit 1
+      - name: Remove only this diagnostic transfer
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          transfer="$runner_temp/coredevice-display-active-field-v4-transfer-$GITHUB_RUN_ID"
+          test ! -L "$transfer"
+          if [[ -d "$transfer" ]]; then rm -f -- "$transfer/object.age"; rmdir -- "$transfer"; fi
