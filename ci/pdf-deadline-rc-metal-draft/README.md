@@ -23,8 +23,8 @@ After an exact source-only freeze:
     python3 -I -B ci/pdf-deadline-rc-metal-draft/test_generate.py . -q
     python3 -I -B ci/pdf-deadline-rc-metal-draft/generate.py --repo . --parent "$PARENT" > /tmp/pdf-rc-metal.yml
 
-Exact 118 pins, 20 ancestry rows, bounded512, eight reserve, same one free
-xcode-27 shared serialized lane and one 180m workflow. Only the exact one
+Exact 118 pins, 20 ancestry rows, bounded1024, eight reserve, same one free
+public-only standard xcode-27 secondary serialized lane (duo-f04-independent-host-273, cancel-in-progress false) and one 180m workflow. Only the exact one
 workflow path with its exact trigger can be separately activated.
 No native, simulator, optical, product, physical, or strict-original pass is
 claimed by these synthetic tests. Pre-native failure stays the exact old

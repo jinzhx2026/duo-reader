@@ -11,6 +11,7 @@ class Test(unittest.TestCase):
   text,pins,ancestry=g.source(REPO,parent);actual=g.transform(text,pins,ancestry)
   self.assertEqual(text,old);self.assertEqual(len(pins),118);self.assertTrue(set(oldpins.items())<=set(pins.items()))
   self.assertEqual(actual.split('          phase=NATIVE\n',1)[1],old.split('          phase=NATIVE\n',1)[1].replace('d09-pdf-dual-deadline-inventory-v2-','d09-pdf-dual-deadline-rc-metal-'))
+  self.assertIn('group: duo-f04-independent-host-273',actual);self.assertIn('cancel-in-progress: false',actual);self.assertIn('github.event.repository.private == false',actual)
   self.assertIn('setup.py toolchain 3>&-',actual);self.assertIn('setup.py runtime 3>&-',actual)
   self.assertNotIn('c.metal()',actual);self.assertNotIn('-downloadPlatform',actual)
   run=actual.split('        run: |\n',1)[1].split('      - name: Admit bounded ciphertext transfer',1)[0]
@@ -23,13 +24,18 @@ class Test(unittest.TestCase):
    head=git(clone,'rev-parse','HEAD');g.verify(clone,parent,head)
    with self.assertRaises(ValueError):g.render(clone,head)
    git(clone,'branch','offline-pdf-rc-metal',head)
-   shallow=Path(tmp)/'shallow';sp.run(['git','clone','-q','--depth=512','--no-tags','--branch','offline-pdf-rc-metal',clone.as_uri(),str(shallow)],check=True)
+   shallow=Path(tmp)/'shallow';sp.run(['git','clone','-q','--depth=1024','--no-tags','--branch','offline-pdf-rc-metal',clone.as_uri(),str(shallow)],check=True)
    self.assertEqual(git(shallow,'rev-parse','--is-shallow-repository'),'true')
    refs=re.findall(r'git rev-list --count ([0-9a-f]{40})\.\.HEAD\)" = "([0-9]+)"',actual)
    self.assertEqual(len(refs),20)
    for ref,n in refs:
     git(shallow,'merge-base','--is-ancestor',ref,'HEAD');self.assertEqual(git(shallow,'rev-list','--count',ref+'..HEAD'),n)
    for path,h in pins.items():self.assertEqual(hashlib.sha256((shallow/path).read_bytes()).hexdigest(),h)
+   for depth in (512,256,64):
+    neg=Path(tmp)/('old'+str(depth))
+    sp.run(['git','clone','-q', '--depth='+str(depth),'--no-tags','--branch','offline-pdf-rc-metal',clone.as_uri(),str(neg)],check=True)
+    self.assertTrue(any(sp.run(['git','-C',str(neg),'merge-base','--is-ancestor',r,'HEAD'],stdout=sp.DEVNULL,stderr=sp.DEVNULL).returncode!=0 for r,n in refs),depth)
+
    git(clone,'checkout','-q','--detach',parent)
    path=clone/g.FOLDER/'setup.py';path.write_bytes(path.read_bytes()+b'\n# drift')
    git(clone,'add',str(path.relative_to(clone)));git(clone,'-c','user.name=Offline','-c','user.email=offline@example.invalid','commit','-q','-m','offline pin drift')

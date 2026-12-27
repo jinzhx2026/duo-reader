@@ -39,7 +39,7 @@ def prior(repo,parent):
  need(entry(repo,parent,OLD_FOLDER)=='040000 tree '+OLD_TREE+'\t'+OLD_FOLDER,'exact old dormant folder')
  raw=blob(repo,parent,OLD_GEN);need(sha(raw)==OLD_SHA,'exact old generator')
  m=types.ModuleType('pdf_old');m.__file__=str(Path(repo).resolve()/OLD_GEN);exec(compile(raw,m.__file__,'exec'),m.__dict__)
- text=m.render(repo,parent);_,pins,counts=m.validate(repo,parent)
+ m.DEPTH=1024; text=m.render(repo,parent);_,pins,counts=m.validate(repo,parent)
  need(len(pins)==110 and len(counts)==14,'exact old scope')
  return text,pins,counts
 def source(repo,parent):
@@ -58,7 +58,7 @@ def source(repo,parent):
  for ref,tree in REFS.items():
   need(ref not in counts and git(repo,'rev-parse',ref+'^{tree}').decode().strip()==tree,'exact additional ancestry')
   git(repo,'merge-base','--is-ancestor',ref,parent)
-  n=int(git(repo,'rev-list','--count',ref+'..'+parent));need(n+2+8<=512,'bounded ancestry reserve')
+  n=int(git(repo,'rev-list','--count',ref+'..'+parent));need(n+2+8<=1024,'bounded ancestry reserve')
   ancestry+=f'          git cat-file -e {ref}^{{commit}}\n          git merge-base --is-ancestor {ref} HEAD\n          test "$(git rev-list --count {ref}..HEAD)" = "{n+1}"\n          test "$(git rev-parse {ref}^{{tree}})" = {tree}\n'
  for folder in (OLD_FOLDER,FOLDER):ancestry+=f'          test "$(git ls-tree HEAD -- {folder})" = "{entry(repo,parent,folder)}"\n'
  need(len(pins)==118,'exact new total pins')
@@ -66,6 +66,9 @@ def source(repo,parent):
 def transform(text,pins,ancestry):
  text=once(text,OLD,NEW,3);text=once(text,OLD_MESSAGE,MESSAGE,2)
  text=once(text,'name: D09 actual dual PDF picker/AX cooperative strict inventory V2','name: D09 actual dual PDF picker/AX exact RC Metal runtime')
+ text=once(text,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
+ public='github.event.repository.private == false'
+ if public not in text:text=once(text,'github.repository ==',public+' && github.repository ==')
  marker='          # END PINNED BASELINE ANCESTRY\n';text=once(text,marker,ancestry+marker)
  pinblock=re.search(r"<<'END'\n(.*?)\n          END",text,re.S)[1]
  text=once(text,pinblock,'\n'.join('          '+h+'  '+p for p,h in sorted(pins.items())))
@@ -76,7 +79,7 @@ def transform(text,pins,ancestry):
  prefix='          python3 -I -B '+FOLDER+"/setup.py toolchain 3>&-\n          printf 'TOOLCHAIN OK\\n' >&3\n          phase=RUNTIME\n          python3 -I -B "+FOLDER+'/setup.py runtime 3>&-\n'
  text=pre+start+prefix+end+after
  text=once(text,'d09-pdf-dual-deadline-inventory-v2-','d09-pdf-dual-deadline-rc-metal-')
- need(text.count('actions/upload-artifact@')==1 and '--depth=512' in text and 'timeout-minutes: 180' in text and 'duo-d09-root-273' in text and 'workflow_dispatch' not in text and 'secrets.' not in text,'exact shared native/transfer scope')
+ need(text.count('actions/upload-artifact@')==1 and '--depth=1024' in text and 'timeout-minutes: 180' in text and 'duo-f04-independent-host-273' in text and 'cancel-in-progress: false' in text and public in text and 'workflow_dispatch' not in text and 'secrets.' not in text,'exact shared native/transfer scope')
  return text
 def render(repo,parent):return transform(*source(repo,parent))
 def verify(repo,parent,head):
