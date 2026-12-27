@@ -4,6 +4,10 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**00:51（UTC+8）双线已各预排一项。** [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) 与 [正式开书 A03 V3 52139039341](https://github.com/jinzhx2026/duo-reader/actions/runs/52139039341) 仍已获机执行。主线唯一待运行 [D06 V2 52139788618](https://github.com/jinzhx2026/duo-reader/actions/runs/52139788618) `8a33113e` 严格按 stdout/stderr 恰一非空流读取帮助，原语法/时限/独立同轮原生撤销/拒绝/重开和清理不变；副线唯一待运行 [E02 V3 52140442743](https://github.com/jinzhx2026/duo-reader/actions/runs/52140442743) `406cd2e9` 保留原 1pt、真实双击、引文检查、时限及两原片；只在失败时收集有限布局证据，不增手势、等待或改变结果。两项均未获机，不再追加同组等待项。
+
+PDF 等价复验暂不排：[独立审计](../../ci/pdf-owner-replay-authority-audit-draft/README.md) 证实尚会查询退出工作进程的组 ID，且独立局部时钟未证明原共享时限预留。真实 Darwin 固定夹具 8/8 仍成立，但不是原 3 项 Darwin 对照、本体 PDF 或通用清理通过。后续仅离线验证当前仍活且可核验的自有看门狗权限与原绝对时限，不以过期 ID 发信号，不将模型通过等同实际 Darwin。
+
 **00:43（UTC+8）同轮界面定位。** [E02 V2 52135686838](https://github.com/jinzhx2026/duo-reader/actions/runs/52135686838) 授权同轮回执已核：实际完成构建、启动、普通机 1pt 几何和真实双击；批注标题已出现，精确引文辅助功能查询有元素但没有成为可点状态，保存、重排、重开未执行。严格清理确认，只有首段未完整原片，不作视觉通过。独立源码核对：引文元素只用于查验显示，真实交互是编辑框与保存按钮；因此尚不能判断是实际不可见/被遮挡，还是静态文本被错误要求可点。`01702248` 受控失败诊断不改原判断、动作或等待；仅私下留有限布局数值，不据此替代光学证据。若后续修订验收，应分别证明引文真实可读、编辑保存可操作、字号变化及冷启后锚点仍正确，保留 1pt、原片和时限。两条现有实际 Files/A03 不中断。[PDF 等价合成复验](../../ci/pdf-owned-cleanup-equivalent-replay-draft) 已在 `394cdcc4` 冻结，只检验原失败案例的受控等价场景；Linux 候选 5/5、原对照 3/3，尚无此次 Darwin 对照或双 PDF 结果。
 
 **00:39（UTC+8）两台实际并行。** 主线 [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) `dc449ad4` 已获机执行，副线 [A03 正常开书 V3 52139039341](https://github.com/jinzhx2026/duo-reader/actions/runs/52139039341) `11be956e` 已获机执行，原生结果和画面均未确认。A03 保留正常入口、一次严格条件下的清单补查，原片不变。副线前一 [PDF Darwin 合成 52136438981](https://github.com/jinzhx2026/duo-reader/actions/runs/52136438981) 实际 8/8 通过，只是固定自有进程合成情况；原来两项失败仍应在相同契约之下独立对照，双 PDF UI 未执行。[E02 V2 52135686838](https://github.com/jinzhx2026/duo-reader/actions/runs/52135686838) 最终失败且同轮密文 17987419462 已回传，实际失败步骤及原片未核实，不能套旧 UUID 原因。
