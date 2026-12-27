@@ -1,0 +1,28 @@
+{
+  "formalTrees": {
+    "Config": "31635d163fc451855eac1e77326705614c9f8878",
+    "DuoReader": "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77",
+    "DuoReaderUITests": "94ea71ebeeb7c80da0c5053796b2222889d59a48",
+    "Share": "61fabad13dfece066b15583141b9cd2165f5cc26",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "patchSHA256": "cee0d895891a5b1d4920d89cd01fbc69595c36ffd08981bf0ae0a6aa62594f45",
+  "post": {
+    "DuoReader/CollectionPassages.swift": "b0496c3738da43ef1ed21cc7a69a6ebe65acabce2f2f7f8e52d9ad3b24d5f174",
+    "DuoReader/PassageIndex.swift": "1a34d8967f8e4a1ad919a83c6eb51fe0e9f679dc2b16eeaaaa3618bf87f7230a"
+  },
+  "pre": {
+    "DuoReader/CollectionPassages.swift": "766d0d15a708c68fa046060d8f059cabae3c05aae7839dbe0f306158c6c6b8b9",
+    "DuoReader/PassageIndex.swift": "5db1ed90890aca47a31d685c53af933d2388a45a4fd6483c955602ac3ca3c653"
+  },
+  "support": {
+    "DuoReader/AtlasBookDirectory.swift": "fe96957efa2f8a9d60bf0b54a40f4117357b1174b0b7c9ff7b431c523b7abefc",
+    "DuoReader/CitationReview.swift": "11c9cfb6dff53c16a62981b03a648d1997d56fea3b4ffb11705efc0a861b918c",
+    "DuoReader/CollectionStore.swift": "3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d",
+    "DuoReader/ImportedBook.swift": "b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f",
+    "DuoReader/LibraryView.swift": "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1",
+    "DuoReader/PassageSearchView.swift": "1534f4ad8ca04081b9b68220f35908898a5b9aa2a86a4876189e737a977e6e2c",
+    "DuoReader/PersonalShelf.swift": "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89",
+    "project.yml": "2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82"
+  }
+}

@@ -1,0 +1,367 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -25,13 +25,61 @@
+                 guard let path else { return false }
+                 return lstat(path, &info) == 0 && (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) && access(path, R_OK) == 0
+             }) else { throw PassageIndex.Failure.invalidInput }
++            try self.init(info)
++        }
++
++        init(_ info: stat) throws {
++            guard (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) else {
++                throw PassageIndex.Failure.invalidInput
++            }
+             inode = UInt64(info.st_ino)
+             size = info.st_size
+             seconds = info.st_ctimespec.tv_sec
+             nanos = info.st_ctimespec.tv_nsec
+         }
+     }
+-    private var verified: [String: Stamp] = [:]
++    private struct Verified {
++        let stamp: Stamp
++        let rows: Int
++    }
++    private var verified: [String: Verified] = [:]
++
++    // The parser consumes the bounded bytes whose digest was verified, never a
++    // second read of the path. Match the descriptor and name before and after.
++    private func checkedSnapshot(_ source: Source, stamp: Stamp) throws -> Data {
++        // Preserve the current paragraph worker's TXT/EPUB boundary.
++        let ext = source.file.pathExtension.lowercased()
++        guard source.file.isFileURL, ext == "txt" || ext == "epub" else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        let limit = ext == "epub" ? 128 << 20 : 8 << 20
++        guard stamp.size > 0, stamp.size <= Int64(limit)
++        else { throw PassageIndex.Failure.invalidInput }
++        let fd = source.file.withUnsafeFileSystemRepresentation { path -> Int32 in
++            guard let path else { return -1 }
++            return Darwin.open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
++        }
++        guard fd >= 0 else { throw PassageIndex.Failure.invalidInput }
++        defer { _ = Darwin.close(fd) }
++        var before = stat(), after = stat()
++        guard fstat(fd, &before) == 0, try Stamp(before) == stamp else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        var bytes = Data(), buffer = [UInt8](repeating: 0, count: 256 * 1024)
++        while true {
++            try Task.checkCancellation()
++            let n = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
++            if n < 0 && errno == EINTR { continue }
++            guard n >= 0, n <= limit - bytes.count else { throw PassageIndex.Failure.invalidInput }
++            if n == 0 { break }
++            bytes.append(contentsOf: buffer.prefix(n))
++        }
++        guard Int64(bytes.count) == stamp.size,
++              SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest,
++              fstat(fd, &after) == 0, try Stamp(after) == stamp,
++              try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
++        return bytes
++    }
+ 
+     static func database(_ root: URL) -> URL {
+         root.appendingPathComponent("PassageCache", isDirectory: true).appendingPathComponent("index.sqlite")
+@@ -49,8 +97,9 @@
+         flags.isExcludedFromBackup = true
+         try folder.setResourceValues(flags)
+         let index = try PassageIndex(file: file)
+-        let revisions = try index.revisions()
+-        for key in revisions.keys where books[key] == nil {
++        if force { try index.repairTermsOnRetry() }
++        let snapshots = try index.snapshots()
++        for key in snapshots.keys where books[key] == nil {
+             try Task.checkCancellation()
+             try index.remove(book: key)
+         }
+@@ -59,25 +108,27 @@
+             try Task.checkCancellation()
+             do {
+                 let stamp = try Stamp(source.file)
+-                let indexed = revisions[key] == source.revision
+-                if !force && indexed && verified[key] == stamp { continue }
+-                try autoreleasepool {
+-                    let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-                    let id = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+-                    guard id == source.digest else { throw PassageIndex.Failure.invalidInput }
+-                    guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+-                    if indexed { return }
+-                    let paragraphs = try ImportedBook.open(source.file).paragraphs
++                let current = snapshots[key]
++                let indexed = current.map {
++                    $0.complete && $0.revision == source.revision &&
++                        (verified[key]?.rows ?? $0.rows) == $0.rows
++                } ?? false
++                if !force && indexed && verified[key]?.stamp == stamp { continue }
++                let rows = try autoreleasepool { () throws -> Int in
++                    let bytes = try checkedSnapshot(source, stamp: stamp)
++                    if indexed, let current { return current.rows }
++                    let paragraphs = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+                     // CollectionStore cancels this task synchronously on membership changes.
+                     try Task.checkCancellation()
+                     guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+                     try index.replace(book: key, revision: source.revision, paragraphs: paragraphs)
++                    return paragraphs.count
+                 }
+-                verified[key] = stamp
++                verified[key] = Verified(stamp: stamp, rows: rows)
+             } catch {
+                 verified[key] = nil
+                 try Task.checkCancellation()
+-                if revisions[key] != nil { try index.remove(book: key) }
++                if snapshots[key] != nil { try index.remove(book: key) }
+                 failures += 1
+             }
+         }
+@@ -95,17 +146,33 @@
+         try Task.checkCancellation()
+         guard !sources.isEmpty else { return ([], 0) }
+         let db = try PassageIndex(file: Self.database(root))
++        // sqlite3_open may create an empty replacement cache while verified
++        // still remembers the source. Do not turn lost derived rows into a
++        // successful zero-hit result without the existing retry affordance.
++        let snapshots = try db.snapshots()
+         var unavailable = 0
++        var admitted = Set<String>()
+         for (key, source) in sources {
+             try Task.checkCancellation()
+-            guard let stamp = verified[key], (try? Stamp(source.file)) == stamp else {
+-                if verified[key] != nil { try db.remove(book: key) }
+-                verified[key] = nil
+-                unavailable += 1
++            let expected = verified[key]
++            let actual = snapshots[key]
++            if let expected, (try? Stamp(source.file)) == expected.stamp,
++               let actual, actual.complete, actual.revision == source.revision,
++               actual.rows == expected.rows {
++                admitted.insert(key)
+                 continue
+             }
++            verified[key] = nil
++            // A legacy snapshot without a persisted count needs a verified
++            // source reparse, not a fabricated count or proof of corruption.
++            // Known count mismatches are invalid even without a live witness.
++            if let actual, !actual.contiguous || actual.revision != source.revision ||
++                expected != nil || (actual.hasCount && !actual.complete) {
++                try db.remove(book: key)
++            }
++            unavailable += 1
+         }
+-        let matches: [Match] = try db.find(phrase).compactMap { hit in
++        let matches: [Match] = try db.find(phrase, books: admitted).compactMap { hit in
+             guard verified[hit.book] != nil, sources[hit.book]?.revision == hit.revision else { return nil }
+             return Match(hit: hit, text: try db.text(for: hit), phrase: phrase)
+         }
+@@ -116,11 +183,9 @@
+         let hit = match.hit
+         guard source.key == hit.book, source.revision == hit.revision else { throw PassageIndex.Failure.invalidInput }
+         let stamp = try Stamp(source.file)
+-        let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest
+-        else { throw PassageIndex.Failure.invalidInput }
++        let bytes = try checkedSnapshot(source, stamp: stamp)
+         try Task.checkCancellation()
+-        let lines = try ImportedBook.open(source.file).paragraphs
++        let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+         let i = hit.paragraph
+         guard try Stamp(source.file) == stamp, lines.indices.contains(i), lines[i] == match.text,
+               let range = Range(hit.selection, in: lines[i]), lines[i][range] == match.phrase
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -9,7 +9,7 @@
+         let paragraph: Int
+         let selection: NSRange   // UTF-16 within ImportedBook.paragraphs[paragraph]
+     }
+-    enum Failure: Error { case invalidInput, database(String) }
++    enum Failure: Error { case invalidInput, database(String), termsMismatch }
+     private var db: OpaquePointer!
+ 
+     init(file: URL) throws {
+@@ -22,6 +22,8 @@
+         do {
+             try execute("PRAGMA secure_delete=ON")
+             try execute("CREATE TABLE IF NOT EXISTS passages(book TEXT NOT NULL, rev TEXT NOT NULL, pos INTEGER NOT NULL, body TEXT NOT NULL, UNIQUE(book,pos))")
++            // Persist the expected row count only after a complete, atomic source snapshot.
++            try execute("CREATE TABLE IF NOT EXISTS passage_counts(book TEXT PRIMARY KEY NOT NULL, rev TEXT NOT NULL, rows INTEGER NOT NULL CHECK(rows>0))")
+             try execute("CREATE VIRTUAL TABLE IF NOT EXISTS terms USING fts5(body,content='passages',content_rowid='rowid',tokenize='trigram')")
+             try execute("CREATE TRIGGER IF NOT EXISTS insert_term AFTER INSERT ON passages BEGIN INSERT INTO terms(rowid,body) VALUES(new.rowid,new.body); END")
+             try execute("CREATE TRIGGER IF NOT EXISTS delete_term AFTER DELETE ON passages BEGIN INSERT INTO terms(terms,rowid,body) VALUES('delete',old.rowid,old.body); END")
+@@ -70,6 +72,52 @@
+                 if code == SQLITE_DONE { return result }
+                 guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
+                 result[String(cString: sqlite3_column_text(stmt, 0))] = String(cString: sqlite3_column_text(stmt, 1))
++            }
++        }
++    }
++
++    struct Snapshot {
++        let revision: String
++        let rows: Int
++        // UNIQUE(book,pos) holds; min=0/max=count-1 proves no internal gap.
++        let contiguous: Bool
++        let hasCount: Bool
++        let complete: Bool
++    }
++
++    /// Check the actual persistent derived rows, not just process-local source stamps.
++    func snapshots() throws -> [String: Snapshot] {
++        try Task.checkCancellation()
++        sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++        defer { sqlite3_progress_handler(db, 0, nil, nil) }
++        return try statement("""
++            SELECT p.book,MIN(p.rev),MAX(p.rev),COUNT(*),MIN(p.pos),MAX(p.pos),c.rev,c.rows
++            FROM passages p LEFT JOIN passage_counts c ON p.book=c.book GROUP BY p.book
++            UNION ALL
++            SELECT c.book,'','',0,0,-1,c.rev,c.rows FROM passage_counts c
++            WHERE NOT EXISTS(SELECT 1 FROM passages p WHERE p.book=c.book)
++            """) { stmt in
++            var result = [String: Snapshot]()
++            while true {
++                try Task.checkCancellation()
++                let code = sqlite3_step(stmt)
++                if code == SQLITE_INTERRUPT { try Task.checkCancellation() }
++                if code == SQLITE_DONE { return result }
++                guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
++                let book = String(cString: sqlite3_column_text(stmt, 0))
++                let revision = String(cString: sqlite3_column_text(stmt, 1))
++                let lastRevision = String(cString: sqlite3_column_text(stmt, 2))
++                let count = sqlite3_column_int64(stmt, 3)
++                guard let rows = Int(exactly: count), rows >= 0 else { throw Failure.invalidInput }
++                let contiguous = rows > 0 && !revision.isEmpty && revision == lastRevision &&
++                    sqlite3_column_int64(stmt, 4) == 0 && sqlite3_column_int64(stmt, 5) == count - 1
++                let hasCount = sqlite3_column_type(stmt, 6) != SQLITE_NULL
++                let complete = contiguous && sqlite3_column_type(stmt, 6) == SQLITE_TEXT &&
++                    sqlite3_column_type(stmt, 7) == SQLITE_INTEGER &&
++                    String(cString: sqlite3_column_text(stmt, 6)) == revision &&
++                    sqlite3_column_int64(stmt, 7) == count
++                result[book] = Snapshot(revision: revision, rows: rows, contiguous: contiguous,
++                                        hasCount: hasCount, complete: complete)
+             }
+         }
+     }
+@@ -96,6 +144,10 @@
+                 }
+             }
+             try Task.checkCancellation()
++            // Never manufacture a legacy witness from current derived rows.
++            // Only the full caller-provided paragraph snapshot supplies this count.
++            try execute("INSERT INTO passage_counts(book,rev,rows) VALUES(?,?,?) ON CONFLICT(book) DO UPDATE SET rev=excluded.rev,rows=excluded.rows", [book, revision, String(paragraphs.count)])
++            try Task.checkCancellation()
+             try execute("COMMIT")
+             return writes
+         } catch {
+@@ -105,7 +157,17 @@
+     }
+ 
+     func remove(book: String) throws {
+-        try execute("DELETE FROM passages WHERE book=?", [book])
++        try Task.checkCancellation()
++        try execute("BEGIN IMMEDIATE")
++        do {
++            try execute("DELETE FROM passages WHERE book=?", [book])
++            try execute("DELETE FROM passage_counts WHERE book=?", [book])
++            try Task.checkCancellation()
++            try execute("COMMIT")
++        } catch {
++            try? execute("ROLLBACK")
++            throw error
++        }
+     }
+ 
+     func text(for hit: Hit) throws -> String {
+@@ -116,9 +178,56 @@
+         }
+     }
+ 
++    // FTS5 external-content rank=1 verifies terms against passages, unlike
++    // rank=0 or SELECT COUNT(*) FROM terms. Only SQLITE_CORRUPT_VTAB (267)
++    // authorizes a terms rebuild, never ordinary IO/lock/readonly/interrupt.
++    private func verifyTerms() throws {
++        try Task.checkCancellation()
++        sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++        defer { sqlite3_progress_handler(db, 0, nil, nil) }
++        try statement("INSERT INTO terms(terms,rank) VALUES('integrity-check',1)") { stmt in
++            let code = sqlite3_step(stmt)
++            let extended = sqlite3_extended_errcode(db)
++            try Task.checkCancellation()
++            guard code == SQLITE_DONE else {
++                if extended == 267 { throw Failure.termsMismatch } // SQLITE_CORRUPT_VTAB
++                throw Failure.database(String(cString: sqlite3_errmsg(db)))
++            }
++        }
++    }
++
++    /// Only the explicit existing user retry may repair a confirmed mismatch.
++    func repairTermsOnRetry() throws {
++        do {
++            try verifyTerms()
++            return // Healthy cache: never rebuild.
++        } catch Failure.termsMismatch { }
++        try Task.checkCancellation()
++        try execute("BEGIN IMMEDIATE")
++        do {
++            // Recheck under the write transaction in case another connection
++            // has repaired it since the first observed mismatch.
++            do { try verifyTerms() }
++            catch Failure.termsMismatch {
++                try Task.checkCancellation()
++                sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++                defer { sqlite3_progress_handler(db, 0, nil, nil) }
++                try execute("INSERT INTO terms(terms) VALUES('rebuild')")
++                try Task.checkCancellation()
++            }
++            try verifyTerms()
++            try Task.checkCancellation()
++            try execute("COMMIT")
++        } catch {
++            try? execute("ROLLBACK")
++            try Task.checkCancellation()
++            throw error
++        }
++    }
++
+     /// One literal match per paragraph. Short Chinese words need the exact scan
+     /// because FTS5 trigrams cannot represent fewer than three Unicode scalars.
+-    func find(_ phrase: String, limit: Int = 100) throws -> [Hit] {
++    func find(_ phrase: String, limit: Int = 100, books: Set<String>? = nil) throws -> [Hit] {
+         guard limit > 0, !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
+         var sql = "SELECT book,rev,pos,body FROM passages"
+         var args: [String] = []
+@@ -139,7 +248,7 @@
+         }
+         defer { if prefilter { sqlite3_progress_handler(db, 0, nil, nil) } }
+         sql += " ORDER BY book,pos"
+-        return try statement(sql) { stmt in
++        let hits = try statement(sql) { stmt in
+             try bind(stmt, args)
+             var results: [Hit] = []
+             while results.count < limit {
+@@ -148,15 +257,24 @@
+                 if code == SQLITE_INTERRUPT { try Task.checkCancellation() }
+                 if code == SQLITE_DONE { break }
+                 guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
++                // Unverified or out-of-scope books must not spend the admitted hit cap.
++                let book = String(cString: sqlite3_column_text(stmt, 0))
++                if let books, !books.contains(book) { continue }
+                 let body = String(cString: sqlite3_column_text(stmt, 3)) as NSString
+                 let range = body.range(of: phrase, options: .literal)
+                 if range.location != NSNotFound {
+-                    results.append(Hit(book: String(cString: sqlite3_column_text(stmt, 0)),
++                    results.append(Hit(book: book,
+                                        revision: String(cString: sqlite3_column_text(stmt, 1)),
+                                        paragraph: Int(sqlite3_column_int64(stmt, 2)), selection: range))
+                 }
+             }
+             return results
+         }
++        // Missing FTS terms can otherwise masquerade as a genuine zero hit
++        // even when every external-content row is present. Keep the normal
++        // literal/short scan unchanged. Positive partial hits are not audited
++        // by this targeted zero-result guard.
++        if !short && hits.isEmpty { try verifyTerms() }
++        return hits
+     }
+ }
