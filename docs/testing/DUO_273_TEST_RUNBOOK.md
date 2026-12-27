@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**03:35（UTC+8）调度证据补充。** [产品补装 52150914903](https://github.com/jinzhx2026/duo-reader/actions/runs/52150914903) 与 [独立 CI 补装对照 52154204952](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52154204952) 各约 15 分钟，作业零步骤、未获机；GitHub 页面注释均明确多次尝试后未分配 hosted Runner，并报告内部服务错误。不能从 workflow 整体红灯推论安装或产品失败；同一供应商、两仓库标注相同不足以归因单个账号或仓库。[GitHub 社区一般说明](https://github.com/orgs/community/discussions/211885)确认 ARM64 Mac 容量高峰可能延长排队或取消，不证明本次具体原因。没有更新的同类实际分配证据，不盲目重复；同机候选保持待机。离线并行检查双书 PDF 的模式、字号和页码隔离，现有单书录像不算双书已过。
+
 **03:15（UTC+8）实际 Swift 验证通过，Duo 后续源码已接续。** [Linux 同段原句 52157636766](https://github.com/jinzhx2026/duo-reader/actions/runs/52157636766) 在真实免费环境编译并执行 Swift 14/14 与参考检查 15/15，覆盖同段不同原句、UTF-8 字素边界、换行和旧记录回退。源码仅测试候选，未接入正式 App，不能说明 SwiftUI 实际行、系统文件导入、模拟器恢复或录像通过。当前正式实现的 SwiftUI 字符索引不提供原文映射；后续测原始标记句的实际行和绘制是否等价，不猜行/字节。Duo [同机候选](https://github.com/jinzhx2026/duo-reader/tree/b492d5d2dbad8520976c363d1e96a169b7bd159f/ci/duo-current-image-same-host-boot-draft) 仅休眠源码，离线 8/8：真实同一台获机后，必要时仅一次官方安装、准确的机型/运行时、一个专属启动设备与清理前后再次核对；保留真实 180 秒 bootstatus 和原 280 秒严格清理，同轮设备身份未知不执行删除或报通过。当前未触发新 Mac，实际兼容清单形状和姿态/原片仍未验。
 
 **03:05（UTC+8）独立简报对账和两条推进。** [独立 CI 补装对照 52154204952](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52154204952) 与 [产品仓库补装 52150914903](https://github.com/jinzhx2026/duo-reader/actions/runs/52150914903) 都获机前取消，均未安装。另 [长 DOCX 52152115615](https://github.com/jinzhx2026/duo-reader/actions/runs/52152115615) 当轮没有编译。换仓库没改善本次分配，不推断账号或平台根因，两组无在途。已采纳下一次获机把环境检查、确缺才官方一次补装、同一自有 Duo 启动与严格清理合在同轮，对原生折展和画面仍另验；保持已有命令时限、真实版本、独立机型身份验证，不为了上线压掉清理。DOCX 新增同一个长段内两个不同原句反例，区别段内偏移与段落编号，文字/排版变动不以猜测恢复，保留 60 秒、不重滚、正式 Files 和实际原片。两项均当前离线推进。四份旧加密回执仍待精确同轮授权结论；备用 Codemagic 免费 7 分钟，保留不启付费。此前授权的 GitHub 私密技术工单路径正在复核；未声称已提交。
