@@ -1,0 +1,9 @@
+# D06 current OS revoke V2 exact help-stream adapter (dormant)
+
+Actual prior run 52136110150 / activation 70c9938bfcc5ff219068bedd01dc14c4b28e79cb/tree505a441a… authenticated blocked at pre-create, no app build, lease, real grant/revoke or UI. Exact help emitted stdout empty, stderr complete documented help. Frozen narrow stream-source correction 83dd5c37bb1f2f880bc0d08688d04786336e34f0/tree9d3c2584…. This version derives exact actual V1 files and only the reviewed help-stream change, separates schema D06-CURRENT-OS-REVOKE-STATE-2 and dedicated lease prefix DuoD06CurrentOSV2-. Exact current candidate source map and real OS grant/stop/revoke/deny/app container identity, strict source/build/result replay, age authentication, cleanup and intentional red state-only result remain unchanged. No formal product change, no actual native or UI claim.
+
+Sender selects exactly one nonempty actual recorded command byte stream for both pre-create and pre-revoke help; original strict grammar unchanged. Independent receiver uses same strict selection for both respective actual command replays; V1 schema rejected by V2 receiver. Exact trusted actual activation and frozen source byte pins. Historical actual D06 receiver remains unchanged.
+
+Offline from exact repo:
+    PYTHONDONTWRITEBYTECODE=1 python -B ci/d06-current-os-revoke-native-v2-draft/test_native.py "$PWD" -v
+Full 5 prior synthetic suites with narrow recorded command mocks and explicit stderr/duplicate/empty receiver controls, exact 132-file actual source prep. Separately replayed the authenticated previous actual pre-create command prefix in memory using V2 exact preflight; passes, old receipt still blocked and never relabelled. No private raw/key output or stored decrypted material. Actual new-run V2 receiver exact activation only. Future separate dormant outer with one new workflow/artifact required; no activation/push/native.
