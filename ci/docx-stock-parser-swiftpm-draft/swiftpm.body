@@ -1,0 +1,36 @@
+phase=LOCAL_GRAPH
+newsrc=ci/docx-stock-parser-swiftpm-draft
+: "__NEW_SOURCE_HASHES__"
+test "$(sha256sum "$tmp/ZIPFoundation/Package@swift-5.9.swift" | cut -d' ' -f1)" = 2cf9b38b7962e0f6eacea9d139d99f1a26f4964ecede893ce42186f9b44910d9
+mkdir -p "$tmp/stock/Sources/FormalParserWitness" "$tmp/swift-cache" "$tmp/swift-config" "$tmp/swift-security" "$tmp/zip-only-build" "$tmp/stock-build"
+cp "$newsrc/Package.swift" "$tmp/stock/Package.swift"
+cp "$tmp/sources/ImportedBook.swift" "$tmp/sources/FormalParserOracle.swift" "$tmp/stock/Sources/FormalParserWitness/"
+swift="$(dirname "$sw")/swift"
+test -x "$swift"
+test "$("$swift" --version)" = "$tool"
+export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+declare -a net=()
+if command -v unshare >/dev/null && unshare --user --map-root-user --net -- true; then
+  net=(unshare --user --map-root-user --net --)
+  printf 'DOCX STOCK SWIFTPM NETNS\n' >&3
+else
+  printf 'DOCX STOCK SWIFTPM LOCAL GRAPH ONLY\n' >&3
+fi
+opts=(--cache-path "$tmp/swift-cache" --config-path "$tmp/swift-config" --security-path "$tmp/swift-security" --manifest-cache none --disable-dependency-cache --disable-netrc --disable-keychain --disable-experimental-prebuilts)
+spm() { "${net[@]}" "$swift" "$@"; }
+spm package "${opts[@]}" --scratch-path "$tmp/zip-only-build" --package-path "$tmp/ZIPFoundation" dump-package > "$tmp/zip-manifest.json"
+spm package "${opts[@]}" --scratch-path "$tmp/stock-build" --package-path "$tmp/stock" dump-package > "$tmp/stock-manifest.json"
+python3 -I -B "$newsrc/manifest_gate.py" "$tmp/zip-manifest.json" "$tmp/stock-manifest.json" "$tmp/ZIPFoundation" "$tmp/stock"
+printf 'DOCX STOCK SWIFTPM ACTIVE LOCAL MANIFESTS OK\n' >&3
+phase=ZIP_BUILD
+spm build "${opts[@]}" --scratch-path "$tmp/zip-only-build" --package-path "$tmp/ZIPFoundation" --target ZIPFoundation
+printf 'DOCX STOCK SWIFTPM ZIP TARGET OK\n' >&3
+phase=PARSER_BUILD
+spm build "${opts[@]}" --scratch-path "$tmp/stock-build" --package-path "$tmp/stock" --product FormalParserWitness
+bin="$(spm build "${opts[@]}" --scratch-path "$tmp/stock-build" --package-path "$tmp/stock" --show-bin-path)"
+case "$bin" in "$tmp"/stock-build/*) ;; *) false ;; esac
+test -x "$bin/FormalParserWitness"
+printf 'DOCX STOCK SWIFTPM FORMAL BUILD OK\n' >&3
+phase=ORACLE
+test "$("${net[@]}" "$bin/FormalParserWitness" "$tmp/control/HarborAnchorLongControl.docx" "$tmp/control/HarborAnchorHistorical.docx" "$tmp/control/control.json")" = 'FORMAL DOCX PARSER UNIQUE ROW 10 OK'
+printf 'DOCX STOCK SWIFTPM FORMAL UNIQUE ROW 10 OK\n' >&3
