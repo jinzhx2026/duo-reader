@@ -76,6 +76,7 @@ def render(repo,parent):
  head=head[:start]+guards
  oldci=git(repo,'rev-parse',ACT+':ci').decode().strip()
  head=once(head,f'          test "$(git rev-parse HEAD:ci)" = "{oldci}"',f'          test "$(git rev-parse HEAD:ci)" = "{git(repo,"rev-parse",parent+":ci").decode().strip()}"')
+ head=once(head,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
  head=once(head,'--depth=512','--depth=1024');head=once(head,OLD,NEW,3);head=once(head,OLD_MESSAGE,MESSAGE,2);head=once(head,OLD_PARENT,parent,2)
  head=once(head,'name: F02 F03 minimal App Share XCTest compile only Metal prefix V2','name: E06 R1 simulator diagnostic compile only')
  head=once(head,'Exact minimal compilation V2 and private diagnostic','Exact E06 R1 diagnostic compilation and private receipt')

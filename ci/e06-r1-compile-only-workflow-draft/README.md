@@ -12,7 +12,7 @@ oldest required de2f9c57 is already 515 commits behind, and original
 renderer actually refused 512. Only inherited ceiling/fetch changes;
 actual shallow512 negative and strict exact counts/trees retained.
 
-One free serial xcode-27 job, 60m macro, exact source-only regression,
+One free xcode-27 job on the existing isolated serial secondary lane duo-f04-independent-host-273, 60m macro, exact source-only regression,
 one actual E06 R1 generic build-for-testing (App84/Share2/XCTest16 full
 compiler lists), exact RC iOS SDK, V5 Metal, pinned XcodeGen and
 generated plist/binary/plan inputs. No simulator boot/runtime install,
