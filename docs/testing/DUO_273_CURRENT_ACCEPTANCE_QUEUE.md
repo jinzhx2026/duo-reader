@@ -234,3 +234,10 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 - [F02真实Files迁移V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591) 官方ZIP、实际密文及新精确私有接收器认证：原准确27.3 runtime缺失，官方安装成功且复查exact-runtime-available。实际推进至build前置，原metal-probe报缺Metal Toolchain的准确错误，未进入真实Files迁移；严格清理确认。不是Swift源码或产品失败。V4仅针对真实已观察的准确Metal缺失复用正式V5一次官方安装/复查及实际编译链接，不泛化未知错误，不改变原120m与源、状态、私有回执门槛。
 - 根下一唯一实际 [Duo精准PID专项52109545858](https://github.com/jinzhx2026/duo-reader/actions/runs/52109545858) 精确激活 `a50ea2e261eb4256cb5c57345bdaee4333fac1bb`，真实setup成功、原生诊断执行中。保留原48m、180s/10s时限；只在真实bootstatus超时后运行原准确独立同UUID、安装/启动PID、只读宿主进程观察；若bootstatus成功按设计停在本范围，不把这次当铰链、前台、物理或产品验收。上次铰链无姿态证据，不重复同旧任务。
 - 三独立方向继续准备：A07实际旋转/确认原入口自然祖先深度>512，最窄重绑1024且不改原真实UI/录屏；F04三份真实Files来源晚端点独立诊断、当前选择37精确源且只观察真实parser边界，尚缺真实宿主事务/录屏；D06当前真实授权→系统撤权→重新启动/recheck/reopen独立候选，真实系统状态未达则阻断，不能用已经通过的Swift合成授权替代真实OS。均为休眠诊断/测试源、无正式产品变更，不启动额外根Mac或付费任务。
+
+## 2026-12-27 20:53 CST · 两路实际云测结果；F02 V4接续
+
+- [Duo 52109545858](https://github.com/jinzhx2026/duo-reader/actions/runs/52109545858) 实际独立准确归属回执认证：真正bootstatus超时后实际同返回UUID已Booted，准确隔离App安装成功并返回PID。原10秒前台标记未观察到、六个被动阶段文件缺失；实际宿主只读查询两次均pid-not-observed/errno3，无匹配进程/CPU/连续性，不推断已退出或原因。严格清理通过，无铰链/前台/产品/物理/录屏证据，不重复同宿主路径。独立下一候选只在实际官方help/ABI支持时用同一个拥有UUID的模拟器上下文准确观测，不猜launchd标签，不枚举进程或延长时限。
+- [E06 R1实际完整编译52109817883](https://github.com/jinzhx2026/duo-reader/actions/runs/52109817883) 同时在独立免费通道运行并实际成功，私有回执完整133源、84App/2Share/16XCT及四arm64全部认证，actualAppCompile=true，actualLayoutObservation/actualNativeTest=false。后续只做真实原件阅读布局被动观察，非源字符映射、阅读证明、章末或自动推荐，不重复已过编译。
+- 当前根唯一 [F02/F03 V4真实迁移52111244722](https://github.com/jinzhx2026/duo-reader/actions/runs/52111244722) 精确激活 `5bf0db658df31f95ec12d2cdbbc9663e24142dd3`，已实际获得Mac执行。保持120m、原8/9MiB私有回执、真实迁移和清理，已证缺运行时及Metal只在准确缺失后一次官方安装/复核。V4外层真实浅1024/512失败边界及所有门槛根5/5通过，根修复本地测试注释及错误新测试命令，未影响真实迁移标准。
+- D06当前实际授权/撤权事务与F04真实晚端点owned宿主事务继续独立准备。只处理受控专用模拟器和合成原件、准确授权状态、原件替换及恢复/异常拒绝；暂无真实OS/UI/光学/产品证据。不替代当前真实云测，不开启根额外任务。
