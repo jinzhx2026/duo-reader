@@ -69,6 +69,7 @@ def render(repo,parent):
  prefix=once(old[:start],'--depth=512','--depth=1024');prefix=once(prefix,PREV,parent,2);prefix=once(prefix,OLD,NEW,3);prefix=once(prefix,OLD_MESSAGE,MESSAGE,2)
  prefix=once(prefix,'name: F02 F03 exact Apple Swift host regressions V2','name: F04 exact extracted old and candidate Swift citation host regressions depth1024')
  prefix=once(prefix,'Exact F02 F03 Swift host regressions V2 and private diagnostic','Exact F04 extracted citation workers and private diagnostic')
+ prefix=once(prefix,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
  prefix=once(prefix,'timeout-minutes: 40','timeout-minutes: 30')
  prefix=once(prefix,'f02-f03-host-v2.XXXXXXXX','f04-live-citation-host-depth1024.XXXXXXXX')
  prefix=once(prefix,'f02-f03-host-v2-transfer-','f04-live-citation-host-depth1024-transfer-')

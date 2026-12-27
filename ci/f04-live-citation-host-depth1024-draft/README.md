@@ -9,3 +9,5 @@ From exact full checkout after committing these three dormant files:
     python -B ci/f04-live-citation-host-depth1024-draft/generate.py --repo . --parent "$(git rev-parse HEAD)"
 
 Private receiver same existing ci/f04-live-citation-host-execution-draft/receipt.py exact actual activation run/commit and expected public status with official ZIP and sender digest; no raw public. No activation here.
+
+The isolated secondary lane uses `duo-f04-independent-host-273` without canceling or replacing the primary `duo-d09-root-273` lane. Standard free public xcode-27 only, no simulator/device or user data, one secondary attempt.

@@ -32,8 +32,9 @@ class Tests(unittest.TestCase):
   self.assertEqual(len(pins),182);self.assertLess(max(counts.values())+8,1024)
   wf=yaml.safe_load(raw);job=wf['jobs']['verify'];steps=job['steps'];run=steps[0]['run']
   self.assertEqual(wf['on']['push'],{'branches':['codex/shelf-atlas-273'],'paths':[g.NEW]})
-  self.assertEqual(wf['concurrency'],{'group':'duo-d09-root-273','cancel-in-progress':False});self.assertEqual(wf['permissions'],{})
+  self.assertEqual(wf['concurrency'],{'group':'duo-f04-independent-host-273','cancel-in-progress':False});self.assertEqual(wf['permissions'],{})
   self.assertEqual(job['runs-on'],'xcode-27');self.assertEqual(job['timeout-minutes'],30)
+  self.assertIn('github.event.repository.private == false',job['if'])
   self.assertIn("github.run_attempt == '1'",job['if']);self.assertIn(self.parent,job['if'])
   self.assertEqual(run.count(g.EXEC+'/invoke.py --repo'),1);self.assertIn(g.EXEC+'/test_execution.py "$PWD" -q',run)
   self.assertIn('runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"',run);self.assertIn('--depth=1024',run)
