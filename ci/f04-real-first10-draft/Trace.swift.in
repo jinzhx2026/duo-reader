@@ -1,0 +1,45 @@
+#if DEBUG && targetEnvironment(simulator)
+// Passive exact sandbox callback evidence only. Never alters picker decisions,
+// catalog, parser, source bytes, navigation, reading state, or runner ACKs.
+private enum F04FilesTrace {
+    static let names = ["F04Fruit.txt", "F04Company.txt", "F04Tomato.txt"]
+    static let keys = @KEYS@
+    static let quotes = [["苹果是一种水果。"], ["苹果是一家科技公司。", "番茄又称西红柿。"], ["西红柿又称番茄。"]]
+    static let schema = "F04-REAL-FILES-CALLBACK-1"
+    static func digest(_ bytes: Data) -> String {
+        SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    }
+    static func token() -> String? {
+        guard let value = ProcessInfo.processInfo.environment["F04_LATE_TOKEN"],
+              UUID(uuidString: value)?.uuidString == value else { return nil }
+        return value
+    }
+    static func event(_ kind: String, _ filename: String, _ hash: String,
+                      key: String = "-", paragraph: String = "-", record: String = "-") {
+        guard let token = token() else { return }
+        let fm = FileManager.default
+        let folder = URL.documentsDirectory.appendingPathComponent("f04-files-" + token, isDirectory: true)
+        do {
+            if !fm.fileExists(atPath: folder.path) {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+            }
+            let props = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard props.isDirectory == true, props.isSymbolicLink == false else { return }
+            let bundle = Bundle.main.bundleIdentifier ?? "-"
+            let known = names.contains(filename) && ["export", "reopen", "import", "dwell"].contains(kind)
+            let leaf = known ? kind + "-" + filename + (kind == "dwell" ? "-" + paragraph : "") + ".json" : "violation.json"
+            let path = folder.appendingPathComponent(leaf)
+            let row = ["schema": schema, "token": token, "bundle": bundle, "pid": String(ProcessInfo.processInfo.processIdentifier),
+                       "epoch": String(Date().timeIntervalSince1970), "event": kind, "file": filename, "digest": hash,
+                       "key": key, "paragraph": paragraph, "recordSHA256": record]
+            let raw = try JSONSerialization.data(withJSONObject: row, options: .sortedKeys)
+            guard raw.count <= 2048 else { return }
+            do { try raw.write(to: path, options: .withoutOverwriting) }
+            catch {
+                // Duplicate event or any write failure is not admissible.
+                try? Data("callback-write-failure".utf8).write(to: folder.appendingPathComponent("violation.json"), options: .withoutOverwriting)
+            }
+        } catch { return } // missing actual callback makes host fail, not a success signal
+    }
+}
+#endif
