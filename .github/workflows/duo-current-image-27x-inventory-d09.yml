@@ -1,0 +1,108 @@
+name: Duo current xcode-27 conditional read-only runtime comparison
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-current-image-27x-inventory-d09.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '6e234ec07ace9c396a1a5f8873084f6f111b75f3' && github.event.head_commit.message == 'Check parallel Duo inventory and long DOCX SDK source [duo-dual-mac-probes]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact source and observe read-only
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=setup
+          trap 'printf "DUO_IMAGE %s=blocked\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          tmp=$(mktemp -d "${RUNNER_TEMP:?}/duo-image-readonly.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"; git init -q repo; cd repo
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '6e234ec07ace9c396a1a5f8873084f6f111b75f3'
+          test "$(git show -s --format=%B HEAD)" = 'Check parallel Duo inventory and long DOCX SDK source [duo-dual-mac-probes]'
+          test "$(git diff --no-renames --name-status '6e234ec07ace9c396a1a5f8873084f6f111b75f3' HEAD | LC_ALL=C sort)" = "$(printf 'A\t%s\n' '.github/workflows/duo-current-image-27x-inventory-d09.yml' '.github/workflows/duo-docx-formal-sdk-typecheck-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-current-image-27x-inventory-d09.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = '683'
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          git ls-tree -r HEAD -- ci/duo-current-image-inventory-readonly-draft | cmp - <(git ls-tree -r 8b0dad156990c5ebbcc05fc6c26656bb24f283a0 -- ci/duo-current-image-inventory-readonly-draft)
+          cat > ../pins <<'PINS'
+          7e1ee1ae89ddb23550f9252d0dcdd59145e293acf3b7d7071f30ff8276b6483f  ci/duo-current-image-inventory-readonly-draft/README.md
+          fecdaac185488f6f48977443529e842ed917baf099ee813933e166dd610bcb01  ci/duo-current-image-inventory-readonly-draft/readiness.py
+          c26b2ed73017d2ed7375072eda29cd65a48d947d3bb46dba574f955fa1fa3141  ci/duo-current-image-inventory-readonly-draft/reconnaissance.py
+          ec91cdee2873720df7d20eb2ba56a75df450aacc419894a0faf15244690d13f2  ci/duo-current-image-inventory-readonly-draft/test_reconnaissance.py
+          PINS
+          shasum -a 256 -c ../pins
+          (cd ci/duo-current-image-inventory-readonly-draft; python3 -B -m unittest -q)
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'DUO_IMAGE source-preflight=pass\n' >&3
+          phase=observer
+          rc=0
+          python3 -I -B - >&3 <<'PYCODE' || rc=$?
+          import importlib.util,json,os,sys
+          from pathlib import Path
+          src=Path.cwd()/'ci/duo-current-image-inventory-readonly-draft/reconnaissance.py'
+          spec=importlib.util.spec_from_file_location('frozen_inventory',src)
+          o=importlib.util.module_from_spec(spec);spec.loader.exec_module(o)
+          DT=o.r.DT
+          ALT='com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4'
+          def alternate(raw):
+              rows=o.r.obj(raw).get('runtimes');o.r.need(type(rows) is list)
+              ids=set(); selected=None
+              for row in rows:
+                  o.r.need(type(row) is dict)
+                  i,v,b,a=(row.get(k) for k in ('identifier','version','buildversion','isAvailable'))
+                  o.r.need(type(i) is str and i and i not in ids and type(v) is str and type(b) is str and type(a) is bool)
+                  ids.add(i)
+                  if i==ALT:
+                      o.r.need(v=='27.2' and b=='24B91016s')
+                      selected=row
+              if selected is None: return 'absent'
+              if selected['isAvailable'] is not True:return 'unavailable'
+              types=selected.get('supportedDeviceTypes')
+              if type(types) is not list or any(type(x) is not dict or type(x.get('identifier')) is not str for x in types):
+                  return 'installed-compatibility-unknown'
+              ids=[x['identifier'] for x in types]
+              if len(set(ids))!=len(ids):return 'installed-compatibility-unknown'
+              return 'installed-duo-listed' if DT in ids else 'installed-duo-not-listed'
+          def compare(read,fits,select):
+              out=o.probe(read,fits); fallback='not-run'
+              if out.get('runtime')=='absent' and out.get('type')=='listed':
+                  try:
+                      select()
+                      o.r.need(read('version').splitlines()==[b'Xcode 27.2',b'Build version 27B52'])
+                      o.r.need(read('sdk').strip()==b'27.2')
+                      fallback=alternate(read('runtimes'))
+                  except o.r.TimedOut:
+                      fallback='timeout'
+                  except (o.r.Blocked,OSError,ValueError,TypeError):
+                      fallback='blocked'
+              return out,fallback
+          if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted' or not o.eligible():
+              print('DUO_COMPARE host=unsupported fallback=not-run');sys.exit(4)
+          try:
+              current,fallback=compare(o.fixed_read,True,lambda:setattr(o,'DEV','/Applications/Xcode_27.2.app/Contents/Developer'))
+          except Exception:
+              print('DUO_COMPARE fallback=blocked');sys.exit(4)
+          print('DUO_COMPARE '+' '.join(k+'='+v for k,v in current.items())+' fallback='+fallback)
+          sys.exit(0 if current['type']=='listed' and (current['compatibility']=='duo-listed' or fallback=='installed-duo-listed') else 4)
+          PYCODE
+          exit "$rc"
