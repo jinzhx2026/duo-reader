@@ -1,0 +1,42 @@
+diff --git a/DuoReader/CitationReview.swift b/DuoReader/CitationReview.swift
+--- a/DuoReader/CitationReview.swift
++++ b/DuoReader/CitationReview.swift
+@@ -86,6 +86,7 @@
+         guard candidates.count >= 2 else { return [] }
+         let work = Task.detached(priority: .userInitiated) { () -> [Suggestion] in
+             var books = [String: Book]()
++            var live = [String: (CollectionPassages.Source, VolumeSnapshot)]()
+             for (source, title, data) in candidates {
+                 if Task.isCancelled { return [] }
+                 guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data),
+@@ -94,9 +95,28 @@
+                       let opened = try? VolumeSnapshot.open(source) else { continue }
+                 let current = Snapshot(key: source.key, revision: source.revision,
+                                        title: title, paragraphs: opened.paragraphs)
+-                books[source.key] = eligible(record, storedKey: source.key, current: current)
++                if let book = eligible(record, storedKey: source.key, current: current) {
++                    books[source.key] = book
++                    live[source.key] = (source, opened)
++                }
+             }
+-            let matches = proposals(books)
++            let proposed = proposals(books)
++            let proposedPairs = pair.map { proposed.contains($0) ? Set([$0]) : [] } ?? proposed
++            // A source can change after its initial digest-checked open while
++            // another source is being parsed. Recheck only proposed endpoints
++            // against their actual file bytes, on this detached worker.
++            var currentKeys = Set<String>()
++            let keys = Set(proposedPairs.flatMap { [$0.left.key, $0.right.key] })
++            for key in keys {
++                if Task.isCancelled { return [] }
++                if let (source, snapshot) = live[key], snapshot.matchesFile(source.file) {
++                    currentKeys.insert(key)
++                }
++            }
++            guard !Task.isCancelled else { return [] }
++            let matches = proposedPairs.filter {
++                currentKeys.contains($0.left.key) && currentKeys.contains($0.right.key)
++            }
+             if let pair { return matches.contains(pair) ? [pair] : [] }
+             return matches.sorted {
+                 ($0.left.title, $0.right.title, $0.left.key, $0.right.key, $0.left.paragraph, $0.right.paragraph) <
