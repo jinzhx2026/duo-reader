@@ -1,0 +1,58 @@
+--- a/ci/pdf-dual-d09/PDFDualRootTests.swift
++++ b/ci/pdf-dual-d09/PDFDualRootTests.swift
+@@ -268,6 +268,7 @@
+         ready(b, "b-inventory")
+         tap(a, "open-a")
+         original(1, 3)
++        mark("dual-a-fixed-p1-figure-checkpoint")
+         tap(reflow, "a-reflow")
+         points(reader, 20)
+         tap(plus, "a-plus")
+@@ -276,6 +277,7 @@
+         page(reader, 2, of: 3)
+         ready(only, "a-scan-only")
+         XCTAssertFalse(reflow.isEnabled)
++        mark("dual-a-fixed-scan-p2-checkpoint")
+         tap(next, "a-page3")
+         flowing(3, 3, 22)
+         mark("dual-a-3-reflow-22")
+@@ -284,6 +286,7 @@
+         tap(b, "open-b")
+         original(1, 2)
+         mark("dual-b-1-original")
++        mark("dual-b-fixed-p1-figure-checkpoint")
+         tap(next, "b-page2")
+         page(reader, 2, of: 2)
+         tap(reflow, "b-reflow")
+@@ -312,6 +315,13 @@
+         tap(a, "reopen-a-original")
+         original(3, 3)
+         mark("dual-a-reopened-original")
++        mark("dual-a-fixed-p3-landmark-checkpoint")
++        tap(reflow, "a-reopened-original-to-reflow")
++        flowing(3, 3, 22)
++        mark("dual-a-reopened-reflow-22")
++        tap(fixed, "a-restore-final-original")
++        original(3, 3)
++        mark("dual-a-final-original")
+         RunLoop.current.run(until: Date().addingTimeInterval(5))
+         try signal("02-import", "end")
+     }
+--- a/ci/pdf-dual-d09/pdf_dual_d09.py
++++ b/ci/pdf-dual-d09/pdf_dual_d09.py
+@@ -16,10 +16,12 @@
+ CASE = "DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependent"
+ B_DIGEST = "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+ MARKS = ("dual-export-HarborMixed", "dual-export-Harbor-text",
+-         "dual-import-HarborMixed", "dual-import-Harbor-text", "dual-a-3-reflow-22",
+-         "dual-b-1-original", "dual-b-2-default-20", "dual-b-2-reflow-26",
++         "dual-import-HarborMixed", "dual-import-Harbor-text", "dual-a-fixed-p1-figure-checkpoint",
++         "dual-a-fixed-scan-p2-checkpoint", "dual-a-3-reflow-22",
++         "dual-b-1-original", "dual-b-fixed-p1-figure-checkpoint", "dual-b-2-default-20", "dual-b-2-reflow-26",
+          "dual-a-reopened-22", "dual-a-3-original", "dual-b-reopened-26",
+-         "dual-a-reopened-original")
++         "dual-a-reopened-original", "dual-a-fixed-p3-landmark-checkpoint",
++         "dual-a-reopened-reflow-22", "dual-a-final-original")
+ 
+ 
+ def fixtures():
