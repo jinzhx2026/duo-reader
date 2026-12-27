@@ -1,0 +1,21 @@
+diff --git a/DuoReader/LocalInsightRequest.swift b/DuoReader/LocalInsightRequest.swift
+--- a/DuoReader/LocalInsightRequest.swift
++++ b/DuoReader/LocalInsightRequest.swift
+@@ -59,7 +59,16 @@
+     var firstPrompt: String { String(first.quote.prefix(420)) }
+     var secondPrompt: String { String(second.quote.prefix(420)) }
+     static func containsExact(_ source: String, _ quote: String) -> Bool {
+-        !quote.isEmpty && Data(source.utf8).range(of: Data(quote.utf8)) != nil
++        guard !quote.isEmpty else { return false }
++        let bytes = quote.utf8
++        // Exact bytes alone can begin or end inside a composed Character.
++        // A citation must use actual original Character boundaries on both ends.
++        for start in source.indices where source[start...].utf8.starts(with: bytes) {
++            guard let end = source.utf8.index(start, offsetBy: bytes.count, limitedBy: source.utf8.endIndex),
++                  end == source.endIndex || source.indices.contains(end) else { continue }
++            return true
++        }
++        return false
+     }
+ 
+     // A citation must be in the actual supplied prompt, not elsewhere in the
