@@ -42,22 +42,28 @@ def render_marker(category):
     return 'DOCX STOCK PARSER ZIP DIAGNOSTIC '+category
 def capture(argv,deadline_seconds=None,cap=MAX):
     """No edits to argv/environment, no stderr output or retained file."""
+    test_session=deadline_seconds is not None
     try:
-        p=subprocess.Popen(argv,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,start_new_session=True)
+        p=subprocess.Popen(argv,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,start_new_session=test_session)
     except OSError:return None,b'',None
     due=None if deadline_seconds is None else time.monotonic()+deadline_seconds
     raw=bytearray()
     stop=None
     overflow=False
-    def kill_own():
+    def kill_test_session():
+        if not test_session:raise RuntimeError("attempt to kill non-test group")
         try:os.killpg(p.pid,signal.SIGKILL)
         except ProcessLookupError:pass
     with selectors.DefaultSelector() as mux:
         mux.register(p.stderr,selectors.EVENT_READ)
         while True:
             left=None if due is None else due-time.monotonic()
-            if (left is not None and left <= 0) or not mux.select(left):
-                stop='TIMEOUT';kill_own();break
+            if left is not None and left <= 0:
+                stop='TIMEOUT';kill_test_session();break
+            events=mux.select(left)
+            if not events:
+                if due is None:continue
+                stop='TIMEOUT';kill_test_session();break
             b=os.read(p.stderr.fileno(),8192)
             if not b:break
             keep=max(0,cap-len(raw))
@@ -66,7 +72,7 @@ def capture(argv,deadline_seconds=None,cap=MAX):
     p.stderr.close()
     try:code=p.wait(timeout=None if due is None else max(0,due-time.monotonic()))
     except subprocess.TimeoutExpired:
-        stop=stop or 'TIMEOUT';kill_own();code=p.wait()
+        stop=stop or 'TIMEOUT';kill_test_session();code=p.wait()
     if stop is None and code>0 and overflow:stop="CAP_LIMIT"
     return code,bytes(raw),stop
 def run_original(shell_zip_argv,library,swiftmodule):

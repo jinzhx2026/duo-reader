@@ -3,6 +3,9 @@ import argparse,hashlib,re,subprocess
 from pathlib import Path
 ORIGINAL='9da4506983b6dd827f38211b2aeff0db25d9435e'
 BASE_TOP='ed7d73199417804538a4eb09fe683903a021f79d'
+INERT='6b8d9d5846e7c6170348f5402d4d69fa9f81eceb'
+SAFE_WRAP='1dd4200c39323aa9f7e8d166873b8a04bbb3230b0a8830f8ea02b83e940baa46'
+SAFE_TESTS='98e9472199f775a3f353ccd9e6afa9e0db8b4930c53ea6e76d784e97fdc18d2f'
 FORMAL='1cede001a6f0767e31b81f4980e47b206ff31c60'
 EARLIER_FREEZE='bfa829f24bc437480b6597a95c134a47d8d6aded'
 ORIGINAL_SHA='9c06a93bcc42398bba14f0afcd8efb19357aaaf810ebe9ab19c52823c2f81853'
@@ -19,16 +22,21 @@ def once(raw,old,new,n=1):
 def git(repo,*args):return subprocess.check_output(['git','--no-replace-objects','-C',str(repo),*args],timeout=60).decode()
 def render(repo,parent):
     need(re.fullmatch(r'[0-9a-f]{40}',parent) and git(repo,'rev-parse','HEAD').strip()==parent)
-    need(git(repo,'show','-s','--format=%P',parent).strip()==BASE_TOP)
-    changes=git(repo,'diff','--no-renames','--name-status',BASE_TOP,parent).splitlines()
-    need(changes==[f'A\t{DIR}/{n}' for n in sorted(['README.md','render_diagnostic.py','test_zip_fail_diagnostic.py','zip_fail_diagnostic.py'])])
+    names=sorted(['README.md','render_diagnostic.py','test_zip_fail_diagnostic.py','zip_fail_diagnostic.py'])
+    need(git(repo,'show','-s','--format=%P',parent).strip()==INERT)
+    need(git(repo,'show','-s','--format=%P',INERT).strip()==BASE_TOP)
+    for before,after,mode in ((BASE_TOP,INERT,'A'),(INERT,parent,'M')):
+        changes=git(repo,'diff','--no-renames','--name-status',before,after).splitlines()
+        need(changes==[f'{mode}\t{DIR}/{n}' for n in names])
     distance=int(git(repo,'rev-list','--count',f'{FORMAL}..{parent}'))
     need(512<=distance<1023 and git(repo,'rev-parse',f'{parent}~{distance}').strip()==FORMAL)
     raw=git(repo,'show',f'{ORIGINAL}:.github/workflows/{OLD}.yml')
     need(hashlib.sha256(raw.encode()).hexdigest()==ORIGINAL_SHA)
     shim=git(repo,'show',f'{parent}:{DIR}/zip_fail_diagnostic.py')
     digest=hashlib.sha256(shim.encode()).hexdigest()
-    need((repo/DIR/'zip_fail_diagnostic.py').read_text()==shim)
+    need(digest==SAFE_WRAP and (repo/DIR/'zip_fail_diagnostic.py').read_text()==shim)
+    tests=git(repo,'show',f'{parent}:{DIR}/test_zip_fail_diagnostic.py')
+    need(hashlib.sha256(tests.encode()).hexdigest()==SAFE_TESTS and (repo/DIR/'test_zip_fail_diagnostic.py').read_text()==tests)
     raw=once(raw,'name: Exact stock DOCX parser pure Swift Linux','name: Exact stock DOCX pinned ZIP build diagnostic')
     raw=once(raw,OLD_MESSAGE,NEW_MESSAGE,2)
     raw=once(raw,OLD+'.yml',NEW+'.yml',2)
