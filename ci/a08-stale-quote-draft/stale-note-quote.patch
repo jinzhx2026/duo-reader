@@ -1,0 +1,146 @@
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -9,6 +9,60 @@
+         case .cream: Color(red: 0.98, green: 0.938, blue: 0.86)
+         case .green: Color(red: 0.875, green: 0.935, blue: 0.9)
+         }
++    }
++}
++
++// Curated note source selection: retain unverified legacy bytes without ever
++// presenting them as an actual current-page original or silently relinking.
++struct CuratedNoteQuote {
++    let quote: String
++    let sourceUnavailable: Bool
++    let choices: [String]
++
++    static func isLiteral(_ quote: String, in page: String) -> Bool {
++        guard !quote.isEmpty else { return false }
++        for start in page.indices where page[start...].utf8.starts(with: quote.utf8) {
++            guard let end = page.utf8.index(start, offsetBy: quote.utf8.count, limitedBy: page.utf8.endIndex),
++                  end == page.endIndex || page.indices.contains(end) else { continue }
++            return true
++        }
++        return false
++    }
++
++    init(page: String, tapped: String?, saved: String?, citation: String?, fallback: String?, lines: [String]) {
++        choices = lines.filter { Self.isLiteral($0, in: page) }
++        if let tapped, Self.isLiteral(tapped, in: page) {
++            quote = tapped
++            sourceUnavailable = false
++        } else if let saved {
++            quote = saved
++            sourceUnavailable = !Self.isLiteral(saved, in: page)
++        } else if let citation, Self.isLiteral(citation, in: page) {
++            quote = citation
++            sourceUnavailable = false
++        } else if let fallback, Self.isLiteral(fallback, in: page) {
++            quote = fallback
++            sourceUnavailable = false
++        } else {
++            quote = page
++            sourceUnavailable = page.isEmpty
++        }
++    }
++
++    // A normal edit of the user's words/priority must not reassign an
++    // unresolved legacy extract. Explicitly choosing a literal menu line
++    // is a separate action, using the same existing note save semantics.
++    func annotation(text: String, important: Bool, quote: String,
++                    prior: ReadingAnnotation?, subjects: [String]) -> ReadingAnnotation {
++        let unchanged = prior?.quote.utf8.elementsEqual(quote.utf8) == true
++        if sourceUnavailable, unchanged, let prior {
++            var result = ReadingAnnotation(text: text, important: important, quote: prior.quote, subject: prior.subject)
++            result.evidenceTerms = prior.evidenceTerms
++            return result
++        }
++        let term = prior.flatMap { $0.quote.utf8.elementsEqual(quote.utf8) ? $0.subject : nil }
++            ?? subjects.first { quote.contains($0) }
++        return ReadingAnnotation(text: text, important: important, quote: quote, subject: term)
+     }
+ }
+ 
+@@ -490,15 +544,17 @@
+ 
+     private func editor(_ anchor: PageAddress) -> some View {
+         let index = anchor.page
+-        let passage = graph.passages.first { $0.address.page == index }
+-        let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)
+-        let selected = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]
+-        return ReadingNote(title: book.title, page: index, passage: selected, lines: passage?.lines ?? [],
+-                           initial: passage?.note ?? "", starred: passage?.important ?? false,
++        let passage = graph.passages.first { $0.address == anchor }
++        let prior = record.notes[index]
++        let source = CuratedNoteQuote(page: book.pages[index], tapped: tappedQuote, saved: prior?.quote,
++                                      citation: citation?.address == anchor ? citation?.quote : nil,
++                                      fallback: passage?.original, lines: passage?.lines ?? [])
++        return ReadingNote(title: book.title, page: index, passage: source.quote, lines: source.choices,
++                           initial: prior?.text ?? "", starred: prior?.important ?? false,
++                           sourceUnavailable: source.sourceUnavailable,
+                            onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in
+-            let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }
+-                ?? passage?.subjects.first { quote.contains($0) }
+-            record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))
++            record.annotate(index, source.annotation(text: text, important: important, quote: quote,
++                                                     prior: prior, subjects: passage?.subjects ?? []))
+         }
+     }
+ 
+diff --git a/DuoReader/ReadingNote.swift b/DuoReader/ReadingNote.swift
+--- a/DuoReader/ReadingNote.swift
++++ b/DuoReader/ReadingNote.swift
+@@ -5,6 +5,7 @@
+     let number: Int
+     let unit: String
+     @State private var passage: String
++    @State private var sourceUnavailable: Bool
+     let lines: [String]
+     let onSave: (String, Bool, String) -> Void
+     @State private var text: String
+@@ -20,11 +21,12 @@
+     }
+ 
+     init(title: String, page: Int, unit: String = "页", passage: String, lines: [String] = [], initial: String, starred: Bool,
+-         onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {
++         sourceUnavailable: Bool = false, onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {
+         self.title = title
+         self.unit = unit
+         number = page + 1
+         _passage = State(initialValue: passage)
++        _sourceUnavailable = State(initialValue: sourceUnavailable)
+         self.lines = lines
+         self.onSave = onSave
+         self.onClose = onClose
+@@ -38,15 +40,20 @@
+             ScrollView {
+                 VStack(alignment: .leading, spacing: 16) {
+                     Text("《\(title)》  ·  第 \(number) \(unit)").font(.subheadline).foregroundStyle(AtlasInk.ice)
+-                    if lines.count > 1 {
++                    if lines.count > 1 || (sourceUnavailable && !lines.isEmpty) {
+                         Menu {
+                             ForEach(lines.indices, id: \.self) { index in
+-                                Button(lines[index]) { passage = lines[index] }
++                                Button(lines[index]) { passage = lines[index]; sourceUnavailable = false }
+                             }
+                         } label: {
+                             Label("选择本页原句", systemImage: "text.quote").font(.subheadline)
+                         }.foregroundStyle(AtlasInk.ice)
+                     }
++                    if sourceUnavailable {
++                        Text("原句已无法核验。可重新选择本页原句；不选择则保留原记录。")
++                            .font(.subheadline).foregroundStyle(AtlasInk.silver)
++                            .accessibilityIdentifier("note-source-unavailable")
++                    } else {
+                     Text(passage).font(.system(.body, design: .serif))
+                         .foregroundStyle(AtlasInk.silver).lineLimit(4)
+                         .padding(.leading, 14).overlay(alignment: .leading) {
+@@ -63,6 +70,7 @@
+                                     .transition(.scale.combined(with: .opacity))
+                             }
+                         }
++                    }
+                     Button {
+                         withAnimation(reduced ? nil : .spring(duration: 0.46)) { starred.toggle() }
+                     } label: {
