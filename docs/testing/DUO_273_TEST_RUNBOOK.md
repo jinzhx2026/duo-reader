@@ -4,7 +4,7 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**批次检查点（19:57，UTC+8）。** [F04 独立免费 Mac 52102876876](https://github.com/jinzhx2026/duo-reader/actions/runs/52102876876)真实 Apple Swift 宿主通过；独立回执确认旧反例复现、新引用端点复核通过，不算 App/界面验收，不再重复。Duo [52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538)未分配即取消，无步骤或产物；不是新折展失败。当前 [真实 Files 迁移 V2 52104086576](https://github.com/jinzhx2026/duo-reader/actions/runs/52104086576)（提交 `6cc345539fb717a9e510f9fb99627aea53b49151`）仍排队，先核同次前置阶段再验旧/新同容器迁移，不重跑前批构建。D06 授权与 E06 真实布局分别有独立执行器，完成 5／6 项离线测试，等各自真实 Apple 执行，不能算系统权限或界面通过。
+**批次检查点（20:35，UTC+8）。** 第二条免费 Mac 通道两批已过：[F04 引用回归 52102876876](https://github.com/jinzhx2026/duo-reader/actions/runs/52102876876)和 [D06 在途下载权限 52106802682](https://github.com/jinzhx2026/duo-reader/actions/runs/52106802682)。D06 实际 Apple Swift 四例检查了旧许可失效、文件获取后权限被撤销、受限不重试及健康正例；合成状态/传输不代替真实 OS、提供方、界面或持久化。两项宿主测试不重复。Duo [52105672720](https://github.com/jinzhx2026/duo-reader/actions/runs/52105672720)实际补齐 27.3、创建设备与 boot 成功，原 180 秒 `bootstatus` 超时，未构建或到铰链，清理确认。下一独立 PID 观察先核真实超时和同机身份，不重复相同折展或加时。[真实 Files 迁移 V2 52104086576](https://github.com/jinzhx2026/duo-reader/actions/runs/52104086576)获机但确认缺精确 27.3，未创建设备；[V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591)只在完整清单确认缺失时补装，已执行并传回同次回执，停止位置与实际迁移待授权核验，不能由诊断红灯推断失败阶段。E06 布局与 F04 独立组合保持待 Apple 编译，不误作 UI 或录像。
 
 **接续检查点（19:35，UTC+8）：分模块并行，原生云机串行。** 各方向独立维护候选、可复现用例和验收记录。仅共享免费 Mac 的原生/Apple 编译测试排队；源码审查、合成用例和下轮入口不等云机。每模块修订成组后及时做专项验收，不必等整项目。触及共享文件先核前件与冲突，合入前看[候选组合与发布门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)；不覆盖 `main`，不改变产品基线或录像要求。
 
