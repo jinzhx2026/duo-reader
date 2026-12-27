@@ -1,0 +1,63 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -198,10 +198,18 @@
+         return BookTransit(elapsed: time, returning: false)
+     }
+ 
++    // Settle only the currently selected turn. A delayed task from a
++    // replaced turn must not finish a different target.
++    private func settleCategoryTurn(_ started: Date, target: LibrarySection) {
++        guard CategoryTurnMotion.matches(started, target: target, active: steering, selection: section) else { return }
++        course = course.browsing(target, fraction: 1)
++        steering = nil
++    }
++
+     private func navigation(at date: Date) -> ArchiveCourse {
+         if arriving { return course }
+         if let steering, let section {
+-            let t = Float(date.timeIntervalSince(steering) / turnDuration)
++            let t = CategoryTurnMotion.fraction(at: date, started: steering, duration: turnDuration, reduced: reduceMotion)
+             return course.browsing(section, fraction: t)
+         }
+         guard let start = cruiseStart, cruising else { return course }
+@@ -399,12 +407,17 @@
+             .onChange(of: controlsReady) { _, enabled in
+                 if enabled { ArchiveAudit.record("controls-enabled") }
+             }
++            .onChange(of: reduceMotion) { _, reduced in
++                // The existing selection/filter stays intact. Do not replay
++                // visit or restart/reverse navigation if quiet is disabled.
++                guard reduced, reduceMotion, let steering, let section else { return }
++                settleCategoryTurn(steering, target: section)
++            }
+             .task(id: steering) {
+                 guard let steering, let section else { return }
+                 do { try await Task.sleep(for: .seconds(turnDuration)) } catch { return }
+-                guard self.steering == steering else { return }
+-                course = course.browsing(section, fraction: 1)
+-                self.steering = nil
++                guard !Task.isCancelled else { return }
++                settleCategoryTurn(steering, target: section)
+             }
+             .task(id: returning?.id) {
+                 guard returning != nil else { return }
+@@ -1189,6 +1202,18 @@
+     }
+ }
+ 
++enum CategoryTurnMotion {
++    static func fraction(at date: Date, started: Date, duration: TimeInterval, reduced: Bool) -> Float {
++        // The rendered destination is already final on the first frame that
++        // observes reduced motion, even before the change callback settles it.
++        reduced ? 1 : Float(date.timeIntervalSince(started) / duration)
++    }
++
++    static func matches(_ started: Date, target: LibrarySection, active: Date?, selection: LibrarySection?) -> Bool {
++        active == started && selection == target
++    }
++}
++
+ enum CategoryStrip {
+     // Positions in the unscaled strip. The vertical stack has two-point gaps.
+     static func index(at point: CGPoint, vertical: Bool) -> Int? {
