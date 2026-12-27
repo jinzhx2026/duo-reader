@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**01:05（UTC+8）同轮实测边界。** [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) 同轮回执确认现轮已真正通过环境、精确建置、专属设备启动、旧 App 安装；测试子进程启动调用返回后，第一次精确查询其 App 容器时返回 rc2/ENOENT（无路径）。无 XCTest 启动标记、检查点或迁移证据，清理确认。V8 只在进程仍活、首次查找、相同自有设备及确切错误的条件下接回已存在的有界轮询，不增查询逻辑/时间、不会吞其他失败，未实际运行。[正式开书 A03 V3 52139039341](https://github.com/jinzhx2026/duo-reader/actions/runs/52139039341) 同轮确认清单首次超时且旧自有直系进程已回收，第二次成功，真实正常入口/开书到第 2 页控件，首次录制请求和 ACK 可见，但没有合格原片封存，底层发送步骤仅知 ValueError，仍不验收动画。V4 只补有限被动步骤标记，不加动作、查询、重试或改界限。下一条 [E02 V3 52140442743](https://github.com/jinzhx2026/duo-reader/actions/runs/52140442743) 已获机实际运行；[权限撤销 D06 V2 52139788618](https://github.com/jinzhx2026/duo-reader/actions/runs/52139788618) 已接主线、未获机，不顶替。V8/A03 V4 仅离线准备。
+
 **00:51（UTC+8）双线已各预排一项。** [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) 与 [正式开书 A03 V3 52139039341](https://github.com/jinzhx2026/duo-reader/actions/runs/52139039341) 仍已获机执行。主线唯一待运行 [D06 V2 52139788618](https://github.com/jinzhx2026/duo-reader/actions/runs/52139788618) `8a33113e` 严格按 stdout/stderr 恰一非空流读取帮助，原语法/时限/独立同轮原生撤销/拒绝/重开和清理不变；副线唯一待运行 [E02 V3 52140442743](https://github.com/jinzhx2026/duo-reader/actions/runs/52140442743) `406cd2e9` 保留原 1pt、真实双击、引文检查、时限及两原片；只在失败时收集有限布局证据，不增手势、等待或改变结果。两项均未获机，不再追加同组等待项。
 
 PDF 等价复验暂不排：[独立审计](../../ci/pdf-owner-replay-authority-audit-draft/README.md) 证实尚会查询退出工作进程的组 ID，且独立局部时钟未证明原共享时限预留。真实 Darwin 固定夹具 8/8 仍成立，但不是原 3 项 Darwin 对照、本体 PDF 或通用清理通过。后续仅离线验证当前仍活且可核验的自有看门狗权限与原绝对时限，不以过期 ID 发信号，不将模型通过等同实际 Darwin。
