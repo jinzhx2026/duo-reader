@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**07:05（UTC+8）公有仓库双线。** [Duo 运行时清单](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675)与[长 DOCX 编译预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841700)确已同时提交。DOCX 首轮获机并完成源码核对，SDK 设置阶段退出，未执行 XCTest 类型检查；不推断具体路径错误。仅修 SDK 物理路径和固定故障阶段后的 [DOCX V2](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619) 已排队，Duo 保留原队列，截至 07:05 两路都还没有分配第二台机器或任何模拟器通过。Duo 同台先查 27.3，确实缺失才看 27.2 专用 Duo 运行时；不装、不启动、不计原生验收。DOCX 只验独立 XCTest 源可否在准确 SDK 编译，不计正式导入、归架原句或录像。正式 App 和 main 未动。
+
 **06:35（UTC+8）原 GitHub 队列终态。** [同机 Duo 预检 52178924645](https://github.com/jinzhx2026/duo-reader/actions/runs/52178924645/job/161351461932)在排队约 15 分钟后取消：无 Runner、零步骤，作业注释说明多次尝试仍未分配 hosted Runner，并给出内部关联号 `4f497fe2-4326-4ad3-82a0-593b4b99f761`。没有执行 27.3 检查、补装、启动或清理；不据此归因账号或 App。[官方标签](https://github.com/actions/runner-images/issues/15397)目前仅免费标准 `xcode-27` 符合原路线；`xcode-27-xlarge` 不在免费范围，[macos-26 镜像](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md#xcode)只列 Xcode 26.x，27.2 也不能解决同一队列无法获机。无新的分配信号，不重复提交同类作业；备用 CircleCI 按当前优先级暂缓。
 
 **06:21（UTC+8）主线和辅线分开验。** [GitHub 同机 Duo 预检 52178924645](https://github.com/jinzhx2026/duo-reader/actions/runs/52178924645)已排队，尚未获机；只验证 27.3 环境、必要时官方补装、启动与清理，不是产品验收。辅线已有以下复核，不另堆应用改动：
