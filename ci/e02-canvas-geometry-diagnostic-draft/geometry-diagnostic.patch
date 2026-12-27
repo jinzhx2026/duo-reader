@@ -1,0 +1,61 @@
+--- a/E02ContinuousNoteTests.swift
++++ b/E02ContinuousNoteTests.swift
+@@ -43,12 +43,53 @@
+             guard pair.count == 2, let number = Double(pair[1]), number.isFinite,
+                   fields.updateValue(number, forKey: String(pair[0])) == nil else { throw failure("bad real Canvas geometry") }
+         }
++        // Snapshot actual accessibility geometry once; no coordinate remap or
++        // tolerance change. Only numeric/boolean diagnostics enter private log.
++        let canvasFrame = canvas.frame
++        let appFrame = app.frame
++        func finiteFrame(_ frame: CGRect) -> Bool {
++            [frame.minX, frame.minY, frame.width, frame.height].allSatisfy { $0.isFinite } &&
++                !frame.isNull && !frame.isInfinite && frame.width > 0 && frame.height > 0
++        }
++        func geometryFailure(_ reason: String) -> NSError {
++            func numeric(_ key: String) -> String {
++                guard let value = fields[key], value.isFinite else { return "missing" }
++                return String(value)
++            }
++            func finiteNumber(_ value: CGFloat) -> String {
++                value.isFinite ? String(Double(value)) : "nonfinite"
++            }
++            func frameNumbers(_ frame: CGRect) -> String {
++                [frame.minX, frame.minY, frame.width, frame.height].map(finiteNumber).joined(separator: ",")
++            }
++            let point = [fields["x"].map { CGFloat($0) + canvasFrame.minX },
++                         fields["y"].map { CGFloat($0) + canvasFrame.minY }]
++                .map { $0.map(finiteNumber) ?? "missing" }.joined(separator: ",")
++            print("E02_CANVAS_GEOMETRY_REJECT reason=\(reason) offset=\(numeric("offset")) x=\(numeric("x")) y=\(numeric("y")) w=\(numeric("w")) h=\(numeric("h")) canvas=\(frameNumbers(canvasFrame)) app=\(frameNumbers(appFrame)) point=\(point)")
++            return failure("actual Canvas frame differs from painted CTFrame: " + reason)
++        }
+         guard Set(fields.keys) == ["offset","x","y","w","h"], fields["offset"] == 12,
+-              let x = fields["x"], let y = fields["y"], let w = fields["w"], let h = fields["h"],
+-              x > 2, y > 2, x < w-2, y < h-2,
+-              abs(Double(canvas.frame.width)-w) <= 1, abs(Double(canvas.frame.height)-h) <= 1,
+-              app.frame.contains(CGPoint(x: canvas.frame.minX+CGFloat(x), y: canvas.frame.minY+CGFloat(y))) else {
+-            throw failure("actual Canvas frame differs from painted CTFrame")
++              let x = fields["x"], let y = fields["y"], let w = fields["w"], let h = fields["h"] else {
++            throw geometryFailure("probe-schema-or-offset")
++        }
++        guard x > 2, y > 2, x < w-2, y < h-2 else {
++            throw geometryFailure("painted-point-not-interior")
++        }
++        guard finiteFrame(canvasFrame), finiteFrame(appFrame) else {
++            throw geometryFailure("nonfinite-or-empty-ax-frame")
++        }
++        let widthMatches = abs(Double(canvasFrame.width)-w) <= 1
++        let heightMatches = abs(Double(canvasFrame.height)-h) <= 1
++        guard widthMatches && heightMatches else {
++            throw geometryFailure(widthMatches ? "height" : (heightMatches ? "width" : "width-and-height"))
++        }
++        guard appFrame.contains(CGPoint(x: canvasFrame.minX+CGFloat(x), y: canvasFrame.minY+CGFloat(y))) else {
++            throw geometryFailure("point-outside-app")
++        }
++        // Refuse a changed association before the actual normal tap.
++        guard canvas.frame == canvasFrame, app.frame == appFrame,
++              (canvas.value as? String) == value, canvas.isHittable else {
++            throw geometryFailure("ax-snapshot-changed")
+         }
+         canvas.coordinate(withNormalizedOffset: CGVector(dx: CGFloat(x/w), dy: CGFloat(y/h))).doubleTap()
+         let heading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "雾港来信", "第 1 页"))

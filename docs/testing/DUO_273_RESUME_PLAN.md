@@ -384,3 +384,10 @@ DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批�
 - [E06 R1实际完整编译52109817883](https://github.com/jinzhx2026/duo-reader/actions/runs/52109817883) 同时在独立免费通道运行并实际成功，私有回执完整133源、84App/2Share/16XCT及四arm64全部认证，actualAppCompile=true，actualLayoutObservation/actualNativeTest=false。后续只做真实原件阅读布局被动观察，非源字符映射、阅读证明、章末或自动推荐，不重复已过编译。
 - 当前根唯一 [F02/F03 V4真实迁移52111244722](https://github.com/jinzhx2026/duo-reader/actions/runs/52111244722) 精确激活 `5bf0db658df31f95ec12d2cdbbc9663e24142dd3`，已实际获得Mac执行。保持120m、原8/9MiB私有回执、真实迁移和清理，已证缺运行时及Metal只在准确缺失后一次官方安装/复核。V4外层真实浅1024/512失败边界及所有门槛根5/5通过，根修复本地测试注释及错误新测试命令，未影响真实迁移标准。
 - D06当前实际授权/撤权事务与F04真实晚端点owned宿主事务继续独立准备。只处理受控专用模拟器和合成原件、准确授权状态、原件替换及恢复/异常拒绝；暂无真实OS/UI/光学/产品证据。不替代当前真实云测，不开启根额外任务。
+
+## 2026-12-27 21:13 CST · F02真实构建通过；E02真实界面断点；Duo与长DOCX实际执行
+
+- [F02 V4实际迁移52111244722](https://github.com/jinzhx2026/duo-reader/actions/runs/52111244722) 精确官方ZIP/密文认证；原V4接收器因build runtime清单80991字节而截断为尾16384字节，初次完整接收拒绝。新仅绑定本次失败回执的严格独立恢复 `ab00883d` 通过完整清单摘要/长度/尾字节与原前置真实完整证据逐一核对，原始构建重放、真实阶段与严格清理验证成功。实际已补装准确27.3及Metal，Metal复查/编译/链接都通过，真实旧/新两套App、Share、XCTest和两套导入辅助应用构建通过；真实设备清单查询45秒超时，原记录不区分前/后boot调用位置，未执行真实迁移/光学/产品验收。V5只考虑阶段明确记录、确认为拥有超时子进程退出后的共享一次查询重试，仍原boot/bootstatus门槛和准确身份。
+- [E02实际Canvas专项52111590430](https://github.com/jinzhx2026/duo-reader/actions/runs/52111590430) 精确原始span接收器认证fail，真实XCT一例在双击前复合几何断言失败：actual Canvas frame differs from painted CTFrame。第一段01-note原片存在；无第二段、完整绑定或PTS，严格清理确认，不声称保存/字号重排/重开或视觉通过。原失败日志没有具体几何值，不能判断产品渲染或AX关联原因；独立诊断保留原1pt容差及所有谓词，失败只记录有界真实几何且不点击。
+- [Duo精确模拟器内PID V4 52113326654](https://github.com/jinzhx2026/duo-reader/actions/runs/52113326654) 与 [长DOCX非零位置52112111983](https://github.com/jinzhx2026/duo-reader/actions/runs/52112111983) 均已实际获独立免费Mac并运行，非结果。原有Duo精准owned身份/帮助/ABI、原10秒观察和清理；DOCX单独长文档非零恢复，不用短格式证据替代。根不添加第三云机。
+- E06真实布局sender/F04真实用户Files前十checkpoint以及D06真实系统事务入口分别完成独立离线验证；E06下一私有双原片、真实布局packet、source/nonce/PID的接收器继续严格绑定，仍非实际视觉。F04选定37真实编译未执行，原件晚端点仍需真实原生；D06实际系统撤权仍待验。保持用户数据、正式产品和主线不变。
