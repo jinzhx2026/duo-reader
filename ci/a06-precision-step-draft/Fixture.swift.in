@@ -1,0 +1,25 @@
+import Foundation
+
+@@HELPER@@
+
+func require(_ result: @autoclosure () -> Bool, _ label: String) {
+    if !result() { fatalError(label) }
+}
+for p in 64...100 {
+    let dim = Double(100-p)/100
+    require(PaperBrightnessPrecision.percent(dim) == p, "exact visible percent")
+    require(PaperBrightnessPrecision.percent(PaperBrightnessPrecision.step(dim, increase: true)) == min(100,p+1), "exact plus step")
+    require(PaperBrightnessPrecision.percent(PaperBrightnessPrecision.step(dim, increase: false)) == max(64,p-1), "exact minus step")
+}
+for initial in [80,81,87] {
+    var dim = Double(100-initial)/100
+    for _ in 0..<abs(82-initial) {
+        dim = PaperBrightnessPrecision.step(dim, increase: initial < 82)
+    }
+    require(PaperBrightnessPrecision.percent(dim) == 82, "observed actual V2/V3 slider result to exact 82")
+    require(dim == 0.18, "exact normalized persisted dim")
+}
+require(PaperBrightnessPrecision.percent(-1) == 100, "upper clamp")
+require(PaperBrightnessPrecision.percent(1) == 64, "lower clamp")
+require(PaperBrightnessPrecision.percent(.nan) == 100, "invalid storage recovery")
+print("A06_PAPER_BRIGHTNESS_PRECISION_HOST_OK")
