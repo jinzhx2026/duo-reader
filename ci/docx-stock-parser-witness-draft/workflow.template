@@ -1,0 +1,97 @@
+name: Exact stock DOCX parser pure Swift Linux
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-stock-parser-linux-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  parser:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' && github.event.before == '__BASE__' &&
+      github.event.head_commit.message == 'Test exact stock DOCX parser on Linux [duo-docx-stock-parser-linux-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compile and execute the byte-pinned entire formal parser
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "DOCX STOCK PARSER LINUX %s FAIL\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          runroot="$(cd "$RUNNER_TEMP" && pwd -P)"
+          tmp="$(mktemp -d "$runroot/docx-stock-parser.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          cd "$tmp"
+          git init -q src
+          cd src
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          base=__BASE__
+          formal=1cede001a6f0767e31b81f4980e47b206ff31c60
+          hist=4aa692301e70d4169c569963324a4852dd2e34fd
+          path=.github/workflows/duo-docx-stock-parser-linux-v1.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Test exact stock DOCX parser on Linux [duo-docx-stock-parser-linux-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD)" = "$(printf 'A\t%s' "$path")"
+          test "$(git ls-tree HEAD -- "$path" | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor "$formal" HEAD
+          git merge-base --is-ancestor "$hist" HEAD
+          test "$(git rev-parse HEAD~__DISTANCE__)" = "$formal"
+          mkdir "$tmp/sources" "$tmp/modules"
+          frozen=ci/docx-stock-parser-witness-draft
+          printf '%s  %s\n' '35ecf4d9493bd7bd72ec4225cdbd9b64f43392d30bc40d88136a5a6aca12449b' "$frozen/prepare_control.py" | sha256sum -c -
+          printf '%s  %s\n' '20d141552517cbb189cc8a87514a2137094c92322d028c4d37e77c49266e5f27' "$frozen/FormalParserOracle.swift" | sha256sum -c -
+          git show "$formal:DuoReader/ImportedBook.swift" > "$tmp/sources/ImportedBook.swift"
+          printf 'b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f  %s\n' "$tmp/sources/ImportedBook.swift" | sha256sum -c -
+          cp "$frozen/FormalParserOracle.swift" "$tmp/sources/"
+          printf 'DOCX STOCK PARSER LINUX INPUTS OK\n' >&3
+          phase=TOOLCHAIN
+          test "$(uname -s):$(uname -m)" = Linux:x86_64
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          sw="$(command -v swiftc)"
+          test -x "$sw"
+          tool="$("$sw" --version)"
+          grep -Eq '^Swift version 6[.]4[.]3([[:space:]]|$)' <<< "$tool"
+          grep -Eq '^Target: x86_64-unknown-linux-gnu$' <<< "$tool"
+          pkg-config --exists zlib
+          printf 'DOCX STOCK PARSER LINUX TOOLCHAIN OK\n' >&3
+          phase=FIXTURES
+          python3 -I -B "$frozen/prepare_control.py" "$PWD" "$tmp/control"
+          printf 'f25eba022b3545150b0073cd4c1b92a0b8ec857fd103dbc584af3271de551898  %s\n' "$tmp/control/HarborAnchorHistorical.docx" | sha256sum -c -
+          printf 'a7a18e2c9155c27f3098e198a25820703cd0271517a62d25d732092280320467  %s\n' "$tmp/control/HarborAnchorLongControl.docx" | sha256sum -c -
+          printf 'DOCX STOCK PARSER LINUX FIXTURES OK\n' >&3
+          phase=DEPENDENCY
+          git init -q "$tmp/zip"
+          git -C "$tmp/zip" -c credential.helper= fetch -q --no-tags --depth=1 https://github.com/weichsel/ZIPFoundation.git refs/tags/0.9.19
+          test "$(git -C "$tmp/zip" rev-parse FETCH_HEAD)" = 02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0
+          test "$(git -C "$tmp/zip" rev-parse FETCH_HEAD^{tree})" = c9636773a59ac51af7aa84f4ec18f050f716a56a
+          git -C "$tmp/zip" checkout -q --detach FETCH_HEAD
+          cz="$tmp/zip/Sources/CZLib"
+          grep -Fxq 'module CZlib {' "$cz/module.modulemap"
+          printf 'DOCX STOCK PARSER LINUX DEPENDENCY OK\n' >&3
+          phase=ZIP_BUILD
+          "$sw" -swift-version 5 -module-cache-path "$tmp/modules" -parse-as-library -module-name ZIPFoundation -I "$cz" -Xcc -D_GNU_SOURCE=1 -emit-library -emit-module -emit-module-path "$tmp/modules/ZIPFoundation.swiftmodule" "$tmp"/zip/Sources/ZIPFoundation/*.swift -o "$tmp/libZIPFoundation.so"
+          test -s "$tmp/libZIPFoundation.so"
+          printf 'DOCX STOCK PARSER LINUX ZIP BUILD OK\n' >&3
+          phase=PARSER_BUILD
+          "$sw" -swift-version 5 -module-cache-path "$tmp/modules" -I "$tmp/modules" -I "$cz" -L "$tmp" -lZIPFoundation -lz "$tmp/sources/ImportedBook.swift" "$tmp/sources/FormalParserOracle.swift" -o "$tmp/oracle"
+          test -x "$tmp/oracle"
+          printf 'DOCX STOCK PARSER LINUX FORMAL BUILD OK\n' >&3
+          phase=ORACLE
+          test "$(LD_LIBRARY_PATH="$tmp" "$tmp/oracle" "$tmp/control/HarborAnchorLongControl.docx" "$tmp/control/HarborAnchorHistorical.docx" "$tmp/control/control.json")" = 'FORMAL DOCX PARSER UNIQUE ROW 10 OK'
+          printf 'DOCX STOCK PARSER LINUX FORMAL UNIQUE ROW 10 OK\n' >&3
