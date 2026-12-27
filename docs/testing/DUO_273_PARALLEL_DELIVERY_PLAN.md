@@ -60,3 +60,10 @@
 | F03 搜索/索引缓存 | 针对可重现冷启动尾部缺失、同长度变更或不完整权威命中择一修复 | 不改 E05/F05 星图 UI，不以小样本证明169册性能 |
 
 Duo 原生三姿态 [52045644984](https://github.com/jinzhx2026/duo-reader/actions/runs/52045644984) 当前是唯一免费云 Mac 专项；源代码各组不占用云机。此前基础功能、独立主机编译、严格源码、原始实录及真机各自保持证据层级；未完成不计为验收通过。
+
+## 11:30 最新实际与独立验收入口（UTC+8）
+- Duo 原生三姿态 [52045644984](https://github.com/jinzhx2026/duo-reader/actions/runs/52045644984) 未分配，另一次实际 [52048908173](https://github.com/jinzhx2026/duo-reader/actions/runs/52048908173) 的 Xcode/SDK 27.3 正确，但该主机实际无 iOS27.3 runtime，未创建设备或折展。新 [52049804769](https://github.com/jinzhx2026/duo-reader/actions/runs/52049804769) 已实际分配并运行条件式官方精确 27.3/24C64 补装及原生姿态诊断，结果待回执，仍是唯一免费云机。
+- 39-B [52047958112](https://github.com/jinzhx2026/duo-reader/actions/runs/52047958112) 实际分配但 INPUTS FAIL，无编译证据/密文。原固定源码测试在符号链接 TMPDIR 的实际离线对照失败，物理目录通过；不能认定这就是云机唯一根因。新 V3 只做物理临时目录规范及早失败密文，原四个新 Swift 和严格应用门槛未放宽。
+- 六个独立候选已在 [226cae75](https://github.com/jinzhx2026/duo-reader/commit/226cae75d6d1144993e5d08d6ae1812d5e6ab1ea) 分目录冻结，18 项离线源码/SQLite/合成检查通过，另一个 Apple Swift 待运行。B10、C、D10、F03 四项独立候选合组编译入口仅含一个新增实际 Swift fixture（F03）和严格36App/1XCT，新证据不冒充其余三组 UI/音频。E07 两个各自尚未实际执行的纯 Swift fixture（Character 边界中间源、提示准入最终源）另组严格同36编译。两组物理临时目录、早期加密接收器彼此独立，源门槛及模拟接收通过，均休眠未触发。
+- A09 连续纸面测量只测真实已有 CTFrame 的余量，不画新装饰，外部纸边工具与 cache 仍需实际验证；独立 CoreText Host 计划不占原生设备。D10 新启动完整性测试明确只用独立新模拟器的合成无效馆藏，原始字节不应被覆盖，实际测试桥接仍待。共用源码的组合约束见 [六模块源码兼容矩阵](SIX_OPTIMIZATION_COMPATIBILITY_273.md)。
+- CircleCI [备用设计](../../ci/circleci-pose-draft/README.md) 只允许后续核对免费公开 CI 范围，不安装活跃配置，样例默认禁止并显式退出；账户核查需要继续登录验证。无新授权、付费、自动触发或并发原生作业。
