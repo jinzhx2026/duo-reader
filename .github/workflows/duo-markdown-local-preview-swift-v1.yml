@@ -1,0 +1,69 @@
+name: Markdown .md inert preview synthetic (Linux only)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-markdown-local-preview-swift-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '387531123fb5da14c8eadab801694f400cf99d34' &&
+      github.event.head_commit.message == 'Verify Markdown inert source/adaptive preview with Linux Swift [duo-markdown-local-preview-swift-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify pinned synthetic source and Foundation-only behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          phase=SCOPE
+          trap 'printf "MARKDOWN SYNTHETIC %s FAILED\n" "$phase"' ERR
+          work=$(mktemp -d "${RUNNER_TEMP:?}/markdown-swift.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/home" "$work/local"
+          cd "$work/repo"
+          git init -q
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA" > "$work/quiet" 2>&1
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD >> "$work/quiet" 2>&1
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" -eq 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 387531123fb5da14c8eadab801694f400cf99d34
+          test "$(git rev-parse HEAD~1^{tree})" = 4ad07c788f964c032d94e0e7966ddc15f9cde33c
+          test "$(git rev-parse HEAD~643)" = 1cede001a6f0767e31b81f4980e47b206ff31c60
+          test "$(git rev-parse HEAD~643^{tree})" = bee549ee1df1ceaa7c6ca7d27088e8b2815ab907
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t.github/workflows/duo-markdown-local-preview-swift-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-markdown-local-preview-swift-v1.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          pin() {
+            sha256sum -c > "$work/quiet" <<'PINS'
+          e6a23928eae7da1772e00381217f61f98760534fe173d3d3c5e3aeed4ac6fd20  ci/markdown-local-preview-draft/MarkdownPreview.swift
+          47164788b4d0f550296d23f886527102b37cbc692359f275ad293e50c6d30972  ci/markdown-local-preview-draft/main.swift
+          353df18032bfd48891872812f551c6d639f532b36949eb7063b425ee2cd9e966  ci/markdown-local-preview-draft/test_contract.py
+          40e9299b9e29a75db32e2a050463ea9c2d755aeff72699c966185cdfaaa5259b  ci/markdown-local-preview-draft/README.md
+          PINS
+          }
+          pin
+          python3 -B ci/markdown-local-preview-draft/test_contract.py "$PWD" -q > "$work/quiet" 2>&1
+          printf '%s\n' 'MARKDOWN SYNTHETIC SOURCE VERIFIED'
+          phase=SWIFT
+          swift=$(command -v swiftc)
+          "$swift" --version > "$work/quiet" 2>&1
+          grep -Eq '^Swift version 6\.' "$work/quiet"
+          export HOME="$work/home" XDG_CONFIG_HOME="$work/home" TMPDIR="$work/local"
+          "$swift" -swift-version 5 ci/markdown-local-preview-draft/MarkdownPreview.swift ci/markdown-local-preview-draft/main.swift -o "$work/harness" > "$work/quiet" 2>&1
+          printf '%s\n' 'MARKDOWN SYNTHETIC FOUNDATION COMPILED'
+          phase=FOUNDATION
+          "$work/harness" > "$work/quiet" 2>&1
+          grep -Fxq 'MARKDOWN SYNTHETIC SWIFT CONTRACT PASSED; APP NOT RUN' "$work/quiet"
+          pin
+          printf '%s\n' 'MARKDOWN SYNTHETIC FOUNDATION PASSED; APP NOT RUN'
