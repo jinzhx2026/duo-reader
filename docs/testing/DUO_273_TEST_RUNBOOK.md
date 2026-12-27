@@ -4,9 +4,11 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（15:35，UTC+8）。** [Duo CoreDevice V1 52072965887](https://github.com/jinzhx2026/duo-reader/actions/runs/52072965887) 在 27.3 专用模拟器上已取得准确的设备 UUID／硬件标识；用同一显式 UUID 查询，实际返回内置主屏 1398×2034 亮、副屏 2007×2853 熄灭。显示响应没有自带设备标识，未通过身份关联门槛，设备清理通过。当前唯一免费 Mac 作业 [V2 52075806185](https://github.com/jinzhx2026/duo-reader/actions/runs/52075806185)（提交 `7f3817c42770bb1f9fc11239ca2be95998a29584`）已分配并执行，前后分别核对返回的同一 UUID 与硬件标识，中间只执行一次显示查询，见[入口说明](../../ci/duo-coredevice-display-bracketed-v2-outer-draft/README.md)。从同次回执分别核身份、响应、耗时和清理，别复投；这不是铰链姿态、双屏录像或产品验收。早先 V7 `simctl io` 40 秒超时、本机 CoreDevice 帮助仅支持主屏录制的限制不变。
+**接续检查点（16:05，UTC+8）。** [Duo V2 52075806185](https://github.com/jinzhx2026/duo-reader/actions/runs/52075806185) 启动就绪检查在 180 秒超时，未查显示，专用设备清理通过。[V3 52077498433](https://github.com/jinzhx2026/duo-reader/actions/runs/52077498433) 启动就绪成功，身份预查 5.65 秒、显示查询 0.44 秒成功；实际显示结果多了 `active` 布尔字段，旧格式校验阻断，未执行后置身份核对，设备清理确认。下轮 [V4 源候选](../../ci/duo-coredevice-display-active-field-v4-draft/README.md)仅接纳实测的完整旧格式或两行均含该布尔字段的新格式，仍必须在一次查询前后核对同一模拟器双重身份，不推断铰链角度或录像。不能拿 V1/V3 结果拼出后置核对；完整显示身份关联、折展及双屏录像仍待验证。
 
-[D04 选中删除 52074370802](https://github.com/jinzhx2026/duo-reader/actions/runs/52074370802) 已过实际 Apple Swift 宿主测试：在临时合成目录只删选中项的文件，保留其他文件与记录。未在产品 UI／真实书库测试；下一步仅在独立合成书库做重开与失败回滚，不触碰用户书库。[F02/F03 两路径候选 52075026391](https://github.com/jinzhx2026/duo-reader/actions/runs/52075026391) 的整 App/Share/XCTest 编译流程回报 blocked，已有加密诊断，先核停止阶段，不覆盖[已经通过的三项宿主回归 52072311447](https://github.com/jinzhx2026/duo-reader/actions/runs/52072311447)，不宣称整 App 编译通过或正式合入。[A03 正常启动 52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464) 构建通过，专用设备创建后准备阶段超时；未到阅读或录像，具体命令未知，接续仅用[逐条命令诊断](../../ci/a03-normal-boot-trace-workflow-draft/README.md)。
+[普通 iPhone 主屏录制探测 52078422776](https://github.com/jinzhx2026/duo-reader/actions/runs/52078422776) 已在免费 Mac 执行并传加密产物 `17963229035`，激活提交 `d601106a39f347e021070263860492222286c78d`。先核授权回执，分别记录实际设备/主屏身份、是否调用录制及有无符合门槛的原片，不能凭公共诊断红灯或帮助证明录制成功，也不覆盖 EPUB 或 Duo 验收。
+
+[F02/F03 最小两路径整 App V2 52076765157](https://github.com/jinzhx2026/duo-reader/actions/runs/52076765157) 实际 27.3 Metal 补装/编译链接、App/分享扩展/XCTest 编译、四目标架构与精确文件清单通过。没有启动模拟器或运行测试；下一独立用例是[真实 Files 与旧索引迁移](../../ci/f02-f03-files-migration-draft/README.md)，不重跑已通过的宿主与编译。[D04 选中删除 52074370802](https://github.com/jinzhx2026/duo-reader/actions/runs/52074370802) 临时合成文件宿主测试通过；[独立合成书库重启/异常回滚入口](../../ci/d04-purge-durability-outer-draft/README.md)尚未原生执行，不接触用户馆藏。
 
 [独立录屏控制 52065943919](https://github.com/jinzhx2026/duo-reader/actions/runs/52065943919) 已完成：合成小应用的两段实际运动都有画面，1208 个原始样本时戳唯一、递增，独立全解码及设备清理通过；原片 39.13 秒，低于 43.782 秒要求，静止区间有较大采样间隔，终点静止不完整。此对照仅显示当前链路的静止段覆盖不足，不能解释全部 EPUB 异常或替代产品验收。
 
