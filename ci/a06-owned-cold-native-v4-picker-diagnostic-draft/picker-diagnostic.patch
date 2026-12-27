@@ -1,0 +1,51 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -465,6 +465,7 @@
+             }
+         }
+         .sheet(isPresented: $personalOpen, onDismiss: {
++            try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-shelf-onDismiss"), options: .atomic)
+             // Keep the current editing session alive across the picker round trip.
+             if importAfterShelf {
+                 importAfterShelf = false
+@@ -494,7 +495,9 @@
+                 personalSelection = book
+                 personalOpen = false
+             }, data: $shelfData, requestLocal: {
++                try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-request-entered"), options: .atomic)
+                 guard personalOpen, !importAfterShelf, !localPickerOpen else { return }
++                try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-request-accepted"), options: .atomic)
+                 importAfterShelf = true
+                 personalOpen = false
+             }, groupID: $personalGroup, search: $personalSearch)
+@@ -516,6 +519,12 @@
+                 let durable = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("a06-files-observed")
+                 let wasObserved = FileManager.default.fileExists(atPath: durable.path)
+                 try? Data((wasObserved ? "duplicate" : (matched ? "single-match" : "other")).utf8).write(to: durable, options: .atomic)
++            }
++            .onAppear {
++                try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-picker-representable-onAppear"), options: .atomic)
++            }
++            .onDisappear {
++                try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-picker-representable-onDisappear"), options: .atomic)
+             }
+         }
+         .onChange(of: bookstoreOpen) { _, open in
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -69,11 +69,13 @@
+         }
+ 
+         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
++            try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-delegate-cancel"), options: .atomic)
+             resolve(nil)
+             try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-cancelled"), options: .atomic)
+         }
+ 
+         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
++            try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-a06-delegate-pick"), options: .atomic)
+             resolve(urls)
+         }
+     }
