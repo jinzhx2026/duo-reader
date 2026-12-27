@@ -5,6 +5,9 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import scope as s,invoke as i,receipt as q
 REPO=Path(sys.argv.pop(1)).resolve()
+def disjoint_mock_scratch(repo):
+ repo=Path(repo).resolve()
+ return next(p for p in (Path('/tmp').resolve(),Path('/var/tmp').resolve(),Path('/dev/shm').resolve(),Path('/dev').resolve()) if p.is_dir() and not p.is_relative_to(repo) and not repo.is_relative_to(p))
 class Tests(unittest.TestCase):
  def test_every_inherited_scope_reference(self):
   v1=s.module(s.exact(REPO,s.V1+'/scope.py',s.V1_SHA,s.FREEZE),REPO/s.V1/'scope.py','selected36_v1_actual_missing_alias')
@@ -25,7 +28,7 @@ class Tests(unittest.TestCase):
   class StopBeforeSource(RuntimeError):pass
   class Sink(io.BytesIO):
    def close(self):pass
-  v,_,_,_=s.inputs(REPO);scratch=Path('/tmp').resolve();out=scratch/('selected36-intercept-'+str(uuid.uuid4())+'.json');sink=Sink();calls=[];collector=[]
+  v,_,_,_=s.inputs(REPO);scratch=disjoint_mock_scratch(REPO);out=scratch/('selected36-intercept-'+str(uuid.uuid4())+'.json');sink=Sink();calls=[];collector=[]
   developer=v.DEVELOPER_RC;commands=[
    (['xcodebuild','-version'],30,(v.XCODE+'\n').encode()),
    ([sys.executable,'-I','-B','-c',v.RESOLVE_DEVELOPER,v.DEVELOPER],30,(developer+'\n').encode()),
@@ -52,6 +55,7 @@ class Tests(unittest.TestCase):
   def opener(path,*args,**kw):
    if path==out:self.assertEqual(args,('xb',));return sink
    return real_open(path,*args,**kw)
+  shallow=Path('/tmp').resolve()/'synthetic-shallow'/'repo';candidate=disjoint_mock_scratch(shallow);self.assertFalse(candidate.is_relative_to(shallow) or shallow.is_relative_to(candidate))
   ref=s.git(REPO,'rev-parse','HEAD').decode().strip();cwd=Path.cwd()
   try:
    os.chdir(REPO)
