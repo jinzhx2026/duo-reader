@@ -26,7 +26,7 @@ class Tests(unittest.TestCase):
   t,pins,refs,counts,ci,oldci,parent=g.source(self.repo,PARENT);self.assertEqual(len(pins),209);self.assertEqual(len(refs),54);self.assertLess(max(counts.values())+8,1024)
   self.assertEqual(self.text,g.transform(t,pins,refs,counts,ci,oldci,parent));head=self.activation();g.verify(self.repo,PARENT,head)
   job=self.workflow['jobs']['verify'];run=self.steps[0]['run']
-  self.assertEqual(self.workflow['on']['push'],{'branches':['codex/shelf-atlas-273'],'paths':[g.NEW]});self.assertEqual(self.workflow['concurrency'],{'group':'duo-d09-root-273','cancel-in-progress':False})
+  self.assertEqual(self.workflow['on']['push'],{'branches':['codex/shelf-atlas-273'],'paths':[g.NEW]});self.assertEqual(self.workflow['concurrency'],{'group':'duo-f04-independent-host-273','cancel-in-progress':False})
   self.assertEqual(job['runs-on'],'xcode-27');self.assertEqual(job['timeout-minutes'],60);self.assertIn(g.MESSAGE,job['if']);self.assertIn("github.run_attempt == '1'",job['if'])
   self.assertIn(g.SOURCE+'/test_compile.py "$PWD" -q',run);self.assertIn(g.SOURCE+'/invoke.py --repo',run);self.assertNotIn('python3 -B '+g.OLD_SOURCE+'/test_source.py',run);self.assertNotIn('python3 -B '+g.OLD_SOURCE+'/test_toolchain.py',run);self.assertEqual(run.count('/invoke.py --repo'),1);self.assertIn(g.SCHEMA,run)
   self.assertNotIn('simctl',run);self.assertNotIn('swiftc',run);self.assertNotIn('test_execution.py "$PWD" -q',run)
@@ -40,9 +40,8 @@ class Tests(unittest.TestCase):
   with self.assertRaises(ValueError):g.render(self.repo,self.commit(PARENT,[(g.SOURCE+'/scope.py',b'drift','100644')],'drift'))
  def test_actual_shallow_no_native(self):
   _,_,_,counts,_,_,_=g.source(self.repo,PARENT)
-  tree=self.git('rev-parse',PARENT+'^{tree}');padded=PARENT
-  for _ in range(max(0,512-max(counts.values()))):padded=self.git('commit-tree',tree,'-p',padded,'-m','offline boundary padding')
-  raw=g.render(self.repo,padded);head=self.commit(padded,[(g.NEW,raw.encode(),'100644')],g.MESSAGE);g.verify(self.repo,padded,head)
+  self.assertGreater(max(counts.values()),512)
+  raw=g.render(self.repo,PARENT);head=self.activation();g.verify(self.repo,PARENT,head)
   self.assertGreaterEqual(int(self.git('rev-list','--count','de2f9c57f752ec1bc0b961b2becc6a8107b866e5..'+head)),512)
   self.git('update-ref','refs/heads/offline-f04-selected37-depth1024',head)
   body=yaml.safe_load(raw)['jobs']['verify']['steps'][0]['run'].split('phase=ENCRYPTOR\n',1)[0].replace('https://github.com/jinzhx2026/duo-reader.git',self.repo.as_uri())

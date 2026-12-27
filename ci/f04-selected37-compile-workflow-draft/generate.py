@@ -83,6 +83,7 @@ def transform(t,pins,refs,counts,ci,oldci,parent):
  head=once(head,'name: Selected36 F02 F03 E06 D06 compile-only V2 bounded depth1024 fresh allocation','name: F04 selected37 compile-only bounded depth1024')
  head=once(head,'Exact selected36 V2 bounded1024 and private diagnostic','Exact F04 selected37 and private compile diagnostic')
  head=once(head,'"$runner_temp/'+OLD_NS,'"$runner_temp/'+NS,2)
+ head=once(head,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
  tail=once(tail,'grep -Fq "SCHEMA=\''+OLD_SCHEMA+'\'" '+OLD_SOURCE+'/invoke.py','grep -Fq "\''+SCHEMA+'\'" '+SOURCE+'/invoke.py')
  tail=once(tail,'          python3 -B '+OLD_SOURCE+'/test_toolchain.py "$PWD" -q 3>&-\n          python3 -B '+OLD_SOURCE+'/test_source.py "$PWD" -q 3>&-','          python3 -B '+SOURCE+'/test_compile.py "$PWD" -q 3>&-')
  tail=once(tail,OLD_SOURCE+'/invoke.py --repo',SOURCE+'/invoke.py --repo')
@@ -93,7 +94,7 @@ def transform(t,pins,refs,counts,ci,oldci,parent):
  tail=once(tail,'Transfer only selected36 compile ciphertext','Transfer only F04 selected37 compile ciphertext')
  tail=once(tail,'Remove only this selected36 compile transfer','Remove only this F04 selected37 compile transfer')
  text=head+a+''.join('          '+h+'  '+p+'\n' for p,h in sorted(pins.items()))+b+tail
- need(text.count('actions/upload-artifact@')==1 and text.count(SOURCE+'/invoke.py --repo')==1 and '--depth=1024' in text and 'timeout-minutes: 60' in text and 'duo-d09-root-273' in text and SCHEMA in text and 'workflow_dispatch' not in text and 'simctl' not in tail,'exact one compile-only transport')
+ need(text.count('actions/upload-artifact@')==1 and text.count(SOURCE+'/invoke.py --repo')==1 and '--depth=1024' in text and 'timeout-minutes: 60' in text and '  group: duo-f04-independent-host-273\n' in text and 'cancel-in-progress: false' in text and 'github.event.repository.private == false' in text and SCHEMA in text and 'workflow_dispatch' not in text and 'simctl' not in tail,'exact one compile-only transport')
  return text
 def render(repo,parent):return transform(*source(repo,parent))
 def verify(repo,parent,head):
