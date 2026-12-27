@@ -1,0 +1,40 @@
+diff --git a/DuoReader/AtlasCard.swift b/DuoReader/AtlasCard.swift
+--- a/DuoReader/AtlasCard.swift
++++ b/DuoReader/AtlasCard.swift
+@@ -97,6 +97,9 @@
+                         Text("已停止设备端归纳。")
+                     } else if let blocked {
+                         Text(blocked).accessibilityIdentifier("atlas-local-unavailable")
++                    } else if !pair.eligible {
++                        Text("两段原文不足以核对引文，请继续查阅原文。")
++                            .accessibilityIdentifier("atlas-local-insufficient")
+                     } else {
+                         Text("只在本机比较上面两段原文，不读私人笔记。生成内容可能有误，请对照出处。")
+                             .font(.footnote).foregroundStyle(.secondary)
+diff --git a/DuoReader/LocalInsightRequest.swift b/DuoReader/LocalInsightRequest.swift
+--- a/DuoReader/LocalInsightRequest.swift
++++ b/DuoReader/LocalInsightRequest.swift
+@@ -54,7 +54,12 @@
+         evidence.valid && !topic.isEmpty && !first.key.isEmpty && !second.key.isEmpty &&
+         first.paragraph >= 0 && second.paragraph >= 0 &&
+         (first.key != second.key || first.paragraph != second.paragraph) &&
+-        !first.quote.isEmpty && !second.quote.isEmpty
++        Self.hasCitationRoom(firstPrompt) && Self.hasCitationRoom(secondPrompt)
++    }
++    // Never start a model request if either actual supplied prefix cannot
++    // contain even the minimum non-padding citation accepted by formatted().
++    private static func hasCitationRoom(_ prompt: String) -> Bool {
++        prompt.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
+     }
+     var firstPrompt: String { String(first.quote.prefix(420)) }
+     var secondPrompt: String { String(second.quote.prefix(420)) }
+@@ -78,7 +83,8 @@
+         let b = y.trimmingCharacters(in: .whitespacesAndNewlines)
+         guard (3...24).contains(a.count), (3...24).contains(b.count),
+               Self.containsExact(firstPrompt, a), Self.containsExact(secondPrompt, b),
+-              (1...160).contains(insight.count) else { return nil }
++              (1...160).contains(insight.count),
++              !insight.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+         return "设备端归纳\n" + insight + "\n\n甲 · " + a + "\n乙 · " + b
+     }
+ }

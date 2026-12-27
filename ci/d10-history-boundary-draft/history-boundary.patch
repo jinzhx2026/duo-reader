@@ -1,0 +1,40 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -494,7 +494,15 @@
+             }
+             #endif
+             if FileManager.default.fileExists(atPath: manifest.path) {
+-                index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
++                let decoded = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))
++                // A structurally decodable but ambiguous history is not safe
++                // to expose to the shelf or publish again. Preserve disk bytes.
++                guard ArchiveRecoveryPlan.validHistory(decoded) else {
++                    locked = true
++                    message = "书目记录存在重复或冲突，已停止写入以保护原文件。"
++                    return
++                }
++                index = decoded
+                 let existing = index.volumes + index.bin.map(\.book)
+                 Task(priority: .utility) { [weak self] in
+                     var updated = false
+@@ -533,8 +541,19 @@
+ 
+     @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {
+         guard !locked else { message = "书目暂时不可写"; return false }
++        // All catalog callers share this publication boundary, not only
++        // archive and recovery. Reject ambiguity before any edit or write.
++        guard ArchiveRecoveryPlan.validHistory(index) else {
++            locked = true
++            message = "书目记录存在重复或冲突，已停止写入以保护原文件。"
++            return false
++        }
+         var next = index
+         edit(&next)
++        guard ArchiveRecoveryPlan.validHistory(next) else {
++            message = "书目记录存在重复或冲突，未保存本次修改。"
++            return false
++        }
+         do {
+             try JSONEncoder().encode(next).write(to: manifest, options: .atomic)
+             let previous = index

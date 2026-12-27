@@ -1,0 +1,120 @@
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -22,6 +22,8 @@
+         do {
+             try execute("PRAGMA secure_delete=ON")
+             try execute("CREATE TABLE IF NOT EXISTS passages(book TEXT NOT NULL, rev TEXT NOT NULL, pos INTEGER NOT NULL, body TEXT NOT NULL, UNIQUE(book,pos))")
++            // Persist the expected row count only after a complete, atomic source snapshot.
++            try execute("CREATE TABLE IF NOT EXISTS passage_counts(book TEXT PRIMARY KEY NOT NULL, rev TEXT NOT NULL, rows INTEGER NOT NULL CHECK(rows>0))")
+             try execute("CREATE VIRTUAL TABLE IF NOT EXISTS terms USING fts5(body,content='passages',content_rowid='rowid',tokenize='trigram')")
+             try execute("CREATE TRIGGER IF NOT EXISTS insert_term AFTER INSERT ON passages BEGIN INSERT INTO terms(rowid,body) VALUES(new.rowid,new.body); END")
+             try execute("CREATE TRIGGER IF NOT EXISTS delete_term AFTER DELETE ON passages BEGIN INSERT INTO terms(terms,rowid,body) VALUES('delete',old.rowid,old.body); END")
+@@ -78,8 +80,9 @@
+         let revision: String
+         let rows: Int
+         // UNIQUE(book,pos) holds; min=0/max=count-1 proves no internal gap.
+-        // A missing trailing row is detectable against a known process-local count.
+         let contiguous: Bool
++        let hasCount: Bool
++        let complete: Bool
+     }
+ 
+     /// Check the actual persistent derived rows, not just process-local source stamps.
+@@ -87,7 +90,13 @@
+         try Task.checkCancellation()
+         sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
+         defer { sqlite3_progress_handler(db, 0, nil, nil) }
+-        return try statement("SELECT book,MIN(rev),MAX(rev),COUNT(*),MIN(pos),MAX(pos) FROM passages GROUP BY book") { stmt in
++        return try statement("""
++            SELECT p.book,MIN(p.rev),MAX(p.rev),COUNT(*),MIN(p.pos),MAX(p.pos),c.rev,c.rows
++            FROM passages p LEFT JOIN passage_counts c ON p.book=c.book GROUP BY p.book
++            UNION ALL
++            SELECT c.book,'','',0,0,-1,c.rev,c.rows FROM passage_counts c
++            WHERE NOT EXISTS(SELECT 1 FROM passages p WHERE p.book=c.book)
++            """) { stmt in
+             var result = [String: Snapshot]()
+             while true {
+                 try Task.checkCancellation()
+@@ -99,10 +108,16 @@
+                 let revision = String(cString: sqlite3_column_text(stmt, 1))
+                 let lastRevision = String(cString: sqlite3_column_text(stmt, 2))
+                 let count = sqlite3_column_int64(stmt, 3)
+-                guard let rows = Int(exactly: count), rows > 0 else { throw Failure.invalidInput }
+-                let contiguous = !revision.isEmpty && revision == lastRevision &&
++                guard let rows = Int(exactly: count), rows >= 0 else { throw Failure.invalidInput }
++                let contiguous = rows > 0 && !revision.isEmpty && revision == lastRevision &&
+                     sqlite3_column_int64(stmt, 4) == 0 && sqlite3_column_int64(stmt, 5) == count - 1
+-                result[book] = Snapshot(revision: revision, rows: rows, contiguous: contiguous)
++                let hasCount = sqlite3_column_type(stmt, 6) != SQLITE_NULL
++                let complete = contiguous && sqlite3_column_type(stmt, 6) == SQLITE_TEXT &&
++                    sqlite3_column_type(stmt, 7) == SQLITE_INTEGER &&
++                    String(cString: sqlite3_column_text(stmt, 6)) == revision &&
++                    sqlite3_column_int64(stmt, 7) == count
++                result[book] = Snapshot(revision: revision, rows: rows, contiguous: contiguous,
++                                        hasCount: hasCount, complete: complete)
+             }
+         }
+     }
+@@ -129,6 +144,10 @@
+                 }
+             }
+             try Task.checkCancellation()
++            // Never manufacture a legacy witness from current derived rows.
++            // Only the full caller-provided paragraph snapshot supplies this count.
++            try execute("INSERT INTO passage_counts(book,rev,rows) VALUES(?,?,?) ON CONFLICT(book) DO UPDATE SET rev=excluded.rev,rows=excluded.rows", [book, revision, String(paragraphs.count)])
++            try Task.checkCancellation()
+             try execute("COMMIT")
+             return writes
+         } catch {
+@@ -138,7 +157,17 @@
+     }
+ 
+     func remove(book: String) throws {
+-        try execute("DELETE FROM passages WHERE book=?", [book])
++        try Task.checkCancellation()
++        try execute("BEGIN IMMEDIATE")
++        do {
++            try execute("DELETE FROM passages WHERE book=?", [book])
++            try execute("DELETE FROM passage_counts WHERE book=?", [book])
++            try Task.checkCancellation()
++            try execute("COMMIT")
++        } catch {
++            try? execute("ROLLBACK")
++            throw error
++        }
+     }
+ 
+     func text(for hit: Hit) throws -> String {
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -66,7 +66,7 @@
+                 let stamp = try Stamp(source.file)
+                 let current = snapshots[key]
+                 let indexed = current.map {
+-                    $0.contiguous && $0.revision == source.revision &&
++                    $0.complete && $0.revision == source.revision &&
+                         (verified[key]?.rows ?? $0.rows) == $0.rows
+                 } ?? false
+                 if !force && indexed && verified[key]?.stamp == stamp { continue }
+@@ -115,13 +115,14 @@
+             let expected = verified[key]
+             let actual = snapshots[key]
+             if let expected, (try? Stamp(source.file)) == expected.stamp,
+-               let actual, actual.contiguous, actual.revision == source.revision,
++               let actual, actual.complete, actual.revision == source.revision,
+                actual.rows == expected.rows { continue }
+             verified[key] = nil
+-            // No process-local witness (e.g. a canceled cold reconcile) is
+-            // not proof of corrupt rows. Preserve a structurally valid
+-            // matching revision for the next reconciliation to hash/reuse.
+-            if let actual, !actual.contiguous || actual.revision != source.revision || expected != nil {
++            // A legacy snapshot without a persisted count needs a verified
++            // source reparse, not a fabricated count or proof of corruption.
++            // Known count mismatches are invalid even without a live witness.
++            if let actual, !actual.contiguous || actual.revision != source.revision ||
++                expected != nil || (actual.hasCount && !actual.complete) {
+                 try db.remove(book: key)
+             }
+             unavailable += 1

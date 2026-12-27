@@ -1,0 +1,27 @@
+diff --git a/DuoReader/LampSettings.swift b/DuoReader/LampSettings.swift
+--- a/DuoReader/LampSettings.swift
++++ b/DuoReader/LampSettings.swift
+@@ -163,8 +163,23 @@
+         }
+         #endif
+         .onChange(of: phase) { if phase == .background { sample.stop() } }
+         .onDisappear { sample.stop() }
++        // The audition owns its own playback/wait, even when its system
++        // speaker is shared with the reading lamp. A parent stop alone
++        // cannot revoke this preview's pending or recorded playback.
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { event in
++            if sample.playing,
++               event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
++                sample.stop()
++            }
++        }
++        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
++            if sample.playing,
++               event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
++                sample.stop()
++            }
++        }
+     }
+ 
+     private var tempos: some View {
+         HStack(spacing: 6) {

@@ -1,0 +1,100 @@
+diff --git a/DuoReader/ContinuousReader.swift b/DuoReader/ContinuousReader.swift
+--- a/DuoReader/ContinuousReader.swift
++++ b/DuoReader/ContinuousReader.swift
+@@ -178,6 +178,28 @@
+         }.allowsHitTesting(false)
+     }
+ 
++    // A diagnostic only, admitted from the actual active native divider. Flat
++    // inactive, forced and fixture layouts deliberately cannot prove this tail.
++    private func tailAudit(_ edition: Edition, window: ReadingWindow) -> ContinuousTailAuditRequest? {
++        #if targetEnvironment(simulator)
++        let layout = viewport.layout
++        guard trace, focusReading, !inserting, !showingPins, cueOffset == nil, let divider = layout.fold,
++              ContinuousTailAudit.admits(source: viewport.source, status: viewport.hinge.status.rawValue,
++                                         spread: layout.spread, stacked: layout.stacked, divider: divider,
++                                         spine: layout.spine, size: layout.size,
++                                         arguments: ProcessInfo.processInfo.arguments),
++              edition.chapter.pages.indices.contains(window.base) else { return nil }
++        let range = edition.chapter.pages[window.base]
++        guard let first = edition.body.firstPrintedOffset(in: range),
++              let original = edition.body.sourcePage(at: first), source.pages.indices.contains(original) else { return nil }
++        return ContinuousTailAuditRequest(leaf: window.base, sourceRange: range,
++                                          firstPrintedOffset: first, originalPage: original, divider: divider,
++                                          viewportSize: layout.size, posture: viewport.hinge.status.rawValue)
++        #else
++        return nil
++        #endif
++    }
++
+     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
+         let layout = viewport.layout
+         let points = edition.metrics.points
+@@ -204,6 +226,7 @@
+                             topInset: insets.top, bottomInset: insets.bottom,
+                             leadingInset: insets.leading, trailingInset: insets.trailing,
+                             citation: nil, annotations: [:], chapter: edition.chapter, chapterShift: edition.metrics.shift,
++                            continuousTailAudit: tailAudit(edition, window: window),
+                             onOffset: { offset in
+             guard let original = edition.body.sourcePage(at: offset),
+                   source.pages.indices.contains(original) else { return }
+diff --git a/DuoReader/SpreadReader.swift b/DuoReader/SpreadReader.swift
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -63,6 +63,7 @@
+     var previewOnly = false
+     var chapter: ChapterPagination? = nil
+     var chapterShift: CGFloat = 0
++    var continuousTailAudit: ContinuousTailAuditRequest? = nil
+     var bindingLayout: ReaderLayout? = nil
+     var boundSecond = false
+     var studyTerms: [String] = []
+@@ -222,7 +223,7 @@
+             let slots = format.stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+             slots {
+                 if spread {
+-                    pageSlot(active ? leaf.underLeft : base)
++                    pageSlot(active ? leaf.underLeft : base, auditLeft: !previewOnly && !active && !back && p == 0 && drag == 0 && landing == nil)
+                         .frame(width: format.pageSize.width, height: format.pageSize.height)
+                 }
+                 pageSlot(active ? leaf.underRight : (spread ? base + 1 : base))
+@@ -358,9 +359,9 @@
+         #endif
+     }
+ 
+-    @ViewBuilder func pageSlot(_ index: Int) -> some View {
++    @ViewBuilder func pageSlot(_ index: Int, auditLeft: Bool = false) -> some View {
+         if book.pages.indices.contains(index) {
+-            pageView(index)
++            pageView(index, auditLeft: auditLeft)
+         } else {
+             // The unmatched right leaf of an odd-length book has no duplicate text.
+             paperColor
+@@ -393,16 +394,24 @@
+         return Text(body)
+     }
+ 
+-    @ViewBuilder func pageView(_ i: Int) -> some View {
++    @ViewBuilder func pageView(_ i: Int, auditLeft: Bool = false) -> some View {
+         if let chapter {
+             VStack(spacing: 12) {
+                 Text(book.title).font(.caption).tracking(3)
+-                Canvas { context, _ in
++                Canvas { context, canvas in
+                     context.withCGContext { cg in
+                         cg.textMatrix = .identity
+                         cg.translateBy(x: 0, y: chapter.size.height)
+                         cg.scaleBy(x: 1, y: -1)
+-                        CTFrameDraw(chapter.frame(i), cg)
++                        let frame = chapter.frame(i)
++                        #if targetEnvironment(simulator)
++                        if auditLeft, let request = continuousTailAudit, request.leaf == i,
++                           request.sourceRange == chapter.pages[i] {
++                            ContinuousTailAudit.observe(request, frame: frame, printedSlice: book.pages[i],
++                                                        extent: chapter.size, canvas: canvas, cg: cg)
++                        }
++                        #endif
++                        CTFrameDraw(frame, cg)
+                     }
+                 }.frame(width: chapter.size.width, height: chapter.size.height)
+                 .contentShape(Rectangle())
