@@ -1,0 +1,182 @@
+name: E06 exact old and new chapter identity Swift hosts
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e06-chapter-exact-identity-host-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '0a632ccd44386e0308b3ff4b62ad712b09705fa9' && github.event.head_commit.message == 'Verify exact E06 old canonical alias and new identity Swift hosts [duo-e06-chapter-exact-identity-host-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Exact E06 identity contrast and private diagnostic
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/e06-chapter-identity-host.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          transfer="$runner_temp/e06-chapter-identity-host-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          cd "$temp"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=0a632ccd44386e0308b3ff4b62ad712b09705fa9
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Verify exact E06 old canonical alias and new identity Swift hosts [duo-e06-chapter-exact-identity-host-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t%s' .github/workflows/duo-e06-chapter-exact-identity-host-v1.yml)"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-e06-chapter-exact-identity-host-v1.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:ci)" = "d46d145a0c62d279890fd0e8e9b474079892d424"
+          git cat-file -e 0b9ce71593640b277b335b33a74f38ff71419ee7^{commit}
+          git merge-base --is-ancestor 0b9ce71593640b277b335b33a74f38ff71419ee7 HEAD
+          test "$(git rev-list --count 0b9ce71593640b277b335b33a74f38ff71419ee7..HEAD)" = "50"
+          test "$(git rev-parse 0b9ce71593640b277b335b33a74f38ff71419ee7^{tree})" = "f08a2920f9f598d7ba6f5e5c10c6a7ee7a34f2ae"
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "404"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          git cat-file -e 5cc7b57286f74135ba33aef0ff781da502c9c5c3^{commit}
+          git merge-base --is-ancestor 5cc7b57286f74135ba33aef0ff781da502c9c5c3 HEAD
+          test "$(git rev-list --count 5cc7b57286f74135ba33aef0ff781da502c9c5c3..HEAD)" = "6"
+          test "$(git rev-parse 5cc7b57286f74135ba33aef0ff781da502c9c5c3^{tree})" = "966b6848b4309bafc808a0318039529df475ab1d"
+          git cat-file -e b04d2219c05aee280cdb3ec64ab8a039b2e85641^{commit}
+          git merge-base --is-ancestor b04d2219c05aee280cdb3ec64ab8a039b2e85641 HEAD
+          test "$(git rev-list --count b04d2219c05aee280cdb3ec64ab8a039b2e85641..HEAD)" = "4"
+          test "$(git rev-parse b04d2219c05aee280cdb3ec64ab8a039b2e85641^{tree})" = "c976279907f3ff4a98a5d28332716bea3a8dd911"
+          git cat-file -e 768fd688631335f88d94c93edb14aa2e116ff529^{commit}
+          git merge-base --is-ancestor 768fd688631335f88d94c93edb14aa2e116ff529 HEAD
+          test "$(git rev-list --count 768fd688631335f88d94c93edb14aa2e116ff529..HEAD)" = "58"
+          test "$(git rev-parse 768fd688631335f88d94c93edb14aa2e116ff529^{tree})" = "f8fc51bbe168398ff8458357111fd77a73e197ee"
+          git cat-file -e a6351de1e69a93fae2b8ef6fded8af04e3927257^{commit}
+          git merge-base --is-ancestor a6351de1e69a93fae2b8ef6fded8af04e3927257 HEAD
+          test "$(git rev-list --count a6351de1e69a93fae2b8ef6fded8af04e3927257..HEAD)" = "126"
+          test "$(git rev-parse a6351de1e69a93fae2b8ef6fded8af04e3927257^{tree})" = "a7709e73cd6e0f9d279a5c4c1462f043480f76f3"
+          cat > ../inputs <<'END'
+          c9a24d65ce147dddf9618e86ce87a4901beb19ce8be9a50d1190b10a4f352d20  .github/workflows/duo-f02-f03-exact-host-regression-v2.yml
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715  ci/chapter-suggestions-draft/ChapterSuggestions.swift
+          555f32e4ee340c90933e6146c8f86c7acd7f596667a041bdd1a33f4b8e860db8  ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift
+          d72d63aae2290abd3e92124d5c15c4c6effbe9f4a782e86f33a5a5f03392965b  ci/combined39-b-early-receiver-draft/verify.py
+          c49ed4d936732165563b6626e86f25c4b23e0f68139a5d2213753316b17be054  ci/e06-chapter-exact-identity-draft/ChapterSuggestions.swift
+          b8b517f7b3c08332eaa9d15c1f120f62339a7effa9d7da7a9204eee3cdce4cfe  ci/e06-chapter-exact-identity-draft/ExactIdentityChecks.swift
+          594cbcec321d332ada026c2e99408bbe55d53a47171e3a2c8c276eb007d6d7c3  ci/e06-chapter-exact-identity-draft/README.md
+          d55594bbd27eb4ce7909d73668e605df062695c0fb7ee599aa8df67d7c344960  ci/e06-chapter-exact-identity-draft/test_source.py
+          9216aa250e72d27ca0dd7a0937e6ea4ecf48629b7effeb7c25779b02e9ff61c0  ci/e06-chapter-exact-identity-execution-draft/OldAliasObservation.swift
+          e0d214058350e82165027af44b3b689a3575f9312275893899b3d61fc5a8bbe9  ci/e06-chapter-exact-identity-execution-draft/README.md
+          901a4c6cf11b9ba98464ff769a87cb85f38ee7d9861d06309abdbb9c3e211336  ci/e06-chapter-exact-identity-execution-draft/invoke.py
+          7d2185640c4ae3a439a417dd07f6cfc7316a88d32337f03f714069a87083119a  ci/e06-chapter-exact-identity-execution-draft/receipt.py
+          792bd98fb7bdb5f7c519da634c794cf531bf1d35926e48df5009474b38a856e7  ci/e06-chapter-exact-identity-execution-draft/test_execution.py
+          7ff033f56e66cade34d3687ff043b292cd68cabc8746765eea3214a6a4a43dba  ci/e06-chapter-exact-identity-workflow-draft/README.md
+          d208b84a33534386503ff9dc4351296d044d9ef2bacdb32af3ffef9721abb674  ci/e06-chapter-exact-identity-workflow-draft/generate.py
+          5a5424a729eb98e9299372c87ba475e2ff588b70e31ebe5aed7fcdbb94141e43  ci/e06-chapter-exact-identity-workflow-draft/test_generate.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          e0733a86f1a8a7193b7414498ef437070516815c46db439960c95cefd739a03d  ci/f02-f03-host-execution-v2-draft/invoke.py
+          END
+          shasum -a 256 -c ../inputs
+          phase=SOURCE_STATIC
+          mkdir -m 700 "$temp/regression-tmp"
+          export TMPDIR="$(cd "$temp/regression-tmp" && pwd -P)"
+          python3 -B ci/e06-chapter-exact-identity-execution-draft/test_execution.py "$PWD" -q 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'E06 CHAPTER IDENTITY HOST V1 SOURCE ONLY OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=HOST_REGRESSION
+          mkdir -m 700 "$temp/scratch"
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          rc=0
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" \
+            python3 -I -B ci/e06-chapter-exact-identity-execution-draft/invoke.py --repo "$PWD" --scratch "$temp/scratch" --out "$temp/scratch/report.json" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || rc=$?
+          phase=SEAL
+          status=blocked
+          if [[ "$rc" = 0 ]]; then status=complete; fi
+          plain="$temp/scratch/report.json"
+          if [[ "$rc" != 0 && "$rc" != 1 ]] || [[ ! -f "$plain" || -L "$plain" ]]; then
+            status=blocked
+            plain="$temp/scratch/fallback.json"
+            python3 -I -B - "$plain" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- <<'HOST_FALLBACK'
+          import json,sys
+          with open(sys.argv[1],'x') as f:json.dump(dict(schema='E06-CHAPTER-EXACT-IDENTITY-HOST-1',run=sys.argv[2],commit=sys.argv[3],status='blocked',phaseLedger=[],blocker='UnexpectedInvocationExit'),f,sort_keys=True,separators=(',',':'),ensure_ascii=False)
+          HOST_FALLBACK
+          fi
+          python3 -I -B - "$plain" "$status" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- <<'HOST_ENVELOPE'
+          import json,pathlib,stat,sys
+          p=pathlib.Path(sys.argv[1]);s=p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=1<<20
+          r=json.loads(p.read_bytes())
+          assert (r['schema'],r['status'],r['run'],r['commit'])==('E06-CHAPTER-EXACT-IDENTITY-HOST-1',sys.argv[2],sys.argv[3],sys.argv[4])
+          assert ('result' in r)==(r['status']=='complete')
+          HOST_ENVELOPE
+          "$temp/age/age" --encrypt --recipient "$RECIPIENT" -o "$transfer/diagnostics.age" < "$plain" 3>&-
+          [[ -s "$transfer/diagnostics.age" && -f "$transfer/diagnostics.age" && ! -L "$transfer/diagnostics.age" ]]
+          test "$(find "$transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          cipher_sha="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$transfer/diagnostics.age" 3>&-)"
+          [[ "$cipher_sha" =~ ^[a-f0-9]{64}$ ]]
+          printf 'E06_CHAPTER_IDENTITY_HOST_V1 %s %s\n' "$status" "$cipher_sha" >&3
+          if [[ "$status" = blocked ]]; then touch "$runner_temp/e06-chapter-identity-host-failed-$GITHUB_RUN_ID"; fi
+      - name: Transfer only host regression ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e06-chapter-exact-identity-host-v1-${{ github.run_id }}
+          path: ${{ runner.temp }}/e06-chapter-identity-host-transfer-${{ github.run_id }}/diagnostics.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve actual host regression and transfer outcome
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/e06-chapter-identity-host-failed-$GITHUB_RUN_ID"
+      - name: Remove only this host regression transfer
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          transfer="$RUNNER_TEMP/e06-chapter-identity-host-transfer-$GITHUB_RUN_ID"
+          test ! -L "$transfer"
+          if [[ -d "$transfer" ]]; then rm -f -- "$transfer/diagnostics.age"; rmdir -- "$transfer"; fi
+          rm -f -- "$RUNNER_TEMP/e06-chapter-identity-host-failed-$GITHUB_RUN_ID"
