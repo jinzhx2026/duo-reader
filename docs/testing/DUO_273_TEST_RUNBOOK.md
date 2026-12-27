@@ -4,6 +4,10 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**接续检查点（13:05，UTC+8）。** [Duo Metal V4 新分配 52059756042](https://github.com/jinzhx2026/duo-reader/actions/runs/52059756042) 激活提交 `9e8ebf4fb7c2f5012867b586e356771e0607cc39` 实际获得 Mac，诊断与加密传输完成（artifact `17955948899`）。工作流按设计保留红灯；接手先核对此 run 和提交的授权回执中 Metal 探测／补装、真实铰链操作、同一 UUID 各姿态显示映射及严格清理，不从徽章或有产物推定其中任一步通过。本用例不验产品 UI 或双屏原始录像。
+
+[EPUB16 52057796294](https://github.com/jinzhx2026/duo-reader/actions/runs/52057796294) 真实 Files 与不滑动回到第 16 段、XCTest 通过，仍未通过录像验收：原片 50.855 秒，最低 53.957 秒；1062 个原始编码帧仅 1061 个不同 PTS。结束画面只是补充，不能替代原片。先看 [`ci/epub16-capture-method-audit-draft/`](../../ci/epub16-capture-method-audit-draft/README.md)：不原样重投、不盲换编码；云槽空出若做独立取证诊断，先在同版同机型用单录制器测已知静止和运动场景，检查原帧 PTS、跨度及源一致性，不用修帧、剪辑或重新编码让旧录像通过。
+
 1. **先接现有任务，不重投。** 阅读 [交接文档末尾](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[接续优先级](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)和 [验证分支 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。记录精确分支 HEAD、运行号、激活提交及产品基线。只保留一台公开免费的标准 Mac；未分配、工具链/运行时缺失、编译、UI、取证和清理是独立阶段。
 2. **保留已经完成的编译门槛。** [首批 51969990602](https://github.com/jinzhx2026/duo-reader/actions/runs/51969990602) 和 [第二批最终复验 51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) 已分别通过严格编译；第二批 10 组 Swift 测试全过，包括旧轮失败的 D07 下载文件识别和 E06 章节建议，不重跑旧入口。两批结果均不等于产品合入、安装或 UI 验收。
 3. **离线与原生是两条门槛。** 在够深的干净仓库根运行 `python3 -B ci/format-candidates/check_combined.py --repo . --ref <exact-commit> --integrated`（只核对已合并后像）。EPUB 检查用 `python3 -I -B -m unittest discover -s ci/epub-d09`；取消和双书 PDF 分别用 `ci/d09` 与 `ci/pdf-dual-d09` 作为同命令的 `-s` 路径。部分批次测试脚本需传仓库根为第一个参数，按各目录 README 的确切命令，不能一律套 discover；每批都用独立干净 checkout。
