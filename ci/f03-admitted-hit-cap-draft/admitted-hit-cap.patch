@@ -1,0 +1,58 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -110,13 +110,17 @@
+         // successful zero-hit result without the existing retry affordance.
+         let snapshots = try db.snapshots()
+         var unavailable = 0
++        var admitted = Set<String>()
+         for (key, source) in sources {
+             try Task.checkCancellation()
+             let expected = verified[key]
+             let actual = snapshots[key]
+             if let expected, (try? Stamp(source.file)) == expected.stamp,
+                let actual, actual.complete, actual.revision == source.revision,
+-               actual.rows == expected.rows { continue }
++               actual.rows == expected.rows {
++                admitted.insert(key)
++                continue
++            }
+             verified[key] = nil
+             // A legacy snapshot without a persisted count needs a verified
+             // source reparse, not a fabricated count or proof of corruption.
+@@ -127,7 +131,7 @@
+             }
+             unavailable += 1
+         }
+-        let matches: [Match] = try db.find(phrase).compactMap { hit in
++        let matches: [Match] = try db.find(phrase, books: admitted).compactMap { hit in
+             guard verified[hit.book] != nil, sources[hit.book]?.revision == hit.revision else { return nil }
+             return Match(hit: hit, text: try db.text(for: hit), phrase: phrase)
+         }
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -227,7 +227,7 @@
+ 
+     /// One literal match per paragraph. Short Chinese words need the exact scan
+     /// because FTS5 trigrams cannot represent fewer than three Unicode scalars.
+-    func find(_ phrase: String, limit: Int = 100) throws -> [Hit] {
++    func find(_ phrase: String, limit: Int = 100, books: Set<String>? = nil) throws -> [Hit] {
+         guard limit > 0, !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
+         var sql = "SELECT book,rev,pos,body FROM passages"
+         var args: [String] = []
+@@ -257,10 +257,13 @@
+                 if code == SQLITE_INTERRUPT { try Task.checkCancellation() }
+                 if code == SQLITE_DONE { break }
+                 guard code == SQLITE_ROW else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
++                // Unverified or out-of-scope books must not spend the admitted hit cap.
++                let book = String(cString: sqlite3_column_text(stmt, 0))
++                if let books, !books.contains(book) { continue }
+                 let body = String(cString: sqlite3_column_text(stmt, 3)) as NSString
+                 let range = body.range(of: phrase, options: .literal)
+                 if range.location != NSNotFound {
+-                    results.append(Hit(book: String(cString: sqlite3_column_text(stmt, 0)),
++                    results.append(Hit(book: book,
+                                        revision: String(cString: sqlite3_column_text(stmt, 1)),
+                                        paragraph: Int(sqlite3_column_int64(stmt, 2)), selection: range))
+                 }

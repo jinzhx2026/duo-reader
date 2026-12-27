@@ -1,0 +1,89 @@
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -25,6 +25,13 @@
+                 guard let path else { return false }
+                 return lstat(path, &info) == 0 && (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) && access(path, R_OK) == 0
+             }) else { throw PassageIndex.Failure.invalidInput }
++            try self.init(info)
++        }
++
++        init(_ info: stat) throws {
++            guard (info.st_mode & mode_t(Darwin.S_IFMT)) == mode_t(Darwin.S_IFREG) else {
++                throw PassageIndex.Failure.invalidInput
++            }
+             inode = UInt64(info.st_ino)
+             size = info.st_size
+             seconds = info.st_ctimespec.tv_sec
+@@ -36,6 +43,43 @@
+         let rows: Int
+     }
+     private var verified: [String: Verified] = [:]
++
++    // The parser consumes the bounded bytes whose digest was verified, never a
++    // second read of the path. Match the descriptor and name before and after.
++    private func checkedSnapshot(_ source: Source, stamp: Stamp) throws -> Data {
++        // Preserve the current paragraph worker's TXT/EPUB boundary.
++        let ext = source.file.pathExtension.lowercased()
++        guard source.file.isFileURL, ext == "txt" || ext == "epub" else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        let limit = ext == "epub" ? 128 << 20 : 8 << 20
++        guard stamp.size > 0, stamp.size <= Int64(limit)
++        else { throw PassageIndex.Failure.invalidInput }
++        let fd = source.file.withUnsafeFileSystemRepresentation { path -> Int32 in
++            guard let path else { return -1 }
++            return Darwin.open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
++        }
++        guard fd >= 0 else { throw PassageIndex.Failure.invalidInput }
++        defer { _ = Darwin.close(fd) }
++        var before = stat(), after = stat()
++        guard fstat(fd, &before) == 0, try Stamp(before) == stamp else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        var bytes = Data(), buffer = [UInt8](repeating: 0, count: 256 * 1024)
++        while true {
++            try Task.checkCancellation()
++            let n = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
++            if n < 0 && errno == EINTR { continue }
++            guard n >= 0, n <= limit - bytes.count else { throw PassageIndex.Failure.invalidInput }
++            if n == 0 { break }
++            bytes.append(contentsOf: buffer.prefix(n))
++        }
++        guard Int64(bytes.count) == stamp.size,
++              SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest,
++              fstat(fd, &after) == 0, try Stamp(after) == stamp,
++              try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
++        return bytes
++    }
+ 
+     static func database(_ root: URL) -> URL {
+         root.appendingPathComponent("PassageCache", isDirectory: true).appendingPathComponent("index.sqlite")
+@@ -71,12 +115,9 @@
+                 } ?? false
+                 if !force && indexed && verified[key]?.stamp == stamp { continue }
+                 let rows = try autoreleasepool { () throws -> Int in
+-                    let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-                    let id = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+-                    guard id == source.digest else { throw PassageIndex.Failure.invalidInput }
+-                    guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
++                    let bytes = try checkedSnapshot(source, stamp: stamp)
+                     if indexed, let current { return current.rows }
+-                    let paragraphs = try ImportedBook.open(source.file).paragraphs
++                    let paragraphs = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+                     // CollectionStore cancels this task synchronously on membership changes.
+                     try Task.checkCancellation()
+                     guard try Stamp(source.file) == stamp else { throw PassageIndex.Failure.invalidInput }
+@@ -138,11 +179,9 @@
+         let hit = match.hit
+         guard source.key == hit.book, source.revision == hit.revision else { throw PassageIndex.Failure.invalidInput }
+         let stamp = try Stamp(source.file)
+-        let bytes = try Data(contentsOf: source.file, options: .mappedIfSafe)
+-        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == source.digest
+-        else { throw PassageIndex.Failure.invalidInput }
++        let bytes = try checkedSnapshot(source, stamp: stamp)
+         try Task.checkCancellation()
+-        let lines = try ImportedBook.open(source.file).paragraphs
++        let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+         let i = hit.paragraph
+         guard try Stamp(source.file) == stamp, lines.indices.contains(i), lines[i] == match.text,
+               let range = Range(hit.selection, in: lines[i]), lines[i][range] == match.phrase
