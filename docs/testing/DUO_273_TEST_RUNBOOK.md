@@ -4,11 +4,11 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（14:05，UTC+8）。** [Duo V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338) 的同次授权回执确认：27.3、Metal 补装和完整构建通过；同一专用设备的闭合 0° 前后均稳定，屏幕枚举在 27.975 秒返回（请求至回执 39.751 秒），原始记录为 LCD ID 1、LCD-1 ID 3。仅确认闭合时可列出两个显示，不等于录到了两屏。展开标记在 300 秒总窗口内未到达，清理证实；未取得展开、再闭合的映射或产品操作录屏。不要凭超时判断是铰链或产品缺陷。接续 [`ci/duo-pose-open-stage-v7-draft/`](../../ci/duo-pose-open-stage-v7-draft/README.md)：只记录原生铰链调用、读回、界面稳定和标记写入阶段；不加测试动作或放宽原 30/40/55/300 秒。V7 尚未运行。
+**接续检查点（14:35，UTC+8）。** [Duo V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338) 已验证同一 27.3 专用模拟器闭合 0° 前后稳定，屏幕枚举返回 LCD ID 1、LCD-1 ID 3；展开标记未到达。没有展开／折回显示映射、产品操作或双屏录像。下一 [Duo V7 52067485915](https://github.com/jinzhx2026/duo-reader/actions/runs/52067485915) （提交 `af550d65319a8bf982e41e8f8b558531ec9a44d0`）实际获得 Mac 并已传加密产物 `17959499529`。先按 [V7 接收说明](../../ci/duo-pose-open-stage-v7-receiver-draft/README.md)核对同次回执：只观察原铰链调用／读回、界面稳定和标记发布，不改动作或 30/40/55/300 秒门槛；阶段记录不是阻塞原因证明。即使能看到展开的开始标记，无对应查询和完成标记也不能算展开通过。不从公开红灯或产物推定具体阶段。
 
-当前唯一免费 Mac 作业是 [独立录屏控制 52065943919](https://github.com/jinzhx2026/duo-reader/actions/runs/52065943919)，激活提交 `3784b411dd9d6a6ae04d804b1f2845148e300f97`，已实际分配。先等同次独立加密回执再判断：它只用合成小应用对照真实静止／运动、未修改录像的覆盖时间和原始帧时间戳；不重跑 EPUB、不能替代 Duo 或产品验收。当前不重复投。
+[独立录屏控制 52065943919](https://github.com/jinzhx2026/duo-reader/actions/runs/52065943919) 已完成：合成小应用的两段实际运动都有画面，1208 个原始样本时戳唯一、递增，独立全解码及设备清理通过；原片 39.13 秒，低于 43.782 秒要求，静止区间有较大采样间隔，终点静止不完整。此对照仅显示当前链路的静止段覆盖不足，不能解释全部 EPUB 异常或替代产品验收。
 
-[EPUB16 52057796294](https://github.com/jinzhx2026/duo-reader/actions/runs/52057796294) 真实 Files 与不滑动回到第 16 段、XCTest 通过，仍未通过录像验收：原片 50.855 秒，最低 53.957 秒；1062 个原始编码帧仅 1061 个不同 PTS。结束画面只是补充，不能替代原片。先看 [`ci/epub16-capture-method-audit-draft/`](../../ci/epub16-capture-method-audit-draft/README.md)：不原样重投、不盲换编码；云槽空出若做独立取证诊断，先在同版同机型用单录制器测已知静止和运动场景，检查原帧 PTS、跨度及源一致性，不用修帧、剪辑或重新编码让旧录像通过。
+[EPUB16 52057796294](https://github.com/jinzhx2026/duo-reader/actions/runs/52057796294) 真实 Files 与不滑动回到第 16 段、XCTest 通过；原片 50.855 秒低于 53.957 秒，1062 个编码样本只有 1061 个不同原始 PTS。结束画面只是补充。不要原样重投录屏控制或 EPUB，不修原片。下次优先独立验证另一官方采集方式能否给出原始时序及真实动作覆盖，先读[采集方式审查](../../ci/epub16-capture-method-audit-draft/README.md)；仍无可验证采集方式时，把录像与已证实的功能分开记录。
 
 1. **先接现有任务，不重投。** 阅读 [交接文档末尾](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[接续优先级](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)和 [验证分支 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。记录精确分支 HEAD、运行号、激活提交及产品基线。只保留一台公开免费的标准 Mac；未分配、工具链/运行时缺失、编译、UI、取证和清理是独立阶段。
 2. **保留已经完成的编译门槛。** [首批 51969990602](https://github.com/jinzhx2026/duo-reader/actions/runs/51969990602) 和 [第二批最终复验 51983551374](https://github.com/jinzhx2026/duo-reader/actions/runs/51983551374) 已分别通过严格编译；第二批 10 组 Swift 测试全过，包括旧轮失败的 D07 下载文件识别和 E06 章节建议，不重跑旧入口。两批结果均不等于产品合入、安装或 UI 验收。
