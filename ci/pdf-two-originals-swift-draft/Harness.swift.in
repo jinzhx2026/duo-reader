@@ -1,0 +1,101 @@
+import Foundation
+
+// Test-only names and data injection. No production App is imported.
+// Redirect the exact extracted UserDefaults.standard expression to a unique
+// Foundation test suite. Do not read any existing app or user preferences.
+private enum UserDefaults {
+    static let sandboxSuite = "duoreader.synthetic.pdf-extract." + UUID().uuidString
+    static let standard = Foundation.UserDefaults(suiteName: sandboxSuite)!
+}
+private struct Volume {
+    let id: String
+@@OWNED_KEY@@
+}
+private struct Snapshot: Equatable {
+    let page: Int
+    let reflow: Bool
+    let line: Int?
+    let points: Int
+    let effective: Bool
+}
+private final class Harness {
+    private var volume: Volume
+    private var document: Bool? = true
+    private var anchor = Anchor()
+    private var lines: [String] = []
+@@ANCHOR_SCHEMA_KEY_MODE@@
+    init(id: String) { volume = Volume(id: id) }
+    func decodeOnly() {
+@@DECODE_CLAMP@@
+    }
+    func select(page: Int, syntheticLines: [String]) {
+@@PAGE_CHANGE@@
+        lines = syntheticLines
+@@EXISTING_LINE_GUARD@@
+    }
+    func choose(reflow: Bool, points: Int, line: Int? = nil) {
+        anchor.reflow = reflow
+        anchor.points = points
+        anchor.line = line
+    }
+    func saveOnClose() { save() }
+@@SAVE@@
+    func retargetOnlyForCounterexample(_ id: String) { volume = Volume(id: id) }
+    var snapshot: Snapshot {
+        Snapshot(page: anchor.page, reflow: anchor.reflow, line: anchor.line, points: anchor.points, effective: flowing)
+    }
+}
+private let aID = "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5"
+private let bID = "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+private func expect(_ condition: @autoclosure () -> Bool) {
+    precondition(condition(), "offline exact semantic check failed")
+}
+private func execute() throws {
+    expect(CommandLine.arguments.count == 2)
+    let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+    let aFile = root.appendingPathComponent(aID + ".pdf")
+    let bFile = root.appendingPathComponent(bID + ".pdf")
+    let aBytes = try Data(contentsOf: aFile)
+    let bBytes = try Data(contentsOf: bFile)
+    expect(aBytes != bBytes)
+    defer { UserDefaults.standard.removePersistentDomain(forName: UserDefaults.sandboxSuite) }
+    let a = Harness(id: aID)
+    a.select(page: 2, syntheticLines: ["A text page"])
+    a.choose(reflow: true, points: 22, line: 0)
+    a.saveOnClose()
+    let b = Harness(id: bID)
+    b.decodeOnly()
+    expect(b.snapshot == Snapshot(page: 0, reflow: false, line: nil, points: 20, effective: false))
+    b.select(page: 1, syntheticLines: ["B text page"])
+    b.choose(reflow: true, points: 26)
+    b.saveOnClose()
+    let freshA = Harness(id: aID)
+    freshA.decodeOnly()
+    freshA.select(page: 2, syntheticLines: ["A text page"])
+    expect(freshA.snapshot == Snapshot(page: 2, reflow: true, line: 0, points: 22, effective: true))
+    freshA.select(page: 1, syntheticLines: [])
+    expect(freshA.snapshot == Snapshot(page: 1, reflow: true, line: nil, points: 22, effective: false))
+    freshA.select(page: 2, syntheticLines: ["A text page"])
+    expect(freshA.snapshot.effective)
+    freshA.choose(reflow: false, points: 22)
+    freshA.saveOnClose()
+    let freshB = Harness(id: bID)
+    freshB.decodeOnly()
+    freshB.select(page: 1, syntheticLines: ["B text page"])
+    expect(freshB.snapshot == Snapshot(page: 1, reflow: true, line: nil, points: 26, effective: true))
+    let reopenA = Harness(id: aID)
+    reopenA.decodeOnly()
+    reopenA.select(page: 2, syntheticLines: ["A text page"])
+    expect(reopenA.snapshot == Snapshot(page: 2, reflow: false, line: nil, points: 22, effective: false))
+    // Counterexample ONLY: forcibly reuse the same harness identity, remove B's
+    // sandbox value, and run exact decode branch. Not normal shelf reopening.
+    UserDefaults.standard.removeObject(forKey: "owned." + bID + ".pdf-v1")
+    a.retargetOnlyForCounterexample(bID)
+    a.decodeOnly()
+    expect(a.snapshot.points == 22 && a.snapshot.reflow)
+    let aAfter = try Data(contentsOf: aFile)
+    let bAfter = try Data(contentsOf: bFile)
+    expect(aAfter == aBytes && bAfter == bBytes)
+    print("OFFLINE PDF PREFERENCES SOURCE FRAGMENTS PASS; NATIVE NOT RUN")
+}
+try execute()
