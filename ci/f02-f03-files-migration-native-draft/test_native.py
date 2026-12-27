@@ -113,6 +113,21 @@ class Tests(unittest.TestCase):
    if what=='record':
     row=x['phases'][1]['rows'][1]['state'];prefs=plistlib.loads(h.unblob(row['prefs']));prefs['library.personalShelf.v1']=b'changed';row['prefs']=h.blob(plist(prefs))
    with self.subTest(what=what),self.assertRaises((ValueError,KeyError)):q.parse(b.canon(x),RUN,COMMIT,REPO)
+ def test_actual_fresh_pref_branch(self):
+  # Evaluate the actual diagnostic guard with an existing Preferences file;
+  # this hits its previously untested plistlib branch, without a simulator.
+  import ast,types
+  tree=ast.parse(Path(l.__file__).read_text());fn=next(x for x in tree.body if isinstance(x,ast.FunctionDef) and x.name=='diagnostic')
+  hits=[x for x in ast.walk(fn) if isinstance(x,ast.Expr) and isinstance(x.value,ast.Call) and any(isinstance(a,ast.Constant) and a.value=='fresh no product source/cache/owned keys' for a in x.value.args)]
+  self.assertEqual(len(hits),1);guard=compile(ast.Module(body=hits,type_ignores=[]),l.__file__,'exec')
+  with tempfile.TemporaryDirectory() as folder:
+   container=Path(folder);col=container/'Collection';pref=container/'Preferences.plist'
+   host=types.SimpleNamespace(safe=lambda path,limit,root:path.read_bytes())
+   env=dict(col=col,pref=pref,container=container,host=host)
+   pref.write_bytes(plist({'ordinary':True}));exec(guard,l.__dict__,env)
+   pref.write_bytes(plist({'owned.synthetic':True}))
+   with self.assertRaises(ValueError):exec(guard,l.__dict__,env)
+   pref.unlink();exec(guard,l.__dict__,env)
  def test_process_and_blocked(self):
   d=Path('/private/synthetic/Devices')/uid()/'data';exe=d/'Containers/Bundle/Application'/uid()/'DuoReader.app/DuoReader'
   self.assertEqual(h.filtered_processes(('  8 '+str(exe)+'\n  9 /unrelated\n').encode(),d,exe),[dict(pid=8,executable=str(exe))])

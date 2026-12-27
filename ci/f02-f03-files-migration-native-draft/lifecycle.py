@@ -1,5 +1,5 @@
 """Dormant dual-build real Files migration structural diagnostic; no outer."""
-import os,platform,re,shlex,signal,subprocess as sp,sys,time
+import os,platform,plistlib,re,shlex,signal,subprocess as sp,sys,time
 from pathlib import Path
 import build as b,bridge as h
 SCHEMA='F02-F03-FILES-MIGRATION-NATIVE-STATE-1'
