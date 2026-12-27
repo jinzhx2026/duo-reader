@@ -16,11 +16,11 @@ commands traced, exact once with unchanged deadlines, no retry added.
 This renderer rebinds exact actual V1 workflow bytes, all prior54 inputs
 plus old workflow/new six corrected source/new three renderer inputs
 (64 total), prior nine first-parent/tree guards plus old actual and new
-source (11), bounded512 with reserve, unchanged formal scope, exact
+source (11), bounded1024 with reserve, unchanged formal scope, exact
 current CI tree and frozen source directories. Actual execution tail
 inverse check ensures same setup/native argument list, source gate,
 physical TMPDIR, 120min job/one free xcode-27 job, same serial
-duo-d09-root-273 native lane, same age v1.3.1 pinned and upload-only
+duo-f04-independent-host-273 secondary lane (standard public only), same age v1.3.1 pinned and upload-only
 ciphertext cap512MiB/retention1, exact actual transfer ID/digest,
 failure sentinel, private cleanup. Only new corrected boot-trace
 source test/receipt sender and unique aliases; no duplicate historical
@@ -36,6 +36,6 @@ Local source-only:
 Optional synthetic AGE roundtrip uses only A03_TEST_AGE/A03_TEST_AGE_KEYGEN
 verified binaries and a new throwaway fixture key, never real identity.
 Test creates only private disposable local source/activation commits,
-real 512-depth checkout, exact parent/path/pin/trees guards and negative
+real 1024-depth checkout (512/256/64 rejected), exact parent/path/pin/trees guards and negative
 dirty tree, Bash syntax and exact three source/synthetic suites.
 No native commands/actual raw receipt, product merge, workflow event or push.

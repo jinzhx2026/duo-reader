@@ -11,7 +11,7 @@ MESSAGE='Verify A03 normal launch with exact same-device boot command trace [duo
 SOURCE='ci/a03-normal-boot-trace-draft';DIR='ci/a03-normal-boot-trace-workflow-draft'
 FILES=('README.md','generate.py','test_generate.py')
 PINS={'README.md':'ef5657233c986cf0504651bdfd1b0826208f13893339dd6c4a0b8c4e6a90759d','boot_trace.py':'ff5e14afe17bec5d9f2d5ab60286e0a82d1f2735ee82d414aba64bdbf5b18268','pack_worker.py':'ad762d74218993d6d965577cec134627fdf2e2911441a01e77924565fb067506','receipt.py':'16f680871ab444e7ddd0bb6ac344e7c48d44293890fe473485b9f27695a8813d','run.py':'c1f64fe994c294c730dbff56eacd4fbae70a61f1077551796a45bd0c77493164','test_trace.py':'dd49bdc1795b25491ff93dd4e26aadd06f9296dda15001c73fb616045b8c76f7'}
-BASE='1cede001a6f0767e31b81f4980e47b206ff31c60';FORMAL=('DuoReader','Config','Share','DuoReaderUITests','project.yml');DEPTH=512
+BASE='1cede001a6f0767e31b81f4980e47b206ff31c60';FORMAL=('DuoReader','Config','Share','DuoReaderUITests','project.yml');DEPTH=1024
 RECIPIENT='age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg'
 def need(ok,msg):
  if not ok:raise ValueError(msg)
@@ -55,9 +55,9 @@ def render(repo,parent):
   need(git(repo,'rev-parse',ACT+'~'+n).decode().strip()==r,'exact historical first-parent offset');freeze(repo,parent,r,old_trees[r])
  refs=dict(old_trees);refs[ACT]=ACT_TREE;refs[FREEZE]=TREE
  need(len(refs)==11,'distinct new exact source/actual refs')
- chain=git(repo,'rev-list','--first-parent','--max-count=511',parent).decode().splitlines();counts={}
+ chain=git(repo,'rev-list','--first-parent','--max-count=1023',parent).decode().splitlines();counts={}
  for ref in refs:
-  need(ref in chain,'bounded source ancestor unavailable');counts[ref]=chain.index(ref)+1;need(counts[ref]+8<DEPTH,'bounded512 reserve exhausted')
+  need(ref in chain,'bounded source ancestor unavailable');counts[ref]=chain.index(ref)+1;need(counts[ref]+8<DEPTH,'bounded1024 reserve exhausted')
  start=head.index('          test "$(git rev-parse --verify HEAD~');end=head.index('          git ls-tree -r HEAD -- ci/a03-minimal-formal-integration-draft',start)
  guards=''.join(f'          test "$(git rev-parse --verify HEAD~{counts[r]})" = "{r}"\n          git merge-base --is-ancestor {r} HEAD\n          test "$(git rev-parse {r}^{{tree}})" = "{t}"\n' for r,t in refs.items())
  head=head[:start]+guards+head[end:]
@@ -71,6 +71,8 @@ def render(repo,parent):
  changes=(('ci/a03-normal-receipt-draft/test_receipt.py "$PWD" "$GITHUB_SHA"','ci/a03-normal-boot-trace-draft/test_trace.py "$PWD" "$GITHUB_SHA"',1),('ci/a03-normal-receipt-draft/run.py --repo','ci/a03-normal-boot-trace-draft/run.py --repo',1),('A03 NORMAL SOURCE ONLY OK','A03 NORMAL BOOT TRACE SOURCE ONLY OK',1),('A03 NORMAL CIPHERTEXT SHA256','A03 NORMAL BOOT TRACE CIPHERTEXT SHA256',1),('A03 NORMAL SEALED; VISUAL REVIEW SEPARATE','A03 NORMAL BOOT TRACE SEALED; VISUAL REVIEW SEPARATE',1),('a03-normal-transfer-','a03-normal-boot-trace-transfer-',4),('a03-normal-launch-original-v1-'+alias,'a03-normal-launch-boot-trace-v2-'+alias,1))
  for before,after,n in ((PREV,parent,2),(OLD_MESSAGE,MESSAGE,2),('name: A03 normal launch fixed and continuous anchor original','name: A03 normal launch exact boot command trace V2',1),('Verify normal launch and encrypt original','Verify normal launch with private boot-stage trace',1),('a03-normal.XXXXXXXX','a03-normal-boot-trace.XXXXXXXX',1),*changes):
   text=once(text,before,after,n)
+ text=once(text,'--depth=512 ','--depth=1024 ');text=once(text,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
+ need('github.event.repository.private == false' in text and 'cancel-in-progress: false' in text and 'runs-on: xcode-27' in text,'free public isolated scope')
  anchor='          shasum -a 256 -c ../inputs\n'
  text=once(text,anchor,anchor+f'          grep -Fq "VERSION=\'A03-NORMAL-BOOT-2\'" {SOURCE}/receipt.py\n')
  oldtail=raw.decode().split('          phase=ENCRYPTOR\n',1)[1];newtail=text.split('          phase=ENCRYPTOR\n',1)[1];want=oldtail
