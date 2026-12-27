@@ -4,9 +4,9 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（16:05，UTC+8）。** [Duo V2 52075806185](https://github.com/jinzhx2026/duo-reader/actions/runs/52075806185) 启动就绪检查在 180 秒超时，未查显示，专用设备清理通过。[V3 52077498433](https://github.com/jinzhx2026/duo-reader/actions/runs/52077498433) 启动就绪成功，身份预查 5.65 秒、显示查询 0.44 秒成功；实际显示结果多了 `active` 布尔字段，旧格式校验阻断，未执行后置身份核对，设备清理确认。下轮 [V4 源候选](../../ci/duo-coredevice-display-active-field-v4-draft/README.md)仅接纳实测的完整旧格式或两行均含该布尔字段的新格式，仍必须在一次查询前后核对同一模拟器双重身份，不推断铰链角度或录像。不能拿 V1/V3 结果拼出后置核对；完整显示身份关联、折展及双屏录像仍待验证。
+**接续检查点（16:35，UTC+8）。** [Duo V4 52079329458](https://github.com/jinzhx2026/duo-reader/actions/runs/52079329458) 同次授权回执确认三条只读查询前后均返回同一专用 27.3 模拟器身份（共 11.301 秒）；中间一次实际显示结果为主屏 1398×2034 亮、副屏 2007×2853 灭，含两块不同显示标识。原 `bootstatus` 180 秒超时仍记失败，只读核验使用独立的同机启动清单与返回身份，设备清理通过。显示结果本身不自报设备身份；这里只确认关联，不是折态、产品、物理屏或任何录像。下一入口 [原生铰链 + 同机三查询](../../ci/duo-pose-coredevice-bracketed-draft/README.md)：每个真实姿态保留原 XCTest 铰链及稳定门槛，查前后实际同机身份；应用必须真实通过 bootstatus，不沿用只读例外。首次接手先查这一独立用例是否已激活，勿重复。当前源候选不算已运行。
 
-[普通 iPhone 主屏录制探测 52078422776](https://github.com/jinzhx2026/duo-reader/actions/runs/52078422776) 已在免费 Mac 执行并传加密产物 `17963229035`，激活提交 `d601106a39f347e021070263860492222286c78d`。先核授权回执，分别记录实际设备/主屏身份、是否调用录制及有无符合门槛的原片，不能凭公共诊断红灯或帮助证明录制成功，也不覆盖 EPUB 或 Duo 验收。
+[普通机录制探测 V1 52078422776](https://github.com/jinzhx2026/duo-reader/actions/runs/52078422776) 因确实没装 27.3 停在环境检查，无设备/录制。[V2 52080874354](https://github.com/jinzhx2026/duo-reader/actions/runs/52080874354) 已实际执行云任务并传回加密产物 `17965040859`（提交 `4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd`）；先核同次回执后区分 runtime、设备/主屏身份、是否真正开始录制及原片门槛。该命令只允许主屏，不代替 EPUB 或 Duo 双屏验收。
 
 [F02/F03 最小两路径整 App V2 52076765157](https://github.com/jinzhx2026/duo-reader/actions/runs/52076765157) 实际 27.3 Metal 补装/编译链接、App/分享扩展/XCTest 编译、四目标架构与精确文件清单通过。没有启动模拟器或运行测试；下一独立用例是[真实 Files 与旧索引迁移](../../ci/f02-f03-files-migration-draft/README.md)，不重跑已通过的宿主与编译。[D04 选中删除 52074370802](https://github.com/jinzhx2026/duo-reader/actions/runs/52074370802) 临时合成文件宿主测试通过；[独立合成书库重启/异常回滚入口](../../ci/d04-purge-durability-outer-draft/README.md)尚未原生执行，不接触用户馆藏。
 
