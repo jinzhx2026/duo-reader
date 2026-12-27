@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**00:39（UTC+8）两台实际并行。** 主线 [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) `dc449ad4` 已获机执行，副线 [A03 正常开书 V3 52139039341](https://github.com/jinzhx2026/duo-reader/actions/runs/52139039341) `11be956e` 已获机执行，原生结果和画面均未确认。A03 保留正常入口、一次严格条件下的清单补查，原片不变。副线前一 [PDF Darwin 合成 52136438981](https://github.com/jinzhx2026/duo-reader/actions/runs/52136438981) 实际 8/8 通过，只是固定自有进程合成情况；原来两项失败仍应在相同契约之下独立对照，双 PDF UI 未执行。[E02 V2 52135686838](https://github.com/jinzhx2026/duo-reader/actions/runs/52135686838) 最终失败且同轮密文 17987419462 已回传，实际失败步骤及原片未核实，不能套旧 UUID 原因。
+
 **00:35（UTC+8）同轮查明。** A03 [52134202115](https://github.com/jinzhx2026/duo-reader/actions/runs/52134202115) 授权回执确认原生普通模拟器 boot 和 bootstatus 均成功，随后完整清单查询 60 秒超时，未启动 App、无界面/影片；清理确认。V3 只在首次真实超时且自有查询子进程已回收后，按原清单再查一次（120 秒），其余命令、iPhone 机型、真实开书/原片、清理和判读均不变。D06 [52136110150](https://github.com/jinzhx2026/duo-reader/actions/runs/52136110150) 回执确认工具链和运行时就绪，`privacy help` 返回成功但内容只在 stderr；旧脚本只读 stdout，在设备创建前失败。未到 App、授权或撤销。新源只选择一个非空输出流，仍按原语法核对，缺失/冲突不放行。两项均为前置断点，不能推广成 native 产品失败或已通过。此时 Files V7 排主线、E02 V2 副线仍获机执行、PDF Darwin 合成是唯一待运行，不顶替。
 
 **00:26（UTC+8）接续。** 主线 [Files V7 52137439515](https://github.com/jinzhx2026/duo-reader/actions/runs/52137439515) `dc449ad4` 已排队、尚未获机。V6 同轮授权回执是初始化时模块导入失败，隔离环境里的历史原入口可复现，未到 Darwin 检查、构建、模拟器或迁移。V7 只用已核准的模块替代依赖缺失的入口，不动 V6 分类、回执、原命令和时限；隔离入口实际测试与新父浅 1024 通过，旧深度拒绝。D06 [52136110150](https://github.com/jinzhx2026/duo-reader/actions/runs/52136110150) 获机后受阻，源检查过且同轮密文17985983792已回传，真实原生断点待授权核对，不能推断已发系统撤销命令。D04 历史深度的修订仅本地通过，不占用队列。
