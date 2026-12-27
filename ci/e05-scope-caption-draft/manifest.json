@@ -1,0 +1,28 @@
+{
+  "base": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "ordered_after_combined36": {
+    "overlap": [
+      "DuoReader/StarAtlas.swift"
+    ],
+    "post": {
+      "DuoReader/KnowledgeMap.swift": "a367928a70caa9e784328fa302755cb6ebece24db638b4b0ae6cb46af9dce9ed",
+      "DuoReader/StarAtlas.swift": "38ff6913bd7ec426f08ddcc44e60503b9ff0f214c110b4e61446cf2927634f0a"
+    },
+    "pre": {
+      "DuoReader/KnowledgeMap.swift": "ad7b7358975323ad6112708fa11fbe97949d771b8bdad82bba44912d4732dfa1",
+      "DuoReader/StarAtlas.swift": "a6f1fc07f7839655db301d9bcb3fb523e3c2f76070dfe9e5be7f07872c5276e9"
+    },
+    "priorMapSHA256": "29ff3025ee7fa8f480c8257e0d1c27defbd748b84c8053aa3f7c4a730beb8d3f",
+    "resultPaths": 37
+  },
+  "patchSHA256": "0fdb4bd8985d228e6f0501aa7bfda34f790ea79cd83083b22f93221ba2fbd562",
+  "post": {
+    "DuoReader/KnowledgeMap.swift": "a367928a70caa9e784328fa302755cb6ebece24db638b4b0ae6cb46af9dce9ed",
+    "DuoReader/StarAtlas.swift": "55412a3d69e3ef7e0e6859b036591023dbb667e2fc72c0803140247fd539788c"
+  },
+  "pre": {
+    "DuoReader/KnowledgeMap.swift": "ad7b7358975323ad6112708fa11fbe97949d771b8bdad82bba44912d4732dfa1",
+    "DuoReader/StarAtlas.swift": "692f39746d0020579e37537b833c1c35ea4478bb5d2cd36cc0acb68368393d13"
+  },
+  "review": "078d29d84bf12ff9511c70002a9b97445f40bdc9"
+}

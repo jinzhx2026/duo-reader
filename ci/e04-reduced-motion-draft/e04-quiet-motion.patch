@@ -1,0 +1,54 @@
+diff --git a/DuoReader/ReadingNote.swift b/DuoReader/ReadingNote.swift
+--- a/DuoReader/ReadingNote.swift
++++ b/DuoReader/ReadingNote.swift
+@@ -1,4 +1,12 @@
+ import SwiftUI
++
++// The service-desk quiet preference and system Reduce Motion have equal
++// authority over decorative annotation and Atlas motion. Neither changes data.
++enum StudyMotionPolicy {
++    static func suppress(systemReduced: Bool, quiet: Bool) -> Bool {
++        systemReduced || quiet
++    }
++}
+ 
+ struct ReadingNote: View {
+     let title: String
+@@ -11,7 +19,11 @@
+     @State private var starred: Bool
+     @State private var confirmRemoval = false
+     @Environment(\.dismiss) private var dismiss
+-    @Environment(\.accessibilityReduceMotion) private var reduced
++    @Environment(\.accessibilityReduceMotion) private var deviceReduced
++    @AppStorage("desk.quiet") private var quietDesk = false
++    private var reduced: Bool {
++        StudyMotionPolicy.suppress(systemReduced: deviceReduced, quiet: quietDesk)
++    }
+     private let existing: Bool
+     private let onClose: (() -> Void)?
+ 
+@@ -60,7 +72,7 @@
+                             if starred {
+                                 Image(systemName: "sparkles").foregroundStyle(AtlasInk.gold)
+                                     .offset(x: 6, y: -12)
+-                                    .transition(.scale.combined(with: .opacity))
++                                    .transition(reduced ? .identity : .scale.combined(with: .opacity))
+                             }
+                         }
+                     Button {
+diff --git a/DuoReader/Constellation.swift b/DuoReader/Constellation.swift
+--- a/DuoReader/Constellation.swift
++++ b/DuoReader/Constellation.swift
+@@ -40,7 +40,11 @@
+     var sentenceCount = false
+     var currentPage: Int? = nil
+     let select: (Int) -> Void
+-    @Environment(\.accessibilityReduceMotion) private var still
++    @Environment(\.accessibilityReduceMotion) private var deviceReduced
++    @AppStorage("desk.quiet") private var quietDesk = false
++    private var still: Bool {
++        StudyMotionPolicy.suppress(systemReduced: deviceReduced, quiet: quietDesk)
++    }
+ 
+     private func centers(in size: CGSize) -> [CGPoint] {
+         let n = graph.topics.count

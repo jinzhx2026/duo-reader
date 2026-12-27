@@ -1,0 +1,77 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+test "$#" = 1
+ref="$1"
+test "$(git rev-parse HEAD)" = "$ref"
+unset PHONE_UDID
+prepared=$(python3 -I -B ci/a06-owned-cold-native-v3-draft/source_v3.py prepare --ref "$ref")
+out=citation-proof
+mkdir -m 700 "$out"
+exec >"$out/run.log" 2>&1
+printf '%s\n' "$prepared"
+xcodebuild -version > "$out/toolchain.txt"
+xcrun --sdk iphonesimulator --show-sdk-version >> "$out/toolchain.txt"
+cleanup_started=0
+bound="$PWD/ci/a06-owned-cold-native-draft/bound.py"
+decoder=$(mktemp -d "${TMPDIR:-/tmp}/a06-decoder.XXXXXXXX")
+cleanup() {
+  rc=$?
+  trap - EXIT
+  if [[ -n "${PHONE_UDID:-}" && "$cleanup_started" = 0 ]]; then
+    cleanup_started=1
+    python3 -I -B ci/a06-owned-cold-native-draft/native.py cleanup || rc=1
+  fi
+  rm -rf -- "$decoder"
+  exit "$rc"
+}
+trap cleanup EXIT
+# One actual new pure policy host test under the already selected exact
+# toolchain; no simulator creation or user/defaults mutation here.
+test "$(cat "$out/toolchain.txt")" = $'Xcode 27.3\nBuild version 27C47\n27.3'
+python3 -I -B "$bound" 120 xcrun --sdk macosx swiftc -swift-version 5 ci/a06-owned-cold-native-v3-draft/OwnedBrightnessFeedback.swift ci/a06-owned-cold-native-v3-draft/OwnedBrightnessFeedbackChecks.swift -o "$decoder/feedback"
+test -x "$decoder/feedback"
+python3 -I -B "$bound" 30 "$decoder/feedback"
+test "$(grep -xc 'A06_BRIGHTNESS_FEEDBACK_HOST_OK' "$out/run.log")" = 1
+python3 -I -B "$bound" 300 xcrun swiftc -O ci/phone_decode.swift -o "$decoder/decode"
+test -x "$decoder/decode"
+PHONE_UDID=$(python3 -B ci/record_phone_layout.py create)
+[[ "$PHONE_UDID" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ ]]
+export PHONE_UDID
+printf 'A06_CREATED_UUID %s\n' "$PHONE_UDID"
+args=(-destination "platform=iOS Simulator,id=$PHONE_UDID" -configuration Debug
+  IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
+(
+  cd ci/d09/Donor
+  python3 -I -B "$bound" 60 xcodegen generate
+  python3 -I -B "$bound" 600 xcodebuild build -quiet -project OrbitCourier.xcodeproj -scheme OrbitCourier -derivedDataPath donor-build "${args[@]}"
+)
+python3 -I -B "$bound" 60 xcodegen generate
+python3 -I -B ci/a06-owned-cold-native-v3-draft/source_v3.py audit-before --ref "$ref"
+python3 -I -B "$bound" 900 xcodebuild build-for-testing -quiet -scheme DuoReader -project DuoReader.xcodeproj -derivedDataPath build "${args[@]}"
+python3 -I -B ci/a06-owned-cold-native-v3-draft/source_v3.py audit-after --ref "$ref"
+python3 -I -B ci/a06-owned-cold-native-v3-draft/v3.py built --ref "$ref"
+python3 -I -B - <<'PY'
+import json,os,sys
+sys.path[:0]=["ci/start-ab","ci"]
+import ab,record_phone_layout as ph
+r={}
+try:ab.boot_device(os.environ["PHONE_UDID"],r,ph,retry_list=True)
+finally:print("A06_BOOT",json.dumps(r,sort_keys=True),flush=True)
+PY
+python3 -I -B "$bound" 120 xcrun simctl install "$PHONE_UDID" ci/d09/Donor/donor-build/Build/Products/Debug-iphonesimulator/OrbitCourier.app
+set -- build/Build/Products/DuoReader*.xctestrun
+test "$#" = 1 && test -f "$1"
+rc=0
+python3 -I -B ci/a06-owned-cold-native-draft/native.py record "$1" || rc=1
+python3 -I -B ci/a06-owned-cold-native-draft/native.py collect || rc=1
+python3 -I -B "$bound" 120 xcrun xcresulttool get test-results summary --path "$out/Phone.xcresult" > "$out/summary.json" || rc=1
+test "$rc" = 0
+# Explicit exact UUID cleanup (trap owns failure fallback, no duplicate cleanup).
+cleanup_started=1
+python3 -I -B ci/a06-owned-cold-native-draft/native.py cleanup
+unset PHONE_UDID
+python3 -I -B "$bound" 420 "$decoder/decode" > "$out/pts.txt"
+python3 -I -B ci/a06-owned-cold-native-v3-draft/v3.py final --ref "$ref"
+python3 -I -B ci/a06-owned-cold-native-v3-draft/v3.py validate
+# Caller seals only exact existing D09 allowlist with current receiver.
