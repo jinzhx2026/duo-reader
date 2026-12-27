@@ -10,7 +10,9 @@
 4. **原生接续按用例选入口。** D10 归档恢复正向用 `ci/archive-live-workflow-v7-draft/`（结构证据后还要私下复看原片）；A03 工具栏用 `ci/a03-decoder-preflight-workflow-draft/`（普通 iPhone 的独立 LTR/RTL 用例，不证明 Duo 折态）。发车前重核父提交、pin、唯一触发门槛、录屏/解码、严格清理和私有收件；复看同一次真实操作的原速未剪片段。通过一项后才接下一台，不能拿截图、编译或旧录像替代本次实操。
 5. **保留已验收边界，不回头重跑。** 合并到验证分支的 [TXT](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[单书混合 PDF](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 和 [两次取消](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 已有普通 iPhone 27.3 对应的真实用例和原片。双书 PDF 的状态隔离/交叉重开、EPUB 非零原段重开同次合格原片、Duo 真机型折态仍独立待验。TXT 批注已有实操证据，原运行清理超时另记，不为改徽章重跑已证功能。
 
-**原生接续检查点（08:05）。** 唯一活跃 [EPUB 第 16 段短原片 52028090319](https://github.com/jinzhx2026/duo-reader/actions/runs/52028090319) 已获云 Mac。接手核对同一次真实 Files、原件与 spine、归架前后不滚动恢复、未剪原片、严格 PTS／解码、私下关键动作和精确设备清理；上轮 [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741) 功能过但原片时间戳重复，不能合并两轮证据。A06 [52025005890](https://github.com/jinzhx2026/duo-reader/actions/runs/52025005890) 到 22 磅／薄荷和亮度 81%，严格 82% 未达，冷恢复未执行；用下一版真实 UI 按反馈调整，不改断言或直接写状态。
+**原生接续检查点（08:35）。** 唯一活跃 [A06 亮度冷启动 V3 52030298184](https://github.com/jinzhx2026/duo-reader/actions/runs/52030298184) 已分配；按真实控件反馈设置准确 82%，核冷重启实际读回、隔离设置、同次原片和清理，不改断言或直接写状态。旧 [52025005890](https://github.com/jinzhx2026/duo-reader/actions/runs/52025005890) 到 22 磅／薄荷和亮度 81%，没执行冷恢复。
+
+[EPUB 第 16 段短原片 52028090319](https://github.com/jinzhx2026/duo-reader/actions/runs/52028090319) 构建完成、初次 boot 命令返回成功，但 240 秒 `bootstatus -b` 超时；没有 UI／录像。先看 `ci/epub-targeted-boot-retry-draft/`：仅在旧命令组确实退出后对同一专用 UUID 做一次有界就绪等待，仍要求原机型、运行时和无安装核验，不能只凭列表就装 App。下次保持真实 Files、原件与 spine、归架前后不滚动、未剪原片、严格 PTS、私下关键动作和清理；历史 [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741) 功能过但原片时间戳重复，不能合并证据。
 
 前三批严格编译和 A03 普通 iPhone 双方向关键原片已通过；不重复、不扩大到物理 Duo。D10 V7、Share 冷重启和 Duo 只读探测最近一轮均无 job steps，尚未执行；具体运行及下一顺序见 [接续优先级](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md) 与交接末尾。编译入口生成要求完整非浅克隆；浅深度仅用于 Actions 重放已生成入口，按当次入口文件的实际深度核对。
 
