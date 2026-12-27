@@ -4,7 +4,11 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（14:35，UTC+8）。** [Duo V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338) 已验证同一 27.3 专用模拟器闭合 0° 前后稳定，屏幕枚举返回 LCD ID 1、LCD-1 ID 3；展开标记未到达。没有展开／折回显示映射、产品操作或双屏录像。下一 [Duo V7 52067485915](https://github.com/jinzhx2026/duo-reader/actions/runs/52067485915) （提交 `af550d65319a8bf982e41e8f8b558531ec9a44d0`）实际获得 Mac 并已传加密产物 `17959499529`。先按 [V7 接收说明](../../ci/duo-pose-open-stage-v7-receiver-draft/README.md)核对同次回执：只观察原铰链调用／读回、界面稳定和标记发布，不改动作或 30/40/55/300 秒门槛；阶段记录不是阻塞原因证明。即使能看到展开的开始标记，无对应查询和完成标记也不能算展开通过。不从公开红灯或产物推定具体阶段。
+**接续检查点（15:05，UTC+8）。** [Duo V7 52067485915](https://github.com/jinzhx2026/duo-reader/actions/runs/52067485915) 确认 27.3、Metal、启动后清单、构建和清理通过；首次同机屏幕枚举 40 秒超时，尚未走到展开观察点，零姿态行。[V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338) 仅仍证明同机稳定闭合 0° 时列得 LCD ID 1、LCD-1 ID 3；无展开、折回或录像。不要继续盲目延时。先检查 [独立只读显示身份入口](../../ci/duo-coredevice-display-readonly-draft/README.md)，只核对实际同一专用模拟器、显示身份与 JSON，不录制、不替代原生姿态检验。
+
+[CoreDevice 安装工具帮助 52070227727](https://github.com/jinzhx2026/duo-reader/actions/runs/52070227727) 确认 `screenrecording` 支持指定主屏，明确不支持副／外接屏。帮助不证明模拟器已能录制，也不是 Duo 双屏备选。普通 iPhone 的独立录屏验证须先证实该设备与主屏可识别，再核原始时序及动作覆盖。
+
+[A03 正常启动 52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464) 已实际运行并传加密回执，停止位置与原片尚待核；不拿过去的合成几何通过替代。[F02/F03 宿主 V2 52072311447](https://github.com/jinzhx2026/duo-reader/actions/runs/52072311447) 的 Apple Swift 工作用例运行成功（激活 `0b9ce71593640b277b335b33a74f38ff71419ee7`，公开完成标记已核）；授权回执另核精确用例明细。V1 仍是 SDK 路径门禁失败。V2 不算产品 UI、录像或正式合入，也不必原样重跑。
 
 [独立录屏控制 52065943919](https://github.com/jinzhx2026/duo-reader/actions/runs/52065943919) 已完成：合成小应用的两段实际运动都有画面，1208 个原始样本时戳唯一、递增，独立全解码及设备清理通过；原片 39.13 秒，低于 43.782 秒要求，静止区间有较大采样间隔，终点静止不完整。此对照仅显示当前链路的静止段覆盖不足，不能解释全部 EPUB 异常或替代产品验收。
 
