@@ -1,0 +1,8 @@
+# Fresh one-time native Duo hinge/CoreDevice bracketed allocation (dormant)
+Prior actual allocation 52082831624 / job161043377267 / 55b0a9be was terminal canceled before any assigned steps or artifacts; it established no native result. Independent intervening ordinary phone V3 52084658768 / 9a40e310 separates allocation windows. Root alone may select this distinct successor after existing shared job terminal; no silent rerun, old workflow change, paid service or simultaneous native allocations.
+Original frozen source c508ccc2 and 147 pins/50 first-parent guards retained; add old workflow, four new dormant package files and three exact historical guards (152 pins/53 refs). Exact 512 and physical TMPDIR, original 66m shared no-cancel, exact 30/40/55/300 bounds, exact V7 fixture, app bootstatus rc0, original runtime/Metal/build and private fail-only receipt, strict cleanup. No evidence promotion or source changes. New receipt adapter verifies exact new child identity and delegates original frozen receiver with only activation path/message rebound; old receipt cannot be accepted. Original source result scope unchanged (no mapping/capability/product/physical/recording).
+Use exact current parent and only one new workflow:
+`python3 -B ci/duo-pose-coredevice-bracketed-reallocate-draft/generate.py --repo . --parent "$parent"`
+then `--verify-head "$child"`. Source-only tests:
+`python3 -B ci/duo-pose-coredevice-bracketed-reallocate-draft/test_generate.py "$PWD" "$parent" -q`.
+Private authorized replay through `receiver.py --authenticated-proof "$proof" --run "$actual_run" --commit "$child" --repo .`, not previous run.
