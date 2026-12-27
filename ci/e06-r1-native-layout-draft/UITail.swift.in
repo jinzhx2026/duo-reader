@@ -1,0 +1,153 @@
+    func testFilesPassiveLayoutComparison() throws {
+        continueAfterFailure = false
+        let nonce = UUID().uuidString.lowercased()
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("e06-r1-" + nonce, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        func signal(_ stage: String) throws {
+            let p = folder.appendingPathComponent(stage + ".request")
+            let ack = folder.appendingPathComponent(stage + ".ack")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: p.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+            let row: [String: Any] = ["stage": stage, "nonce": nonce, "epoch": Date().timeIntervalSince1970]
+            try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]).write(to: p, options: .atomic)
+            let limit = ProcessInfo.processInfo.systemUptime + 55
+            while !FileManager.default.fileExists(atPath: ack.path) {
+                guard ProcessInfo.processInfo.systemUptime < limit else { throw NSError(domain: "E06R1HostACK", code: 1) }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertEqual(try Data(contentsOf: ack), Data(nonce.utf8))
+            mark("ack-" + stage)
+        }
+        let reader = XCUIApplication()
+        func shelf(_ mode: String) {
+            let gate = reader.buttons["enter-library"]
+            ready(gate, mode + "-entrance", timeout: 60)
+            tap(gate, mode + "-enter")
+            XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+            XCTAssertEqual(reader.state, .runningForeground)
+            XCTAssertEqual(reader.frame.width, 402, accuracy: 2)
+            XCTAssertEqual(reader.frame.height, 874, accuracy: 2)
+            ready(reader.buttons["volume-0"], mode + "-first-book", timeout: 60)
+            tap(reader.buttons["personal-shelf"], mode + "-inventory")
+            ready(reader.buttons["personal-close"], mode + "-inventory-open")
+        }
+        let expected = ["封面说明。", "第一章", "灯塔。 潮汐。", String(repeating: "甲", count: 350),
+                        String(repeating: "甲", count: 10) + "。", "第二章", "海风。"]
+        func sequence(_ mode: String) throws {
+            let owned = reader.buttons.matching(identifier: "owned-valid")
+            XCTAssertEqual(owned.count, 1)
+            tap(owned.firstMatch, mode + "-read")
+            let scroll = reader.scrollViews.firstMatch
+            ready(scroll, mode + "-scroll")
+            func ink(_ i: Int) -> XCUIElement { reader.staticTexts["owned-ink-\(i)"] }
+            func intersection(_ i: Int) -> CGRect {
+                let node = ink(i)
+                guard node.exists else { return .null }
+                return scroll.frame.intersection(node.frame)
+            }
+            func onScreenTarget(_ i: Int) -> Bool {
+                let r = intersection(i)
+                return !r.isNull && r.height > 20 && r.width > 20
+            }
+            func assertTarget(_ i: Int) {
+                let node = ink(i)
+                XCTAssertTrue(node.waitForExistence(timeout: 20))
+                XCTAssertEqual(node.label, expected[i])
+                XCTAssertTrue(onScreenTarget(i))
+            }
+            func drag(_ forward: Bool) {
+                let a = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: forward ? 0.75 : 0.30))
+                let b = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: forward ? 0.44 : 0.61))
+                a.press(forDuration: 0.1, thenDragTo: b)
+            }
+            func seekByGesture(_ i: Int, forward: Bool) {
+                var count = 0
+                while !onScreenTarget(i), count < 12 { drag(forward); count += 1 }
+                assertTarget(i)
+                print("E06_R1_GESTURES", mode, i, count, Date().timeIntervalSince1970)
+            }
+            func toolsRoundTrip(_ label: String) {
+                tap(reader.buttons["owned-tools"], mode + "-" + label + "-tools")
+                ready(reader.buttons["owned-close"], mode + "-" + label + "-close")
+                ready(reader.buttons["owned-reading-appearance"], mode + "-" + label + "-settings")
+                // Only actual ordinary collapse; no settings changes or annotation.
+                tap(reader.buttons["收起"], mode + "-" + label + "-collapse")
+                XCTAssertTrue(reader.buttons["owned-close"].waitForNonExistence(timeout: 20))
+                ready(reader.buttons["owned-tools"], mode + "-" + label + "-margin")
+            }
+            // Stable baseline/probe anchor 0, after the ordinary first-use
+            // hint is dismissed by the same real tool action in both modes.
+            assertTarget(0)
+            toolsRoundTrip("entry")
+            assertTarget(0)
+            mark(mode + "-first")
+            try signal(mode + "-ready")
+            // AX row geometry guides gestures only. This is not the R1
+            // layout packet and never claims original source visibility.
+            seekByGesture(3, forward: true)
+            var n = 0
+            while intersection(3).height >= ink(3).frame.height - 1 && n < 4 {
+                drag(true); n += 1
+                if !onScreenTarget(3) { break }
+            }
+            XCTAssertTrue(onScreenTarget(3), "actual long-row clipping target unavailable")
+            XCTAssertLessThan(intersection(3).height, ink(3).frame.height, "actual clipped AX row target")
+            XCTAssertEqual(ink(3).label, expected[3])
+            mark(mode + "-tall-clipped")
+            seekByGesture(6, forward: true)
+            mark(mode + "-last")
+            // Return by real reverse gesture; no defaults/seek/reset injection.
+            seekByGesture(0, forward: false)
+            mark(mode + "-returned")
+            tap(reader.buttons["owned-tools"], mode + "-return-tools")
+            tap(reader.buttons["owned-close"], mode + "-ordinary-close")
+            XCTAssertTrue(ink(0).waitForNonExistence(timeout: 30))
+            ready(reader.buttons["personal-shelf"], mode + "-library-return", timeout: 45)
+            XCTAssertEqual(reader.state, .runningForeground)
+            mark(mode + "-disappeared")
+            try signal(mode + "-closed")
+        }
+
+        XCUIDevice.shared.orientation = .portrait
+        // Baseline original covers actual donor export and Files import.
+        try signal("baseline-start")
+        let donor = XCUIApplication(bundleIdentifier: "com.jin.orbitcourier")
+        donor.launch()
+        ready(donor.buttons["courier-export"], "donor")
+        tap(donor.buttons["courier-export"], "export")
+        guard saveRoot(donor, "valid") else { return }
+        XCTAssertFalse(document(donor, "valid").firstMatch.exists, "Refuse overwrite")
+        tap(named(donor.buttons, ["Save", "存储", "保存"]), "save")
+        XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+        mark("donor-saved")
+
+        reader.launchArguments = []
+        reader.launch()
+        shelf("baseline")
+        let owned = reader.buttons["owned-valid"]
+        XCTAssertFalse(owned.exists)
+        tap(reader.buttons["collection-local"], "files-local")
+        XCTAssertTrue(reader.buttons["personal-close"].waitForNonExistence(timeout: 15))
+        mark("inventory-dismissed")
+        pick(reader, "reader", "valid", returned: owned)
+        ready(reader.buttons["collection-local"], "inventory-restored")
+        XCTAssertEqual(reader.buttons.matching(identifier: "owned-valid").count, 1)
+        try signal("import-returned")
+        try sequence("baseline")
+        try signal("baseline-stop")
+        reader.terminate()
+        XCTAssertTrue(reader.wait(for: .notRunning, timeout: 30))
+        try signal("baseline-terminated")
+
+        // Same installed app and original container, no second import.
+        try signal("probe-start")
+        reader.launchArguments = ["-e06LayoutObserve=" + nonce]
+        reader.launch()
+        shelf("probe")
+        try sequence("probe")
+        // Host collects raw nonce/PID packet from actual app tmp only after
+        // ordinary reader disappearance, while same app process is alive.
+        try signal("probe-stop")
+    }
+}
