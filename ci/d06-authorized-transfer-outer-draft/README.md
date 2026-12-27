@@ -18,7 +18,7 @@ Offline tests verify real file:// shallow1024 pretoolchain; shallow512 and
 256 must reject before any native/age sentinel, no invented production history.
 Strict boundary 1014 (parent)+1+8=1023 passes, 1015 fails.
 
-One free public xcode-27 job, primary serial concurrency duo-d09-root-273,
+One free public xcode-27 job, existing isolated secondary lane duo-f04-independent-host-273 (serial with F04, independent of the Duo primary),
 25m total and unchanged 900s host execution ceiling, unique one-time
 activation/event identity and workflow path. Own sealed age artifact only
 (1MiB report, 2MiB ciphertext), actual transfer gate, intentional red
