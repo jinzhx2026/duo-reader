@@ -1015,3 +1015,10 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 - [F02/F03真实宿主V1 52069764124](https://github.com/jinzhx2026/duo-reader/actions/runs/52069764124) 实际 Xcode27.3/27C47；SDK路径返回Release Candidate目录，旧精确前缀阻断在工具链阶段，未Swift编译或运行。V2窄路径修订 `768fd68`、独立宿主入口 `055de4c` 新7+3离线通过；仍限定两个准确开发根、实际解析路径与SDK配对、版本/编译/三独立测试及加密回执。不是产品故障，待下一适当免费分配。
 - 当前唯一 [A03正常启动锚点52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464)，准确激活 `b2e4813c3a1f75013cacd8ff7039b4167397e0e2`，实际获得Mac、执行中。正常默认固定页↔连续↔同页恢复、同次原片与清理；不把先前合成几何证据当默认启动通过。
 - A08失效原文保护候选 `0eb934a` 2/2：保留用户原笔记/重点，隐藏无法核验的旧出处，明确选择已验证句后才重新绑定；仅源候选。另 `babcc9b` 2/2 是可逆 A03+A08 直接笔记动作最小五路径组合，不含上述守卫/共享ReadingNote改动；新组合仍需真实独立编译和UI测试。保持所有正式路径不变，继续独立开发；一台免费共享Mac、不付费/降版/main/IPA，原始证据私有。
+
+## 2026-12-27 15:15 CST · 当前接续
+
+- [F02/F03 V2 52072311447](https://github.com/jinzhx2026/duo-reader/actions/runs/52072311447) 实际成功且独立加密回执认证。准确27.3/27C47、实际RC开发根/SDK、Apple arm64 Swift与原始二路径源绑定；三份独立Swift可执行程序均编译、架构核对、执行退出0，旧错误上下文真实复现，新F02原件同字节与F03已验证来源搜索上限、短长匹配及索引损坏修复回归通过。是实际宿主合成解析器/真实worker+index验证，不等于真实Files/EPUB解析器、App/UI、迁移/性能或正式合入。最小可逆两产品路径候选 `72f8689` 已独立3/3，依赖现有真实 parser/CollectionStore 接口；接续仅完整App/Share/XCT精确编译，随后单独真实双Files出处与迁移，不再重复已过宿主。
+- [A03正常启动 52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464) 实际runtime、Metal补装/复查、decoder、完整build-for-testing及二进制绑定通过，专用机创建后进入设备准备，实际TimeoutExpired发生在built之后booted/boot-inventory之前；原件未含超时命令，不能推定是boot、bootstatus或inventory，未进入阅读UI/录像，严格清理确认。V2只增加原有每条命令被动诊断（期限/调用/断言不变），源码 `cd8e4ae` 5/5、外层 `c5324e9` 1/1（含2+3+5前置）离线通过，未实际执行。
+- 当前唯一 [Duo CoreDevice只读身份诊断 52072965887](https://github.com/jinzhx2026/duo-reader/actions/runs/52072965887)，精准激活 `8b7d50238355bec276d8406e0c131e3f0290c5e0`，实际获Mac且诊断执行中。只用专用Duo模拟器及实际帮助验证的只读details，返回同UID方可查display；未知结构/身份不冒充通过，不做原生枚举重试/铰链/应用/录像。实际叶帮助先前已证主屏限定，不能当双屏或替代录屏成功。
+- D04 `f9111e0` 选中原件/封面只删除叶项的安全修订合成POSIX与精确源码5/5；`450ee51` 精确提取Swift宿主fixture、`0131c34` 执行/回执已准备，尚待真实Apple编译。仅临时合成文件、内存书目/阅读记录替身，不访问真实书库/preferences或宣称持久化通过。保持正式产品路径不变，继续独立推进，唯一免费共享Mac，不付费/降版/main/IPA，原始证据私有。
