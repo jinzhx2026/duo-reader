@@ -1274,3 +1274,10 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 - 05:00 独立简报已自动读取，对照四个 Linux 作业：Markdown 一项实际 Swift 通过，三项 DOCX 均停在依赖构建或完成确认之前，正式解析器不曾执行。当前不新增格式范围、不重复这些 Linux 路线。[Markdown 系统 Files 集成提案 a1eaa839](https://github.com/jinzhx2026/duo-reader/commit/a1eaa8394be1974d2fd556ca9719326d4b69b5a8) 已休眠保存；六个离线检查，不替代真实系统选件或录屏，候选不挤占首批原生名额。
 - 我在独立 Linux 环境重新拉取并核对正式源码，用发布的 replay 独立重跑纸边 2,376 组，生成的审阅差异和已冻结文件逐字节一致；仍不是画面。免费 Mac 分配后先确认同机版本、准确 Duo 和归属/清理；主线首轮产品验收优先仅封面折回、首次正式翻页、中段叠页三段未剪原片，内屏与实体书签作隔离防回归；副线按真实 EPUB/DOCX 归架重开首句恢复小批验收。PDF 双书证据及星图两书原句/朗读列下一批，不混必须确证的形态或凭位置编号通过。灯塔样本实际是两本不同书，不是已发现同名书；同名多版本朗读只是额外覆盖。
 - 新备用 [CircleCI 27.3 官方镜像](https://circleci.com/docs/guides/execute/using-macos/#supported-xcode-versions) 和 [镜像清单](https://circle-macos-docs.s3.amazonaws.com/image-manifest/v20305/manifest.txt) 实列 Xcode 27.3 (27C47)、已安装 iOS 27.3 與 iPhone Duo。官网 [免费额度](https://circleci.com/docs/guides/plans-pricing/credits/#free-plan-limits) 和 [费率](https://circleci.com/pricing/price-list/) 显示符合条件 macOS Free Plan 30,000 credits、M4 Pro Medium 200/min，理论约 150 分钟，不是已获余额或容量/铰链通过。既有登录遇到多因素验证，该项目权限和真实 Free Plan 未确认；不改账号、不开费、不上传、不授权全仓库。若同一账户可明确限定独立公开 CI 仓库、核实不扣费，才先做只读宿主/运行时/Duo 清单，不做产品或实际姿态声明。Perfecto 仍只可作为展开对照。GitHub 两类现有作业不重复盲投，记录最新可证的新分配机会。
+
+## 2026-12-28 06:21 CST · 辅模块与原 GitHub 云 Mac 并行
+
+- [原云 Mac 同机启动预检 52178924645](https://github.com/jinzhx2026/duo-reader/actions/runs/52178924645)仅新增一个工作流，正式 app 和 main 未改。06:21 尚无机器；分配、27.3 兼容、实际 Duo 启动、清理、应用原片分别记录。CircleCI 暂缓。
+- EPUB 当前精确源离线检查 26 项通过；旧 UI 检查第 16 段出现不足以证明第 16 段为第一个可读段。已离线验证测试端拒绝更早正文可见的最小断言，仍需从正常 Files 导入、无辅助滚动归架重开，录像同时证明关闭前和重开后同一首行；第 16 段若在文末无法自然对齐，另取已有后续正文的中段，不用注入尾部空白。长 DOCX 的正式测试目标已离线复核，仅添加一个专用测试文件；未编译、未实测。
+- 批注：精确源数据复核通过已有 2 项测试，确认整段批注会被旧单句匹配拒绝并可能显示无关原句；这和旧 Canvas 静态摘录不响应点按是两个问题。星图灯塔两本书的候选确定性复核通过；实际双入口点击后分别核对真实书名、《雾港来信》与《夜行手记》第 1 页各自原句，并验证退回后旧单卡仍有效。尚未原生录屏。
+- 双 PDF 在当前检出重新通过原件摘要、页数和文字层、参考像素关系、合成用例适用性复核；两书确实有图表像素一致的页面，不可只靠图表判身份。按[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)补正式 Files、逐字节、独立 22/26 磅和归架重开原片。没有新增 iOS 通过项。
