@@ -1,0 +1,59 @@
+diff --git a/DuoReader/ClosingJacket.swift b/DuoReader/ClosingJacket.swift
+--- a/DuoReader/ClosingJacket.swift
++++ b/DuoReader/ClosingJacket.swift
+@@ -1,4 +1,7 @@
+ import SwiftUI
++#if targetEnvironment(simulator)
++import UIKit
++#endif
+ 
+ /// Keep the live page in place until the front board covers it. Only this
+ /// overlay changes size. The shelf stays at the held pose until the blend ends.
+@@ -43,14 +46,23 @@
+         .ignoresSafeArea()
+         .accessibilityHidden(true)
+         .onAppear {
++            #if targetEnvironment(simulator)
++            audit("start")
++            #endif
+             withAnimation(.easeInOut(duration: reduceMotion ? 0.16 : 0.68), completionCriteria: .removed) {
+                 covered = true
+             } completion: {
+                 onCovered()
+                 if reduceMotion {
++                    #if targetEnvironment(simulator)
++                    audit("static")
++                    #endif
+                     blend()
+                     return
+                 }
++                #if targetEnvironment(simulator)
++                audit("motion")
++                #endif
+                 withAnimation(.easeInOut(duration: 0.42), completionCriteria: .removed) {
+                     receding = true
+                 } completion: {
+@@ -60,10 +72,23 @@
+         }
+     }
+ 
++    #if targetEnvironment(simulator)
++    private func audit(_ phase: String) {
++        guard ArchiveAudit.enabled, ProcessInfo.processInfo.arguments.contains("-b10CoverAudit") else { return }
++        ArchiveAudit.record("b10-cover-\(phase) book=\(book.storageKey) os=\(deviceReduced) uiKit=\(UIAccessibility.isReduceMotionEnabled) quiet=\(quietDesk) reduced=\(reduceMotion)")
++    }
++    #endif
++
+     private func blend() {
++        #if targetEnvironment(simulator)
++        audit("blend")
++        #endif
+         withAnimation(.easeInOut(duration: 0.14), completionCriteria: .removed) {
+             blended = true
+         } completion: {
++            #if targetEnvironment(simulator)
++            audit("seated")
++            #endif
+             onSeated()
+         }
+     }
