@@ -1075,7 +1075,7 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 
 ## 2026-12-27 17:37 CST · 实际权限回归与进一步原生诊断
 
-- [Duo真实铰链重新分配52086811882](https://github.com/jinzhx2026/duo-reader/actions/runs/52086811882) 实际分配Mac，准确运行时官方安装、建机和boot成功，真实bootstatus -b等待180秒超时；严格清理确认。认证回执 blocked-before-native-case-no-pose-proof，0真实姿态行，尚无后续设备清单、Metal/完整构建、XCTest或折展证据。不是已观察到应用或铰链失败，不盲目延时或忽略原App就绪门槛。新独立微型UIKit应用能力诊断源 `713bd11` 4/4与外层 `01463ef` 4/4（真实浅克隆）仅在真实原bootstatus所属进程确证超时退出后、独立同UUID Booted/model/runtime/实际双UUID通过时，才启动一份隔离小应用，通过真实安装、启动PID、nonce+bundle+PID实际前台回调及严格容器/清理验证独立运行能力；不借V4只读就绪作为正式App就绪、不改真实铰链门槛，无用户数据、产品/原片/物理声明，未执行。
+- [Duo真实铰链重新分配52086811882](https://github.com/jinzhx2026/duo-reader/actions/runs/52086811882) 实际分配Mac，准确运行时官方安装、建机和boot成功，真实bootstatus -b等待180秒超时；严格清理确认。认证回执 blocked-before-native-case-no-pose-proof，0真实姿态行，尚无后续设备清单、Metal/完整构建、XCTest或折展证据。不是已观察到应用或铰链失败，不盲目延时或忽略原App就绪门槛。新独立微型UIKit应用能力诊断源 `713bd11` 4/4与外层 `01463ef` 4/4（真实浅克隆）仅在真实原bootstatus所属进程确证超时退出后、独立同UUID Booted/model/runtime与CoreDevice返回的同一模拟UUID身份通过时（本探针不查询双屏），才启动一份隔离小应用，通过真实安装、启动PID、nonce+bundle+PID实际前台回调及严格容器/清理验证独立运行能力；不借V4只读就绪作为正式App就绪、不改真实铰链门槛，无用户数据、产品/原片/物理声明，未执行。
 - [F02/F03真实Files同容器迁移52088013452](https://github.com/jinzhx2026/duo-reader/actions/runs/52088013452) 实际分配后早期阻断，独立密文回执认证为 blocked-or-incomplete-no-migration-state-proof：ValueError、buildLog与phases为空、未尝试创建设备，无构建或实际Files/UI/旧索引结果，不能推定根因。先前实际完整App编译结果保持。独立V2诊断源 `e2440e66` 4/4精确离线通过，保持旧源不变，实际只读精确SDK/runtime及建机前实际清单命令回执、阶段和失败原因可核对，仍保留后续所有原门槛，不加运行时下载、不猜测旧错误为运行时缺失。新实际入口准备中。
 - [D06当前权限真实Apple宿主52088339961](https://github.com/jinzhx2026/duo-reader/actions/runs/52088339961) SUCCESS，独立实际加密回执认证。精确提取旧/新Swift分别真实arm64编译/运行，合成 denied/restricted、授权回调未清除旧地区缓存时旧许可结果实测复现，新即时权限投影拒绝失效、保留正常授权及明确测试注入分支，真实Apple Swift合成对照通过。不是实际CoreLocation权限、模拟器、OS竞争、App/UI或正式合入。真实系统拒绝及重开仍待独立验收。
 - 当前唯一 [CoreDevice运动／静态尾部对照52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707)，精确激活 `cfdfc7ea564aa31e569d84f4178c4a1fd4ef8e6d`，实际获免费Mac，诊断执行中。源 `ee0431b3` 6+6/6离线含真实本地非阻塞管道/缓冲输出拒绝和合成age，外层 `ea85c8ff` 3/3真实浅克隆。同一合成应用实际动作与原始样本跨度/PTS/解码严格门槛，实时非阻塞读取实际start+明确同主屏+时长状态且所属进程活着才ACK，不等同frame ready。新独立65/85/95限只是该控制用例，不修改旧录像、不补帧/等待冒充原始证据，不替代EPUB或产品验收。继续只一个免费共享Mac，不付费/降版/main/IPA，原始证据私有。
@@ -1084,6 +1084,12 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 ## 2026-12-27 17:52 CST · 普通机实际编译与启动瓶颈、独立组合推进
 
 - [普通机CoreDevice运动/静态尾部对照52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707) 已结束，原始加密回执与独立精确重放认证。实际27.3 RC诊断 App/XCT TEST BUILD SUCCEEDED；原运行时缺失后官方安装成功，create/boot返回0，但 bootstatus 所属子进程180秒超时退出，未进入录屏/动作/帧视觉，不存在原片。shutdown超时且核查仍Booted，delete成功且核查已不存在，严格shutdown确认不成立。不是录屏传播、静态尾或产品结果；先隔离实际启动能力。
-- 当前唯一 [Duo微型UIKit前台能力诊断52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140) 精确激活 `4214b0ef40419f1e2b56d93ae86a6a4386d142f3`，已排队。它仅在真实bootstatus超时并通过独立同源设备/运行时/实际双屏身份门槛后，继续一次独立小应用安装、启动及真实前台回调；不作为铰链姿态、产品App或视觉证据。无更改原启动门槛、付费、降版、正式合入、IPA。
+- 当前唯一 [Duo微型UIKit前台能力诊断52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140) 精确激活 `4214b0ef40419f1e2b56d93ae86a6a4386d142f3`，已排队。它仅在真实bootstatus超时并通过独立同UUID设备清单、Booted/model/runtime、CoreDevice返回同一模拟UUID的身份门槛（本探针不查询双屏）后，继续一次独立小应用安装、启动及真实前台回调；不作为铰链姿态、产品App或视觉证据。无更改原启动门槛、付费、降版、正式合入、IPA。
 - E06真实章节渲染独立方案 `89241cc6` 根源码/结构反例2/2，现有SwiftUI Text.Layout opaque CharacterIndex不可转换为原文UTF16范围；分离被动真实布局R1、真正绘制与原文范围兼容的渲染R2（需实际AX/字体/锚点/控制/原片平价）及正向阅读R3，不将行/几何/停留等同准确字符可见或章节完成。未改产品渲染/按钮。
 - 独立36路径组合 `a522d0bb` 根完整重建/测试3/3：仅对实际36基线换入 F02/F03 CollectionPassages/PassageIndex、有实际Swift宿主对照的E06 ChapterSuggestions、D06 SourcePolicy 四路径；双向精确逆补丁、全131文件映射、实际编译目标计划82App/2Share/16XCT。源组合映射 `7063aa611a2bfeedb350fcc81cefb9d30da512362b6d9973f5a2bd1336c46542`，全映射 `b628f89749ef9e42fccb378c47c8e20a772a130fade510cc0899c3b78b31942f`。新组合仍没有实际完整Apple编译、App/OS/渲染或正式合入证明；下一休眠外层准备中，F04独立不纳入，继续并行。
+
+
+## 2026-12-27 18:00 CST · Duo专项已实际获云Mac，组合入口冻结
+- 当前唯一 [Duo微型UIKit前台能力诊断52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140) 已实际获免费Mac，job161067301047执行中。具体界限：只核对真实bootstatus超时与Booted清单、model/runtime、一次CoreDevice details实际返回相同模拟UUID；不查询display，不验双屏/铰链。若随后达到实际安装、PID、前台nonce回调和清理门槛，仅属隔离小程序能力诊断。
+- 选定36路径组合休眠外层 `3dbbd0e1` 已根4/4真实512浅克隆、256/64拒绝、源及历史/范围/传输负例；180项精确输入、42个历史来源、60m外层/40m内层、一项真实通用全量编译，无重复旧宿主、无模拟器。新组合源根3/3，并不等同实际编译或各模块原生验收；当前唯一Mac结束后再独立激活。
+- 同时独立审查F03性能基准与当前源、真实Files取消负例及E02实际批注用例，不重复已通过项。不付费、不降版、不碰main/IPA、原始证据私有。
