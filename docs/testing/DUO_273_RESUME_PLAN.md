@@ -341,3 +341,8 @@ DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批�
 
 - [组合V2完整编译52099995241](https://github.com/jinzhx2026/duo-reader/actions/runs/52099995241) 在精确激活 `79523b11180041ffaadcdb7b52a444a700226812` 实际完成，官方作业成功并通过精确私有回执独立认证。结果 complete-selected36-app-share-xct-compile-only；actualAppCompile=true, actualNativeTest=false。完整131路径锁定、35 App+1 XCTest改动，DuoReader 82、BookShare 2、DuoReaderUITests 16 源及四个真实 arm64 二进制。仅实际 Xcode 编译，不是功能、UI、录屏或真机验收；不重跑同编译。F02/F03实际Files迁移、F04实际宿主、D06实际OS及E06真实渲染继续分别核验。
 - [Duo真实铰链专项52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538) 独立激活 `060547bb93bb52d2521624c4003e72bc08e4cf23`，19:32 已排队，当前唯一共享免费云Mac任务。外层 `6b7c98f2` 真实1024浅历史4/4、512/256/64拒绝；严格同原真实bootstatus、运行时/Metal/build、实际原姿态setter/getter与AX、同UID显示身份和严格清理，维持66分钟，不因前次独立启动成功放宽。非产品/录屏/物理验证。独立代理同时推进F02/F04、E06布局和D06权限负例；无第二云Mac、付费/降版/main/IPA/公开原始证据。
+
+## 2026-12-27 19:42 CST · F04实际Swift分项通过；三组独立候选
+
+- 仓库另行准备了独立免费F04宿主通道，不取消Duo排队。其 [F04实际Swift回归52102876876](https://github.com/jinzhx2026/duo-reader/actions/runs/52102876876) 激活 `253b0de32e9d11f6e00ccf28189ec6c2265b56e1` 作业成功、官方ZIP及实际密文发出摘要经原私有接收器认证：complete-apple-extracted-citation-worker-synthetic-parser，actualAppleSwift=true，actualApp=false，legacyCounterexample=true，candidateLateEndpointRecheck=true。旧版错误反例与新版末端引用复核均通过，不重复此宿主；真实来源损坏/恢复、重复、中断及真实UI/录屏仍独立待验。当前Duo [52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538) 未分配，未观察到两台实际同时执行，不把排队当成运行。
+- 三条彼此不依赖的离线候选已提交 `c23723e39b98dc0a8dfab1aefa88d09f37440857`：F02清单形状、D06在途授权不可见暂存/拒重试、E06真实段落布局被动观察；精确13新文件且不修改正式产品或已有真实入口。根复核2+2+3+3共10项离线通过。F02仅合成错误形状、非实际Mac故障；D06合成权限与实际源提取、未运行Swift/OS/provider；E06尚无实际Apple编译和布局，不映射原文或自动推荐。均不替代真实验收。保留仓库独立通道及Runbook，不重复既有绿项。
