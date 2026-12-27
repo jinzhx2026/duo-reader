@@ -1,0 +1,309 @@
+name: A06 actual owned TXT appearance and exact slider feedback cold persistence V3
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-a06-owned-real-files-cold-v3.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '50f341b9087e1a2c8681db8b4fbc3b1f72aa5f33' &&
+      github.event.head_commit.message == 'Verify actual A06 owned TXT appearance and exact slider feedback cold persistence V3 [duo-a06-owned-real-files-cold-v3]'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          temp=$(mktemp -d "$RUNNER_TEMP/a06-cold-v3.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$RUNNER_TEMP/a06-cold-v3-transfer"
+          export GIT_TERMINAL_PROMPT=0
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=50f341b9087e1a2c8681db8b4fbc3b1f72aa5f33
+          test "$(git show -s --format=%P HEAD)" = "50f341b9087e1a2c8681db8b4fbc3b1f72aa5f33"
+          # BEGIN PINNED BASELINE ANCESTRY
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "226"
+          git cat-file -e de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{commit}
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = "257"
+          git cat-file -e f3452710e0748055f2738935a79a9ad3752800af^{commit}
+          git merge-base --is-ancestor f3452710e0748055f2738935a79a9ad3752800af HEAD
+          test "$(git rev-list --count f3452710e0748055f2738935a79a9ad3752800af..HEAD)" = "86"
+          git cat-file -e f4d6c11be6be567ace445b85dcec30615169b897^{commit}
+          git merge-base --is-ancestor f4d6c11be6be567ace445b85dcec30615169b897 HEAD
+          test "$(git rev-list --count f4d6c11be6be567ace445b85dcec30615169b897..HEAD)" = "62"
+          git cat-file -e 2a589f1a545c23b28ccfd0b0b450c0effdce3587^{commit}
+          git merge-base --is-ancestor 2a589f1a545c23b28ccfd0b0b450c0effdce3587 HEAD
+          test "$(git rev-list --count 2a589f1a545c23b28ccfd0b0b450c0effdce3587..HEAD)" = "57"
+          git cat-file -e 49bc6211b649a41dc9ed384cc3e3fc84e9b712ca^{commit}
+          git merge-base --is-ancestor 49bc6211b649a41dc9ed384cc3e3fc84e9b712ca HEAD
+          test "$(git rev-list --count 49bc6211b649a41dc9ed384cc3e3fc84e9b712ca..HEAD)" = "140"
+          git cat-file -e 92a5cc2257dfb3f961ef26aa3b45509b243d1e57^{commit}
+          git merge-base --is-ancestor 92a5cc2257dfb3f961ef26aa3b45509b243d1e57 HEAD
+          test "$(git rev-list --count 92a5cc2257dfb3f961ef26aa3b45509b243d1e57..HEAD)" = "27"
+          git cat-file -e 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9^{commit}
+          git merge-base --is-ancestor 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9 HEAD
+          test "$(git rev-list --count 26a01e2faa2836e9228d44a634b0fdc85d7fb3b9..HEAD)" = "46"
+          git cat-file -e 1ff317b94f95b86d3de131d162b1b682451848d7^{commit}
+          git merge-base --is-ancestor 1ff317b94f95b86d3de131d162b1b682451848d7 HEAD
+          test "$(git rev-list --count 1ff317b94f95b86d3de131d162b1b682451848d7..HEAD)" = "13"
+          git cat-file -e dde3f7abe621ec000d00b658308b454fcd2f3a6f^{commit}
+          git merge-base --is-ancestor dde3f7abe621ec000d00b658308b454fcd2f3a6f HEAD
+          test "$(git rev-list --count dde3f7abe621ec000d00b658308b454fcd2f3a6f..HEAD)" = "2"
+          # END PINNED BASELINE ANCESTRY
+          test "$(git rev-parse 2a589f1a545c23b28ccfd0b0b450c0effdce3587^{tree})" = "a2286305e979875d1392053c1e662eea7aafa1f2"
+          printf "%s\n" ".github/workflows/duo-a06-owned-real-files-cold-v3.yml" > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-a06-owned-real-files-cold-v3.yml"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-a06-owned-real-files-cold-v3.yml | cut -d' ' -f1)" = 100644
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          cat > ../inputs <<'INPUTS'
+          ab241d574fd18a923c7363f2a54e7c97e0a9c18bbf83dd870ad019da4e7827a6  .github/workflows/duo-a03-geometry-phone-rtl-logical-offset-rebind.yml
+          fef7b79245534771e1290cb42003dd4f8eee9b39d66a3802d803bb17a50e51f6  .github/workflows/duo-a06-owned-real-files-cold-v2.yml
+          003683a9531c224fe50e1d6c4b6b9a985081ef499e8dc785b2f59c05fb7ad6e1  .github/workflows/duo-cancel-decoder-preflight-d09.yml
+          0df03fdfd01ecf7c1e58036d52a1ec79f5da16c58bb7da4520419ab666f571ba  .github/workflows/duo-second-batch-d07-capability-aggregate.yml
+          1c5a4736a200c3251341f2431019aaa46980048b18d1b6ad98814976ffe561ca  .github/workflows/duo-second-batch-d07-identity-followup.yml
+          0ae675c10b90ad1242666ecc7055005759371a049a9ee62d3a006aed15bcb2e9  .github/workflows/duo-second-batch-final-d07-e06-rebind.yml
+          1a73942cf6d5e22998d1a65e045240ed5586892de0954d354668ec30d8001ff2  .github/workflows/duo-second-batch-strict-compile.yml
+          34ab58c1807c42d259166f0034e92f0a0e39c0860f7439217a4de3451b7d63d8  .github/workflows/duo-six-module-final-audit.yml
+          c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
+          d3dfaba6264999198f5367e4c1536715ee3d5ce73e8dae2d9a47db9fbd9b06f9  DuoReader/DuoReaderApp.swift
+          1dec9eb355a2adca7c7d89db3f6f36720c55a3d5f0b7e410eaac757ce513dec9  DuoReader/LibraryCatalog.swift
+          051c91a158f081d937e6cc469901e6a2d9dc8fd9f53d8cadcbcf7e64bb4385d8  DuoReader/LibraryTexts.swift
+          503c9dc32dde75bdbd1a7d50b53d878f476d03fe2cb504baa5426f79396c1758  ci/ArchiveTests.swift
+          721af975451a5c0b918222bb65977624bdace552fea2a08c4b7f93b7409206fc  ci/CollectionChecks.swift
+          a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e  ci/CurlMeshTests.swift
+          e9d3d0236dcef0b3466942053b05fccdf0304208b41332525016e4be2f64daab  ci/HingeLayoutTests.swift
+          ef080132b637d206d8b17403a5842f3b436f24b5127c7a68946d2e8c3b5d76ea  ci/KnowledgeTests.swift
+          0d9f76e1a6df6935a17d8ac22a34eeba32b18b68eac47910acad047db2d91a52  ci/ReadingWindowTests.swift
+          ff3427c71914e0242dda1eaa613483ca88e4cd9215a624860670df3f93978c91  ci/a06-owned-appearance-draft/OwnedReadingAppearanceTests.swift
+          04465cb55a3c2b91d8ff6c7dc9d596477932931092afb4f334b0b2c38568c8c5  ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch
+          966f35890c70c2c0e5177de361b86840515fdb3c03f4b5d63d9857b54f95cff2  ci/a06-owned-cold-native-draft/OwnedReadingAppearanceColdTests.swift
+          d52a9e43fc8a568cdd9fd3d9a7f570abd12fa5d9f467ad2f1ecae5468caebdd1  ci/a06-owned-cold-native-draft/README.md
+          a70e2a320f55e7fce85b7f15d58e25b17b0544208e39b0e3bd8c29c1758072a3  ci/a06-owned-cold-native-draft/bound.py
+          38ec05ec4bd1f45340d3b8631633eb93b22a77fe8c0b315ffce0b06d5dbcb58b  ci/a06-owned-cold-native-draft/manifest.json
+          b1cc1ef734aad85faf5d85c2f56667a73719079dcbc96fc2cda8b7be216eb8f4  ci/a06-owned-cold-native-draft/native.py
+          eb8b5f714c26e90c192e71f51102042b20213cb8a6034344d60360a6051f6bb7  ci/a06-owned-cold-native-draft/run.sh
+          094ceb811d5030a6ec314759fb395e96054c5aec451126511013919676374da5  ci/a06-owned-cold-native-draft/source.py
+          50c5e14f275386a6fadb52db8585409e53c0299f5acc5a529333204e214d6657  ci/a06-owned-cold-native-draft/test_candidate.py
+          d9d76761a047370172e321391e255b90853b7f70d8fdfb47ec2665c30e2e3c07  ci/a06-owned-cold-native-v2-draft/README.md
+          b87df612f206840dbbb0722a49c2ac92612252750f56c9ad76f4b32c3ca8ff07  ci/a06-owned-cold-native-v2-draft/run.sh
+          a0d6226502258f8dcc7794c5127b8fa8907c5c9d6b5e396b9b9f5d8b1afc7e47  ci/a06-owned-cold-native-v2-draft/test_v2.py
+          62ad8c09d08d40b73a285568ecb9488710589ee6955c8d4d64761604bbb5d170  ci/a06-owned-cold-native-v2-draft/v2.py
+          1c05502264fe9576fb1f6d817f23e6ea951500eab9c32a0ca9064b015cb0d0e5  ci/a06-owned-cold-native-v3-draft/OwnedBrightnessFeedback.swift
+          5e8c8494b0dbaeead2495d06fa591da1974d6988b35355cdd2a9fb131001a3b3  ci/a06-owned-cold-native-v3-draft/OwnedBrightnessFeedbackChecks.swift
+          c581d8f075d928143babb3bfc99b7b33e2e77fba75e3472b14617bf86ef3256b  ci/a06-owned-cold-native-v3-draft/OwnedReadingAppearanceColdTests.swift
+          d3fab098c7cd0be0ebc0cdb7dafa8f672c0c21f4969925a49173c118c5da68ff  ci/a06-owned-cold-native-v3-draft/README.md
+          64806dae7ea7aa21d20aa82a255fe19e022b02d08ffe451353b4dc3bd2fb385a  ci/a06-owned-cold-native-v3-draft/run.sh
+          ab9ed213987f5fcccf70c065ebac9c684464bb37a02baf26fe87738c2dd44ec0  ci/a06-owned-cold-native-v3-draft/source_v3.py
+          dcfd3866287decd964cd6241740958feca70e641e16f0e34c1daa11f8a9346a4  ci/a06-owned-cold-native-v3-draft/test_v3.py
+          a8d00d73970f4680abad642f712d8e85b4e58075493e110492d81423eba724e0  ci/a06-owned-cold-native-v3-draft/v3.py
+          590c5c864f4abd4321cf87b8434332d5eb2b040eb2e2a5e061e8196f3e9d935f  ci/a06-owned-cold-workflow-draft/generate.py
+          1691de7422bfb9e7dc462bd2ad4734f5ca4289ff5153f3e0fb19e5ce6dff5f25  ci/archive-integrity-draft/main.swift
+          2f630c85f9e405e68a0e163ebaf9c2a61d68271df10541f9c3b1126153e01815  ci/archive-transaction-draft/archive-transaction.patch
+          1aa7f23deaf0196c53c5c0aeadf1187fbdba9e41b72b6521dab866154445b2bd  ci/archive-transaction-draft/host_extra.swift
+          b8559975e50aaeef4b77e4c3669cfb69560032f6331f06ab968bdfd0582ea557  ci/archive-transaction-followup-draft/ArchivePlanChecks.swift
+          b1dad5f98549829092706007fe98397160f2e87d22035313bff5c318e2411b4d  ci/archive-transaction-followup-draft/archive-recovery-followup.patch
+          af7db08738987605b7d90ffcc4073f0eb8e66aee598dfe4fb1f995691c0708ae  ci/audio-session-intent-draft/IntentCheck.swift
+          f8b661f2370b2c6e0f84b398cd9a0a9d5f4741031c80aee45029cc6b153211fc  ci/audio-session-intent-draft/listening-intent.patch
+          81841844e4cbcb568fad6f8659ae3031c03618d164448017152797f8b0aefa59  ci/chapter-suggestions-draft/Tests.swift
+          ee77cd74c655a5c1059d9c6c872769bfbb657dc4bf5bfd64adec803e2028d84f  ci/chapter-suggestions-draft/chapter-suggestions.patch
+          f6a5b78709f8f4a60f96f20db51689c11772587636aef8315677a8f3b9e2b528  ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift
+          6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715  ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift
+          eed27c045399a7f26cf6f7e5beb9df0cc1238b1f4dc963aa333a838c525b92a8  ci/chapter-suggestions-ui-draft/Tests.swift
+          b2c705d079510152d0f66edc6f30d94c07b66dc1db6af0644b65109adc8d50b7  ci/chapter-suggestions-utf16-boundaries-draft/BoundaryTests.swift
+          555f32e4ee340c90933e6146c8f86c7acd7f596667a041bdd1a33f4b8e860db8  ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift
+          8cc42f8693d0da29c9561241a7687db05c96b2245fa57cc36bca6bdb2880d2cb  ci/check_sources.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          2c8494f0c65303c92630f74fab1156bbd9cc0cb1512033464b2a4f01b9581fa4  ci/d07-capability-followup/DownloadCapabilityChecks.swift
+          1a298e27cd3a7905c8841a2665ad26775e71a5cbc40b950fee3b06372c1b4599  ci/d07-capability-followup/filesystem-key.patch
+          5fd2e43034dc6136f4beb0f9a4367798b644189c51d877ba69ac0d49852fbdea  ci/d07-capability-followup/run.py
+          42a5f96631013c12ec61b1748e29bfeb306b8e68ae469a2c111bd1d3ae102d01  ci/d07-directory-entry-followup/DownloadDirectoryEntryChecks.swift
+          40b7fe26506d06f77197411880974faae5857fe909dc8a308bc8d92820fb748d  ci/d07-directory-entry-followup/directory-entry.patch
+          a469bc7507ab4dc1b822cc4221fb40d6bee85beeb170b888495e7ea47c1a734e  ci/d07-directory-entry-followup/run.py
+          a95d65a7c430380fb0354930c3da84c649a884501747bddf498899bebce79642  ci/d07-url-followup/DownloadIdentityChecks.swift
+          677b267d9a279bf3b6cc7f8bc09e8fbdbab922566fc179e8bdaab6c4a47340ee  ci/d07-url-followup/admission-key.patch
+          c8e05b23135f2826cfab16f16ffbe48bded1705a911d4a246993b1a4d06dbff5  ci/d07-url-followup/followup.py
+          e19ed3bee49633996e1e7336b91c725b6a6360ea4f271096a087dee42ff2d2d0  ci/d09/Donor/Courier.swift
+          eb5cb70cff8641a3cf0a106f1acd940ea0128990ed36f932211deaf00360d157  ci/d09/Donor/project.yml
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          906db615efd5539be3cdadcc06d4ed0aaf20ba6c472e7eba0fba4d5b719d3b4f  ci/d09/seal.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          fe8fb8f7f666718856dd33797f50ca6ac45e7624ee5024245a62e05ada39ae6b  ci/docx-matrix/run_host.sh
+          ba2244af155d6edb31c00c57b0317ceb8146701bbdc97ba6b2f32cbbfa164b52  ci/docx-nonzero-anchor-draft/host.py
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          1933601ac05c0b8c01d960a5d1e84bdee8e3608d1814ce1e44cfdc3648ad6224  ci/epub-chapter-provenance-v2-draft/AddressChecks.swift
+          7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b  ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift
+          29ab849c08f663ae3b78d45c333df38977f9fa252d157cb6f7407939a0b51c82  ci/epub-chapter-provenance-v2-draft/Tests.swift
+          0ba41782fe4777d98773f4980f779b627ee8f3be82eab18979aad0ec9031012a  ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py
+          c3d9973317cf33487834fff6e59abd562c319db7b0955d908163aaf0917fb8f5  ci/epub-chapter-provenance-v2-draft/make_fixtures.py
+          3a29e63084e7942d7151a8496cd04b34eb9cd272a58a6112b85c335133990206  ci/epub-chapter-provenance-v2-draft/parser.patch
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          66c1c2edc5f64681d7a24ecaedc5d794230ecedf80092b521076643497025ccf  ci/group-draft-d05/GroupDraftPolicyTests.swift
+          77e14d44af9df7aa92f0ba8bec5a621d1687769e6f6ce6fdb1712eca95b3e1a5  ci/group-draft-d05/group-draft.patch
+          c3d58a8c39653f37ec4ceb42c3ec454b565fc37353a2957e3b23a61c17590ab2  ci/index-lifecycle-draft/IndexLifecycleCheck.swift
+          25c99913dc8b7f0b3ec9ea2a1e19346da97e5e844431e17ba2d9f88ce2831138  ci/index-lifecycle-draft/index-lifecycle.patch
+          3655b2243226e5c586c08b6d30e354b1703cabc81998704269ff3b8a1d41f358  ci/index-terms-integrity-draft/TermsIntegrityCheck.swift
+          3686844a9e22e88659c2b2b496b35430ac2e3575b3ea35b1ce1e4d30aba1a1e1  ci/index-terms-integrity-draft/terms-integrity.patch
+          b0c68cc752d6f6ca578ef3901ee845362f44bc2b9268ae3cfce345ca6f0068d7  ci/local-model-consent-draft/LocalInsightChecks.swift
+          c234caa6e90abae91de88b19ab87b6601e315dd009c938d48b97bd788da1a537  ci/local-model-consent-draft/local-model-consent.patch
+          82ea43fd701e20f3b365f25ca8679165dbb2a8e16514ab1cec93977312cabcdf  ci/modular-compile-account-followup-draft/compile.py
+          17362bc196027b81589c9a2b4d5172bccd5aaf890e4ef31614a8a64e6ed62927  ci/modular-compile-final-audit-draft/audit.py
+          0ca5962c08a5179b30d898399dd7e68ac59c4d9144470b3550f0cd8e373a687f  ci/modular-compile-final-audit-draft/compile.py
+          e18fdf0e790637d1a045bf7bd64cfaf7b38f7b83fd40db8b49cb39200d849e53  ci/modular-compile-followup-draft/compile.py
+          dc90402452d587e6e127b69478373c435a73629198d4365a6447cab232554321  ci/modular-compile-gate-draft/compile.py
+          032bb34a89ae82eb36dc8fd0c41c124e75e16ee6d52fd520f551a58c0e05cdb4  ci/modular-compile-gate-draft/gate.py
+          ca139eb274e6c799f34fcda7712cf08045ec7e328bb4ea249a28a3c40a4d854c  ci/modular-compile-gate-draft/manifest.json
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          5fbf15e5259566e721c6c493f208f20f56ac577a9f0e6ab62346b9417e4adb02  ci/paper-haptic-draft/PaperHapticChecks.swift
+          012f1dc73f39c714562c3764c2cec691a9f9e1eb32195b92109c0ad446fa4c5a  ci/paper-haptic-draft/b08-paper-impact.patch
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          c006a0adfc55c2ffa6df735f6388216ea1edff3bd8bc6cdd2fd4115070619e31  ci/reader-tools-draft/ToolRegionChecks.swift
+          bb63bce049cfb59742f8507938eae4ba2731c210b557b01dcd899d8a4f2117ea  ci/reader-tools-draft/d10-ordered-import-followup.patch
+          d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5  ci/reader-tools-draft/reader-tools.patch
+          98459f484b076cf5294a9ea9f3730f0192ab77b2e732e39b1e100edc3a9e5fc0  ci/reader-tools-rtl-followup/RTLComparisonChecks.swift
+          32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b  ci/reader-tools-rtl-followup/rtl-comparison.patch
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          a5b6819f1540315176a2cd860a34e9b3180eac260dafc3875d75176f91ee48f8  ci/second-batch-compile-draft/check.py
+          0af7b533ebbb94b6f48da392a44164de55ec98ec208b9e15d6b30d59463ed4b8  ci/second-batch-compile-draft/manifest.json
+          f6a0ba57a1a1f7d7d2f30f04c298b8335c7ff2a3e8b7fa2877a4b99c5e25edeb  ci/second-batch-run-draft/compile.py
+          d6e22851ae76314484ad40c93594fbfec546c7e9c3baf4e564fbbd2a70504df5  ci/source-policy-route-draft/RegionPolicyChecks.swift
+          c7d011c5004313e70a3b562a9c664d3d5076316b3e54059ae0ad1096f94dce20  ci/source-policy-route-draft/route.patch
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          7c648656f868ebfe9e5b28c609216bd3cb101d57cf7b96c9085505d765eef99d  ci/store-download-draft/DownloadLifecycleChecks.swift
+          8409b5c6a4831f49cda03fd773cb794082747f4731f72a31547de87000a33c5b  ci/store-download-draft/download-lifecycle.patch
+          920f692a9d6b8c88571a9d1909f3219263b518ef4b5a35d4d0ab877cbe5d1d3d  ci/strict-swift-filelist-draft/filelist.py
+          5eb2d7912127e9cf7481c89e3b92808526c721f3ad871b835ad8e5ce75b2ce9a  ci/test_collection.sh
+          b987f5af413090a8a13cb4816e66d6171565c53505bb8d1f0af9a71e87ea9ee8  ci/test_d09_original_gate.py
+          20934168c877b6b8a92ed020267ef65f064e9022871044542e35e13301ff2efd  ci/test_reader.sh
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          INPUTS
+          shasum -a 256 -c ../inputs
+          test "$(git rev-parse dde3f7abe621ec000d00b658308b454fcd2f3a6f^{tree})" = "bd5bb5ea9261a3960ae1bdec89ac21848010ff5e"
+          git ls-tree -r HEAD -- ci/a06-owned-cold-native-v3-draft | cmp - <(git ls-tree -r dde3f7abe621ec000d00b658308b454fcd2f3a6f -- ci/a06-owned-cold-native-v3-draft)
+          test -z "$(find ci/a06-owned-cold-native-v3-draft -type l -print)"
+          test "$(git rev-parse 92a5cc2257dfb3f961ef26aa3b45509b243d1e57^{tree})" = "679d4f1fc31b8c6e65b81a1942c2cec4ad814385"
+          git ls-tree -r HEAD -- ci/a06-owned-cold-native-v2-draft | cmp - <(git ls-tree -r 92a5cc2257dfb3f961ef26aa3b45509b243d1e57 -- ci/a06-owned-cold-native-v2-draft)
+          test -z "$(find ci/a06-owned-cold-native-v2-draft -type l -print)"
+          cat > ../a06-tree <<'A06_TREE'
+          100644 blob 24d83638f85b7d169912d0f04dd99ecc3273da02	ci/a06-owned-cold-native-draft/OwnedReadingAppearanceColdTests.swift
+          100644 blob e3775f9754c567060e748a60b213fd4c86f61d1b	ci/a06-owned-cold-native-draft/README.md
+          100644 blob f1fea4d169e70a31f36b24b7ced481298716b716	ci/a06-owned-cold-native-draft/bound.py
+          100644 blob 99472ae33f7582cce053d39c8b4dd5fe4e8b79f7	ci/a06-owned-cold-native-draft/manifest.json
+          100644 blob bceaca1089832e24119dc6663b85e56d3879160c	ci/a06-owned-cold-native-draft/native.py
+          100644 blob a2419e211252495f20eedc670da7a60647dcae2c	ci/a06-owned-cold-native-draft/run.sh
+          100644 blob 17ea0ae273b564b79f7ca3bf03550566c13d54aa	ci/a06-owned-cold-native-draft/source.py
+          100644 blob 90787171d22127a9d9103df2740fb9d4c1551761	ci/a06-owned-cold-native-draft/test_candidate.py
+          A06_TREE
+          git ls-tree -r HEAD -- ci/a06-owned-cold-native-draft | cmp - ../a06-tree
+          test -z "$(find ci/a06-owned-cold-native-draft -type l -print)"
+          python3 -I -B ci/a06-owned-cold-native-v3-draft/test_v3.py . Tests.test_exact_reconstruct_and_strict_generated_filelist Tests.test_full_feedback_manifest_and_strict_old_gates Tests.test_stall_wrong_direction_infinite_and_false_marker Tests.test_exact_fixture_and_runner_delta -q 3>&-
+          printf "A06_V3_SOURCE_REGRESSIONS OK\n" >&3
+          phase=CANDIDATE
+          git worktree add --detach ../a06-prepare "$GITHUB_SHA" 3>&-
+          (cd ../a06-prepare && python3 -I -B ci/a06-owned-cold-native-v3-draft/source_v3.py prepare --ref "$GITHUB_SHA") > ../prepare.log 2>&1 3>&-
+          test "$(grep -xc 'A06_SOURCE_PREPARED a06-owned-real-files-cold-v3 c581d8f075d928143babb3bfc99b7b33e2e77fba75e3472b14617bf86ef3256b' ../prepare.log)" = 1
+          git worktree remove --force ../a06-prepare 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf "A06_EXACT_SOURCE_SCOPE 31_PRODUCT_2_TEST_OBSERVER_2_CAPTURE OK\nCANDIDATE OK\n" >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode-27.3.app/Contents/Developer
+          fi
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import sys
+          sys.path.insert(0, "ci")
+          import compile_inner_ticks as c
+          c.xcode()
+          c.metal()
+          c.generator_fetch()
+          c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json, subprocess as sp
+          def available():
+              raw=sp.check_output(['xcrun','simctl','list','runtimes','-j'],timeout=75)
+              return any(x['identifier']=='com.apple.CoreSimulator.SimRuntime.iOS-27-3' and
+                         x['version']=='27.3' and x.get('isAvailable') is True
+                         for x in json.loads(raw)['runtimes'])
+          if not available():
+              sp.run(['xcodebuild','-downloadPlatform','iOS','-buildVersion','27.3'],check=True,timeout=540)
+          if not available():
+              raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 bash ci/a06-owned-cold-native-v3-draft/run.sh "$GITHUB_SHA" 3>&- || result=fail
+          phase=A06_NATIVE_GATE
+          if [[ "$result" == pass ]]; then
+            if [[ -f citation-proof/run.log && ! -L citation-proof/run.log && -s citation-proof/run.log ]]; then
+              test "$(grep -xc 'A06_REAL_FILES_COLD_APPEARANCE_V3_PASS' citation-proof/run.log)" = 1 || result=fail
+              test "$(grep -c '^D09 ORIGINAL SAMPLE GATE OK ' citation-proof/run.log)" = 1 || result=fail
+              test "$(grep -c '^A06 ORIGINAL SPAN PLAUSIBILITY OK ' citation-proof/run.log)" = 1 || result=fail
+              test "$(grep -xc 'A06_BRIGHTNESS_FEEDBACK_HOST_OK' citation-proof/run.log)" = 1 || result=fail
+              test "$(grep -c '^A06 SLIDER FEEDBACK GATE OK ' citation-proof/run.log)" = 1 || result=fail
+            else result=fail; fi
+          fi
+          printf 'A06_NATIVE_OUTCOME %s\n' "$result" >&3
+          phase=SEAL
+          python3 -I -B ci/d09/seal.py "$result" "$GITHUB_RUN_ID" "$GITHUB_SHA" 3>&- | \
+            ../age/age --encrypt --recipient "$RECIPIENT" -o ../private.age 3>&-
+          test -s ../private.age
+          test -f ../private.age && test ! -L ../private.age || exit 1
+          mv ../private.age "$RUNNER_TEMP/a06-cold-v3-transfer/object.age"
+          if [[ "$result" == fail ]]; then touch "$RUNNER_TEMP/a06-cold-v3-failed"; fi
+          printf 'SEALED %s\n' "$(shasum -a 256 "$RUNNER_TEMP/a06-cold-v3-transfer/object.age" | cut -d' ' -f1)" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: a06-owned-cold-v3-${{ github.run_id }}
+          path: ${{ runner.temp }}/a06-cold-v3-transfer/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve the native outcome
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/a06-cold-v3-failed"
