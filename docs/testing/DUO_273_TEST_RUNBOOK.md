@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**06:35（UTC+8）原 GitHub 队列终态。** [同机 Duo 预检 52178924645](https://github.com/jinzhx2026/duo-reader/actions/runs/52178924645/job/161351461932)在排队约 15 分钟后取消：无 Runner、零步骤，作业注释说明多次尝试仍未分配 hosted Runner，并给出内部关联号 `4f497fe2-4326-4ad3-82a0-593b4b99f761`。没有执行 27.3 检查、补装、启动或清理；不据此归因账号或 App。[官方标签](https://github.com/actions/runner-images/issues/15397)目前仅免费标准 `xcode-27` 符合原路线；`xcode-27-xlarge` 不在免费范围，[macos-26 镜像](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md#xcode)只列 Xcode 26.x，27.2 也不能解决同一队列无法获机。无新的分配信号，不重复提交同类作业；备用 CircleCI 按当前优先级暂缓。
+
 **06:21（UTC+8）主线和辅线分开验。** [GitHub 同机 Duo 预检 52178924645](https://github.com/jinzhx2026/duo-reader/actions/runs/52178924645)已排队，尚未获机；只验证 27.3 环境、必要时官方补装、启动与清理，不是产品验收。辅线已有以下复核，不另堆应用改动：
 
 - EPUB：旧用例只判第 16 段可见，不能证明它是第一可读段。第 16 段在文末，不能为对齐篡改原文或把 AX 当画面；优先选真实、有后续正文的中段，关书前确认同一非零原句是第一可读行，再正常归架、以同一本重开、不滚动、同一原片再次确认。正式 DOCX 独立导入和长段原句继续分别验。
