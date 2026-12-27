@@ -1,0 +1,49 @@
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -39,6 +39,12 @@
+     static func acceptsLocationCallback(active: AnyObject?, callback: AnyObject,
+                                         enabled: Bool, checking: Bool) -> Bool {
+         enabled && checking && active === callback
++    }
++
++    // An accepted fix is not usable for source admission after the current
++    // OS permission changes, even before its asynchronous delegate callback.
++    static func currentAuthorizedFix(_ fix: String?, authorized: Bool) -> String? {
++        authorized ? fix : nil
+     }
+ 
+     static func language(_ setting: CatalogLanguage, preferences: [String], country: String?) -> CatalogLanguage {
+@@ -223,6 +229,14 @@
+     private var authorized: Bool {
+         manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways
+     }
++    var authorizedSourceCountry: String? {
++        #if targetEnvironment(simulator)
++        // Only the established explicit injected-policy fixtures bypass actual
++        // location permission; the real OS denial audit never does.
++        if testingChanges || ProcessInfo.processInfo.arguments.contains("-regionProof") { return country }
++        #endif
++        return SourcePolicy.currentAuthorizedFix(country, authorized: authorized)
++    }
+     #if targetEnvironment(simulator)
+     let testingChanges = ProcessInfo.processInfo.arguments.contains("-sourceChanges")
+     @Published private(set) var step = 0
+@@ -311,7 +325,7 @@
+ 
+     private func downloadScope(system: String?) -> CatalogScope {
+         guard shopReady, !checking else { return .local }
+-        return SourcePolicy.scope(shop: shop, fix: country, system: system, online: online == true)
++        return SourcePolicy.scope(shop: shop, fix: authorizedSourceCountry, system: system, online: online == true)
+     }
+ 
+     func downloadPermit(system: String?) -> SourceDownloadPermit? {
+@@ -513,7 +527,7 @@
+     }
+     private var scope: CatalogScope {
+         guard phase == .active, locator.shopReady, !locator.checking else { return .local }
+-        return SourcePolicy.scope(shop: locator.shop, fix: locator.country, system: fallbackRegion,
++        return SourcePolicy.scope(shop: locator.shop, fix: locator.authorizedSourceCountry, system: fallbackRegion,
+                                   online: locator.online == true)
+     }
+     private var directSources: [BookSource] {
