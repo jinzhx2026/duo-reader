@@ -1,0 +1,14 @@
+# F03 selected36 synthetic 169-book hot-query benchmark (dormant)
+
+Distinct from the existing F03 cold-count benchmark (which retains its historical exact actual36 map29ff3025 and cold-count-only worker/index post37688dbd/8ecb9882). Its 169×128 unique healthy hit/tail/miss workload never exercises the admitted cap or a selected scope; it cannot characterize current selected36 F02/F03 bytes. Actual Apple correctness 52072311447 on 3×103 is already accepted, not rerun. New actual selected36 source map7063aa61, exact b0496c37/1a34d896 worker/index. Uses exact aggregate scope's reversible source chain, legacy cold-count-only slice as comparator and selected36 slice, identical previously verified synthetic parser adapter (supports both legacy open and actual new openSnapshot). Does not measure real format parser or UI.
+
+Same corpus bytes 169×128=21,632 paragraphs, 2,757,745 bytes, same old exact corpus text. Three alternating fresh-process pairs; each variant builds its own fresh DB and reconciles only 168 lexicographically later digest keys. Both long and short common literal healthy-all searches require first healthy book exact100. Add earlier complete 128 actual index rows without actor witness, no original change; actual raw cap100 earlier verified. Current selected expects100 later verified with unavailable1 on all scope and exact100 last book with unavailable0 on explicit selected-only scope. Legacy cold-count expects zero in both cases (wrong result): measured raw duration retained only with wrong-result label/no ratio. One actual positive excluded-only raw hit and both variants zero verified hit/unavailable1. All result bodies, revisions, keys, paragraphs and literal UTF16 offsets verified; exact 169 immutable originals and 128 contiguous source cache rows, actual parser setup count and no query reparses. Five monotonic hot-query samples per label per process, setup not timed, paired ratios only identical results. Not OS cold, real Files, optical/device, actual performance until successful Apple host. No manufactured timing.
+
+From exact repo root, offline:
+    python -B ci/f03-selected-cap-benchmark-draft/driver.py check --repo "$PWD"
+    python -B ci/f03-selected-cap-benchmark-draft/test_driver.py "$PWD"
+
+Future authorized Apple host only:
+    python -B ci/f03-selected-cap-benchmark-draft/driver.py run --repo "$PWD" --out /private/disjoint/f03-selected-result.json
+
+Exact 27.3/27C47 Apple arm64, two actual separately compiled source slices, bounded subprocess and full three paired reports only, private local output; no workflow/receiver/age/native activation. Future private transport and exact source pins require independent outer review. Offline results verify exact source assembly and synthetic report controls only. No actual Swift available locally.
