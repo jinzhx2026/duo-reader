@@ -1291,3 +1291,10 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 [Duo 运行时清单](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675)与[长 DOCX 编译预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841700)确已同时提交。DOCX 首轮获机并完成源码核对，SDK 设置阶段退出，未执行 XCTest 类型检查；不推断具体路径错误。仅修 SDK 物理路径和固定故障阶段后的 [DOCX V2](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619) 已排队，Duo 保留原队列，截至 07:05 两路都还没有分配第二台机器或任何模拟器通过。Duo 同台先查 27.3，确实缺失才看 27.2 专用 Duo 运行时；不装、不启动、不计原生验收。DOCX 只验独立 XCTest 源可否在准确 SDK 编译，不计正式导入、归架原句或录像。正式 App 和 main 未动。
 
 EPUB 第 8 段已从未改动的合成原件确认：跨章节后还有 8 段真实正文，保留末段原有顺序检查；只能证明样书结构，不证明实际视口。原片要同时覆盖关书前、真实归架重开后（不再滚动）的首个可读原句，不能复用旧第 16 段录像标记。
+
+### 2026-12-28 07:35 CST：公有 Mac 证据与下一轮
+
+- [Duo 27.3 库存检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675) 确实分配标准公有 ARM Mac；同机 Xcode 27.3/27C47 和 SDK 27.3 已核验，但未预装 iOS 27.3。仅确认同机可枚举专用 Duo 27.2/24B91016s，不等于已启动；不能据此降级折展或视觉验收。
+- [Duo 同机预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52189067241) 绑定提交 `d1506e951d555e0bc884aba00c77a3262edc4a2e`，只用标准免费 `xcode-27`。入队时无 runner、零步骤；待核对 source preflight、官方补装、准确 Duo 模型/系统、启动/bootstatus 及独立清理。没有产品操作或录屏。若取消于零步骤，记录未执行，不原样连发。
+- [DOCX SDK 修订预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619) 未获机，零步骤取消；不是 Swift 编译错误，不构成新 DOCX 验收。
+- EPUB 独立锚点改验第 8 段：原夹具不变；关书前和无滚动重开后首句都必须是同一精确原文，排除先前 7 段与阅读区相交并单独复核同次原速录屏。不复用旧第 16 段凭据。笔记原文离线核对已完成；18 个 Swift 字节和字符边界用例待运行。

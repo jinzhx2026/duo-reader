@@ -203,3 +203,10 @@ D01/E01/E04/E05 [合编 V3 52051379134](https://github.com/jinzhx2026/duo-reader
 
 
 合并后 PDF 的「按书选择排版」必须有双书证据：按 [混合 PDF 验收](PDF_MIXED_273_CASE.md#合并回归两本书的重排字号和页码互不串用) 导入两个不同合成原件，核对 A/B 独立原版选择、22/26 磅与不同页码，最后再核对两个原件未变。既有单书实测不算此项，和冷启动验收分开。
+
+### 2026-12-28 07:35 CST：公有 Mac 证据与下一轮
+
+- [Duo 27.3 库存检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675) 确实分配标准公有 ARM Mac；同机 Xcode 27.3/27C47 和 SDK 27.3 已核验，但未预装 iOS 27.3。仅确认同机可枚举专用 Duo 27.2/24B91016s，不等于已启动；不能据此降级折展或视觉验收。
+- [Duo 同机预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52189067241) 绑定提交 `d1506e951d555e0bc884aba00c77a3262edc4a2e`，只用标准免费 `xcode-27`。入队时无 runner、零步骤；待核对 source preflight、官方补装、准确 Duo 模型/系统、启动/bootstatus 及独立清理。没有产品操作或录屏。若取消于零步骤，记录未执行，不原样连发。
+- [DOCX SDK 修订预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619) 未获机，零步骤取消；不是 Swift 编译错误，不构成新 DOCX 验收。
+- EPUB 独立锚点改验第 8 段：原夹具不变；关书前和无滚动重开后首句都必须是同一精确原文，排除先前 7 段与阅读区相交并单独复核同次原速录屏。不复用旧第 16 段凭据。笔记原文离线核对已完成；18 个 Swift 字节和字符边界用例待运行。
