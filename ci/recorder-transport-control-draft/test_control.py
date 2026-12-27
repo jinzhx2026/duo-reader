@@ -1,6 +1,7 @@
 """Offline exact isolated source, transport strict gate and encrypted red synthetic tests."""
 import io,json,os,struct,tempfile,time,unittest,uuid,subprocess as sp
 from pathlib import Path
+from unittest.mock import patch
 import control as c,receipt
 REPO=Path.cwd().resolve();COMMIT=sp.check_output(['git','rev-parse','HEAD'],text=True).strip();R=receipt.configure(REPO,COMMIT)
 def put(root,n,b):
@@ -37,6 +38,23 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):c.analyze(REPO,root)
             put(root,'run.log',raw);phone=json.loads((root/'phone.json').read_bytes());phone['pixels']=[1,2];put(root,'phone.json',c.canonical(phone))
             with self.assertRaises(RuntimeError):c.analyze(REPO,root)
+    def test_native_lifecycle_exception_still_retains_private_red(self):
+        # No native invocation: force actual production lifecycle handler's first subprocess to fail.
+        with tempfile.TemporaryDirectory() as d:
+            work=Path(d).resolve()/'isolated'
+            with patch.object(c.sp,'check_output',side_effect=RuntimeError('synthetic first lifecycle command')), patch.object(c,'stage',wraps=lambda repo,w: self._isolated_failure_stage(w)):
+                out,result=c.run_native(REPO,work,Path('/uninvoked-generator'))
+            self.assertEqual(result['transport'],'fail');self.assertEqual(result['productAcceptance'],'not-evaluated');self.assertIn('lifecycle:RuntimeError',result['errors']);self.assertTrue((out/'diagnostic.json').exists())
+            R.failure(out,'lifecycle-incomplete',ValueError('synthetic'));stream=io.BytesIO();m=R.pack(out,stream,'1',COMMIT,reason='lifecycle-incomplete');self.assertIn(receipt.RET,m['files']);self.assertNotIn(c.STEM+'.mp4',m['files']);stream.seek(0);self.assertEqual(R.replay(REPO,stream,'1',COMMIT)['transport'],'fail')
+        with tempfile.TemporaryDirectory() as d:
+            work=Path(d).resolve()/'isolated'
+            with patch.object(c.sp,'check_output',side_effect=RuntimeError('synthetic lifecycle command')), patch.object(c,'stage',wraps=lambda repo,w: self._isolated_failure_stage(w,original=True)):
+                out,result=c.run_native(REPO,work,Path('/uninvoked-generator'))
+            self.assertEqual(result['transport'],'fail');original=(out/(c.STEM+'.mp4')).read_bytes();R.failure(out,'lifecycle-incomplete',ValueError('synthetic'));stream=io.BytesIO();m=R.pack(out,stream,'1',COMMIT,reason='lifecycle-incomplete');self.assertIn(c.STEM+'.mp4',m['files']);self.assertEqual((out/(c.STEM+'.mp4')).read_bytes(),original);stream.seek(0);self.assertEqual(R.replay(REPO,stream,'1',COMMIT)['transport'],'fail')
+    def _isolated_failure_stage(self,work,original=False):
+        work.mkdir(mode=0o700);out=work/'citation-proof';out.mkdir(mode=0o700)
+        if original:put(out,c.STEM+'.mp4',movie())
+        return out
     def test_actual_synthetic_age_red_worker_if_available(self):
         age=os.environ.get('EPUB16_TEST_AGE');keygen=os.environ.get('EPUB16_TEST_AGE_KEYGEN')
         if not age or not keygen:self.skipTest('local synthetic age unavailable')

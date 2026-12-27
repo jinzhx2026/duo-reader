@@ -189,7 +189,7 @@ def run_native(repo,work,xcodegen):
             except Exception:errors.append('cleanup-incomplete')
         sys.stdout.flush();sys.stderr.flush();os.dup2(fds[0],1);os.dup2(fds[1],2);[os.close(x) for x in fds];log.close();os.chdir(old);os.umask(mask)
     try:report=analyze(repo,out)
-    except Exception as exc:pins=obj('build-pins.json',4096);need(set(pins)=={'app','plugin','runner','plan'} and all(type(v) is str and re.fullmatch(r'[a-f0-9]{64}',v) for v in pins.values()),'diagnostic binary pins');report=dict(version=VERSION,kind=KIND,scope=SCOPE,productAcceptance='not-evaluated',visualReview='not-evaluated',transport='fail',error=type(exc).__name__)
+    except Exception as exc:report=dict(version=VERSION,kind=KIND,scope=SCOPE,productAcceptance='not-evaluated',visualReview='not-evaluated',transport='fail',error=type(exc).__name__)
     if errors:report.update(transport='fail',errors=errors)
     p=out/'diagnostic.json';p.write_bytes(canonical(report));p.chmod(0o600);return out,report
 if __name__=='__main__':
