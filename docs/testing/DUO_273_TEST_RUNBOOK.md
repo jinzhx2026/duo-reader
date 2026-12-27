@@ -10,7 +10,7 @@
 4. **原生接续按用例选入口。** D10 归档恢复正向用 `ci/archive-live-workflow-v7-draft/`（结构证据后还要私下复看原片）；A03 工具栏用 `ci/a03-decoder-preflight-workflow-draft/`（普通 iPhone 的独立 LTR/RTL 用例，不证明 Duo 折态）。发车前重核父提交、pin、唯一触发门槛、录屏/解码、严格清理和私有收件；复看同一次真实操作的原速未剪片段。通过一项后才接下一台，不能拿截图、编译或旧录像替代本次实操。
 5. **保留已验收边界，不回头重跑。** 合并到验证分支的 [TXT](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[DOCX](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[单书混合 PDF](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414) 和 [两次取消](https://github.com/jinzhx2026/duo-reader/actions/runs/51954966760) 已有普通 iPhone 27.3 对应的真实用例和原片。双书 PDF 的状态隔离/交叉重开、EPUB 非零原段重开同次合格原片、Duo 真机型折态仍独立待验。TXT 批注已有实操证据，原运行清理超时另记，不为改徽章重跑已证功能。
 
-**原生接续检查点（08:35）。** 唯一活跃 [A06 亮度冷启动 V3 52030298184](https://github.com/jinzhx2026/duo-reader/actions/runs/52030298184) 已分配；按真实控件反馈设置准确 82%，核冷重启实际读回、隔离设置、同次原片和清理，不改断言或直接写状态。旧 [52025005890](https://github.com/jinzhx2026/duo-reader/actions/runs/52025005890) 到 22 磅／薄荷和亮度 81%，没执行冷恢复。
+**原生接续检查点（09:05）。** [F05 星图出处选择 52035007041](https://github.com/jinzhx2026/duo-reader/actions/runs/52035007041) 是唯一已分配任务。预置样书只证明主题直接选出处的实际操作，不是 K2 两册真实 Files 导入。实测断言、同次原片、私下关键动作和清理分别核验。[A06 V3 52030298184](https://github.com/jinzhx2026/duo-reader/actions/runs/52030298184) 真实滑杆在 80%/87% 间切换，未到 82%，不能算冷启动恢复。当前候选 `ci/a06-precision-step-draft/` 新增可见 ±1% 按钮、沿用原存储；不重复旧坐标实验或放宽精确值。
 
 [EPUB 第 16 段短原片 52028090319](https://github.com/jinzhx2026/duo-reader/actions/runs/52028090319) 构建完成、初次 boot 命令返回成功，但 240 秒 `bootstatus -b` 超时；没有 UI／录像。先看 `ci/epub-targeted-boot-retry-draft/`：仅在旧命令组确实退出后对同一专用 UUID 做一次有界就绪等待，仍要求原机型、运行时和无安装核验，不能只凭列表就装 App。下次保持真实 Files、原件与 spine、归架前后不滚动、未剪原片、严格 PTS、私下关键动作和清理；历史 [51937457741](https://github.com/jinzhx2026/duo-reader/actions/runs/51937457741) 功能过但原片时间戳重复，不能合并证据。
 
