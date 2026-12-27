@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**双云 Mac 实际并行（20:45，UTC+8）。** Duo 主线 [PID 诊断 52109545858](https://github.com/jinzhx2026/duo-reader/actions/runs/52109545858)（`a50ea2e261eb4256cb5c57345bdaee4333fac1bb`）及独立队列 [E06 章节布局编译 52109817883](https://github.com/jinzhx2026/duo-reader/actions/runs/52109817883)（`e6cc0a10fb8b574008fbfd457546e73d837dbfc4`）同时完成 Mac 分配并在各自执行。每条队列至多一个实际运行和一个事先验证好的后续入口；不要反复向同一组堆排队作业或顶掉已有待运行作业。其余模块不用等待：文件格式与迁移、阅读与批注、权限与引用由独立代理各自准备下一轮真实用例，代码范围隔离，先验后组合。Duo 本用例仅在同机确证启动超时后观测所属 PID；E06 只编译不验界面。格式迁移 V3 [52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591) 官方补装 27.3 并复查通过，实际停在准确 Metal 缺项提示，未到 Files；下一版只补一次明确缺失的 Metal，原用例和时限不放宽。
+
 **批次检查点（20:35，UTC+8）。** 第二条免费 Mac 通道两批已过：[F04 引用回归 52102876876](https://github.com/jinzhx2026/duo-reader/actions/runs/52102876876)和 [D06 在途下载权限 52106802682](https://github.com/jinzhx2026/duo-reader/actions/runs/52106802682)。D06 实际 Apple Swift 四例检查了旧许可失效、文件获取后权限被撤销、受限不重试及健康正例；合成状态/传输不代替真实 OS、提供方、界面或持久化。两项宿主测试不重复。Duo [52105672720](https://github.com/jinzhx2026/duo-reader/actions/runs/52105672720)实际补齐 27.3、创建设备与 boot 成功，原 180 秒 `bootstatus` 超时，未构建或到铰链，清理确认。下一独立 PID 观察先核真实超时和同机身份，不重复相同折展或加时。[真实 Files 迁移 V2 52104086576](https://github.com/jinzhx2026/duo-reader/actions/runs/52104086576)获机但确认缺精确 27.3，未创建设备；[V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591)只在完整清单确认缺失时补装，已执行并传回同次回执，停止位置与实际迁移待授权核验，不能由诊断红灯推断失败阶段。E06 布局与 F04 独立组合保持待 Apple 编译，不误作 UI 或录像。
 
 **接续检查点（19:35，UTC+8）：分模块并行，原生云机串行。** 各方向独立维护候选、可复现用例和验收记录。仅共享免费 Mac 的原生/Apple 编译测试排队；源码审查、合成用例和下轮入口不等云机。每模块修订成组后及时做专项验收，不必等整项目。触及共享文件先核前件与冲突，合入前看[候选组合与发布门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)；不覆盖 `main`，不改变产品基线或录像要求。
