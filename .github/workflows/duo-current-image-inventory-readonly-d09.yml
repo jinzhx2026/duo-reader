@@ -1,0 +1,60 @@
+name: Duo current xcode-27 read-only image inventory
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-current-image-inventory-readonly-d09.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '8b0dad156990c5ebbcc05fc6c26656bb24f283a0' && github.event.head_commit.message == 'Observe current xcode-27 Duo runtime and device inventory without mutation [duo-current-image-inventory-readonly]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact source and observe read-only
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=setup
+          trap 'printf "DUO_IMAGE %s=blocked\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          tmp=$(mktemp -d "${RUNNER_TEMP:?}/duo-image-readonly.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"; git init -q repo; cd repo
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '8b0dad156990c5ebbcc05fc6c26656bb24f283a0'
+          test "$(git show -s --format=%B HEAD)" = 'Observe current xcode-27 Duo runtime and device inventory without mutation [duo-current-image-inventory-readonly]'
+          test "$(git diff --no-renames --name-status '8b0dad156990c5ebbcc05fc6c26656bb24f283a0' HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-current-image-inventory-readonly-d09.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-current-image-inventory-readonly-d09.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = '637'
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          git ls-tree -r HEAD -- ci/duo-current-image-inventory-readonly-draft | cmp - <(git ls-tree -r 8b0dad156990c5ebbcc05fc6c26656bb24f283a0 -- ci/duo-current-image-inventory-readonly-draft)
+          cat > ../pins <<'PINS'
+          7e1ee1ae89ddb23550f9252d0dcdd59145e293acf3b7d7071f30ff8276b6483f  ci/duo-current-image-inventory-readonly-draft/README.md
+          fecdaac185488f6f48977443529e842ed917baf099ee813933e166dd610bcb01  ci/duo-current-image-inventory-readonly-draft/readiness.py
+          c26b2ed73017d2ed7375072eda29cd65a48d947d3bb46dba574f955fa1fa3141  ci/duo-current-image-inventory-readonly-draft/reconnaissance.py
+          ec91cdee2873720df7d20eb2ba56a75df450aacc419894a0faf15244690d13f2  ci/duo-current-image-inventory-readonly-draft/test_reconnaissance.py
+          PINS
+          shasum -a 256 -c ../pins
+          (cd ci/duo-current-image-inventory-readonly-draft; python3 -B -m unittest -q)
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'DUO_IMAGE source-preflight=pass\n' >&3
+          phase=observer
+          rc=0
+          python3 -I -B ci/duo-current-image-inventory-readonly-draft/reconnaissance.py >&3 || rc=$?
+          exit "$rc"
