@@ -1,0 +1,11 @@
+# DOCX completion correction native adapter (dormant)
+
+Exact source freeze dfc33abc57c266d007bf0152577f257875720064/tree3e2ff871… and actual prior joint activation 8fe7590adc0fdedff1262916dce9e0383658c656/tree6347e903… run 52120284895 failed, target10 and row0 jointly visible throughout original60s. Same actual long 29-row Files route, joint visibility test SHA e39982fb… unchanged byte for byte, observed/requested record, original capture/decoder/PTS/XCTest/cleanup gates unchanged.
+
+run.py derives exact actual joint runner and inserts scope prepared after existing historical preparer, picker and joint test transform, then built immediately after existing xcodebuild build-for-testing, then strict-complete after actual original strict gate. Scope verifies exact actual frozen candidate + prior activation ancestry, eight exact generated input digests before/after; only PersonalShelf historical private pre55118168→post53d9fef0… changes; no formal repo modification. Exact private source marker contains schema, phase, source/actual refs and actual revalidated input map in existing encrypted run.log, not a claim compiled logic passed from hash alone. No changed gestures/time/recorder, no extra native build or actual dispatch. Existing prior runner and strict gate preserved byte-for-byte except three added source calls.
+
+Independent root receipt replay must first authenticate existing D09 encrypted receipt and exact new activation run/commit, original strict gate and device cleanup; then scope.classify(log,status) requires exact complete source marker order for actual pass, exact prefix only for failure. Distinct scoped classification complete-docx-long-restore-completion-structural (not visual/UI acceptance) or failed-docx-long-restore-completion-diagnostic; never relabel historical joint receipt. Private log only. Outer and authenticated receiver wiring still required; no activation.
+
+Offline:
+    PYTHONDONTWRITEBYTECODE=1 python -B ci/docx-restore-completion-native-draft/test_native.py "$PWD" -v
+Actual previous support.py prepare, picker and joint transform in detached temporary checkout, exact private correction and drift rejection; exact prior runner three inserts/Bash syntax; synthetic marker positive/negative controls only. No actual native/Swift/receipt.
