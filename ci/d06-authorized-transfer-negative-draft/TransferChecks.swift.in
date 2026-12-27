@@ -1,0 +1,141 @@
+import Foundation
+
+// Synthetic transfer boundary only. No URLSession, source URL, CoreLocation,
+// UserDefaults, actual CollectionStore, archive or provider operation.
+struct BookSource: Sendable {
+    let title: String
+    let site: String
+    let driver: TransferDriver
+}
+enum FixtureError: Error { case invariant }
+func require(_ value: @autoclosure () -> Bool, _ reason: String) throws {
+    guard value() else {
+        FileHandle.standardError.write(Data((reason + "\n").utf8))
+        throw FixtureError.invariant
+    }
+}
+actor TransferDriver {
+    let incoming: URL
+    let transient: Bool
+    let payload = Data([0x50, 0x4b, 0x03, 0x04, 0x44, 0x30, 0x36])
+    private var waiting: CheckedContinuation<Void, Never>?
+    private var calls = 0
+    init(incoming: URL, transient: Bool = false) { self.incoming = incoming; self.transient = transient }
+    func fetch(to url: URL) async throws {
+        calls += 1
+        try require(calls == 1, "Unexpected synthetic fetch/retry")
+        try require(url.deletingLastPathComponent() == incoming && url.lastPathComponent.hasPrefix(".")
+            && url.lastPathComponent.hasSuffix("-download.epub"), "Only actual generated hidden disposable leaf")
+        try payload.write(to: url, options: .withoutOverwriting)
+        await withCheckedContinuation { waiting = $0 }
+        if transient { throw URLError(.networkConnectionLost) }
+    }
+    func isWaiting() -> Bool { waiting != nil }
+    func count() -> Int { calls }
+    func release() throws {
+        guard let waiter = waiting else { throw FixtureError.invariant }
+        waiting = nil
+        waiter.resume()
+    }
+}
+
+@MainActor final class SyntheticCollectionStore {
+    let root: URL
+    var locked = false
+    var busy = false
+    var message: String?
+    var active = Set<IncomingAdmissionKey>()
+    var enqueued: [URL] = []
+    var drains = 0
+    init(root: URL) { self.root = root }
+    private func enqueue(_ url: URL, source: BookSource, admittedKey: IncomingAdmissionKey) {
+        // Probe only: records whether actual extracted method invoked admission;
+        // actual archive/manifest/import behavior intentionally not simulated.
+        precondition(IncomingAdmissionKey(url) == admittedKey)
+        precondition(source.title == "synthetic fixture" && source.site == "no network")
+        precondition(active.insert(admittedKey).inserted)
+        enqueued.append(url)
+    }
+    private func drain() { drains += 1 }
+    nonisolated private static func fetch(_ source: BookSource, to url: URL) async throws {
+        try await source.driver.fetch(to: url)
+    }
+__EXACT_DOWNLOAD__
+}
+
+@MainActor final class LiveSyntheticAuthorization {
+    var locator: SyntheticLocator
+    init(_ status: SyntheticAuthorizationStatus) { locator = Self.value(status) }
+    static func value(_ status: SyntheticAuthorizationStatus) -> SyntheticLocator {
+        SyntheticLocator(manager: SyntheticManager(authorizationStatus: status), country: "US",
+            checking: false, shop: "USA", online: true, shopReady: true,
+            generation: 7, session: 3, testingChanges: false)
+    }
+    func revoke(_ status: SyntheticAuthorizationStatus) {
+        // Only current synthetic status changes. Cached accepted country,
+        // session, generation and all other synthetic state remain identical.
+        locator = Self.value(status)
+    }
+}
+@main struct TransferChecks {
+    @MainActor static func main() async throws {
+        let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("d06-transfer-negative-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        func wait(_ condition: @escaping @MainActor () async -> Bool) async throws {
+            let deadline = ProcessInfo.processInfo.systemUptime + 10
+            while ProcessInfo.processInfo.systemUptime < deadline {
+                if await condition() { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            throw FixtureError.invariant
+        }
+        for name in ["denied-before-start", "denied-after-fetch", "restricted-before-retry", "healthy-control"] {
+            let dir = root.appendingPathComponent(name, isDirectory: true)
+            let incoming = dir.appendingPathComponent("Incoming", isDirectory: true)
+            try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
+            let sentinel = incoming.appendingPathComponent("unrelated.txt")
+            try Data("sentinel".utf8).write(to: sentinel, options: .withoutOverwriting)
+            let driver = TransferDriver(incoming: incoming, transient: name == "restricted-before-retry")
+            let source = BookSource(title: "synthetic fixture", site: "no network", driver: driver)
+            let store = SyntheticCollectionStore(root: dir)
+            let state = LiveSyntheticAuthorization(.authorizedWhenInUse)
+            guard let permit = state.locator.downloadPermit(system: "US") else { throw FixtureError.invariant }
+            try require(permit.scope == .us && state.locator.downloadEligibility(permit, system: "US") == .allowed, "actual current-source permit accepted")
+            if name == "denied-before-start" { state.revoke(.notDetermined) }
+            store.download(source) { state.locator.downloadEligibility(permit, system: "US") }
+            if name == "denied-before-start" {
+                let count = await driver.count()
+                try require(count == 0 && !store.busy && store.enqueued.isEmpty && store.drains == 0, "no fetch at denied entry")
+            } else {
+                try await wait { await driver.isWaiting() }
+                let files = try FileManager.default.contentsOfDirectory(atPath: incoming.path)
+                let hidden = files.filter { $0.hasPrefix(".") }
+                try require(hidden.count == 1 && files.count == 2 && store.busy && store.enqueued.isEmpty, "actual hidden stage only while transfer held")
+                if name == "denied-after-fetch" { state.revoke(.denied) }
+                if name == "restricted-before-retry" { state.revoke(.restricted) }
+                try await driver.release()
+                try await wait { !store.busy }
+                let count = await driver.count()
+                try require(count == 1 && store.drains == 1, "no second fetch and defer drained once")
+            }
+            var final = try FileManager.default.contentsOfDirectory(atPath: incoming.path)
+            final.sort()
+            let sentinelBytes = try Data(contentsOf: sentinel)
+            try require(sentinelBytes == Data("sentinel".utf8) && !final.contains(where: { $0.hasPrefix(".") }), "unrelated real leaf preserved and hidden cleanup")
+            if name == "healthy-control" {
+                try require(store.enqueued.count == 1 && store.active.count == 1 && final.count == 2, "healthy exact extracted move/admission")
+                let admitted = store.enqueued[0]
+                let bytes = try Data(contentsOf: admitted)
+                let expected = await driver.payload
+                try require(bytes == expected && final.contains(admitted.lastPathComponent) && !admitted.lastPathComponent.hasPrefix("."), "actual raw visible healthy fixture")
+            } else {
+                try require(final == ["unrelated.txt"] && store.enqueued.isEmpty && store.active.isEmpty, "permission-invalid transfer never visible/admitted")
+                try require(store.message == SourceDownloadEligibility.sourceChanged.notice, "actual permission-invalid notice rather than provider failure")
+                try require(state.locator.country == "US" && state.locator.generation == 7 && state.locator.session == 3, "unchanged cached synthetic state")
+            }
+        }
+        print("D06_EXTRACTED_CURRENT_AUTHORIZATION_TRANSFER_BOUNDARIES_OK")
+    }
+}

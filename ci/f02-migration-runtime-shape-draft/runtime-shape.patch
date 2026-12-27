@@ -1,0 +1,12 @@
+diff --git a/ci/f02-f03-migration-preflight-v2-draft/preflight.py b/ci/f02-f03-migration-preflight-v2-draft/preflight.py
+--- a/ci/f02-f03-migration-preflight-v2-draft/preflight.py
++++ b/ci/f02-f03-migration-preflight-v2-draft/preflight.py
+@@ -28,7 +28,7 @@
+    if 'end' not in record:record.update(error=error(exc),end=time.monotonic())
+    raise
+ def runtime(raw,h):
+- obj=h.obj(raw);rows=obj['runtimes'];s.need(type(rows) is list,'actual runtime array shape')
++ obj=h.obj(raw);rows=obj['runtimes'];s.need(type(rows) is list and all(type(r) is dict for r in rows),'actual runtime array shape')
+  hits=[r for r in rows if type(r) is dict and r.get('identifier')==h.RT]
+  # Keep exact existing strict availability/build/version gate; do not provision.
+  s.need(len(hits)==1,'expected exact iOS27.3 runtime missing or ambiguous')
