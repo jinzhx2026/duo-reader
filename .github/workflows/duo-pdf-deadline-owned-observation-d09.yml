@@ -1,0 +1,124 @@
+name: D09 PDF frozen synthetic deadline ownership observation only
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-deadline-owned-observation-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.event_name == 'push' &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '1d9fab721041789085da3ebcb704e5e8adada665' && github.event.head_commit.message == 'Observe frozen PDF deadline ownership and assertion categories [duo-pdf-deadline-owned-observation]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Observe only frozen synthetic deadline cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
+          export GIT_TERMINAL_PROMPT=0
+          cd "$(mktemp -d)"
+          git init -q
+          git -c core.hooksPath=/dev/null fetch --quiet --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c core.hooksPath=/dev/null checkout --quiet --detach FETCH_HEAD
+          test "$(git show -s --format=%P HEAD)" = "1d9fab721041789085da3ebcb704e5e8adada665"
+          test "$(git show -s --format=%B HEAD)" = "Observe frozen PDF deadline ownership and assertion categories [duo-pdf-deadline-owned-observation]"
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/duo-pdf-deadline-owned-observation-d09.yml')"
+          printf '%s\n' '128fb86e7a97e3914ec18216e8f2fc1f0ce0055f698126275387e4db1f830939  ci/native-deadline-draft/deadline.py' '483bfdbef420ff9907cc8f4758af7ad51c732d3310fd65554eca6493eb264323  ci/native-deadline-draft/test_deadline.py' | shasum -a 256 -c -
+          python3 -I -B - <<'PY'
+          import contextlib, errno, functools, io, os, platform, signal, sys, time, unittest
+          from pathlib import Path
+          root=Path.cwd()
+          assert sys.platform=='darwin' and platform.machine()=='arm64'
+          sys.path.insert(0,str(root/'ci/native-deadline-draft'))
+          import deadline as d
+          import test_deadline as cases
+          allow={
+           'test_cancellation_stops_active_but_allows_reserved_failure_cleanup',
+           'test_leader_term_exit_does_not_leave_same_group_descendant',
+           'test_term_ignoring_group_uses_kill_only_owned_group',
+          }
+          file=(root/'ci/native-deadline-draft/test_deadline.py').resolve()
+          source=file.read_text().splitlines()
+          assertions={
+           'self.assertEqual(r.state,"cancelled")':'cancel-state',
+           'self.assertEqual(r.state,"deadline")':'deadline-state',
+           'self.assertEqual(r.signals,("TERM","KILL"))':'signal-sequence',
+           'self.assertTrue(r.reaped)':'reaped',
+           'self.assertEqual(self.group("raise SystemExit(0)",cancel=flag).state,"cancelled")':'cancelled-before-launch',
+           'self.assertEqual(self.group("raise SystemExit(0)",cancel=flag,phase="cleanup").state,"completed")':'reserved-cleanup',
+           'self.assertIn(b"child ready",os.read(readfd,4096))':'child-ready-marker',
+           'self.assertEqual(os.read(readfd,4096),b"")':'pipe-eof',
+           'self.assertEqual(r,Result("deadline",-signal.SIGKILL,("TERM","KILL"),True))':'term-ignore-result',
+           'self.assertLess(time.monotonic()-start,1.5)':'control-time-bound',
+           'self.assertIsNone(unrelated.poll())':'control-unrelated-survived',
+          }
+          trace=[]; states=[]; current=None; started=0.0; select_count=0
+          def observe(field, category):
+           if current and len(trace)<240:
+            trace.append((current,round(time.monotonic()-started,3),field,category))
+          def exc_class(exc):
+           n=getattr(exc,'errno',None)
+           return {errno.ESRCH:'esrch',errno.ECHILD:'echild',errno.EPERM:'eperm',errno.EACCES:'eacces'}.get(n,'other-error')
+          def install(obj,name,classify):
+           real=getattr(obj,name)
+           @functools.wraps(real)
+           def wrapped(*a,**kw):
+            try: out=real(*a,**kw)
+            except OSError as exc:
+             observe(name,exc_class(exc));raise
+            if current:observe(name,classify(a,out))
+            return out
+           setattr(obj,name,wrapped)
+           return obj,name,real
+          def group_category(a,out):return 'owned' if out==a[0] else 'mismatch'
+          def signal_category(a,out):return {signal.SIGTERM:'term-attempt-success',signal.SIGKILL:'kill-attempt-success'}.get(a[1],'other')
+          def wait_category(a,out):return 'live-none' if out is None else 'zero-pid' if out.si_pid==0 else 'owned-exited' if out.si_pid==a[1] else 'other'
+          def result_category(a,out):
+           state=out.state if out.state in ('completed','failed','deadline','cancelled','unknown') else 'other'
+           seq={(): 'none',('TERM',):'term',('TERM','KILL'):'term-kill'}.get(out.signals,'other')
+           rc={None:'none',0:'zero',-signal.SIGTERM:'sigterm',-signal.SIGKILL:'sigkill'}.get(out.returncode,'other')
+           return state+','+seq+','+rc+','+('reaped' if out.reaped is True else 'not-reaped')
+          class Result(unittest.TestResult):
+           def startTest(self,t):
+            global current,started,select_count
+            current=t._testMethodName;started=time.monotonic();select_count=0;super().startTest(t)
+           def stopTest(self,t):
+            global current
+            super().stopTest(t);current=None
+           def addSuccess(self,t):states.append((current,'pass'))
+           def addSkip(self,t,reason):super().addSkip(t,'redacted');states.append((current,'skip'))
+           def addFailure(self,t,e):
+            super().addFailure(t,e)
+            tb=e[2]; label='other-assertion'
+            while tb:
+             if Path(tb.tb_frame.f_code.co_filename).resolve()==file:
+              line=source[tb.tb_lineno-1].strip()
+              if line=='self.assertTrue(select.select([readfd],[],[],1)[0])':
+               before=source[tb.tb_lineno].strip()
+               label='pipe-first-ready' if before.startswith('self.assertIn(') else 'pipe-eof-ready'
+              else:label=assertions.get(line,label)
+             tb=tb.tb_next
+            states.append((current,label))
+           def addError(self,t,e):super().addError(t,e);states.append((current,'os-error' if issubclass(e[0],OSError) else 'other-error'))
+          print('PDF_DEADLINE_OBSERVE_ENV',platform.python_implementation(),platform.python_version(),sys.platform,platform.machine(),flush=True)
+          hooks=[]
+          if d.supported():
+           hooks=[install(os,'waitid',wait_category),install(os,'getpgid',group_category),install(os,'killpg',signal_category),install(cases,'run_group',result_category)]
+          try:
+           with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+            result=Result();suite=unittest.TestSuite(cases.DeadlineTests(n) for n in sorted(allow));suite.run(result)
+          finally:
+           for obj,name,real in reversed(hooks):setattr(obj,name,real)
+          for name,elapsed,field,category in trace:print('PDF_DEADLINE_OBSERVE',name,elapsed,field,category,flush=True)
+          for name,category in states:print('PDF_DEADLINE_OBSERVE_CASE',name,category,flush=True)
+          print('PDF_DEADLINE_OBSERVE_COMPLETE',len(states),int(result.wasSuccessful()),flush=True)
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          PY
