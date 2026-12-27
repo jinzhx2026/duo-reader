@@ -4,11 +4,9 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（15:05，UTC+8）。** [Duo V7 52067485915](https://github.com/jinzhx2026/duo-reader/actions/runs/52067485915) 确认 27.3、Metal、启动后清单、构建和清理通过；首次同机屏幕枚举 40 秒超时，尚未走到展开观察点，零姿态行。[V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338) 仅仍证明同机稳定闭合 0° 时列得 LCD ID 1、LCD-1 ID 3；无展开、折回或录像。不要继续盲目延时。先检查 [独立只读显示身份入口](../../ci/duo-coredevice-display-readonly-draft/README.md)，只核对实际同一专用模拟器、显示身份与 JSON，不录制、不替代原生姿态检验。
+**接续检查点（15:35，UTC+8）。** [Duo CoreDevice V1 52072965887](https://github.com/jinzhx2026/duo-reader/actions/runs/52072965887) 在 27.3 专用模拟器上已取得准确的设备 UUID／硬件标识；用同一显式 UUID 查询，实际返回内置主屏 1398×2034 亮、副屏 2007×2853 熄灭。显示响应没有自带设备标识，未通过身份关联门槛，设备清理通过。当前唯一免费 Mac 作业 [V2 52075806185](https://github.com/jinzhx2026/duo-reader/actions/runs/52075806185)（提交 `7f3817c42770bb1f9fc11239ca2be95998a29584`）已分配并执行，前后分别核对返回的同一 UUID 与硬件标识，中间只执行一次显示查询，见[入口说明](../../ci/duo-coredevice-display-bracketed-v2-outer-draft/README.md)。从同次回执分别核身份、响应、耗时和清理，别复投；这不是铰链姿态、双屏录像或产品验收。早先 V7 `simctl io` 40 秒超时、本机 CoreDevice 帮助仅支持主屏录制的限制不变。
 
-[CoreDevice 安装工具帮助 52070227727](https://github.com/jinzhx2026/duo-reader/actions/runs/52070227727) 确认 `screenrecording` 支持指定主屏，明确不支持副／外接屏。帮助不证明模拟器已能录制，也不是 Duo 双屏备选。普通 iPhone 的独立录屏验证须先证实该设备与主屏可识别，再核原始时序及动作覆盖。
-
-[A03 正常启动 52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464) 已实际运行并传加密回执，停止位置与原片尚待核；不拿过去的合成几何通过替代。[F02/F03 宿主 V2 52072311447](https://github.com/jinzhx2026/duo-reader/actions/runs/52072311447) 的 Apple Swift 工作用例运行成功（激活 `0b9ce71593640b277b335b33a74f38ff71419ee7`，公开完成标记已核）；授权回执另核精确用例明细。V1 仍是 SDK 路径门禁失败。V2 不算产品 UI、录像或正式合入，也不必原样重跑。
+[D04 选中删除 52074370802](https://github.com/jinzhx2026/duo-reader/actions/runs/52074370802) 已过实际 Apple Swift 宿主测试：在临时合成目录只删选中项的文件，保留其他文件与记录。未在产品 UI／真实书库测试；下一步仅在独立合成书库做重开与失败回滚，不触碰用户书库。[F02/F03 两路径候选 52075026391](https://github.com/jinzhx2026/duo-reader/actions/runs/52075026391) 的整 App/Share/XCTest 编译流程回报 blocked，已有加密诊断，先核停止阶段，不覆盖[已经通过的三项宿主回归 52072311447](https://github.com/jinzhx2026/duo-reader/actions/runs/52072311447)，不宣称整 App 编译通过或正式合入。[A03 正常启动 52070687464](https://github.com/jinzhx2026/duo-reader/actions/runs/52070687464) 构建通过，专用设备创建后准备阶段超时；未到阅读或录像，具体命令未知，接续仅用[逐条命令诊断](../../ci/a03-normal-boot-trace-workflow-draft/README.md)。
 
 [独立录屏控制 52065943919](https://github.com/jinzhx2026/duo-reader/actions/runs/52065943919) 已完成：合成小应用的两段实际运动都有画面，1208 个原始样本时戳唯一、递增，独立全解码及设备清理通过；原片 39.13 秒，低于 43.782 秒要求，静止区间有较大采样间隔，终点静止不完整。此对照仅显示当前链路的静止段覆盖不足，不能解释全部 EPUB 异常或替代产品验收。
 
