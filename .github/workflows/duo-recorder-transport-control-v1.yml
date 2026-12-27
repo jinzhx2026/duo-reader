@@ -1,0 +1,208 @@
+name: Standalone native original recorder transport control (diagnostic only)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-recorder-transport-control-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'fbcdea85d7591d11a1c440d9e5efe2f243fe71b3' &&
+      github.event.head_commit.message == 'Observe standalone native original recorder transport control [duo-recorder-transport-control-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Verify and encrypt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/recorder-transport-control.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          transfer="$runner_temp/recorder-transport-control-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=fbcdea85d7591d11a1c440d9e5efe2f243fe71b3
+          test "$(git show -s --format=%P HEAD)" = "fbcdea85d7591d11a1c440d9e5efe2f243fe71b3"
+          # BEGIN PINNED BASELINE ANCESTRY
+          test "$(git rev-parse --verify HEAD~327)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse --verify HEAD~16)" = "2e56887ecb1f38668add467d597639defee0f10e"
+          git merge-base --is-ancestor 2e56887ecb1f38668add467d597639defee0f10e HEAD
+          test "$(git rev-parse --verify HEAD~15)" = "04c3432358d6cd2717ce492d5415764a160a8deb"
+          git merge-base --is-ancestor 04c3432358d6cd2717ce492d5415764a160a8deb HEAD
+          test "$(git rev-parse --verify HEAD~17)" = "207750b3958741bd0df1f4a4a2480ffc0af77223"
+          git merge-base --is-ancestor 207750b3958741bd0df1f4a4a2480ffc0af77223 HEAD
+          test "$(git rev-parse --verify HEAD~27)" = "ee6597b9023e0be69fea807902d612cfa8a812cf"
+          git merge-base --is-ancestor ee6597b9023e0be69fea807902d612cfa8a812cf HEAD
+          test "$(git rev-parse 2e56887ecb1f38668add467d597639defee0f10e^{tree})" = ae69c2832e9934d8a916efc7399949d29b573bed
+          test "$(git rev-parse 04c3432358d6cd2717ce492d5415764a160a8deb^{tree})" = 1a7a959b0725070f93b4bc1acd082e7b9dfb2a24
+          test "$(git rev-parse 207750b3958741bd0df1f4a4a2480ffc0af77223^{tree})" = 01d95d29179ded9d04ba890a580d80e4eb63556d
+          test "$(git rev-parse ee6597b9023e0be69fea807902d612cfa8a812cf^{tree})" = 1a1c07afcd17f34d28d1642a0a1dc1836188bb17
+          # END PINNED BASELINE ANCESTRY
+          test "$(git show -s --format=%B HEAD)" = 'Observe standalone native original recorder transport control [duo-recorder-transport-control-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t.github/workflows/duo-recorder-transport-control-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-recorder-transport-control-v1.yml | cut -d' ' -f1)" = 100644
+          test "$(git rev-parse HEAD:ci)" = "92f5f871f5c13c7bcfb9ee4a03ba8127ac483699"
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          cat > ../inputs <<'END'
+          1e16a813677389500ec67bbe1df368ba80efa81a165330efee5065afbb639cb3  .github/workflows/duo-epub16-prequit-original-v1.yml
+          e2df20636d07bce0d1dd515d9828457f9757dbb4238c1640f6fdb63c83e9ad96  .github/workflows/duo-native-pose-mapping-metal-v5-d09.yml
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          a174df0c6651ce4acf74746e671f0a91ca3a83c1ea12ebf4eedae3993c39f317  ci/archive-live-generated-v5-draft/structural.py
+          26c1b18067d9bb72f3fa4eaa1dc3d3bdd673bfe46a064f497d9d41b0d081c710  ci/cancel-decoder-preflight-draft/decoder.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          f5db230ec012cfdbefc1b6d76157f439039c723113970419a3acf06bb99a0d86  ci/duo-pose-metal-prefix-v5-draft/run.py
+          337a6ffffed3198f9dde1b31bddd7e1fa436251e604757e7c62ba4789d0aad05  ci/duo-pose-metal-toolchain-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          4f3cd1f2f0fafef3863c5d780db67e1d311487a19ffd2b61abea29011ec455a8  ci/epub-targeted-boot-receipt-draft/receipt.py
+          b85f478918d33d2093cd783e296c0a8d7e22691746c9b8439e87f0c9226dc9b4  ci/epub16-boundary-recovery-draft/capture.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          680ce0a8af7a6b59242e63ef64f63ba9dd4f687eaf8a08a362678a381cdce5ca  ci/pdf-deadline-outer-draft/outer.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          f5013087493d2329cbb1cda8a794f9a280184af0deddf770a19b1ab486f3acd1  ci/recorder-transport-control-draft/README.md
+          87261b10b9255d209aa64f183497fc854c153efdf37df8da41440c8a8174b201  ci/recorder-transport-control-draft/Surface.swift
+          e82472a0ce48ddb1d535e4dbef1ffa5049a7fd10e5bf858fc6e6a003d07a950a  ci/recorder-transport-control-draft/TransportTests.swift
+          6a4aec50ef875a7383250a75994be7e4dbca684cf70f558b27d245a83bebed3e  ci/recorder-transport-control-draft/control.py
+          e5abb591615748a742e786a83900fc5a11614ea6d7f70e3b95805ebe38156e6b  ci/recorder-transport-control-draft/pack_worker.py
+          9b374232c8504aeefda027622ff4faa488b7ef0ff160e9355d91eb60548f4386  ci/recorder-transport-control-draft/project.yml
+          b26ab5f0eaccfec832cb5041ed0571f2438feaa98539c666c0f02159c3a861fd  ci/recorder-transport-control-draft/receipt.py
+          7b04a8c534b97e6d85916733a78494d3cbfbbb4d359591573df492c2f7fafb3c  ci/recorder-transport-control-draft/run.py
+          f3505f212b4059b6ce4d358b015c1b5d91a9e2c09062e0b1f4d644c5bf5d026e  ci/recorder-transport-control-draft/test_control.py
+          8639f5d558ed984d9acd8a9d6b776e4b482abb3d1431ef1a75a0dbe0740e0724  ci/recorder-transport-outer-draft/README.md
+          15420b1e25b62aa77cbd490bb49d2d1215bb0dc79ae0fc3896584187a27891b2  ci/recorder-transport-outer-draft/generate.py
+          83496b02ac8411147e49d32fb957f3e105b95962cdba2ff3af00086c557f17cc  ci/recorder-transport-outer-draft/test_wiring.py
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          END
+          shasum -a 256 -c ../inputs
+          git ls-tree -r HEAD -- ci/recorder-transport-control-draft | cmp - <(git ls-tree -r 04c3432358d6cd2717ce492d5415764a160a8deb -- ci/recorder-transport-control-draft)
+          test -z "$(find ci/recorder-transport-control-draft ci/recorder-transport-outer-draft -type l -print)"
+          test -z "$(git status --short --untracked-files=all)"
+          export TMPDIR="$temp"
+          phase=SOURCE
+          python3 -B ci/recorder-transport-control-draft/control.py source --repo "$PWD" 3>&-
+          printf 'RECORDER TRANSPORT SOURCE OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import importlib.util, pathlib, subprocess as sp, sys, json, types
+          sys.path.insert(0,"ci")
+          import compile_inner_ticks as c
+          def load(path):
+              m=types.ModuleType("preflight");m.__file__=str(path)
+              exec(compile(path.read_bytes(),str(path),"exec"),m.__dict__);return m
+          c.xcode()
+          v5=load(pathlib.Path("ci/duo-pose-metal-prefix-v5-draft/run.py"))
+          old=pathlib.Path(v5.OLD)
+          metal=types.ModuleType("strict_metal");metal.__file__=str(old)
+          exec(compile(v5.derive(old.read_bytes()),str(old),"exec"),metal.__dict__)
+          def probe():
+              p=sp.run(metal.PROBE,timeout=metal.PROBE_TIMEOUT,capture_output=True,text=True)
+              return metal.metal_status(p.returncode,p.stdout,p.stderr)
+          state=probe()
+          if state=="missing":
+              sp.run(metal.INSTALL,timeout=metal.INSTALL_TIMEOUT,check=True)
+              state=probe()
+          if state!="ready":raise SystemExit(1)
+          # c.metal() includes broad fallback; use only its exact post-readiness probe.
+          sdk=["--sdk","iphonesimulator"]
+          c.run("xcrun","--no-cache",*sdk,"metal","--version")
+          c.run("xcrun",*sdk,"metal","--version")
+          pathlib.Path("../probe.metal").write_text("#include <metal_stdlib>\nusing namespace metal;\nkernel void probe(device uint *v [[buffer(0)]]) { v[0]=1u; }\n")
+          c.run("xcrun",*sdk,"metal","-c","-target","air64-apple-ios27.3-simulator","../probe.metal","-o","../probe.air")
+          c.run("xcrun",*sdk,"metallib","../probe.air","-o","../probe.metallib")
+          c.need(pathlib.Path("../probe.metallib").stat().st_size>0)
+          c.generator_fetch();c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=RUNTIME
+          python3 -I -B - 3>&- <<'PY'
+          import json,subprocess as sp,types,pathlib
+          path=pathlib.Path("ci/duo-pose-runtime-install-draft/run.py")
+          m=types.ModuleType("strict_runtime");m.__file__=str(path);exec(compile(path.read_bytes(),str(path),"exec"),m.__dict__)
+          def state():return m.runtime_state(json.loads(sp.check_output(m.LIST,timeout=45)))
+          result=state()
+          if result in ("missing","unavailable"):
+              sp.run(m.INSTALL,check=True,timeout=m.TIMEOUT);result=state()
+          if result!="ready":raise SystemExit(1)
+          PY
+          printf 'RUNTIME OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age age/age-keygen
+          test "$(../age/age --version)" = v1.3.1
+          phase=AGE_REGRESSIONS
+          env EPUB16_TEST_AGE="$temp/age/age" EPUB16_TEST_AGE_KEYGEN="$temp/age/age-keygen" python3 -B ci/recorder-transport-control-draft/test_control.py -v 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          phase=NATIVE
+          status=0
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 python3 -B ci/recorder-transport-control-draft/run.py --repo "$PWD" --work "$temp/diagnostic" --xcodegen "$temp/xcodegen-dist/xcodegen/bin/xcodegen" --cipher "$transfer/object.age" --age "$temp/age/age" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || status=$?
+          test "$status" = 0 || test "$status" = 1
+          if [[ "$status" == 1 ]]; then touch "$transfer/failed"; fi
+          phase=SEAL
+          digest="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$transfer/object.age" 3>&-)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          printf 'RECORDER TRANSPORT CIPHERTEXT SHA256 %s\n' "$digest" >&3
+          printf 'SEAL OK\n' >&3
+      - name: Transfer one ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: recorder-transport-control-v1-${{ github.run_id }}
+          path: ${{ runner.temp }}/recorder-transport-control-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve native and actual transfer outcome (visual review separate)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/recorder-transport-control-transfer-$GITHUB_RUN_ID/failed"
