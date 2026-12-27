@@ -1,0 +1,50 @@
+# DORMANT EXAMPLE ONLY -- DO NOT INSTALL UNDER .circleci or trigger.
+version: 2.1
+parameters:
+  run_pose:
+    type: boolean
+    default: false
+  expected_ci_sha:
+    type: string
+    default: ""
+jobs:
+  pose_map:
+    macos:
+      xcode: "27.3"
+    resource_class: m4pro.medium
+    parallelism: 1
+    environment:
+      POSE_PIPELINE_ID: << pipeline.id >>
+      POSE_REVISION: << pipeline.git.revision >>
+      POSE_TRIGGER: << pipeline.trigger.type >>
+      POSE_EVENT: << pipeline.event.name >>
+      POSE_EXPECTED_CI: << pipeline.parameters.expected_ci_sha >>
+    steps:
+      - checkout
+      - run:
+          name: Dormant guard (approved project and actual runner not installed)
+          command: |
+            echo "DORMANT_PROVIDER_ROUTE_NOT_AUTHORIZED" >&2
+            exit 78
+workflows:
+  manual_pose:
+    when:
+      and:
+        - << pipeline.parameters.run_pose >>
+        - equal: [api, << pipeline.trigger.type >>]
+        - equal: [api, << pipeline.event.name >>]
+        - equal: [ci-mac-27-3, << pipeline.git.branch >>]
+        - equal: [jinzhx2026, << pipeline.git.repo_owner >>]
+        - equal: [duo-cloud-ci, << pipeline.git.repo_name >>]
+        - equal: [<< pipeline.parameters.expected_ci_sha >>, << pipeline.git.revision >>]
+    jobs:
+      - authorize_pose:
+          type: approval
+      - pose_map:
+          requires:
+            - authorize_pose
+          filters:
+            branches:
+              only: ci-mac-27-3
+            tags:
+              ignore: /.*/
