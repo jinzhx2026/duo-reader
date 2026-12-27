@@ -1,0 +1,247 @@
+diff --git a/DuoReader/AtlasTopicSourceRoute.swift b/DuoReader/AtlasTopicSourceRoute.swift
+new file mode 100644
+--- /dev/null
++++ b/DuoReader/AtlasTopicSourceRoute.swift
+@@ -0,0 +1,79 @@
++import Foundation
++
++/// One ephemeral chooser for a concrete topic group. No quote, progress,
++/// annotations, model input or persistent store is part of this value.
++struct AtlasTopicSourceRoute: Identifiable {
++    struct Entry: Identifiable, Equatable {
++        let address: PageAddress
++        let bookTitle: String
++        var id: PageAddress { address }
++        var label: String {
++            let unit = address.book.hasPrefix("owned.") ? "段" : "页"
++            return "第 \(address.page + 1) \(unit)"
++        }
++        var accessibilityID: String { "atlas-topic-source-" + address.book + "-" + String(address.page) }
++    }
++
++    struct Book: Identifiable, Equatable {
++        let key: String
++        let title: String
++        let label: String
++        let entries: [Entry]
++        var id: String { key }
++    }
++
++    let id = UUID()
++    let root: String?
++    let topic: String
++    let selected: PageAddress
++    let books: [Book]
++
++    init?(topic: KnowledgeMap.Topic, root: String?, selected: PageAddress) {
++        guard !topic.name.isEmpty, topic.sources.count > 1 else { return nil }
++        var ordered: [String] = []
++        var entries: [String: [Entry]] = [:]
++        var titles: [String: String] = [:]
++        var addresses = Set<PageAddress>()
++        for source in topic.sources {
++            let address = source.address
++            guard !address.book.isEmpty, address.page >= 0, address.page < Int.max,
++                  !source.book.isEmpty, addresses.insert(address).inserted else { return nil }
++            if let title = titles[address.book] {
++                guard title.utf8.elementsEqual(source.book.utf8) else { return nil }
++            } else {
++                ordered.append(address.book)
++                titles[address.book] = source.book
++            }
++            entries[address.book, default: []].append(Entry(address: address, bookTitle: source.book))
++        }
++        guard addresses.contains(selected) else { return nil }
++        self.root = root
++        self.topic = topic.name
++        self.selected = selected
++        self.books = ordered.compactMap { key in
++            guard let title = titles[key], let rows = entries[key] else { return nil }
++            // Same visible titles must not collapse different storage keys.
++            // Number matching titles by key, independent of ranking/reordering.
++            let namesakes = ordered.filter { titles[$0] == title }.sorted()
++            let label: String
++            if namesakes.count > 1, let i = namesakes.firstIndex(of: key) {
++                label = title + "（同名藏书 \(i + 1)）"
++            } else { label = title }
++            return Book(key: key, title: title, label: label,
++                        entries: rows.sorted { $0.address.page < $1.address.page })
++        }
++    }
++
++    /// Resolve only the originally displayed semantic address in the actual
++    /// still-selected topic and group. A rank reorder may move the slot; a
++    /// deleted/moved/duplicate address, renamed book or stale group rejects.
++    func resolve(_ address: PageAddress, in current: KnowledgeMap.Topic,
++                 root currentRoot: String?) -> Int? {
++        guard root == currentRoot, topic.utf8.elementsEqual(current.name.utf8),
++              let choice = books.first(where: { $0.key == address.book })?.entries.first(where: { $0.address == address }),
++              Set(current.sources.map(\.address)).count == current.sources.count,
++              let offset = current.sources.firstIndex(where: { $0.address == address }),
++              current.sources[offset].book.utf8.elementsEqual(choice.bookTitle.utf8) else { return nil }
++        return offset
++    }
++}
+diff --git a/DuoReader/KnowledgeMap.swift b/DuoReader/KnowledgeMap.swift
+--- a/DuoReader/KnowledgeMap.swift
++++ b/DuoReader/KnowledgeMap.swift
+@@ -151,6 +151,28 @@
+         topics = Array(index.prefix(7))
+         links = Self.edges(among: topics)
+         takeaways = Self.extract(documents, scores: ranking)
++    }
++
++    // Scope text describes evidence, not completed reading. Imported rows
++    // are a sparse local candidate set, and note/bookmark-only fixed pages
++    // can appear before a committed visit. Neither changes reading progress.
++    static func offersWholeBook(_ books: [ReadingSource]) -> Bool {
++        guard books.count == 1, let book = books.first, book.paragraphIDs == nil else { return false }
++        return book.text.pages.indices.contains { !book.record.seen.contains($0) }
++    }
++
++    func scopeCaption(_ books: [ReadingSource], whole: Bool) -> String {
++        let fixed = books.count == 1 && books.first?.paragraphIDs == nil
++        if whole && fixed { return "全书 \(passages.count) 页" }
++        let candidateCaption = "阅读线索 \(passages.count) 条"
++        guard !books.contains(where: { $0.paragraphIDs != nil }) else { return candidateCaption }
++        // Reuse each record's value-semantic set; don't expand every seen
++        // address into a new graph-sized set on each caption refresh.
++        let visited = Dictionary(books.map { ($0.key, $0.record.seen) },
++                                 uniquingKeysWith: { $0.intersection($1) })
++        guard passages.allSatisfy({ visited[$0.address.book]?.contains($0.address.page) == true })
++        else { return candidateCaption }
++        return "已翻阅 \(passages.count) 页"
+     }
+ 
+     private static func edges(among visible: [Topic]) -> [Link] {
+diff --git a/DuoReader/StarAtlas.swift b/DuoReader/StarAtlas.swift
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -30,6 +30,9 @@
+     @State private var partnerIndex: Int?
+     @State private var showCard = false
+     @State private var showIndex = false
++    @State private var topicSourceChoice: AtlasTopicSourceRoute?
++    @State private var topicSourceRecheck = UUID()
++    @State private var topicSourceCheckScheduled = false
+     @State private var topicFilter: String?
+     @State private var trail = [AtlasFocus]()
+     private let closeLeaf: (() -> Void)?
+@@ -74,8 +77,7 @@
+ 
+     private var individual: Bool { sources.count == 1 }
+     private var hasUnseen: Bool {
+-        guard individual, let source = sources.first else { return false }
+-        return source.record.seen.count < source.text.pages.count
++        KnowledgeMap.offersWholeBook(sources)
+     }
+     private var title: String {
+         if individual { return sources.first?.title ?? "" }
+@@ -203,6 +205,23 @@
+                 showIndex = false
+             }
+         }
++        .sheet(item: $topicSourceChoice, onDismiss: {
++            if !topicSourceCheckScheduled { topicSourceRecheck = UUID() }
++            topicSourceCheckScheduled = false
++        }) { request in
++            AtlasTopicSources(route: request) { address in
++                defer {
++                    topicSourceCheckScheduled = true
++                    topicSourceRecheck = UUID()
++                    topicSourceChoice = nil
++                }
++                guard tab == .sky, graph.topics.indices.contains(selection),
++                      let next = request.resolve(address, in: graph.topics[selection], root: topicFilter)
++                else { return }
++                partnerIndex = nil
++                offset = next
++            }
++        }
+         .sheet(item: $editing) { draft in
+             let hit = draft.hit
+             ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix("owned.") ? "段" : "页",
+@@ -302,7 +321,7 @@
+                 VStack(alignment: .leading, spacing: 4) {
+                     Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                         .accessibilityIdentifier("atlas-title")
+-                    Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
++                    Text(evidence == nil ? "\(title)  ·  \(graph.scopeCaption(sources, whole: whole))" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
+                         .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
+                         .accessibilityIdentifier("atlas-scope")
+                 }
+@@ -440,6 +459,18 @@
+                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
+                 }
+             }
++            if citationStore != nil,
++               let request = AtlasTopicSourceRoute(topic: topic, root: topicFilter, selected: hit.address) {
++                Button {
++                    topicSourceCheckScheduled = false
++                    topicSourceChoice = request
++                } label: {
++                    Label("按书选择出处", systemImage: "books.vertical")
++                        .font(.subheadline).frame(minHeight: 44)
++                }
++                .foregroundStyle(palette.ice)
++                .accessibilityIdentifier("atlas-topic-sources")
++            }
+             checkedTopic(topic.name, [hit]) {
+                 if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
+                 sourceTitle(hit)
+@@ -448,6 +479,7 @@
+                     .accessibilityIdentifier("atlas-topic-quote")
+                 actions(hit, quote, subject: topic.name)
+             }
++            .id(topicSourceRecheck)
+         }
+         .padding(.horizontal, 16).padding(.vertical, 10)
+         .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+@@ -615,6 +647,47 @@
+ }
+ 
+ 
++// Only book identity and original page/paragraph numbers appear in this
++// sheet. The selected quote still renders through checkedTopic on return.
++private struct AtlasTopicSources: View {
++    let route: AtlasTopicSourceRoute
++    let choose: (PageAddress) -> Void
++    @Environment(\.dismiss) private var dismiss
++
++    var body: some View {
++        NavigationStack {
++            List {
++                ForEach(route.books) { book in
++                    Section(book.label) {
++                        ForEach(book.entries) { entry in
++                            Button { choose(entry.address) } label: {
++                                HStack {
++                                    Text(entry.label)
++                                    Spacer()
++                                    if entry.address == route.selected {
++                                        Image(systemName: "checkmark")
++                                            .accessibilityHidden(true)
++                                    }
++                                }
++                                .frame(minHeight: 44).contentShape(Rectangle())
++                            }
++                            .accessibilityAddTraits(entry.address == route.selected ? .isSelected : [])
++                            .accessibilityIdentifier(entry.accessibilityID)
++                        }
++                    }
++                }
++            }
++            .navigationTitle("选择主题出处")
++            .navigationBarTitleDisplayMode(.inline)
++            .toolbar {
++                ToolbarItem(placement: .cancellationAction) {
++                    Button("取消") { dismiss() }.accessibilityIdentifier("atlas-topic-sources-close")
++                }
++            }
++        }
++    }
++}
++
+ private struct TopicDirectory: View {
+     let topics: [KnowledgeMap.Topic]
+     let store: CollectionStore?

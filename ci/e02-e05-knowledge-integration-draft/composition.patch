@@ -1,0 +1,107 @@
+diff --git a/DuoReader/KnowledgeMap.swift b/DuoReader/KnowledgeMap.swift
+--- a/DuoReader/KnowledgeMap.swift
++++ b/DuoReader/KnowledgeMap.swift
+@@ -42,10 +42,14 @@
+         let subjects: [String]
+         let bookmarked: Bool
+         let annotation: ReadingAnnotation?
++        // Curated source text is available in full. Preserve its verified
++        // original note span, including a paragraph containing several sentences.
++        var fixedSourceOriginal: String? = nil
+         var important: Bool { annotation?.important == true }
+         var note: String { annotation?.text ?? "" }
+ 
+         var original: String {
++            if let fixedSourceOriginal { return fixedSourceOriginal }
+             if let annotation, lines.contains(annotation.quote) { return annotation.quote }
+             return lines.first ?? heading
+         }
+@@ -125,10 +129,16 @@
+                 let body = parts.count > 1 ? parts.dropFirst().joined(separator: "\n") : text
+                 let lines = Self.sentences(body)
+                 let terms = book.text.subjects.filter { body.contains($0) }
++                let annotation = record.notes[page]
++                // Only full curated source pages can prove a multi-sentence quote.
++                // Imported graph rows are bounded snapshots, not original text.
++                let fixedSourceOriginal: String? = book.paragraphIDs == nil && annotation != nil
++                    ? Self.literalAnnotationQuote(annotation?.quote, in: text) ?? lines.first ?? heading
++                    : nil
+                 documents.append(Passage(address: PageAddress(book: book.key, page: page),
+                                          book: book.title, heading: heading, lines: lines,
+                                          subjects: terms, bookmarked: record.bookmarks.contains(page),
+-                                         annotation: record.notes[page]))
++                                         annotation: annotation, fixedSourceOriginal: fixedSourceOriginal))
+             }
+         }
+         passages = documents
+@@ -153,6 +163,28 @@
+         takeaways = Self.extract(documents, scores: ranking)
+     }
+ 
++    // Scope text describes evidence, not completed reading. Imported rows
++    // are a sparse local candidate set, and note/bookmark-only fixed pages
++    // can appear before a committed visit. Neither changes reading progress.
++    static func offersWholeBook(_ books: [ReadingSource]) -> Bool {
++        guard books.count == 1, let book = books.first, book.paragraphIDs == nil else { return false }
++        return book.text.pages.indices.contains { !book.record.seen.contains($0) }
++    }
++
++    func scopeCaption(_ books: [ReadingSource], whole: Bool) -> String {
++        let fixed = books.count == 1 && books.first?.paragraphIDs == nil
++        if whole && fixed { return "全书 \(passages.count) 页" }
++        let candidateCaption = "阅读线索 \(passages.count) 条"
++        guard !books.contains(where: { $0.paragraphIDs != nil }) else { return candidateCaption }
++        // Reuse each record's value-semantic set; don't expand every seen
++        // address into a new graph-sized set on each caption refresh.
++        let visited = Dictionary(books.map { ($0.key, $0.record.seen) },
++                                 uniquingKeysWith: { $0.intersection($1) })
++        guard passages.allSatisfy({ visited[$0.address.book]?.contains($0.address.page) == true })
++        else { return candidateCaption }
++        return "已翻阅 \(passages.count) 页"
++    }
++
+     private static func edges(among visible: [Topic]) -> [Link] {
+         var edges = [Link]()
+         for a in visible.indices {
+@@ -162,6 +194,19 @@
+             }
+         }
+         return edges
++    }
++
++    // Verify against the unchanged full page, never normalized sentence joins.
++    // Match actual UTF-8 bytes and require both ends on Character boundaries;
++    // a partial composed Character or canonical equivalent is not the original.
++    private static func literalAnnotationQuote(_ quote: String?, in text: String) -> String? {
++        guard let quote, !quote.isEmpty else { return nil }
++        for start in text.indices where text[start...].utf8.starts(with: quote.utf8) {
++            guard let end = text.utf8.index(start, offsetBy: quote.utf8.count, limitedBy: text.utf8.endIndex),
++                  end == text.endIndex || text.indices.contains(end) else { continue }
++            return quote
++        }
++        return nil
+     }
+ 
+     /// Respect Chinese sentence endings and keep quotations literal.
+diff --git a/DuoReader/StarAtlas.swift b/DuoReader/StarAtlas.swift
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -74,8 +74,7 @@
+ 
+     private var individual: Bool { sources.count == 1 }
+     private var hasUnseen: Bool {
+-        guard individual, let source = sources.first else { return false }
+-        return source.record.seen.count < source.text.pages.count
++        KnowledgeMap.offersWholeBook(sources)
+     }
+     private var title: String {
+         if individual { return sources.first?.title ?? "" }
+@@ -302,7 +301,7 @@
+                 VStack(alignment: .leading, spacing: 4) {
+                     Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                         .accessibilityIdentifier("atlas-title")
+-                    Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
++                    Text(evidence == nil ? "\(title)  ·  \(graph.scopeCaption(sources, whole: whole))" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
+                         .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
+                         .accessibilityIdentifier("atlas-scope")
+                 }
