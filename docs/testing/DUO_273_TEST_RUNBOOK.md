@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**独立 CI 调度对照与 DOCX 终态（约 02:43，UTC+8）。** [独立 CI 补装 52154204952](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52154204952) `4fc9d76b` 为本轮唯一逻辑主线，位于既有 CI-only 仓库的新验证分支；相同免费 GitHub xcode-27、相同公开源码和 12 分钟同轮确认实际缺失才执行一次官方安装的判定，暂未获机。对照只换调度仓库，不是额外的云资源池，一轮也不能判定历史账号或仓库原因。CI 仓库 Codemagic 清单与 main 未改，原有 7 分钟免费余额保留。[正式长 DOCX 宿主编译 52152115615](https://github.com/jinzhx2026/duo-reader/actions/runs/52152115615) 获机前取消，没有编译或原生结果；源代码候选仍在，测试不降级或重复盲投，副线空出。当前仍没有新增产品 UI、Duo 折展或原片验收。
+
 **02:35（UTC+8）分配复查。** [Duo 官方补装 52150914903](https://github.com/jinzhx2026/duo-reader/actions/runs/52150914903) 在分配前取消，零步骤，根本未执行官方安装；不代表 27.3 安装失败。前一实际只读作业 52150197828 的准确 Xcode/SDK、Duo 类型、未预装运行时结论仍成立，仅限那台。[正式 DOCX 宿主编译 52152115615](https://github.com/jinzhx2026/duo-reader/actions/runs/52152115615) 当时仍在独立副队列且零步骤，保持不顶替；不是编译失败或实际测试。主线在核查有条件免费备选路由及分配证据，不能凭版本或队列结果改写旧证据。独立 02:00 简报已对帐并执行；03:00 是下一份。
 
 **Duo 官方补装与正式长 DOCX 编译并行预排（约 02:26，UTC+8）。** 主线 [Duo 补装复查 52150914903](https://github.com/jinzhx2026/duo-reader/actions/runs/52150914903) `ddef5d2a`，副线 [正式 DOCX 宿主编译 52152115615](https://github.com/jinzhx2026/duo-reader/actions/runs/52152115615) `0a4206a9`，当时都已索引、尚无设机步骤。补装严格确认缺失才执行一次官方步骤，不创建设备。DOCX 宿主编译使用正式产品 `1cede001` 原清单和 App/Share 源文件、只向临时克隆的既有测试目标新增唯一测试文件；对照生成的 App/Share/XCTest 源列表，使用通用 simulator SDK 的 build-for-testing，不启动运行时或执行 XCTest。两轮精确历史预检 1024 通过，512/256 前置拒绝。下一轮核实独立的分配/安装/编译，不能将编译当导入、原句位置或光学通过，不顶掉现有排队。
