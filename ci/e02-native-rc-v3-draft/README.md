@@ -46,3 +46,5 @@ Exact message:
     Verify actual E02 continuous Canvas note with exact RC prerequisites v3 [duo-e02-continuous-canvas-generated-rc-v3]
 Verify --verify-head EXACT_CHILD on same exact full parent.
 Root-only one free shared xcode-27; no native/push/activation here.
+
+Secondary prequeue uses the existing per-lane group `duo-f04-independent-host-273` and never cancels in progress. The workflow extends checked-out history and exact ancestor reserve to 1024 for the now-deeper verification branch. Original V2/V1 file pins, real UI calls, receipts and media gates stay unchanged. Exact local replay uses true 1024/512/256 depth.

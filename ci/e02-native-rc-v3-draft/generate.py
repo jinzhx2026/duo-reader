@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import setup
 DIR='ci/e02-native-rc-v3-draft';FILES=('README.md','generate.py','setup.py','test_setup.py','test_generate.py')
-OWN_PINS={'README.md':'d0732500ab0455367276572350492b650a96919180f43de37cad3188b62d8b3d','setup.py':'cd9079c7ae6d0f2b0cc72397c7eb5137d0823e538e7a86e90b418f037c0e820d','test_setup.py':'c663b04ee9c2979973afb0649f9cd92a01bac2145fe574792a72aa814c8fa283','test_generate.py':'347a7586aa585e68bf3f395c3b544b10d091133fd7c9f88d0a87da1b762be8d7'}
+OWN_PINS={'README.md':'061bda171d02f11cb42934a8849159b777911976126f44876ca29fa0225a9d19','setup.py':'cd9079c7ae6d0f2b0cc72397c7eb5137d0823e538e7a86e90b418f037c0e820d','test_setup.py':'c663b04ee9c2979973afb0649f9cd92a01bac2145fe574792a72aa814c8fa283','test_generate.py':'f01281ad5f0dbb3318171bc5f64e8cbcc56d0b6445c79529357f488b2fdbc979'}
 OLD_DIR='ci/e02-generated-workflow-draft';OLD=OLD_DIR+'/generate.py';OLD_FREEZE='60809a1d722c8ac40fde4351e8fe1af5db111162';OLD_TREE='4567d0affdafec0701dbf2c38fd0c3587386112a'
 OLD_PINS={'README.md':'83b1b9127f3bf46357da0de0a028294260961d12eaa49606575e44ef53f3f142','generate.py':'a78f40279dd359e095811222bafcbe8e8fd791e5f6750d9ea195f5266a242330','test_wiring.py':'011a734ea703e9cbf1453d286f65d8e7c5cccda8daf21649e3858d598fc87a99'}
 NEW='.github/workflows/duo-e02-continuous-canvas-generated-rc-v3.yml';MESSAGE='Verify actual E02 continuous Canvas note with exact RC prerequisites v3 [duo-e02-continuous-canvas-generated-rc-v3]'
@@ -18,13 +18,17 @@ def old(repo,parent):
  need(git(repo,'rev-parse',OLD_FREEZE+'^{tree}').decode().strip()==OLD_TREE,'exact historical V2 outer source');git(repo,'merge-base','--is-ancestor',OLD_FREEZE,parent)
  for n,h in OLD_PINS.items():
   p=repo/OLD_DIR/n;raw=p.read_bytes();need(p.resolve()==p and sha(raw)==h and raw==git(repo,'show',OLD_FREEZE+':'+OLD_DIR+'/'+n)==git(repo,'show',parent+':'+OLD_DIR+'/'+n),'exact old V2 outer input')
- m=types.ModuleType('e02_v2_original');m.__file__=str(repo/OLD);exec(compile((repo/OLD).read_bytes(),m.__file__,'exec'),m.__dict__);return m
+ m=types.ModuleType('e02_v2_original');m.__file__=str(repo/OLD);src=(repo/OLD).read_text()
+ # Extend only the three historical guard literals in the exact pinned V2 bytes.
+ src=once(src,"n+2+8<=512,'bounded depth512 insufficient'","n+2+8<=1024,'bounded depth1024 insufficient'",2)
+ src=once(src,"ns+2+8<=512 and SPAN_FREEZE","ns+2+8<=1024 and SPAN_FREEZE")
+ exec(compile(src,m.__file__,'exec'),m.__dict__);return m
 def render(repo,parent):
  repo=Path(repo).resolve();v=old(repo,parent);m=v.old(repo,parent);text=v.render(repo,parent);baseline=text;need(not m.entry(repo,parent,NEW) and not git(repo,'log','--format=%H',OLD_FREEZE+'..'+parent,'--',NEW),'fresh distinct successor path')
  refs={OLD_FREEZE:OLD_TREE,ACT:ACT_TREE,RUNTIME_ACT:RUNTIME_TREE};counts={}
  for r,t in refs.items():
   need(git(repo,'rev-parse',r+'^{tree}').decode().strip()==t,'exact prior real setup/source history');git(repo,'merge-base','--is-ancestor',r,parent);counts[r]=int(git(repo,'rev-list','--count',r+'..'+parent))+1
- need(max(counts.values())+8<512,'exact added ancestry reserve')
+ need(max(counts.values())+8<1024,'exact added ancestry reserve')
  own={n:sha(m.blob(repo,parent,DIR+'/'+n)) for n in FILES};need({n:own[n] for n in OWN_PINS}==OWN_PINS and m.blob(repo,parent,DIR+'/generate.py')==Path(__file__).read_bytes(),'exact committed new prerequisite package')
  added=m.folder(repo,parent,DIR,own);m.merge(added,setup.PINS)
  for p,h in added.items():need(sha(m.blob(repo,parent,p))==h,'exact additional source pin '+p)
@@ -43,6 +47,8 @@ def render(repo,parent):
  text=before+guards+a+''.join('          '+row+'\n' for row in rows)+b+mid+a2+''.join('          '+h+'  '+p+'\n' for p,h in sorted(pins.items()))+b2+tail
  for x,y,n in ((v.NEW,NEW,3),(v.MESSAGE,MESSAGE,2),('e02v2-native.','e02v3-native.',1),('e02v2-transfer-','e02v3-transfer-',4),('e02v2-failed-','e02v3-failed-',3),('e02-continuous-canvas-v2-${{ github.run_id }}','e02-continuous-canvas-v3-${{ github.run_id }}',1),('E02 V2 CIPHERTEXT','E02 V3 CIPHERTEXT',2),('E02 V2 NATIVE OUTCOME','E02 V3 NATIVE OUTCOME',1)):
   text=once(text,x,y,n)
+ text=once(text,'--depth=512','--depth=1024')
+ text=once(text,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
  text=once(text,'name: E02 actual curated Canvas note strict generated native source v2','name: E02 actual curated Canvas note exact RC prerequisites v3')
  anchor='          run_regression CLEAN git-status ';text=once(text,anchor,f'          run_regression E02-RC-SETUP {DIR}/test_setup.py python3 -I -B {DIR}/test_setup.py "$PWD" -q\n'+anchor)
  # Preserve every native and seal command; replace only pre-native setup gate.

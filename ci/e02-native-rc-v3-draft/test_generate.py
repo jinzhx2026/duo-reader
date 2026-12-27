@@ -31,10 +31,12 @@ class Tests(unittest.TestCase):
   old=g.old(self.repo,self.parent).render(self.repo,self.parent)
   def native(v):return v.split('          phase=NATIVE\n',1)[1].split('          phase=SEALED\n',1)[0]
   self.assertEqual(native(text),native(old).replace('E02 V2 NATIVE OUTCOME','E02 V3 NATIVE OUTCOME'))
-  job=yaml.safe_load(text)['jobs']['verify'];run=job['steps'][0]['run']
+  wf=yaml.safe_load(text);job=wf['jobs']['verify'];run=job['steps'][0]['run']
+  self.assertEqual(wf['concurrency'],{'group':'duo-f04-independent-host-273','cancel-in-progress':False});self.assertEqual(wf['permissions'],{})
+  self.assertIn('github.event.repository.private == false',job['if'])
   self.assertEqual(job['runs-on'],'xcode-27');self.assertEqual(job['timeout-minutes'],120)
   for phase in ('toolchain','metal','generator','runtime'):self.assertIn(g.DIR+'/setup.py '+phase,run)
-  self.assertIn('E02-RC-SETUP',run);self.assertIn('--depth=512',run)
+  self.assertIn('E02-RC-SETUP',run);self.assertIn('--depth=1024',run)
   self.assertNotIn('-downloadPlatform',run);self.assertNotIn('-downloadComponent',run)
   self.assertIn('e02-generated-span-draft/span.py shell run.sh',run);self.assertIn('e02-generated-span-draft/span.py shell seal.sh',run)
   self.assertEqual(job['steps'][1]['with']['path'],'${{ runner.temp }}/e02v3-transfer-${{ github.run_id }}/object.age')
@@ -52,9 +54,9 @@ class Tests(unittest.TestCase):
   fake=self.top/'fake';fake.mkdir();sent=self.top/'SENTINEL'
   for name in ('xcrun','xcodebuild','swiftc','simctl','age','curl','xcodegen'):
    x=fake/name;x.write_text("#!/bin/sh\ntouch '"+str(sent)+"'\nexit 97\n");x.chmod(0o700)
-  for depth in (512,256):
+  for depth in (1024,512,256):
    with self.subTest(depth=depth),tempfile.TemporaryDirectory(dir=real) as d:
     env=dict(os.environ,RUNNER_TEMP=d,GITHUB_SHA=head,GITHUB_RUN_ID='123',TMPDIR=str(alias),PATH=str(fake)+':'+os.environ['PATH']);env.pop('RUNNER_DEBUG',None)
-    out=sp.run(['bash','-c',script.replace('--depth=512','--depth='+str(depth))],env=env,text=True,capture_output=True,timeout=480)
-    self.assertEqual(out.returncode==0,depth==512,out.stdout+out.stderr);self.assertEqual('E02 SOURCE REGRESSIONS OK' in out.stdout,depth==512);self.assertFalse(sent.exists())
+    out=sp.run(['bash','-c',script.replace('--depth=1024','--depth='+str(depth))],env=env,text=True,capture_output=True,timeout=480)
+    self.assertEqual(out.returncode==0,depth==1024,out.stdout+out.stderr);self.assertEqual('E02 SOURCE REGRESSIONS OK' in out.stdout,depth==1024);self.assertFalse(sent.exists())
 if __name__=='__main__':unittest.main()
