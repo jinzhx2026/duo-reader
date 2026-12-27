@@ -1,0 +1,225 @@
+import Foundation
+import Darwin
+
+// Synthetic in-memory dependencies only, no actual app catalog or defaults.
+struct OwnedVolume: Equatable {
+    let id: String
+    let title: String
+    let file: String
+    let jacketURL: URL
+    var storageKey: String { "owned." + id }
+}
+struct RemovedVolume {
+    let book: OwnedVolume
+    var id: String { book.id }
+}
+struct ProbeIndex {
+    var volumes: [OwnedVolume]
+    var removed: [RemovedVolume]
+    var bin: [RemovedVolume] { removed }
+}
+final class KeyProbe {
+    var values: [String: String] = [:]
+    var removals: [String] = []
+    var onRemove: ((String) -> Void)?
+    func removeObject(forKey key: String) {
+        onRemove?(key)
+        removals.append(key)
+        values.removeValue(forKey: key)
+    }
+}
+enum SyntheticDefaults { static let standard = KeyProbe() }
+func leafExists(_ file: URL) -> Bool {
+    var info = stat()
+    return file.withUnsafeFileSystemRepresentation { path in
+        guard let path else { return false }
+        return Darwin.lstat(path, &info) == 0
+    }
+}
+func mode(_ file: URL, _ permission: mode_t) -> Int32 {
+    file.withUnsafeFileSystemRepresentation { path in
+        guard let path else { return -1 }
+        return Darwin.chmod(path, permission)
+    }
+}
+struct SaveEvent: Equatable {
+    let bin: [String]
+    let originalPresent: Bool
+    let keyCalls: Int
+    let accepted: Bool
+}
+final class PurgeHarness {
+    // Lexically shadows Foundation.UserDefaults. This is the ONLY defaults
+    // target reachable from the exact extracted function below.
+    typealias UserDefaults = SyntheticDefaults
+    let root: URL
+    let selectedOriginal: URL
+    var index: ProbeIndex
+    var busy = false
+    var recovering = false
+    var message: String?
+    var saves: [SaveEvent] = []
+    var failSaves: Set<Int> = []
+    init(root: URL, selected: OwnedVolume, surviving: OwnedVolume) {
+        self.root = root
+        self.selectedOriginal = root.appendingPathComponent(selected.file)
+        index = ProbeIndex(volumes: [surviving], removed: [RemovedVolume(book: selected)])
+    }
+    func url(_ book: OwnedVolume) -> URL { root.appendingPathComponent(book.file) }
+    // Model the manifest publication call and acceptance/failure, not disk I/O.
+    func change(_ edit: (inout ProbeIndex) -> Void) -> Bool {
+        var next = index
+        edit(&next)
+        let accepted = !failSaves.contains(saves.count + 1)
+        saves.append(SaveEvent(bin: next.bin.map(\.id), originalPresent: leafExists(selectedOriginal),
+                               keyCalls: UserDefaults.standard.removals.count, accepted: accepted))
+        if accepted { index = next }
+        return accepted
+    }
+// EXACT_PURGE_REGION
+}
+
+@main
+enum D04PurgeLeafCheck {
+    struct Case {
+        let root: URL
+        let originals: URL
+        let a: OwnedVolume
+        let b: OwnedVolume
+        let harness: PurgeHarness
+        var aURL: URL { originals.appendingPathComponent(a.file) }
+        var bURL: URL { originals.appendingPathComponent(b.file) }
+    }
+    static let fm=FileManager.default
+    static let aID=String(repeating:"a",count:64), bID=String(repeating:"b",count:64)
+    static func bytes(_ text:String)->Data { Data(text.utf8) }
+    static func requireBytes(_ file:URL,_ text:String) throws {
+        let content=try Data(contentsOf:file);precondition(content==bytes(text))
+    }
+    static func keyNames(_ book:OwnedVolume)->[String] {
+        [book.storageKey+".paragraph",book.storageKey+".pdf-v1",book.storageKey]
+    }
+    static func make(_ parent:URL,_ name:String) throws -> Case {
+        let root=parent.appendingPathComponent(name,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        let originals=root.appendingPathComponent("originals",isDirectory:true)
+        let jackets=root.appendingPathComponent("jackets",isDirectory:true)
+        try fm.createDirectory(at:originals,withIntermediateDirectories:false)
+        try fm.createDirectory(at:jackets,withIntermediateDirectories:false)
+        let a=OwnedVolume(id:aID,title:"Synthetic A",file:aID+".txt",jacketURL:jackets.appendingPathComponent(aID+".jpg"))
+        let b=OwnedVolume(id:bID,title:"Synthetic B",file:bID+".txt",jacketURL:jackets.appendingPathComponent(bID+".jpg"))
+        try bytes("independent B original").write(to:originals.appendingPathComponent(b.file))
+        try bytes("independent B jacket").write(to:b.jacketURL)
+        let keys=SyntheticDefaults.standard
+        keys.onRemove=nil;keys.removals=[]
+        keys.values=Dictionary(uniqueKeysWithValues:(keyNames(a)+keyNames(b)).map { ($0,$0) })
+        return Case(root:root,originals:originals,a:a,b:b,harness:PurgeHarness(root:originals,selected:a,surviving:b))
+    }
+    static func checkB(_ c:Case) throws {
+        precondition(c.harness.index.volumes == [c.b])
+        for key in keyNames(c.b) { precondition(SyntheticDefaults.standard.values[key]==key) }
+        try requireBytes(c.bURL,"independent B original")
+        try requireBytes(c.b.jacketURL,"independent B jacket")
+    }
+    static func expectSuccess(_ c:Case,_ present:Bool) throws {
+        let keys=SyntheticDefaults.standard
+        keys.onRemove={ _ in precondition(!leafExists(c.aURL) && c.harness.index.bin.isEmpty) }
+        defer { keys.onRemove=nil }
+        precondition(c.harness.purge(c.a))
+        precondition(!leafExists(c.aURL) && c.harness.index.bin.isEmpty)
+        precondition(c.harness.saves == [SaveEvent(bin:[],originalPresent:present,keyCalls:0,accepted:true)])
+        precondition(keys.removals==keyNames(c.a) && keyNames(c.a).allSatisfy { keys.values[$0]==nil })
+        precondition(c.harness.message=="已永久删除《Synthetic A》的本机副本")
+        try checkB(c)
+    }
+    static func expectRollback(_ c:Case) throws {
+        precondition(!c.harness.purge(c.a))
+        precondition(c.harness.index.bin.map(\.id)==[c.a.id] && leafExists(c.aURL))
+        precondition(c.harness.saves == [
+            SaveEvent(bin:[],originalPresent:true,keyCalls:0,accepted:true),
+            SaveEvent(bin:[c.a.id],originalPresent:true,keyCalls:0,accepted:true)
+        ])
+        precondition(SyntheticDefaults.standard.removals.isEmpty)
+        for key in keyNames(c.a) { precondition(SyntheticDefaults.standard.values[key]==key) }
+        precondition(c.harness.message=="未能删除本机文件，请重试。")
+        try checkB(c)
+    }
+
+    static func main() throws {
+        let root=fm.temporaryDirectory.appendingPathComponent("D04PurgeLeaf-"+UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        defer { try? fm.removeItem(at:root) } // sole fresh, owned synthetic root
+        do {
+            let c=try make(root,"original-directory")
+            try fm.createDirectory(at:c.aURL,withIntermediateDirectories:false)
+            let sentinel=c.aURL.appendingPathComponent("other-content")
+            try bytes("do not recur").write(to:sentinel)
+            try bytes("selected A jacket").write(to:c.a.jacketURL)
+            try expectRollback(c)
+            try requireBytes(sentinel,"do not recur")
+            try requireBytes(c.a.jacketURL,"selected A jacket")
+        }
+        do {
+            let c=try make(root,"jacket-directory")
+            try bytes("selected A original").write(to:c.aURL)
+            try fm.createDirectory(at:c.a.jacketURL,withIntermediateDirectories:false)
+            let sentinel=c.a.jacketURL.appendingPathComponent("other-cache")
+            try bytes("do not recur cache").write(to:sentinel)
+            try expectSuccess(c,true)
+            try requireBytes(sentinel,"do not recur cache")
+        }
+        do {
+            let c=try make(root,"valid-leaves")
+            try bytes("selected A original").write(to:c.aURL)
+            try bytes("selected A jacket").write(to:c.a.jacketURL)
+            try expectSuccess(c,true)
+            precondition(!leafExists(c.a.jacketURL))
+        }
+        do {
+            let c=try make(root,"missing")
+            try expectSuccess(c,false)
+            precondition(!leafExists(c.a.jacketURL))
+        }
+        do {
+            let c=try make(root,"dangling")
+            let missing=c.root.appendingPathComponent("absent")
+            try fm.createSymbolicLink(at:c.aURL,withDestinationURL:missing)
+            try fm.createSymbolicLink(at:c.a.jacketURL,withDestinationURL:missing)
+            precondition(leafExists(c.aURL) && leafExists(c.a.jacketURL) && !fm.fileExists(atPath:c.aURL.path))
+            try expectSuccess(c,true)
+            precondition(!leafExists(c.a.jacketURL) && !leafExists(missing))
+        }
+        do {
+            let c=try make(root,"links-to-B")
+            try fm.createSymbolicLink(at:c.aURL,withDestinationURL:c.bURL)
+            try fm.createSymbolicLink(at:c.a.jacketURL,withDestinationURL:c.b.jacketURL)
+            try expectSuccess(c,true)
+            precondition(!leafExists(c.a.jacketURL))
+            try checkB(c)
+        }
+        do {
+            let c=try make(root,"manifest-fail")
+            try bytes("A retained").write(to:c.aURL)
+            try bytes("A jacket retained").write(to:c.a.jacketURL)
+            c.harness.failSaves=[1]
+            precondition(!c.harness.purge(c.a))
+            precondition(c.harness.saves==[SaveEvent(bin:[],originalPresent:true,keyCalls:0,accepted:false)])
+            precondition(c.harness.index.bin.map(\.id)==[c.a.id] && SyntheticDefaults.standard.removals.isEmpty)
+            try requireBytes(c.aURL,"A retained");try requireBytes(c.a.jacketURL,"A jacket retained");try checkB(c)
+        }
+        do {
+            let c=try make(root,"permission")
+            try bytes("A permission retained").write(to:c.aURL)
+            try bytes("A jacket permission retained").write(to:c.a.jacketURL)
+            // Non-root free runner only. Never silently skip the real permission test.
+            precondition(Darwin.geteuid() != 0)
+            precondition(mode(c.originals,0o500)==0)
+            defer { _=mode(c.originals,0o700) }
+            try expectRollback(c)
+            try requireBytes(c.aURL,"A permission retained")
+            try requireBytes(c.a.jacketURL,"A jacket permission retained")
+            precondition(mode(c.originals,0o700)==0)
+        }
+        print("D04_EXTRACTED_PURGE_REAL_LEAF_SYNTHETIC_ROLLBACK_OK")
+    }
+}
