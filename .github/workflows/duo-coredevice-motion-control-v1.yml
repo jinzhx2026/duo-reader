@@ -1,0 +1,307 @@
+name: CoreDevice ordinary phone synthetic motion transport (not a product pass)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-coredevice-motion-control-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'ea85c8ffa0590d51e3b5b9dd81b0052b812b42b6' &&
+      github.event.head_commit.message == 'Observe ordinary phone CoreDevice synthetic motion transport [duo-coredevice-motion-control-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Read-only diagnostic and encrypt fail receipt
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/coredevice-motion-control.XXXXXXXX")"
+          export TMPDIR="$temp"
+          test "$(cd "$temp" && pwd -P)" = "$temp"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          cd "$temp"
+          mkdir -m 700 "$runner_temp/coredevice-motion-control-transfer-$GITHUB_RUN_ID"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=ea85c8ffa0590d51e3b5b9dd81b0052b812b42b6
+          test "$(git show -s --format=%P HEAD)" = "ea85c8ffa0590d51e3b5b9dd81b0052b812b42b6"
+          test "$(git rev-parse --verify HEAD~437)" = "1cede001a6f0767e31b81f4980e47b206ff31c60"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-parse --verify HEAD~93)" = "988aa48ac6b5c6816d5d5c89118cef7ad328257a"
+          git merge-base --is-ancestor 988aa48ac6b5c6816d5d5c89118cef7ad328257a HEAD
+          test "$(git rev-parse --verify HEAD~60)" = "b4c541907208512c46d2cf8b7443b64dff3ca5bd"
+          git merge-base --is-ancestor b4c541907208512c46d2cf8b7443b64dff3ca5bd HEAD
+          test "$(git rev-parse --verify HEAD~70)" = "4cea0e6ed3ce29c52da06344fbae888441726473"
+          git merge-base --is-ancestor 4cea0e6ed3ce29c52da06344fbae888441726473 HEAD
+          test "$(git rev-parse --verify HEAD~90)" = "7ab7c7e8d523dcbd3c304a4416cbb45b8776287e"
+          git merge-base --is-ancestor 7ab7c7e8d523dcbd3c304a4416cbb45b8776287e HEAD
+          test "$(git rev-parse --verify HEAD~81)" = "8b7d50238355bec276d8406e0c131e3f0290c5e0"
+          git merge-base --is-ancestor 8b7d50238355bec276d8406e0c131e3f0290c5e0 HEAD
+          test "$(git rev-parse --verify HEAD~173)" = "b405274151e4feedc1422c8e2b6cad46767952de"
+          git merge-base --is-ancestor b405274151e4feedc1422c8e2b6cad46767952de HEAD
+          test "$(git rev-parse --verify HEAD~96)" = "46f06e5fd588c8d586022578e043bd2991af0885"
+          git merge-base --is-ancestor 46f06e5fd588c8d586022578e043bd2991af0885 HEAD
+          test "$(git rev-parse --verify HEAD~50)" = "d601106a39f347e021070263860492222286c78d"
+          git merge-base --is-ancestor d601106a39f347e021070263860492222286c78d HEAD
+          test "$(git rev-parse --verify HEAD~42)" = "8d295cb83805a06a1823a984781165502069bf05"
+          git merge-base --is-ancestor 8d295cb83805a06a1823a984781165502069bf05 HEAD
+          test "$(git rev-parse --verify HEAD~36)" = "4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd"
+          git merge-base --is-ancestor 4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd HEAD
+          test "$(git rev-parse --verify HEAD~30)" = "adc092966d77a78212baa4b13c65c9a9cac9997e"
+          git merge-base --is-ancestor adc092966d77a78212baa4b13c65c9a9cac9997e HEAD
+          test "$(git rev-parse --verify HEAD~126)" = "2e56887ecb1f38668add467d597639defee0f10e"
+          git merge-base --is-ancestor 2e56887ecb1f38668add467d597639defee0f10e HEAD
+          test "$(git rev-parse --verify HEAD~125)" = "04c3432358d6cd2717ce492d5415764a160a8deb"
+          git merge-base --is-ancestor 04c3432358d6cd2717ce492d5415764a160a8deb HEAD
+          test "$(git rev-parse --verify HEAD~127)" = "207750b3958741bd0df1f4a4a2480ffc0af77223"
+          git merge-base --is-ancestor 207750b3958741bd0df1f4a4a2480ffc0af77223 HEAD
+          test "$(git rev-parse --verify HEAD~137)" = "ee6597b9023e0be69fea807902d612cfa8a812cf"
+          git merge-base --is-ancestor ee6597b9023e0be69fea807902d612cfa8a812cf HEAD
+          test "$(git rev-parse --verify HEAD~17)" = "9a40e310ed789c34e805f8b41a14964b6806146c"
+          git merge-base --is-ancestor 9a40e310ed789c34e805f8b41a14964b6806146c HEAD
+          test "$(git rev-parse --verify HEAD~110)" = "3784b411dd9d6a6ae04d804b1f2845148e300f97"
+          git merge-base --is-ancestor 3784b411dd9d6a6ae04d804b1f2845148e300f97 HEAD
+          test "$(git rev-parse --verify HEAD~4)" = "ee0431b35c06974606e1031fd65309875562e614"
+          git merge-base --is-ancestor ee0431b35c06974606e1031fd65309875562e614 HEAD
+          test "$(git rev-parse 988aa48ac6b5c6816d5d5c89118cef7ad328257a^{tree})" = 72438c45ef76c08b77fa4d89682ff2d5b04259a1
+          test "$(git rev-parse b4c541907208512c46d2cf8b7443b64dff3ca5bd^{tree})" = 3accafd296e1d087ce3fc759d7706c20a07622d0
+          test "$(git rev-parse 4cea0e6ed3ce29c52da06344fbae888441726473^{tree})" = 2dbe68af2276e328825a814b0ad7fe7e90799ad3
+          test "$(git rev-parse 7ab7c7e8d523dcbd3c304a4416cbb45b8776287e^{tree})" = 04f1211f9ce54167d827a585279dbea57415e2cb
+          test "$(git rev-parse 8b7d50238355bec276d8406e0c131e3f0290c5e0^{tree})" = eae77d9ad98063bd2a9f0e88f5f5b69f57ff45ce
+          test "$(git rev-parse b405274151e4feedc1422c8e2b6cad46767952de^{tree})" = fb3c6522f9fcbc2ba2ea878451ca36682c76a3ec
+          test "$(git rev-parse 46f06e5fd588c8d586022578e043bd2991af0885^{tree})" = d073df433224ff02cc06beafd9a037ba6c496abb
+          test "$(git rev-parse d601106a39f347e021070263860492222286c78d^{tree})" = b637ce132643e19e6c95b2861361860477fd89c6
+          test "$(git rev-parse 8d295cb83805a06a1823a984781165502069bf05^{tree})" = ac21356596221ea38a2c86f3a2010defd3084e1f
+          test "$(git rev-parse 4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd^{tree})" = 710a9e50ffb015345306c7e9f9e04a6896102afc
+          test "$(git rev-parse adc092966d77a78212baa4b13c65c9a9cac9997e^{tree})" = d98abf83c0820774f82a231bc059ad28c467a288
+          test "$(git rev-parse 2e56887ecb1f38668add467d597639defee0f10e^{tree})" = ae69c2832e9934d8a916efc7399949d29b573bed
+          test "$(git rev-parse 04c3432358d6cd2717ce492d5415764a160a8deb^{tree})" = 1a7a959b0725070f93b4bc1acd082e7b9dfb2a24
+          test "$(git rev-parse 207750b3958741bd0df1f4a4a2480ffc0af77223^{tree})" = 01d95d29179ded9d04ba890a580d80e4eb63556d
+          test "$(git rev-parse ee6597b9023e0be69fea807902d612cfa8a812cf^{tree})" = 1a1c07afcd17f34d28d1642a0a1dc1836188bb17
+          test "$(git rev-parse 9a40e310ed789c34e805f8b41a14964b6806146c^{tree})" = 610d923cf3597e02a81d2cd12fdc7663aea1067e
+          test "$(git rev-parse 3784b411dd9d6a6ae04d804b1f2845148e300f97^{tree})" = e917d53751e43d22aef82f8a0d085fc28b4c77d4
+          test "$(git rev-parse ee0431b35c06974606e1031fd65309875562e614^{tree})" = 7c0f779fca2248ebb776033da93b544045c744fd
+          test "$(git rev-parse HEAD:ci)" = "528fc5c3cc91ea68a504f736053c87976ac7518f"
+          test "$(git show -s --format=%B HEAD)" = 'Observe ordinary phone CoreDevice synthetic motion transport [duo-coredevice-motion-control-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t.github/workflows/duo-coredevice-motion-control-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-coredevice-motion-control-v1.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          cat > ../inputs <<'END'
+          ba07c23ca40a2ff590f024a0c21d9d7d5d64b7caded4fc0edb2d98e02798fdcf  .github/workflows/duo-coredevice-phone-primary-capability-runtime-v2.yml
+          1edf1b53b486c44bca8ea19e83ed0472412aa16e935a8b6aeddcdfded7480983  .github/workflows/duo-coredevice-phone-primary-capability-schema-v3.yml
+          466af39995c0d4e3e85ea9ae427c61d6bc92a794577b4a9c45a0261bb07e408c  .github/workflows/duo-coredevice-phone-primary-capability-v1.yml
+          6a1db28f0269c508d27f950c11151e11c1eebfbfcacacfb9a23cd9218b7bdfaa  .github/workflows/duo-devicectl-screenrecording-help-v1.yml
+          1e16a813677389500ec67bbe1df368ba80efa81a165330efee5065afbb639cb3  .github/workflows/duo-epub16-prequit-original-v1.yml
+          e2df20636d07bce0d1dd515d9828457f9757dbb4238c1640f6fdb63c83e9ad96  .github/workflows/duo-native-pose-mapping-metal-v5-d09.yml
+          855b6f5aef03cfab41ba44b4fbd110ec17530af173aec0c8e7487c1e0a0dda91  .github/workflows/duo-recorder-transport-control-v1.yml
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          a174df0c6651ce4acf74746e671f0a91ca3a83c1ea12ebf4eedae3993c39f317  ci/archive-live-generated-v5-draft/structural.py
+          26c1b18067d9bb72f3fa4eaa1dc3d3bdd673bfe46a064f497d9d41b0d081c710  ci/cancel-decoder-preflight-draft/decoder.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          23d13d5a89124d31063c574359151f2e8417608db2d3160eced6ec316caf0ba9  ci/coredevice-motion-control-draft/README.md
+          34e265a705e93d618adc31a5367a0fd0528ab346301ac9a195d11a33b6ce6c8e  ci/coredevice-motion-control-draft/control.py
+          ede2e2c94ecafadbdbc8eac85b5c30d6ddbb071668a00f8da234c62ed804a5e6  ci/coredevice-motion-control-draft/live_start.py
+          78fc48c00c802135ffba0c6b11b99f4cd1f3e3f5c0d02f2286ab75e0b7238675  ci/coredevice-motion-control-draft/pack_worker.py
+          01f609244957d13a09d8cd2aabab165eac3e5680bc84c52f4c4f2f66c54febf5  ci/coredevice-motion-control-draft/receipt.py
+          c779f740015039f1d70a88bc9568670500d3c2ffe7c78aabb8c9492a5a572bef  ci/coredevice-motion-control-draft/run.py
+          fc3b0c182662d720bc516b6e69a0e26e1ee76dab1120d395ed5bbfbdc13c1407  ci/coredevice-motion-control-draft/test_control.py
+          43c012f688437978eb23875f0588b7561ee7358af378b941442341298566678e  ci/coredevice-motion-control-draft/test_live_start.py
+          5909cb396703874ad7478f265ed87a5b8cdc4179672807481b1d6438f6fed191  ci/coredevice-motion-control-outer-draft/README.md
+          52419f91a12099e64071d16258eefb080741929c7bf2536a561a1b47c9c684f9  ci/coredevice-motion-control-outer-draft/generate.py
+          6dd8983e4e817e2a4385551eebd336dc851b1fd7bef6d70dd006fee66633f7ae  ci/coredevice-motion-control-outer-draft/test_wiring.py
+          1c6706d51e626fdd8cf2f388886db1639fe961c40a4678a0ca79e2c6dc4c8807  ci/coredevice-phone-capability-draft/README.md
+          b6002d7a7b73677e0b1fffbe8563ae58e60c79d2ae3c5cb3d6083ecc296bf4a2  ci/coredevice-phone-capability-draft/diagnostic.py
+          78fc48c00c802135ffba0c6b11b99f4cd1f3e3f5c0d02f2286ab75e0b7238675  ci/coredevice-phone-capability-draft/pack_worker.py
+          9657192ce29bd44d6e59c7b870d741640dbd619526bf1858870aa1a6c3e0af91  ci/coredevice-phone-capability-draft/receipt.py
+          914ab190a2f1e3288a9405f1c58a3e8bd6cdffe7b6b946f14f940010c177afdb  ci/coredevice-phone-capability-draft/run.py
+          9e4dc61c63a581774bd19f3a00285d39c88e8dd07757c636bc945a071777af74  ci/coredevice-phone-capability-draft/test_capability.py
+          995ed1504f2e34a3f9a7f3491f13d768fd46eb76eab253256c3a7fb27c4e3f81  ci/coredevice-phone-capability-outer-draft/README.md
+          d45468c9b62138c27398e4ba7146931f5d96dcf21252f3591fbc5473b554c4a8  ci/coredevice-phone-capability-outer-draft/generate.py
+          2b3dc91aaa613d3db821155c5b673529f46614f0219641e738c6682e49288469  ci/coredevice-phone-capability-outer-draft/test_wiring.py
+          8ba37eae166f64e58e8dbb74a2513d766e28aa9a846a5a879cc13040b6a862f0  ci/coredevice-phone-capability-runtime-v2-draft/README.md
+          cdceb727244f297813599ca8f45657ffbf48dac209e47f80780083c6164d506f  ci/coredevice-phone-capability-runtime-v2-draft/diagnostic.py
+          78fc48c00c802135ffba0c6b11b99f4cd1f3e3f5c0d02f2286ab75e0b7238675  ci/coredevice-phone-capability-runtime-v2-draft/pack_worker.py
+          9657192ce29bd44d6e59c7b870d741640dbd619526bf1858870aa1a6c3e0af91  ci/coredevice-phone-capability-runtime-v2-draft/receipt.py
+          914ab190a2f1e3288a9405f1c58a3e8bd6cdffe7b6b946f14f940010c177afdb  ci/coredevice-phone-capability-runtime-v2-draft/run.py
+          5cd610f360e20e0ab5266f977b631718c7ebebe29dd3269a094e648469fdbba0  ci/coredevice-phone-capability-runtime-v2-draft/test_capability.py
+          3cc318d515b20528cf47c05c2d7da462995c3fc88b2ed3b3abc0f7003dc76da6  ci/coredevice-phone-capability-runtime-v2-outer-draft/README.md
+          d50cc094f7c180d8c21bb2afa2e3546a32bc4343deb9e8fbc9b9867c33b26e09  ci/coredevice-phone-capability-runtime-v2-outer-draft/generate.py
+          cf9d5785333e4f7e5bde03acecf1b156d210e96e4119ce81800e27c530b9043e  ci/coredevice-phone-capability-runtime-v2-outer-draft/test_wiring.py
+          3f9d039b067e301a39e6f1595dc3ea567952dd7370bbf17fbad858b274abf0cf  ci/coredevice-phone-capability-schema-v3-draft/README.md
+          404864675c33736702fbbc6e752723fd340621db890c099834e0f8c0a776b0c2  ci/coredevice-phone-capability-schema-v3-draft/diagnostic.py
+          78fc48c00c802135ffba0c6b11b99f4cd1f3e3f5c0d02f2286ab75e0b7238675  ci/coredevice-phone-capability-schema-v3-draft/pack_worker.py
+          9657192ce29bd44d6e59c7b870d741640dbd619526bf1858870aa1a6c3e0af91  ci/coredevice-phone-capability-schema-v3-draft/receipt.py
+          914ab190a2f1e3288a9405f1c58a3e8bd6cdffe7b6b946f14f940010c177afdb  ci/coredevice-phone-capability-schema-v3-draft/run.py
+          e6d411c820634da4ca6254d920ad9aecca67b785000a47b3abdc802cf6135e4a  ci/coredevice-phone-capability-schema-v3-draft/test_capability.py
+          d206e3d6522aca8fa49a0a39ac37b671090e99f5ca414c43d429f8d09e2f84ca  ci/coredevice-phone-capability-schema-v3-outer-draft/README.md
+          67d163703243b429eea6b6738d9eaa5b7bc7e07af644324754b80f85bba0048b  ci/coredevice-phone-capability-schema-v3-outer-draft/generate.py
+          6c0c2babb05da49a306ceea4099d47178648d1ccdeab46a7ffe07121cbbcd45a  ci/coredevice-phone-capability-schema-v3-outer-draft/test_wiring.py
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          7b8c7443d7de52a9b8fa28236d2d946e6b5338c7dbc49725693271e3ffc8d77d  ci/duo-coredevice-display-bracketed-v2-draft/diagnostic.py
+          aa66453762d28e1cb436f84c3977e4f7cb3ca9bc3ddee29d7c8aada00ffc079c  ci/duo-coredevice-display-readonly-draft/diagnostic.py
+          565371bceef0c7fea5d38186c56c93fd9baa651b2340b65ace880cc1e62f43bd  ci/duo-devicectl-cap-hardened-draft/host_hardened.py
+          c70e70dcb4bdb7a7d79af56cf79ebb4ef83625ac4c73b1855c8966572e475e89  ci/duo-devicectl-cap-probe-draft/probe.py
+          af392f255ac1a35d4a8da27dc58b41367b5338b4626b49e616fcad73f7f50316  ci/duo-devicectl-cap-workflow-draft/host.py
+          9adc991d3d3691675c7815f69a936ec899c5d732b556507b3ebb4730c42e311b  ci/duo-pose-afterboot-retry-draft/run.py
+          f5db230ec012cfdbefc1b6d76157f439039c723113970419a3acf06bb99a0d86  ci/duo-pose-metal-prefix-v5-draft/run.py
+          337a6ffffed3198f9dde1b31bddd7e1fa436251e604757e7c62ba4789d0aad05  ci/duo-pose-metal-toolchain-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          4f3cd1f2f0fafef3863c5d780db67e1d311487a19ffd2b61abea29011ec455a8  ci/epub-targeted-boot-receipt-draft/receipt.py
+          b85f478918d33d2093cd783e296c0a8d7e22691746c9b8439e87f0c9226dc9b4  ci/epub16-boundary-recovery-draft/capture.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          680ce0a8af7a6b59242e63ef64f63ba9dd4f687eaf8a08a362678a381cdce5ca  ci/pdf-deadline-outer-draft/outer.py
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          f5013087493d2329cbb1cda8a794f9a280184af0deddf770a19b1ab486f3acd1  ci/recorder-transport-control-draft/README.md
+          87261b10b9255d209aa64f183497fc854c153efdf37df8da41440c8a8174b201  ci/recorder-transport-control-draft/Surface.swift
+          e82472a0ce48ddb1d535e4dbef1ffa5049a7fd10e5bf858fc6e6a003d07a950a  ci/recorder-transport-control-draft/TransportTests.swift
+          6a4aec50ef875a7383250a75994be7e4dbca684cf70f558b27d245a83bebed3e  ci/recorder-transport-control-draft/control.py
+          e5abb591615748a742e786a83900fc5a11614ea6d7f70e3b95805ebe38156e6b  ci/recorder-transport-control-draft/pack_worker.py
+          9b374232c8504aeefda027622ff4faa488b7ef0ff160e9355d91eb60548f4386  ci/recorder-transport-control-draft/project.yml
+          b26ab5f0eaccfec832cb5041ed0571f2438feaa98539c666c0f02159c3a861fd  ci/recorder-transport-control-draft/receipt.py
+          7b04a8c534b97e6d85916733a78494d3cbfbbb4d359591573df492c2f7fafb3c  ci/recorder-transport-control-draft/run.py
+          f3505f212b4059b6ce4d358b015c1b5d91a9e2c09062e0b1f4d644c5bf5d026e  ci/recorder-transport-control-draft/test_control.py
+          8639f5d558ed984d9acd8a9d6b776e4b482abb3d1431ef1a75a0dbe0740e0724  ci/recorder-transport-outer-draft/README.md
+          15420b1e25b62aa77cbd490bb49d2d1215bb0dc79ae0fc3896584187a27891b2  ci/recorder-transport-outer-draft/generate.py
+          83496b02ac8411147e49d32fb957f3e105b95962cdba2ff3af00086c557f17cc  ci/recorder-transport-outer-draft/test_wiring.py
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          END
+          shasum -a 256 -c ../inputs
+          git ls-tree -r HEAD -- ci/coredevice-motion-control-draft | cmp - <(git ls-tree -r ee0431b35c06974606e1031fd65309875562e614 -- ci/coredevice-motion-control-draft)
+          test -z "$(find ci/coredevice-motion-control-draft ci/coredevice-motion-control-outer-draft -type l -print)"
+          test -z "$(git status --short --untracked-files=all)"
+          python3 -I -B - "$PWD" "$GITHUB_SHA" 3>&- <<'SOURCE_ONLY'
+          import sys,pathlib
+          sys.path.insert(0,str(pathlib.Path(sys.argv[1])/"ci/coredevice-motion-control-draft"))
+          import receipt
+          receipt.scope(pathlib.Path(sys.argv[1]),sys.argv[2])
+          SOURCE_ONLY
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=TOOLCHAIN
+          python3 -I -B - 3>&- <<'PY'
+          import importlib.util, pathlib, subprocess as sp, sys, json, types
+          sys.path.insert(0,"ci")
+          import compile_inner_ticks as c
+          def load(path):
+              m=types.ModuleType("preflight");m.__file__=str(path)
+              exec(compile(path.read_bytes(),str(path),"exec"),m.__dict__);return m
+          c.xcode()
+          v5=load(pathlib.Path("ci/duo-pose-metal-prefix-v5-draft/run.py"))
+          old=pathlib.Path(v5.OLD)
+          metal=types.ModuleType("strict_metal");metal.__file__=str(old)
+          exec(compile(v5.derive(old.read_bytes()),str(old),"exec"),metal.__dict__)
+          def probe():
+              p=sp.run(metal.PROBE,timeout=metal.PROBE_TIMEOUT,capture_output=True,text=True)
+              return metal.metal_status(p.returncode,p.stdout,p.stderr)
+          state=probe()
+          if state=="missing":
+              sp.run(metal.INSTALL,timeout=metal.INSTALL_TIMEOUT,check=True)
+              state=probe()
+          if state!="ready":raise SystemExit(1)
+          # c.metal() includes broad fallback; use only its exact post-readiness probe.
+          sdk=["--sdk","iphonesimulator"]
+          c.run("xcrun","--no-cache",*sdk,"metal","--version")
+          c.run("xcrun",*sdk,"metal","--version")
+          pathlib.Path("../probe.metal").write_text("#include <metal_stdlib>\nusing namespace metal;\nkernel void probe(device uint *v [[buffer(0)]]) { v[0]=1u; }\n")
+          c.run("xcrun",*sdk,"metal","-c","-target","air64-apple-ios27.3-simulator","../probe.metal","-o","../probe.air")
+          c.run("xcrun",*sdk,"metallib","../probe.air","-o","../probe.metallib")
+          c.need(pathlib.Path("../probe.metallib").stat().st_size>0)
+          c.generator_fetch();c.generator_install()
+          PY
+          printf 'TOOLCHAIN OK\n' >&3
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age age/age-keygen
+          test "$(../age/age --version)" = v1.3.1
+          phase=MOTION_CONTROL
+          python3 -B ci/coredevice-motion-control-draft/test_live_start.py -v 3>&-
+          env PHONE_CAP_TEST_AGE="$temp/age/age" PHONE_CAP_TEST_AGE_KEYGEN="$temp/age/age-keygen" python3 -B ci/coredevice-motion-control-draft/test_control.py -v 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          host_rc=0
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 \
+            USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+            python3 -B "$PWD/ci/coredevice-motion-control-draft/run.py" --repo "$PWD" --work "$temp/diagnostic" --xcodegen "$temp/xcodegen-dist/xcodegen/bin/xcodegen" --cipher "$runner_temp/coredevice-motion-control-transfer-$GITHUB_RUN_ID/object.age" --age "$temp/age/age" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || host_rc=$?
+          test "$host_rc" = 1
+          phase=SEAL
+          test "$(find "$runner_temp/coredevice-motion-control-transfer-$GITHUB_RUN_ID" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          python3 -I -B - "$runner_temp/coredevice-motion-control-transfer-$GITHUB_RUN_ID/object.age" 3>&- <<'CAP_CIPHER'
+          import os,pathlib,stat,sys
+          p=pathlib.Path(sys.argv[1]);s=p.lstat()
+          assert p.resolve()==p and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_mode&0o077==0 and 31<s.st_size<=(1<<30)+(64<<20)
+          CAP_CIPHER
+          cipher_sha="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$runner_temp/coredevice-motion-control-transfer-$GITHUB_RUN_ID/object.age" 3>&-)"
+          [[ "$cipher_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'COREDEVICE MOTION CONTROL CIPHERTEXT SHA256 %s\n' "$cipher_sha" >&3
+          printf 'COREDEVICE_MOTION_CONTROL_ONLY_NOT_PRODUCT_PASS\n' >&3
+      - name: Transfer one diagnostic ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: coredevice-motion-control-v1-${{ github.run_id }}
+          path: ${{ runner.temp }}/coredevice-motion-control-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Validate actual transfer and preserve intentionally blocked diagnostic outcome
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          exit 1
+      - name: Remove only this diagnostic transfer
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          transfer="$RUNNER_TEMP/coredevice-motion-control-transfer-$GITHUB_RUN_ID"
+          test ! -L "$transfer"
+          if [[ -d "$transfer" ]]; then rm -f -- "$transfer/object.age"; rmdir -- "$transfer"; fi
