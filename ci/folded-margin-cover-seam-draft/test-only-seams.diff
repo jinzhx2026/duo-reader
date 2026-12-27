@@ -1,0 +1,29 @@
+--- a/DuoReader/SpineProfile.swift
++++ b/DuoReader/SpineProfile.swift
+@@ -22,6 +22,7 @@
+ /// Radius is an optical measurement in points, bounded by the type margin.
+ struct ReturnBend {
+     let radius, stack, bow, remaining: CGFloat
++    let paperStack: CGFloat
+     init(width: CGFloat, depth: CGFloat, fold: CGFloat) {
+         let d = min(1, max(0, depth))
+         let f = min(1, max(0, fold))
+@@ -29,6 +30,7 @@
+         let thickness = d * f
+         radius = budget * (0.06 + f * 0.025 + thickness * 0.78)
+         stack = budget * (0.035 + 0.34 * thickness)
++        paperStack = budget * 0.34 * thickness
+         bow = radius * (0.075 + 0.095 * thickness)
+         remaining = budget * (0.055 + 0.40 * (1 - d))
+     }
+--- a/DuoReader/BookPaper.swift
++++ b/DuoReader/BookPaper.swift
+@@ -174,7 +174,7 @@
+             // of every older one as a sheet lands or reverses.
+             for i in 0..<10 {
+                 let x = 0.45 + CGFloat(i) * 0.87
+-                let alpha = Double(min(1, max(0, (section.stack - x) / 0.86)))
++                let alpha = Double(min(1, max(0, (section.paperStack - x) / 0.86)))
+                 guard alpha > 0 else { break }
+                 ctx.stroke(rib(x), with: .color(umber.opacity(0.41 * alpha)), lineWidth: 0.38)
+                 ctx.stroke(rib(x + 0.38), with: .color(.white.opacity(0.52 * alpha)), lineWidth: 0.34)
