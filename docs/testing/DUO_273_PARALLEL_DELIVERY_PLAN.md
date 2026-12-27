@@ -67,3 +67,9 @@ Duo 原生三姿态 [52045644984](https://github.com/jinzhx2026/duo-reader/actio
 - 六个独立候选已在 [226cae75](https://github.com/jinzhx2026/duo-reader/commit/226cae75d6d1144993e5d08d6ae1812d5e6ab1ea) 分目录冻结，18 项离线源码/SQLite/合成检查通过，另一个 Apple Swift 待运行。B10、C、D10、F03 四项独立候选合组编译入口仅含一个新增实际 Swift fixture（F03）和严格36App/1XCT，新证据不冒充其余三组 UI/音频。E07 两个各自尚未实际执行的纯 Swift fixture（Character 边界中间源、提示准入最终源）另组严格同36编译。两组物理临时目录、早期加密接收器彼此独立，源门槛及模拟接收通过，均休眠未触发。
 - A09 连续纸面测量只测真实已有 CTFrame 的余量，不画新装饰，外部纸边工具与 cache 仍需实际验证；独立 CoreText Host 计划不占原生设备。D10 新启动完整性测试明确只用独立新模拟器的合成无效馆藏，原始字节不应被覆盖，实际测试桥接仍待。共用源码的组合约束见 [六模块源码兼容矩阵](SIX_OPTIMIZATION_COMPATIBILITY_273.md)。
 - CircleCI [备用设计](../../ci/circleci-pose-draft/README.md) 只允许后续核对免费公开 CI 范围，不安装活跃配置，样例默认禁止并显式退出；账户核查需要继续登录验证。无新授权、付费、自动触发或并发原生作业。
+
+## 12:00 真实云机与独立模块接续（2026-12-27，UTC+8）
+- [52049804769](https://github.com/jinzhx2026/duo-reader/actions/runs/52049804769) 已实际补装精确 iOS 27.3/24C64、创建专用 Duo 并成功 boot/bootstatus；后置完整设备清单只读命令 45 秒超时，未取得姿态或应用 UI，专用设备清理已确认。不能将成功启动当作折展或录屏验收。新 [52053920034](https://github.com/jinzhx2026/duo-reader/actions/runs/52053920034) 已实际分配，在同一专用设备启动后仅针对首次确认超时进行一次受限 120 秒同命令重查，保留精确 runtime、真实姿态/前台检查与清理、失败专用密文；尚未获得新姿态结果。
+- 39-B V3 [52051379134](https://github.com/jinzhx2026/duo-reader/actions/runs/52051379134) 作业为未分配取消，无步骤/回执，非新的实际 Swift 或应用失败，不立即重复投递。保留 V2 实际输入阶段失败与 V3 物理临时路径候选区别。
+- D10 独立启动目录已完成新的原生桥接和独立失败型回执源码：两套严格独立新 iPhone 17 设备、仅启动前合成馆藏、7 个实际检查点、35 App + 2 XCTest 源文件、实际二进制/状态/顺序和各自 UUID 严格清理。4 项源码/合成测试通过。实际 Mac/Swift、真实 Files/历史归档、原始录屏及正式产品验收仍待，见 [独立 D10 启动桥接](../../ci/d10-startup-catalog-native-draft/README.md)。
+- 独立源工作继续分配给 B10 真实普通手机设置与封面动作、EPUB 原片收尾，以及 D10 失败阶段密文诊断；不改变现有已通过的实际功能断言，不抢占 Duo 云机。同一时间仅一个真实免费 xcode-27 作业，不改 main、不降级、不付费、不提前发布。
