@@ -22,8 +22,26 @@ class Tests(unittest.TestCase):
   with tempfile.TemporaryDirectory(prefix='a03-normal-boot-trace-local-outer-') as d:
    base=Path(d).resolve();src=base/'src'
    sp.run(['git','clone','-q','--shared','--no-checkout',str(ROOT),str(src)],check=True,timeout=120);cmd(src,'checkout','-q','--detach',REF)
-   pkg=src/g.DIR;pkg.mkdir();[shutil.copyfile(HERE/n,pkg/n) for n in g.FILES]
-   cmd(src,'add','--',g.DIR);parent=commit(src,'Local source fixture only')
+   pkg=src/g.DIR
+   if pkg.exists():
+    self.assertTrue(pkg.is_dir() and not pkg.is_symlink())
+    self.assertEqual({x.name for x in pkg.iterdir()},set(g.FILES))
+    for n in g.FILES:
+     p=pkg/n;self.assertTrue(p.is_file() and not p.is_symlink())
+     want=(HERE/n).read_bytes();actual=p.read_bytes()
+     if actual!=want:
+      # Only the exact historic tracked test may be replaced in this
+      # disposable clone to exercise the corrected fixture before freeze.
+      self.assertEqual(n,'test_generate.py')
+      self.assertEqual(g.sha(actual),'263712b89085a89d5197188f1991df73d95c5ed775779e87d0be6d8e767e94a8')
+      shutil.copyfile(HERE/n,p)
+    if cmd(src,'status','--porcelain','--untracked-files=all').strip():
+     self.assertEqual(cmd(src,'diff','--name-only').decode().strip(),g.DIR+'/test_generate.py')
+     cmd(src,'add','--',g.DIR+'/test_generate.py');parent=commit(src,'Local exact test-only fixture correction')
+    else:parent=REF
+   else:
+    pkg.mkdir();[shutil.copyfile(HERE/n,pkg/n) for n in g.FILES]
+    cmd(src,'add','--',g.DIR);parent=commit(src,'Local source fixture only')
    y,pins,counts=g.render(src,parent);self.assertEqual(len(pins),64);self.assertEqual(len(counts),11);self.assertLess(max(counts.values())+8,512)
    self.assertEqual(y.count('ci/a03-normal-boot-trace-draft/run.py --repo'),1);self.assertEqual(y.count('actions/upload-artifact@'),1)
    self.assertIn('group: duo-d09-root-273',y);self.assertIn('export TMPDIR="$temp"',y);self.assertIn('A03 NORMAL BOOT TRACE CIPHERTEXT SHA256',y);self.assertIn("VERSION='A03-NORMAL-BOOT-2'",y)
