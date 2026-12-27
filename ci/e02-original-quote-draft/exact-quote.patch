@@ -1,0 +1,56 @@
+diff --git a/DuoReader/KnowledgeMap.swift b/DuoReader/KnowledgeMap.swift
+--- a/DuoReader/KnowledgeMap.swift
++++ b/DuoReader/KnowledgeMap.swift
+@@ -42,10 +42,14 @@
+         let subjects: [String]
+         let bookmarked: Bool
+         let annotation: ReadingAnnotation?
++        // Curated source text is available in full. Preserve its verified
++        // original note span, including a paragraph containing several sentences.
++        var fixedSourceOriginal: String? = nil
+         var important: Bool { annotation?.important == true }
+         var note: String { annotation?.text ?? "" }
+ 
+         var original: String {
++            if let fixedSourceOriginal { return fixedSourceOriginal }
+             if let annotation, lines.contains(annotation.quote) { return annotation.quote }
+             return lines.first ?? heading
+         }
+@@ -125,10 +129,16 @@
+                 let body = parts.count > 1 ? parts.dropFirst().joined(separator: "\n") : text
+                 let lines = Self.sentences(body)
+                 let terms = book.text.subjects.filter { body.contains($0) }
++                let annotation = record.notes[page]
++                // Only full curated source pages can prove a multi-sentence quote.
++                // Imported graph rows are bounded snapshots, not original text.
++                let fixedSourceOriginal: String? = book.paragraphIDs == nil && annotation != nil
++                    ? Self.literalAnnotationQuote(annotation?.quote, in: text) ?? lines.first ?? heading
++                    : nil
+                 documents.append(Passage(address: PageAddress(book: book.key, page: page),
+                                          book: book.title, heading: heading, lines: lines,
+                                          subjects: terms, bookmarked: record.bookmarks.contains(page),
+-                                         annotation: record.notes[page]))
++                                         annotation: annotation, fixedSourceOriginal: fixedSourceOriginal))
+             }
+         }
+         passages = documents
+@@ -162,6 +172,19 @@
+             }
+         }
+         return edges
++    }
++
++    // Verify against the unchanged full page, never normalized sentence joins.
++    // Match actual UTF-8 bytes and require both ends on Character boundaries;
++    // a partial composed Character or canonical equivalent is not the original.
++    private static func literalAnnotationQuote(_ quote: String?, in text: String) -> String? {
++        guard let quote, !quote.isEmpty else { return nil }
++        for start in text.indices where text[start...].utf8.starts(with: quote.utf8) {
++            guard let end = text.utf8.index(start, offsetBy: quote.utf8.count, limitedBy: text.utf8.endIndex),
++                  end == text.endIndex || text.indices.contains(end) else { continue }
++            return quote
++        }
++        return nil
+     }
+ 
+     /// Respect Chinese sentence endings and keep quotations literal.

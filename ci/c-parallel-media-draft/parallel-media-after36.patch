@@ -1,0 +1,157 @@
+diff --git a/DuoReader/ParallelReading.swift b/DuoReader/ParallelReading.swift
+--- a/DuoReader/ParallelReading.swift
++++ b/DuoReader/ParallelReading.swift
+@@ -18,6 +18,34 @@
+         return tracks
+     }
+ }
++
++// PARALLEL_MEDIA_POLICY_BEGIN
++// The dedicated recorded track has its own authorization, not a shared
++// speaker request or an implicit right to resume after route loss.
++struct ParallelPlaybackIntent {
++    enum Admission: Equatable { case start, wait(UUID), invalid }
++    private var volume = LampVolumeIntent()
++    private(set) var track: String?
++
++    mutating func begin(track id: String, volume level: Float) -> Admission {
++        cancel()
++        guard level.isFinite, level >= 0 else { return .invalid }
++        track = id
++        if level == 0 { return .wait(volume.arm()) }
++        return .start
++    }
++
++    mutating func consume(_ ticket: UUID, track id: String, volume level: Float, playing: Bool) -> Bool {
++        guard track == id else { return false }
++        return volume.consume(ticket, volume: level, playing: playing)
++    }
++
++    mutating func cancel() {
++        volume.cancel()
++        track = nil
++    }
++}
++// PARALLEL_MEDIA_POLICY_END
+ 
+ @MainActor
+ private final class PassagePlayer: ObservableObject {
+@@ -29,6 +57,10 @@
+     @Published private(set) var error = ""
+     private let audio = StudioPlayer()
+     private var duration = 0.0
++    private var mediaActive = false
++    private var volumeObservation: NSKeyValueObservation?
++    private var mediaIntent = ParallelPlaybackIntent()
++    private let waitingNotice = "媒体音量为零，调高后开始共读"
+ 
+     func load() async {
+         guard tracks.isEmpty else { return }
+@@ -41,8 +73,8 @@
+     }
+ 
+     func select(_ track: NarrationTrack) {
++        pause()
+         audio.stop(reset: true)
+-        playing = false
+         current = track
+         fraction = 0
+         second = false
+@@ -51,10 +83,21 @@
+         if duration <= track.cue { error = "这段录音暂不可用，请切换语言或声音" }
+     }
+ 
++    private func releaseMedia() {
++        mediaIntent.cancel()
++        volumeObservation?.invalidate()
++        volumeObservation = nil
++        guard mediaActive else { return }
++        mediaActive = false
++        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
++    }
++
+     func pause() {
+-        guard playing else { return }
++        // Revoke pending authorization even if no clip has started.
++        playing = false
+         audio.stop(reset: false)
+-        playing = false
++        releaseMedia()
++        if error == waitingNotice { error = "" }
+     }
+ 
+     func jump(_ toSecond: Bool) {
+@@ -73,21 +116,70 @@
+         if playing { pause(); return }
+         if fraction >= 1 { jump(false) }
+         playing = true
++        readyForMedia(track)
++    }
++
++    private func readyForMedia(_ track: NarrationTrack) {
++        guard playing, current?.id == track.id else { return }
++        let session = AVAudioSession.sharedInstance()
++        if !mediaActive {
++            do {
++                try session.setCategory(.playback, mode: .spokenAudio)
++                try session.setActive(true)
++                mediaActive = true
++            } catch {
++                playing = false
++                releaseMedia()
++                error = "暂时无法使用媒体声音，请稍后重试"
++                return
++            }
++        }
++        let admission = mediaIntent.begin(track: track.id, volume: session.outputVolume)
++        volumeObservation?.invalidate()
++        volumeObservation = nil
++        switch admission {
++        case .invalid:
++            playing = false
++            releaseMedia()
++            error = "暂时无法使用媒体声音，请稍后重试"
++        case .start:
++            startAudio(track)
++        case let .wait(ticket):
++            error = waitingNotice
++            let trackID = track.id
++            volumeObservation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] _, _ in
++                Task { @MainActor [weak self] in
++                    guard let self, self.mediaActive, self.volumeObservation != nil,
++                          let selected = self.current, selected.id == trackID,
++                          self.mediaIntent.consume(ticket, track: trackID,
++                              volume: AVAudioSession.sharedInstance().outputVolume,
++                              playing: self.playing) else { return }
++                    // Re-read the current level, never trust a queued KVO value.
++                    self.readyForMedia(selected)
++                }
++            }
++        }
++    }
++
++    private func startAudio(_ track: NarrationTrack) {
++        guard playing, mediaActive, current?.id == track.id, mediaIntent.track == track.id else { return }
+         error = ""
+         do {
+             try audio.start(track.audio, speed: 1, progress: { [weak self] progress in
+-                guard let self else { return }
++                guard let self, self.playing, self.mediaIntent.track == track.id else { return }
+                 self.fraction = min(progress, 0.9999)
+                 self.second = progress * self.duration >= track.cue
+             }, completion: { [weak self] ok in
+-                guard let self else { return }
++                guard let self, self.playing, self.mediaIntent.track == track.id else { return }
+                 self.playing = false
++                self.releaseMedia()
+                 if ok { self.fraction = 1; self.second = true }
+                 else { self.error = "播放中断，请重试" }
+             })
+         } catch {
+             playing = false
+-            self.error = "无法播放这段录音"
++            releaseMedia()
++            error = "无法播放这段录音"
+         }
+     }
+ }

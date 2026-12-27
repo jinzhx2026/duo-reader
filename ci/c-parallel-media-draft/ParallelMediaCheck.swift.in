@@ -1,0 +1,43 @@
+import Foundation
+
+@@PARALLEL_POLICY@@
+
+@main enum ParallelMediaCheck {
+    static func main() {
+        var intent = ParallelPlaybackIntent()
+        precondition(intent.begin(track: "recorded-zh", volume: 0.3) == .start)
+        precondition(intent.track == "recorded-zh")
+        intent.cancel()
+        for invalid in [Float.nan, Float.infinity, -Float.infinity, -0.1] {
+            precondition(intent.begin(track: "recorded-zh", volume: invalid) == .invalid)
+            precondition(intent.track == nil)
+        }
+        guard case let .wait(first) = intent.begin(track: "recorded-zh", volume: 0) else { preconditionFailure("zero must not start") }
+        precondition(!intent.consume(first, track: "recorded-en", volume: 0.4, playing: true))
+        precondition(!intent.consume(first, track: "recorded-zh", volume: 0.4, playing: false))
+        precondition(!intent.consume(first, track: "recorded-zh", volume: 0, playing: true))
+        // Cancel while waiting, then old queued callback must not re-arm.
+        intent.cancel()
+        precondition(!intent.consume(first, track: "recorded-zh", volume: 0.4, playing: true))
+        guard case let .wait(second) = intent.begin(track: "recorded-zh", volume: 0) else { preconditionFailure("new explicit play") }
+        precondition(first != second)
+        precondition(!intent.consume(first, track: "recorded-zh", volume: 0.8, playing: true))
+        // Track selection revokes and cannot consume the old pending ticket.
+        guard case let .wait(third) = intent.begin(track: "recorded-en", volume: 0) else { preconditionFailure("new track waits") }
+        precondition(!intent.consume(second, track: "recorded-zh", volume: 0.4, playing: true))
+        precondition(!intent.consume(second, track: "recorded-en", volume: 0.4, playing: true))
+        precondition(intent.consume(third, track: "recorded-en", volume: 0.4, playing: true))
+        precondition(!intent.consume(third, track: "recorded-en", volume: 0.4, playing: true))
+        // Real callback rechecks live volume; a second transition to zero
+        // produces a fresh ticket, not silent playback or repeat consumption.
+        guard case let .wait(fourth) = intent.begin(track: "recorded-en", volume: 0) else { preconditionFailure("rechecked zero waits") }
+        precondition(third != fourth)
+        precondition(!intent.consume(third, track: "recorded-en", volume: 1, playing: true))
+        precondition(intent.consume(fourth, track: "recorded-en", volume: 1, playing: true))
+        precondition(intent.begin(track: "recorded-en", volume: 0.5) == .start)
+        precondition(!intent.consume(fourth, track: "recorded-en", volume: 1, playing: true))
+        intent.cancel()
+        precondition(intent.track == nil)
+        print("PARALLEL_MEDIA_ADMISSION_HOST_OK")
+    }
+}
