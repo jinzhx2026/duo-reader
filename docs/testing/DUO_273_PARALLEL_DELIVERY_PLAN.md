@@ -34,3 +34,11 @@
 4. 实际功能通过后独立重放授权私密回执与未经修改原片，明确实测范围，原片严格门槛与逐动作视觉不替代；随后才考虑对正式产品的单独可逆合入和回归。真机/Duo铰链/听读声音/全馆版权仍是独立完成条件。
 
 持续开发分支仅提交候选、自动化门槛及文档；main、正式应用发布及付费额度不动。
+
+## 10:27 更新（2026-12-27，UTC+8）：Duo 专用云机升为下一优先级
+
+- **Duo 27.3 专项：**三次真实闭合导入／阅读 [51913475462](https://github.com/jinzhx2026/duo-reader/actions/runs/51913475462)、[51923635364](https://github.com/jinzhx2026/duo-reader/actions/runs/51923635364)、[51928614769](https://github.com/jinzhx2026/duo-reader/actions/runs/51928614769) 功能分项成功，原始录屏时间戳未过。历史 [51712820735](https://github.com/jinzhx2026/duo-reader/actions/runs/51712820735) 有真正打开内屏 LCD-1 和双页原文记录；不等同于本轮同册实际外→内→外。SDK 已核对原生 XCUIHinge 角度接口。实际已安装的 CoreDevice 双显示身份／记录接口尚未验证，前只读探测和 Share/host-help 未分配，不是设备不支持。
+- 下一唯一免费 xcode-27 槽优先 **Duo iPhone19,4 / iOS27.3 同一新设备的真实只读能力探测**，至少核对实际可用 runtime、已安装命令接口、显示／设备 JSON、专用 UUID 及清理；不是产品、录屏或物理真机验收。随后推进同一本真实导入 TXT 的 0→π→0 双屏与独立原始证据，保持原样时序、来源和记录门槛。不得以普通手机或模拟布局替代 Duo。
+- EPUB 新启动 [52042236983](https://github.com/jinzhx2026/duo-reader/actions/runs/52042236983) 实际 iPhone 17／27.3 启动成功、真实 Files 与第16段不滚动复读，XCUITest 1/1、字节及状态检查通过，原始录屏时长不足，整体验收仍红；单独取证修订，保留旧失败。
+- [52041742777](https://github.com/jinzhx2026/duo-reader/actions/runs/52041742777) E06 缺依赖已单独修正并实际 Swift host 通过；此前联合严格应用、B02/F05 host 通过证据不重复，新 UI 仍待。A06 V4 实际精确控件 Swift/编译通过、真实 Files 未进入选件，七个被动生命周期诊断新入口已完成离线 4/4，Duo 优先后再排。
+- [f1a3c634](https://github.com/jinzhx2026/duo-reader/commit/f1a3c634fd5dc1916ee4752101e70877455eb17a) 42条源码候选整合清单和可逆补丁冻结，14条变更、28条保持；四重重叠及 E02/E05/F05 六种应用顺序与反向恢复已通过审查。不是正式产品合入、整体实际编译或 UI；E07 端侧原文组合字符边界独立新编译入口同样休眠。继续不动 main 和正式产品，密文之外不公开原始录屏／日志。
