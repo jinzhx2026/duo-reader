@@ -18,6 +18,8 @@ def blob(ref,p):
  need(re.fullmatch(r'100644 blob [0-9a-f]{40}\t'+re.escape(p),git('ls-tree',ref,'--',p).decode().strip()),'regular exact path '+p)
  b=git('show',ref+':'+p);need(Path(p).read_bytes()==b and not Path(p).is_symlink(),'local exact source '+p);return b
 def module(raw,p,name):
+ if str(p)==OLD+'/generate.py':
+  raw=raw.replace(b'for n in (512,)',b'for n in (1024,)').replace(b'--depth=512 ',b'--depth=1024 ').replace(b'count+1<=512',b'count+1<=1024')
  m=types.ModuleType(name);m.__file__=str(Path(p).resolve());exec(compile(raw,m.__file__,'exec'),m.__dict__);return m
 def once(t,a,b,n=1):
  need(t.count(a)==n,'exact template anchor '+a[:70]);return t.replace(a,b)
@@ -42,11 +44,13 @@ def render(parent):
  need(not set(extra)&set(pins),'unique pins')
  # Only outer identity and pretoolchain source guards.
  t=once(t,old.NEW,NEW,4);t=once(t,old.MESSAGE,MESSAGE,2)
+ t=once(t,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
+ t=once(t,'github.repository ==','github.event.repository.private == false && github.repository ==')
  t=once(t,'name: D09 actual long DOCX nonzero restoration semantic Files (depth512)','name: D09 actual long DOCX nonzero restoration exact 27.3 prerequisites V2')
  t=once(t,'name: d09-docx-anchor-semantic-depth512-','name: d09-docx-anchor-toolchain-v2-')
  anchors=''
  for ref,h in FREEZES.items():
-  count=int(git('rev-list','--count',ref+'..'+parent))+1;need(count+1<=512,'bounded512 ancestor')
+  count=int(git('rev-list','--count',ref+'..'+parent))+1;need(count+1<=1024,'bounded512 ancestor')
   anchors+=f'          git cat-file -e {ref}^{{commit}}\n          git merge-base --is-ancestor {ref} HEAD\n          test "$(git rev-list --count {ref}..HEAD)" = "{count}"\n          test "$(git rev-parse {ref}^{{tree}})" = "{h}"\n'
  t=once(t,'          # END PINNED BASELINE ANCESTRY',anchors+'          # END PINNED BASELINE ANCESTRY')
  t=once(t,'          END\n          printf',''.join('          '+h+'  '+p+'\n' for p,h in sorted(extra.items()))+'          END\n          printf')
@@ -64,7 +68,7 @@ def render(parent):
  oldt,_=old.render(parent)
  tail='          phase=ENCRYPTOR\n'
  need(t.split(tail)[1].replace('name: d09-docx-anchor-toolchain-v2-','name: d09-docx-anchor-semantic-depth512-')==oldt.split(tail)[1],'unchanged complete encryption/native/receipt tail')
- need(t.count('--depth=512 ')==1 and t.count('actions/upload-artifact@')==1,'one lane')
+ need(t.count('--depth=1024 ')==1 and t.count('actions/upload-artifact@')==1,'one lane')
  return t,{**pins,**extra}
 def verify(parent,head):
  text,_=render(parent)

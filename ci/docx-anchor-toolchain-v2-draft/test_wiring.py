@@ -34,10 +34,10 @@ class Tests(unittest.TestCase):
     def test_exact_old_tail_and_new_scope(self):
         self.reset();wf=self.wf;job=wf["jobs"]["verify"];steps=job["steps"];script=self.script
         self.assertEqual(wf["on"]["push"],{"branches":["codex/shelf-atlas-273"],"paths":[g.NEW]})
-        self.assertEqual(wf["permissions"],{});self.assertEqual(wf["concurrency"],{"group":"duo-d09-root-273","cancel-in-progress":False})
+        self.assertEqual(wf["permissions"],{});self.assertEqual(wf["concurrency"],{"group":"duo-f04-independent-host-273","cancel-in-progress":False})
         self.assertEqual(job["runs-on"],"xcode-27");self.assertEqual(job["timeout-minutes"],180)
-        self.assertIn("github.run_attempt == '1'",job["if"]);self.assertIn(self.parent,job["if"]);self.assertIn(g.MESSAGE,job["if"])
-        self.assertEqual(len(self.pins),105);self.assertIn("--depth=512 ",script)
+        self.assertIn("github.event.repository.private == false",job["if"]);self.assertIn("github.run_attempt == '1'",job["if"]);self.assertIn(self.parent,job["if"]);self.assertIn(g.MESSAGE,job["if"])
+        self.assertEqual(len(self.pins),105);self.assertIn("--depth=1024 ",script)
         self.assertEqual(script.count("D09 ORIGINAL SAMPLE GATE OK "),1)
         self.assertEqual(script.count("python3 -I -B "+"ci/docx-anchor-semantic-workflow-draft/run.py 3>&-"),1)
         self.assertIn('ci/d09/seal.py "$result"',script);self.assertIn('age --encrypt --recipient "$RECIPIENT"',script)
@@ -62,14 +62,14 @@ class Tests(unittest.TestCase):
         self.reset()
     def test_real_shallow512_pretoolchain(self):
         self.reset();head=self.child();body=self.script.split("phase=TOOLCHAIN\n",1)[0].replace("https://github.com/jinzhx2026/duo-reader.git",self.repo.as_uri())
-        for depth,expected in ((512,True),(256,False),(64,False)):
+        for depth,expected in ((1024,True),(512,False),(256,False),(64,False)):
             top=self.top/("fetch"+str(depth));top.mkdir();temp=top/"runner";temp.mkdir();fake=top/"fake";fake.mkdir();sentinel=top/"NATIVE_WAS_RUN"
             alias=top/"tmpalias";alias.symlink_to(temp,target_is_directory=True)
             for n in ("swiftc","xcodebuild","xcrun","age"):
                 p=fake/n;p.write_text("#!/bin/sh\ntouch '"+str(sentinel)+"'\nexit 97\n");p.chmod(0o700)
             env={**os.environ,"RUNNER_TEMP":str(temp),"TMPDIR":str(alias),"GITHUB_SHA":head,"GITHUB_RUN_ID":"123","PATH":str(fake)+":"+os.environ["PATH"]}
             env.pop("RUNNER_DEBUG",None)
-            proc=sp.run(["bash","-c",body.replace("--depth=512","--depth="+str(depth))],env=env,text=True,capture_output=True,timeout=360)
+            proc=sp.run(["bash","-c",body.replace("--depth=1024","--depth="+str(depth))],env=env,text=True,capture_output=True,timeout=360)
             self.assertEqual(proc.returncode==0,expected,proc.stdout+proc.stderr)
             self.assertFalse(sentinel.exists())
             if expected:

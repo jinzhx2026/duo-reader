@@ -1,4 +1,4 @@
-# Dormant exact DOCX depth512 prerequisite V2
+# Dormant exact DOCX depth1024 prerequisite V2
 
 Long DOCX has never reached actual native acceptance; historical short real
 DOCX 51902245237 is 11 rows and cannot prove nonzero restoration. Original
@@ -18,8 +18,8 @@ No UI/test/fixture/target/anchor/recording/deadline/receipt changes; same
 29-row true Files selection and exact target close/reopen without scroll,
 strict decoder/one original gate/cleanup and encrypted allowlist.
 Old early prerequisite failure still has existing public phase FAIL only;
-no invented native result or new private receipt shape. One 180m free
-serialized lane; distinct one-time workflow path, no activation or push.
+no invented native result or new private receipt shape. One 180m free public-only standard xcode-27
+secondary serialized lane (duo-f04-independent-host-273, cancel-in-progress false); distinct one-time workflow path, no activation or push.
 
 Offline: `python3 -B ci/docx-anchor-toolchain-v2-draft/test_setup.py "$PWD" -q`;
 `python3 -B ci/docx-anchor-toolchain-v2-draft/test_wiring.py "$PWD" "$PARENT" -q`.
