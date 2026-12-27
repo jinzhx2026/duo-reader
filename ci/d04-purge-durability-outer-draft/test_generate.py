@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
   return self.commit(PARENT,[(g.NEW,raw,mode),*extra],message)
  def test_scope_and_identity(self):
   raw,pins,counts=g.render(self.repo,PARENT);head=self.activate();g.verify(self.repo,PARENT,head)
-  self.assertGreater(len(pins),150);self.assertLess(max(counts.values())+8,512)
+  self.assertGreater(len(pins),150);self.assertLess(max(counts.values())+8,1024)
   wf=yaml.safe_load(raw);job=wf['jobs']['verify'];steps=job['steps'];run=steps[0]['run']
   self.assertEqual(wf['on']['push'],{'branches':['codex/shelf-atlas-273'],'paths':[g.NEW]});self.assertEqual(wf['concurrency'],{'group':'duo-d09-root-273','cancel-in-progress':False})
   self.assertEqual(job['runs-on'],'xcode-27');self.assertEqual(job['timeout-minutes'],120);self.assertIn(g.MESSAGE,job['if']);self.assertIn("github.run_attempt == '1'",job['if'])
@@ -37,14 +37,14 @@ class Tests(unittest.TestCase):
  def test_actual_shallow_and_no_native(self):
   head=self.activate();self.git('update-ref','refs/heads/offline-d04-purge-durable',head)
   raw,_,counts=g.render(self.repo,PARENT);run=yaml.safe_load(raw)['jobs']['verify']['steps'][0]['run'];body=run.split('phase=ENCRYPTOR\n',1)[0].replace('https://github.com/jinzhx2026/duo-reader.git',self.repo.as_uri())
-  for depth in (512,256,64):
+  for depth in (1024,512,256,64):
    with tempfile.TemporaryDirectory() as d:
     root=Path(d);fake=root/'fake';fake.mkdir();sent=root/'SENTINEL';physical=root/'physical';physical.mkdir();runner=root/'runner';runner.symlink_to(physical,target_is_directory=True)
     for n in ('xcrun','xcodebuild','swiftc','simctl','age','curl','xcodegen'):
      p=fake/n;p.write_text("#!/bin/sh\ntouch '"+str(sent)+"'\nexit 97\n");p.chmod(0o700)
     env=dict(os.environ,RUNNER_TEMP=str(runner),GITHUB_SHA=head,GITHUB_RUN_ID='123',PATH=str(fake)+':'+os.environ['PATH']);env.pop('RUNNER_DEBUG',None)
-    x=sp.run(['bash','-c',body.replace('--depth=512','--depth='+str(depth))],env=env,text=True,capture_output=True,timeout=600)
-    self.assertEqual(x.returncode==0,depth==512,x.stdout+x.stderr);self.assertEqual('D04 PURGE DURABILITY SOURCE REGRESSIONS OK' in x.stdout,depth==512);self.assertFalse(sent.exists(),'native/age before toolchain');self.assertFalse(any(x.name.startswith('d04-purge-durable.') for x in physical.iterdir()))
+    x=sp.run(['bash','-c',body.replace('--depth=1024','--depth='+str(depth))],env=env,text=True,capture_output=True,timeout=600)
+    self.assertEqual(x.returncode==0,depth==1024,x.stdout+x.stderr);self.assertEqual('D04 PURGE DURABILITY SOURCE REGRESSIONS OK' in x.stdout,depth==1024);self.assertFalse(sent.exists(),'native/age before toolchain');self.assertFalse(any(x.name.startswith('d04-purge-durable.') for x in physical.iterdir()))
  def test_always_red_and_transfer_cleanup(self):
   steps=yaml.safe_load(g.render(self.repo,PARENT)[0])['jobs']['verify']['steps'];shell=steps[2]['run']
   for outcome,ident,digest in [('success','123','a'*64),('failure','123','a'*64),('success','','a'*64),('success','123','bad')]:

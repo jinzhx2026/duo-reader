@@ -47,7 +47,7 @@ def render(repo,parent):
   m=re.fullmatch(r'          git cat-file -e ([a-f0-9]{40})\^\{commit\}',line);need(m and m[1] not in refs,'exact old ancestry list');refs.append(m[1])
  refs=list(dict.fromkeys([*refs,HIST,*(r for r,_ in FREEZES)]));counts={}
  for r in refs:git(repo,'merge-base','--is-ancestor',r,parent);counts[r]=int(git(repo,'rev-list','--count',r+'..'+parent))+1
- need(max(counts.values())+8<512,'bounded512 insufficient reserve')
+ need(max(counts.values())+8<1024,'bounded1024 insufficient reserve')
  text=f"""name: D09 D04 independent synthetic purge durability diagnostic
 'on':
   push:
@@ -90,7 +90,7 @@ jobs:
           export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
           git init -q repo
           cd repo
-          git -c credential.helper= fetch -q --no-tags --depth=512 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           base={parent}
