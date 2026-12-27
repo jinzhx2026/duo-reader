@@ -1,0 +1,41 @@
+diff --git a/DuoReader/PaperTools.swift b/DuoReader/PaperTools.swift
+--- a/DuoReader/PaperTools.swift
++++ b/DuoReader/PaperTools.swift
+@@ -55,6 +55,12 @@
+     }
+ }
+ 
++enum PaperHintAdmission {
++    static func canStart(introduced: Bool, seen: Bool) -> Bool {
++        !introduced && !seen
++    }
++}
++
+ // A tap in the lower margin also works for readers who cannot hold a press.
+ struct PaperMargin: View {
+     let id: String
+@@ -62,6 +68,8 @@
+     var availableWidth: CGFloat = 88
+     let reveal: () -> Void
+     @AppStorage("reader.marginHint.v1") private var introduced = false
++    // Keep the first mounted hint distinct from the legacy dismissal/gesture flag.
++    @AppStorage("reader.marginHintSeen.v1") private var seenBefore = false
+     @State private var hint = false
+     @Environment(\.accessibilityReduceMotion) private var reduced
+     var body: some View {
+@@ -83,11 +91,14 @@
+                     .foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 9)
+                     .background(Color(red: 0.055, green: 0.16, blue: 0.18).opacity(0.93), in: Capsule())
+                     .allowsHitTesting(false).accessibilityHidden(true)
++                    .onAppear { seenBefore = true }
+             }
+         }
+         .task {
+-            guard !introduced else { return }
++            guard PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
+             do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
++            // Another reader or gesture can complete the first introduction during the delay.
++            guard !Task.isCancelled, PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { hint = true }
+             do { try await Task.sleep(for: .milliseconds(2900)) } catch { return }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { hint = false }
