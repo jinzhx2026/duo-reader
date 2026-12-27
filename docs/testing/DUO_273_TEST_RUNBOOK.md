@@ -4,13 +4,15 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（19:05，UTC+8）。** [Duo V3 进程诊断 52098603758](https://github.com/jinzhx2026/duo-reader/actions/runs/52098603758)（`3ff9f85b8bba350146b86544680f3843aec6aa36`）是实际运行的唯一免费 Mac 作业，勿重投。按[入口](../../ci/duo-owned-pid-observation-v3-outer-draft/README.md)仅核本次启动 PID 与安装二进制精确路径，再读进程身份和 CPU 计数；保留 10 秒实际前台回调与清理，不把 CPU 活动当 App 就绪。下方 36 路径 [编译 V2 52095360969](https://github.com/jinzhx2026/duo-reader/actions/runs/52095360969) 排队后实际未分配即取消，未执行、无产物；修正版仍待实际编译。
+**接续检查点（19:35，UTC+8）：分模块并行，原生云机串行。** 各方向独立维护候选、可复现用例和验收记录。仅共享免费 Mac 的原生/Apple 编译测试排队；源码审查、合成用例和下轮入口不等云机。每模块修订成组后及时做专项验收，不必等整项目。触及共享文件先核前件与冲突，合入前看[候选组合与发布门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)；不覆盖 `main`，不改变产品基线或录像要求。
 
-**接续检查点（18:35，UTC+8）。** [Duo 小应用 V1 52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140) 与 [生命周期 V2 52093817863](https://github.com/jinzhx2026/duo-reader/actions/runs/52093817863) 均有认证回执：在真实 `bootstatus` 180 秒超时后，独立同机清单和返回身份通过，真实安装、已安装二进制／plist 和启动 PID 均核对。V2 在原 10 秒窗内没有观察到前台标记或六个被动阶段文件，安装 plist 不含场景声明，严格设备清理通过。只证明安装与取得 PID，不能据文件缺失判断进程未运行、崩溃或参数错误，不算 App 就绪、折展或录像。接手先隔离观察本次专用设备、确切 PID 与 Bundle 是否存活或执行；不重复同一录像、不延长旧验收。[被动阶段入口](../../ci/duo-post-timeout-app-stages-v2-outer-draft/README.md)保留原证据边界。
-
-当前唯一 [36 路径组合编译 V2 52095360969](https://github.com/jinzhx2026/duo-reader/actions/runs/52095360969)（`48d58d7b45b1d12a8b8e350268e5d6428c9a9fff`）仍排队，尚无实际编译。前次 [52092794978](https://github.com/jinzhx2026/duo-reader/actions/runs/52092794978) 的继承脚本在执行任何工具链命令前缺少 `COLLECT` 绑定，源审查也发现缺 `COLLECT_SHA`；不是 Swift 编译失败。V2 [精确入口](../../ci/combined36-f02-f03-e06-d06-workflow-v2-draft/README.md)修复两处绑定，保留一次完整 App82／分享扩展2／XCTest16 编译和精确源范围，不运行模拟器，不沿用旧候选编译结果，也不重复已过宿主测试。
-
-仍待接续：[运动录屏 52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707)停在就绪，无原片，删除确认但严格关机未确认；[真实 Files 迁移 52088013452](https://github.com/jinzhx2026/duo-reader/actions/runs/52088013452)创建设备前报 `ValueError`，未编译/迁移，先走 [V2 前置诊断](../../ci/f02-f03-migration-preflight-v2-draft/README.md)。[D06 权限宿主 52088339961](https://github.com/jinzhx2026/duo-reader/actions/runs/52088339961)已通过 Apple Swift 真实对照，仍非系统权限或产品界面。按[组合门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)分项验收。
+| 并行方向 | 现状与当前交付 | 下一个独立验收 |
+| --- | --- | --- |
+| Duo 折展与显示 | [进程专项 52098603758](https://github.com/jinzhx2026/duo-reader/actions/runs/52098603758) 实际原 180 秒内就绪；该用例仅处理超时，成功时按设计结束，无应用或姿态结果。唯一云机任务 [原生铰链 52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538)，提交 `060547bb93bb52d2521624c4003e72bc08e4cf23`，当前未分配。 | 核真实 0°→180°→0°、同机显示与清理；半折、倒扣和双屏录像仍单独验。 |
+| 文件格式与馆藏 | F02/F03 已过最小构建；[真实 TXT/EPUB 迁移 52088013452](https://github.com/jinzhx2026/duo-reader/actions/runs/52088013452) 创建设备前报 `ValueError`，未迁移。长 DOCX 锚、双 PDF 隔离、D04 选中删除重开与回滚已有独立入口。 | 先查迁移前置阶段，不重测已过的短格式；其余按真实 Files、原件及阅读位置分项验收。 |
+| 阅读与批注 | E06 章身份已过 Swift 对照；真实章节渲染与 E02 批注画布用例独立准备，A03 正常启动待判定设备准备阶段超时命令。 | 区分 Swift 结果与真实原文、位置及界面；保留针对动作的未改原片。 |
+| 知识引用与权限 | F04 引用端点和 D06 系统权限验证入口单独保留；D06 的[对照宿主 52088339961](https://github.com/jinzhx2026/duo-reader/actions/runs/52088339961)通过，不等于系统权限 UI。 | F04 先做独立 Swift，再做真实来源失效/恢复；D06 独立验证真实系统拒绝。 |
+| 集成与录屏 | [36 路径组合 52099995241](https://github.com/jinzhx2026/duo-reader/actions/runs/52099995241)实际完整编译通过，目标源文件 82／2／16，未运行模拟器或测试、不正式合入。普通机 [运动录制 52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707)未到录制；静止对照只出 1 帧。 | 不重跑同一组合编译；各模块分别核界面与录像，不让录像诊断阻塞源码。 |
 
 [E06 章身份宿主 52082058963](https://github.com/jinzhx2026/duo-reader/actions/runs/52082058963) 旧／新 Swift 两份独立二进制实际运行通过：复现字节不同但看起来等价的章节身份被误当成同一项，最小候选按精确字节区分。不得据此宣布真实章末界面、视觉或正式合入。
 
