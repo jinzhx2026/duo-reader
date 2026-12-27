@@ -1,0 +1,87 @@
+diff --git a/DuoReader/PaperTools.swift b/DuoReader/PaperTools.swift
+--- a/DuoReader/PaperTools.swift
++++ b/DuoReader/PaperTools.swift
+@@ -91,21 +91,79 @@
+                     .foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 9)
+                     .background(Color(red: 0.055, green: 0.16, blue: 0.18).opacity(0.93), in: Capsule())
+                     .allowsHitTesting(false).accessibilityHidden(true)
+-                    .onAppear { seenBefore = true }
++                    .onAppear {
++                        seenBefore = true
++                        #if targetEnvironment(simulator)
++                        logA02Midpoint("hint-mounted")
++                        #endif
++                    }
++                    #if targetEnvironment(simulator)
++                    .onDisappear { logA02Midpoint("hint-disappeared") }
++                    #endif
+             }
+         }
++        #if targetEnvironment(simulator)
++        .onAppear { logA02Midpoint("mount") }
++        #endif
+         .task {
+-            guard PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
++            #if targetEnvironment(simulator)
++            logA02Midpoint("task-start")
++            #endif
++            guard PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else {
++                #if targetEnvironment(simulator)
++                logA02Midpoint("skip-initial")
++                #endif
++                return
++            }
+             do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+             // Another reader or gesture can complete the first introduction during the delay.
+-            guard !Task.isCancelled, PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
++            guard !Task.isCancelled, PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else {
++                #if targetEnvironment(simulator)
++                logA02Midpoint("skip-delayed")
++                #endif
++                return
++            }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { hint = true }
+             do { try await Task.sleep(for: .milliseconds(2900)) } catch { return }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { hint = false }
+             introduced = true
++            #if targetEnvironment(simulator)
++            logA02Midpoint("first-completed")
++            #endif
+         }
+-        .onDisappear { if hint { introduced = true } }
++        .onDisappear {
++            if hint { introduced = true }
++            #if targetEnvironment(simulator)
++            logA02Midpoint("unmount")
++            #endif
++        }
+     }
++    #if targetEnvironment(simulator)
++    // Passive diagnostic only: no state assignment, UserDefaults write, AX
++    // exposure, user action or wait. Real host reads the app preference file.
++    private func logA02Midpoint(_ event: String) {
++        guard ProcessInfo.processInfo.arguments.contains("-a02MidpointAudit") else { return }
++        let defaults = UserDefaults.standard
++        let row: [String: Any] = [
++            "event": event, "margin": id, "value": value,
++            "pid": Int(ProcessInfo.processInfo.processIdentifier),
++            "introduced": introduced, "seen": seenBefore, "hint": hint,
++            "defaultsIntroduced": defaults.bool(forKey: "reader.marginHint.v1"),
++            "defaultsSeen": defaults.bool(forKey: "reader.marginHintSeen.v1"),
++            "epoch": Date().timeIntervalSince1970
++        ]
++        guard var data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]) else { return }
++        data.append(10)
++        let file = FileManager.default.temporaryDirectory.appendingPathComponent("a02-midpoint.jsonl")
++        if let handle = try? FileHandle(forWritingTo: file) {
++            defer { try? handle.close() }
++            _ = try? handle.seekToEnd()
++            try? handle.write(contentsOf: data)
++        } else {
++            try? data.write(to: file, options: .atomic)
++        }
++    }
++    #endif
+ }
+ 
+ extension View {
