@@ -4,7 +4,9 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（13:05，UTC+8）。** [Duo Metal V4 新分配 52059756042](https://github.com/jinzhx2026/duo-reader/actions/runs/52059756042) 激活提交 `9e8ebf4fb7c2f5012867b586e356771e0607cc39` 实际获得 Mac，诊断与加密传输完成（artifact `17955948899`）。工作流按设计保留红灯；接手先核对此 run 和提交的授权回执中 Metal 探测／补装、真实铰链操作、同一 UUID 各姿态显示映射及严格清理，不从徽章或有产物推定其中任一步通过。本用例不验产品 UI 或双屏原始录像。
+**接续检查点（13:35，UTC+8）。** [Duo V4 52059756042](https://github.com/jinzhx2026/duo-reader/actions/runs/52059756042) 同一设备的启动后清单首次超时、严格受限重查成功；旧 Metal 探测规则不认识实际多一层前缀的缺失报错，未安装、未构建。随后 [Duo V5 52061162375](https://github.com/jinzhx2026/duo-reader/actions/runs/52061162375) 的授权诊断确认：精确运行时和设备核对通过，官方 Metal 补装及复探测通过，完整 `build-for-testing` 退出 0，已启动 XCTest，首次读取同一专用设备的显示列表 `simctl io <UUID> enumerate` 20 秒超时，未取得任何姿态／显示对应结果；设备清理通过。
+
+接手先看唯一现有 [Duo V6 52063429338](https://github.com/jinzhx2026/duo-reader/actions/runs/52063429338)（提交 `25ec8d5717f8573acca4791c749522868e675c84`），不重复投。入口 [`ci/duo-pose-io-v6-workflow-draft/`](../../ci/duo-pose-io-v6-workflow-draft/README.md)：只给同一条只读命令一次至多 40 秒的窗口，仍受原 55 秒 XCTest 握手期限约束，不重复查询。公开红灯为诊断设计；以同次授权回执分别确认实际姿态、显示记录及严格清理，不能代替产品操作或双屏原始录像。
 
 [EPUB16 52057796294](https://github.com/jinzhx2026/duo-reader/actions/runs/52057796294) 真实 Files 与不滑动回到第 16 段、XCTest 通过，仍未通过录像验收：原片 50.855 秒，最低 53.957 秒；1062 个原始编码帧仅 1061 个不同 PTS。结束画面只是补充，不能替代原片。先看 [`ci/epub16-capture-method-audit-draft/`](../../ci/epub16-capture-method-audit-draft/README.md)：不原样重投、不盲换编码；云槽空出若做独立取证诊断，先在同版同机型用单录制器测已知静止和运动场景，检查原帧 PTS、跨度及源一致性，不用修帧、剪辑或重新编码让旧录像通过。
 
