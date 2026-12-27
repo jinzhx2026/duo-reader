@@ -1,0 +1,88 @@
+import SwiftUI
+import CryptoKit
+
+enum MarkdownArchive {
+    enum Failure: Error { case invalid, changed }
+    static func read(_ url: URL, digest: String? = nil) throws -> Data {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard url.isFileURL, values.isRegularFile == true, values.isSymbolicLink != true,
+              let size = values.fileSize, size > 0, size <= MarkdownPreview.maxBytes else { throw Failure.invalid }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var bytes = Data()
+        while let part = try handle.read(upToCount: min(65536, MarkdownPreview.maxBytes + 1 - bytes.count)), !part.isEmpty {
+            bytes.append(part)
+            guard bytes.count <= MarkdownPreview.maxBytes else { throw Failure.invalid }
+        }
+        guard bytes.count == size else { throw Failure.changed }
+        if let digest, SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() != digest {
+            throw Failure.changed
+        }
+        return bytes
+    }
+}
+
+struct MarkdownVolume: View {
+    let volume: OwnedVolume
+    let insets: EdgeInsets
+    let close: () -> Void
+    @EnvironmentObject private var store: CollectionStore
+    @State private var data: Data?
+    @State private var content: MarkdownPreview.ViewData?
+    @State private var failure = false
+
+    private func show(_ mode: MarkdownPreview.Mode) {
+        guard let data else { return }
+        do { content = try MarkdownPreview.prepare(data, mode: mode); failure = false }
+        catch { failure = true } // Preserve the prior readable view on adaptive bounds failure.
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Button("书架", action: close).accessibilityIdentifier("owned-close")
+                Spacer()
+                Button("原文源码") { show(.source) }.accessibilityIdentifier("md-source")
+                Button("自适应排版") { show(.adaptive) }.accessibilityIdentifier("md-adaptive")
+            }
+            .buttonStyle(.bordered)
+            if failure { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
+            if let content {
+                switch content {
+                case .source(let literal):
+                    ScrollView([.horizontal, .vertical]) {
+                        Text(verbatim: literal)
+                            .font(.system(.body, design: .monospaced))
+                            .fixedSize(horizontal: true, vertical: true)
+                            .accessibilityIdentifier("md-raw-content")
+                    }
+                case .adaptive(let rows):
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            ForEach(rows.indices, id: \.self) { i in
+                                Text(verbatim: rows[i].text)
+                                    .font(rows[i].heading == nil ? .body : .headline)
+                                    .accessibilityAddTraits(rows[i].heading == nil ? [] : .isHeader)
+                            }
+                        }
+                    }.accessibilityIdentifier("md-adaptive-content")
+                }
+            } else if !failure { ProgressView() }
+        }
+        .padding(insets)
+        .background(Color(uiColor: .systemBackground))
+        .task(id: volume.id) {
+            data = nil; content = nil; failure = false
+            do {
+                let url = store.url(volume)
+                let id = volume.id
+                let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
+                try Task.checkCancellation()
+                data = bytes
+                show(.source)
+            } catch is CancellationError {
+                return
+            } catch { failure = true }
+        }
+    }
+}

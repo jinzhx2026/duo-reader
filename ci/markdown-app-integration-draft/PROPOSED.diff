@@ -1,0 +1,351 @@
+--- a/Config/Inbox.swift
++++ b/Config/Inbox.swift
+@@ -8,14 +8,15 @@
+     }
+ 
+     // Copy while the provider's temporary URL is still valid. Publish only complete files.
+-    static func stage(_ source: URL, into folder: URL, fallback: String? = nil) throws -> URL {
++    static func stage(_ source: URL, into folder: URL, fallback: String? = nil, allowLocalMarkdown: Bool = false) throws -> URL {
+         let ext = source.pathExtension.isEmpty ? (fallback ?? "") : source.pathExtension.lowercased()
+-        guard source.isFileURL, ["txt", "epub", "pdf", "docx"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
++        guard source.isFileURL, ["txt", "epub", "pdf", "docx"].contains(ext) ||
++              (allowLocalMarkdown && source.pathExtension.lowercased() == "md" && ext == "md") else { throw CocoaError(.fileReadUnsupportedScheme) }
+         let scope = source.startAccessingSecurityScopedResource()
+         defer { if scope { source.stopAccessingSecurityScopedResource() } }
+         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+         guard values.isRegularFile == true, values.isSymbolicLink != true,
+-              let size = values.fileSize, size > 0, size <= (["epub", "pdf"].contains(ext) ? 128 : 8) << 20
++              let size = values.fileSize, size > 0, size <= (ext == "md" ? 1 : (["epub", "pdf"].contains(ext) ? 128 : 8)) << 20
+         else { throw CocoaError(.fileReadTooLarge) }
+         let fm = FileManager.default
+         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+@@ -25,7 +26,7 @@
+         let name = String(source.deletingPathExtension().lastPathComponent.prefix(42))
+         let dest = folder.appendingPathComponent(id + "-" + name).appendingPathExtension(ext)
+         try fm.copyItem(at: source, to: temp)
+-        if ext == "docx" {
++        if ext == "docx" || ext == "md" {
+             let copy = try temp.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+             guard copy.isRegularFile == true, copy.isSymbolicLink != true, copy.fileSize == size,
+                   fm.contentsEqual(atPath: source.path, andPath: temp.path) else {
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -628,7 +628,7 @@
+     func purge(_ book: OwnedVolume) -> Bool {
+         guard !busy, index.bin.contains(where: { $0.book == book }),
+               !index.volumes.contains(where: { $0.id == book.id }),
+-              [".txt", ".epub", ".pdf", ".docx"].contains(where: { book.file == book.id + $0 }),
++              [".txt", ".epub", ".pdf", ".docx", ".md"].contains(where: { book.file == book.id + $0 }),
+               book.file == url(book).lastPathComponent else { return false }
+         let prior = index.bin
+         guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }
+@@ -648,16 +648,20 @@
+         return true
+     }
+ 
+-    func receive(_ urls: [URL]) {
++    func receive(_ urls: [URL]) { receive(urls, allowLocalMarkdown: false) }
++
++    func receiveFromShelfFiles(_ urls: [URL]) { receive(urls, allowLocalMarkdown: true) }
++
++    private func receive(_ urls: [URL], allowLocalMarkdown: Bool) {
+         #if targetEnvironment(simulator)
+         if Self.fiveRackTest { return }
+         #endif
+         for url in urls where url.isFileURL {
+             guard url.startAccessingSecurityScopedResource() else {
+-                copyLocal(url, scoped: false)
++                copyLocal(url, scoped: false, allowLocalMarkdown: allowLocalMarkdown)
+                 continue
+             }
+-            copyLocal(url, scoped: true)
++            copyLocal(url, scoped: true, allowLocalMarkdown: allowLocalMarkdown)
+         }
+     }
+ 
+@@ -700,16 +704,16 @@
+     }
+     #endif
+ 
+-    private func copyLocal(_ url: URL, scoped: Bool) {
++    private func copyLocal(_ url: URL, scoped: Bool, allowLocalMarkdown: Bool) {
+         let folder = root.appendingPathComponent("Incoming")
+         Task {
+             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+             do {
+                 let local = try await Task.detached {
+-                    try BookInbox.stage(url, into: folder)
++                    try BookInbox.stage(url, into: folder, allowLocalMarkdown: allowLocalMarkdown)
+                 }.value
+                 enqueue(local)
+-            } catch { message = "导入失败。请选择有效的 TXT、DOCX（各 8 MB 内）或 EPUB、PDF（各 128 MB 内）。" }
++            } catch { message = "导入失败。请选择有效的 TXT、DOCX（各 8 MB 内）或 EPUB、PDF（各 128 MB 内）；书架「文件」支持 MD（1 MB 内）。" }
+         }
+     }
+ 
+@@ -718,10 +722,12 @@
+         if ProcessInfo.processInfo.arguments.contains("-orbitPicker") || ProcessInfo.processInfo.arguments.contains("-passageUI") { return }
+         if Self.fiveRackTest { return }
+         #endif
+-        for folder in [BookInbox.folder, root.appendingPathComponent("Incoming")].compactMap({ $0 }) {
++        let localIncoming = root.appendingPathComponent("Incoming")
++        for folder in [BookInbox.folder, localIncoming].compactMap({ $0 }) {
+             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
+                                                                       options: .skipsHiddenFiles)) ?? []
+-            for url in files where ["epub","txt","pdf","docx"].contains(url.pathExtension) { enqueue(url) }
++            for url in files where ["epub","txt","pdf","docx"].contains(url.pathExtension) ||
++                (folder == localIncoming && url.pathExtension == "md") { enqueue(url) }
+         }
+     }
+ 
+@@ -750,6 +756,11 @@
+                         _ = try VolumePDF.checked(bytes)
+                         book = ImportedBook(name: url.deletingPathExtension().lastPathComponent,
+                                             paragraphs: [], language: nil)
++                    } else if url.pathExtension == "md" {
++                        bytes = try MarkdownArchive.read(url)
++                        _ = try MarkdownPreview.prepare(bytes, mode: .source)
++                        book = ImportedBook(name: url.deletingPathExtension().lastPathComponent,
++                                            paragraphs: [], language: nil)
+                     } else {
+                         book = try ImportedBook.open(url)
+                         bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+@@ -770,6 +781,8 @@
+                     }
+                     if url.pathExtension == "pdf" {
+                         _ = try await Task.detached { try VolumePDF.read(archived, id: id) }.value
++                    } else if url.pathExtension == "md" {
++                        _ = try await Task.detached { try MarkdownArchive.read(archived, digest: id) }.value
+                     }
+                     if recover([id]) {
+                         message = "已从回收站恢复《" + entry.book.title + "》"
+@@ -793,6 +806,8 @@
+                     }
+                     if url.pathExtension == "pdf" {
+                         _ = try VolumePDF.read(dest, id: id)
++                    } else if dest.pathExtension == "md" {
++                        _ = try MarkdownArchive.read(dest, digest: id)
+                     } else if dest.pathExtension == "docx" {
+                         let bytes = try Data(contentsOf: dest, options: .mappedIfSafe)
+                         guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == id
+@@ -813,6 +828,11 @@
+                     case .malformed: message = "无法读取 PDF，请检查文件是否损坏或超过 128 MB。"
+                     case .changed: message = "PDF 副本与原件不一致，已停止入馆。"
+                     }
++                    return
++                }
++                if url.pathExtension == "md", error is MarkdownPreview.Failure || error is MarkdownArchive.Failure {
++                    try? FileManager.default.removeItem(at: url)
++                    message = "无法导入此 Markdown；请核对原件与 UTF-8 编码，文件不得超过 1 MB。"
+                     return
+                 }
+                 if url.pathExtension == "docx", error is ImportedBook.Failure {
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -444,7 +444,9 @@
+                 guard let flying, !retrieveDemo else { return }
+                 // Parse once during extraction. Both the opening leaves and the reader
+                 // use this same immutable snapshot of the imported paragraphs.
+-                let source = flying.owned.map { CollectionPassages.Source(digest: $0.id, file: collection.url($0)) }
++                let source = flying.owned.flatMap { item in
++                    item.file.hasSuffix(".md") ? nil : CollectionPassages.Source(digest: item.id, file: collection.url(item))
++                }
+                 let load = Task.detached(priority: .userInitiated) { () -> VolumeSnapshot? in
+                     guard let source else { return nil }
+                     return try? VolumeSnapshot.open(source)
+@@ -507,7 +509,7 @@
+                 guard let urls, !urls.isEmpty else { return }
+                 personalGroup = ""
+                 personalSearch = ""
+-                collection.receive(urls)
++                collection.receiveFromShelfFiles(urls)
+             }
+         }
+         .onChange(of: bookstoreOpen) { _, open in
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -49,6 +49,7 @@
+     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+         var types = [UTType(filenameExtension: "epub") ?? .data, .plainText, .pdf]
+         if let docx = UTType(filenameExtension: "docx") { types.append(docx) }
++        if let markdown = UTType(filenameExtension: "md") { types.append(markdown) }
+         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+         picker.allowsMultipleSelection = true
+         picker.delegate = context.coordinator
+--- a/DuoReader/ShelfView.swift
++++ b/DuoReader/ShelfView.swift
+@@ -107,6 +107,13 @@
+                             .transition(.identity)
+                         } else if let volume = book.owned, volume.file.hasSuffix(".pdf") {
+                             PDFVolume(volume: volume, insets: insets) {
++                                guard closing == nil else { return }
++                                closing = book
++                            }
++                            .allowsHitTesting(closing == nil)
++                            .accessibilityHidden(closing != nil)
++                        } else if let volume = book.owned, volume.file.hasSuffix(".md") {
++                            MarkdownVolume(volume: volume, insets: insets) {
+                                 guard closing == nil else { return }
+                                 closing = book
+                             }
+--- /dev/null
++++ b/DuoReader/MarkdownPreview.swift
+@@ -0,0 +1,67 @@
++import Foundation
++
++// Offline review candidate, not wired into the iOS import route.
++// No Markdown engine, active links, remote resource or HTML renderer.
++enum MarkdownPreview {
++    static let maxBytes = 1 << 20
++    static let maxLines = 20_000
++
++    enum Failure: Error { case bounds, invalid, empty }
++    enum Mode: Equatable { case source, adaptive }
++    struct Row: Equatable {
++        let text: String
++        let heading: Int?
++    }
++    enum ViewData: Equatable {
++        case source(String)
++        case adaptive([Row])
++    }
++
++    static func prepare(_ bytes: Data, mode: Mode = .source) throws -> ViewData {
++        guard !bytes.isEmpty, bytes.count <= maxBytes else { throw Failure.bounds }
++        let original = String(decoding: bytes, as: UTF8.self)
++        // Round-trip rejects all invalid sequences without silently replacing them.
++        guard original.utf8.elementsEqual(bytes),
++              !original.unicodeScalars.contains(where: { $0.value == 0 }) else { throw Failure.invalid }
++        guard original.unicodeScalars.contains(where: {
++            !CharacterSet.whitespacesAndNewlines.contains($0) && $0.value != 0xFEFF
++        }) else { throw Failure.empty }
++        if mode == .source { return .source(original) }
++        // No write-back: line ending/BOM normalization here is adaptive-view only.
++        let text = original.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
++        let normalized = text.replacingOccurrences(of: "\u{FEFF}", with: "", options: [.anchored, .literal])
++        let newlineCount = normalized.utf8.lazy.filter { $0 == 10 }.prefix(maxLines).count
++        guard newlineCount < maxLines else { throw Failure.bounds }
++        var inFence: (char: Character, length: Int)?
++        let rows = normalized.split(separator: "\n", omittingEmptySubsequences: false).map { part -> Row in
++            let line = String(part)
++            // Conservative image-free subset: keep any fence literal; don't
++            // style headings in active fence regions, even nonstandard indents.
++            let markerCandidate = line.trimmingCharacters(in: .whitespaces)
++            if let char = markerCandidate.first, char == "`" || char == "~" {
++                let count = markerCandidate.prefix { $0 == char }.count
++                if count >= 3 {
++                    if let fence = inFence {
++                        if char == fence.char && count >= fence.length &&
++                            markerCandidate.dropFirst(count).allSatisfy({ $0 == " " || $0 == "\t" }) {
++                            inFence = nil
++                        }
++                    } else {
++                        inFence = (char, count)
++                    }
++                    return Row(text: line, heading: nil)
++                }
++            }
++            guard inFence == nil else { return Row(text: line, heading: nil) }
++            let count = line.prefix { $0 == "#" }.count
++            if (1...6).contains(count), line.dropFirst(count).first == " " {
++                let label = String(line.dropFirst(count + 1))
++                if label.contains(where: { !$0.isWhitespace }) {
++                    return Row(text: label, heading: count)
++                }
++            }
++            return Row(text: line, heading: nil)
++        }
++        return .adaptive(rows)
++    }
++}
+--- /dev/null
++++ b/DuoReader/MarkdownVolume.swift
+@@ -0,0 +1,88 @@
++import SwiftUI
++import CryptoKit
++
++enum MarkdownArchive {
++    enum Failure: Error { case invalid, changed }
++    static func read(_ url: URL, digest: String? = nil) throws -> Data {
++        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
++        guard url.isFileURL, values.isRegularFile == true, values.isSymbolicLink != true,
++              let size = values.fileSize, size > 0, size <= MarkdownPreview.maxBytes else { throw Failure.invalid }
++        let handle = try FileHandle(forReadingFrom: url)
++        defer { try? handle.close() }
++        var bytes = Data()
++        while let part = try handle.read(upToCount: min(65536, MarkdownPreview.maxBytes + 1 - bytes.count)), !part.isEmpty {
++            bytes.append(part)
++            guard bytes.count <= MarkdownPreview.maxBytes else { throw Failure.invalid }
++        }
++        guard bytes.count == size else { throw Failure.changed }
++        if let digest, SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() != digest {
++            throw Failure.changed
++        }
++        return bytes
++    }
++}
++
++struct MarkdownVolume: View {
++    let volume: OwnedVolume
++    let insets: EdgeInsets
++    let close: () -> Void
++    @EnvironmentObject private var store: CollectionStore
++    @State private var data: Data?
++    @State private var content: MarkdownPreview.ViewData?
++    @State private var failure = false
++
++    private func show(_ mode: MarkdownPreview.Mode) {
++        guard let data else { return }
++        do { content = try MarkdownPreview.prepare(data, mode: mode); failure = false }
++        catch { failure = true } // Preserve the prior readable view on adaptive bounds failure.
++    }
++
++    var body: some View {
++        VStack(spacing: 8) {
++            HStack {
++                Button("书架", action: close).accessibilityIdentifier("owned-close")
++                Spacer()
++                Button("原文源码") { show(.source) }.accessibilityIdentifier("md-source")
++                Button("自适应排版") { show(.adaptive) }.accessibilityIdentifier("md-adaptive")
++            }
++            .buttonStyle(.bordered)
++            if failure { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
++            if let content {
++                switch content {
++                case .source(let literal):
++                    ScrollView([.horizontal, .vertical]) {
++                        Text(verbatim: literal)
++                            .font(.system(.body, design: .monospaced))
++                            .fixedSize(horizontal: true, vertical: true)
++                            .accessibilityIdentifier("md-raw-content")
++                    }
++                case .adaptive(let rows):
++                    ScrollView {
++                        LazyVStack(alignment: .leading, spacing: 8) {
++                            ForEach(rows.indices, id: \.self) { i in
++                                Text(verbatim: rows[i].text)
++                                    .font(rows[i].heading == nil ? .body : .headline)
++                                    .accessibilityAddTraits(rows[i].heading == nil ? [] : .isHeader)
++                            }
++                        }
++                    }.accessibilityIdentifier("md-adaptive-content")
++                }
++            } else if !failure { ProgressView() }
++        }
++        .padding(insets)
++        .background(Color(uiColor: .systemBackground))
++        .task(id: volume.id) {
++            data = nil; content = nil; failure = false
++            do {
++                let url = store.url(volume)
++                let id = volume.id
++                let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
++                try Task.checkCancellation()
++                data = bytes
++                show(.source)
++            } catch is CancellationError {
++                return
++            } catch { failure = true }
++        }
++    }
++}
