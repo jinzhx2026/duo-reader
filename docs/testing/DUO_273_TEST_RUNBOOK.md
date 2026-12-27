@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**2026-12-28 00:01（UTC+8）。** 两条独立免费队列：[Files V6 52133792776](https://github.com/jinzhx2026/duo-reader/actions/runs/52133792776) `002e8dac` 主线排队、没有机器；严格绑定 V5 旧版测试阶段 ValueError 的独立诊断，只记录原有两个指定查询，不加查询、重试或改时间。[真实开书 A03 52134202115](https://github.com/jinzhx2026/duo-reader/actions/runs/52134202115) `ceba33fa` 副线已获机，验证步骤执行，无界面结论；正式普通 iPhone 无快捷启动参数，只给原启动阶段加标记，保留完全相同的动作、时限及 HEVC、PTS、原片和清理；不能代替 Duo。上一 [Duo 折展 52130663317](https://github.com/jinzhx2026/duo-reader/actions/runs/52130663317) 未获机即取消；[E02 52128460076](https://github.com/jinzhx2026/duo-reader/actions/runs/52128460076) 与 [长 DOCX 52130113427](https://github.com/jinzhx2026/duo-reader/actions/runs/52130113427) 真获机、最终失败、密文已传（17984267779 / 17985232777）。未核实各自本轮真实失败步骤或影片，不能沿用旧因；DOCX 可确认工具链和运行时阶段通过。接手先读对应同轮授权验收，再决定下一步，不重复或跨范围认领。
+
 **双线衔接（23:32，UTC+8）。** [Duo 原生折展 52130663317](https://github.com/jinzhx2026/duo-reader/actions/runs/52130663317) `95ce3402` 已在主线排队，未分配。旧跑次一未获机、外部重跑按严格首次门槛跳过；此次保留单拥有设备、原生 0°→180°→0°、原 180 秒启动分支判定、48 分钟总预算以及回执/清理不变。无折展结果，更不替代星图开启、半折、倒扣和原片薄弱项。F02 V6 独立候选预检通过、暂不启用第三条。E06 [52127100064](https://github.com/jinzhx2026/duo-reader/actions/runs/52127100064) 未获机取消，不重复盲投。
 
 [批注 52128460076](https://github.com/jinzhx2026/duo-reader/actions/runs/52128460076) `1662ee20` 副线已获机执行，核验去实验缩放的实际点击、1pt、两段原片和重开；正式开书和 Duo 仍单独验。其后只有 [长 DOCX 52130113427](https://github.com/jinzhx2026/duo-reader/actions/runs/52130113427) `08ca1a6d` 待运行，尚未获机；实际 29 段 Files、60 秒无手动滚动、原片验收不变，需确认恢复实际首段判定和精确新回执。不添加同组待运行、不顶替现有用例。
