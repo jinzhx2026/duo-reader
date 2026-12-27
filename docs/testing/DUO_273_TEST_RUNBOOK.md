@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**接续检查点（19:05，UTC+8）。** [Duo V3 进程诊断 52098603758](https://github.com/jinzhx2026/duo-reader/actions/runs/52098603758)（`3ff9f85b8bba350146b86544680f3843aec6aa36`）是实际运行的唯一免费 Mac 作业，勿重投。按[入口](../../ci/duo-owned-pid-observation-v3-outer-draft/README.md)仅核本次启动 PID 与安装二进制精确路径，再读进程身份和 CPU 计数；保留 10 秒实际前台回调与清理，不把 CPU 活动当 App 就绪。下方 36 路径 [编译 V2 52095360969](https://github.com/jinzhx2026/duo-reader/actions/runs/52095360969) 排队后实际未分配即取消，未执行、无产物；修正版仍待实际编译。
+
 **接续检查点（18:35，UTC+8）。** [Duo 小应用 V1 52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140) 与 [生命周期 V2 52093817863](https://github.com/jinzhx2026/duo-reader/actions/runs/52093817863) 均有认证回执：在真实 `bootstatus` 180 秒超时后，独立同机清单和返回身份通过，真实安装、已安装二进制／plist 和启动 PID 均核对。V2 在原 10 秒窗内没有观察到前台标记或六个被动阶段文件，安装 plist 不含场景声明，严格设备清理通过。只证明安装与取得 PID，不能据文件缺失判断进程未运行、崩溃或参数错误，不算 App 就绪、折展或录像。接手先隔离观察本次专用设备、确切 PID 与 Bundle 是否存活或执行；不重复同一录像、不延长旧验收。[被动阶段入口](../../ci/duo-post-timeout-app-stages-v2-outer-draft/README.md)保留原证据边界。
 
 当前唯一 [36 路径组合编译 V2 52095360969](https://github.com/jinzhx2026/duo-reader/actions/runs/52095360969)（`48d58d7b45b1d12a8b8e350268e5d6428c9a9fff`）仍排队，尚无实际编译。前次 [52092794978](https://github.com/jinzhx2026/duo-reader/actions/runs/52092794978) 的继承脚本在执行任何工具链命令前缺少 `COLLECT` 绑定，源审查也发现缺 `COLLECT_SHA`；不是 Swift 编译失败。V2 [精确入口](../../ci/combined36-f02-f03-e06-d06-workflow-v2-draft/README.md)修复两处绑定，保留一次完整 App82／分享扩展2／XCTest16 编译和精确源范围，不运行模拟器，不沿用旧候选编译结果，也不重复已过宿主测试。
