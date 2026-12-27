@@ -1,0 +1,22 @@
+name: DuoBootCapabilityProbe
+options:
+  deploymentTarget:
+    iOS: "27.3"
+targets:
+  DuoBootCapabilityProbe:
+    type: application
+    platform: iOS
+    sources: [AppDelegate.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jin.duobootcapabilityprobe
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
+schemes:
+  DuoBootCapabilityProbe:
+    build:
+      targets:
+        DuoBootCapabilityProbe: all
