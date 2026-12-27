@@ -1,0 +1,274 @@
+diff --git a/DuoReader/ContinuousReader.swift b/DuoReader/ContinuousReader.swift
+index aa16a28..edf9600 100644
+--- a/DuoReader/ContinuousReader.swift
++++ b/DuoReader/ContinuousReader.swift
+@@ -5,6 +5,7 @@ import CoreText
+ /// The page index is always derived from the passage, never the other way round
+ /// during a change of font, safe area, or display posture.
+ struct ContinuousReader: View {
++    @Environment(\.layoutDirection) private var direction
+     let source: Book
+     let viewport: BookViewport
+     let insets: EdgeInsets
+@@ -180,6 +181,8 @@ struct ContinuousReader: View {
+ 
+     private func reader(_ edition: Edition, page: Int, offset: Int) -> some View {
+         let layout = viewport.layout
++        let region = layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
++                                            rightToLeft: direction == .rightToLeft)
+         let points = edition.metrics.points
+         let pages = edition.chapter.pages
+         let window = ReadingWindow(count: pages.count, spread: layout.spread, anchor: page)
+@@ -245,7 +248,8 @@ struct ContinuousReader: View {
+                         if !focusReading { Color.clear.contentShape(Rectangle()).onTapGesture { focusReading = true } }
+                         Group {
+                             if focusReading {
+-                                PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具") { focusReading = false }
++                                PaperMargin(id: "flow-restore", value: trace ? info : "阅读工具",
++                                            availableWidth: region.width, reveal: { focusReading = false })
+                             } else {
+                                 VStack(spacing: 5) {
+                                 Text("\(page + 1) / \(pages.count)")
+@@ -253,7 +257,7 @@ struct ContinuousReader: View {
+                                     .padding(.horizontal, 12).padding(.vertical, 4).background(.black.opacity(0.72), in: Capsule())
+                                     .accessibilityIdentifier("flow-position")
+                                     .accessibilityValue(trace ? info : "第 \(page + 1) 页，共 \(pages.count) 页")
+-                                PaperTools(width: layout.size.width - 2 * abs(layout.controlsOffset) - insets.leading - insets.trailing) {
++                                PaperTools(width: region.width) {
+                                     Button(action: returnToShelf) { PaperCommand(icon: "chevron.backward", title: "书架") }
+                                         .accessibilityLabel("返回书架").accessibilityIdentifier("flow-shelf")
+                                     Button { focusReading = true; listen() } label: {
+@@ -268,7 +272,7 @@ struct ContinuousReader: View {
+                             }
+                         }
+                         .padding(.bottom, max(8, insets.bottom))
+-                        .offset(x: layout.controlsOffset)
++                        .offset(x: region.logicalOffset(rightToLeft: direction == .rightToLeft))
+                     }
+                 }
+             }
+diff --git a/DuoReader/LeafReveal.swift b/DuoReader/LeafReveal.swift
+index a109118..52c8f32 100644
+--- a/DuoReader/LeafReveal.swift
++++ b/DuoReader/LeafReveal.swift
+@@ -58,6 +58,7 @@ struct ComparisonLeaves<TextLeaf: View, Partner: View, Ink: View>: View {
+ }
+ 
+ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
++    @Environment(\.layoutDirection) private var direction
+     var progress: CGFloat
+     let layout: ReaderLayout
+     let paper: PaperTone
+@@ -77,7 +78,8 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
+         let stacked = layout.stacked
+         let other = layout.leafSize(second: !readingSecond)
+         let page = layout.leafSize(second: readingSecond)
+-        let side: Alignment = stacked ? .bottom : (readingSecond ? .leading : .trailing)
++        let readingTrailing = stacked ? readingSecond : ReaderLayout.physicalPaneOnTrailing(second: readingSecond, rightToLeft: direction == .rightToLeft)
++        let side: Alignment = stacked ? .bottom : (readingTrailing ? .leading : .trailing)
+         let pivot: UnitPoint = stacked ? .top : (readingSecond ? .trailing : .leading)
+         let phase = ComparisonPhase(progress: progress, reduced: reduced)
+         let reveal = reduced ? 1 : phase.interval(0.08, 1)
+@@ -91,11 +93,11 @@ private struct StudyStage<Leaf: View, Card: View, Ink: View>: View, Animatable {
+             // during a reversal. Never expose a rotated back face at the fold.
+             paper.color.allowsHitTesting(false)
+             reading.frame(width: page.width, height: page.height).clipped()
+-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topTrailing : .topLeading)
++                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingTrailing ? .topTrailing : .topLeading)
+             if !reduced && reveal < 1 && destinationSecond == readingSecond {
+                 printed.frame(width: other.width, height: other.height).clipped()
+                     .opacity(Double(1 - reveal))
+-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingSecond ? .topLeading : .bottomTrailing)
++                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: readingTrailing ? .topLeading : .bottomTrailing)
+                     .allowsHitTesting(false).accessibilityHidden(true)
+             }
+             partner
+diff --git a/DuoReader/PaperTools.swift b/DuoReader/PaperTools.swift
+index 8d920d0..69802c5 100644
+--- a/DuoReader/PaperTools.swift
++++ b/DuoReader/PaperTools.swift
+@@ -59,6 +59,7 @@ struct PaperCommand: View {
+ struct PaperMargin: View {
+     let id: String
+     var value: String = ""
++    var availableWidth: CGFloat = 88
+     let reveal: () -> Void
+     @AppStorage("reader.marginHint.v1") private var introduced = false
+     @State private var hint = false
+@@ -68,7 +69,7 @@ struct PaperMargin: View {
+             introduced = true
+             reveal()
+         } label: {
+-            Color.clear.frame(width: 88, height: 44).contentShape(Rectangle())
++            Color.clear.frame(width: min(88, max(44, availableWidth)), height: 44).contentShape(Rectangle())
+         }
+         .buttonStyle(.plain)
+         .accessibilityLabel("展开阅读工具")
+diff --git a/DuoReader/ReaderLayout.swift b/DuoReader/ReaderLayout.swift
+index 4672ad2..513fd55 100644
+--- a/DuoReader/ReaderLayout.swift
++++ b/DuoReader/ReaderLayout.swift
+@@ -143,6 +143,32 @@ struct ReaderLayout: Equatable {
+         return max(0, min(size.width - trailing, right) - leading)
+     }
+ 
++    // A physical second leaf is right, regardless of the user's text direction.
++    // SwiftUI alignment is logical, so use this mapping for comparison panes.
++    static func physicalPaneOnTrailing(second: Bool, rightToLeft: Bool) -> Bool {
++        second != rightToLeft
++    }
++
++    // The system safe area is logical (leading/trailing); the hinge rectangle
++    // and offsets are physical x coordinates. Measure and center the same pane.
++    func paperToolRegion(leading: CGFloat, trailing: CGFloat, rightToLeft: Bool) -> PaperToolRegion {
++        let left = min(size.width, max(0, rightToLeft ? trailing : leading))
++        let right = max(left, size.width - max(0, rightToLeft ? leading : trailing))
++        guard spread, !stacked else {
++            return PaperToolRegion(minX: left, maxX: right, containerWidth: size.width)
++        }
++        let leftEnd = max(left, min(right, fold?.minX ?? spine))
++        let rightStart = min(right, max(left, fold?.maxX ?? spine))
++        // Keep the familiar physical pane unless it cannot fit one existing
++        // 44pt command plus the two 7pt toolbar background insets.
++        let preferredRight = size.width - (fold?.maxX ?? spine) >= (fold?.minX ?? spine)
++        let leftWidth = leftEnd - left, rightWidth = right - rightStart
++        if preferredRight ? (rightWidth >= 58 || rightWidth >= leftWidth) : (leftWidth < 58 && rightWidth > leftWidth) {
++            return PaperToolRegion(minX: rightStart, maxX: right, containerWidth: size.width)
++        }
++        return PaperToolRegion(minX: left, maxX: leftEnd, containerWidth: size.width)
++    }
++
+     var controlsOffset: CGFloat {
+         guard spread, !stacked else { return 0 }
+         let right = fold?.maxX ?? spine
+@@ -151,6 +177,20 @@ struct ReaderLayout: Equatable {
+     }
+ }
+ 
++struct PaperToolRegion: Equatable {
++    let minX: CGFloat
++    let maxX: CGFloat
++    let containerWidth: CGFloat
++    var width: CGFloat { max(0, maxX - minX) }
++    var offset: CGFloat { (minX + maxX - containerWidth) / 2 }
++
++    // Region coordinates are physical. SwiftUI reverses horizontal view
++    // positions in RTL; convert exactly once at the layout boundary.
++    func logicalOffset(rightToLeft: Bool) -> CGFloat {
++        rightToLeft ? -offset : offset
++    }
++}
++
+ /// In reduced motion the entire comparison is either mounted, fully opaque,
+ /// or absent. The spread underneath has a different text layout.
+ struct ComparisonPhase {
+diff --git a/DuoReader/ReaderScreen.swift b/DuoReader/ReaderScreen.swift
+index 407216f..6dae6ba 100644
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -54,6 +54,7 @@ struct ReaderScreen: View {
+     @State private var pendingPage = 0
+     @State private var inserting = false
+     @State private var tappedQuote: String?
++    @Environment(\.layoutDirection) private var direction
+     @Environment(\.accessibilityReduceMotion) private var deviceReduced
+     @AppStorage("desk.quiet") private var quietDesk = false
+     private var systemReducedMotion: Bool { deviceReduced || quietDesk }
+@@ -137,7 +138,11 @@ struct ReaderScreen: View {
+         let full = ReadingWindow(count: book.pages.count, spread: layout.spread, anchor: record.page)
+         let padding = compare ? leafInsets(layout, second: textSecond, outer: insets) : insets
+         let feedback = viewport.feedback(window: window, mode: compare ? mode : .book) + " tools=horizontal" + (pulse.map { " topic=" + $0.term } ?? "")
+-        let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textSecond ? .trailing : .leading)
++        let textOnTrailing = ReaderLayout.physicalPaneOnTrailing(second: textSecond, rightToLeft: direction == .rightToLeft)
++        let textAlignment: Alignment = layout.stacked ? (textSecond ? .bottom : .top) : (textOnTrailing ? .trailing : .leading)
++        // The comparison page width is physical; only chrome uses the
++        // corrected logical fold-edge inset. Keep existing ink/pagination input.
++        let toolPadding = compare && !layout.stacked ? leafToolInsets(layout, second: textSecond, outer: insets) : padding
+         return ZStack {
+             // Keep the original ink under the reveal. The resting backing
+             // has no gestures, visit side effects, or second Metal renderer.
+@@ -182,7 +187,7 @@ struct ReaderScreen: View {
+                 resting.pageSlot(full.base + (textSecond ? 0 : 1))
+             }
+             .frame(width: layout.size.width, height: layout.size.height)
+-            chrome(layout: pages, insets: padding, window: window, feedback: feedback)
++            chrome(layout: pages, insets: toolPadding, window: window, feedback: feedback)
+                 .frame(width: pages.size.width, height: pages.size.height)
+                 .overlay {
+                     ReadingRibbon(layout: pages, second: window.anchor != window.base,
+@@ -252,6 +257,18 @@ struct ReaderScreen: View {
+                           trailing: !layout.stacked && !second ? gap : outer.trailing)
+     }
+ 
++    private func leafToolInsets(_ layout: ReaderLayout, second: Bool, outer: EdgeInsets) -> EdgeInsets {
++        let gap = layout.foldInset + 12
++        let trailing = ReaderLayout.physicalPaneOnTrailing(second: second, rightToLeft: direction == .rightToLeft)
++        return EdgeInsets(top: outer.top, leading: trailing ? gap : outer.leading,
++                          bottom: outer.bottom, trailing: trailing ? outer.trailing : gap)
++    }
++
++    private var companionOnTrailing: Bool {
++        guard viewport.layout.spread, !viewport.layout.stacked else { return !readingOnRight }
++        return ReaderLayout.physicalPaneOnTrailing(second: !readingOnRight, rightToLeft: direction == .rightToLeft)
++    }
++
+     private func restoreSpread() {
+         controlsVisible = false
+         closeLeaves($exitTicket, reduced: reduceMotion) { mode = .book }
+@@ -269,8 +286,8 @@ struct ReaderScreen: View {
+             record.page = destination.address.page
+             controlsVisible = false
+         }
+-        .padding(.leading, readingOnRight ? max(0, insets.leading - 18) : 0)
+-        .padding(.trailing, readingOnRight ? 0 : max(0, insets.trailing - 18))
++        .padding(.leading, companionOnTrailing ? 0 : max(0, insets.leading - 18))
++        .padding(.trailing, companionOnTrailing ? max(0, insets.trailing - 18) : 0)
+         .padding(.top, layout.stacked ? 0 : max(0, insets.top - 20))
+         .padding(.bottom, max(0, insets.bottom - 20))
+         .clipped()
+@@ -291,14 +308,15 @@ struct ReaderScreen: View {
+ 
+     private func chrome(layout: ReaderLayout, insets: EdgeInsets,
+                         window: ReadingWindow, feedback: String) -> some View {
+-        let width = layout.size.width - abs(layout.controlsOffset) * 2 - insets.leading - insets.trailing
++        let region = layout.paperToolRegion(leading: insets.leading, trailing: insets.trailing,
++                                            rightToLeft: direction == .rightToLeft)
+         return ZStack(alignment: .bottom) {
+             if controlsVisible {
+                 Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggleTools)
+             }
+             Group {
+                 if controlsVisible {
+-                    PaperTools(width: width) {
++                    PaperTools(width: region.width) {
+                         header(window: window)
+                         readingActions(window)
+                         Button(action: toggleTools) { PaperCommand(icon: "chevron.down", title: "收起") }
+@@ -307,11 +325,11 @@ struct ReaderScreen: View {
+                             .accessibilityValue(trace ? feedback : "第 \(record.page + 1) 页")
+                     }
+                 } else if !inserting {
+-                    PaperMargin(id: "controls", value: trace ? feedback : "第 \(record.page + 1) 页", reveal: toggleTools)
++                    PaperMargin(id: "controls", value: trace ? feedback : "第 \(record.page + 1) 页", availableWidth: region.width, reveal: toggleTools)
+                 }
+             }
+             .padding(.bottom, max(8, insets.bottom))
+-            .offset(x: layout.controlsOffset + (readingOnRight ? (insets.leading - insets.trailing) / 2 : 0))
++            .offset(x: region.logicalOffset(rightToLeft: direction == .rightToLeft))
+         }
+         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+     }
+@@ -411,11 +429,11 @@ struct ReaderScreen: View {
+         }
+         .allowsHitTesting(writingPage == nil)
+         .accessibilityHidden(writingPage != nil)
+-        .overlay(alignment: readingOnRight ? .bottomLeading : .bottomTrailing) {
++        .overlay(alignment: companionOnTrailing ? .bottomTrailing : .bottomLeading) {
+             if let anchor = writingPage {
+                 let layout = viewport.layout
+                 let size = layout.leafSize(second: !readingOnRight)
+-                let edge: Edge = layout.stacked ? .bottom : (readingOnRight ? .leading : .trailing)
++                let edge: Edge = layout.stacked ? .bottom : (companionOnTrailing ? .trailing : .leading)
+                 editor(anchor)
+                     .id(anchor)
+                     .frame(width: layout.spread && !layout.stacked ? size.width : nil,
