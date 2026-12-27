@@ -16,8 +16,9 @@ old native runner SHA
 276a22617a045f906acc5cb35b56e01d96710016314e4a5637884c45fde63ec4;
 actual derived old lifecycle SHA b08065aba938ed2b084875cfa75757e57e5b406261404a1988d0972bd20c8628.
 Derived F05 lifecycle SHA
-65da4e0c3059bf816ff6a727463014f558353def2a215f60e16b217d5949273c,
-replaces exactly that postbuild/pre-phone block only, all other build,
+121a5e3810c85526f4c15c0b56a591c01c1cb4790a3ef81deab91dc6a3a1752a,
+replaces exactly that postbuild/pre-phone block only and preserves all
+three live locals native/display/phone for later structural gate. All other build,
 case, nine checkpoint, seeded state, actual decoder, original strict
 gate, same UUID cleanup and lifecycle event sequence unchanged.
 

@@ -9,7 +9,7 @@ OLD_RUNNER='ci/f05-direct-topic-native-runner-draft/runner.py';OLD_RUNNER_SHA='2
 OLD_LIFE_SHA='b08065aba938ed2b084875cfa75757e57e5b406261404a1988d0972bd20c8628'
 BOOT='ci/epub-targeted-boot-retry-draft/boot_retry.py';BOOT_SHA='58c3da196816bf4e36c15c0d5792a329dc16621e93334cedbba34e2fead45de3'
 BOOT_FREEZE='4684cd2a7122c6645ff08d50972e7b9168a79f4e';BOOT_TREE='c04b3af57a4716087ab9f4cc39eca9bba4aea5cd'
-NEW_LIFE_SHA='65da4e0c3059bf816ff6a727463014f558353def2a215f60e16b217d5949273c'
+NEW_LIFE_SHA='121a5e3810c85526f4c15c0b56a591c01c1cb4790a3ef81deab91dc6a3a1752a'
 LIFECYCLE=('created','record-request','record-ready','test-start','test-exit','record-stop','state-and-original-replay')
 STAGES=('inventory-preboot','boot-command','bootstatus','inventory-postboot','listapps-fresh','install','native-init','native-preflight','display-enumerate','display-panel','phone-publish')
 RETRY='bootstatus-retry'
@@ -115,15 +115,15 @@ def prephone(repo,out,h,lease,paths,binaries,plugin,command,panel,save,native_cl
   display=j.phase('display-panel',lambda:panel(mapping))
   def publish():
    h.store(out,out/'displays.txt',mapping.encode(),64<<10)
-   phone=dict(udid=u,name=lease.name,case=case,model='iPhone18,3',ios='27.3',display=display,pixels=[1206,2622]);save('phone.json',phone)
-  j.phase('phone-publish',publish);j.ready()
- return native,display
+   phone=dict(udid=u,name=lease.name,case=case,model='iPhone18,3',ios='27.3',display=display,pixels=[1206,2622]);save('phone.json',phone);return phone
+  phone=j.phase('phone-publish',publish);j.ready()
+ return native,display,phone
 OLD_BLOCK="""  st.need(h.own_row(h.inventory(),lease.name,u)['state']=='Shutdown','new F05 direct device not shut down');command([*SIM,'boot',u],90);command([*SIM,'bootstatus',u,'-b'],240)
   row=h.own_row(h.inventory(),lease.name,u);st.need(row['state']=='Booted' and row.get('isAvailable') is True,'actual F05 direct boot failed')
   listing=command([*SIM,'listapps',u]);st.need(all(b not in listing for b in binaries),'preexisting F05 direct apps');command([*SIM,'install',u,str(paths[BUNDLE])],120)
   native=fhost.native_class(repo,h)(lease,time.time(),binaries,plugin);native.preflight();mapping=command([*SIM,'io',u,'enumerate']);display=panel(mapping);h.store(out,out/'displays.txt',mapping.encode(),64<<10);phone=dict(udid=u,name=lease.name,case=CASE,model='iPhone18,3',ios='27.3',display=display,pixels=[1206,2622]);save('phone.json',phone)
 """
-NEW_BLOCK="  native,display=prephone(repo,out,h,lease,paths,binaries,plugin,command,panel,save,fhost.native_class,SIM,BUNDLE,CASE)\n"
+NEW_BLOCK="  native,display,phone=prephone(repo,out,h,lease,paths,binaries,plugin,command,panel,save,fhost.native_class,SIM,BUNDLE,CASE)\n"
 def derive(raw):
  need(sha(raw)==OLD_LIFE_SHA,'exact old F05 derived lifecycle');s=raw.decode();need(s.count(OLD_BLOCK)==1,'exact old pre-phone block')
  return s.replace(OLD_BLOCK,NEW_BLOCK).encode()

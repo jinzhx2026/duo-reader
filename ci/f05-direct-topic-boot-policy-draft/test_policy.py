@@ -1,5 +1,5 @@
 """Actual source transform and isolated synthetic pre-phone phase replay."""
-import copy,os,subprocess as sp,sys,tempfile,types,unittest
+import ast,copy,os,subprocess as sp,sys,tempfile,textwrap,types,unittest
 from pathlib import Path
 from unittest.mock import patch,Mock
 import boot_policy as b
@@ -49,7 +49,9 @@ class Tests(unittest.TestCase):
   clock=Clock();a=Adapter(clock,results,fail);lease=types.SimpleNamespace(issued=True,name=NAME,udid=UID)
   with tempfile.TemporaryDirectory() as d,patch.object(b.time,'time',side_effect=lambda:clock.now),patch.object(b.time,'monotonic',side_effect=lambda:clock.now):
    out=Path(d).resolve();error=None
-   try:b.prephone(ROOT,out,a,lease,{BUNDLE:Path('/synthetic/app')},{BUNDLE:'hash','runner':'hash'},'plugin',a.command,a.panel,a.save,a.native_class,SIM,BUNDLE,b.CASE,helper=a)
+   try:
+    native,display,phone=b.prephone(ROOT,out,a,lease,{BUNDLE:Path('/synthetic/app')},{BUNDLE:'hash','runner':'hash'},'plugin',a.command,a.panel,a.save,a.native_class,SIM,BUNDLE,b.CASE,helper=a)
+    self.assertEqual((display,phone),('1',a.phone));self.assertIs(phone,a.phone)
    except Exception as ex:error=ex
    raw=(out/b.JOURNAL).read_bytes();self.assertEqual((out/b.JOURNAL).stat().st_mode&0o777,0o600)
   life=dict(case=b.CASE,name=NAME,udid=UID,events=[dict(event='created',epoch=999.,udid=UID,name=NAME)],diagnosticCompleted=error is None)
@@ -59,10 +61,38 @@ class Tests(unittest.TestCase):
   m=b.modules(ROOT,REF);old=m['runner'].lifecycle_source(ROOT);new=b.derive(old)
   self.assertEqual(b.sha(new),b.NEW_LIFE_SHA)
   self.assertEqual(new,old.replace(b.OLD_BLOCK.encode(),b.NEW_BLOCK.encode(),1))
+  # Exact old local values referenced after the replacement must all
+  # remain defined. This catches phone-object loss before original gate.
+  def local_names(text,context):
+   code=ast.parse('def candidate():\n'+text)
+   return {n.id for n in ast.walk(code) if isinstance(n,ast.Name) and isinstance(n.ctx,context)}
+  _,suffix=old.decode().split(b.OLD_BLOCK,1)
+  # The remaining diagnostic suffix starts inside the try; parse its
+  # existing body by prefixing the same function/try indentation.
+  suffix_tree=ast.parse('def candidate():\n try:\n'+suffix)
+  used={n.id for n in ast.walk(suffix_tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
+  live=local_names(b.OLD_BLOCK,ast.Store)&used
+  self.assertEqual(live,{'native','display','phone'})
+  self.assertTrue(live<=local_names(b.NEW_BLOCK,ast.Store))
   self.assertEqual(m['lifecycle'].CASE,b.CASE);self.assertIs(m['lifecycle'].prephone,b.prephone)
   self.assertIn(b'original.verify_samples',new);self.assertIn(b'decode_precompiled',new);self.assertIn(b'lease.cleanup()',new);self.assertIn(b'checkpoints=9',new);self.assertIn(b'host.run()',new)
   with self.assertRaises(ValueError):b.derive(old+b'\n')
   with self.assertRaises(ValueError):b.modules(ROOT,'0'*40)
+ def test_exact_derived_phone_variable_reaches_original_structural_call(self):
+  m=b.modules(ROOT,REF);new=b.derive(m['runner'].lifecycle_source(ROOT));tree=ast.parse(new)
+  calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id=='structural' and n.func.attr=='actual_tests']
+  self.assertEqual(len(calls),1)
+  self.assertEqual([n.id for n in calls[0].args if isinstance(n,ast.Name)],['actual','summary','phone'])
+  clock=Clock();a=Adapter(clock);lease=types.SimpleNamespace(issued=True,name=NAME,udid=UID);structural=Mock()
+  with tempfile.TemporaryDirectory() as d,patch.object(b.time,'time',side_effect=lambda:clock.now),patch.object(b.time,'monotonic',side_effect=lambda:clock.now):
+   ns=dict(repo=ROOT,out=Path(d).resolve(),h=a,lease=lease,paths={BUNDLE:Path('/synthetic/app')},binaries={BUNDLE:'hash','runner':'hash'},plugin='plugin',command=a.command,panel=a.panel,save=a.save,fhost=types.SimpleNamespace(native_class=a.native_class),SIM=SIM,BUNDLE=BUNDLE,CASE=b.CASE,prephone=lambda *args:b.prephone(*args,helper=a),structural=structural,actual=b'synthetic-test-report',summary={'synthetic':'result'})
+   # Execute the actual exact replacement assignment and actual unchanged
+   # downstream call. The very object published must survive in this scope.
+   exec(compile(textwrap.dedent(b.NEW_BLOCK),'<derived-prephone-assignment>','exec'),ns)
+   eval(compile(ast.fix_missing_locations(ast.Expression(calls[0])),'<actual-structural-call>','eval'),ns)
+   self.assertIs(ns['phone'],a.phone)
+   self.assertIs(structural.actual_tests.call_args.args[2],a.phone)
+   structural.actual_tests.assert_called_once_with(ns['actual'],ns['summary'],a.phone)
  def test_full_normal_and_bounded_same_uuid_retry(self):
   for outcomes,retry in ((('ok',),False),(('timeout','ok'),True)):
    a,raw,life,error=self.run_fake(outcomes);self.assertIsNone(error)
