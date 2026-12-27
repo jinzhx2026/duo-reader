@@ -1,0 +1,9 @@
+# A03 bounded post-boot inventory retry V3 (dormant)
+Actual red V2 run 52134202115, exact activation ceba33fa1f1ba43901ca31c42c74d68475a10da1, tree 050cebbeed3d99da093a0ce1d9215efc0e9142ba, authenticated exact receipt: boot 6.924s rc0, bootstatus 156.826s rc0, full unfiltered inventory 60s deadline TimeoutExpired at 65.271s, exact argv; no inventory, app/UI, recording or product result. Strict cleanup confirmed. Prior red remains unchanged. Cause not established.
+
+Only the original post-boot full inventory command now uses the exact frozen strict owned-direct-child collector from Duo afterboot/F02 V5. Preserve initial 60s and exactly once retry at 120s only after actual exact first TimeoutExpired and confirmed child exit/reap, with complete healthy private journal. No name recovery, reboot, delay, other command retry, changed 90s boot/240s bootstatus, product, UI, recording or cleanup. Full output remains bounded; unexpected stderr or nonzero fails closed. Exact same inventory output continues into old strict UUID/runtime/model/Booted/availability validation and old native original/sample/receipt gates. Both attempts in distinct canonical journal rows, positive retry proof verifies exact identity/order/reap/elapsed, no post-failure continuation otherwise. Distinct A03-NORMAL-BOOT-3 private age envelope, no new public raw data. Strict collector reaps only its own direct child, no shared service kill; this does not assert global CoreSimulator service state or eliminate the cause. No actual native run.
+
+Run from a detached exact public descendant of ceba33fa:
+  env -u PYTHONPATH python3 -B ci/a03-normal-boot-inventory-retry-draft/test_trace.py "$PWD" "$(git rev-parse HEAD)" -q
+
+Synthetic fixture tests no native dispatch; optional ephemeral AGE fixture only. Direct disposable local child tests real strict timeout/reap on the local host, not Darwin/native. No push or activation.
