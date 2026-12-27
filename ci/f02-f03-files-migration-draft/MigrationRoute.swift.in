@@ -1,0 +1,218 @@
+// Distinct real two-source migration route. Two phases must run separately
+// under exact old/new product binaries on one fresh owned device/container.
+    private var fileBase = ""
+    private var fileExt = ""
+    private let books: [(id: String, base: String, ext: String, title: String)] = [
+        ("com.jin.migration.txtcourier", "OrbitHarbor", "txt", "OrbitHarbor"),
+        ("com.jin.migration.epubcourier", "PocketOrbit", "epub", "潮汐回声")
+    ]
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        let base = NSRegularExpression.escapedPattern(for: fileBase)
+        let ext = NSRegularExpression.escapedPattern(for: fileExt)
+        let exact = "^" + base + "(\\." + ext + ")?"
+        return host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            exact + "([,，\\n].*)?$", exact + "$"))
+    }
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while ProcessInfo.processInfo.systemUptime < end
+        return false
+    }
+    private func directory(_ phase: String) throws -> URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("f02-f03-files-migration-" + phase + "-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        return dir
+    }
+    private func checkpoint(_ phase: String, _ stage: String, _ dir: URL) throws {
+        let nonce = UUID().uuidString
+        let file = dir.appendingPathComponent(stage + ".request")
+        let ack = dir.appendingPathComponent(stage + ".ack")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+        let request = ["phase": phase, "name": stage, "nonce": nonce, "time": String(Date().timeIntervalSince1970)]
+        try JSONSerialization.data(withJSONObject: request, options: .sortedKeys).write(to: file, options: .atomic)
+        guard waitUntil(90, { FileManager.default.fileExists(atPath: ack.path) }) else {
+            throw NSError(domain: "F02F03MigrationNativeHostRequired", code: 1)
+        }
+        XCTAssertEqual(try String(contentsOf: ack, encoding: .utf8), nonce)
+        print("F23M", phase, stage, Date().timeIntervalSince1970)
+    }
+    private func epub(_ i: Int) -> String {
+        let n = String(format: "%02d", i + 1)
+        return "第\(n)段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。远处的灯塔闪了一下，眼前的蓝色小旗在河风里轻轻摆动。这是合成阅读校验段\(n)。"
+    }
+    private let txt0 = "落潮时分，白鹭停在石桥尽头。"
+    private let txt1 = "木船绕过浅滩，驶向灯塔。"
+    private func launchInventory(_ app: XCUIApplication, _ phase: String, _ ordinal: Int) {
+        XCTAssertEqual(app.state, .notRunning)
+        app.launchArguments = []
+        app.launch()
+        XCTAssertEqual(app.state, .runningForeground)
+        print("F23M", phase, "normal-launch-\(ordinal)", Date().timeIntervalSince1970)
+        let gate = app.buttons["enter-library"]
+        tap(gate, "normal-real-enter")
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(app.buttons["personal-shelf"], "inventory")
+        ready(app.buttons["personal-close"], "inventory-open")
+    }
+    private func stop(_ app: XCUIApplication) {
+        app.terminate()
+        XCTAssertTrue(waitUntil(30, { app.state == .notRunning }), "normal terminate must reach notRunning")
+    }
+    private func fields(_ app: XCUIApplication, _ phrase: String) {
+        tap(app.buttons["passage-search"], "search")
+        let field = app.textFields["passage-query"]
+        tap(field, "query")
+        XCTAssertEqual(field.value as? String, "输入原文，区分大小写")
+        field.typeText(phrase)
+        XCTAssertEqual(field.value as? String, phrase)
+        field.typeText("\n")
+    }
+    private func hit(_ app: XCUIApplication, _ title: String, _ paragraph: Int) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@ AND label CONTAINS %@",
+            "passage-hit-\(paragraph)", title, "第 \(paragraph + 1) 段"))
+    }
+    private func healthyResults(_ app: XCUIApplication) {
+        XCTAssertFalse(app.descendants(matching: .any)["passage-pending"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["passage-warning"].exists)
+    }
+    private func context(_ app: XCUIApplication, _ title: String, _ paragraph: Int, _ phrase: String, _ original: String, _ adjacent: [String]) {
+        fields(app, phrase)
+        let hits = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-hit-"))
+        let item = hit(app, title, paragraph)
+        ready(item.firstMatch, "unique-attributed-hit", timeout: 60)
+        XCTAssertEqual(item.count, 1)
+        XCTAssertEqual(hits.count, 1)
+        healthyResults(app)
+        tap(item.firstMatch, "actual-context")
+        let line = app.staticTexts["passage-original-\(paragraph)"]
+        ready(line, "exact-context", timeout: 60)
+        XCTAssertEqual(line.label, original)
+        for expected in adjacent { XCTAssertTrue(app.staticTexts[expected].exists, "adjacent context absent") }
+        ready(app.buttons["passage-read"], "source-navigation-available")
+    }
+    private func readerAndReturn(_ app: XCUIApplication, _ title: String, _ paragraph: Int, _ original: String) {
+        // Legacy phase only: genuine reading establishes real preexisting anchors.
+        let line = app.staticTexts["passage-original-\(paragraph)"]
+        tap(app.buttons["passage-read"], "actual-source-read")
+        XCTAssertTrue(line.waitForNonExistence(timeout: 45))
+        let tools = app.buttons["owned-tools"]
+        let ink = app.staticTexts["owned-ink-\(paragraph)"]
+        ready(tools, "reader-tools", timeout: 60)
+        XCTAssertEqual(tools.value as? String, title)
+        ready(ink, "reader-original", timeout: 60)
+        XCTAssertEqual(ink.label, original)
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.exists)
+        XCTAssertGreaterThanOrEqual(scroll.frame.intersection(ink.frame).height, min(20, ink.frame.height))
+        RunLoop.current.run(until: Date().addingTimeInterval(2.0))
+        tap(tools, "reader-tools-open")
+        tap(app.buttons["owned-close"], "reader-close")
+        tap(app.buttons["personal-shelf"], "inventory-reopen")
+        ready(app.buttons["personal-close"], "inventory-ready")
+    }
+    private func back(_ app: XCUIApplication, _ from: String, _ previous: String) {
+        // Semantic navigation only; no coordinate/edge-swipe fallback.
+        let bar = app.navigationBars[from]
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "actual navigation title")
+        let candidates = bar.buttons.matching(NSPredicate(format: "label IN %@", [previous, "Back", "返回"] as NSArray))
+        XCTAssertEqual(candidates.count, 1, "unique semantic back control")
+        tap(candidates.firstMatch, "context-back")
+    }
+
+    func testLegacyFilesBuildIndex() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let dir = try directory("legacy")
+        for book in books {
+            fileBase = book.base; fileExt = book.ext
+            let donor = XCUIApplication(bundleIdentifier: book.id)
+            donor.launchArguments = []
+            donor.launch()
+            tap(donor.buttons["courier-export"], book.ext + "-export")
+            guard saveRoot(donor) else { throw NSError(domain: "F02F03Migration", code: 2) }
+            XCTAssertFalse(document(donor).firstMatch.exists)
+            tap(named(donor.buttons, ["Save", "存储", "保存"]), book.ext + "-save")
+            XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+            verifyOriginalSource(donor)
+            XCTAssertTrue(named(donor.staticTexts, ["bytes-confirmed"]).exists)
+            try checkpoint("legacy", book.ext + "-export-confirmed", dir)
+        }
+        let app = XCUIApplication()
+        launchInventory(app, "legacy", 1)
+        for book in books { XCTAssertFalse(app.buttons["owned-" + book.title].exists) }
+        for book in books {
+            fileBase = book.base; fileExt = book.ext
+            let returned = app.buttons["owned-" + book.title]
+            tap(app.buttons["collection-local"], book.ext + "-import")
+            XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+            guard readerRoot(app, book.ext + "-reader") else { throw NSError(domain: "F02F03Migration", code: 3) }
+            let rows = document(app)
+            let item = rows.firstMatch
+            ready(item, book.ext + "-document", timeout: 60)
+            XCTAssertEqual(rows.count, 1)
+            tap(item, book.ext + "-select")
+            let confirm = named(app.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+            var confirmed = false
+            XCTAssertTrue(waitUntil(45) {
+                if returned.exists { return true }
+                if !confirmed && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled && confirm.identifier != "personal-close" {
+                    confirm.tap(); confirmed = true
+                }
+                return false
+            })
+            XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+            ready(app.buttons["collection-local"], book.ext + "-inventory-restored")
+            try checkpoint("legacy", book.ext + "-import-returned", dir)
+        }
+        context(app, "OrbitHarbor", 1, "木船绕过浅滩", txt1, [txt0])
+        readerAndReturn(app, "OrbitHarbor", 1, txt1)
+        context(app, "潮汐回声", 8, "合成阅读校验段09", epub(8), [epub(7), epub(9)])
+        readerAndReturn(app, "潮汐回声", 8, epub(8))
+        stop(app)
+        try checkpoint("legacy", "legacy-closed", dir)
+    }
+
+    func testCandidateMigratesAndReopens() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let dir = try directory("candidate")
+        let app = XCUIApplication()
+        // Host must have installed the exact candidate without uninstall, checked
+        // same container and byte-identical closed legacy state before this test.
+        launchInventory(app, "candidate", 1)
+        for book in books { ready(app.buttons["owned-" + book.title], "existing-original") }
+        context(app, "OrbitHarbor", 1, "木船绕过浅滩", txt1, [txt0])
+        // Do not invoke passage-read or any annotation/record action in candidate.
+        stop(app)
+        try checkpoint("candidate", "candidate-migrated-closed", dir)
+
+        launchInventory(app, "candidate", 2)
+        for book in books { ready(app.buttons["owned-" + book.title], "cold-existing-original") }
+        context(app, "潮汐回声", 8, "合成阅读校验段09", epub(8), [epub(7), epub(9)])
+        back(app, "潮汐回声", "全文检索")
+        back(app, "全文检索", "馆藏管理")
+        ready(app.buttons["passage-search"], "cold-search-reopen")
+        fields(app, "木船")
+        let txt = hit(app, "OrbitHarbor", 1)
+        let ep = hit(app, "潮汐回声", 0)
+        ready(txt.firstMatch, "short-source-txt", timeout: 60)
+        ready(ep.firstMatch, "short-source-epub", timeout: 60)
+        XCTAssertEqual(txt.count, 1)
+        XCTAssertEqual(ep.count, 1)
+        healthyResults(app)
+        // No assumption of all lazy list rows being mounted; full count/rows
+        // are checked independently from actual closed persistent database.
+        back(app, "全文检索", "馆藏管理")
+        ready(app.buttons["passage-search"], "cold-no-hit-reopen")
+        fields(app, "DuoMigrationDefinitelyAbsentQZX")
+        ready(app.staticTexts["passage-empty"], "actual-no-hit", timeout: 60)
+        healthyResults(app)
+        stop(app)
+        try checkpoint("candidate", "candidate-reopen-closed", dir)
+    }
+}
