@@ -1,0 +1,161 @@
+// Dedicated test only; host must prove actual callbacks and mutations of the
+// single disposable imported fixture. No seeding or product fault controls.
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while ProcessInfo.processInfo.systemUptime < end
+        return false
+    }
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            #"^OrbitHarbor(\.txt)?([,，\n].*)?$"#, #"^OrbitHarbor(\.txt)?$"#))
+    }
+    func testMountedNoteOriginalInvalidRestore() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("k2-note-source-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        func checkpoint(_ name: String) throws {
+            let nonce = UUID().uuidString
+            let file = dir.appendingPathComponent(name + ".request")
+            let ack = dir.appendingPathComponent(name + ".ack")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+            let request = ["name": name, "nonce": nonce, "time": String(Date().timeIntervalSince1970)]
+            try JSONSerialization.data(withJSONObject: request, options: .sortedKeys).write(to: file, options: .atomic)
+            guard waitUntil(90, { FileManager.default.fileExists(atPath: ack.path) }) else {
+                throw NSError(domain: "K2NoteNativeHostRequired", code: 1)
+            }
+            XCTAssertEqual(try String(contentsOf: ack, encoding: .utf8), nonce)
+            print("K2NOTE", name, Date().timeIntervalSince1970)
+        }
+        let donor = XCUIApplication(bundleIdentifier: "com.jin.k2note.txtcourier")
+        donor.launchArguments = []
+        donor.launch()
+        tap(donor.buttons["courier-export"], "txt-export")
+        guard saveRoot(donor) else { throw NSError(domain: "K2NoteNative", code: 2) }
+        XCTAssertFalse(document(donor).firstMatch.exists)
+        tap(named(donor.buttons, ["Save", "存储", "保存"]), "txt-save")
+        XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+        verifyOriginalSource(donor)
+        XCTAssertTrue(named(donor.staticTexts, ["bytes-confirmed"]).exists)
+        try checkpoint("export-confirmed")
+        let app = XCUIApplication()
+        XCTAssertEqual(app.state, .notRunning)
+        app.launchArguments = []
+        app.launch()
+        XCTAssertEqual(app.state, .runningForeground)
+        let gate = app.buttons["enter-library"]
+        tap(gate, "real-enter")
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(app.buttons["personal-shelf"], "inventory")
+        ready(app.buttons["personal-close"], "inventory-open")
+        let returned = app.buttons["owned-OrbitHarbor"]
+        XCTAssertFalse(returned.exists)
+        tap(app.buttons["collection-local"], "txt-import")
+        XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+        guard readerRoot(app, "txt-reader") else { throw NSError(domain: "K2NoteNative", code: 3) }
+        let rows = document(app); let item = rows.firstMatch
+        ready(item, "txt-document", timeout: 60)
+        XCTAssertEqual(rows.count, 1)
+        tap(item, "txt-select")
+        let confirm = named(app.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+        var confirmed = false
+        XCTAssertTrue(waitUntil(45) {
+            if returned.exists { return true }
+            if !confirmed && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled && confirm.identifier != "personal-close" {
+                confirm.tap(); confirmed = true
+            }
+            return false
+        })
+        XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+        ready(app.buttons["collection-local"], "inventory-restored")
+        try checkpoint("import-returned")
+        let original = "木船绕过浅滩，驶向灯塔。"
+        let message = "K2 source guard personal note"
+        tap(app.buttons["passage-search"], "search")
+        let field = app.textFields["passage-query"]
+        tap(field, "query")
+        field.typeText("木船绕过浅滩")
+        XCTAssertEqual(field.value as? String, "木船绕过浅滩")
+        field.typeText("\n")
+        let hits = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-hit-"))
+        let hit = app.descendants(matching: .any)["passage-hit-1"].firstMatch
+        ready(hit, "literal-hit", timeout: 60)
+        XCTAssertEqual(hits.count, 1)
+        XCTAssertTrue(hit.label.contains("OrbitHarbor") && hit.label.contains("第 2 段"))
+        XCTAssertFalse(app.descendants(matching: .any)["passage-pending"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["passage-warning"].exists)
+        tap(hit, "real-context")
+        let line = app.staticTexts["passage-original-1"]
+        ready(line, "exact-context"); XCTAssertEqual(line.label, original)
+        tap(app.buttons["passage-read"], "source-read")
+        XCTAssertTrue(line.waitForNonExistence(timeout: 45))
+        let ink = app.staticTexts["owned-ink-1"]
+        ready(ink, "reader-original", timeout: 60)
+        XCTAssertEqual(ink.label, original)
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.exists)
+        XCTAssertGreaterThanOrEqual(scroll.frame.intersection(ink.frame).height, min(20, ink.frame.height))
+        RunLoop.current.run(until: Date().addingTimeInterval(2.0))
+        ink.doubleTap()
+        let editor = app.textViews["note-text"]
+        ready(editor, "note-open")
+        verifyModalQuote(app, original, "note-modal-original")
+        tap(editor, "note-type")
+        editor.typeText(message)
+        XCTAssertEqual(editor.value as? String, message)
+        tap(app.buttons["note-save"], "note-save")
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 20))
+        ready(ink, "note-return")
+        XCTAssertEqual(ink.label, original)
+        tap(app.buttons["owned-tools"], "reader-tools")
+        tap(app.buttons["owned-close"], "reader-close")
+        tap(app.buttons["library-atlas"], "atlas-open")
+        tap(app.buttons["atlas-我的笔记"], "notes-open")
+        let quote = app.staticTexts[original]
+        let title = app.staticTexts["《OrbitHarbor》 · 第 2 段"]
+        let personal = app.staticTexts[message]
+        let source = app.buttons["source-2"]
+        let edit = app.buttons["write-2"]
+        let unavailable = app.staticTexts["topic-unavailable"]
+        let altered = app.staticTexts["木船绕过浅滩，驶向灯台。"]
+        func observed(_ available: Bool) {
+            XCTAssertEqual(app.state, .runningForeground)
+            ready(personal, "personal-note-retained")
+            XCTAssertEqual(personal.label, message)
+            if available {
+                ready(quote, "verified-original")
+                XCTAssertEqual(quote.label, original)
+                ready(title, "verified-source-title")
+                ready(source, "verified-source-action")
+                ready(edit, "verified-edit-action")
+                XCTAssertFalse(unavailable.exists)
+            } else {
+                ready(unavailable, "unavailable-original")
+                XCTAssertFalse(quote.exists || title.exists || source.exists || edit.exists)
+            }
+            XCTAssertFalse(altered.exists)
+        }
+        observed(true); try checkpoint("verified-mounted")
+        for (operation, stage, available) in [
+            ("replace-background", "changed-mounted", false),
+            ("remove-background", "removed-mounted", false),
+            ("restore-background", "restored-mounted", true)
+        ] {
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(waitUntil(30) {
+                app.state == .runningBackground || app.state == .runningBackgroundSuspended
+            }, "real background transition")
+            try checkpoint(operation)
+            app.activate()
+            XCTAssertTrue(waitUntil(30) { app.state == .runningForeground })
+            // No remount, app relaunch, new note edit or source navigation.
+            observed(available)
+            try checkpoint(stage)
+        }
+    }
+}
