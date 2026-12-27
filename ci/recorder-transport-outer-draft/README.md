@@ -1,0 +1,8 @@
+# Dormant native original recorder transport control
+Single synthetic fixture only, not a product run. No Files/EPUB/Duo acceptance, no second device, no alternate recorder, no paid resources. Exact private original and diagnostic receipt retain failed attempts when safe. Successful structural diagnostic still requires separate visual review.
+ 
+Render only after root freezes this dormant package and explicitly selects the shared native lane:
+`python3 -B ci/recorder-transport-outer-draft/generate.py --repo . --parent <exact dormant commit>`.
+One activation path `.github/workflows/duo-recorder-transport-control-v1.yml`. Exact direct child message: `Observe standalone native original recorder transport control [duo-recorder-transport-control-v1]`. Verify via `--verify-head <child>`. No dispatch, no automatic native invocation as part of this package. Same free xcode-27 concurrency, exact 27.3/27C47/SDK and runtime 24C64; one bounded official Metal install only after V5 exact missing evidence, one bounded official runtime provision only after exact inventory confirms absent/unavailable, no broad native retries. Exact XcodeGen distribution and age binary hash. Physical private TMPDIR; one ciphertext transfer, one-day retention. Red diagnostic and transfer outcomes remain red. Encrypted manifest identity RECORDER-TRANSPORT-DIAG-1, scope synthetic-recorder-transport-only, productAcceptance not-evaluated.
+ 
+Offline regression: `python3 -B ci/recorder-transport-outer-draft/test_wiring.py -v`. Tests execute only local git shallow fetch and private transfer shell guards; no native commands. Root still must verify exact actual source and authorized recipient, and exact actual native runtime/Swift compilation remains unproven.
