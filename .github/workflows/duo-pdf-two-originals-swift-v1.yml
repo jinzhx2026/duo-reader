@@ -1,0 +1,73 @@
+name: PDF two originals exact Swift fragments (Linux only)
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-two-originals-swift-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'e030f5c92c2f62caf2584926fa61b72f63510a0c' &&
+      github.event.head_commit.message == 'Verify exact PDF two-original preference fragments on Linux Swift [duo-pdf-two-originals-swift-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact frozen Foundation preference fragments
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          phase=SCOPE
+          trap 'printf "PDF SYNTHETIC %s FAILED\n" "$phase"' ERR
+          work=$(mktemp -d "${RUNNER_TEMP:?}/pdf-swift.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/home"
+          cd "$work/repo"
+          git init -q
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA" > "$work/quiet" 2>&1
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD >> "$work/quiet" 2>&1
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" -eq 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = e030f5c92c2f62caf2584926fa61b72f63510a0c
+          test "$(git rev-parse HEAD~1^{tree})" = 0ce13abb3eb265b006706a4a9af0fe2d1f4f0c8e
+          test "$(git rev-parse HEAD~627)" = 1cede001a6f0767e31b81f4980e47b206ff31c60
+          test "$(git rev-parse HEAD~627^{tree})" = bee549ee1df1ceaa7c6ca7d27088e8b2815ab907
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t.github/workflows/duo-pdf-two-originals-swift-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-pdf-two-originals-swift-v1.yml | cut -d' ' -f1)" = 100644
+          sha256sum -c > "$work/quiet" <<'PINS'
+          ead7c35f0fc99fa635a3d5c73bb0ddc47d5a1c3466d19b938f119967111e61d3  ci/pdf-two-originals-swift-draft/prepare.py
+          f0951dc522982cdbae9c627015070d6ccbd6add6f9b9d389d38a9d23b30135b7  ci/pdf-two-originals-swift-draft/Harness.swift.in
+          53db32e40cd307ccc6406e753eb606d600595f98e47ed7e08542624ad7f1984b  ci/pdf-two-originals-swift-draft/README.md
+          PINS
+          python3 -I -B ci/pdf-two-originals-swift-draft/prepare.py "$PWD" "$work/generated" > "$work/quiet" 2>&1
+          cd "$work/generated"
+          original_pins() {
+            sha256sum -c > "$work/quiet" <<'ORIGINALS'
+          44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2  44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2.pdf
+          a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5  a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5.pdf
+          7a13df60bc73431f6f168d9c2737fbbf5c09cda9ea69a6e7b9e24a63f6e11d4a  Harness.swift
+          ORIGINALS
+          }
+          original_pins
+          printf '%s\n' 'PDF SYNTHETIC SOURCE VERIFIED'
+          phase=SWIFT
+          swift=$(command -v swiftc)
+          "$swift" --version > "$work/quiet" 2>&1
+          grep -Eq '^Swift version 6\.' "$work/quiet"
+          export HOME="$work/home" XDG_CONFIG_HOME="$work/home"
+          "$swift" -swift-version 5 Harness.swift -o "$work/harness" > "$work/quiet" 2>&1
+          printf '%s\n' 'PDF SYNTHETIC FOUNDATION COMPILED'
+          phase=FOUNDATION
+          "$work/harness" "$PWD" > "$work/quiet" 2>&1
+          grep -Fxq 'OFFLINE PDF PREFERENCES SOURCE FRAGMENTS PASS; NATIVE NOT RUN' "$work/quiet"
+          original_pins
+          printf '%s\n' 'PDF SYNTHETIC FOUNDATION PASSED; NATIVE NOT RUN'
