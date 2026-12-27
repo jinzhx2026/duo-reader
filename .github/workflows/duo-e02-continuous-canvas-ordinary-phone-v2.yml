@@ -1,0 +1,669 @@
+name: E02 actual ordinary-phone Canvas exact build ref v2
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e02-continuous-canvas-ordinary-phone-v2.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'ce12f81912c90d424b3aafeb327432d38e18fcd9' && github.event.head_commit.message == 'Verify actual E02 ordinary-phone Canvas with exact build ref and UUID binding [duo-e02-continuous-canvas-ordinary-phone-v2]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Exact E02 actual note generated native scope and ciphertext
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/e02ordinaryv2-native.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          transfer="$runner_temp/e02ordinaryv2-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          cd "$temp"
+          mkdir -m 700 scratch
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=ce12f81912c90d424b3aafeb327432d38e18fcd9
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Verify actual E02 ordinary-phone Canvas with exact build ref and UUID binding [duo-e02-continuous-canvas-ordinary-phone-v2]'
+          test "$(git diff --no-renames --name-status "$base" HEAD --)" = "$(printf 'A\t%s' .github/workflows/duo-e02-continuous-canvas-ordinary-phone-v2.yml)"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-e02-continuous-canvas-ordinary-phone-v2.yml | cut -d' ' -f1)" = 100644
+          git cat-file -e de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{commit}
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = "597"
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "566"
+          git cat-file -e 32783c9084f9c797e7d42e445ce0e027c87b1001^{commit}
+          git merge-base --is-ancestor 32783c9084f9c797e7d42e445ce0e027c87b1001 HEAD
+          test "$(git rev-list --count 32783c9084f9c797e7d42e445ce0e027c87b1001..HEAD)" = "459"
+          git cat-file -e 78d4b4766d8e731a753e33da82a1f0bee5f955ae^{commit}
+          git merge-base --is-ancestor 78d4b4766d8e731a753e33da82a1f0bee5f955ae HEAD
+          test "$(git rev-list --count 78d4b4766d8e731a753e33da82a1f0bee5f955ae..HEAD)" = "450"
+          git cat-file -e 8f0a9d2a84136107085c82cf7860dd83a450d1bb^{commit}
+          git merge-base --is-ancestor 8f0a9d2a84136107085c82cf7860dd83a450d1bb HEAD
+          test "$(git rev-list --count 8f0a9d2a84136107085c82cf7860dd83a450d1bb..HEAD)" = "448"
+          git cat-file -e 816e5a55be785d58fbbc37e69ed9b46c3b039bc6^{commit}
+          git merge-base --is-ancestor 816e5a55be785d58fbbc37e69ed9b46c3b039bc6 HEAD
+          test "$(git rev-list --count 816e5a55be785d58fbbc37e69ed9b46c3b039bc6..HEAD)" = "447"
+          git cat-file -e 60e7d711eecbdf24f0679ab403d7603a3994dfe0^{commit}
+          git merge-base --is-ancestor 60e7d711eecbdf24f0679ab403d7603a3994dfe0 HEAD
+          test "$(git rev-list --count 60e7d711eecbdf24f0679ab403d7603a3994dfe0..HEAD)" = "444"
+          git cat-file -e 3c618a33adcf21be2199cba5859e5215dbb98fe1^{commit}
+          git merge-base --is-ancestor 3c618a33adcf21be2199cba5859e5215dbb98fe1 HEAD
+          test "$(git rev-list --count 3c618a33adcf21be2199cba5859e5215dbb98fe1..HEAD)" = "440"
+          git cat-file -e b3ad938dc1978f110277209fa1833790e3e6681b^{commit}
+          git merge-base --is-ancestor b3ad938dc1978f110277209fa1833790e3e6681b HEAD
+          test "$(git rev-list --count b3ad938dc1978f110277209fa1833790e3e6681b..HEAD)" = "437"
+          git cat-file -e 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0^{commit}
+          git merge-base --is-ancestor 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0 HEAD
+          test "$(git rev-list --count 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0..HEAD)" = "435"
+          git cat-file -e b8d13731ef26871b412385d8c021d0c816edcc21^{commit}
+          git merge-base --is-ancestor b8d13731ef26871b412385d8c021d0c816edcc21 HEAD
+          test "$(git rev-list --count b8d13731ef26871b412385d8c021d0c816edcc21..HEAD)" = "433"
+          git cat-file -e 0e410406aa3b8551312cddfd6262a6a0a6ec976f^{commit}
+          git merge-base --is-ancestor 0e410406aa3b8551312cddfd6262a6a0a6ec976f HEAD
+          test "$(git rev-list --count 0e410406aa3b8551312cddfd6262a6a0a6ec976f..HEAD)" = "428"
+          git cat-file -e f3452710e0748055f2738935a79a9ad3752800af^{commit}
+          git merge-base --is-ancestor f3452710e0748055f2738935a79a9ad3752800af HEAD
+          test "$(git rev-list --count f3452710e0748055f2738935a79a9ad3752800af..HEAD)" = "426"
+          git cat-file -e 74b118b7c987d0a556d9ece244ca516c454a480b^{commit}
+          git merge-base --is-ancestor 74b118b7c987d0a556d9ece244ca516c454a480b HEAD
+          test "$(git rev-list --count 74b118b7c987d0a556d9ece244ca516c454a480b..HEAD)" = "429"
+          git cat-file -e 2282afc772a103686954acb87d4cbf9ed4d37fc6^{commit}
+          git merge-base --is-ancestor 2282afc772a103686954acb87d4cbf9ed4d37fc6 HEAD
+          test "$(git rev-list --count 2282afc772a103686954acb87d4cbf9ed4d37fc6..HEAD)" = "420"
+          git cat-file -e 6de13c6a7ae7135fe54632882576ddf5e7022f81^{commit}
+          git merge-base --is-ancestor 6de13c6a7ae7135fe54632882576ddf5e7022f81 HEAD
+          test "$(git rev-list --count 6de13c6a7ae7135fe54632882576ddf5e7022f81..HEAD)" = "409"
+          git cat-file -e 309772d881636411de67cb51c08b1f59875b6793^{commit}
+          git merge-base --is-ancestor 309772d881636411de67cb51c08b1f59875b6793 HEAD
+          test "$(git rev-list --count 309772d881636411de67cb51c08b1f59875b6793..HEAD)" = "408"
+          git cat-file -e e2be4d64de7d4eff213ed6a2c18efb1f1f6e5f2f^{commit}
+          git merge-base --is-ancestor e2be4d64de7d4eff213ed6a2c18efb1f1f6e5f2f HEAD
+          test "$(git rev-list --count e2be4d64de7d4eff213ed6a2c18efb1f1f6e5f2f..HEAD)" = "394"
+          git cat-file -e ddc343e7588b15163ce095b8be16c9a2234762ca^{commit}
+          git merge-base --is-ancestor ddc343e7588b15163ce095b8be16c9a2234762ca HEAD
+          test "$(git rev-list --count ddc343e7588b15163ce095b8be16c9a2234762ca..HEAD)" = "398"
+          git cat-file -e e1c543ee41c47b3080e4e9ba226cd25d01571984^{commit}
+          git merge-base --is-ancestor e1c543ee41c47b3080e4e9ba226cd25d01571984 HEAD
+          test "$(git rev-list --count e1c543ee41c47b3080e4e9ba226cd25d01571984..HEAD)" = "392"
+          test "$(git rev-parse ddc343e7588b15163ce095b8be16c9a2234762ca^{tree})" = a29f49d278fa0dd6fcdf6990e9bc154d10ad9c31
+          test "$(git rev-parse e1c543ee41c47b3080e4e9ba226cd25d01571984^{tree})" = 2880d448818689dca4c794ad86469f529070b471
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          git merge-base --is-ancestor 92a5cc2257dfb3f961ef26aa3b45509b243d1e57 HEAD
+          test "$(git rev-list --count 92a5cc2257dfb3f961ef26aa3b45509b243d1e57..HEAD)" = "367"
+          test "$(git rev-parse 92a5cc2257dfb3f961ef26aa3b45509b243d1e57^{tree})" = 679d4f1fc31b8c6e65b81a1942c2cec4ad814385
+          git merge-base --is-ancestor c4457d00caa737abf75395a2509873b5dafec55c HEAD
+          test "$(git rev-list --count c4457d00caa737abf75395a2509873b5dafec55c..HEAD)" = "356"
+          test "$(git rev-parse c4457d00caa737abf75395a2509873b5dafec55c^{tree})" = fbe1b245bf57e3ad6b9fce4f860ccd1c51fa1395
+          git merge-base --is-ancestor 60809a1d722c8ac40fde4351e8fe1af5db111162 HEAD
+          test "$(git rev-list --count 60809a1d722c8ac40fde4351e8fe1af5db111162..HEAD)" = "354"
+          test "$(git rev-parse 60809a1d722c8ac40fde4351e8fe1af5db111162^{tree})" = 4567d0affdafec0701dbf2c38fd0c3587386112a
+          git merge-base --is-ancestor 07633a7727c959952d7b7ff09bd3235ea3782c51 HEAD
+          test "$(git rev-list --count 07633a7727c959952d7b7ff09bd3235ea3782c51..HEAD)" = "188"
+          test "$(git rev-parse 07633a7727c959952d7b7ff09bd3235ea3782c51^{tree})" = a25df57282e5cd63f427d17f96f1632e5a8b8407
+          git merge-base --is-ancestor 4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd HEAD
+          test "$(git rev-list --count 4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd..HEAD)" = "165"
+          test "$(git rev-parse 4dd5adfe7eb78ade9a97adcf4f020a6500db8fcd^{tree})" = 710a9e50ffb015345306c7e9f9e04a6896102afc
+          git cat-file -e dc1a1d437e0492f4ad2e25baf23c6e2ad4686833^{commit}
+          git merge-base --is-ancestor dc1a1d437e0492f4ad2e25baf23c6e2ad4686833 HEAD
+          test "$(git rev-list --count dc1a1d437e0492f4ad2e25baf23c6e2ad4686833..HEAD)" = "56"
+          test "$(git rev-parse dc1a1d437e0492f4ad2e25baf23c6e2ad4686833^{tree})" = c7c9bec580f083c716dfd2321855d16b6fbdea28
+          git cat-file -e 51402ba9db0aee96154cad867ec62606c0ecdbbe^{commit}
+          git merge-base --is-ancestor 51402ba9db0aee96154cad867ec62606c0ecdbbe HEAD
+          test "$(git rev-list --count 51402ba9db0aee96154cad867ec62606c0ecdbbe..HEAD)" = "47"
+          test "$(git rev-parse 51402ba9db0aee96154cad867ec62606c0ecdbbe^{tree})" = e2b0c41c37cbffbdb64dd3b6c00f365c8a80ad8e
+          git cat-file -e 8a59a9a6de5abc41a5870f221651a62ad2858f88^{commit}
+          git merge-base --is-ancestor 8a59a9a6de5abc41a5870f221651a62ad2858f88 HEAD
+          test "$(git rev-list --count 8a59a9a6de5abc41a5870f221651a62ad2858f88..HEAD)" = "45"
+          test "$(git rev-parse 8a59a9a6de5abc41a5870f221651a62ad2858f88^{tree})" = c93ef6946496dc7911de3d456b217f498348ecff
+          git cat-file -e 7cc0432a30491c6fe59aeb9cf8df387be2bfc76e^{commit}
+          git merge-base --is-ancestor 7cc0432a30491c6fe59aeb9cf8df387be2bfc76e HEAD
+          test "$(git rev-list --count 7cc0432a30491c6fe59aeb9cf8df387be2bfc76e..HEAD)" = "34"
+          test "$(git rev-parse 7cc0432a30491c6fe59aeb9cf8df387be2bfc76e^{tree})" = d2697b9c096d85bc2422db16e26c4bd4f766e40a
+          git cat-file -e 3e535813e91adfb39600348e8873bef47747f8c1^{commit}
+          git merge-base --is-ancestor 3e535813e91adfb39600348e8873bef47747f8c1 HEAD
+          test "$(git rev-list --count 3e535813e91adfb39600348e8873bef47747f8c1..HEAD)" = "25"
+          test "$(git rev-parse 3e535813e91adfb39600348e8873bef47747f8c1^{tree})" = 2d7eebdb07f0eb3e1eb04cbef0009c70a5d0b4c4
+          git cat-file -e 356596a560dc4d6045cb87f089e2f480c620a7a3^{commit}
+          git merge-base --is-ancestor 356596a560dc4d6045cb87f089e2f480c620a7a3 HEAD
+          test "$(git rev-list --count 356596a560dc4d6045cb87f089e2f480c620a7a3..HEAD)" = "29"
+          test "$(git rev-parse 356596a560dc4d6045cb87f089e2f480c620a7a3^{tree})" = 812f267763b8d2dd5c30c106dbb1856f77eaad1c
+          git merge-base --is-ancestor 1662ee20e35bc03721dc27bbd06455ea302f0dda HEAD
+          test "$(git rev-list --count 1662ee20e35bc03721dc27bbd06455ea302f0dda..HEAD)" = "15"
+          test "$(git rev-parse 1662ee20e35bc03721dc27bbd06455ea302f0dda^{tree})" = "6b2d9eebe3b0210b9f50828bc5d38387c64c10c6"
+          git merge-base --is-ancestor 83aee1193b2e87566e49a3a38ae826d31bd0d962 HEAD
+          test "$(git rev-list --count 83aee1193b2e87566e49a3a38ae826d31bd0d962..HEAD)" = "2"
+          test "$(git rev-parse 83aee1193b2e87566e49a3a38ae826d31bd0d962^{tree})" = "83a699f55d58d13a6cc60f9227bc2471819b9070"
+          cat > ../trees <<'TREE_PINS'
+          100644 blob 3aa8435a419ca3d3f35c82cfe3909f00531b4a00	.github/workflows/duo-d10-archive-live-callback-v6.yml
+          100644 blob 22d7be7e43e04943b53d2eda2b97067e5a9cad19	.github/workflows/duo-e02-continuous-canvas-generated-rc-v3.yml
+          100644 blob 1f1e3211b222b66fdfc46c32c64c791a261d925d	.github/workflows/duo-e02-continuous-canvas-geometry-diagnostic.yml
+          100644 blob 175ef59046dfe74d757829220a7e959a77161e2b	.github/workflows/duo-e02-continuous-canvas-ordinary-phone-v1.yml
+          100644 blob 2ebfb5c23d0c6f4a78280b13e50e1ce22494fa29	.github/workflows/duo-second-batch-d07-capability-aggregate.yml
+          100644 blob 482bcaed35dbb525d32f6240a7e80d99cb73415b	.github/workflows/duo-second-batch-d07-identity-followup.yml
+          100644 blob 6a075ed5959176c6a807527908d335f5770e94c1	.github/workflows/duo-second-batch-final-d07-e06-rebind.yml
+          100644 blob 2c161a5f5dcfb319848777543d22f75516d55464	.github/workflows/duo-second-batch-strict-compile.yml
+          100644 blob 0f102f1a95df1eea005f85861933dc05d9f1c478	.github/workflows/duo-six-module-final-audit.yml
+          040000 tree 31635d163fc451855eac1e77326705614c9f8878	Config
+          100644 blob 0e6f368320920423655ba791a42f6beeea5a2253	Config/Inbox.swift
+          040000 tree 8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77	DuoReader
+          100644 blob 016e75ab3f5888f3d121016eb8859f39d3468cd2	DuoReader/DuoReaderApp.swift
+          100644 blob 3b810af6b28a4721ce1141bb4d038b622b616139	DuoReader/LibraryCatalog.swift
+          100644 blob a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4	DuoReader/LibraryTexts.swift
+          040000 tree 94ea71ebeeb7c80da0c5053796b2222889d59a48	DuoReaderUITests
+          040000 tree 61fabad13dfece066b15583141b9cd2165f5cc26	Share
+          100644 blob dc1b11552c57b743e07a264d6c161b34073bd67c	ci/ArchiveTests.swift
+          100644 blob e731861c7c504d32165d994c3688c7f5bd8a9776	ci/CollectionChecks.swift
+          100644 blob 95a6f75a790af49bc4652aa57d468ede200d2a51	ci/CurlMeshTests.swift
+          100644 blob 4471e8b1abce2c24fff6b9f416373bbe756a8d32	ci/HingeLayoutTests.swift
+          100644 blob 2ba4d1f35bdf323ceddd67d688afe4c0cae36605	ci/KnowledgeTests.swift
+          100644 blob 435c263974582dbbece86cb3474fbee6b0a51272	ci/ReadingWindowTests.swift
+          100644 blob 970ed3f5ac298e5716f3fabb948d4cc9db959bd3	ci/a03-geometry-receipt-draft/receipt.py
+          100644 blob 126ac8b84f8d7540fe265bff1138e21b734d94da	ci/a03-rtl-logical-offset-draft/RTLToolOffsetChecks.swift
+          100644 blob a30f18d8e1be90c4ddc9407ce6c792f3813c15e8	ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch
+          100644 blob e05b34e49ef29068e65ca7f5fe5f304da7bc56c1	ci/a03-rtl-ordered-draft/imported-after-final34.patch
+          100644 blob 95b4ec130de85d1a40e65101beb8bfdaa80190fc	ci/a03-rtl-ordered-draft/ordered_pins.json
+          100644 blob 2b49237e39b74af02478528416103d593d6291b9	ci/a03-rtl-ordered-draft/phone-after-future35.patch
+          100644 blob 6c882a3d9a8c1a6a94257d449d899334eaca3d94	ci/a03-rtl-ordered-draft/test_ordered.py
+          100644 blob 126fe6b205f3420fd5ccaacc1ca43c0051146f50	ci/a06-owned-appearance-draft/AppearanceCheck.swift
+          100644 blob 3abd5b84c3b622d89ada9334ed896a7e0179b76c	ci/a06-owned-appearance-draft/owned-appearance.patch
+          100644 blob a1a7529d8010c8a7fddb426ad33407c883de64ac	ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch
+          100644 blob 36850303df8f92447eedaa7dfb1ee371e323cc0f	ci/a06-owned-appearance-ordered-draft/test_ordered.py
+          100644 blob 51ca545c48636040a0d95dfdff499c369ac83289	ci/a07-progress-preview-draft/ProgressPreviewDisplayTests.swift
+          100644 blob c5f894571ff7aa4134e6d867e1a8b15608a5918c	ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch
+          100644 blob 918c22df6f49ffb18b4a4b607b00eb56ca51fe2e	ci/a07-progress-preview-draft/test_ordered.py
+          100644 blob 6d666d038ed11e552c53fecf75e9bcd8e1ee5d7c	ci/archive-integrity-draft/main.swift
+          100644 blob 951e2aa7b68c2a72bf2e4e4a834c0fdf5e5e74ce	ci/archive-live-generated-v5-draft/cipher_sha.py
+          100644 blob abefc3423bb8ab89e824e04e7137c252958cb310	ci/archive-live-generated-v5-draft/generated.py
+          100644 blob e46ba9f531110a35ad821c50c57ce731189cb7bb	ci/archive-live-generated-v5-draft/structural.py
+          100644 blob e6e7135ec7d341045b5a4d5177ac0712e919e08c	ci/archive-transaction-draft/archive-transaction.patch
+          100644 blob 3d966191c71b5ad2c9b5e3a88ff92b3d678b4eb6	ci/archive-transaction-draft/host_extra.swift
+          100644 blob 3430e793d32bbeb6a536703bc5f766f1043c5ba2	ci/archive-transaction-followup-draft/ArchivePlanChecks.swift
+          100644 blob bf116b5a150c6d99889123c0bd664b0b8575aff5	ci/archive-transaction-followup-draft/archive-recovery-followup.patch
+          100644 blob f70adedcbc4572d07d9058be7dab5d64b005ee82	ci/audio-session-intent-draft/IntentCheck.swift
+          100644 blob ad3a3857e2396d28f564d110f4a5c4eef16a7947	ci/audio-session-intent-draft/listening-intent.patch
+          100644 blob f253036b0bee1878deacd212aece36b6d6055e29	ci/cancel-decoder-preflight-draft/decoder.py
+          100644 blob 4c89785cac869d01bb533c891cc76ef327bffa2c	ci/cancel-decoder-preflight-draft/run.sh
+          100644 blob 80e6736767c5d470b1935e389f9cebab7b7466af	ci/cancel-decoder-preflight-draft/test_decoder.py
+          100644 blob e1a5c25ff5e62772d755e3828c75e75acafa6e58	ci/chapter-suggestions-draft/Tests.swift
+          100644 blob 5967a6cfcc91c7ab53700659547b48b847ea441c	ci/chapter-suggestions-draft/chapter-suggestions.patch
+          100644 blob 7b9eee99766dcae5264048358b5d3a3e070bc6e8	ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift
+          100644 blob fe290017ce196bc977ec036f0bec281b9b08f702	ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift
+          100644 blob d12e713e171f66322f1856a1185fb7b764f876fd	ci/chapter-suggestions-ui-draft/Tests.swift
+          100644 blob 87bb9aa353ca683b882caf2bda3068176e287423	ci/chapter-suggestions-utf16-boundaries-draft/BoundaryTests.swift
+          100644 blob 61e5c59afb385d3b36875fd8c94e918222590c1e	ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift
+          100644 blob 4103b1ced10288d245039b45b9646376dcfce351	ci/check_sources.py
+          040000 tree 64612415933ed66867bafd6d09e3405e407fbe8d	ci/combined35-compile-draft
+          100644 blob b80c5a9b5d9ec5ef2b971db9eff0d448339582ee	ci/combined35-compile-draft/check.py
+          100644 blob 7ed341be232caa1330586d4ae8702f2e9ab00ee8	ci/combined35-compile-draft/manifest.json
+          100644 blob 2a99a27c2bb7d8e3671dc92e80e7855bb2f83084	ci/combined35-compile-draft/run.py
+          100644 blob a7a60c811b9892f0b19f3565df244d39fcf9bc09	ci/combined35-workflow-draft/build_wiring.py
+          100644 blob 105c2cbfe901b17bc664a775c06034564138adb3	ci/compile_inner_ticks.py
+          100644 blob 3ce510e8187e37d30b29157ba57ecc7e6c3efdba	ci/continuous-note-range-draft/AnnotationTargetTests.swift
+          100644 blob 97a3cdc454be0fb916a49f3520e03c57b696c29f	ci/continuous-note-range-draft/continuous-note-range.patch
+          100644 blob fbca260d9199dbfe2406f8b469b6e460340dbfc9	ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch
+          100644 blob 74023da3f0d9e481a21ff7f92c257cc69fba845b	ci/continuous-note-range-ordered-draft/test_ordered.py
+          100644 blob 5f66948ea6e5a2bdbf0fbcc58937b0d6698d83f4	ci/coredevice-phone-capability-runtime-v2-draft/diagnostic.py
+          100644 blob 89ea52c387d4038d1206f3baff290ea5165c0a91	ci/d04-removal-focus-draft/D04RemovalFocusChecks.swift
+          100644 blob 338c269b98d5e917d4bcf3131c01557cc23482a4	ci/d04-removal-focus-draft/d04-removal-focus-after-third.patch
+          100644 blob d9434834f414d83b727b0d970156be7dfe8fe808	ci/d04-removal-focus-draft/run_host.py
+          100644 blob 707a8debee5a614fe52a33110970985619baa81e	ci/d04-removal-focus-draft/test_source.py
+          100644 blob 504ff12bd8571939d077e8cf0a17e889846dd5e4	ci/d07-capability-followup/DownloadCapabilityChecks.swift
+          100644 blob f0eb165edd31efb5b3cdfc5c011875ea275c1c76	ci/d07-capability-followup/filesystem-key.patch
+          100644 blob 7951d51483d2a075508b7cd4104f6c404a640806	ci/d07-capability-followup/run.py
+          100644 blob 555e6988d94cd708596be1e9d13d46adb0484e33	ci/d07-directory-entry-followup/DownloadDirectoryEntryChecks.swift
+          100644 blob 092b04c741f61de5155f9638e1bbbe5fee674571	ci/d07-directory-entry-followup/directory-entry.patch
+          100644 blob 1130aa9f6d8a6be6cea9c07b0710b09be9845402	ci/d07-directory-entry-followup/run.py
+          100644 blob b682f6ba4f05bf3e256bcb41677762930920c16b	ci/d07-url-followup/DownloadIdentityChecks.swift
+          100644 blob b7e7e22fa48bd1ee6f2c365e4641caf3c2d1e2d8	ci/d07-url-followup/admission-key.patch
+          100644 blob 81c69d4509625b7583efd2fbbac851323f2864fe	ci/d07-url-followup/followup.py
+          100644 blob 3c7632ca231c4f2abacb808bbb8e080306652434	ci/d09/d09.py
+          100644 blob 9f8337aac8ed48dc4b062e901606029b0f3f7c40	ci/d09/run.sh
+          100644 blob cf554a0c7e1c85c9019cec9013429b01e89d4510	ci/d09_original_gate.py
+          100644 blob 6777c6fb6c055f5fd7bfcea83b5a0d8b11b341e9	ci/docx-matrix/run_host.sh
+          100644 blob 54fb564981e5ebb2df3819f5920fe6bd00505b92	ci/docx-nonzero-anchor-draft/host.py
+          100644 blob 4b557d92ac51e9cbb0da77b9a5b22d72c97171e2	ci/docx-sdk273/Harbor.b64
+          100644 blob f9f584449b65d423889d05167748150b83b3a3ce	ci/duo-pose-metal-prefix-v5-draft/run.py
+          100644 blob 8aefa8ca3b516dc22beb80041dbd7435956e6005	ci/duo-pose-metal-toolchain-draft/run.py
+          100644 blob 504f2291811fcec4bb61d86383d91c3ce6452e5e	ci/duo-pose-runtime-install-draft/run.py
+          040000 tree f39edf47fb322f577365b6382eeb7cd08e77e47f	ci/e02-canvas-geometry-diagnostic-draft
+          100644 blob cff154e65495f32777aa05dd05ff7dfe5a74589d	ci/e02-canvas-geometry-diagnostic-draft/README.md
+          100644 blob ab142dd35bc26beb4b991c2f8188fcf7f0cca9fe	ci/e02-canvas-geometry-diagnostic-draft/check.py
+          100644 blob 93de0337bf57c45d7d1dc2016c541c83452a201e	ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch
+          100644 blob 5e4306ce6526cab9b7f54e49c095929721c3f2b3	ci/e02-canvas-geometry-diagnostic-draft/test_check.py
+          040000 tree 38bcab9a278c91bdc098ff41cd05781a9148922d	ci/e02-canvas-geometry-native-draft
+          100644 blob 53f24611a63184239ab6c13537c0ff00fc2c2ede	ci/e02-canvas-geometry-native-draft/README.md
+          100644 blob 4c8b85eb6079415e857b868e363c0f23186be6ef	ci/e02-canvas-geometry-native-draft/adapter.py
+          100644 blob 23fb4aeaee608d3dab30f1ce499757daa16dddcf	ci/e02-canvas-geometry-native-draft/test_adapter.py
+          040000 tree ff68b14434de9c1f61ade5681cd785cc7a811bd8	ci/e02-continuous-host-draft
+          100644 blob 87f5c96a3821871934ec3daafdcc943d605aad89	ci/e02-continuous-host-draft/README.md
+          100644 blob e94ecdd237622953b9787c17aa712100fdc7a29e	ci/e02-continuous-host-draft/capture_signal.swift.txt
+          100644 blob 564cabb581244087ed1775c639d44ecb8fba8671	ci/e02-continuous-host-draft/host.py
+          100644 blob 791f919288bd75be01abaa9216def90869024d78	ci/e02-continuous-host-draft/receipt.py
+          100644 blob 2f46fae9d7bc731d46b6a8d6e393535ad201cfae	ci/e02-continuous-host-draft/run.sh
+          100644 blob a74f125a9d7252c7c54cb04f43b1ed95de5d3e86	ci/e02-continuous-host-draft/seal.sh
+          100644 blob 9376ed86ee0bb8313bbadb4a8172b550959c4ee1	ci/e02-continuous-host-draft/test_host.py
+          040000 tree 2f215f2c56b9b44061abb4c635968187e2636517	ci/e02-continuous-native-draft
+          100644 blob 536935150ca572da3eb4707d296d3f960a881c7b	ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift
+          100644 blob 4c30d29a3891028fc46614551a8cf6115948690e	ci/e02-continuous-native-draft/README.md
+          100644 blob 19b6ca830d18fece88607f2ad362f594dac7c262	ci/e02-continuous-native-draft/canvas_probe.swift.txt
+          100644 blob 0bcc09f6c5821a18784cd0851d0529867df24d6b	ci/e02-continuous-native-draft/prepare.py
+          100644 blob 71e40355aaee690fa374ad729492df6dfd0b467e	ci/e02-continuous-native-draft/test_draft.py
+          100644 blob b72a2d23bc1f0fea9f15d301b70c903e84545e20	ci/e02-continuous-native-draft/verify_record.py
+          040000 tree a6b95842fdce9ca5c9da8496aa4b90ac4dd2b377	ci/e02-continuous-workflow-draft
+          100644 blob 6e8672c9f73b7e387bb5e3e47915ad846b75c1f7	ci/e02-continuous-workflow-draft/README.md
+          100644 blob 3454b5c63699e46effb94cd3daf1c4b04eab65ea	ci/e02-continuous-workflow-draft/generate.py
+          100644 blob 533206ee1b01321427296a25dd61e7feb23a9da8	ci/e02-continuous-workflow-draft/test_wiring.py
+          040000 tree 7cf92356c009cfe4da4f566c336c6f3fdf0465ff	ci/e02-generated-scope-draft
+          100644 blob 5cfba1df08afd41cf43ba039cbf00bc5d4a6eef9	ci/e02-generated-scope-draft/README.md
+          100644 blob 87eb641f8bd9746224b8f03a4330685a7b561dc5	ci/e02-generated-scope-draft/adapter.py
+          100644 blob 4538a7a8c1e325c9f38be9c2ca271e1acf3a4e88	ci/e02-generated-scope-draft/test_adapter.py
+          040000 tree 2e56e6c8b6d6705f6ad57108da5e0d1c5d08413a	ci/e02-generated-span-draft
+          100644 blob 17dc3f5ab5fb0d5f640f16607e5ab08031ce3ddf	ci/e02-generated-span-draft/README.md
+          100644 blob 7b4ba2b561a2399e9b3376c8d5e662d33138462f	ci/e02-generated-span-draft/span.py
+          100644 blob 3e7ed67deba1592879e6939d675440102d670b25	ci/e02-generated-span-draft/test_span.py
+          040000 tree c7dccbd47d7e02ec96482d80e976794755cb3014	ci/e02-generated-workflow-draft
+          100644 blob 7efbf53e3aafcd6cfbe5bddea0b91f4e630ce3c1	ci/e02-generated-workflow-draft/README.md
+          100644 blob 94e75722fac9d50d8b48e37a15fb0728327b8156	ci/e02-generated-workflow-draft/generate.py
+          100644 blob 393ed4dab42efa1816d03539513917d2be761ccd	ci/e02-generated-workflow-draft/test_wiring.py
+          040000 tree 7650a59557c790efb25635b9b2386735b768999e	ci/e02-native-rc-v3-draft
+          100644 blob 27879d9043f4207326a52bc6d61bf8f8c8b018f1	ci/e02-native-rc-v3-draft/README.md
+          100644 blob 9b5aec0f47eb35d1b61f40903fcc7515d5459a93	ci/e02-native-rc-v3-draft/generate.py
+          100644 blob 02becea683160ae26a63a0fe681dbe2a6b0e429c	ci/e02-native-rc-v3-draft/setup.py
+          100644 blob 8ec3e96ecdef04ae6629cc619b9a0af0e4703f9b	ci/e02-native-rc-v3-draft/test_generate.py
+          100644 blob 9c98386efba6b61ea4acbb4117685048076c36d1	ci/e02-native-rc-v3-draft/test_setup.py
+          040000 tree 728fb3680e27948b2c06afddaddae77eb207c148	ci/e02-ordinary-build-ref-draft
+          100644 blob 02496ff6f8942108589f0df5a96df5f96ae45560	ci/e02-ordinary-build-ref-draft/README.md
+          100644 blob 16d7a1b810b83764d1081cdfa09cd3351006385a	ci/e02-ordinary-build-ref-draft/adapter.py
+          100644 blob 5206e4f1b905b48cc8d7eccf20f01a31776f1578	ci/e02-ordinary-build-ref-draft/test_adapter.py
+          100644 blob 714fb702638c9a7381fac4c9d3b260dd2143056c	ci/e02-ordinary-build-ref-draft/test_receipt.py
+          040000 tree 02dfb72c7c01b7641c9ab0f325e85c8bdba2c21c	ci/e02-unscaled-phone-draft
+          100644 blob 26d40ddf380d0e6f6e6d36b66e07781e997c6168	ci/e02-unscaled-phone-draft/README.md
+          100644 blob 396eee25759fc6967ea62617c335111c1b130f76	ci/e02-unscaled-phone-draft/check.py
+          100644 blob 5dbe128c7b12658cc0b8a96530d8e33192eba853	ci/e02-unscaled-phone-draft/test_source.py
+          040000 tree 71ce91427dc0be1304c48cf151959942690c4c2b	ci/e02-unscaled-phone-native-draft
+          100644 blob c46a198fd1d07b333922e6fe59d10e4faae38edf	ci/e02-unscaled-phone-native-draft/README.md
+          100644 blob c6cbcc126b5e84f674df756b631adbcac3b9b4b4	ci/e02-unscaled-phone-native-draft/adapter.py
+          100644 blob ad776e8152b8286eae87736cec9782cbafbeeb71	ci/e02-unscaled-phone-native-draft/test_adapter.py
+          100644 blob 5176b032ef59dfd26d420c0ee8d018aa941fcd53	ci/epub-chapter-provenance-v2-draft/AddressChecks.swift
+          100644 blob a4fcf9fed0ba8c13d789295e18e1644ca8042063	ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift
+          100644 blob ab87082effcd76b294357e30749d17187e457802	ci/epub-chapter-provenance-v2-draft/Tests.swift
+          100644 blob 6171af0378b2dc452587facecaf4d45233f24546	ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py
+          100644 blob 7fa6b05b2994366f41b6d2f069da0a8e5ba868d7	ci/epub-chapter-provenance-v2-draft/make_fixtures.py
+          100644 blob e5c135d1307d6d1b3c771b1885143acf0fa83a98	ci/epub-chapter-provenance-v2-draft/parser.patch
+          100644 blob 687f258f4c7598825a9421c3619fb394af18f0a2	ci/epub-d09/build_fixture.py
+          100644 blob 543a3ce0a3db542e584cb182384df108a67d2183	ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          100644 blob f8ba5a76d40f73c78051586edc64bd68f0b407e6	ci/exact-uuid-cleanup-v2-draft/test_cleanup.py
+          100644 blob db3634739b2b9be62ec41ee1aae11ac375a412ff	ci/f02-f03-host-execution-v2-draft/invoke.py
+          100644 blob e0e42ee1c149b34757c4cc96b7e30ab47e299d0a	ci/f04-decision-failclosed-draft/f04-decision-failclosed.patch
+          100644 blob e0e8d96a8977c876a16f01b517802705a414e450	ci/f04-decision-failclosed-draft/test_source.py
+          100644 blob 7f95fa8e1767c2669734ca27a3056d8f6a3f30b7	ci/format-candidates/check.py
+          100644 blob 07d66466f264c661f4f9ae2c44a8731f43ee34a4	ci/format-candidates/check_combined.py
+          100644 blob cfe92192bb731c65a130a0ad278ca82eb180d44f	ci/format-candidates/combined-local.patch
+          100644 blob 0d255f37d6bf0d848937e8237634435c8632b436	ci/group-draft-d05/GroupDraftPolicyTests.swift
+          100644 blob acb793e506af812363b85f96ad80839f82f03385	ci/group-draft-d05/group-draft.patch
+          100644 blob d6e8b1206e1f37ccc87d821feed6659c14fc588e	ci/index-lifecycle-draft/IndexLifecycleCheck.swift
+          100644 blob 27fbd6e6860fe6f91c02adebcb851625d45aefe9	ci/index-lifecycle-draft/index-lifecycle.patch
+          100644 blob 20b6b3a27ad929aa5894a7662847686ee6901665	ci/index-terms-integrity-draft/TermsIntegrityCheck.swift
+          100644 blob ef090d77ee8ae71b80002c8c911deb00c87170b1	ci/index-terms-integrity-draft/terms-integrity.patch
+          100644 blob 3d8253aa508a396e7f6feced80059fa33b39bd4f	ci/local-model-consent-draft/LocalInsightChecks.swift
+          100644 blob 511be169fc587a27be0511e9b9a3e1bea638af8b	ci/local-model-consent-draft/local-model-consent.patch
+          100644 blob 04a4d825e9767ce0ffde811dfc96b993842230db	ci/modular-compile-account-followup-draft/compile.py
+          100644 blob d6e3df06b5a134560d2f7cc085acfd905d913044	ci/modular-compile-final-audit-draft/audit.py
+          100644 blob ced75e781a48c2762271e89f8e94e8f4ff44f884	ci/modular-compile-final-audit-draft/compile.py
+          100644 blob 16fe242703c391af3b527578751d6a668f1eb105	ci/modular-compile-followup-draft/compile.py
+          100644 blob f5ebf546facda9132e8f7902d348756b3e7727d9	ci/modular-compile-gate-draft/compile.py
+          100644 blob cc9bedec95d0b8340ea956ade8a298966d472327	ci/modular-compile-gate-draft/gate.py
+          100644 blob 9a3885caec4b609c1975bd2af7a3caa30659916f	ci/modular-compile-gate-draft/manifest.json
+          100644 blob 15f11a9d90d0db8462da53bedcf46920baa53c87	ci/original_sample_table.py
+          100644 blob 776d4445fd836d8ad2a083151f0351795d5b8a00	ci/paper-haptic-draft/PaperHapticChecks.swift
+          100644 blob d3c2c9fc399f4a87fdc323751109e7ccac9b189e	ci/paper-haptic-draft/b08-paper-impact.patch
+          100644 blob 7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71	ci/phone_decode.swift
+          100644 blob ef1c2047028f9f13102ccb24493f1f801a92ab97	ci/reader-tools-draft/ToolRegionChecks.swift
+          100644 blob 9c6b27b012c9f21ed97af2ac6f937b51a3d26e09	ci/reader-tools-draft/d10-ordered-import-followup.patch
+          100644 blob c9c302a3bcb0d7e71af112aeaf1a84c532bc9f88	ci/reader-tools-draft/reader-tools.patch
+          100644 blob 63150f2ce3697e17cb8569193a4c47923d54aeb1	ci/reader-tools-rtl-followup/RTLComparisonChecks.swift
+          100644 blob bee807f8fed52c4fa205a8b87bead3f4ca351d30	ci/reader-tools-rtl-followup/rtl-comparison.patch
+          100644 blob d8b2ea88e9a692cf02738a7c50facc446f7b6f7b	ci/receipt/verify.py
+          100644 blob e10ad1c1163310e4a22a5847fb48140349be2ba1	ci/record_phone_layout.py
+          100644 blob 20f2c5a6b995672ef16714f24739707740ab85f4	ci/record_shelf76.py
+          100644 blob 02964fe83807a784328306364d9fb684d5034296	ci/second-batch-compile-draft/check.py
+          100644 blob 75de731ccc077634bb987f148605625168c5e303	ci/second-batch-compile-draft/manifest.json
+          100644 blob 8d05f5bfe5f4ac55a1a7245ff7433e6b1fac0bd7	ci/second-batch-run-draft/compile.py
+          100644 blob f00926dee7328ef950176a47d9302d1c985a6427	ci/source-policy-route-draft/RegionPolicyChecks.swift
+          100644 blob e09789e6336bad7a56617311229cec25e9a1a326	ci/source-policy-route-draft/route.patch
+          100644 blob 242f779f0602485c91bfcb9b55c6decd08e76aa1	ci/start-ab/ab.py
+          100644 blob 94e63829c581901c142d3dc6b8bb5c15145455f0	ci/store-download-draft/DownloadLifecycleChecks.swift
+          100644 blob 4d5111eeb4808815cae381b1fb574eb95c201a53	ci/store-download-draft/download-lifecycle.patch
+          100644 blob 3eb6dc9b2e2ffb7e024813343ac9c64e11d9cfff	ci/strict-swift-filelist-draft/filelist.py
+          100644 blob 108dfa8e5b1e501ff1e6905c4ee5ce34055482b3	ci/test_collection.sh
+          100644 blob b6a0c97e75c4c518e082d99655154233ed99d84c	ci/test_d09_original_gate.py
+          100755 blob ed341a965c9cc110186039cee2589e7fc08dd74f	ci/test_reader.sh
+          040000 tree 4b82c700fb92cad56ed485dfc90a13a87991c9ee	ci/third-batch-compile-draft
+          100644 blob 08c91a4fdf6fb8aeaf295db9de6ceff0b7830022	ci/third-batch-compile-draft/check.py
+          100644 blob 95933b167820f985488b6bb89e28bbc937ffa055	ci/third-batch-compile-draft/manifest.json
+          100644 blob 756d6c4f8551b2b822a8c5fe274d10fce23d7629	ci/third-batch-compile-draft/run.py
+          100644 blob 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94	project.yml
+          TREE_PINS
+          for p in .github/workflows/duo-d10-archive-live-callback-v6.yml .github/workflows/duo-e02-continuous-canvas-generated-rc-v3.yml .github/workflows/duo-e02-continuous-canvas-geometry-diagnostic.yml .github/workflows/duo-second-batch-d07-capability-aggregate.yml .github/workflows/duo-second-batch-d07-identity-followup.yml .github/workflows/duo-second-batch-final-d07-e06-rebind.yml .github/workflows/duo-second-batch-strict-compile.yml .github/workflows/duo-six-module-final-audit.yml Config Config/Inbox.swift DuoReader DuoReader/DuoReaderApp.swift DuoReader/LibraryCatalog.swift DuoReader/LibraryTexts.swift DuoReaderUITests Share ci/ArchiveTests.swift ci/CollectionChecks.swift ci/CurlMeshTests.swift ci/HingeLayoutTests.swift ci/KnowledgeTests.swift ci/ReadingWindowTests.swift ci/a03-geometry-receipt-draft/receipt.py ci/a03-rtl-logical-offset-draft/RTLToolOffsetChecks.swift ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch ci/a03-rtl-ordered-draft/imported-after-final34.patch ci/a03-rtl-ordered-draft/ordered_pins.json ci/a03-rtl-ordered-draft/phone-after-future35.patch ci/a03-rtl-ordered-draft/test_ordered.py ci/a06-owned-appearance-draft/AppearanceCheck.swift ci/a06-owned-appearance-draft/owned-appearance.patch ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch ci/a06-owned-appearance-ordered-draft/test_ordered.py ci/a07-progress-preview-draft/ProgressPreviewDisplayTests.swift ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch ci/a07-progress-preview-draft/test_ordered.py ci/archive-integrity-draft/main.swift ci/archive-live-generated-v5-draft/cipher_sha.py ci/archive-live-generated-v5-draft/generated.py ci/archive-live-generated-v5-draft/structural.py ci/archive-transaction-draft/archive-transaction.patch ci/archive-transaction-draft/host_extra.swift ci/archive-transaction-followup-draft/ArchivePlanChecks.swift ci/archive-transaction-followup-draft/archive-recovery-followup.patch ci/audio-session-intent-draft/IntentCheck.swift ci/audio-session-intent-draft/listening-intent.patch ci/cancel-decoder-preflight-draft/decoder.py ci/cancel-decoder-preflight-draft/run.sh ci/cancel-decoder-preflight-draft/test_decoder.py ci/chapter-suggestions-draft/Tests.swift ci/chapter-suggestions-draft/chapter-suggestions.patch ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift ci/chapter-suggestions-ui-draft/Tests.swift ci/chapter-suggestions-utf16-boundaries-draft/BoundaryTests.swift ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift ci/check_sources.py ci/combined35-compile-draft ci/combined35-compile-draft/check.py ci/combined35-compile-draft/manifest.json ci/combined35-compile-draft/run.py ci/combined35-workflow-draft/build_wiring.py ci/compile_inner_ticks.py ci/continuous-note-range-draft/AnnotationTargetTests.swift ci/continuous-note-range-draft/continuous-note-range.patch ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch ci/continuous-note-range-ordered-draft/test_ordered.py ci/coredevice-phone-capability-runtime-v2-draft/diagnostic.py ci/d04-removal-focus-draft/D04RemovalFocusChecks.swift ci/d04-removal-focus-draft/d04-removal-focus-after-third.patch ci/d04-removal-focus-draft/run_host.py ci/d04-removal-focus-draft/test_source.py ci/d07-capability-followup/DownloadCapabilityChecks.swift ci/d07-capability-followup/filesystem-key.patch ci/d07-capability-followup/run.py ci/d07-directory-entry-followup/DownloadDirectoryEntryChecks.swift ci/d07-directory-entry-followup/directory-entry.patch ci/d07-directory-entry-followup/run.py ci/d07-url-followup/DownloadIdentityChecks.swift ci/d07-url-followup/admission-key.patch ci/d07-url-followup/followup.py ci/d09/d09.py ci/d09/run.sh ci/d09_original_gate.py ci/docx-matrix/run_host.sh ci/docx-nonzero-anchor-draft/host.py ci/docx-sdk273/Harbor.b64 ci/duo-pose-metal-prefix-v5-draft/run.py ci/duo-pose-metal-toolchain-draft/run.py ci/duo-pose-runtime-install-draft/run.py ci/e02-canvas-geometry-diagnostic-draft ci/e02-canvas-geometry-diagnostic-draft/README.md ci/e02-canvas-geometry-diagnostic-draft/check.py ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch ci/e02-canvas-geometry-diagnostic-draft/test_check.py ci/e02-canvas-geometry-native-draft ci/e02-canvas-geometry-native-draft/README.md ci/e02-canvas-geometry-native-draft/adapter.py ci/e02-canvas-geometry-native-draft/test_adapter.py ci/e02-continuous-host-draft ci/e02-continuous-host-draft/README.md ci/e02-continuous-host-draft/capture_signal.swift.txt ci/e02-continuous-host-draft/host.py ci/e02-continuous-host-draft/receipt.py ci/e02-continuous-host-draft/run.sh ci/e02-continuous-host-draft/seal.sh ci/e02-continuous-host-draft/test_host.py ci/e02-continuous-native-draft ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift ci/e02-continuous-native-draft/README.md ci/e02-continuous-native-draft/canvas_probe.swift.txt ci/e02-continuous-native-draft/prepare.py ci/e02-continuous-native-draft/test_draft.py ci/e02-continuous-native-draft/verify_record.py ci/e02-continuous-workflow-draft ci/e02-continuous-workflow-draft/README.md ci/e02-continuous-workflow-draft/generate.py ci/e02-continuous-workflow-draft/test_wiring.py ci/e02-generated-scope-draft ci/e02-generated-scope-draft/README.md ci/e02-generated-scope-draft/adapter.py ci/e02-generated-scope-draft/test_adapter.py ci/e02-generated-span-draft ci/e02-generated-span-draft/README.md ci/e02-generated-span-draft/span.py ci/e02-generated-span-draft/test_span.py ci/e02-generated-workflow-draft ci/e02-generated-workflow-draft/README.md ci/e02-generated-workflow-draft/generate.py ci/e02-generated-workflow-draft/test_wiring.py ci/e02-native-rc-v3-draft ci/e02-native-rc-v3-draft/README.md ci/e02-native-rc-v3-draft/generate.py ci/e02-native-rc-v3-draft/setup.py ci/e02-native-rc-v3-draft/test_generate.py ci/e02-native-rc-v3-draft/test_setup.py ci/e02-unscaled-phone-draft ci/e02-unscaled-phone-draft/README.md ci/e02-unscaled-phone-draft/check.py ci/e02-unscaled-phone-draft/test_source.py ci/e02-unscaled-phone-native-draft ci/e02-unscaled-phone-native-draft/README.md ci/e02-unscaled-phone-native-draft/adapter.py ci/e02-unscaled-phone-native-draft/test_adapter.py ci/epub-chapter-provenance-v2-draft/AddressChecks.swift ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift ci/epub-chapter-provenance-v2-draft/Tests.swift ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py ci/epub-chapter-provenance-v2-draft/make_fixtures.py ci/epub-chapter-provenance-v2-draft/parser.patch ci/epub-d09/build_fixture.py ci/exact-uuid-cleanup-v2-draft/cleanup.py ci/exact-uuid-cleanup-v2-draft/test_cleanup.py ci/f02-f03-host-execution-v2-draft/invoke.py ci/f04-decision-failclosed-draft/f04-decision-failclosed.patch ci/f04-decision-failclosed-draft/test_source.py ci/format-candidates/check.py ci/format-candidates/check_combined.py ci/format-candidates/combined-local.patch ci/group-draft-d05/GroupDraftPolicyTests.swift ci/group-draft-d05/group-draft.patch ci/index-lifecycle-draft/IndexLifecycleCheck.swift ci/index-lifecycle-draft/index-lifecycle.patch ci/index-terms-integrity-draft/TermsIntegrityCheck.swift ci/index-terms-integrity-draft/terms-integrity.patch ci/local-model-consent-draft/LocalInsightChecks.swift ci/local-model-consent-draft/local-model-consent.patch ci/modular-compile-account-followup-draft/compile.py ci/modular-compile-final-audit-draft/audit.py ci/modular-compile-final-audit-draft/compile.py ci/modular-compile-followup-draft/compile.py ci/modular-compile-gate-draft/compile.py ci/modular-compile-gate-draft/gate.py ci/modular-compile-gate-draft/manifest.json ci/original_sample_table.py ci/paper-haptic-draft/PaperHapticChecks.swift ci/paper-haptic-draft/b08-paper-impact.patch ci/phone_decode.swift ci/reader-tools-draft/ToolRegionChecks.swift ci/reader-tools-draft/d10-ordered-import-followup.patch ci/reader-tools-draft/reader-tools.patch ci/reader-tools-rtl-followup/RTLComparisonChecks.swift ci/reader-tools-rtl-followup/rtl-comparison.patch ci/receipt/verify.py ci/record_phone_layout.py ci/record_shelf76.py ci/second-batch-compile-draft/check.py ci/second-batch-compile-draft/manifest.json ci/second-batch-run-draft/compile.py ci/source-policy-route-draft/RegionPolicyChecks.swift ci/source-policy-route-draft/route.patch ci/start-ab/ab.py ci/store-download-draft/DownloadLifecycleChecks.swift ci/store-download-draft/download-lifecycle.patch ci/strict-swift-filelist-draft/filelist.py ci/test_collection.sh ci/test_d09_original_gate.py ci/test_reader.sh ci/third-batch-compile-draft ci/third-batch-compile-draft/check.py ci/third-batch-compile-draft/manifest.json ci/third-batch-compile-draft/run.py project.yml ci/e02-ordinary-build-ref-draft .github/workflows/duo-e02-continuous-canvas-ordinary-phone-v1.yml ci/e02-ordinary-build-ref-draft/README.md ci/e02-ordinary-build-ref-draft/adapter.py ci/e02-ordinary-build-ref-draft/test_adapter.py ci/e02-ordinary-build-ref-draft/test_receipt.py; do git ls-tree HEAD -- "$p"; done | LC_ALL=C sort -k4,4 | cmp - ../trees
+          cat > ../inputs <<'INPUTS'
+          59071dcce261508021fbd5b85a993d8ce9644fde40dbf4e79b08693c05efc5b8  .github/workflows/duo-e02-continuous-canvas-ordinary-phone-v1.yml
+          c757e50d07c2fc547d8df3b2ed538d21c538235045d6860759b429bf566dc585  ci/e02-ordinary-build-ref-draft/README.md
+          c2d1bc1be9238edadebf0b60e9ad595ad7b3496ea0616815df46088fe0a99e3e  ci/e02-ordinary-build-ref-draft/adapter.py
+          f2d0a3cf746887d5fcdedede69060d494cb51153514913cc4d20bdea4a21d37b  ci/e02-ordinary-build-ref-draft/test_adapter.py
+          9e8d07d865f741ee4d1332e2ceef938e7d683c99445e091b924e8eea7018cd4b  ci/e02-ordinary-build-ref-draft/test_receipt.py
+          002aa7a4b327c371d6658381cf2dcc96a032ecf34948f6321230616b5dba762c  .github/workflows/duo-d10-archive-live-callback-v6.yml
+          4942642bf5d1ebac248679e30203d20648a826d8707c828761d0dd439c2ac35e  .github/workflows/duo-e02-continuous-canvas-generated-rc-v3.yml
+          26920451422b3aff087b6f4503bbf2fbef34fb59bc6e4993968eee7a2b5c870d  .github/workflows/duo-e02-continuous-canvas-geometry-diagnostic.yml
+          0df03fdfd01ecf7c1e58036d52a1ec79f5da16c58bb7da4520419ab666f571ba  .github/workflows/duo-second-batch-d07-capability-aggregate.yml
+          1c5a4736a200c3251341f2431019aaa46980048b18d1b6ad98814976ffe561ca  .github/workflows/duo-second-batch-d07-identity-followup.yml
+          0ae675c10b90ad1242666ecc7055005759371a049a9ee62d3a006aed15bcb2e9  .github/workflows/duo-second-batch-final-d07-e06-rebind.yml
+          1a73942cf6d5e22998d1a65e045240ed5586892de0954d354668ec30d8001ff2  .github/workflows/duo-second-batch-strict-compile.yml
+          34ab58c1807c42d259166f0034e92f0a0e39c0860f7439217a4de3451b7d63d8  .github/workflows/duo-six-module-final-audit.yml
+          c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
+          d3dfaba6264999198f5367e4c1536715ee3d5ce73e8dae2d9a47db9fbd9b06f9  DuoReader/DuoReaderApp.swift
+          1dec9eb355a2adca7c7d89db3f6f36720c55a3d5f0b7e410eaac757ce513dec9  DuoReader/LibraryCatalog.swift
+          051c91a158f081d937e6cc469901e6a2d9dc8fd9f53d8cadcbcf7e64bb4385d8  DuoReader/LibraryTexts.swift
+          503c9dc32dde75bdbd1a7d50b53d878f476d03fe2cb504baa5426f79396c1758  ci/ArchiveTests.swift
+          721af975451a5c0b918222bb65977624bdace552fea2a08c4b7f93b7409206fc  ci/CollectionChecks.swift
+          a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e  ci/CurlMeshTests.swift
+          e9d3d0236dcef0b3466942053b05fccdf0304208b41332525016e4be2f64daab  ci/HingeLayoutTests.swift
+          ef080132b637d206d8b17403a5842f3b436f24b5127c7a68946d2e8c3b5d76ea  ci/KnowledgeTests.swift
+          0d9f76e1a6df6935a17d8ac22a34eeba32b18b68eac47910acad047db2d91a52  ci/ReadingWindowTests.swift
+          9407d887834b9a9a1f6888cdd1a89d52cc78272d3258e0a6b51e5ff3fee955a2  ci/a03-geometry-receipt-draft/receipt.py
+          9597af4b7b6a4673ec94e4c3f99f46f273f76530072b42d8962ebdb427a28884  ci/a03-rtl-logical-offset-draft/RTLToolOffsetChecks.swift
+          54541e0fc8543b8a031f0845a4670dfa4888b3d7607b4e8940703d688c92c5f2  ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch
+          d7bcdec2836416ccd2b2fc223950ecaf238dd1f89d959ae3a1414e32125ab4d6  ci/a03-rtl-ordered-draft/imported-after-final34.patch
+          ad9be71f7fd4aad85ae59025ebf87e3e0c46f1731b580b21377aeff9afb3da66  ci/a03-rtl-ordered-draft/ordered_pins.json
+          f5da6cbd07ab1551c45ed60acff9c50c772817698028d22191b00f005e2c9f06  ci/a03-rtl-ordered-draft/phone-after-future35.patch
+          8d9b34f9593ed67d88a5f51a4411c3ca2e2f218f564da8d81cdbc4c96c6287f6  ci/a03-rtl-ordered-draft/test_ordered.py
+          467adbc7e372ed1c35ccf1fe5d7e36fb069a9bb4f8a30cbcd314ec3db83d0ccf  ci/a06-owned-appearance-draft/AppearanceCheck.swift
+          7952b871d4a9abff63f5c0ac2e35f9e3719d9cc7c4b9263dc8e3a510f8a65df5  ci/a06-owned-appearance-draft/owned-appearance.patch
+          04465cb55a3c2b91d8ff6c7dc9d596477932931092afb4f334b0b2c38568c8c5  ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch
+          7b1afb9f7edd57e4f03447200309e41adf4d2f142727aeaf96c9acb569188c91  ci/a06-owned-appearance-ordered-draft/test_ordered.py
+          5c694eb33f7fde07f140422426017af0204f7e2c05224177b2f3c7a97baf041f  ci/a07-progress-preview-draft/ProgressPreviewDisplayTests.swift
+          06765d19eeea39b638b7a0aadf250cd96d0cb93c17e3984ba9d8a2449ccef647  ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch
+          ea92409a50fec7c29bb01cea41d64b71035b286471bfaa5651270365703ec308  ci/a07-progress-preview-draft/test_ordered.py
+          1691de7422bfb9e7dc462bd2ad4734f5ca4289ff5153f3e0fb19e5ce6dff5f25  ci/archive-integrity-draft/main.swift
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          4c6b441c9e6ae9444b94043d4cd6782825cf4484e2e7700064f1eea394371802  ci/archive-live-generated-v5-draft/generated.py
+          a174df0c6651ce4acf74746e671f0a91ca3a83c1ea12ebf4eedae3993c39f317  ci/archive-live-generated-v5-draft/structural.py
+          2f630c85f9e405e68a0e163ebaf9c2a61d68271df10541f9c3b1126153e01815  ci/archive-transaction-draft/archive-transaction.patch
+          1aa7f23deaf0196c53c5c0aeadf1187fbdba9e41b72b6521dab866154445b2bd  ci/archive-transaction-draft/host_extra.swift
+          b8559975e50aaeef4b77e4c3669cfb69560032f6331f06ab968bdfd0582ea557  ci/archive-transaction-followup-draft/ArchivePlanChecks.swift
+          b1dad5f98549829092706007fe98397160f2e87d22035313bff5c318e2411b4d  ci/archive-transaction-followup-draft/archive-recovery-followup.patch
+          af7db08738987605b7d90ffcc4073f0eb8e66aee598dfe4fb1f995691c0708ae  ci/audio-session-intent-draft/IntentCheck.swift
+          f8b661f2370b2c6e0f84b398cd9a0a9d5f4741031c80aee45029cc6b153211fc  ci/audio-session-intent-draft/listening-intent.patch
+          26c1b18067d9bb72f3fa4eaa1dc3d3bdd673bfe46a064f497d9d41b0d081c710  ci/cancel-decoder-preflight-draft/decoder.py
+          6737ed3eec1c104434161303ab8421117ebcb975af55f394128b808aaa2e8b74  ci/cancel-decoder-preflight-draft/run.sh
+          fc134f4d622bc4ef718a01ba04f0b1974571cb3cffc50c1119b301ab3b6d843d  ci/cancel-decoder-preflight-draft/test_decoder.py
+          81841844e4cbcb568fad6f8659ae3031c03618d164448017152797f8b0aefa59  ci/chapter-suggestions-draft/Tests.swift
+          ee77cd74c655a5c1059d9c6c872769bfbb657dc4bf5bfd64adec803e2028d84f  ci/chapter-suggestions-draft/chapter-suggestions.patch
+          f6a5b78709f8f4a60f96f20db51689c11772587636aef8315677a8f3b9e2b528  ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift
+          6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715  ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift
+          eed27c045399a7f26cf6f7e5beb9df0cc1238b1f4dc963aa333a838c525b92a8  ci/chapter-suggestions-ui-draft/Tests.swift
+          b2c705d079510152d0f66edc6f30d94c07b66dc1db6af0644b65109adc8d50b7  ci/chapter-suggestions-utf16-boundaries-draft/BoundaryTests.swift
+          555f32e4ee340c90933e6146c8f86c7acd7f596667a041bdd1a33f4b8e860db8  ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift
+          8cc42f8693d0da29c9561241a7687db05c96b2245fa57cc36bca6bdb2880d2cb  ci/check_sources.py
+          86581f0944f1df87f21260de91ebacf4caf3f8567a80ab040765daa52592c73a  ci/combined35-compile-draft/check.py
+          5cb0ba4cec2546ba3c44471f2588cb10f8329af4e5c445fe1ef2e8c49f9af261  ci/combined35-compile-draft/manifest.json
+          19d5b0f81ff80fc7697ad143f4b2cc325fa1cf7e9c4a3b6580e9ab0db8f18fe8  ci/combined35-compile-draft/run.py
+          834aca476fac8a3b0e88817ff9a20654391882570b7b514f485142fe4a965d41  ci/combined35-workflow-draft/build_wiring.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          953371262e6bdf6ee97b9dfa5b91c9c2fb02c13bfe3abbab6d9fdfc4a7b2b6d1  ci/continuous-note-range-draft/AnnotationTargetTests.swift
+          e8834eab78ce4508e5bf9e0d8213d7c93492f37db85ab44e3099c45598ed1c46  ci/continuous-note-range-draft/continuous-note-range.patch
+          0094b569841da35dfc523214bb0237b20ea94f848cef660d1c53ed8696dbd3d3  ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch
+          ee6474248dc4b64c95c9b91bba4f47b761ec3930506a51ac0d5d669f539be5bc  ci/continuous-note-range-ordered-draft/test_ordered.py
+          cdceb727244f297813599ca8f45657ffbf48dac209e47f80780083c6164d506f  ci/coredevice-phone-capability-runtime-v2-draft/diagnostic.py
+          bca3fed7f04e46f41bad9a6a4ced94aa5e5b41bbe09baf46564e20f3a024e5cb  ci/d04-removal-focus-draft/D04RemovalFocusChecks.swift
+          243f067818c5cfab7e6127d7a679e92b81f4ec8cf5d7edad2391ae42e706085c  ci/d04-removal-focus-draft/d04-removal-focus-after-third.patch
+          a984345f5dd94f3105c5775c3a1f320b9ddaa7f184151286494cc2d7e7ff6d59  ci/d04-removal-focus-draft/run_host.py
+          9342b4221c13cb406968419b6240e97f0a5e31bea194d1d7218441efe3ca96c7  ci/d04-removal-focus-draft/test_source.py
+          2c8494f0c65303c92630f74fab1156bbd9cc0cb1512033464b2a4f01b9581fa4  ci/d07-capability-followup/DownloadCapabilityChecks.swift
+          1a298e27cd3a7905c8841a2665ad26775e71a5cbc40b950fee3b06372c1b4599  ci/d07-capability-followup/filesystem-key.patch
+          5fd2e43034dc6136f4beb0f9a4367798b644189c51d877ba69ac0d49852fbdea  ci/d07-capability-followup/run.py
+          42a5f96631013c12ec61b1748e29bfeb306b8e68ae469a2c111bd1d3ae102d01  ci/d07-directory-entry-followup/DownloadDirectoryEntryChecks.swift
+          40b7fe26506d06f77197411880974faae5857fe909dc8a308bc8d92820fb748d  ci/d07-directory-entry-followup/directory-entry.patch
+          a469bc7507ab4dc1b822cc4221fb40d6bee85beeb170b888495e7ea47c1a734e  ci/d07-directory-entry-followup/run.py
+          a95d65a7c430380fb0354930c3da84c649a884501747bddf498899bebce79642  ci/d07-url-followup/DownloadIdentityChecks.swift
+          677b267d9a279bf3b6cc7f8bc09e8fbdbab922566fc179e8bdaab6c4a47340ee  ci/d07-url-followup/admission-key.patch
+          c8e05b23135f2826cfab16f16ffbe48bded1705a911d4a246993b1a4d06dbff5  ci/d07-url-followup/followup.py
+          af19aa746d8e9db71c7a12eea32e8dd46b4ea115f5fc5856bba5cee8cb11ad22  ci/d09/d09.py
+          e58309c96d72dbfcbddaf3b6ba22fa3eaf0296fff880d96b722d225f41a00d00  ci/d09/run.sh
+          fe46b4bb5cb6c6f0e48ae839db4d9f5289086fc418ce992129eb6aa688b6e18a  ci/d09_original_gate.py
+          fe8fb8f7f666718856dd33797f50ca6ac45e7624ee5024245a62e05ada39ae6b  ci/docx-matrix/run_host.sh
+          ba2244af155d6edb31c00c57b0317ceb8146701bbdc97ba6b2f32cbbfa164b52  ci/docx-nonzero-anchor-draft/host.py
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          f5db230ec012cfdbefc1b6d76157f439039c723113970419a3acf06bb99a0d86  ci/duo-pose-metal-prefix-v5-draft/run.py
+          337a6ffffed3198f9dde1b31bddd7e1fa436251e604757e7c62ba4789d0aad05  ci/duo-pose-metal-toolchain-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          40f3f4e0ab4899f90a29d1d439f6ec20c523e83f1c86cf7f49f19092a154a534  ci/e02-canvas-geometry-diagnostic-draft/README.md
+          81d77b88c8d5523ef1bd97021823bd9df3ad77f5fae34aa0ecb7e9ad8597ce16  ci/e02-canvas-geometry-diagnostic-draft/check.py
+          c678b28a2534427dc244b43bdb9a90a0211183582b4b9ebc3c6c4e32a700676c  ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch
+          9b12e3393b59d2b42190261b2667ee2c198d8a435f546606be1e6294501e66c5  ci/e02-canvas-geometry-diagnostic-draft/test_check.py
+          8aaf1910a92cd0687adfb01e48a27acca40c23314c9ade84ff0794ed862bfa88  ci/e02-canvas-geometry-native-draft/README.md
+          a17eae73f7e138346359cc11f50a376278e534e5020aa6b98c9007c2ebf70e3f  ci/e02-canvas-geometry-native-draft/adapter.py
+          a4872eeec9cb0071989c47cdb8facdea0d06a811fd4f1f1e884ddaa7faa73db9  ci/e02-canvas-geometry-native-draft/test_adapter.py
+          1a56db0eb1b0105e8b4705280dd9ea6620f988059a0243532512e869b84a1a9e  ci/e02-continuous-host-draft/README.md
+          3e33a70bda30f76b54e616817751a1a120ec1f758fdd523e9dee9cec29d49e31  ci/e02-continuous-host-draft/capture_signal.swift.txt
+          bfaeee7c0e44bbaa56adbc49752c59c3aab040b4fe10fc9238a1aadde1e530bc  ci/e02-continuous-host-draft/host.py
+          4e1972f17b1f4bfd32f5e01ab62713b1e1affd08b7daf13b14aba06c04d42568  ci/e02-continuous-host-draft/receipt.py
+          9b9852d4de552ae092f848fd28b5e447dea44eecc651472a0154c468d663adfd  ci/e02-continuous-host-draft/run.sh
+          c2440cdd78ca5e875fb1e05f33ad17cd13b4d431d8cfe1d1e3597d03e0c90df5  ci/e02-continuous-host-draft/seal.sh
+          b8322a86f0e8a97ae35fc034ce55df8e4ecc73dc7994bfe483f2a12fef63bc27  ci/e02-continuous-host-draft/test_host.py
+          e36eb578899ea322eb7ae3152a87f910d7792f7aef4b355d2c865d2be9774fa6  ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift
+          71d7a67bebb7cb4ef67d748afb400061306bd165562cae8a90cb74243f5e8dec  ci/e02-continuous-native-draft/README.md
+          675d487e93cde26924bed4ce04d264bb2732127cb6176aea16c196e17c4f17b2  ci/e02-continuous-native-draft/canvas_probe.swift.txt
+          1173ccc97caa85fc8c6aaf5b081e543c5e302beec273e9d6a86bb9444f6cc183  ci/e02-continuous-native-draft/prepare.py
+          9ebe44aeff895f68e76fcdbab51da4a0b44dd62157d23180bbd295d92343af53  ci/e02-continuous-native-draft/test_draft.py
+          d60d68d87e7485519bf8fd33bcc7a8a0bcace3e94d353cf7602b8ea80c32ddc9  ci/e02-continuous-native-draft/verify_record.py
+          2f00e85c9e0e01bc63c16ba7c8351bc238882b588c5e4e4ae915399669cb8c22  ci/e02-continuous-workflow-draft/README.md
+          4cb80c6698e03078fc01b03aaad1c9bc909f3a89b33cc864faaae0c4715a511c  ci/e02-continuous-workflow-draft/generate.py
+          19ef34c98b4d796114030a4fcbbe3e9471a1361b430ed26651879f312c20ff0c  ci/e02-continuous-workflow-draft/test_wiring.py
+          6e8c8822c3d633c6119044696cc8010102a95dcc74e632815dd8d947d3bc9e23  ci/e02-generated-scope-draft/README.md
+          615055dfb1a21f6e814577c1e7dc33da65cac442ed0d53b8247e731bf46a4ec5  ci/e02-generated-scope-draft/adapter.py
+          fcb82899353983bb69bbaf07d5e7af0bbad905c64daf920148ac5437ff709ce3  ci/e02-generated-scope-draft/test_adapter.py
+          39cb6a36bbe251787ac50cb7125d027fb2690fb77d0286821acba76f6dfd852f  ci/e02-generated-span-draft/README.md
+          bdcdce5ea0b0b3cf3789e7b4371915dba0aad4c0a2d4677baac7bdebb41faa07  ci/e02-generated-span-draft/span.py
+          934e96d70b7f97593a0737d3423383978c1abed760d5711145507ccb95569acb  ci/e02-generated-span-draft/test_span.py
+          83b1b9127f3bf46357da0de0a028294260961d12eaa49606575e44ef53f3f142  ci/e02-generated-workflow-draft/README.md
+          a78f40279dd359e095811222bafcbe8e8fd791e5f6750d9ea195f5266a242330  ci/e02-generated-workflow-draft/generate.py
+          011a734ea703e9cbf1453d286f65d8e7c5cccda8daf21649e3858d598fc87a99  ci/e02-generated-workflow-draft/test_wiring.py
+          061bda171d02f11cb42934a8849159b777911976126f44876ca29fa0225a9d19  ci/e02-native-rc-v3-draft/README.md
+          777832b3b2392d0a92cb654465775b42db17c65507c230693388d4545ed75062  ci/e02-native-rc-v3-draft/generate.py
+          cd9079c7ae6d0f2b0cc72397c7eb5137d0823e538e7a86e90b418f037c0e820d  ci/e02-native-rc-v3-draft/setup.py
+          f01281ad5f0dbb3318171bc5f64e8cbcc56d0b6445c79529357f488b2fdbc979  ci/e02-native-rc-v3-draft/test_generate.py
+          c663b04ee9c2979973afb0649f9cd92a01bac2145fe574792a72aa814c8fa283  ci/e02-native-rc-v3-draft/test_setup.py
+          baa726bd8345f4fd4a7deb9941a0282f113cc8438e9889c5f112da96a6edecb4  ci/e02-unscaled-phone-draft/README.md
+          49a9422f25d86a386a77832710e6f3c82f386fc0f90fbaf8a262889b6f5dabe1  ci/e02-unscaled-phone-draft/check.py
+          73ad196e67d96c3b226dfcafdd360a6fac9926378e93e47aebd1150587ce3bb3  ci/e02-unscaled-phone-draft/test_source.py
+          247c8be24291260e7d5aa39b09817c9dbb199aff6989f1266d0e4d00e513ac80  ci/e02-unscaled-phone-native-draft/README.md
+          5f8518a9e236f1de46a2b6e2791c99e9d250f65ca8fd35e6133f91519860a1fc  ci/e02-unscaled-phone-native-draft/adapter.py
+          1653d11f20a4de0be20bd02abdc397f16d73defeea5503aefbe0f6f2391f76d6  ci/e02-unscaled-phone-native-draft/test_adapter.py
+          1933601ac05c0b8c01d960a5d1e84bdee8e3608d1814ce1e44cfdc3648ad6224  ci/epub-chapter-provenance-v2-draft/AddressChecks.swift
+          7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b  ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift
+          29ab849c08f663ae3b78d45c333df38977f9fa252d157cb6f7407939a0b51c82  ci/epub-chapter-provenance-v2-draft/Tests.swift
+          0ba41782fe4777d98773f4980f779b627ee8f3be82eab18979aad0ec9031012a  ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py
+          c3d9973317cf33487834fff6e59abd562c319db7b0955d908163aaf0917fb8f5  ci/epub-chapter-provenance-v2-draft/make_fixtures.py
+          3a29e63084e7942d7151a8496cd04b34eb9cd272a58a6112b85c335133990206  ci/epub-chapter-provenance-v2-draft/parser.patch
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          dfa98e84fa2615e09200f219c7198a19efa68feeffef3c972fb17cc049e9a754  ci/exact-uuid-cleanup-v2-draft/test_cleanup.py
+          e0733a86f1a8a7193b7414498ef437070516815c46db439960c95cefd739a03d  ci/f02-f03-host-execution-v2-draft/invoke.py
+          276d4a72a216e2e98b060e99e1e82f62aceeb0cf927a2b254707b8254c0c6cb0  ci/f04-decision-failclosed-draft/f04-decision-failclosed.patch
+          cbc5d675a98880047b68a8ddb60613d213b4e2939fbac7cf7cd9186bc92e2351  ci/f04-decision-failclosed-draft/test_source.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          66c1c2edc5f64681d7a24ecaedc5d794230ecedf80092b521076643497025ccf  ci/group-draft-d05/GroupDraftPolicyTests.swift
+          77e14d44af9df7aa92f0ba8bec5a621d1687769e6f6ce6fdb1712eca95b3e1a5  ci/group-draft-d05/group-draft.patch
+          c3d58a8c39653f37ec4ceb42c3ec454b565fc37353a2957e3b23a61c17590ab2  ci/index-lifecycle-draft/IndexLifecycleCheck.swift
+          25c99913dc8b7f0b3ec9ea2a1e19346da97e5e844431e17ba2d9f88ce2831138  ci/index-lifecycle-draft/index-lifecycle.patch
+          3655b2243226e5c586c08b6d30e354b1703cabc81998704269ff3b8a1d41f358  ci/index-terms-integrity-draft/TermsIntegrityCheck.swift
+          3686844a9e22e88659c2b2b496b35430ac2e3575b3ea35b1ce1e4d30aba1a1e1  ci/index-terms-integrity-draft/terms-integrity.patch
+          b0c68cc752d6f6ca578ef3901ee845362f44bc2b9268ae3cfce345ca6f0068d7  ci/local-model-consent-draft/LocalInsightChecks.swift
+          c234caa6e90abae91de88b19ab87b6601e315dd009c938d48b97bd788da1a537  ci/local-model-consent-draft/local-model-consent.patch
+          82ea43fd701e20f3b365f25ca8679165dbb2a8e16514ab1cec93977312cabcdf  ci/modular-compile-account-followup-draft/compile.py
+          17362bc196027b81589c9a2b4d5172bccd5aaf890e4ef31614a8a64e6ed62927  ci/modular-compile-final-audit-draft/audit.py
+          0ca5962c08a5179b30d898399dd7e68ac59c4d9144470b3550f0cd8e373a687f  ci/modular-compile-final-audit-draft/compile.py
+          e18fdf0e790637d1a045bf7bd64cfaf7b38f7b83fd40db8b49cb39200d849e53  ci/modular-compile-followup-draft/compile.py
+          dc90402452d587e6e127b69478373c435a73629198d4365a6447cab232554321  ci/modular-compile-gate-draft/compile.py
+          032bb34a89ae82eb36dc8fd0c41c124e75e16ee6d52fd520f551a58c0e05cdb4  ci/modular-compile-gate-draft/gate.py
+          ca139eb274e6c799f34fcda7712cf08045ec7e328bb4ea249a28a3c40a4d854c  ci/modular-compile-gate-draft/manifest.json
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          5fbf15e5259566e721c6c493f208f20f56ac577a9f0e6ab62346b9417e4adb02  ci/paper-haptic-draft/PaperHapticChecks.swift
+          012f1dc73f39c714562c3764c2cec691a9f9e1eb32195b92109c0ad446fa4c5a  ci/paper-haptic-draft/b08-paper-impact.patch
+          b35af59ee2aabc401e0a6411dc37f030a0063ce882e384b503a05d4dd65e3fa5  ci/phone_decode.swift
+          c006a0adfc55c2ffa6df735f6388216ea1edff3bd8bc6cdd2fd4115070619e31  ci/reader-tools-draft/ToolRegionChecks.swift
+          bb63bce049cfb59742f8507938eae4ba2731c210b557b01dcd899d8a4f2117ea  ci/reader-tools-draft/d10-ordered-import-followup.patch
+          d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5  ci/reader-tools-draft/reader-tools.patch
+          98459f484b076cf5294a9ea9f3730f0192ab77b2e732e39b1e100edc3a9e5fc0  ci/reader-tools-rtl-followup/RTLComparisonChecks.swift
+          32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b  ci/reader-tools-rtl-followup/rtl-comparison.patch
+          3146c2e1c472c573e440ba8fc5335c5a8385acf54689b6086538b54c107c7aa1  ci/receipt/verify.py
+          66a413d0e0b65a325de999fe0141ba2761f73b2ab6d2d779657913bb662b97d9  ci/record_phone_layout.py
+          ded8146963e797b9451ecda2f5788804b93fbb00e46bb23148dc82dc280e850c  ci/record_shelf76.py
+          a5b6819f1540315176a2cd860a34e9b3180eac260dafc3875d75176f91ee48f8  ci/second-batch-compile-draft/check.py
+          0af7b533ebbb94b6f48da392a44164de55ec98ec208b9e15d6b30d59463ed4b8  ci/second-batch-compile-draft/manifest.json
+          f6a0ba57a1a1f7d7d2f30f04c298b8335c7ff2a3e8b7fa2877a4b99c5e25edeb  ci/second-batch-run-draft/compile.py
+          d6e22851ae76314484ad40c93594fbfec546c7e9c3baf4e564fbbd2a70504df5  ci/source-policy-route-draft/RegionPolicyChecks.swift
+          c7d011c5004313e70a3b562a9c664d3d5076316b3e54059ae0ad1096f94dce20  ci/source-policy-route-draft/route.patch
+          9ef230388f639d7848dc84549657d912d321436a3cb554b559e4aa3132c245a2  ci/start-ab/ab.py
+          7c648656f868ebfe9e5b28c609216bd3cb101d57cf7b96c9085505d765eef99d  ci/store-download-draft/DownloadLifecycleChecks.swift
+          8409b5c6a4831f49cda03fd773cb794082747f4731f72a31547de87000a33c5b  ci/store-download-draft/download-lifecycle.patch
+          920f692a9d6b8c88571a9d1909f3219263b518ef4b5a35d4d0ab877cbe5d1d3d  ci/strict-swift-filelist-draft/filelist.py
+          5eb2d7912127e9cf7481c89e3b92808526c721f3ad871b835ad8e5ce75b2ce9a  ci/test_collection.sh
+          b987f5af413090a8a13cb4816e66d6171565c53505bb8d1f0af9a71e87ea9ee8  ci/test_d09_original_gate.py
+          20934168c877b6b8a92ed020267ef65f064e9022871044542e35e13301ff2efd  ci/test_reader.sh
+          279d59ae4d8b67073260c14f3d565fd5728864d2afb7c4c79162955cb098931a  ci/third-batch-compile-draft/check.py
+          7059eae7e50dea7c28e97b8bd66964944c107fbfe5081a66b857db7e0eb2597e  ci/third-batch-compile-draft/manifest.json
+          37d5a358766e57da278c4d5c7c034aba7bcc94c11598c49aab6ead1f13f4e3bf  ci/third-batch-compile-draft/run.py
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          INPUTS
+          shasum -a 256 -c ../inputs
+          grep -Fq "VERSION='E02-CANVAS-2'" ci/e02-generated-scope-draft/adapter.py
+          phase=REGRESSIONS
+          mkdir -m 700 "$temp/regression-tmp"
+          regression_tmp="$(cd "$temp/regression-tmp" && pwd -P)"
+          test "$regression_tmp" = "$temp/regression-tmp"
+          # Runbook diagnostics: only validated fixed-format metadata; never raw
+          # interpreter/tool output. The same interpreter executes each original suite.
+          regression_python="$(TMPDIR="$regression_tmp" python3 -B -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 3>&-)"
+          regression_platform="$(/usr/bin/uname -s 3>&-)"
+          regression_arch="$(/usr/bin/uname -m 3>&-)"
+          [[ "$regression_python" =~ ^[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+          [[ "$regression_platform" =~ ^(Darwin|Linux)$ ]]
+          [[ "$regression_arch" =~ ^(arm64|aarch64|x86_64)$ ]]
+          printf 'E02 REGRESSION ENV python=%s platform=%s arch=%s\n' "$regression_python" "$regression_platform" "$regression_arch" >&3
+          regression_utc() {
+            local stamp
+            stamp="$(/bin/date -u +%Y-%m-%dT%H:%M:%SZ 3>&-)" || return 1
+            [[ "$stamp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
+            printf '%s' "$stamp"
+          }
+          run_regression() {
+            local label="$1" script="$2" started ended status outcome
+            shift 2
+            started="$(regression_utc)" || return 1
+            printf 'E02 REGRESSION %s script=%s BEGIN utc=%s\n' "$label" "$script" "$started" >&3
+            if TMPDIR="$regression_tmp" "$@" 3>&-; then status=0; else status=$?; fi
+            ended="$(regression_utc)" || return 1
+            [[ "$status" =~ ^[0-9]{1,3}$ ]] && (( status <= 255 )) || return 1
+            if (( status == 0 )); then outcome=PASS; else outcome=FAIL; fi
+            printf 'E02 REGRESSION %s script=%s END utc=%s %s exit=%s\n' "$label" "$script" "$ended" "$outcome" "$status" >&3
+            return "$status"
+          }
+          run_regression COMBINED-SOURCE combined35-compile-draft/run.py python3 -I -B ci/combined35-compile-draft/run.py check --ref "$GITHUB_SHA"
+          run_regression E02-SOURCE e02-continuous-native-draft/test_draft.py python3 -I -B ci/e02-continuous-native-draft/test_draft.py "$PWD" "$GITHUB_SHA" -q
+          run_regression E02-HOST e02-continuous-host-draft/test_host.py python3 -I -B ci/e02-continuous-host-draft/test_host.py "$PWD" "$GITHUB_SHA" -q
+          run_regression ORIGINAL test_d09_original_gate.py python3 -I -B -m unittest discover -s ci -p test_d09_original_gate.py -q
+          run_regression CLEANUP exact-uuid-cleanup-v2-draft/test_cleanup.py python3 -I -B -m unittest discover -s ci/exact-uuid-cleanup-v2-draft -q
+          run_regression DECODER cancel-decoder-preflight-draft/test_decoder.py python3 -I -B -m unittest discover -s ci/cancel-decoder-preflight-draft -q
+          run_regression E02-GENERATED e02-generated-scope-draft/test_adapter.py python3 -I -B ci/e02-generated-scope-draft/test_adapter.py "$PWD" "$GITHUB_SHA" -q
+          run_regression E02-SPAN e02-generated-span-draft/test_span.py python3 -I -B ci/e02-generated-span-draft/test_span.py "$PWD" "$GITHUB_SHA" -q
+          run_regression E02-RC-SETUP ci/e02-native-rc-v3-draft/test_setup.py python3 -I -B ci/e02-native-rc-v3-draft/test_setup.py "$PWD" -q
+          run_regression E02-GEOMETRY-SOURCE ci/e02-canvas-geometry-diagnostic-draft/test_check.py python3 -I -B ci/e02-canvas-geometry-diagnostic-draft/test_check.py "$PWD" -q
+          run_regression E02-GEOMETRY-BINDER ci/e02-canvas-geometry-native-draft/test_adapter.py python3 -I -B ci/e02-canvas-geometry-native-draft/test_adapter.py "$PWD" "$GITHUB_SHA" -q
+          run_regression E02-ORDINARY-BINDER ci/e02-unscaled-phone-native-draft/test_adapter.py python3 -B ci/e02-unscaled-phone-native-draft/test_adapter.py "$PWD" "$GITHUB_SHA" -q
+          run_regression E02-ORDINARY-BUILD-REF ci/e02-ordinary-build-ref-draft/test_adapter.py python3 -B ci/e02-ordinary-build-ref-draft/test_adapter.py "$PWD" -q
+          run_regression E02-ORDINARY-RECEIPT ci/e02-ordinary-build-ref-draft/test_receipt.py python3 -B ci/e02-ordinary-build-ref-draft/test_receipt.py "$PWD" "$GITHUB_SHA" -q
+          run_regression CLEAN git-status bash -c 'test -z "$(git status --short --untracked-files=all)"'
+          printf 'E02 SOURCE REGRESSIONS OK\n' >&3
+          phase=TOOLCHAIN
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          runner_account=$(/usr/bin/id -un)
+          [[ "$runner_account" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,63}$ ]]
+          export USER="$runner_account" LOGNAME="$runner_account"
+          python3 -I -B ci/e02-native-rc-v3-draft/setup.py toolchain --repo "$PWD" 3>&-
+          phase=METAL
+          python3 -I -B ci/e02-native-rc-v3-draft/setup.py metal --repo "$PWD" 3>&-
+          phase=GENERATOR
+          python3 -I -B ci/e02-native-rc-v3-draft/setup.py generator --repo "$PWD" 3>&-
+          phase=RUNTIME
+          python3 -I -B ci/e02-native-rc-v3-draft/setup.py runtime --repo "$PWD" 3>&-
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age
+          test "$(../age/age --version)" = v1.3.1
+          phase=NATIVE
+          python3 -I -B ci/e02-ordinary-build-ref-draft/adapter.py shell run.sh > "$temp/e02v2-run.sh" 3>&-
+          python3 -I -B ci/e02-ordinary-build-ref-draft/adapter.py shell seal.sh > "$temp/e02v2-seal.sh" 3>&-
+          bash -n "$temp/e02v2-run.sh"
+          bash -n "$temp/e02v2-seal.sh"
+          result=pass
+          env -i HOME="$HOME" PATH="$temp/xcodegen-dist/xcodegen/bin:$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$runner_account" LOGNAME="$runner_account" DEVELOPER_DIR="$DEVELOPER_DIR" GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 \
+            bash "$temp/e02v2-run.sh" "$GITHUB_SHA" 3>&- || result=fail
+          printf 'E02 ORDINARY PHONE NATIVE OUTCOME %s\n' "$result" >&3
+          phase=SEAL
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" LANG=en_US.UTF-8 USER="$runner_account" LOGNAME="$runner_account" GIT_NO_REPLACE_OBJECTS=1 GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" \
+            bash "$temp/e02v2-seal.sh" "$result" "$temp/age/age" "$transfer" 3>&-
+          phase=SEALED
+          test "$result" = pass || test "$result" = fail
+          test -s "$transfer/object.age"
+          [[ -f "$transfer/object.age" && ! -L "$transfer/object.age" ]]
+          test "$(find "$transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1
+          cipher_sha="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$transfer/object.age" 3>&-)"
+          [[ "$cipher_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'E02 ORDINARY PHONE CIPHERTEXT SHA256 %s\n' "$cipher_sha" >&3
+          if [[ "$result" = fail ]]; then touch "$runner_temp/e02ordinaryv2-failed-$GITHUB_RUN_ID"; fi
+          printf 'E02 ORDINARY PHONE CIPHERTEXT SEALED; VISUAL REVIEW PENDING OR NATIVE FAILED\n' >&3
+      - name: Transfer ciphertext only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e02-continuous-canvas-ordinary-v2-${{ github.run_id }}
+          path: ${{ runner.temp }}/e02ordinaryv2-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve native outcome (visual review separate)
+        shell: bash
+        run: test ! -e "$RUNNER_TEMP/e02ordinaryv2-failed-$GITHUB_RUN_ID"
+      - name: Remove only this run ciphertext transfer
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          rm -f -- "$RUNNER_TEMP/e02ordinaryv2-transfer-$GITHUB_RUN_ID/object.age" "$RUNNER_TEMP/e02ordinaryv2-failed-$GITHUB_RUN_ID"
+          rmdir "$RUNNER_TEMP/e02ordinaryv2-transfer-$GITHUB_RUN_ID" 2>/dev/null || true
