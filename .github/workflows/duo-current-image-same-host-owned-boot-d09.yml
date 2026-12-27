@@ -1,0 +1,67 @@
+name: Duo current xcode-27 same-host owned boot readiness
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-current-image-same-host-owned-boot-d09.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '406dfe71d8897eb2be89d9d782023d117172411b' && github.event.head_commit.message == 'Check exact Duo 27.3 current image same-host owned boot readiness [duo-current-image-same-host-owned-boot]'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Verify exact source and check one owned Duo boot
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          SECONDS=0
+          phase=setup
+          trap 'printf "DUO_IMAGE %s=blocked\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          tmp=$(mktemp -d "${RUNNER_TEMP:?}/duo-owned-boot.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"; git init -q repo; cd repo
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '406dfe71d8897eb2be89d9d782023d117172411b'
+          test "$(git show -s --format=%B HEAD)" = 'Check exact Duo 27.3 current image same-host owned boot readiness [duo-current-image-same-host-owned-boot]'
+          test "$(git diff --no-renames --name-status '406dfe71d8897eb2be89d9d782023d117172411b' HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-current-image-same-host-owned-boot-d09.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-current-image-same-host-owned-boot-d09.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = '680'
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          git merge-base --is-ancestor b492d5d2dbad8520976c363d1e96a169b7bd159f HEAD
+          test "$(git rev-parse 'b492d5d2dbad8520976c363d1e96a169b7bd159f:ci/duo-current-image-same-host-boot-draft')" = fbe512ea9317936e1ed492ab1468363f744680bf
+          git ls-tree -r HEAD -- ci/duo-current-image-same-host-boot-draft | cmp - <(git ls-tree -r b492d5d2dbad8520976c363d1e96a169b7bd159f -- ci/duo-current-image-same-host-boot-draft)
+          cat > ../pins <<'PINS'
+          3ebc84a6cde30bff26a516f56dbfc7e7f07581757e66da579c3f03ee54011f90  ci/duo-current-image-same-host-boot-draft/README.md
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/duo-current-image-same-host-boot-draft/cleanup.py
+          c07fbff55bf90ccee4d3eea8375a954c938636370c8c28375596d98dcd48a8c2  ci/duo-current-image-same-host-boot-draft/owned_boot.py
+          34d37f0a5eec4165a33c1fc120ddf8de46bb9b964b0028f3a1a68e990db2ea4e  ci/duo-current-image-same-host-boot-draft/provision.py
+          fecdaac185488f6f48977443529e842ed917baf099ee813933e166dd610bcb01  ci/duo-current-image-same-host-boot-draft/readiness.py
+          c26b2ed73017d2ed7375072eda29cd65a48d947d3bb46dba574f955fa1fa3141  ci/duo-current-image-same-host-boot-draft/reconnaissance.py
+          9fdce0a02b8945c9336be3cfc4e31aaad6f15d7c0f1d412cb5d68aa283c4dc07  ci/duo-current-image-same-host-boot-draft/test_owned_boot.py
+          PINS
+          shasum -a 256 -c ../pins
+          (cd ci/duo-current-image-same-host-boot-draft; python3 -B -m unittest -q)
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'DUO_IMAGE source-preflight=pass\n' >&3
+          phase=same-host
+          test "$SECONDS" -lt 60
+          rc=0
+          python3 -I -B ci/duo-current-image-same-host-boot-draft/owned_boot.py --same-host-owned-readiness >&3 || rc=$?
+          exit "$rc"
