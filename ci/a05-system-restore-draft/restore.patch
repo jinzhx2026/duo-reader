@@ -1,0 +1,22 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -306,8 +306,7 @@
+ 
+     private var gallery: some View {
+         HingeBookWindow { viewport, insets in
+-            let native = viewport.barEdge != nil && !viewport.layout.stacked
+-            let shown = native && controlsReady && !reading
++            let shown = viewport.systemTools && controlsReady && !reading
+             let geo = viewport.layout
+             ZStack {
+                 Color(red: 0.004, green: 0.008, blue: 0.015)
+@@ -780,7 +779,7 @@
+         let short = height < 440
+         return ZStack(alignment: .trailing) {
+             if browsingOnly {
+-                if viewport.barEdge == nil {
++                if !viewport.systemTools {
+                 focusButton.glassOrb()
+                     .padding(.trailing, 10)
+                     .padding(.bottom, 10)

@@ -1,0 +1,44 @@
+import Foundation
+
+@@CAPTION@@
+
+@main
+struct A09FixedTrailProbe {
+    static func main() {
+        var record = ReadingRecord()
+        func ordinary(_ text: String) -> ReadingAnnotation {
+            ReadingAnnotation(text: text, important: false, quote: "原文", subject: nil)
+        }
+        func important(_ text: String = "") -> ReadingAnnotation {
+            ReadingAnnotation(text: text, important: true, quote: "原文", subject: nil)
+        }
+        record.annotate(0, ordinary("普通批注"))
+        record.annotate(1, important())
+        record.annotate(2, ordinary("另一普通批注"))
+        record.annotate(3, important("末页重点"))
+        let before = record
+        func caption(_ page: Int) -> String {
+            FixedTrailCaption.value(page: page, count: 4, annotations: record.notes)
+        }
+        precondition(caption(0) == "阅读位置 25%   ·   至此重点 0 处")
+        precondition(caption(1) == "阅读位置 50%   ·   至此重点 1 处")
+        precondition(caption(2) == "阅读位置 75%   ·   至此重点 1 处")
+        precondition(caption(3) == "阅读位置 100%   ·   至此重点 2 处")
+        // A last-page position does not claim or change committed visits.
+        precondition(record == before && record.seen.isEmpty && record.page == 0)
+        // Mark toggles/deletion, including a star with no written note.
+        record.annotate(1, ordinary("取消重点"))
+        precondition(caption(2) == "阅读位置 75%   ·   至此重点 0 处")
+        record.annotate(2, important())
+        precondition(caption(2) == "阅读位置 75%   ·   至此重点 1 处")
+        record.annotate(2, ordinary(""))
+        precondition(caption(3) == "阅读位置 100%   ·   至此重点 1 处")
+        // Invalid keys or anchors never manufacture a visible count.
+        let invalid = [-1: important(), 0: ordinary("普通"), 9: important()]
+        precondition(FixedTrailCaption.value(page: 0, count: 1, annotations: invalid) == "阅读位置 100%   ·   至此重点 0 处")
+        precondition(FixedTrailCaption.value(page: -1, count: 4, annotations: invalid).isEmpty)
+        precondition(FixedTrailCaption.value(page: 4, count: 4, annotations: invalid).isEmpty)
+        precondition(FixedTrailCaption.value(page: 0, count: 0, annotations: invalid).isEmpty)
+        print("A09_FIXED_TRAIL_ACTUAL_CAPTION_OK")
+    }
+}
