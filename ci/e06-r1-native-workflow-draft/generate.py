@@ -75,6 +75,7 @@ def render(repo,parent):
  text=once(text,'Verify normal launch and encrypt original','Verify exact passive native layout and encrypt two originals')
  text=once(text,'--depth=512','--depth=1024')
  text=once(text,TEMPLATE_MESSAGE,MESSAGE,2);text=once(text,TEMPLATE_PARENT,parent,2)
+ text=once(text,'  group: duo-d09-root-273\n','  group: duo-f04-independent-host-273\n')
  text=once(text,'paths: ['+TEMPLATE+']','paths: ['+NEW+']')
  text=once(text,'printf \'%s\\n\' '+TEMPLATE+' |','printf \'%s\\n\' '+NEW+' |')
  text=once(text,'= "'+TEMPLATE+'"','= "'+NEW+'"')

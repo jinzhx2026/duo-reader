@@ -25,7 +25,7 @@ class Tests(unittest.TestCase):
    else:
     pkg.mkdir();[shutil.copyfile(HERE/n,pkg/n) for n in g.FILES];cmd(src,'add','--',g.DIR);parent=commit(src,'Local source fixture only')
    y,pins,counts=g.render(src,parent);self.assertGreater(len(pins),190);self.assertGreater(max(counts.values()),512);self.assertLess(max(counts.values())+8,1024)
-   self.assertEqual(y.count('ci/e06-r1-native-workflow-draft/run.py --repo'),1);self.assertEqual(y.count('actions/upload-artifact@'),1);self.assertIn('group: duo-d09-root-273',y);self.assertIn('export TMPDIR="$temp"',y);self.assertNotIn('workflow_dispatch',y);self.assertNotIn('ci/e06-r1-compile-only-draft/invoke.py --repo',y)
+   self.assertEqual(y.count('ci/e06-r1-native-workflow-draft/run.py --repo'),1);self.assertEqual(y.count('actions/upload-artifact@'),1);self.assertIn('group: duo-f04-independent-host-273',y);self.assertIn('github.event.repository.private == false',y);self.assertIn('cancel-in-progress: false',y);self.assertIn('export TMPDIR="$temp"',y);self.assertNotIn('workflow_dispatch',y);self.assertNotIn('ci/e06-r1-compile-only-draft/invoke.py --repo',y)
    s=scripts(y);self.assertEqual(len(s),3)
    for text in s:sp.run(['bash','-n'],input=text.encode(),check=True,timeout=30)
    target=src/g.NEW;target.write_text(y);target.chmod(0o644);cmd(src,'add','--',g.NEW);head=commit(src,g.MESSAGE);g.verify(src,parent,head)
