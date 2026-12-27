@@ -4,11 +4,11 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（17:35，UTC+8）。** [Duo 原生铰链重新分配 52086811882](https://github.com/jinzhx2026/duo-reader/actions/runs/52086811882)（`5c8082da487cced482b415d69932ca1a70025f5a`）实际获得 Mac，27.3、创机与 boot 命令通过；真实 `bootstatus` 180 秒超时，未到构建、XCTest 或折展，严格清理确认。前次 52082831624 无步骤、未分配；不要混为一谈。[只读 V4 52079329458](https://github.com/jinzhx2026/duo-reader/actions/runs/52079329458) 对同一 Duo 前后身份及主屏亮/副屏灭关联仍有效，但不能代替真实 App 的启动门槛。备用 [极小应用启动诊断](../../ci/duo-post-timeout-app-capability-draft/README.md)尚为源候选：只在确认同机就绪检查确切超时后，独立观察合成应用安装、唯一 PID 和自身前台回调，不放宽原生折展门槛。勿重复投同一旧用例或宣称折展通过。
+**接续检查点（18:05，UTC+8）。** 当前唯一免费 Mac [Duo 微型应用前台诊断 52090309140](https://github.com/jinzhx2026/duo-reader/actions/runs/52090309140)（提交 `4214b0ef40419f1e2b56d93ae86a6a4386d142f3`）实际执行中。按[独立入口](../../ci/duo-post-timeout-app-capability-outer-draft/README.md)核同一专用模拟器确切就绪超时、独立清单、返回设备身份及实际安装/启动、进程和应用自身前台回调；没有超时或身份不符就不进入探针。它不查询双屏、不动产品、不放宽折展用例原就绪门槛。[原生折展 52086811882](https://github.com/jinzhx2026/duo-reader/actions/runs/52086811882)此前确实在 `bootstatus` 180 秒超时，未走到 App 或铰链；[只读 V4 52079329458](https://github.com/jinzhx2026/duo-reader/actions/runs/52079329458) 只保留实际同机双屏查询结果。
 
-[普通 iPhone 录屏 V3 52084658768](https://github.com/jinzhx2026/duo-reader/actions/runs/52084658768) 已确认同一 27.3 模拟器／主屏，真实录制正常结束、独立解码和清理通过；命令报告约 18 秒，未改变的 HEVC 原片却只有 1 帧（约 0.067 秒）。不是完整可验收录像；命令结束后收到的启动字样不证明当时见到首帧。当前唯一 [真实运动／静止对照 52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707)（`cfdfc7ea564aa31e569d84f4178c4a1fd4ef8e6d`）已获免费 Mac、执行中。按[独立入口](../../ci/coredevice-motion-control-outer-draft/README.md)核同一主屏和实时录制状态、实际动作、未经修改的原始帧与覆盖时长，不能把进程报告当成首帧。不是 EPUB、Duo 或产品验收。
+[普通机运动／静态尾录屏对照 52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707) 真实 App/XCTest 构建及 27.3 安装成功，模拟器就绪等待 180 秒超时，未开始录制或动作，没有原片。初次关机等候超时且设备仍启动，删除后确认设备不存在；不能写成严格关机确认。它不改变[静止对照 52084658768](https://github.com/jinzhx2026/duo-reader/actions/runs/52084658768)的原片事实（约 18 秒报告、实际仅 1 帧），也不能判定运动录屏方案不支持。
 
-正式合入前另看[候选组合与发布门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)。最小两路径通过的编译不覆盖更大的候选组合；组合后重新核编译与各真实界面，不批量合入。
+[馆藏真实 Files 迁移 52088013452](https://github.com/jinzhx2026/duo-reader/actions/runs/52088013452) 实际获得 Mac 但创建设备前出现 `ValueError`，无分阶段明细，没有构建／真实 Files／迁移结果；不猜原因。接续 [V2 前置诊断](../../ci/f02-f03-migration-preflight-v2-draft/README.md)先定位 SDK／运行时或设备清单调用，不降低迁移验收。[D06 权限回归 52088339961](https://github.com/jinzhx2026/duo-reader/actions/runs/52088339961)真实 Apple Swift 对照通过：授权被拒绝或受限时，不再沿用旧地区缓存的许可结果。仍需系统权限与产品界面独立测试。保持[候选组合门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)：新 36 路径先做独立全量编译，不沿用旧组合的成功结果。
 
 [E06 章身份宿主 52082058963](https://github.com/jinzhx2026/duo-reader/actions/runs/52082058963) 旧／新 Swift 两份独立二进制实际运行通过：复现字节不同但看起来等价的章节身份被误当成同一项，最小候选按精确字节区分。不得据此宣布真实章末界面、视觉或正式合入。
 
