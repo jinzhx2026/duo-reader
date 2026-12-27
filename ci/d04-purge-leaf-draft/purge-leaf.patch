@@ -1,0 +1,46 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -1,6 +1,7 @@
+ import Foundation
+ import SwiftUI
+ import CryptoKit
++import Darwin
+ 
+ struct BookSource: Identifiable, Codable, Hashable {
+     let title: String
+@@ -673,6 +674,16 @@
+         }
+     }
+ 
++    // Unlink only the selected directory entry. Never recurse into a
++    // malformed directory or follow a symlink to another book's bytes.
++    private static func unlinkPurgeLeaf(_ file: URL) -> Bool {
++        file.withUnsafeFileSystemRepresentation { path -> Bool in
++            guard let path else { return false }
++            if Darwin.unlink(path) == 0 { return true }
++            return errno == ENOENT
++        }
++    }
++
+     func purge(_ book: OwnedVolume) -> Bool {
+         guard !busy, !recovering, index.bin.contains(where: { $0.book == book }),
+               !index.volumes.contains(where: { $0.id == book.id }),
+@@ -680,15 +691,11 @@
+               book.file == url(book).lastPathComponent else { return false }
+         let prior = index.bin
+         guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }
+-        do {
+-            if FileManager.default.fileExists(atPath: url(book).path) {
+-                try FileManager.default.removeItem(at: url(book))
+-            }
+-        } catch {
++        guard Self.unlinkPurgeLeaf(url(book)) else {
+             if change({ $0.removed = prior }) { message = "未能删除本机文件，请重试。" }
+             return false
+         }
+-        try? FileManager.default.removeItem(at: book.jacketURL)
++        _ = Self.unlinkPurgeLeaf(book.jacketURL)
+         UserDefaults.standard.removeObject(forKey: book.storageKey + ".paragraph")
+         UserDefaults.standard.removeObject(forKey: book.storageKey + ".pdf-v1")
+         UserDefaults.standard.removeObject(forKey: book.storageKey)
