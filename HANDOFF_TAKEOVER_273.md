@@ -1139,3 +1139,9 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 
 - 仓库另行准备了独立免费F04宿主通道，不取消Duo排队。其 [F04实际Swift回归52102876876](https://github.com/jinzhx2026/duo-reader/actions/runs/52102876876) 激活 `253b0de32e9d11f6e00ccf28189ec6c2265b56e1` 作业成功、官方ZIP及实际密文发出摘要经原私有接收器认证：complete-apple-extracted-citation-worker-synthetic-parser，actualAppleSwift=true，actualApp=false，legacyCounterexample=true，candidateLateEndpointRecheck=true。旧版错误反例与新版末端引用复核均通过，不重复此宿主；真实来源损坏/恢复、重复、中断及真实UI/录屏仍独立待验。当前Duo [52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538) 未分配，未观察到两台实际同时执行，不把排队当成运行。
 - 三条彼此不依赖的离线候选已提交 `c23723e39b98dc0a8dfab1aefa88d09f37440857`：F02清单形状、D06在途授权不可见暂存/拒重试、E06真实段落布局被动观察；精确13新文件且不修改正式产品或已有真实入口。根复核2+2+3+3共10项离线通过。F02仅合成错误形状、非实际Mac故障；D06合成权限与实际源提取、未运行Swift/OS/provider；E06尚无实际Apple编译和布局，不映射原文或自动推荐。均不替代真实验收。保留仓库独立通道及Runbook，不重复既有绿项。
+
+## 2026-12-27 19:50 CST · Duo未分配；真实Files迁移V2接续
+
+- [Duo铰链52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538) 排队后取消，原生作业steps=null、产物为空。不是启动/编译/铰链错误，不产生新的姿态、画面或产品结论。保留先前真正启动成功与旧真正超时证据；不立刻重复同一未分配任务，先推进独立实际Files。
+- 当前根代理唯一 [F02/F03真实Files迁移V2 52104086576](https://github.com/jinzhx2026/duo-reader/actions/runs/52104086576)，精确激活 `6cc345539fb717a9e510f9fb99627aea53b49151`，19:50 排队；已核精确原始V2入口、一文件工作流和父CAS。严格原120m与不安装runtime的前置证据、真实原件与书签/缓存/读书位置状态、严格清理均未放宽。未实际分配前不算迁移结果。
+- 两组独立休眠执行器 `e4814d4bd0d19d40cd13a7cd780a2602070e6a17`：D06当前下载授权边界4case Apple Swift宿主及私有回执5/5；E06 R1诊断完整133源/84App、2Share、16XCT精确泛型编译及私有回执6/6（包含实际一次性临时age合成回执）。根代理严格执行精确跟踪版本11项通过，仍均未实际Apple运行，不证明真实OS、布局或UI。独立代理准备各自休眠外层、不触发额外实际云机。
