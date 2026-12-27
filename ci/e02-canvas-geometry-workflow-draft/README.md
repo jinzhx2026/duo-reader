@@ -1,0 +1,14 @@
+# Dormant distinct E02 Canvas geometry diagnostic workflow
+
+Exact failed actual V3 workflow 52111590430 / `dc1a1d437e0492f4ad2e25baf23c6e2ad4686833` remains immutable. The diagnostic guard source freeze `51402ba9db0aee96154cad867ec62606c0ecdbbe` and native binder freeze `8a59a9a6de5abc41a5870f221651a62ad2858f88` (tree `c93ef6946496dc7911de3d456b217f498348ecff`) are exact. New receipt version `E02-CANVAS-GEOMETRY-1`, new generated test SHA `3d3eba1ed153f80ec7ee2c2efc10b1ac53efb3203b218c466c7524bded7b4dfe`. Preserve original actual curated Canvas test action/1pt gate/phone/RC prerequisites, original raw capture sample+span, generated source and compiler filelists, actual committed record/persistence and cleanup; diagnostic rejects before tapping. New private diagnostics never establish positive by themselves, and new receipt result=fail stays fail/native null.
+
+Generate from exact current reviewed complete-history parent, output outside checkout:
+
+    python3 -B ci/e02-canvas-geometry-workflow-draft/generate.py --parent <exact parent> --out <outside folder>
+    python3 -B ci/e02-canvas-geometry-workflow-draft/generate.py --parent <exact parent> --verify-head <exact child>
+
+New single regular workflow `.github/workflows/duo-e02-continuous-canvas-geometry-diagnostic.yml`; exact direct parent, commit message, first attempt, unchanged formal product, reviewed exact old171+8 input pins (179), old tree rows plus exact frozen new scope (194). Longest actual child ancestry at source freeze 553, bounded depth1024; preview SHA256 `4734a6867875603551de058f167bef7b983a617655e2fe1ba7b7b9864d191b99` is only for source-freeze parent. Actual previous free xcode-27/RC setup, group `duo-f04-independent-host-273`, 120-minute boundary and exact private ciphertext-only immutable artifact action preserved. Native shell segment is identical to actual V3 except exact adapter path and generic public result alias; no raw frames/source geometry in public logs. New independent source/binder offline regressions before actual toolchain and old local static checks remain, no old Mac host Swift group rerun. No new UI proof or activation.
+
+Receiver must use the new `ci/e02-canvas-geometry-native-draft/adapter.py verify` with exact run/commit, actual encrypted ZIP and cipher hashes/authorized recipient. Old receipt verifier must not admit this new version, nor relabel old failure. On actual fail, inspect authenticated private log for exact generated source marker and fixed rejection reason; absence means earlier/other failure, not a geometry diagnosis. No actual old failed clip repair, screenshot as coordinate proof, tolerance changes, or synthetic UI positive.
+
+Official source-freeze parent actual offline 3/3 passed in 158.279s: genuine shallow1024 pre-toolchain, depth512 rejected, sentinel confirms no Mac/network/toolchain invocation, exact child/path/mode/message and frozen input drift negatives, actual native command segment preservation.

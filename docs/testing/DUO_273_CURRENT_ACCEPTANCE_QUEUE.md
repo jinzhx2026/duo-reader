@@ -248,3 +248,10 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 - [E02实际Canvas专项52111590430](https://github.com/jinzhx2026/duo-reader/actions/runs/52111590430) 精确原始span接收器认证fail，真实XCT一例在双击前复合几何断言失败：actual Canvas frame differs from painted CTFrame。第一段01-note原片存在；无第二段、完整绑定或PTS，严格清理确认，不声称保存/字号重排/重开或视觉通过。原失败日志没有具体几何值，不能判断产品渲染或AX关联原因；独立诊断保留原1pt容差及所有谓词，失败只记录有界真实几何且不点击。
 - [Duo精确模拟器内PID V4 52113326654](https://github.com/jinzhx2026/duo-reader/actions/runs/52113326654) 与 [长DOCX非零位置52112111983](https://github.com/jinzhx2026/duo-reader/actions/runs/52112111983) 均已实际获独立免费Mac并运行，非结果。原有Duo精准owned身份/帮助/ABI、原10秒观察和清理；DOCX单独长文档非零恢复，不用短格式证据替代。根不添加第三云机。
 - E06真实布局sender/F04真实用户Files前十checkpoint以及D06真实系统事务入口分别完成独立离线验证；E06下一私有双原片、真实布局packet、source/nonce/PID的接收器继续严格绑定，仍非实际视觉。F04选定37真实编译未执行，原件晚端点仍需真实原生；D06实际系统撤权仍待验。保持用户数据、正式产品和主线不变。
+
+## 2026-12-27 21:22 CST · 新的原生入口；Duo分支诊断暂未取得进程证据
+
+- [Duo内部PID专项52113326654](https://github.com/jinzhx2026/duo-reader/actions/runs/52113326654) 精确D09及新V4接收器认证：实际准确runtime就绪、真实bootstatus返回0，按原本仅超时诊断范围主动结束，未到实际spawn帮助、ABI、进程、铰链或App验收。delete/absence确认，但严格关机未确认，因此最终无能力证明。下一候选审查单个准确拥有UUID的分支独立真实原生入口：实际bootstatus成功才原真实铰链，真实超时且子进程严格结束才原V4诊断；整任务48m比原hinge更紧，分支实际命令/UI/私有证据门槛不放宽，时间不足明确阻断和清理，不在缺证时假定通过。
+- F02 V5精确运行时/Metal已证基础上，仅在确认owned超时子进程退出后对阶段明确的设备清单45→120秒共享一次重试；原boot/bootstatus/状态、120m、完整实际runtime证据、三版本标记。源 `e52cb536` 根5+4+4，外层 `5267c367` 根5/5真实浅1024/512等拒绝测试通过，尚未实际运行。不重复已证V4构建来冒充迁移。
+- E06 R1真实布局独立sender/receipt及原生外层 `5267c367` 根3/4/2项及实际ephemeral age/真实浅1024通过，保持同一真实Files原件及baseline/nonce双完整原始影片、实际只读布局packet，不推断原文字形范围、已读、原章末或推荐。E02几何诊断source binder `8a59a9a6` 根2/2，独立外层保留真实原测试、1pt容差及全部原片/回执，不猜坐标原因；均待后续真实执行。
+- 当前独立 [长DOCX非零位置52112111983](https://github.com/jinzhx2026/duo-reader/actions/runs/52112111983) 仍在实际免费Mac运行。严格原非零段锚、不重滚重开及证据，不把短文档结果当此次。无第三根任务/额外费用/正式产品修改或公开原证据。
