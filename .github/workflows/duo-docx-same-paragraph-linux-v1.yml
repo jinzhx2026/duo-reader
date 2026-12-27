@@ -1,0 +1,87 @@
+name: Exact DOCX same-paragraph pure Swift Linux
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-same-paragraph-linux-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  pure-swift:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' && github.event.before == '9240299ed7240d3b01b26808730d15cccaffd3fb' &&
+      github.event.head_commit.message == 'Test exact pure Swift DOCX same-paragraph anchor on Linux [duo-docx-same-paragraph-linux-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compile and run exact pure Swift assertions in isolated Linux scratch
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "DOCX SAME PARAGRAPH LINUX %s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runroot="$(cd "$RUNNER_TEMP" && pwd -P)"
+          tmp="$(mktemp -d "$runroot/docx-same-paragraph.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          cd "$tmp"
+          git init -q src
+          cd src
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          base=9240299ed7240d3b01b26808730d15cccaffd3fb
+          formal=1cede001a6f0767e31b81f4980e47b206ff31c60
+          workflow=.github/workflows/duo-docx-same-paragraph-linux-v1.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Test exact pure Swift DOCX same-paragraph anchor on Linux [duo-docx-same-paragraph-linux-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git ls-tree HEAD -- "$workflow" | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor "$formal" HEAD
+          test "$(git rev-parse HEAD~621)" = "$formal"
+          mkdir "$tmp/isolated"
+          folder=ci/docx-same-paragraph-anchor-draft
+          for pair in \
+           '94f0722bc7b76ad8796beb012d1491bcacfc8b046651d90f24e6a54a6b4db591 SentenceAnchor.swift' \
+           '0002fafecb830ac3c1a6e6308d520ed653215a9bb263f1c9c3c789acf804a332 SentenceAnchorTests.swift' \
+           '32bcd01ac5562546ec78eb854ff24810bdaee0992f1fb14b9f12cb50dd2893d6 reference.test.js' \
+           '074578b94bac140de08d4b32e8e2d480dc4c844f554a6da719290fd36ad4efd0 fixture.py'; do
+            read -r digest name <<< "$pair"
+            test -f "$folder/$name" && test ! -L "$folder/$name"
+            printf '%s  %s\n' "$digest" "$folder/$name" | sha256sum -c -
+            cp "$folder/$name" "$tmp/isolated/$name"
+          done
+          printf 'DOCX SAME PARAGRAPH LINUX INPUTS OK\n' >&3
+          phase=TOOLCHAIN
+          test "$(uname -s):$(uname -m)" = Linux:x86_64
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          sw="$(command -v swiftc)"
+          test -x "$sw"
+          tool="$("$sw" --version)"
+          grep -Eq '^Swift version 6[.]4[.]3([[:space:]]|$)' <<< "$tool"
+          grep -Eq '^Target: x86_64-unknown-linux-gnu$' <<< "$tool"
+          printf 'DOCX SAME PARAGRAPH LINUX TOOLCHAIN OK\n' >&3
+          phase=SYNTHETIC
+          cd "$tmp/isolated"
+          mkdir "$tmp/module-cache"
+          python3 -I -B fixture.py > fixture.json
+          node reference.test.js | grep -q '^15/15 byte, grapheme, two-sentence and synthetic wrap reference checks PASS '
+          printf 'DOCX SAME PARAGRAPH LINUX NODE15 OK\n' >&3
+          phase=SWIFT_COMPILE
+          "$sw" -module-cache-path "$tmp/module-cache" SentenceAnchor.swift SentenceAnchorTests.swift -o sentence-test
+          test -x sentence-test
+          printf 'DOCX SAME PARAGRAPH LINUX SWIFT COMPILE OK\n' >&3
+          phase=SWIFT_TEST
+          test "$(./sentence-test)" = '14/14 Swift model and record checks PASS'
+          printf 'DOCX SAME PARAGRAPH LINUX SWIFT TEST14 OK\n' >&3
