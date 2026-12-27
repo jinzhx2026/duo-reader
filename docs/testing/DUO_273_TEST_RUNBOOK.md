@@ -4,6 +4,8 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
+**04:43（UTC+8）接手顺序。** [Markdown 52168495190](https://github.com/jinzhx2026/duo-reader/actions/runs/52168495190) 在真实免费 Linux 验证默认原文、可选基础排版、原件不变与链接/HTML 字面；没有 App、Files 或模拟器。后续只基于实际 Files 选中合格 `.md`、目录唯一和原件摘要，再录像核两模式与不可点击内容。折叠纸边和灯塔两书来源各有独立源检查，点按、VoiceOver、原片等仍未验证。[交接全文](../../HANDOFF_TAKEOVER_273.md#2026-12-28-0443-cst--markdown纸边与星图并行交接)列具体候选。长 DOCX 的 [SwiftPM 52167563586](https://github.com/jinzhx2026/duo-reader/actions/runs/52167563586) 已执行，本地活动清单通过、ZIP 目标未完成、正式解析未运行；冻结更多 Linux 依赖重试。最新两线无在途，Mac 分配/准确 27.3/Duo 机型与原始操作证据分别查。
+
 **03:45（UTC+8）双书 PDF 的 Swift 偏好逻辑通过。** [实际 Linux 52161619928](https://github.com/jinzhx2026/duo-reader/actions/runs/52161619928) `3958a7d5` 通过实际 Swift 工具链编译与运行，验证正式源码抽取的六段键值、偏好、行/页处理逻辑；对照两份受哈希绑定的合成 PDF 原件，从独立书籍状态验证字号 22/26、页码、原版/重排选择、扫描页有效原版但保留偏好，原件核对不变。测试使用隔离 Foundation 设置套件及合成文本层状态，**不运行 PDFKit、SwiftUI、Files、阅读器、模拟器或录屏**。强制同一视图实例跨书复用的反例只是边界探针，不证明正式书架路径有该问题。下一步用真实两个文件及正式归架重开，按原版图表、扫描页、实际 22/26、每书页码及原片验收；不以这轮代替 27.3 UI。没有另开 Mac 队列，Duo 同机预检仍根据实际容量接续。
 
 **03:35（UTC+8）调度证据补充。** [产品补装 52150914903](https://github.com/jinzhx2026/duo-reader/actions/runs/52150914903) 与 [独立 CI 补装对照 52154204952](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52154204952) 各约 15 分钟，作业零步骤、未获机；GitHub 页面注释均明确多次尝试后未分配 hosted Runner，并报告内部服务错误。不能从 workflow 整体红灯推论安装或产品失败；同一供应商、两仓库标注相同不足以归因单个账号或仓库。[GitHub 社区一般说明](https://github.com/orgs/community/discussions/211885)确认 ARM64 Mac 容量高峰可能延长排队或取消，不证明本次具体原因。没有更新的同类实际分配证据，不盲目重复；同机候选保持待机。离线并行检查双书 PDF 的模式、字号和页码隔离，现有单书录像不算双书已过。
