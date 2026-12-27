@@ -1158,3 +1158,9 @@ A03上次普通手机专项原始和实际通过不受影响。同时冻结D05�
 - F02真实迁移V3源 `3d619e91` 及休眠外层 `ac0a8122` 已严格复核根4/4 + 5/5（真实浅512/256/64和严格余量）。只在完整清单确认精确27.3运行时缺失时，允许一次官方安装和一次确切复查，其他情况阻断，保留原120m、真实Files迁移状态与8/9MiB私有回执；尚未实际执行。
 - 仓库另行激活 [D06当前在途权限宿主52106802682](https://github.com/jinzhx2026/duo-reader/actions/runs/52106802682)，精确 `f2992e6e` 独立免费通道已实际分配并运行。待认证实际Apple Swift四分项结果，不把合成授权/传输当真实OS权限或产品持久化。
 - F04已证晚端点修正独立组合编译源 `889f425d` 根3/3，精确仅新增CitationReview、完整131源与82/2/16及四个arm64门槛保持；新休眠外层独立限定60m真实编译、无模拟器、无旧宿主重复。待实际Apple编译，不替代真实UI/录屏。
+
+## 2026-12-27 20:20 CST · D06独立实际Swift通过；F02 V3排队
+
+- [D06 当前授权传输宿主52106802682](https://github.com/jinzhx2026/duo-reader/actions/runs/52106802682) 官方ZIP及实际密文经精确私有接收器认证，complete-apple-extracted-current-authorization-transfer-synthetic-status-fetch-not-OS，actualAppleSwift=true、actualExtractedDownload=true、actualOSPermission/actualProvider/actualProductDurability=false。四个当前方法场景（旧许可失效、成功fetch后拒绝、受限不重试、健康正例）真实Apple Swift使用合成状态和fetch通过，不重复此宿主；不替代真实系统授权或UI。
+- [F02真实Files迁移V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591) 精确激活 `5cee523710c2447df5d4d9f95e07ea41b0b0c1b1`，当前根唯一待分配；严格父/单工作流及新版本通过。只在真实完整清单确认准确27.3缺失时一次安装/复核，真实迁移仍待验。
+- F04独立37组合编译休眠外层 `e2f77ffec` 真实浅1024、512/256拒绝与根4/4验证完成；原60m、82/2/16及四个arm64，未运行。Duo新超时专项目标补齐此前V3真正未执行的宿主PID、身份与CPU观察（先前bootstatus成功即按设计停止），不重复无新证据的铰链专项、不延长原180秒/10秒或更改验证门槛；新精确休眠入口只在独立实际任务结束、当前父深度合格后选用。仍无真实姿态/前台/物理证明。免费通道、无降版、主分支合并或公开原证据。
