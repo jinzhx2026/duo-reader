@@ -371,3 +371,9 @@ DOCX 原生批次仍在排队，不叠加第二台 Mac。取消回归的旧批�
 - [D06 当前授权传输宿主52106802682](https://github.com/jinzhx2026/duo-reader/actions/runs/52106802682) 官方ZIP及实际密文经精确私有接收器认证，complete-apple-extracted-current-authorization-transfer-synthetic-status-fetch-not-OS，actualAppleSwift=true、actualExtractedDownload=true、actualOSPermission/actualProvider/actualProductDurability=false。四个当前方法场景（旧许可失效、成功fetch后拒绝、受限不重试、健康正例）真实Apple Swift使用合成状态和fetch通过，不重复此宿主；不替代真实系统授权或UI。
 - [F02真实Files迁移V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591) 精确激活 `5cee523710c2447df5d4d9f95e07ea41b0b0c1b1`，当前根唯一待分配；严格父/单工作流及新版本通过。只在真实完整清单确认准确27.3缺失时一次安装/复核，真实迁移仍待验。
 - F04独立37组合编译休眠外层 `e2f77ffec` 真实浅1024、512/256拒绝与根4/4验证完成；原60m、82/2/16及四个arm64，未运行。Duo新超时专项目标补齐此前V3真正未执行的宿主PID、身份与CPU观察（先前bootstatus成功即按设计停止），不重复无新证据的铰链专项、不延长原180秒/10秒或更改验证门槛；新精确休眠入口只在独立实际任务结束、当前父深度合格后选用。仍无真实姿态/前台/物理证明。免费通道、无降版、主分支合并或公开原证据。
+
+## 2026-12-27 20:37 CST · F02运行时实证修好；Duo精准PID实际分配
+
+- [F02真实Files迁移V3 52107504591](https://github.com/jinzhx2026/duo-reader/actions/runs/52107504591) 官方ZIP、实际密文及新精确私有接收器认证：原准确27.3 runtime缺失，官方安装成功且复查exact-runtime-available。实际推进至build前置，原metal-probe报缺Metal Toolchain的准确错误，未进入真实Files迁移；严格清理确认。不是Swift源码或产品失败。V4仅针对真实已观察的准确Metal缺失复用正式V5一次官方安装/复查及实际编译链接，不泛化未知错误，不改变原120m与源、状态、私有回执门槛。
+- 根下一唯一实际 [Duo精准PID专项52109545858](https://github.com/jinzhx2026/duo-reader/actions/runs/52109545858) 精确激活 `a50ea2e261eb4256cb5c57345bdaee4333fac1bb`，真实setup成功、原生诊断执行中。保留原48m、180s/10s时限；只在真实bootstatus超时后运行原准确独立同UUID、安装/启动PID、只读宿主进程观察；若bootstatus成功按设计停在本范围，不把这次当铰链、前台、物理或产品验收。上次铰链无姿态证据，不重复同旧任务。
+- 三独立方向继续准备：A07实际旋转/确认原入口自然祖先深度>512，最窄重绑1024且不改原真实UI/录屏；F04三份真实Files来源晚端点独立诊断、当前选择37精确源且只观察真实parser边界，尚缺真实宿主事务/录屏；D06当前真实授权→系统撤权→重新启动/recheck/reopen独立候选，真实系统状态未达则阻断，不能用已经通过的Swift合成授权替代真实OS。均为休眠诊断/测试源、无正式产品变更，不启动额外根Mac或付费任务。

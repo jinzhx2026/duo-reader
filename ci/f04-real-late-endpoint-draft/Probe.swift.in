@@ -1,0 +1,89 @@
+#if DEBUG && targetEnvironment(simulator)
+// Disposable diagnostic overlay only, never part of formal selected37.
+// Presence of the host's exact arm file is required; this code never writes a book.
+private enum F04LateEndpointProbe {
+    private static let keys = @KEYS@
+    private static let original = Data("苹果是一种水果。\n".utf8)
+    private static let changed = Data("苹果是一种蔬菜。\n".utf8)
+    private static let schema = "F04-REAL-LATE-ENDPOINT-1"
+
+    private static func hash(_ bytes: Data) -> String {
+        SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    }
+    private static func read(_ url: URL, limit: Int) throws -> Data {
+        let v = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard v.isRegularFile == true, v.isSymbolicLink == false,
+              let size = v.fileSize, size > 0, size <= limit else { throw CocoaError(.fileReadCorruptFile) }
+        let bytes = try Data(contentsOf: url)
+        guard bytes.count == size else { throw CocoaError(.fileReadCorruptFile) }
+        return bytes
+    }
+    struct Request: Codable {
+        let schema, nonce, stage: String
+        let pid: Int32
+        let keys, recordsSHA256: [String]
+        let originalSHA256, changedSHA256: String
+        let bytes: Int
+    }
+    struct Ack: Codable, Equatable {
+        let schema, nonce, stage, changedSHA256: String
+    }
+
+    // Called only after actual VolumeSnapshot.open and eligible() for A;
+    // the following B/C snapshots have not been opened by this iteration.
+    static func awaitRelease(_ source: CollectionPassages.Source, _ snapshot: VolumeSnapshot,
+                             _ book: CitationReview.Book,
+                             candidates: [(CollectionPassages.Source, String, Data)],
+                             matching: CitationReview.Suggestion?) async -> Bool {
+        guard let token = ProcessInfo.processInfo.environment["F04_LATE_TOKEN"] else { return true }
+        guard UUID(uuidString: token)?.uuidString == token else { return false }
+        let fm = FileManager.default
+        let control = URL.documentsDirectory.appendingPathComponent("f04-late-" + token, isDirectory: true)
+        let arm = control.appendingPathComponent("arm")
+        // Unarmed baseline and restored UI requests use precisely the real worker.
+        guard fm.fileExists(atPath: arm.path) else { return true }
+        guard source.key == keys[0] else { return false }
+        do {
+            let props = try control.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard props.isDirectory == true, props.isSymbolicLink == false,
+                  try read(arm, limit: 36) == Data(token.utf8),
+                  matching == nil, candidates.map({ $0.0.key }) == keys,
+                  book.paragraphs == ["苹果是一种水果。"],
+                  original.count == changed.count, hash(original) == source.digest,
+                  snapshot.matchesFile(source.file) else { return false }
+            let root = URL.applicationSupportDirectory.appendingPathComponent("Collection", isDirectory: true)
+            for (endpoint, _, _) in candidates {
+                guard endpoint.file.deletingLastPathComponent().standardizedFileURL.path == root.standardizedFileURL.path,
+                      endpoint.file.lastPathComponent == endpoint.digest + ".txt" else { return false }
+            }
+            guard try read(source.file, limit: 256) == original else { return false }
+            let request = control.appendingPathComponent("request.json")
+            let ack = control.appendingPathComponent("ack.json")
+            guard !fm.fileExists(atPath: request.path), !fm.fileExists(atPath: ack.path) else { return false }
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+            let body = Request(schema: schema, nonce: token, stage: "A-eligible-before-B",
+                pid: ProcessInfo.processInfo.processIdentifier, keys: keys,
+                recordsSHA256: candidates.map { hash($0.2) },
+                originalSHA256: hash(original), changedSHA256: hash(changed), bytes: original.count)
+            try encoder.encode(body).write(to: request, options: .withoutOverwriting)
+            let end = ProcessInfo.processInfo.systemUptime + 60
+            while ProcessInfo.processInfo.systemUptime < end {
+                try Task.checkCancellation()
+                if fm.fileExists(atPath: ack.path) {
+                    let bytes = try read(ack, limit: 1024)
+                    guard let fields = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+                          Set(fields.keys) == Set(["schema", "nonce", "stage", "changedSHA256"]) else { return false }
+                    let response = try JSONDecoder().decode(Ack.self, from: bytes)
+                    guard response == Ack(schema: schema, nonce: token, stage: body.stage,
+                                           changedSHA256: body.changedSHA256),
+                          try read(source.file, limit: 256) == changed,
+                          !snapshot.matchesFile(source.file) else { return false }
+                    return true
+                }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+        } catch { return false }
+        return false
+    }
+}
+#endif

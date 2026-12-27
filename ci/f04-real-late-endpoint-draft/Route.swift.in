@@ -1,0 +1,154 @@
+// Source-only real Files route. Host must independently prove every ACK.
+    private var fileBase = ""
+    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
+        let base = NSRegularExpression.escapedPattern(for: fileBase)
+        return host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
+            "^" + base + "(\\.txt)?([,，\\n].*)?$", "^" + base + "(\\.txt)?$"))
+    }
+    private func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while ProcessInfo.processInfo.systemUptime < end
+        return false
+    }
+    func testRealFilesLateCitationEndpoint() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let token = UUID().uuidString
+        let directory = URL.documentsDirectory.appendingPathComponent("f04-late-runner-" + token, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        func checkpoint(_ stage: String) throws {
+            let nonce = UUID().uuidString
+            let file = directory.appendingPathComponent(stage + ".request")
+            let ack = directory.appendingPathComponent(stage + ".ack")
+            let body = ["schema": "F04-REAL-LATE-ENDPOINT-1", "token": token, "stage": stage, "nonce": nonce]
+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))
+            try JSONSerialization.data(withJSONObject: body, options: .sortedKeys).write(to: file, options: .withoutOverwriting)
+            guard waitUntil(75, { FileManager.default.fileExists(atPath: ack.path) }),
+                  try String(contentsOf: ack, encoding: .utf8) == nonce else {
+                throw NSError(domain: "F04VerifiedNativeHostRequired", code: 1)
+            }
+            mark(stage)
+        }
+        // Actual index inserts at front: reverse import yields A, B, C.
+        let books = [("com.jin.f04late.c", "F04Tomato"),
+                     ("com.jin.f04late.b", "F04Company"),
+                     ("com.jin.f04late.a", "F04Fruit")]
+        for (id, title) in books {
+            fileBase = title
+            let donor = XCUIApplication(bundleIdentifier: id)
+            donor.launch()
+            tap(donor.buttons["courier-export"], title + "-export")
+            guard saveRoot(donor) else { throw NSError(domain: "F04Files", code: 2) }
+            XCTAssertFalse(document(donor).firstMatch.exists)
+            tap(named(donor.buttons, ["Save", "存储", "保存"]), title + "-save")
+            XCTAssertTrue(named(donor.staticTexts, ["saved"]).waitForExistence(timeout: 25))
+            verifyOriginalSource(donor)
+            XCTAssertTrue(named(donor.staticTexts, ["bytes-confirmed"]).exists)
+            try checkpoint(title + "-export-confirmed")
+        }
+        let app = XCUIApplication()
+        app.launchEnvironment["F04_LATE_TOKEN"] = token
+        app.launch()
+        let gate = app.buttons["enter-library"]
+        tap(gate, "real-enter")
+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+        tap(app.buttons["personal-shelf"], "inventory")
+        ready(app.buttons["personal-close"], "inventory-open")
+        for (_, title) in books { XCTAssertFalse(app.buttons["owned-" + title].exists) }
+        for (_, title) in books {
+            fileBase = title
+            let returned = app.buttons["owned-" + title]
+            tap(app.buttons["collection-local"], title + "-import")
+            XCTAssertTrue(app.buttons["personal-close"].waitForNonExistence(timeout: 15))
+            guard readerRoot(app, title + "-reader") else { throw NSError(domain: "F04Files", code: 3) }
+            let rows = document(app)
+            let item = rows.firstMatch
+            ready(item, title + "-document", timeout: 60)
+            XCTAssertEqual(rows.count, 1)
+            tap(item, title + "-select")
+            let confirm = named(app.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
+            var confirmed = false
+            XCTAssertTrue(waitUntil(45) {
+                if returned.exists { return true }
+                if !confirmed && item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled && confirm.identifier != "personal-close" {
+                    confirm.tap(); confirmed = true
+                }
+                return false
+            })
+            XCTAssertTrue(item.waitForNonExistence(timeout: 10))
+            ready(app.buttons["collection-local"], title + "-inventory-restored")
+            try checkpoint(title + "-import-returned")
+        }
+        func capture(_ title: String, _ p: Int, _ sentence: String, _ stage: String) throws {
+            tap(app.buttons["passage-search"], "search")
+            let field = app.textFields["passage-query"]
+            tap(field, "query")
+            XCTAssertEqual(field.value as? String, "输入原文，区分大小写")
+            field.typeText(sentence)
+            XCTAssertEqual(field.value as? String, sentence)
+            field.typeText("\n")
+            let hits = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-hit-"))
+            let hit = app.descendants(matching: .any)["passage-hit-\(p)"].firstMatch
+            ready(hit, "literal-hit", timeout: 60)
+            XCTAssertEqual(hits.count, 1)
+            XCTAssertTrue(hit.label.contains(title))
+            tap(hit, "literal-context")
+            let context = app.staticTexts["passage-original-\(p)"]
+            ready(context, "exact-context")
+            XCTAssertEqual(context.label, sentence)
+            tap(app.buttons["passage-read"], "source-read")
+            XCTAssertTrue(context.waitForNonExistence(timeout: 45))
+            let tools = app.buttons["owned-tools"]
+            let ink = app.staticTexts["owned-ink-\(p)"]
+            ready(tools, "reader-tools", timeout: 60)
+            XCTAssertEqual(tools.value as? String, title)
+            ready(ink, "reader-original", timeout: 60)
+            XCTAssertEqual(ink.label, sentence)
+            XCTAssertGreaterThanOrEqual(app.scrollViews.firstMatch.frame.intersection(ink.frame).height, min(20, ink.frame.height))
+            // Host waits for actual committed dwellRevision and exact quote,
+            // not marker existence or arbitrary timing.
+            try checkpoint(stage)
+            tap(tools, "reader-tools-open")
+            tap(app.buttons["owned-close"], "reader-close")
+            tap(app.buttons["personal-shelf"], "inventory-reopen")
+            ready(app.buttons["personal-close"], "inventory-ready")
+        }
+        try capture("F04Fruit", 0, "苹果是一种水果。", "A-dwell")
+        try capture("F04Company", 0, "苹果是一家科技公司。", "B0-dwell")
+        try capture("F04Company", 1, "番茄又称西红柿。", "B1-dwell")
+        try capture("F04Tomato", 0, "西红柿又称番茄。", "C-dwell")
+        tap(app.buttons["personal-close"], "inventory-close")
+        tap(app.buttons["library-atlas"], "atlas-open")
+        let citations = app.buttons["atlas-citations"]
+        func exactPairs(_ both: Bool) -> Bool {
+            let pairs = app.buttons.matching(identifier: "citation-pair")
+            guard pairs.count == (both ? 2 : 1) else { return false }
+            let ab = pairs.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "F04Fruit", "F04Company"))
+            let bc = pairs.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "F04Company", "F04Tomato"))
+            return ab.count == (both ? 1 : 0) && bc.count == 1 && bc.firstMatch.isHittable &&
+                (!both || ab.firstMatch.isHittable)
+        }
+        tap(citations, "baseline-list")
+        XCTAssertTrue(waitUntil(60, { exactPairs(true) }))
+        try checkpoint("healthy-baseline")
+        tap(app.buttons["citation-close"], "baseline-close")
+        ready(citations, "atlas-restored")
+        // Host verifies the real sources/state, then creates exact app-local arm.
+        try checkpoint("arm-late-list")
+        tap(citations, "late-list")
+        XCTAssertTrue(waitUntil(90, { exactPairs(false) }))
+        // ACK only after independently verified actual late request and mutation.
+        try checkpoint("late-only-BC")
+        tap(app.buttons["citation-close"], "late-close")
+        ready(citations, "atlas-restored")
+        // Host restores exact original before removing arm, and no other files.
+        try checkpoint("restore-A")
+        tap(citations, "restored-list")
+        XCTAssertTrue(waitUntil(60, { exactPairs(true) }))
+        try checkpoint("restored-both")
+    }
+}
