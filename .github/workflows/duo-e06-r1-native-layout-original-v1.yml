@@ -1,0 +1,535 @@
+name: E06 R1 passive native layout and two original recordings
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e06-r1-native-layout-original-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '26141cfafeed1ce74cc78eea8c3baf36056b82a5' &&
+      github.event.head_commit.message == 'Observe exact E06 R1 passive native layout with two untouched originals [duo-e06-r1-native-layout-original-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Verify exact passive native layout and encrypt two originals
+        env:
+          RECIPIENT: age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "%s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          temp="$(mktemp -d "$runner_temp/e06-r1-native-v1.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$temp"' EXIT
+          export TMPDIR="$temp"
+          cd "$temp"
+          test "$(pwd -P)" = "$TMPDIR"
+          transfer="$runner_temp/e06-r1-native-v1-transfer-$GITHUB_RUN_ID"
+          mkdir -m 700 "$transfer"
+          mkdir -m 700 "$temp/native-private"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git init -q repo
+          cd repo
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          # BEGIN LOCAL VERIFIED INPUTS
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=26141cfafeed1ce74cc78eea8c3baf36056b82a5
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          git cat-file -e e6cc0a10fb8b574008fbfd457546e73d837dbfc4^{commit}
+          git merge-base --is-ancestor e6cc0a10fb8b574008fbfd457546e73d837dbfc4 HEAD
+          test "$(git rev-list --count e6cc0a10fb8b574008fbfd457546e73d837dbfc4..HEAD)" = "25"
+          test "$(git rev-parse e6cc0a10fb8b574008fbfd457546e73d837dbfc4^{tree})" = "f9aa4466525ff5c683dd1d372f6cb1531467ae1a"
+          git cat-file -e 3d2e6f6cbc7784bb6a218994cfa323b8c69bbeaf^{commit}
+          git merge-base --is-ancestor 3d2e6f6cbc7784bb6a218994cfa323b8c69bbeaf HEAD
+          test "$(git rev-list --count 3d2e6f6cbc7784bb6a218994cfa323b8c69bbeaf..HEAD)" = "14"
+          test "$(git rev-parse 3d2e6f6cbc7784bb6a218994cfa323b8c69bbeaf^{tree})" = "f3b6cd5530cf9b68febcb752432669bb8eb474a3"
+          git cat-file -e ab00883d00e7243f462c217cf75213ce849bdef0^{commit}
+          git merge-base --is-ancestor ab00883d00e7243f462c217cf75213ce849bdef0 HEAD
+          test "$(git rev-list --count ab00883d00e7243f462c217cf75213ce849bdef0..HEAD)" = "10"
+          test "$(git rev-parse ab00883d00e7243f462c217cf75213ce849bdef0^{tree})" = "ff6b811dfe4ca258efd4dd36ddd299410f84120f"
+          git cat-file -e 51402ba9db0aee96154cad867ec62606c0ecdbbe^{commit}
+          git merge-base --is-ancestor 51402ba9db0aee96154cad867ec62606c0ecdbbe HEAD
+          test "$(git rev-list --count 51402ba9db0aee96154cad867ec62606c0ecdbbe..HEAD)" = "9"
+          test "$(git rev-parse 51402ba9db0aee96154cad867ec62606c0ecdbbe^{tree})" = "e2b0c41c37cbffbdb64dd3b6c00f365c8a80ad8e"
+          git cat-file -e b2e4813c3a1f75013cacd8ff7039b4167397e0e2^{commit}
+          git merge-base --is-ancestor b2e4813c3a1f75013cacd8ff7039b4167397e0e2 HEAD
+          test "$(git rev-list --count b2e4813c3a1f75013cacd8ff7039b4167397e0e2..HEAD)" = "180"
+          test "$(git rev-parse b2e4813c3a1f75013cacd8ff7039b4167397e0e2^{tree})" = "4e01629de283a2291c02724014ca46eaec6c8936"
+          git cat-file -e 07633a7727c959952d7b7ff09bd3235ea3782c51^{commit}
+          git merge-base --is-ancestor 07633a7727c959952d7b7ff09bd3235ea3782c51 HEAD
+          test "$(git rev-list --count 07633a7727c959952d7b7ff09bd3235ea3782c51..HEAD)" = "150"
+          test "$(git rev-parse 07633a7727c959952d7b7ff09bd3235ea3782c51^{tree})" = "a25df57282e5cd63f427d17f96f1632e5a8b8407"
+          git cat-file -e e4814d4bd0d19d40cd13a7cd780a2602070e6a17^{commit}
+          git merge-base --is-ancestor e4814d4bd0d19d40cd13a7cd780a2602070e6a17 HEAD
+          test "$(git rev-list --count e4814d4bd0d19d40cd13a7cd780a2602070e6a17..HEAD)" = "44"
+          test "$(git rev-parse e4814d4bd0d19d40cd13a7cd780a2602070e6a17^{tree})" = "23ddfb7c42add8b33231aaee323ea0067f0c2e4a"
+          git cat-file -e c23723e39b98dc0a8dfab1aefa88d09f37440857^{commit}
+          git merge-base --is-ancestor c23723e39b98dc0a8dfab1aefa88d09f37440857 HEAD
+          test "$(git rev-list --count c23723e39b98dc0a8dfab1aefa88d09f37440857..HEAD)" = "46"
+          test "$(git rev-parse c23723e39b98dc0a8dfab1aefa88d09f37440857^{tree})" = "aab3f518b1e240928161191af5d9e69475c5ba85"
+          git cat-file -e 07b1b32f821f7617f26c8b3838a6f0d2cfb10da6^{commit}
+          git merge-base --is-ancestor 07b1b32f821f7617f26c8b3838a6f0d2cfb10da6 HEAD
+          test "$(git rev-list --count 07b1b32f821f7617f26c8b3838a6f0d2cfb10da6..HEAD)" = "313"
+          test "$(git rev-parse 07b1b32f821f7617f26c8b3838a6f0d2cfb10da6^{tree})" = "f4aff50f178dcf511b278244257260db70023484"
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "528"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          git cat-file -e 768fd688631335f88d94c93edb14aa2e116ff529^{commit}
+          git merge-base --is-ancestor 768fd688631335f88d94c93edb14aa2e116ff529 HEAD
+          test "$(git rev-list --count 768fd688631335f88d94c93edb14aa2e116ff529..HEAD)" = "182"
+          test "$(git rev-parse 768fd688631335f88d94c93edb14aa2e116ff529^{tree})" = "f8fc51bbe168398ff8458357111fd77a73e197ee"
+          git cat-file -e 450ee51a9513b314f5f258800f0358cf60280361^{commit}
+          git merge-base --is-ancestor 450ee51a9513b314f5f258800f0358cf60280361 HEAD
+          test "$(git rev-list --count 450ee51a9513b314f5f258800f0358cf60280361..HEAD)" = "175"
+          test "$(git rev-parse 450ee51a9513b314f5f258800f0358cf60280361^{tree})" = "239cb636f9f2a19ff8f0fb4e44faec27d2b7fb37"
+          git cat-file -e 0b9ce71593640b277b335b33a74f38ff71419ee7^{commit}
+          git merge-base --is-ancestor 0b9ce71593640b277b335b33a74f38ff71419ee7 HEAD
+          test "$(git rev-list --count 0b9ce71593640b277b335b33a74f38ff71419ee7..HEAD)" = "174"
+          test "$(git rev-parse 0b9ce71593640b277b335b33a74f38ff71419ee7^{tree})" = "f08a2920f9f598d7ba6f5e5c10c6a7ee7a34f2ae"
+          git cat-file -e 72f868968977bc55be64d1bd9c673a92572f928f^{commit}
+          git merge-base --is-ancestor 72f868968977bc55be64d1bd9c673a92572f928f HEAD
+          test "$(git rev-list --count 72f868968977bc55be64d1bd9c673a92572f928f..HEAD)" = "169"
+          test "$(git rev-parse 72f868968977bc55be64d1bd9c673a92572f928f^{tree})" = "85cb74f41060fada64e6828f853d7e8dec7813ac"
+          git cat-file -e 80f3f4f6ae009c6a369a92607423790410798222^{commit}
+          git merge-base --is-ancestor 80f3f4f6ae009c6a369a92607423790410798222 HEAD
+          test "$(git rev-list --count 80f3f4f6ae009c6a369a92607423790410798222..HEAD)" = "167"
+          test "$(git rev-parse 80f3f4f6ae009c6a369a92607423790410798222^{tree})" = "79081d0c552c421996a0dce3991505a28115dfdd"
+          git cat-file -e f76f7c89994735febd62e50c5e13002ef4989e37^{commit}
+          git merge-base --is-ancestor f76f7c89994735febd62e50c5e13002ef4989e37 HEAD
+          test "$(git rev-list --count f76f7c89994735febd62e50c5e13002ef4989e37..HEAD)" = "164"
+          test "$(git rev-parse f76f7c89994735febd62e50c5e13002ef4989e37^{tree})" = "c488fdf5c6a222c56327e50877abdd441b8b114c"
+          git cat-file -e 380c9279ce78fbba899494cd7942c79bf095ea46^{commit}
+          git merge-base --is-ancestor 380c9279ce78fbba899494cd7942c79bf095ea46 HEAD
+          test "$(git rev-list --count 380c9279ce78fbba899494cd7942c79bf095ea46..HEAD)" = "162"
+          test "$(git rev-parse 380c9279ce78fbba899494cd7942c79bf095ea46^{tree})" = "63fab4977a5052c52a71ff3d5a38d48f56416a45"
+          git cat-file -e d7b583f56f7e54321ae425dd9cf407f32ec5c1bb^{commit}
+          git merge-base --is-ancestor d7b583f56f7e54321ae425dd9cf407f32ec5c1bb HEAD
+          test "$(git rev-list --count d7b583f56f7e54321ae425dd9cf407f32ec5c1bb..HEAD)" = "155"
+          test "$(git rev-parse d7b583f56f7e54321ae425dd9cf407f32ec5c1bb^{tree})" = "af6bd66ad26a24da60773d915b56f9740bc0003f"
+          git cat-file -e 27baebd6605c325a182a0a03f8bc9f586892ccdb^{commit}
+          git merge-base --is-ancestor 27baebd6605c325a182a0a03f8bc9f586892ccdb HEAD
+          test "$(git rev-list --count 27baebd6605c325a182a0a03f8bc9f586892ccdb..HEAD)" = "156"
+          test "$(git rev-parse 27baebd6605c325a182a0a03f8bc9f586892ccdb^{tree})" = "c20003451e7dcd008e1c404772a077d15cf57c00"
+          git cat-file -e 7751f0aae46023e1e939c38a228b8c9d0ad16fb9^{commit}
+          git merge-base --is-ancestor 7751f0aae46023e1e939c38a228b8c9d0ad16fb9 HEAD
+          test "$(git rev-list --count 7751f0aae46023e1e939c38a228b8c9d0ad16fb9..HEAD)" = "235"
+          test "$(git rev-parse 7751f0aae46023e1e939c38a228b8c9d0ad16fb9^{tree})" = "0ed0d31096b0fc05246bc182d25ef60551c69f40"
+          git cat-file -e 9e8ebf4fb7c2f5012867b586e356771e0607cc39^{commit}
+          git merge-base --is-ancestor 9e8ebf4fb7c2f5012867b586e356771e0607cc39 HEAD
+          test "$(git rev-list --count 9e8ebf4fb7c2f5012867b586e356771e0607cc39..HEAD)" = "224"
+          test "$(git rev-parse 9e8ebf4fb7c2f5012867b586e356771e0607cc39^{tree})" = "532cfc5e16ac2723fc0f4c54be64cd839718978a"
+          git cat-file -e de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{commit}
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = "559"
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = "2e43fb72cfad9054cfe19472422d89a4657184e4"
+          git cat-file -e 32783c9084f9c797e7d42e445ce0e027c87b1001^{commit}
+          git merge-base --is-ancestor 32783c9084f9c797e7d42e445ce0e027c87b1001 HEAD
+          test "$(git rev-list --count 32783c9084f9c797e7d42e445ce0e027c87b1001..HEAD)" = "421"
+          test "$(git rev-parse 32783c9084f9c797e7d42e445ce0e027c87b1001^{tree})" = "b958971ea04a985e7023d2df8a3bcf5de4310d95"
+          git cat-file -e 78d4b4766d8e731a753e33da82a1f0bee5f955ae^{commit}
+          git merge-base --is-ancestor 78d4b4766d8e731a753e33da82a1f0bee5f955ae HEAD
+          test "$(git rev-list --count 78d4b4766d8e731a753e33da82a1f0bee5f955ae..HEAD)" = "412"
+          test "$(git rev-parse 78d4b4766d8e731a753e33da82a1f0bee5f955ae^{tree})" = "cda5557c70f25cfe022cf232a50a250876ed21c0"
+          git cat-file -e 8f0a9d2a84136107085c82cf7860dd83a450d1bb^{commit}
+          git merge-base --is-ancestor 8f0a9d2a84136107085c82cf7860dd83a450d1bb HEAD
+          test "$(git rev-list --count 8f0a9d2a84136107085c82cf7860dd83a450d1bb..HEAD)" = "410"
+          test "$(git rev-parse 8f0a9d2a84136107085c82cf7860dd83a450d1bb^{tree})" = "7361e8794830c8e0900d6cac6d0f45cd34dc7e3e"
+          git cat-file -e 816e5a55be785d58fbbc37e69ed9b46c3b039bc6^{commit}
+          git merge-base --is-ancestor 816e5a55be785d58fbbc37e69ed9b46c3b039bc6 HEAD
+          test "$(git rev-list --count 816e5a55be785d58fbbc37e69ed9b46c3b039bc6..HEAD)" = "409"
+          test "$(git rev-parse 816e5a55be785d58fbbc37e69ed9b46c3b039bc6^{tree})" = "40caf99fde994fc5f92e00bbb2ad833d65bb5541"
+          git cat-file -e 60e7d711eecbdf24f0679ab403d7603a3994dfe0^{commit}
+          git merge-base --is-ancestor 60e7d711eecbdf24f0679ab403d7603a3994dfe0 HEAD
+          test "$(git rev-list --count 60e7d711eecbdf24f0679ab403d7603a3994dfe0..HEAD)" = "406"
+          test "$(git rev-parse 60e7d711eecbdf24f0679ab403d7603a3994dfe0^{tree})" = "9fbf53cb3795b05703a01d354db3a3e9b277e61f"
+          git cat-file -e 3c618a33adcf21be2199cba5859e5215dbb98fe1^{commit}
+          git merge-base --is-ancestor 3c618a33adcf21be2199cba5859e5215dbb98fe1 HEAD
+          test "$(git rev-list --count 3c618a33adcf21be2199cba5859e5215dbb98fe1..HEAD)" = "402"
+          test "$(git rev-parse 3c618a33adcf21be2199cba5859e5215dbb98fe1^{tree})" = "c81b93a3c628d674dfcd81d896893d99e45d623f"
+          git cat-file -e b3ad938dc1978f110277209fa1833790e3e6681b^{commit}
+          git merge-base --is-ancestor b3ad938dc1978f110277209fa1833790e3e6681b HEAD
+          test "$(git rev-list --count b3ad938dc1978f110277209fa1833790e3e6681b..HEAD)" = "399"
+          test "$(git rev-parse b3ad938dc1978f110277209fa1833790e3e6681b^{tree})" = "78714bd607c736547b181346bb6e7fd7f97664fb"
+          git cat-file -e 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0^{commit}
+          git merge-base --is-ancestor 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0 HEAD
+          test "$(git rev-list --count 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0..HEAD)" = "397"
+          test "$(git rev-parse 20b13bfc9fd467d5b5da94e0254f3fe4d9459ed0^{tree})" = "6cac1b777fc42b52aeb801f9f01e030811ed8f12"
+          git cat-file -e b8d13731ef26871b412385d8c021d0c816edcc21^{commit}
+          git merge-base --is-ancestor b8d13731ef26871b412385d8c021d0c816edcc21 HEAD
+          test "$(git rev-list --count b8d13731ef26871b412385d8c021d0c816edcc21..HEAD)" = "395"
+          test "$(git rev-parse b8d13731ef26871b412385d8c021d0c816edcc21^{tree})" = "96e9a21549a097dcb06ef906120926cb61505df4"
+          git cat-file -e 0e410406aa3b8551312cddfd6262a6a0a6ec976f^{commit}
+          git merge-base --is-ancestor 0e410406aa3b8551312cddfd6262a6a0a6ec976f HEAD
+          test "$(git rev-list --count 0e410406aa3b8551312cddfd6262a6a0a6ec976f..HEAD)" = "390"
+          test "$(git rev-parse 0e410406aa3b8551312cddfd6262a6a0a6ec976f^{tree})" = "7fce43e322cd4f5fb2a2b21bec564f77176eba94"
+          git cat-file -e f3452710e0748055f2738935a79a9ad3752800af^{commit}
+          git merge-base --is-ancestor f3452710e0748055f2738935a79a9ad3752800af HEAD
+          test "$(git rev-list --count f3452710e0748055f2738935a79a9ad3752800af..HEAD)" = "388"
+          test "$(git rev-parse f3452710e0748055f2738935a79a9ad3752800af^{tree})" = "68da04561ecc5eb958a5194c42bd2025fa4569e6"
+          git cat-file -e 74b118b7c987d0a556d9ece244ca516c454a480b^{commit}
+          git merge-base --is-ancestor 74b118b7c987d0a556d9ece244ca516c454a480b HEAD
+          test "$(git rev-list --count 74b118b7c987d0a556d9ece244ca516c454a480b..HEAD)" = "391"
+          test "$(git rev-parse 74b118b7c987d0a556d9ece244ca516c454a480b^{tree})" = "4e44421fe91746f501fd668fd49d58c0f4c177dd"
+          git cat-file -e 2282afc772a103686954acb87d4cbf9ed4d37fc6^{commit}
+          git merge-base --is-ancestor 2282afc772a103686954acb87d4cbf9ed4d37fc6 HEAD
+          test "$(git rev-list --count 2282afc772a103686954acb87d4cbf9ed4d37fc6..HEAD)" = "382"
+          test "$(git rev-parse 2282afc772a103686954acb87d4cbf9ed4d37fc6^{tree})" = "97d1d4a963c20416f139d557c87ae71fca4cd68a"
+          git cat-file -e 6de13c6a7ae7135fe54632882576ddf5e7022f81^{commit}
+          git merge-base --is-ancestor 6de13c6a7ae7135fe54632882576ddf5e7022f81 HEAD
+          test "$(git rev-list --count 6de13c6a7ae7135fe54632882576ddf5e7022f81..HEAD)" = "371"
+          test "$(git rev-parse 6de13c6a7ae7135fe54632882576ddf5e7022f81^{tree})" = "b6245344627c02ea190329894d017f9ac885096f"
+          git cat-file -e 309772d881636411de67cb51c08b1f59875b6793^{commit}
+          git merge-base --is-ancestor 309772d881636411de67cb51c08b1f59875b6793 HEAD
+          test "$(git rev-list --count 309772d881636411de67cb51c08b1f59875b6793..HEAD)" = "370"
+          test "$(git rev-parse 309772d881636411de67cb51c08b1f59875b6793^{tree})" = "9a07f457eb430cd68e54d307e9f3ba06d4c235e3"
+          git cat-file -e 06647d9c3fa3db9af53fc47f727f9ba8caab8c6d^{commit}
+          git merge-base --is-ancestor 06647d9c3fa3db9af53fc47f727f9ba8caab8c6d HEAD
+          test "$(git rev-list --count 06647d9c3fa3db9af53fc47f727f9ba8caab8c6d..HEAD)" = "357"
+          test "$(git rev-parse 06647d9c3fa3db9af53fc47f727f9ba8caab8c6d^{tree})" = "356d27bebc6a385c9ecfed8f78b083f749b4d0e1"
+          git cat-file -e 9eff3c142143005d5f48949daa469c7bd8abf290^{commit}
+          git merge-base --is-ancestor 9eff3c142143005d5f48949daa469c7bd8abf290 HEAD
+          test "$(git rev-list --count 9eff3c142143005d5f48949daa469c7bd8abf290..HEAD)" = "346"
+          test "$(git rev-parse 9eff3c142143005d5f48949daa469c7bd8abf290^{tree})" = "b2db927f73ef53f2c0e3e675936f8928363c1f7a"
+          git cat-file -e d6aa7b5cb473d88443f70ef9de71a6496a41ca15^{commit}
+          git merge-base --is-ancestor d6aa7b5cb473d88443f70ef9de71a6496a41ca15 HEAD
+          test "$(git rev-list --count d6aa7b5cb473d88443f70ef9de71a6496a41ca15..HEAD)" = "345"
+          test "$(git rev-parse d6aa7b5cb473d88443f70ef9de71a6496a41ca15^{tree})" = "c69a0942af10818ed0d48abb4159812d6ccd774d"
+          git cat-file -e 78e94919ff2500b96f36e271248faf99b0763621^{commit}
+          git merge-base --is-ancestor 78e94919ff2500b96f36e271248faf99b0763621 HEAD
+          test "$(git rev-list --count 78e94919ff2500b96f36e271248faf99b0763621..HEAD)" = "328"
+          test "$(git rev-parse 78e94919ff2500b96f36e271248faf99b0763621^{tree})" = "6d0a2ebc1246d6cae466db487b587b5fe17bb7c0"
+          git cat-file -e 60809a1d722c8ac40fde4351e8fe1af5db111162^{commit}
+          git merge-base --is-ancestor 60809a1d722c8ac40fde4351e8fe1af5db111162 HEAD
+          test "$(git rev-list --count 60809a1d722c8ac40fde4351e8fe1af5db111162..HEAD)" = "316"
+          test "$(git rev-parse 60809a1d722c8ac40fde4351e8fe1af5db111162^{tree})" = "4567d0affdafec0701dbf2c38fd0c3587386112a"
+          git cat-file -e 75afccbcf3c34518a845a7911b86097cb147c7d1^{commit}
+          git merge-base --is-ancestor 75afccbcf3c34518a845a7911b86097cb147c7d1 HEAD
+          test "$(git rev-list --count 75afccbcf3c34518a845a7911b86097cb147c7d1..HEAD)" = "314"
+          test "$(git rev-parse 75afccbcf3c34518a845a7911b86097cb147c7d1^{tree})" = "3c51ef6a57be20feabbcba241f3c4dc1b1589d6c"
+          git ls-tree -r HEAD -- ci/e06-r1-native-layout-draft | cmp - <(git ls-tree -r 3d2e6f6cbc7784bb6a218994cfa323b8c69bbeaf -- ci/e06-r1-native-layout-draft)
+          git ls-tree -r HEAD -- ci/e06-r1-native-sender-draft | cmp - <(git ls-tree -r ab00883d00e7243f462c217cf75213ce849bdef0 -- ci/e06-r1-native-sender-draft)
+          git ls-tree -r HEAD -- ci/e06-r1-native-receipt-draft | cmp - <(git ls-tree -r 51402ba9db0aee96154cad867ec62606c0ecdbbe -- ci/e06-r1-native-receipt-draft)
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          test "$(git rev-parse HEAD:ci)" = "c3fd1c9b0135e393e0a7e8e61b02107fa9632461"
+          cat > ../inputs <<'END'
+          ae451cd70a32cf52a55b6279579838698a0005a64b76295da736ed8675342c3a  .github/workflows/duo-a03-normal-launch-original-v1.yml
+          4740ee70065b1c15b3a093e7550fabae03469897daaa9f358c08867b1bad52a5  .github/workflows/duo-combined36-d04-purge-exact-filelist.yml
+          12f14a54699da87bab9aa55341cc118c61553a54f3c9b78f3678d7eb528cb94f  .github/workflows/duo-e06-r1-diagnostic-compile-only-v1.yml
+          c9a24d65ce147dddf9618e86ce87a4901beb19ce8be9a50d1190b10a4f352d20  .github/workflows/duo-f02-f03-exact-host-regression-v2.yml
+          5aed8a311f49cf93cbb36b8ba7b60be024ea75b95225aaf5b6cdcc054b0cd998  .github/workflows/duo-f02-f03-minimal-app-compile-v1.yml
+          b99a0b4e54c3fae2e438d2b1c87c4d63500914818b76e11b196a2990b53bd707  .github/workflows/duo-f02-f03-minimal-app-compile-v2.yml
+          0df03fdfd01ecf7c1e58036d52a1ec79f5da16c58bb7da4520419ab666f571ba  .github/workflows/duo-second-batch-d07-capability-aggregate.yml
+          1c5a4736a200c3251341f2431019aaa46980048b18d1b6ad98814976ffe561ca  .github/workflows/duo-second-batch-d07-identity-followup.yml
+          0ae675c10b90ad1242666ecc7055005759371a049a9ee62d3a006aed15bcb2e9  .github/workflows/duo-second-batch-final-d07-e06-rebind.yml
+          1a73942cf6d5e22998d1a65e045240ed5586892de0954d354668ec30d8001ff2  .github/workflows/duo-second-batch-strict-compile.yml
+          34ab58c1807c42d259166f0034e92f0a0e39c0860f7439217a4de3451b7d63d8  .github/workflows/duo-six-module-final-audit.yml
+          c11e77d3ce51188c86ffce43358a404d9793eaab15be811c7998fc3278f4a0c7  Config/Inbox.swift
+          d3dfaba6264999198f5367e4c1536715ee3d5ce73e8dae2d9a47db9fbd9b06f9  DuoReader/DuoReaderApp.swift
+          1dec9eb355a2adca7c7d89db3f6f36720c55a3d5f0b7e410eaac757ce513dec9  DuoReader/LibraryCatalog.swift
+          051c91a158f081d937e6cc469901e6a2d9dc8fd9f53d8cadcbcf7e64bb4385d8  DuoReader/LibraryTexts.swift
+          503c9dc32dde75bdbd1a7d50b53d878f476d03fe2cb504baa5426f79396c1758  ci/ArchiveTests.swift
+          721af975451a5c0b918222bb65977624bdace552fea2a08c4b7f93b7409206fc  ci/CollectionChecks.swift
+          a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e  ci/CurlMeshTests.swift
+          e9d3d0236dcef0b3466942053b05fccdf0304208b41332525016e4be2f64daab  ci/HingeLayoutTests.swift
+          ef080132b637d206d8b17403a5842f3b436f24b5127c7a68946d2e8c3b5d76ea  ci/KnowledgeTests.swift
+          0d9f76e1a6df6935a17d8ac22a34eeba32b18b68eac47910acad047db2d91a52  ci/ReadingWindowTests.swift
+          6c41e81e57a9887a7b72ea8526594d686c081ba574a5aec65da69f8e68bf515f  ci/a03-normal-launch-draft/checkpoints.py
+          91f43f2e30fe2d049e0ba6731fead28bee0002b8c7e1c19cab75817e86b15c3f  ci/a03-normal-receipt-draft/setup.py
+          9597af4b7b6a4673ec94e4c3f99f46f273f76530072b42d8962ebdb427a28884  ci/a03-rtl-logical-offset-draft/RTLToolOffsetChecks.swift
+          54541e0fc8543b8a031f0845a4670dfa4888b3d7607b4e8940703d688c92c5f2  ci/a03-rtl-logical-offset-draft/a03-rtl-logical-offset.patch
+          d7bcdec2836416ccd2b2fc223950ecaf238dd1f89d959ae3a1414e32125ab4d6  ci/a03-rtl-ordered-draft/imported-after-final34.patch
+          ad9be71f7fd4aad85ae59025ebf87e3e0c46f1731b580b21377aeff9afb3da66  ci/a03-rtl-ordered-draft/ordered_pins.json
+          f5da6cbd07ab1551c45ed60acff9c50c772817698028d22191b00f005e2c9f06  ci/a03-rtl-ordered-draft/phone-after-future35.patch
+          8d9b34f9593ed67d88a5f51a4411c3ca2e2f218f564da8d81cdbc4c96c6287f6  ci/a03-rtl-ordered-draft/test_ordered.py
+          467adbc7e372ed1c35ccf1fe5d7e36fb069a9bb4f8a30cbcd314ec3db83d0ccf  ci/a06-owned-appearance-draft/AppearanceCheck.swift
+          7952b871d4a9abff63f5c0ac2e35f9e3719d9cc7c4b9263dc8e3a510f8a65df5  ci/a06-owned-appearance-draft/owned-appearance.patch
+          04465cb55a3c2b91d8ff6c7dc9d596477932931092afb4f334b0b2c38568c8c5  ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch
+          7b1afb9f7edd57e4f03447200309e41adf4d2f142727aeaf96c9acb569188c91  ci/a06-owned-appearance-ordered-draft/test_ordered.py
+          5c694eb33f7fde07f140422426017af0204f7e2c05224177b2f3c7a97baf041f  ci/a07-progress-preview-draft/ProgressPreviewDisplayTests.swift
+          06765d19eeea39b638b7a0aadf250cd96d0cb93c17e3984ba9d8a2449ccef647  ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch
+          ea92409a50fec7c29bb01cea41d64b71035b286471bfaa5651270365703ec308  ci/a07-progress-preview-draft/test_ordered.py
+          1691de7422bfb9e7dc462bd2ad4734f5ca4289ff5153f3e0fb19e5ce6dff5f25  ci/archive-integrity-draft/main.swift
+          bf6270ee19d0816cbe6a1578a004293c08b49a5aaedae8742a4095a8c38f5a5c  ci/archive-live-generated-v5-draft/cipher_sha.py
+          a174df0c6651ce4acf74746e671f0a91ca3a83c1ea12ebf4eedae3993c39f317  ci/archive-live-generated-v5-draft/structural.py
+          944a4844e2176b86a91bf827d4d1aa096329a7bbfb84953945d8aa4c26e66699  ci/archive-live-host-draft/host.py
+          3671d6125f601c0ec24692c52eb394c399d7bfe3d9f860626ef273fca291cec6  ci/archive-live-host-draft/original.py
+          2f630c85f9e405e68a0e163ebaf9c2a61d68271df10541f9c3b1126153e01815  ci/archive-transaction-draft/archive-transaction.patch
+          1aa7f23deaf0196c53c5c0aeadf1187fbdba9e41b72b6521dab866154445b2bd  ci/archive-transaction-draft/host_extra.swift
+          b8559975e50aaeef4b77e4c3669cfb69560032f6331f06ab968bdfd0582ea557  ci/archive-transaction-followup-draft/ArchivePlanChecks.swift
+          b1dad5f98549829092706007fe98397160f2e87d22035313bff5c318e2411b4d  ci/archive-transaction-followup-draft/archive-recovery-followup.patch
+          af7db08738987605b7d90ffcc4073f0eb8e66aee598dfe4fb1f995691c0708ae  ci/audio-session-intent-draft/IntentCheck.swift
+          f8b661f2370b2c6e0f84b398cd9a0a9d5f4741031c80aee45029cc6b153211fc  ci/audio-session-intent-draft/listening-intent.patch
+          81841844e4cbcb568fad6f8659ae3031c03618d164448017152797f8b0aefa59  ci/chapter-suggestions-draft/Tests.swift
+          ee77cd74c655a5c1059d9c6c872769bfbb657dc4bf5bfd64adec803e2028d84f  ci/chapter-suggestions-draft/chapter-suggestions.patch
+          f6a5b78709f8f4a60f96f20db51689c11772587636aef8315677a8f3b9e2b528  ci/chapter-suggestions-ui-draft/ChapterSuggestionPresentation.swift
+          6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715  ci/chapter-suggestions-ui-draft/ChapterSuggestions.swift
+          eed27c045399a7f26cf6f7e5beb9df0cc1238b1f4dc963aa333a838c525b92a8  ci/chapter-suggestions-ui-draft/Tests.swift
+          b2c705d079510152d0f66edc6f30d94c07b66dc1db6af0644b65109adc8d50b7  ci/chapter-suggestions-utf16-boundaries-draft/BoundaryTests.swift
+          555f32e4ee340c90933e6146c8f86c7acd7f596667a041bdd1a33f4b8e860db8  ci/chapter-suggestions-utf16-boundaries-draft/ChapterSuggestionPresentation.swift
+          8cc42f8693d0da29c9561241a7687db05c96b2245fa57cc36bca6bdb2880d2cb  ci/check_sources.py
+          86581f0944f1df87f21260de91ebacf4caf3f8567a80ab040765daa52592c73a  ci/combined35-compile-draft/check.py
+          5cb0ba4cec2546ba3c44471f2588cb10f8329af4e5c445fe1ef2e8c49f9af261  ci/combined35-compile-draft/manifest.json
+          19d5b0f81ff80fc7697ad143f4b2cc325fa1cf7e9c4a3b6580e9ab0db8f18fe8  ci/combined35-compile-draft/run.py
+          834aca476fac8a3b0e88817ff9a20654391882570b7b514f485142fe4a965d41  ci/combined35-workflow-draft/build_wiring.py
+          6e6f8eae92634b8ca583fdd890cba1aa16a3412aef8bdc2cd1daf756e455d463  ci/combined36-compile-draft/build_wiring.py
+          85da8b53e0d83368b54b1f07bb646415b4e592e984d49ee43b99235a048321cf  ci/combined36-compile-draft/run.py
+          6ebbcf6fd26bd6535faaf3bcc545b92560fb62c8bac1f4727a8ff289ef8f9a38  ci/combined36-d04-consumer-draft/check.py
+          0c0812a39a485ea7e118cf9a19c05710c9e89532547535857789db70eab0b27e  ci/combined36-d04-consumer-draft/manifest.json
+          c6b9b8b9845c043d5d281322004d63e8712a513ca356c9abdca2edda92292201  ci/combined36-d04-consumer-draft/test_check.py
+          727d335e9a7eefe2ce1611f07ef56c37880b9e2df051940fc72bebfd728b3c75  ci/combined36-purge-filelist-draft/run.py
+          d72d63aae2290abd3e92124d5c15c4c6effbe9f4a782e86f33a5a5f03392965b  ci/combined39-b-early-receiver-draft/verify.py
+          bac02dfdc1e4d7ea499fa5d73fb99dc898cd00e94bde7bee1d5ade2739a213a4  ci/compile_inner_ticks.py
+          953371262e6bdf6ee97b9dfa5b91c9c2fb02c13bfe3abbab6d9fdfc4a7b2b6d1  ci/continuous-note-range-draft/AnnotationTargetTests.swift
+          e8834eab78ce4508e5bf9e0d8213d7c93492f37db85ab44e3099c45598ed1c46  ci/continuous-note-range-draft/continuous-note-range.patch
+          0094b569841da35dfc523214bb0237b20ea94f848cef660d1c53ed8696dbd3d3  ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch
+          ee6474248dc4b64c95c9b91bba4f47b761ec3930506a51ac0d5d669f539be5bc  ci/continuous-note-range-ordered-draft/test_ordered.py
+          832670915a381d88e2a4cbdc37c766addf4237c2e11d82023b611a76747e3a0d  ci/d04-consumer-purge-followup-draft/consumer-purge.patch
+          84b8be59251f69bc9c74693292ef743ae472b034d456f61094cc35bfa955a0f0  ci/d04-consumer-purge-followup-draft/test_candidate.py
+          aa4c5304084e5bc4644e4475b86ec7953d98a713ddc1ccb2b537e31946d7ad78  ci/d04-native-ui-draft/d04-selected-rack-after-combined35.patch
+          bca3fed7f04e46f41bad9a6a4ced94aa5e5b41bbe09baf46564e20f3a024e5cb  ci/d04-removal-focus-draft/D04RemovalFocusChecks.swift
+          243f067818c5cfab7e6127d7a679e92b81f4ec8cf5d7edad2391ae42e706085c  ci/d04-removal-focus-draft/d04-removal-focus-after-third.patch
+          a984345f5dd94f3105c5775c3a1f320b9ddaa7f184151286494cc2d7e7ff6d59  ci/d04-removal-focus-draft/run_host.py
+          9342b4221c13cb406968419b6240e97f0a5e31bea194d1d7218441efe3ca96c7  ci/d04-removal-focus-draft/test_source.py
+          2c8494f0c65303c92630f74fab1156bbd9cc0cb1512033464b2a4f01b9581fa4  ci/d07-capability-followup/DownloadCapabilityChecks.swift
+          1a298e27cd3a7905c8841a2665ad26775e71a5cbc40b950fee3b06372c1b4599  ci/d07-capability-followup/filesystem-key.patch
+          5fd2e43034dc6136f4beb0f9a4367798b644189c51d877ba69ac0d49852fbdea  ci/d07-capability-followup/run.py
+          42a5f96631013c12ec61b1748e29bfeb306b8e68ae469a2c111bd1d3ae102d01  ci/d07-directory-entry-followup/DownloadDirectoryEntryChecks.swift
+          40b7fe26506d06f77197411880974faae5857fe909dc8a308bc8d92820fb748d  ci/d07-directory-entry-followup/directory-entry.patch
+          a469bc7507ab4dc1b822cc4221fb40d6bee85beeb170b888495e7ea47c1a734e  ci/d07-directory-entry-followup/run.py
+          a95d65a7c430380fb0354930c3da84c649a884501747bddf498899bebce79642  ci/d07-url-followup/DownloadIdentityChecks.swift
+          677b267d9a279bf3b6cc7f8bc09e8fbdbab922566fc179e8bdaab6c4a47340ee  ci/d07-url-followup/admission-key.patch
+          c8e05b23135f2826cfab16f16ffbe48bded1705a911d4a246993b1a4d06dbff5  ci/d07-url-followup/followup.py
+          fe8fb8f7f666718856dd33797f50ca6ac45e7624ee5024245a62e05ada39ae6b  ci/docx-matrix/run_host.sh
+          ba2244af155d6edb31c00c57b0317ceb8146701bbdc97ba6b2f32cbbfa164b52  ci/docx-nonzero-anchor-draft/host.py
+          c8b5af3ebc4ca333004c11a453df09c0cbbd2bab950feb0ad80c646a438cc890  ci/docx-provenance-native/Decode.swift
+          e97fbf04918b4420a8cdf3ccd932e82f0eea7097b977dbdb9d47ae4809efb6fc  ci/docx-sdk273/Harbor.b64
+          f5db230ec012cfdbefc1b6d76157f439039c723113970419a3acf06bb99a0d86  ci/duo-pose-metal-prefix-v5-draft/run.py
+          337a6ffffed3198f9dde1b31bddd7e1fa436251e604757e7c62ba4789d0aad05  ci/duo-pose-metal-toolchain-draft/run.py
+          d6c57e1c3c9b792a2acb72378beb6a7423b6e85e3e2710da97023e68ee021649  ci/duo-pose-runtime-install-draft/run.py
+          2ceef079e9729acb0bd988ea4a7ecb9f2088de85d6940b142a832f17fffaa47a  ci/e06-chapter-37-compile-draft/README.md
+          baa3ff10ca47b8f828773287efc5c8559be0c5065e8f87fe7330fd387ba3024c  ci/e06-chapter-37-compile-draft/run.py
+          dcc1108297239b96cbb2798c09cd52c2f36163b9c49a03aa297ae1634748c36e  ci/e06-chapter-37-compile-draft/test_run.py
+          659c01554b612a246a19e8eb87158d3596cfdb9a34c422214ac7b9ed3fb3152d  ci/e06-chapter-37-workflow-draft/generate.py
+          8367642f54900a73fa62e122916d7cebd54b77b5105c435235c49c4f202891f3  ci/e06-chapter-snapshot-provenance-draft/ChapterSnapshotChecks.swift
+          8726f42a9b9b771f98666673e3a1638a0979a214f9efb880967deb5ad9220983  ci/e06-chapter-snapshot-provenance-draft/ChapterSnapshotProvenance.swift
+          cb7e38c80884b2a7631512d768b51fc82efb9230076530b7d47a1074eb4d0b4c  ci/e06-chapter-snapshot-provenance-draft/README.md
+          2d9fb7920f0474c911cf5b655b05f3ce8afc4ff4cb7d1210bec2be1dcdcee00d  ci/e06-chapter-snapshot-provenance-draft/chapter-snapshot.patch
+          b62e594981c59bac254946b606ed421a0a6720bd238abd06e272a17b28c0e3e5  ci/e06-chapter-snapshot-provenance-draft/extract_host.py
+          fe897599a40f1afc02afdcd34ce27711fd924f6fd6ee70465716052bd1de927b  ci/e06-chapter-snapshot-provenance-draft/test_candidate.py
+          b237bff468b7a928be69bf81b0b28532d26a3709a97eed6d4df6bcbb4fa5b338  ci/e06-r1-compile-only-draft/README.md
+          fb0688c930cf618740b260d2b39196e345be61e25e1068242e34d120e990ca2a  ci/e06-r1-compile-only-draft/invoke.py
+          adfa99728cd7801f7a98f9a6c650ff4e821f93626a4ac6005f69bede53f9d08e  ci/e06-r1-compile-only-draft/receipt.py
+          b30598df2f320e0568467c809017df1b22c35872c2dcab03cca5e790286d4cc4  ci/e06-r1-compile-only-draft/scope.py
+          7b37d881c846df1359343c306562bc8657583278af98d5362b2fe8b08556b260  ci/e06-r1-compile-only-draft/test_execution.py
+          7a96714dec7dda7c2c7c72377a1c54f22f6fe02e991b75d11ee25302d512c34e  ci/e06-r1-compile-only-workflow-draft/README.md
+          9abcfc1f148523ca6d976b02af0ab5ac0b74f18ea2e4093d3ae57d475f077d06  ci/e06-r1-compile-only-workflow-draft/generate.py
+          164e25338b2fa9d6f00e518cb1097415ef2df09ce9b3c6eef81fb4eaf6e2cbb9  ci/e06-r1-compile-only-workflow-draft/test_generate.py
+          81c2d5107f4c9205e90a6714cc58f86874d7174cbb6257c651c222b7d7939e38  ci/e06-r1-native-layout-draft/README.md
+          3615801b163a65b975fabf65074e72244f82123f72418356954f624c0a1e9f69  ci/e06-r1-native-layout-draft/UITail.swift.in
+          e67dccee6f34396cb37a83d5967ee5bf2a484e8831d69f72db6efa67a3ed0808  ci/e06-r1-native-layout-draft/capture.py
+          a61c6048a19ff9c9d4ac59682ab3c07c461fc87bb01f00e98838084dd0d1db39  ci/e06-r1-native-layout-draft/prepare.py
+          5f5217cf5d49ad7598053cd33973483165cf7d5cb82aeeb180357d3852133ca5  ci/e06-r1-native-layout-draft/test_source.py
+          d147912581f08ab1683c6c3e6edd53cb787c8e71a10168abed526ca201aae55e  ci/e06-r1-native-receipt-draft/README.md
+          272cec2ce25e9b0bf7cea3edc42f58d9e62a95ffae0ca946daf0423120bddd6c  ci/e06-r1-native-receipt-draft/pack_worker.py
+          855942ac4045296addc8e738665d20aba503297cc11b2f73739f020956e8e5c0  ci/e06-r1-native-receipt-draft/receipt.py
+          e97d21b14fc5cbf2cafa0ac28fd66c93800826a96acd575064d61cf8082d1e1b  ci/e06-r1-native-receipt-draft/test_receipt.py
+          fdf8d6600036783023bf018fc92bcacbbe89b5d470d499723f91eaa24ccab7ba  ci/e06-r1-native-sender-draft/README.md
+          119c5602f702ecdb25a65c08c23de843ced442483c37090a719ac1598a61775f  ci/e06-r1-native-sender-draft/sender.py
+          49b1a0a72ea57cf11606bbae91112f0ee98c0d70e1ff67d03f3fe9695c4651d4  ci/e06-r1-native-sender-draft/test_sender.py
+          a50a383636952c47b7e4f2152ce35a574c3891041bded22a6918189f92a9486f  ci/e06-r1-native-workflow-draft/README.md
+          51e4b65a16b706ab98e2c415183740ae33d21195829ee0ff49ced5b9ad69b380  ci/e06-r1-native-workflow-draft/generate.py
+          961a3967c01a17a4adc9f980541d1f5ce1eebb3126b335256d148e50ad7bad0e  ci/e06-r1-native-workflow-draft/run.py
+          96028bec4b0c504151de0510ab45c0d86a5c83a19b3bc72b1bb8f9a5f1a36dce  ci/e06-r1-native-workflow-draft/test_generate.py
+          979a937b4792efe5222bb9529210e6d895ca80168231799fac30dd8fbe04b172  ci/e06-r1-passive-layout-draft/E06R1LayoutProbe.swift
+          c159c3c13dcdc513881c7395d72cacc205e1f47d26b625d7e7a1e4b752f86156  ci/e06-r1-passive-layout-draft/README.md
+          9099d605d9055a1b2f5c426137951c913834554a4962964b44378703c820d505  ci/e06-r1-passive-layout-draft/prepare.py
+          b76ebd91f7781a401054610d1ec80d9c770d974901f632c28bd98ca682e722b4  ci/e06-r1-passive-layout-draft/test_observation.py
+          a1252b3d5291191e5ab2d571e0cc6e205000752a93b6f113d16810273a3eb13c  ci/e06-r1-passive-layout-draft/test_source.py
+          0ca141568d722c5e24ecc79d0b5326d55978bc2d848d1f639471158421eb2c40  ci/e06-r1-passive-layout-draft/verify_observation.py
+          cb2a32a999181442161f916244ba8e665edc273d72235ea7809c79152cc5e876  ci/e07-consent-native-draft/lifecycle.py
+          1933601ac05c0b8c01d960a5d1e84bdee8e3608d1814ce1e44cfdc3648ad6224  ci/epub-chapter-provenance-v2-draft/AddressChecks.swift
+          7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b  ci/epub-chapter-provenance-v2-draft/EPUBChapterProvenance.swift
+          29ab849c08f663ae3b78d45c333df38977f9fa252d157cb6f7407939a0b51c82  ci/epub-chapter-provenance-v2-draft/Tests.swift
+          0ba41782fe4777d98773f4980f779b627ee8f3be82eab18979aad0ec9031012a  ci/epub-chapter-provenance-v2-draft/make_address_fixtures.py
+          c3d9973317cf33487834fff6e59abd562c319db7b0955d908163aaf0917fb8f5  ci/epub-chapter-provenance-v2-draft/make_fixtures.py
+          3a29e63084e7942d7151a8496cd04b34eb9cd272a58a6112b85c335133990206  ci/epub-chapter-provenance-v2-draft/parser.patch
+          1057514e8ae62fd94c7deec1794ccd7d3ca63cab8dd3c81ee49fe6394e50910a  ci/epub-d09/Courier.swift
+          08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed  ci/epub-d09/EPUBRootTests.swift
+          dcdae80bf1058bdafcefed1f9888f700b6af956276eea5d04ec2cf30d9c39567  ci/epub-d09/build_fixture.py
+          6c6503910d3f3c932f6febb590b46b244448af18b63b659c88737d3d5113d13a  ci/epub-d09/project.yml
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          e0733a86f1a8a7193b7414498ef437070516815c46db439960c95cefd739a03d  ci/f02-f03-host-execution-v2-draft/invoke.py
+          c2d093da4461b01d7fe22d36fa09db95ef2802dbe9c769f17ba70ee51f9a3885  ci/f02-f03-minimal-app-compile-draft/README.md
+          1178243605689e5ed512a607f22ed2da62d02abc357d38d193cb999d076e88ab  ci/f02-f03-minimal-app-compile-draft/invoke.py
+          c2b80966d66449907407249e3cec32677a18c6429aa371ff97b4aecef5568acb  ci/f02-f03-minimal-app-compile-draft/receipt.py
+          71fd85e680fee3487a12d49640180178601b405aec76385aeba8fa96610cec41  ci/f02-f03-minimal-app-compile-draft/scope.py
+          2a404042079950553419542804b272eed400432f4f59372aecb5b2c61490de24  ci/f02-f03-minimal-app-compile-draft/test_execution.py
+          c76cedba8d7e6d5393e4b470c78d008559e2f77c5208b28f6e0407b8ed531676  ci/f02-f03-minimal-app-compile-v2-draft/README.md
+          c57db5ed96cf2509410fcc667795aad9bb8d68089e332ae84c4c153f88c948d4  ci/f02-f03-minimal-app-compile-v2-draft/invoke.py
+          900f6bd4155dbbf08261956fd9e711e362c0dc47a621ab246f045a56e1f9e259  ci/f02-f03-minimal-app-compile-v2-draft/receipt.py
+          45e4cff3ffc1910035430fa915436092059aa1de1117aab963483328ccee6a0a  ci/f02-f03-minimal-app-compile-v2-draft/scope.py
+          b5801927063909bce168be51ba29a8dc7e31939af3bc241678f4161f509d2daa  ci/f02-f03-minimal-app-compile-v2-draft/test_execution.py
+          aa47c45e62662dd078cb3b83f48a66797db97af13e5f007f39b9399033c91a8e  ci/f02-f03-minimal-app-compile-v2-workflow-draft/README.md
+          541e6e400049fe01da04bb4acdb73ac790a3c7aca2320580ffa2d61a9648cb60  ci/f02-f03-minimal-app-compile-v2-workflow-draft/generate.py
+          6c9cfdbeaf6e07d498a7b80d20f0c85dbdbc97f13e38bc0084f21f5153995a1d  ci/f02-f03-minimal-app-compile-v2-workflow-draft/test_generate.py
+          c36f1aebd2e0dce7146e2ffc2d71cdc0fcdde160577f5ba254bc951bd2605584  ci/f02-f03-minimal-app-compile-workflow-draft/README.md
+          823dbcb10eab190dd41ec2c6175b2306d1ff2211d3faa8fd9f6746ca30093885  ci/f02-f03-minimal-app-compile-workflow-draft/generate.py
+          f554535dff738f2d04b91d4188a5b5575f2b3e3a03ed4287985d6a6682978c7f  ci/f02-f03-minimal-app-compile-workflow-draft/test_generate.py
+          9fa92e08df449448b7eedc2b2506ac00a584d5298747b206ce1d8821f6e1bb5b  ci/f02-f03-minimal-integration-draft/README.md
+          f3b091b17fe8f6ac809422c11dbf884006b03aad6dd1042f5d5fa1b842fe1229  ci/f02-f03-minimal-integration-draft/hashes.json
+          cee0d895891a5b1d4920d89cd01fbc69595c36ffd08981bf0ae0a6aa62594f45  ci/f02-f03-minimal-integration-draft/minimal-integration.patch
+          8d3b801b2f9dbf0b7de30dc0daf263961a29740ec3c4f480a231a30c19cd23cd  ci/f02-f03-minimal-integration-draft/test_source.py
+          276d4a72a216e2e98b060e99e1e82f62aceeb0cf927a2b254707b8254c0c6cb0  ci/f04-decision-failclosed-draft/f04-decision-failclosed.patch
+          cbc5d675a98880047b68a8ddb60613d213b4e2939fbac7cf7cd9186bc92e2351  ci/f04-decision-failclosed-draft/test_source.py
+          9a66ba79ff83c8b36d4c75fc2584eb83e2524ff175de9e55e358954de8fd0c3d  ci/format-candidates/check.py
+          d99b8939eccd57960058f03ce30ddbe133c64469d6353fff12be27cde22fb3ce  ci/format-candidates/check_combined.py
+          ba31fafb2d21cdb2a364df4e014e583549072060c9e9ae90ba2d394ba037cc0b  ci/format-candidates/combined-local.patch
+          66c1c2edc5f64681d7a24ecaedc5d794230ecedf80092b521076643497025ccf  ci/group-draft-d05/GroupDraftPolicyTests.swift
+          77e14d44af9df7aa92f0ba8bec5a621d1687769e6f6ce6fdb1712eca95b3e1a5  ci/group-draft-d05/group-draft.patch
+          c3d58a8c39653f37ec4ceb42c3ec454b565fc37353a2957e3b23a61c17590ab2  ci/index-lifecycle-draft/IndexLifecycleCheck.swift
+          25c99913dc8b7f0b3ec9ea2a1e19346da97e5e844431e17ba2d9f88ce2831138  ci/index-lifecycle-draft/index-lifecycle.patch
+          3655b2243226e5c586c08b6d30e354b1703cabc81998704269ff3b8a1d41f358  ci/index-terms-integrity-draft/TermsIntegrityCheck.swift
+          3686844a9e22e88659c2b2b496b35430ac2e3575b3ea35b1ce1e4d30aba1a1e1  ci/index-terms-integrity-draft/terms-integrity.patch
+          4eb2f56d88ccd673d080a89c9ff2f120978960655e07c2cce56cfbc3756cbd07  ci/knowledge-two-files-host-draft/host.py
+          4fd950ac11edfdaeec5d022b48f832f69402dd0d8a1570068b2985df3980bac7  ci/knowledge-two-files-lifecycle-draft/prepare_build.py
+          b0c68cc752d6f6ca578ef3901ee845362f44bc2b9268ae3cfce345ca6f0068d7  ci/local-model-consent-draft/LocalInsightChecks.swift
+          c234caa6e90abae91de88b19ab87b6601e315dd009c938d48b97bd788da1a537  ci/local-model-consent-draft/local-model-consent.patch
+          82ea43fd701e20f3b365f25ca8679165dbb2a8e16514ab1cec93977312cabcdf  ci/modular-compile-account-followup-draft/compile.py
+          17362bc196027b81589c9a2b4d5172bccd5aaf890e4ef31614a8a64e6ed62927  ci/modular-compile-final-audit-draft/audit.py
+          0ca5962c08a5179b30d898399dd7e68ac59c4d9144470b3550f0cd8e373a687f  ci/modular-compile-final-audit-draft/compile.py
+          e18fdf0e790637d1a045bf7bd64cfaf7b38f7b83fd40db8b49cb39200d849e53  ci/modular-compile-followup-draft/compile.py
+          dc90402452d587e6e127b69478373c435a73629198d4365a6447cab232554321  ci/modular-compile-gate-draft/compile.py
+          032bb34a89ae82eb36dc8fd0c41c124e75e16ee6d52fd520f551a58c0e05cdb4  ci/modular-compile-gate-draft/gate.py
+          ca139eb274e6c799f34fcda7712cf08045ec7e328bb4ea249a28a3c40a4d854c  ci/modular-compile-gate-draft/manifest.json
+          85973b387d204fa9d249b9e21c196408ed380f2fc5f0e203894bb757e32398d5  ci/original_sample_table.py
+          5fbf15e5259566e721c6c493f208f20f56ac577a9f0e6ab62346b9417e4adb02  ci/paper-haptic-draft/PaperHapticChecks.swift
+          012f1dc73f39c714562c3764c2cec691a9f9e1eb32195b92109c0ad446fa4c5a  ci/paper-haptic-draft/b08-paper-impact.patch
+          680ce0a8af7a6b59242e63ef64f63ba9dd4f687eaf8a08a362678a381cdce5ca  ci/pdf-deadline-outer-draft/outer.py
+          21d64d628ce2ad4b530926bf834949c0c717cd4fee8ec820b1d649f4bdead877  ci/pdf-dual-picker-draft/root_ready.py
+          c006a0adfc55c2ffa6df735f6388216ea1edff3bd8bc6cdd2fd4115070619e31  ci/reader-tools-draft/ToolRegionChecks.swift
+          bb63bce049cfb59742f8507938eae4ba2731c210b557b01dcd899d8a4f2117ea  ci/reader-tools-draft/d10-ordered-import-followup.patch
+          d78cbb9a87eb8758e38b414de8d4185f2aa0b47ee6f5c973b4b9ebef5ddf5fd5  ci/reader-tools-draft/reader-tools.patch
+          98459f484b076cf5294a9ea9f3730f0192ab77b2e732e39b1e100edc3a9e5fc0  ci/reader-tools-rtl-followup/RTLComparisonChecks.swift
+          32f5226111704778bf560d9cf0595981628c86669c767da804f9075f8f30d98b  ci/reader-tools-rtl-followup/rtl-comparison.patch
+          a5b6819f1540315176a2cd860a34e9b3180eac260dafc3875d75176f91ee48f8  ci/second-batch-compile-draft/check.py
+          0af7b533ebbb94b6f48da392a44164de55ec98ec208b9e15d6b30d59463ed4b8  ci/second-batch-compile-draft/manifest.json
+          f6a0ba57a1a1f7d7d2f30f04c298b8335c7ff2a3e8b7fa2877a4b99c5e25edeb  ci/second-batch-run-draft/compile.py
+          02ba2a47cb855a17686b5ce71ec1faf3cf7e3b30de36f6632068487c8c0bc0c0  ci/share-persistence-draft/save_root.swift.txt
+          d6e22851ae76314484ad40c93594fbfec546c7e9c3baf4e564fbbd2a70504df5  ci/source-policy-route-draft/RegionPolicyChecks.swift
+          c7d011c5004313e70a3b562a9c664d3d5076316b3e54059ae0ad1096f94dce20  ci/source-policy-route-draft/route.patch
+          7c648656f868ebfe9e5b28c609216bd3cb101d57cf7b96c9085505d765eef99d  ci/store-download-draft/DownloadLifecycleChecks.swift
+          8409b5c6a4831f49cda03fd773cb794082747f4731f72a31547de87000a33c5b  ci/store-download-draft/download-lifecycle.patch
+          920f692a9d6b8c88571a9d1909f3219263b518ef4b5a35d4d0ab877cbe5d1d3d  ci/strict-swift-filelist-draft/filelist.py
+          6b271f896146f4b5cb52739586e621544a9eb12636714cb981e876acfb7f4e13  ci/strict-swift-filelist-draft/test_filelist.py
+          5eb2d7912127e9cf7481c89e3b92808526c721f3ad871b835ad8e5ce75b2ce9a  ci/test_collection.sh
+          20934168c877b6b8a92ed020267ef65f064e9022871044542e35e13301ff2efd  ci/test_reader.sh
+          279d59ae4d8b67073260c14f3d565fd5728864d2afb7c4c79162955cb098931a  ci/third-batch-compile-draft/check.py
+          7059eae7e50dea7c28e97b8bd66964944c107fbfe5081a66b857db7e0eb2597e  ci/third-batch-compile-draft/manifest.json
+          37d5a358766e57da278c4d5c7c034aba7bcc94c11598c49aab6ead1f13f4e3bf  ci/third-batch-compile-draft/run.py
+          2710b06ceb54eb9a39e5f7be9d89e9e9fc8c653f01dd443c415ee84e7f529a82  project.yml
+          END
+          printf '%s\n' .github/workflows/duo-e06-r1-native-layout-original-v1.yml | LC_ALL=C sort > ../allow
+          git diff --name-only "$base" HEAD | LC_ALL=C sort | cmp - ../allow
+          test "$(git diff --name-only --diff-filter=A "$base" HEAD)" = ".github/workflows/duo-e06-r1-native-layout-original-v1.yml"
+          test -z "$(git diff --name-only --diff-filter=DRT "$base" HEAD)"
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git show -s --format=%B HEAD)" = "Observe exact E06 R1 passive native layout with two untouched originals [duo-e06-r1-native-layout-original-v1]"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-e06-r1-native-layout-original-v1.yml | cut -d' ' -f1)" = 100644
+          shasum -a 256 -c ../inputs
+          test "$RECIPIENT" = age196t0qvlsahkxkhs63xf70lq4ungqxuhewf6jmzjw22zktgy0sq6strt4fg
+          test -z "$(git status --short --untracked-files=all)"
+          # END LOCAL VERIFIED INPUTS
+          phase=ENCRYPTOR
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-darwin-arm64.tar.gz -o ../age.tgz
+          echo '01120ea2cbf0463d4c6bd767f99f3271bbed1cdc8a9aa718a76ba1fe4f01998b  ../age.tgz' | shasum -a 256 -c -
+          tar -C .. -xzf ../age.tgz age/age age/age-keygen
+          test "$(../age/age --version)" = v1.3.1
+          phase=R1_SOURCE
+          env -u PYTHONPATH python3 -B ci/e06-r1-native-layout-draft/test_source.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          env -u PYTHONPATH python3 -B ci/e06-r1-native-sender-draft/test_sender.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          env -u PYTHONPATH R1_TEST_AGE="$temp/age/age" R1_TEST_AGE_KEYGEN="$temp/age/age-keygen" python3 -B ci/e06-r1-native-receipt-draft/test_receipt.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'E06 R1 NATIVE SOURCE ONLY OK\n' >&3
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          phase=NATIVE
+          status=0
+          env -i HOME="$HOME" PATH="$PATH" TMPDIR="$temp" \
+            LANG=en_US.UTF-8 USER="$(/usr/bin/id -un)" DEVELOPER_DIR="$DEVELOPER_DIR" \
+            GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" \
+            python3 -B ci/e06-r1-native-workflow-draft/run.py --repo "$PWD" --scratch "$temp/native-private" --cipher "$transfer/object.age" --age "$temp/age/age" --run "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" 3>&- || status=$?
+          test "$status" = 0 || test "$status" = 1
+          if [[ "$status" == 1 ]]; then touch "$transfer/failed"; fi
+          phase=SEAL
+          test -f "$transfer/object.age" && test ! -L "$transfer/object.age"
+          python3 -I -B - "$transfer/object.age" 3>&- <<'BOUND'
+          import os,sys
+          assert 31<os.stat(sys.argv[1],follow_symlinks=False).st_size<=512<<20
+          BOUND
+          test "$(find "$transfer" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = "$((1+status))"
+          digest="$(python3 -I -B ci/archive-live-generated-v5-draft/cipher_sha.py "$transfer/object.age" 3>&-)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          printf 'E06 R1 NATIVE CIPHERTEXT SHA256 %s\n' "$digest" >&3
+          printf 'E06 R1 NATIVE SEALED; VISUAL REVIEW PENDING\n' >&3
+      - name: Transfer one ciphertext
+        id: transfer_ciphertext
+        if: ${{ success() && !cancelled() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: e06-r1-native-layout-original-v1-${{ github.run_id }}
+          path: ${{ runner.temp }}/e06-r1-native-v1-transfer-${{ github.run_id }}/object.age
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve native and actual transfer result (visual review separate)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          TRANSFER_OUTCOME: ${{ steps.transfer_ciphertext.outcome }}
+          TRANSFER_ID: ${{ steps.transfer_ciphertext.outputs['artifact-id'] }}
+          TRANSFER_DIGEST: ${{ steps.transfer_ciphertext.outputs['artifact-digest'] }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec >/dev/null 2>&1
+          test "$TRANSFER_OUTCOME" = success
+          [[ "$TRANSFER_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TRANSFER_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          test ! -e "$runner_temp/e06-r1-native-v1-transfer-$GITHUB_RUN_ID/failed"
+      - name: Remove only this native transfer
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          transfer="$runner_temp/e06-r1-native-v1-transfer-$GITHUB_RUN_ID"
+          test ! -L "$transfer"
+          if [[ -d "$transfer" ]]; then rm -f -- "$transfer/object.age" "$transfer/failed"; rmdir -- "$transfer"; fi
