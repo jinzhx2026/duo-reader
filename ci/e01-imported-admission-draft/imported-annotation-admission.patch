@@ -1,0 +1,64 @@
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -584,10 +584,21 @@
+     static func candidate(_ anchor: Int?, _ active: Bool, _ idle: Bool,
+                           _ closing: Bool, _ current: Bool) -> Int? {
+         guard active, idle, !closing, current else { return nil }
+         return anchor
+     }
++
++    // A double tap belongs to the actual tapped row, never the nearest
++    // reading/progress anchor. Require that exact row in the stable viewport.
++    static func annotationTarget(_ tapped: Int, rows: [Int: CGRect], viewport: CGRect,
++                                 em: CGFloat, active: Bool, idle: Bool,
++                                 blocked: Bool, current: Bool) -> Int? {
++        let visible = anchor(rows, viewport, tapped, em: em)
++        guard let target = candidate(visible, active, idle, blocked, current),
++              target == tapped else { return nil }
++        return target
++    }
+ }
+ // End visible reading
+ 
+ private struct ParagraphFrames: PreferenceKey {
+     static var defaultValue: [Int: CGRect] { [:] }
+@@ -681,10 +692,23 @@
+         guard !paragraphs.isEmpty else { close(); return }
+         keep(requestedParagraph ?? readingAnchor ?? reading.page)
+         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+     }
+     @State private var visibleTools = false
++    private func openAnnotation(_ index: Int) {
++        guard paragraphs.indices.contains(index) else { return }
++        let em = appearance.scaled(snapshot?.wordHeadings[index] == 1 ? headingEm : paragraphEm)
++        let current = snapshot?.belongs(to: volume.storageKey) == true &&
++            reading.paragraphCount == paragraphs.count &&
++            store.index.volumes.contains(where: { $0.id == volume.id && $0.file == volume.file })
++        guard let target = VisibleReading.annotationTarget(index, rows: rowBounds, viewport: readingBounds,
++                    em: em, active: readerScene == .active, idle: isStill,
++                    blocked: failed || closing || visibleTools || annotation != nil || lamp != nil ||
++                        showReadingSettings || settingsAnchor != nil, current: current) else { return }
++        annotation = PageAddress(book: volume.storageKey, page: target)
++    }
++
+     private func openReadingSettings() {
+         guard !closing, lamp == nil, annotation == nil, !showReadingSettings else { return }
+         let anchor = requestedParagraph ?? readingAnchor ?? reading.page
+         guard paragraphs.indices.contains(anchor) else { return }
+         settingsAnchor = anchor
+@@ -718,13 +742,11 @@
+                                                   weight: heading == nil ? .regular : .bold, design: .serif))
+                                     .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+                                     .lineSpacing(6)
+                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+                                     .accessibilityIdentifier("owned-ink-\(i)")
+-                                    .onTapGesture(count: 2) {
+-                                        annotation = PageAddress(book: volume.storageKey, page: i)
+-                                    }
++                                    .onTapGesture(count: 2) { openAnnotation(i) }
+                                     .background {
+                                         GeometryReader { proxy in
+                                             Color.clear.preference(key: ParagraphFrames.self,
+                                                 value: [i: proxy.frame(in: .global)])
+                                         }

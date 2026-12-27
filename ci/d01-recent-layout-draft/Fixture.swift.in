@@ -1,0 +1,69 @@
+import Foundation
+
+// Synthetic Foundation-only fixture using three exact extracted existing
+// product snippets (history, visibleBooks, widths). No SwiftUI or native UI.
+struct Address { let section: Int }
+struct Book { let storageKey: String; let address: Address }
+struct Place { let book: Book }
+struct Directory { let byBook: [String: Place] }
+let sampleBooks = (0..<4).map { Book(storageKey: "sample\($0)", address: Address(section: $0)) }
+let ownedBooks = (0..<5).map { Book(storageKey: "owned\($0)", address: Address(section: 0)) }
+struct FixtureCollection {
+    let racks: [Int]
+    let directory: Directory
+    let display: [Book]
+@@HISTORY@@
+}
+struct CardPlan {
+    let recent: [String]
+    let visible: [String]
+    let indices: [Int]
+    let multiRecent: Bool
+    let compact: Bool
+    let width: CGFloat
+}
+struct RowFixture {
+    let section: Int?
+    let history: [String]
+    let collection: FixtureCollection
+@@VISIBLE@@
+    func plan(width: CGFloat) -> CardPlan {
+@@LAYOUT@@
+        return CardPlan(recent: recentBooks.map(\.storageKey), visible: visibleBooks.map(\.element.storageKey),
+                        indices: visibleBooks.map(\.offset), multiRecent: multiRecent,
+                        compact: compact, width: cardWidth)
+    }
+}
+func test(_ history: [String], _ rackCount: Int = 5, displayed: [Book] = ownedBooks,
+          live: [Book] = ownedBooks, section: Int? = nil, width: CGFloat = 402) -> CardPlan {
+    let directory = Directory(byBook: Dictionary(uniqueKeysWithValues: live.map { ($0.storageKey, Place(book: $0)) }))
+    let collection = FixtureCollection(racks: Array(0..<rackCount), directory: directory, display: displayed)
+    return RowFixture(section: section, history: history, collection: collection).plan(width: width)
+}
+let sampleKeys = sampleBooks.map(\.storageKey)
+for history in [[], ["gone", "gone"]] {
+    for w in [CGFloat(350), 375, 402, 466, 540, 951] {
+        let first = test(history, displayed: [ownedBooks[4]], width: w)
+        precondition(first.recent.isEmpty && first.visible == sampleKeys && first.indices == [0,1,2,3])
+        precondition(first.multiRecent && first.compact && first.width >= 48 && first.width <= 104)
+        precondition(158 + 4 * first.width <= w)
+        precondition(first.width == max(48, min(104, floor((w-158)/4))))
+    }
+}
+let one = test(["gone", "owned0", "owned0"])
+precondition(one.recent == ["owned0"] && one.visible == ["owned0"] && !one.multiRecent && !one.compact)
+let two = test(["owned1","gone","sample2","owned1"])
+precondition(two.visible == ["owned1","sample2"] && two.indices == [4,2] && !two.multiRecent && !two.compact)
+let three = test(["owned4","sample2","owned0"])
+precondition(three.visible == ["owned4","sample2","owned0"] && three.multiRecent && three.compact)
+let full = test(["owned4","owned4","gone","owned3","sample1","owned2","owned1"])
+precondition(full.recent == ["owned4","owned3","sample1","owned2"] && full.visible == full.recent && full.multiRecent && full.compact)
+let removed = test(["owned4","owned3","sample1","owned2"],live:[ownedBooks[2]])
+precondition(removed.visible == ["sample1","owned2"] && !removed.multiRecent && !removed.compact)
+let restored = test(["owned4","owned3","sample1","owned2"])
+precondition(restored.visible == full.visible)
+let single = test([],4)
+precondition(single.visible == sampleKeys && !single.multiRecent && single.compact)
+let selected = test(["sample2"],displayed:[ownedBooks[1]],section:0)
+precondition(selected.visible == ["owned1"] && !selected.multiRecent && !selected.compact)
+print("D01_VISIBLE_FALLBACK_WIDTH_OK")

@@ -1,0 +1,12 @@
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -702,7 +702,7 @@
+     }
+ 
+     private func volumes(width: CGFloat) -> some View {
+-        let multiRecent = section == nil && collection.racks.count > 4 && recentBooks.count >= 3
++        let multiRecent = section == nil && collection.racks.count > 4 && visibleBooks.count >= 3
+         let compact = multiRecent || (section == nil && collection.racks.count <= 4 && visibleBooks.count >= 3)
+         // Reserve 54 for management, 16 for margins, 24 for gaps and 64 for floors.
+         let cardWidth = multiRecent ? max(48, min(104, floor((width - 158) / CGFloat(visibleBooks.count))))
