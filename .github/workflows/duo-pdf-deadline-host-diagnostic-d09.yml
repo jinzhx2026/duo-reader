@@ -1,0 +1,80 @@
+name: D09 PDF frozen synthetic deadline host diagnostic only
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-deadline-host-diagnostic-d09.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.event_name == 'push' &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '3e535813e91adfb39600348e8873bef47747f8c1' && github.event.head_commit.message == 'Observe frozen PDF deadline suite on standard public Mac [duo-pdf-deadline-host-diagnostic]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Observe only frozen synthetic deadline cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
+          export GIT_TERMINAL_PROMPT=0
+          cd "$(mktemp -d)"
+          git init -q
+          git -c core.hooksPath=/dev/null fetch --quiet --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c core.hooksPath=/dev/null checkout --quiet --detach FETCH_HEAD
+          test "$(git show -s --format=%P HEAD)" = "3e535813e91adfb39600348e8873bef47747f8c1"
+          test "$(git show -s --format=%B HEAD)" = "Observe frozen PDF deadline suite on standard public Mac [duo-pdf-deadline-host-diagnostic]"
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/duo-pdf-deadline-host-diagnostic-d09.yml')"
+          printf '%s\n' '128fb86e7a97e3914ec18216e8f2fc1f0ce0055f698126275387e4db1f830939  ci/native-deadline-draft/deadline.py' '483bfdbef420ff9907cc8f4758af7ad51c732d3310fd65554eca6493eb264323  ci/native-deadline-draft/test_deadline.py' | shasum -a 256 -c -
+          python3 -I -B - <<'PY'
+          import contextlib, io, os, platform, subprocess, sys, unittest
+          from pathlib import Path
+          root=Path.cwd()
+          assert sys.platform=='darwin' and platform.machine()=='arm64'
+          exe=Path(sys.executable).resolve()
+          print('PDF_DEADLINE_PYTHON', platform.python_implementation(), platform.python_version(), sys.platform, platform.machine(), exe.name, flush=True)
+          origin=next((p for p in ('/usr/bin/','/opt/homebrew/','/Library/Frameworks/') if str(exe).startswith(p)),'other-runner-path')
+          print('PDF_DEADLINE_PYTHON_ORIGIN',origin,flush=True)
+          keys=('waitid','P_PID','WEXITED','WNOHANG','WNOWAIT','killpg','getpgid')
+          support=all(hasattr(os,key) for key in keys)
+          print('PDF_DEADLINE_WAITID_SUPPORTED',int(support),flush=True)
+          if support:
+           try:
+            with subprocess.Popen([sys.executable,'-I','-B','-c','import sys;sys.stdin.read()'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True) as p:
+             result=os.waitid(os.P_PID,p.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)
+             print('PDF_DEADLINE_WAITID_RUNNING','none' if result is None else 'zero-pid' if result.si_pid==0 else 'other-result',flush=True)
+             print('PDF_DEADLINE_OWN_GROUP',int(os.getpgid(p.pid)==p.pid),flush=True)
+             p.stdin.close()
+             result=os.waitid(os.P_PID,p.pid,os.WEXITED|os.WNOWAIT)
+             print('PDF_DEADLINE_WAITID_EXITED','owned-result' if result is not None and result.si_pid==p.pid else 'other-result',flush=True)
+             print('PDF_DEADLINE_REAP',p.wait(timeout=3),flush=True)
+           except Exception as exc:
+            print('PDF_DEADLINE_WAITID_PROBE','os-error' if isinstance(exc,OSError) else 'other-error',flush=True)
+          allow=set('test_exact_absolute_reserves test_60m_cannot_admit_known_native_allowances test_invalid_full_allowance_and_plan test_natural_exit_and_nonzero test_contract_and_admission_fail_before_launch test_term_ignoring_group_uses_kill_only_owned_group test_leader_term_exit_does_not_leave_same_group_descendant test_cancellation_stops_active_but_allows_reserved_failure_cleanup test_cleanup_must_use_registered_uuid_and_complete_listing test_no_pass_for_unknown_cancelled_or_incomplete_native_evidence'.split())
+          def flat(s):
+           for x in s:
+            if isinstance(x,unittest.TestSuite):yield from flat(x)
+            else:yield x
+          class Capture(unittest.TestResult):
+           def __init__(self):super().__init__();self.obs={}
+           def addSuccess(self,t):self.obs[t._testMethodName]='pass'
+           def addSkip(self,t,reason):super().addSkip(t,'redacted');self.obs[t._testMethodName]='skip'
+           def addFailure(self,t,e):super().addFailure(t,e);self.obs[t._testMethodName]='assertion-failure'
+           def addError(self,t,e):
+            super().addError(t,e);self.obs[getattr(t,'_testMethodName','unknown')]='os-error' if issubclass(e[0], OSError) else 'other-error'
+          results=Capture()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+           suite=unittest.defaultTestLoader.discover(str(root/'ci/native-deadline-draft'),pattern='test_deadline.py')
+           names=[getattr(x,'_testMethodName','unknown') for x in flat(suite)]
+           if len(names)!=len(allow) or set(names)!=allow:raise SystemExit(2)
+           suite.run(results)
+          for name in sorted(allow):print('PDF_DEADLINE_CASE',name,results.obs.get(name,'not-run'),flush=True)
+          print('PDF_DEADLINE_SYNTHETIC_ONLY',int(results.wasSuccessful()),flush=True)
+          raise SystemExit(0 if results.wasSuccessful() else 1)
+          PY
