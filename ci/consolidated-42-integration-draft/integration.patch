@@ -1,0 +1,957 @@
+diff --git a/DuoReader/AtlasTopicSourceRoute.swift b/DuoReader/AtlasTopicSourceRoute.swift
+new file mode 100644
+--- /dev/null
++++ b/DuoReader/AtlasTopicSourceRoute.swift
+@@ -0,0 +1,79 @@
++import Foundation
++
++/// One ephemeral chooser for a concrete topic group. No quote, progress,
++/// annotations, model input or persistent store is part of this value.
++struct AtlasTopicSourceRoute: Identifiable {
++    struct Entry: Identifiable, Equatable {
++        let address: PageAddress
++        let bookTitle: String
++        var id: PageAddress { address }
++        var label: String {
++            let unit = address.book.hasPrefix("owned.") ? "段" : "页"
++            return "第 \(address.page + 1) \(unit)"
++        }
++        var accessibilityID: String { "atlas-topic-source-" + address.book + "-" + String(address.page) }
++    }
++
++    struct Book: Identifiable, Equatable {
++        let key: String
++        let title: String
++        let label: String
++        let entries: [Entry]
++        var id: String { key }
++    }
++
++    let id = UUID()
++    let root: String?
++    let topic: String
++    let selected: PageAddress
++    let books: [Book]
++
++    init?(topic: KnowledgeMap.Topic, root: String?, selected: PageAddress) {
++        guard !topic.name.isEmpty, topic.sources.count > 1 else { return nil }
++        var ordered: [String] = []
++        var entries: [String: [Entry]] = [:]
++        var titles: [String: String] = [:]
++        var addresses = Set<PageAddress>()
++        for source in topic.sources {
++            let address = source.address
++            guard !address.book.isEmpty, address.page >= 0, address.page < Int.max,
++                  !source.book.isEmpty, addresses.insert(address).inserted else { return nil }
++            if let title = titles[address.book] {
++                guard title.utf8.elementsEqual(source.book.utf8) else { return nil }
++            } else {
++                ordered.append(address.book)
++                titles[address.book] = source.book
++            }
++            entries[address.book, default: []].append(Entry(address: address, bookTitle: source.book))
++        }
++        guard addresses.contains(selected) else { return nil }
++        self.root = root
++        self.topic = topic.name
++        self.selected = selected
++        self.books = ordered.compactMap { key in
++            guard let title = titles[key], let rows = entries[key] else { return nil }
++            // Same visible titles must not collapse different storage keys.
++            // Number matching titles by key, independent of ranking/reordering.
++            let namesakes = ordered.filter { titles[$0] == title }.sorted()
++            let label: String
++            if namesakes.count > 1, let i = namesakes.firstIndex(of: key) {
++                label = title + "（同名藏书 \(i + 1)）"
++            } else { label = title }
++            return Book(key: key, title: title, label: label,
++                        entries: rows.sorted { $0.address.page < $1.address.page })
++        }
++    }
++
++    /// Resolve only the originally displayed semantic address in the actual
++    /// still-selected topic and group. A rank reorder may move the slot; a
++    /// deleted/moved/duplicate address, renamed book or stale group rejects.
++    func resolve(_ address: PageAddress, in current: KnowledgeMap.Topic,
++                 root currentRoot: String?) -> Int? {
++        guard root == currentRoot, topic.utf8.elementsEqual(current.name.utf8),
++              let choice = books.first(where: { $0.key == address.book })?.entries.first(where: { $0.address == address }),
++              Set(current.sources.map(\.address)).count == current.sources.count,
++              let offset = current.sources.firstIndex(where: { $0.address == address }),
++              current.sources[offset].book.utf8.elementsEqual(choice.bookTitle.utf8) else { return nil }
++        return offset
++    }
++}
+diff --git a/DuoReader/ChapterSnapshotProvenance.swift b/DuoReader/ChapterSnapshotProvenance.swift
+new file mode 100644
+--- /dev/null
++++ b/DuoReader/ChapterSnapshotProvenance.swift
+@@ -0,0 +1,72 @@
++import Foundation
++
++/// Optional immutable metadata belonging to one digest-verified imported
++/// snapshot. This is paragraph identity, never evidence of display or reading.
++struct ChapterSnapshotProvenance: Sendable {
++    struct Chapter: Equatable, Sendable {
++        let sourceDigest: String
++        let sourceRevision: String
++        let mappingVersion: String
++        // Exact archive path and manifest ID bytes, not canonical String equality.
++        let pathUTF8: Data
++        let spineIDUTF8: Data
++        let label: String
++        let paragraphs: Range<Int>
++    }
++
++    enum Availability: Equatable, Sendable {
++        case sourceUnavailable
++        case noVerifiedChapter
++        // A valid mapping alone may NEVER imply a visible sentence or a
++        // chapter-end event. There is deliberately no ready/summary case.
++        case needsVerifiedDisplay(Chapter)
++    }
++
++    static let mappingVersion = "epub-chapter-provenance-v2"
++    private let chapters: [Chapter]
++
++    static func bind(_ metadata: EPUBChapterProvenance?, verifiedDigest: String,
++                     expectedDigest: String, sourceRevision: String,
++                     paragraphCount: Int) -> Self? {
++        let digest = verifiedDigest.utf8
++        guard digest.count == 64,
++              digest.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
++              digest.elementsEqual(expectedDigest.utf8),
++              sourceRevision.utf8.elementsEqual(("import-1:" + expectedDigest).utf8),
++              paragraphCount > 0, let metadata, !metadata.chapters.isEmpty,
++              metadata.chapters.count <= 256 else { return nil }
++
++        var previousEnd = 0
++        var paths = Set<Data>(), ids = Set<Data>()
++        var canonicalPaths = Set<String>(), canonicalIDs = Set<String>()
++        var bound: [Chapter] = []
++        for chapter in metadata.chapters {
++            let path = Data(chapter.path.utf8), id = Data(chapter.spineID.utf8)
++            let range = chapter.paragraphs
++            // Repeat, overlap, out-of-bounds or ambiguous archive identity
++            // invalidate the entire optional sidecar; gaps are legitimate
++            // nonchapter front matter and must not be relabelled.
++            guard !path.isEmpty, !id.isEmpty, !chapter.label.isEmpty,
++                  chapter.label.count <= 160,
++                  paths.insert(path).inserted, ids.insert(id).inserted,
++                  canonicalPaths.insert(chapter.path).inserted,
++                  canonicalIDs.insert(chapter.spineID).inserted,
++                  !range.isEmpty, range.lowerBound >= previousEnd,
++                  range.upperBound <= paragraphCount else { return nil }
++            bound.append(Chapter(sourceDigest: expectedDigest, sourceRevision: sourceRevision,
++                                 mappingVersion: mappingVersion, pathUTF8: path, spineIDUTF8: id,
++                                 label: chapter.label, paragraphs: range))
++            previousEnd = range.upperBound
++        }
++        return Self(chapters: bound)
++    }
++
++    /// Called only after the owning snapshot checks its exact live source.
++    /// A positive mapping is still explicitly unavailable for local extracts.
++    func availability(at paragraph: Int, currentSourceMatches: Bool) -> Availability {
++        guard currentSourceMatches else { return .sourceUnavailable }
++        guard let chapter = chapters.first(where: { $0.paragraphs.contains(paragraph) })
++        else { return .noVerifiedChapter }
++        return .needsVerifiedDisplay(chapter)
++    }
++}
+--- a/DuoReader/Constellation.swift
++++ b/DuoReader/Constellation.swift
+@@ -40,7 +40,11 @@
+     var sentenceCount = false
+     var currentPage: Int? = nil
+     let select: (Int) -> Void
+-    @Environment(\.accessibilityReduceMotion) private var still
++    @Environment(\.accessibilityReduceMotion) private var deviceReduced
++    @AppStorage("desk.quiet") private var quietDesk = false
++    private var still: Bool {
++        StudyMotionPolicy.suppress(systemReduced: deviceReduced, quiet: quietDesk)
++    }
+ 
+     private func centers(in size: CGSize) -> [CGPoint] {
+         let n = graph.topics.count
+--- a/DuoReader/KnowledgeMap.swift
++++ b/DuoReader/KnowledgeMap.swift
+@@ -42,10 +42,14 @@
+         let subjects: [String]
+         let bookmarked: Bool
+         let annotation: ReadingAnnotation?
++        // Curated source text is available in full. Preserve its verified
++        // original note span, including a paragraph containing several sentences.
++        var fixedSourceOriginal: String? = nil
+         var important: Bool { annotation?.important == true }
+         var note: String { annotation?.text ?? "" }
+ 
+         var original: String {
++            if let fixedSourceOriginal { return fixedSourceOriginal }
+             if let annotation, lines.contains(annotation.quote) { return annotation.quote }
+             return lines.first ?? heading
+         }
+@@ -125,10 +129,16 @@
+                 let body = parts.count > 1 ? parts.dropFirst().joined(separator: "\n") : text
+                 let lines = Self.sentences(body)
+                 let terms = book.text.subjects.filter { body.contains($0) }
++                let annotation = record.notes[page]
++                // Only full curated source pages can prove a multi-sentence quote.
++                // Imported graph rows are bounded snapshots, not original text.
++                let fixedSourceOriginal: String? = book.paragraphIDs == nil && annotation != nil
++                    ? Self.literalAnnotationQuote(annotation?.quote, in: text) ?? lines.first ?? heading
++                    : nil
+                 documents.append(Passage(address: PageAddress(book: book.key, page: page),
+                                          book: book.title, heading: heading, lines: lines,
+                                          subjects: terms, bookmarked: record.bookmarks.contains(page),
+-                                         annotation: record.notes[page]))
++                                         annotation: annotation, fixedSourceOriginal: fixedSourceOriginal))
+             }
+         }
+         passages = documents
+@@ -153,6 +163,28 @@
+         takeaways = Self.extract(documents, scores: ranking)
+     }
+ 
++    // Scope text describes evidence, not completed reading. Imported rows
++    // are a sparse local candidate set, and note/bookmark-only fixed pages
++    // can appear before a committed visit. Neither changes reading progress.
++    static func offersWholeBook(_ books: [ReadingSource]) -> Bool {
++        guard books.count == 1, let book = books.first, book.paragraphIDs == nil else { return false }
++        return book.text.pages.indices.contains { !book.record.seen.contains($0) }
++    }
++
++    func scopeCaption(_ books: [ReadingSource], whole: Bool) -> String {
++        let fixed = books.count == 1 && books.first?.paragraphIDs == nil
++        if whole && fixed { return "全书 \(passages.count) 页" }
++        let candidateCaption = "阅读线索 \(passages.count) 条"
++        guard !books.contains(where: { $0.paragraphIDs != nil }) else { return candidateCaption }
++        // Reuse each record's value-semantic set; don't expand every seen
++        // address into a new graph-sized set on each caption refresh.
++        let visited = Dictionary(books.map { ($0.key, $0.record.seen) },
++                                 uniquingKeysWith: { $0.intersection($1) })
++        guard passages.allSatisfy({ visited[$0.address.book]?.contains($0.address.page) == true })
++        else { return candidateCaption }
++        return "已翻阅 \(passages.count) 页"
++    }
++
+     private static func edges(among visible: [Topic]) -> [Link] {
+         var edges = [Link]()
+         for a in visible.indices {
+@@ -162,6 +194,19 @@
+             }
+         }
+         return edges
++    }
++
++    // Verify against the unchanged full page, never normalized sentence joins.
++    // Match actual UTF-8 bytes and require both ends on Character boundaries;
++    // a partial composed Character or canonical equivalent is not the original.
++    private static func literalAnnotationQuote(_ quote: String?, in text: String) -> String? {
++        guard let quote, !quote.isEmpty else { return nil }
++        for start in text.indices where text[start...].utf8.starts(with: quote.utf8) {
++            guard let end = text.utf8.index(start, offsetBy: quote.utf8.count, limitedBy: text.utf8.endIndex),
++                  end == text.endIndex || text.indices.contains(end) else { continue }
++            return quote
++        }
++        return nil
+     }
+ 
+     /// Respect Chinese sentence endings and keep quotations literal.
+--- a/DuoReader/LampSettings.swift
++++ b/DuoReader/LampSettings.swift
+@@ -312,6 +312,18 @@
+             pitch = $0.pitch
+             pause = $0.pause
+         })
++    }
++}
++
++private enum PaperBrightnessPrecision {
++    static func percent(_ dim: Double) -> Int {
++        guard dim.isFinite else { return 100 }
++        return Int(((1 - min(0.36, max(0, dim))) * 100).rounded())
++    }
++
++    static func step(_ dim: Double, increase: Bool) -> Double {
++        let target = min(100, max(64, percent(dim) + (increase ? 1 : -1)))
++        return Double(100 - target) / 100
+     }
+ }
+ 
+@@ -476,9 +488,25 @@
+                     }
+                 }
+                 VStack {
+-                    HStack { Label("纸面亮度", systemImage: "sun.max"); Spacer(); Text("\(Int(((1-dim)*100).rounded()))%") }
+-                    Slider(value: Binding(get: { 1 - dim }, set: { dim = 1 - $0 }), in: 0.64...1, step: 0.01)
+-                        .accessibilityLabel("亮度")
++                    HStack { Label("纸面亮度", systemImage: "sun.max"); Spacer(); Text("\(PaperBrightnessPrecision.percent(dim))%") }
++                    HStack(spacing: 6) {
++                        Button { dim = PaperBrightnessPrecision.step(dim, increase: false) } label: {
++                            Image(systemName: "minus.circle").frame(width: 44, height: 44)
++                        }
++                        .buttonStyle(.borderless)
++                        .disabled(PaperBrightnessPrecision.percent(dim) <= 64)
++                        .accessibilityLabel("降低纸面亮度1%")
++                        .accessibilityIdentifier("desk-brightness-decrease")
++                        Slider(value: Binding(get: { 1 - dim }, set: { dim = 1 - $0 }), in: 0.64...1, step: 0.01)
++                            .accessibilityLabel("亮度")
++                        Button { dim = PaperBrightnessPrecision.step(dim, increase: true) } label: {
++                            Image(systemName: "plus.circle").frame(width: 44, height: 44)
++                        }
++                        .buttonStyle(.borderless)
++                        .disabled(PaperBrightnessPrecision.percent(dim) >= 100)
++                        .accessibilityLabel("提高纸面亮度1%")
++                        .accessibilityIdentifier("desk-brightness-increase")
++                    }
+                 }
+             }
+             if readingScope.allowsLayout {
+--- a/DuoReader/LibraryThreshold.swift
++++ b/DuoReader/LibraryThreshold.swift
+@@ -1,17 +1,39 @@
++import Foundation
+ import SwiftUI
+ import AVFoundation
++
++// A notification or KVO callback already queued on the main actor may
++// outlive its player. Consume one terminal event for exactly that start.
++struct CanopyPlaybackGate {
++    private var active: UUID?
++    mutating func begin() -> UUID {
++        let token = UUID()
++        active = token
++        return token
++    }
++    mutating func consume(_ token: UUID) -> Bool {
++        guard active == token else { return false }
++        active = nil
++        return true
++    }
++    mutating func cancel() { active = nil }
++}
+ 
+ /// The offline render is silent. Decode once and hold the last frame. Keeping
+ /// the player off the SwiftUI update loop leaves the CPU free for the library.
+ private final class CanopyFilmView: UIView {
+     override class var layerClass: AnyClass { AVPlayerLayer.self }
+     private var screen: AVPlayerLayer { layer as! AVPlayerLayer }
+-    private var observer: NSObjectProtocol?
++    private var observers: [NSObjectProtocol] = []
++    private var itemStatus: NSKeyValueObservation?
++    private var playback = CanopyPlaybackGate()
+     var finished: (() -> Void)?
+ 
+     func start() {
++        releasePlayer()
++        let token = playback.begin()
+         guard let url = Bundle.main.url(forResource: "Genesis", withExtension: "mp4") else {
+-            DispatchQueue.main.async { [weak self] in self?.finished?() }
++            DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: false) }
+             return
+         }
+         isOpaque = false
+@@ -23,18 +45,45 @@
+         player.allowsExternalPlayback = false
+         player.actionAtItemEnd = .pause
+         screen.player = player
+-        observer = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+-                                                          object: item, queue: .main) { [weak self] _ in
+-            DispatchQueue.main.async { self?.finished?() }
++        observers = [
++            NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
++                                                  object: item, queue: .main) { [weak self] _ in
++                DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: false) }
++            },
++            NotificationCenter.default.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification,
++                                                  object: item, queue: .main) { [weak self] _ in
++                DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: true) }
++            }
++        ]
++        // The initial value also covers failure before the observer is
++        // installed. Only terminal failure, never buffering/unknown, ends it.
++        itemStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] _, change in
++            guard change.newValue == .failed else { return }
++            DispatchQueue.main.async { [weak self] in self?.terminal(token, failed: true) }
+         }
+         player.playImmediately(atRate: 1)
+     }
+ 
+-    func stop() {
+-        if let observer { NotificationCenter.default.removeObserver(observer) }
+-        observer = nil
++    private func terminal(_ token: UUID, failed: Bool) {
++        guard playback.consume(token) else { return }
++        if failed { ArchiveAudit.record("canopy-decoder-failed") }
++        // Keep the last layer until SwiftUI replaces it with the existing
++        // static poster; completion does not request entry or unlock controls.
++        finished?()
++    }
++
++    private func releasePlayer() {
++        playback.cancel()
++        itemStatus?.invalidate()
++        itemStatus = nil
++        for observer in observers { NotificationCenter.default.removeObserver(observer) }
++        observers.removeAll()
+         screen.player?.pause()
+         screen.player = nil
++    }
++
++    func stop() {
++        releasePlayer()
+         finished = nil
+     }
+ }
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -306,8 +306,7 @@
+ 
+     private var gallery: some View {
+         HingeBookWindow { viewport, insets in
+-            let native = viewport.barEdge != nil && !viewport.layout.stacked
+-            let shown = native && controlsReady && !reading
++            let shown = viewport.systemTools && controlsReady && !reading
+             let geo = viewport.layout
+             ZStack {
+                 Color(red: 0.004, green: 0.008, blue: 0.015)
+@@ -702,7 +701,7 @@
+     }
+ 
+     private func volumes(width: CGFloat) -> some View {
+-        let multiRecent = section == nil && collection.racks.count > 4 && recentBooks.count >= 3
++        let multiRecent = section == nil && collection.racks.count > 4 && visibleBooks.count >= 3
+         let compact = multiRecent || (section == nil && collection.racks.count <= 4 && visibleBooks.count >= 3)
+         // Reserve 54 for management, 16 for margins, 24 for gaps and 64 for floors.
+         let cardWidth = multiRecent ? max(48, min(104, floor((width - 158) / CGFloat(visibleBooks.count))))
+@@ -780,7 +779,7 @@
+         let short = height < 440
+         return ZStack(alignment: .trailing) {
+             if browsingOnly {
+-                if viewport.barEdge == nil {
++                if !viewport.systemTools {
+                 focusButton.glassOrb()
+                     .padding(.trailing, 10)
+                     .padding(.bottom, 10)
+--- a/DuoReader/PaperTools.swift
++++ b/DuoReader/PaperTools.swift
+@@ -55,6 +55,12 @@
+     }
+ }
+ 
++enum PaperHintAdmission {
++    static func canStart(introduced: Bool, seen: Bool) -> Bool {
++        !introduced && !seen
++    }
++}
++
+ // A tap in the lower margin also works for readers who cannot hold a press.
+ struct PaperMargin: View {
+     let id: String
+@@ -62,6 +68,8 @@
+     var availableWidth: CGFloat = 88
+     let reveal: () -> Void
+     @AppStorage("reader.marginHint.v1") private var introduced = false
++    // Keep the first mounted hint distinct from the legacy dismissal/gesture flag.
++    @AppStorage("reader.marginHintSeen.v1") private var seenBefore = false
+     @State private var hint = false
+     @Environment(\.accessibilityReduceMotion) private var reduced
+     var body: some View {
+@@ -83,11 +91,14 @@
+                     .foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 9)
+                     .background(Color(red: 0.055, green: 0.16, blue: 0.18).opacity(0.93), in: Capsule())
+                     .allowsHitTesting(false).accessibilityHidden(true)
++                    .onAppear { seenBefore = true }
+             }
+         }
+         .task {
+-            guard !introduced else { return }
++            guard PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
+             do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
++            // Another reader or gesture can complete the first introduction during the delay.
++            guard !Task.isCancelled, PaperHintAdmission.canStart(introduced: introduced, seen: seenBefore) else { return }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.2)) { hint = true }
+             do { try await Task.sleep(for: .milliseconds(2900)) } catch { return }
+             withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { hint = false }
+--- a/DuoReader/ParallelReading.swift
++++ b/DuoReader/ParallelReading.swift
+@@ -18,6 +18,34 @@
+         return tracks
+     }
+ }
++
++// PARALLEL_MEDIA_POLICY_BEGIN
++// The dedicated recorded track has its own authorization, not a shared
++// speaker request or an implicit right to resume after route loss.
++struct ParallelPlaybackIntent {
++    enum Admission: Equatable { case start, wait(UUID), invalid }
++    private var volume = LampVolumeIntent()
++    private(set) var track: String?
++
++    mutating func begin(track id: String, volume level: Float) -> Admission {
++        cancel()
++        guard level.isFinite, level >= 0 else { return .invalid }
++        track = id
++        if level == 0 { return .wait(volume.arm()) }
++        return .start
++    }
++
++    mutating func consume(_ ticket: UUID, track id: String, volume level: Float, playing: Bool) -> Bool {
++        guard track == id else { return false }
++        return volume.consume(ticket, volume: level, playing: playing)
++    }
++
++    mutating func cancel() {
++        volume.cancel()
++        track = nil
++    }
++}
++// PARALLEL_MEDIA_POLICY_END
+ 
+ @MainActor
+ private final class PassagePlayer: ObservableObject {
+@@ -29,6 +57,10 @@
+     @Published private(set) var error = ""
+     private let audio = StudioPlayer()
+     private var duration = 0.0
++    private var mediaActive = false
++    private var volumeObservation: NSKeyValueObservation?
++    private var mediaIntent = ParallelPlaybackIntent()
++    private let waitingNotice = "媒体音量为零，调高后开始共读"
+ 
+     func load() async {
+         guard tracks.isEmpty else { return }
+@@ -41,8 +73,8 @@
+     }
+ 
+     func select(_ track: NarrationTrack) {
++        pause()
+         audio.stop(reset: true)
+-        playing = false
+         current = track
+         fraction = 0
+         second = false
+@@ -51,10 +83,21 @@
+         if duration <= track.cue { error = "这段录音暂不可用，请切换语言或声音" }
+     }
+ 
++    private func releaseMedia() {
++        mediaIntent.cancel()
++        volumeObservation?.invalidate()
++        volumeObservation = nil
++        guard mediaActive else { return }
++        mediaActive = false
++        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
++    }
++
+     func pause() {
+-        guard playing else { return }
++        // Revoke pending authorization even if no clip has started.
++        playing = false
+         audio.stop(reset: false)
+-        playing = false
++        releaseMedia()
++        if error == waitingNotice { error = "" }
+     }
+ 
+     func jump(_ toSecond: Bool) {
+@@ -73,21 +116,70 @@
+         if playing { pause(); return }
+         if fraction >= 1 { jump(false) }
+         playing = true
++        readyForMedia(track)
++    }
++
++    private func readyForMedia(_ track: NarrationTrack) {
++        guard playing, current?.id == track.id else { return }
++        let session = AVAudioSession.sharedInstance()
++        if !mediaActive {
++            do {
++                try session.setCategory(.playback, mode: .spokenAudio)
++                try session.setActive(true)
++                mediaActive = true
++            } catch {
++                playing = false
++                releaseMedia()
++                error = "暂时无法使用媒体声音，请稍后重试"
++                return
++            }
++        }
++        let admission = mediaIntent.begin(track: track.id, volume: session.outputVolume)
++        volumeObservation?.invalidate()
++        volumeObservation = nil
++        switch admission {
++        case .invalid:
++            playing = false
++            releaseMedia()
++            error = "暂时无法使用媒体声音，请稍后重试"
++        case .start:
++            startAudio(track)
++        case let .wait(ticket):
++            error = waitingNotice
++            let trackID = track.id
++            volumeObservation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] _, _ in
++                Task { @MainActor [weak self] in
++                    guard let self, self.mediaActive, self.volumeObservation != nil,
++                          let selected = self.current, selected.id == trackID,
++                          self.mediaIntent.consume(ticket, track: trackID,
++                              volume: AVAudioSession.sharedInstance().outputVolume,
++                              playing: self.playing) else { return }
++                    // Re-read the current level, never trust a queued KVO value.
++                    self.readyForMedia(selected)
++                }
++            }
++        }
++    }
++
++    private func startAudio(_ track: NarrationTrack) {
++        guard playing, mediaActive, current?.id == track.id, mediaIntent.track == track.id else { return }
+         error = ""
+         do {
+             try audio.start(track.audio, speed: 1, progress: { [weak self] progress in
+-                guard let self else { return }
++                guard let self, self.playing, self.mediaIntent.track == track.id else { return }
+                 self.fraction = min(progress, 0.9999)
+                 self.second = progress * self.duration >= track.cue
+             }, completion: { [weak self] ok in
+-                guard let self else { return }
++                guard let self, self.playing, self.mediaIntent.track == track.id else { return }
+                 self.playing = false
++                self.releaseMedia()
+                 if ok { self.fraction = 1; self.second = true }
+                 else { self.error = "播放中断，请重试" }
+             })
+         } catch {
+             playing = false
+-            self.error = "无法播放这段录音"
++            releaseMedia()
++            error = "无法播放这段录音"
+         }
+     }
+ }
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -510,6 +510,7 @@
+     let paragraphs: [String]
+     let wordHeadings: [Int:Int]
+     private let source: CollectionPassages.Source
++    private let chapterSource: ChapterSnapshotProvenance?
+ 
+     static func open(_ source: CollectionPassages.Source) throws -> Self {
+         let url = source.file
+@@ -524,7 +525,12 @@
+         guard digest == source.digest else { throw ImportedBook.Failure.invalid }
+         try Task.checkCancellation()
+         let parsed = try ImportedBook.openSnapshot(bytes, named: url)
+-        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source)
++        try Task.checkCancellation()
++        let chapterSource = ChapterSnapshotProvenance.bind(parsed.chapterProvenance,
++            verifiedDigest: digest, expectedDigest: source.digest, sourceRevision: source.revision,
++            paragraphCount: parsed.paragraphs.count)
++        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source,
++                    chapterSource: chapterSource)
+     }
+ 
+     func capture(_ index: Int, key: String, quote: String, terms: [String],
+@@ -560,6 +566,19 @@
+         return hash.finalize().map { String(format: "%02x", $0) }.joined() == source.digest
+     }
+ 
++    /// Worker-only, read-only lookup: a real renderer must separately prove
++    /// complete visible original UTF-16 ranges, uninterrupted dwell and
++    /// genuine forward chapter end. An identity from this snapshot alone
++    /// can never produce a local extract, model request or reading change.
++    func chapterAvailability(at paragraph: Int, key: String,
++                             currentURL: URL) -> ChapterSnapshotProvenance.Availability {
++        guard key.utf8.elementsEqual(source.key.utf8), currentURL == source.file,
++              !Task.isCancelled else { return .sourceUnavailable }
++        guard let chapterSource else { return .noVerifiedChapter }
++        let current = matchesFile(currentURL) && !Task.isCancelled
++        return chapterSource.availability(at: paragraph, currentSourceMatches: current)
++    }
++
+     func belongs(to key: String) -> Bool { source.key == key }
+ }
+ 
+@@ -585,6 +604,17 @@
+                           _ closing: Bool, _ current: Bool) -> Int? {
+         guard active, idle, !closing, current else { return nil }
+         return anchor
++    }
++
++    // A double tap belongs to the actual tapped row, never the nearest
++    // reading/progress anchor. Require that exact row in the stable viewport.
++    static func annotationTarget(_ tapped: Int, rows: [Int: CGRect], viewport: CGRect,
++                                 em: CGFloat, active: Bool, idle: Bool,
++                                 blocked: Bool, current: Bool) -> Int? {
++        let visible = anchor(rows, viewport, tapped, em: em)
++        guard let target = candidate(visible, active, idle, blocked, current),
++              target == tapped else { return nil }
++        return target
+     }
+ }
+ // End visible reading
+@@ -683,6 +713,19 @@
+         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+     }
+     @State private var visibleTools = false
++    private func openAnnotation(_ index: Int) {
++        guard paragraphs.indices.contains(index) else { return }
++        let em = appearance.scaled(snapshot?.wordHeadings[index] == 1 ? headingEm : paragraphEm)
++        let current = snapshot?.belongs(to: volume.storageKey) == true &&
++            reading.paragraphCount == paragraphs.count &&
++            store.index.volumes.contains(where: { $0.id == volume.id && $0.file == volume.file })
++        guard let target = VisibleReading.annotationTarget(index, rows: rowBounds, viewport: readingBounds,
++                    em: em, active: readerScene == .active, idle: isStill,
++                    blocked: failed || closing || visibleTools || annotation != nil || lamp != nil ||
++                        showReadingSettings || settingsAnchor != nil, current: current) else { return }
++        annotation = PageAddress(book: volume.storageKey, page: target)
++    }
++
+     private func openReadingSettings() {
+         guard !closing, lamp == nil, annotation == nil, !showReadingSettings else { return }
+         let anchor = requestedParagraph ?? readingAnchor ?? reading.page
+@@ -720,9 +763,7 @@
+                                     .lineSpacing(6)
+                                     .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+                                     .accessibilityIdentifier("owned-ink-\(i)")
+-                                    .onTapGesture(count: 2) {
+-                                        annotation = PageAddress(book: volume.storageKey, page: i)
+-                                    }
++                                    .onTapGesture(count: 2) { openAnnotation(i) }
+                                     .background {
+                                         GeometryReader { proxy in
+                                             Color.clear.preference(key: ParagraphFrames.self,
+--- a/DuoReader/ReaderScreen.swift
++++ b/DuoReader/ReaderScreen.swift
+@@ -548,6 +548,17 @@
+         mode = requested
+     }
+ 
++    // The dedicated notes entry opens the existing editor at the current
++    // reading anchor. Internal Atlas tabs still just switch the shared pane.
++    private func enterComparisonNotes() {
++        guard viewport.layout.spread, record.continuous != true,
++              writingPage == nil, book.pages.indices.contains(record.page) else { return }
++        let anchor = PageAddress(book: book.storageKey, page: record.page)
++        tappedQuote = nil
++        enter(.notes)
++        writingPage = anchor
++    }
++
+     @ViewBuilder private func readingActions(_ window: ReadingWindow) -> some View {
+             dockItem("list.bullet", "目录") {
+                 pendingPage = record.page
+@@ -557,7 +568,7 @@
+             dockItem("person.text.rectangle", "设置") { showAppearance = true }
+                 .accessibilityLabel("阅读设置").accessibilityIdentifier("reading-appearance")
+             if window.spread {
+-                dockItem("note.text", "笔记") { enter(.notes) }
++                dockItem("note.text", "笔记") { enterComparisonNotes() }
+                     .accessibilityLabel("对照笔记")
+                     .accessibilityIdentifier("compare-notes")
+                 dockItem("sparkles", "星图") { enter(.atlas) }
+--- a/DuoReader/ReadingNote.swift
++++ b/DuoReader/ReadingNote.swift
+@@ -1,4 +1,12 @@
+ import SwiftUI
++
++// The service-desk quiet preference and system Reduce Motion have equal
++// authority over decorative annotation and Atlas motion. Neither changes data.
++enum StudyMotionPolicy {
++    static func suppress(systemReduced: Bool, quiet: Bool) -> Bool {
++        systemReduced || quiet
++    }
++}
+ 
+ struct ReadingNote: View {
+     let title: String
+@@ -11,7 +19,11 @@
+     @State private var starred: Bool
+     @State private var confirmRemoval = false
+     @Environment(\.dismiss) private var dismiss
+-    @Environment(\.accessibilityReduceMotion) private var reduced
++    @Environment(\.accessibilityReduceMotion) private var deviceReduced
++    @AppStorage("desk.quiet") private var quietDesk = false
++    private var reduced: Bool {
++        StudyMotionPolicy.suppress(systemReduced: deviceReduced, quiet: quietDesk)
++    }
+     private let existing: Bool
+     private let onClose: (() -> Void)?
+ 
+@@ -60,7 +72,7 @@
+                             if starred {
+                                 Image(systemName: "sparkles").foregroundStyle(AtlasInk.gold)
+                                     .offset(x: 6, y: -12)
+-                                    .transition(.scale.combined(with: .opacity))
++                                    .transition(reduced ? .identity : .scale.combined(with: .opacity))
+                             }
+                         }
+                     Button {
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -1,6 +1,16 @@
+ import SwiftUI
+ import MetalKit
+ import CoreText
++
++// Fixed-page decoration summarizes position and marked important notes,
++// not pages read. It never changes a reading record.
++enum FixedTrailCaption {
++    static func value(page: Int, count: Int, annotations: [Int: ReadingAnnotation]) -> String {
++        guard count > 0, (0..<count).contains(page) else { return "" }
++        let marks = annotations.filter { $0.key >= 0 && $0.key <= page && $0.value.important }.count
++        return "阅读位置 \(100 * (page + 1) / count)%   ·   至此重点 \(marks) 处"
++    }
++}
+ 
+ // 圆柱卷曲与抓角倾斜参考 harism/android-pagecurl 的公开原理，
+ // 共享顶点、双面打印和深度遮挡用原生 Metal 实现。
+@@ -450,7 +460,6 @@
+     // Draw only inside surplus space. Larger text must never yield a line
+     // to the chapter ornament or change the pagination of a printed leaf.
+     private func readingTrail(_ page: Int, accent: Color) -> some View {
+-        let marks = annotations.filter { $0.key <= page }.count
+         let names = book.text.subjects.filter { book.pages[page].contains($0) }.prefix(3)
+         return VStack(alignment: .leading, spacing: 8) {
+             Text(names.joined(separator: "   ·   ")).font(.caption).tracking(1).lineLimit(1)
+@@ -472,7 +481,7 @@
+                 }
+                 ctx.stroke(line, with: .color(accent.opacity(0.3)), lineWidth: 0.8)
+             }.frame(height: 24)
+-            Text("本书进度 \(100 * (page + 1) / max(1, book.pages.count))%   ·   已标记 \(marks) 处")
++            Text(FixedTrailCaption.value(page: page, count: book.pages.count, annotations: annotations))
+                 .font(.caption2.monospacedDigit())
+         }
+         .foregroundStyle(accent.opacity(0.78))
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -30,6 +30,9 @@
+     @State private var partnerIndex: Int?
+     @State private var showCard = false
+     @State private var showIndex = false
++    @State private var topicSourceChoice: AtlasTopicSourceRoute?
++    @State private var topicSourceRecheck = UUID()
++    @State private var topicSourceCheckScheduled = false
+     @State private var topicFilter: String?
+     @State private var trail = [AtlasFocus]()
+     private let closeLeaf: (() -> Void)?
+@@ -74,8 +77,7 @@
+ 
+     private var individual: Bool { sources.count == 1 }
+     private var hasUnseen: Bool {
+-        guard individual, let source = sources.first else { return false }
+-        return source.record.seen.count < source.text.pages.count
++        KnowledgeMap.offersWholeBook(sources)
+     }
+     private var title: String {
+         if individual { return sources.first?.title ?? "" }
+@@ -203,6 +205,23 @@
+                 showIndex = false
+             }
+         }
++        .sheet(item: $topicSourceChoice, onDismiss: {
++            if !topicSourceCheckScheduled { topicSourceRecheck = UUID() }
++            topicSourceCheckScheduled = false
++        }) { request in
++            AtlasTopicSources(route: request) { address in
++                defer {
++                    topicSourceCheckScheduled = true
++                    topicSourceRecheck = UUID()
++                    topicSourceChoice = nil
++                }
++                guard tab == .sky, graph.topics.indices.contains(selection),
++                      let next = request.resolve(address, in: graph.topics[selection], root: topicFilter)
++                else { return }
++                partnerIndex = nil
++                offset = next
++            }
++        }
+         .sheet(item: $editing) { draft in
+             let hit = draft.hit
+             ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix("owned.") ? "段" : "页",
+@@ -302,7 +321,7 @@
+                 VStack(alignment: .leading, spacing: 4) {
+                     Text(companion != nil && tab == .notes ? "对照笔记" : "知识星图").font(.system(size: 24, weight: .semibold, design: .serif))
+                         .accessibilityIdentifier("atlas-title")
+-                    Text(evidence == nil ? "\(title)  ·  \(whole ? "全书" : "已翻阅") \(graph.passages.count) 页" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
++                    Text(evidence == nil ? "\(title)  ·  \(graph.scopeCaption(sources, whole: whole))" : "\(title)  ·  已翻阅原句 \(graph.passages.count) 条")
+                         .foregroundStyle(palette.silver).font(.caption).lineLimit(1)
+                         .accessibilityIdentifier("atlas-scope")
+                 }
+@@ -440,6 +459,18 @@
+                     }.accessibilityLabel("下一处").accessibilityIdentifier("atlas-next")
+                 }
+             }
++            if citationStore != nil,
++               let request = AtlasTopicSourceRoute(topic: topic, root: topicFilter, selected: hit.address) {
++                Button {
++                    topicSourceCheckScheduled = false
++                    topicSourceChoice = request
++                } label: {
++                    Label("按书选择出处", systemImage: "books.vertical")
++                        .font(.subheadline).frame(minHeight: 44)
++                }
++                .foregroundStyle(palette.ice)
++                .accessibilityIdentifier("atlas-topic-sources")
++            }
+             checkedTopic(topic.name, [hit]) {
+                 if hit.priority(for: topic.name) >= 2 { personal(hit, compact: true) }
+                 sourceTitle(hit)
+@@ -448,6 +479,7 @@
+                     .accessibilityIdentifier("atlas-topic-quote")
+                 actions(hit, quote, subject: topic.name)
+             }
++            .id(topicSourceRecheck)
+         }
+         .padding(.horizontal, 16).padding(.vertical, 10)
+         .background(palette.text.opacity(0.055), in: RoundedRectangle(cornerRadius: 20))
+@@ -615,6 +647,47 @@
+ }
+ 
+ 
++// Only book identity and original page/paragraph numbers appear in this
++// sheet. The selected quote still renders through checkedTopic on return.
++private struct AtlasTopicSources: View {
++    let route: AtlasTopicSourceRoute
++    let choose: (PageAddress) -> Void
++    @Environment(\.dismiss) private var dismiss
++
++    var body: some View {
++        NavigationStack {
++            List {
++                ForEach(route.books) { book in
++                    Section(book.label) {
++                        ForEach(book.entries) { entry in
++                            Button { choose(entry.address) } label: {
++                                HStack {
++                                    Text(entry.label)
++                                    Spacer()
++                                    if entry.address == route.selected {
++                                        Image(systemName: "checkmark")
++                                            .accessibilityHidden(true)
++                                    }
++                                }
++                                .frame(minHeight: 44).contentShape(Rectangle())
++                            }
++                            .accessibilityAddTraits(entry.address == route.selected ? .isSelected : [])
++                            .accessibilityIdentifier(entry.accessibilityID)
++                        }
++                    }
++                }
++            }
++            .navigationTitle("选择主题出处")
++            .navigationBarTitleDisplayMode(.inline)
++            .toolbar {
++                ToolbarItem(placement: .cancellationAction) {
++                    Button("取消") { dismiss() }.accessibilityIdentifier("atlas-topic-sources-close")
++                }
++            }
++        }
++    }
++}
++
+ private struct TopicDirectory: View {
+     let topics: [KnowledgeMap.Topic]
+     let store: CollectionStore?

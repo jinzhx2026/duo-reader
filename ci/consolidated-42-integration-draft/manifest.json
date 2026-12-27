@@ -1,0 +1,162 @@
+{
+  "actualBaseline": "78e94919ff2500b96f36e271248faf99b0763621",
+  "actualBaselineTree": "6d0a2ebc1246d6cae466db487b587b5fe17bb7c0",
+  "actualIntegratedCompile": false,
+  "actualIntegratedUI": false,
+  "changedPaths": 14,
+  "finalMap": {
+    "DuoReader/ArchiveFileCheck.swift": "da16708792f6deaa9a0f917ca13d86b0f911ea8850e9bb34274e5c304f75fbbd",
+    "DuoReader/ArchiveRecoveryPlan.swift": "e7eb4bba593b66d440fd4dd7ea153756126852410b93e208d46eb638270cc43f",
+    "DuoReader/AtlasCard.swift": "9c4bd43f801ef2334327060da8a38797f26e57c176c597f23bcefc0ad70fc737",
+    "DuoReader/AtlasTopicCheck.swift": "1bbd911e25520b68e2eeb5b11fd6515fccf06b6130897030baca7fa3247feb9d",
+    "DuoReader/AtlasTopicSourceRoute.swift": "e112b90e40396883738dd8a840056617ee68ead42f8d3ef8f79473b40bd6cca2",
+    "DuoReader/ChapterSnapshotProvenance.swift": "8726f42a9b9b771f98666673e3a1638a0979a214f9efb880967deb5ad9220983",
+    "DuoReader/ChapterSuggestions.swift": "6e72849c5d8dd0e43623c5fe0d159c261a73b3be10f1c7ac01e7678a64e19715",
+    "DuoReader/CitationBrowser.swift": "66fe7f5508d2c2786c38542d4cfc84dc9249a48a7838a84e1aa1633eca52bba8",
+    "DuoReader/CitationDecision.swift": "6fd059294b00efd81b91eec284b3109e99372fbb02a55ac1326d1563e4a709b9",
+    "DuoReader/CollectionPassages.swift": "6df6cc1f17643bb267c7ae6a97af240bb0fcfcb95b8abed325df3e850e99e3c0",
+    "DuoReader/CollectionStore.swift": "cb54b3a40b0799377b746f8453479863174908dd888cff0434eba6209fac4d41",
+    "DuoReader/Constellation.swift": "51921aba203258d55654a348e300331ed36e49f8d420c8e41b42e86b45e00c77",
+    "DuoReader/ContinuousReader.swift": "b457289f3fe1c0f7e5afcbaac1e07c77eab3c0512ba16db127d4952dd72c6757",
+    "DuoReader/EPUBChapterProvenance.swift": "7039d013e44bb8f8a54ff85a496ddf409084911c79c4681b885dd88764e94f1b",
+    "DuoReader/GroupDraftPolicy.swift": "475a8d2c521472de1473fa00dd32318c2a93e9f68288e12a6755d2218822aad2",
+    "DuoReader/GroupEditor.swift": "e2d7f3d432bae2c884aa520f91976dcefa7401cf42fe6e082557233073298a37",
+    "DuoReader/ImportListening.swift": "d8f51821a3f93afcf1d366c678346f1272455ddf5ded83c66cdc1a297c5067ae",
+    "DuoReader/ImportedBook.swift": "160c170de3b04af29d4973af9b025677ac737a592aae5028678f635f21d44e03",
+    "DuoReader/KnowledgeMap.swift": "65d156751d99000f1974a4a358f49aeb005dcaa1629d2cd4636d4a5f2342f7f8",
+    "DuoReader/LampSettings.swift": "e5198ef70aea4133968a1df469faf0996f57fcf2eeffc541795c4222bfc24136",
+    "DuoReader/LeafReveal.swift": "948860d9f7c396f939a62922d15288ca45f869d22b05f796177e919996be7993",
+    "DuoReader/LibraryThreshold.swift": "36c22612419ed867089b042d3ece7b4892f36d850487d67966f5ef4c848057fb",
+    "DuoReader/LibraryView.swift": "41123808dd93f635581b386c58ab7f727fdb03e8f1d2c82da339281dacbd40c3",
+    "DuoReader/ListeningIntent.swift": "3631bc8cbf8dd88b14a99d3d00a6d928ab78a1ed5371c67ea6a34904e5a1027e",
+    "DuoReader/LocalInsightRequest.swift": "3edca6c801edd1fc136851c8bc84672f039e01864bd285bf4642b2132a114212",
+    "DuoReader/OwnedReadingAppearance.swift": "9e207478a21b06cda3102fe110722a10eb70083b22cbf7028d729268c3f6f57a",
+    "DuoReader/PaperTools.swift": "eda15c4ff424950f7c1de4e32a7ba389d2ca416d7fafac31af51864be0be18a0",
+    "DuoReader/ParallelReading.swift": "4339e3a8f694630ae874eb69855206fed5f9eeb30aa01ce93ed4e2e8a96cf477",
+    "DuoReader/PassageIndex.swift": "96bb584a44f0559ed1a71ba9458a7aee437e261c13b4eb59c48d45ee717b452e",
+    "DuoReader/PersonalShelf.swift": "53d208bbe85929ad1572a2c0387c4c14c0cda4df57a0b04a27c609b3267131b6",
+    "DuoReader/ProgressPreviewDisplay.swift": "f64a4c31281886d0b8eec8c97f3110bafb7cde2c6ec649d8c3378b7a3e57a5ac",
+    "DuoReader/ReaderLayout.swift": "66208d475a9026081367d4d42053dd44bdd6356cf8a0c23991e8eac11e33ac06",
+    "DuoReader/ReaderScreen.swift": "edb3a5fad3830855c2f16d9b8d5de132fba20ad0ea471f30ffdf8a81c0b38aa3",
+    "DuoReader/ReadingLamp.swift": "a3ce55fb5a9d114f7dadff285f9264b157e3749366995b0c81ec3c3bd93f9e34",
+    "DuoReader/ReadingNote.swift": "1e09ad63c9bde7b28c5544e0ba9beb859ccfa22a2038226128bcefb034fb6727",
+    "DuoReader/ReadingRecord.swift": "fc424bc90574359a1409df849e05f15ae5d63d7d0f93aa2b6a9ead172435e5f6",
+    "DuoReader/ReadingWindow.swift": "a78144cebaa679d306019b0982c1e9ab8091953b5beb45d47d1c2b15c43658ff",
+    "DuoReader/SourcePolicy.swift": "e981c99667f4945fb9ddca412e7e9672f5bae62579072ee56ec86f4fa640a3ae",
+    "DuoReader/SpreadReader.swift": "5b29b8eea056e4f0fa2cb6a8b7473de66eb6ef347a53cf7f6ea55e9026421292",
+    "DuoReader/StarAtlas.swift": "a783338bd893861c1df7ac42bdf47c90023ac0cea47325abc50ed191eb7c7386",
+    "DuoReader/StudioPlayer.swift": "00b0a2c2dbb45043142927b1db26e065cb199afa640816cfd05ebab1ef34f8cb",
+    "DuoReaderUITests/DrawerTests.swift": "5b09597bbaacfa6331a6ce3a4d77a9e7acfa372ce986aeaf0508c3cdbdd21935"
+  },
+  "finalMapSHA256": "3304e1f18cef9161511df6362efb50b56ddfdf0320ee99ab963505a006c86583",
+  "formalBase": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "formalMerge": false,
+  "independentSourceMaps": {
+    "a02": "cd3c8fb3484e096e80addd13103289b5bbcc73d54b1e420d736c4d55f809d5f7",
+    "a06": "f30753ca175c671a3f477bc0df8dc176b9b10e2b588b23a67c6388130a4a5ec8",
+    "d01-a05": "5e0534990a345aa8e33aaaba1cd7f297fab10137adbf46e76d617621c1451aab",
+    "e01-e06": "e3f634f2f2825e505e84fe20f743098cc573ea62ba90ad22104da056eef7da46",
+    "e02-e05": "5e862604f56df3f1db491bcd67fe6f3f14bdee80d5824e9ae9abf491480cb0d3",
+    "e05-f05": "befde8e943323664f82f98db274db8d03b45637ef175266a3ff71ba12a399717",
+    "group37": "68bd283e77b108a645af3f1999307c82685f76625d74ab6616aef5e66034de11",
+    "group39-a": "1afdd74549c79f2edd94e0afd8d3b87869a4a3e7de77fc9bb9b1790c93a54544",
+    "group39-b": "8d5e82f8e8d502c9fc6a303e1135139400726e8dce8e87e08975e608794e48e2"
+  },
+  "newAuditedPaths": [
+    "DuoReader/AtlasTopicSourceRoute.swift",
+    "DuoReader/ChapterSnapshotProvenance.swift",
+    "DuoReader/Constellation.swift",
+    "DuoReader/KnowledgeMap.swift",
+    "DuoReader/LibraryThreshold.swift",
+    "DuoReader/ReadingNote.swift"
+  ],
+  "newFiles": [
+    "DuoReader/AtlasTopicSourceRoute.swift",
+    "DuoReader/ChapterSnapshotProvenance.swift"
+  ],
+  "overlapPairs": {
+    "DuoReader/KnowledgeMap.swift": "e02-e05",
+    "DuoReader/LibraryView.swift": "d01-a05",
+    "DuoReader/PersonalShelf.swift": "e01-e06",
+    "DuoReader/StarAtlas.swift": "e05-f05"
+  },
+  "pathCount": 42,
+  "priorActualMap": "29ff3025ee7fa8f480c8257e0d1c27defbd748b84c8053aa3f7c4a730beb8d3f",
+  "recipeBaseSHA256": {
+    "DuoReader/AtlasTopicSourceRoute.swift": null,
+    "DuoReader/ChapterSnapshotProvenance.swift": null,
+    "DuoReader/Constellation.swift": "82de31894d8485ed5a3233729e8e9b06df1595b25513901e26a24ff94ab06b71",
+    "DuoReader/KnowledgeMap.swift": "ad7b7358975323ad6112708fa11fbe97949d771b8bdad82bba44912d4732dfa1",
+    "DuoReader/LampSettings.swift": "5da9baea3de96b7fffbec278d5d47ddeabfba6224f9ac9b2503ddd3e0e84d0ce",
+    "DuoReader/LibraryThreshold.swift": "35cc12bf53e408274ca85ea8effac6373e81863e6a317a6e6f9e377ba0dc962b",
+    "DuoReader/LibraryView.swift": "dfbc91f6fa49eec80b72b771e502cf536d856b9d7b7d6d147930c454606825bc",
+    "DuoReader/PaperTools.swift": "c41520a086601fdf4e093d54c8b34255c8a84765ac4bb23a0135482bd3d5f9ed",
+    "DuoReader/ParallelReading.swift": "265d8da43fb25f5109faec6b59367850bc9ca6946dcb08804bc495017622cec5",
+    "DuoReader/PersonalShelf.swift": "088dab4d780cef788362bfbc9e12480e4d0e6d4f4919b47258c79eeb8bb57059",
+    "DuoReader/ReaderScreen.swift": "0a15a1036836b55a3dc5cb0a2e9c6a5e1bd3817b12302615e7de412ae2174b91",
+    "DuoReader/ReadingNote.swift": "bc8a7fe3eb4caa108e9a8f0dc2818859003b50e5828af8f2fec06bb8324a633a",
+    "DuoReader/SpreadReader.swift": "14046b24fbcd0c716b7aa4d2153794264bc651f52a9d88bce7163b3f40c33cde",
+    "DuoReader/StarAtlas.swift": "a6f1fc07f7839655db301d9bcb3fb523e3c2f76070dfe9e5be7f07872c5276e9"
+  },
+  "recipePostSHA256": {
+    "DuoReader/AtlasTopicSourceRoute.swift": "e112b90e40396883738dd8a840056617ee68ead42f8d3ef8f79473b40bd6cca2",
+    "DuoReader/ChapterSnapshotProvenance.swift": "8726f42a9b9b771f98666673e3a1638a0979a214f9efb880967deb5ad9220983",
+    "DuoReader/Constellation.swift": "51921aba203258d55654a348e300331ed36e49f8d420c8e41b42e86b45e00c77",
+    "DuoReader/KnowledgeMap.swift": "65d156751d99000f1974a4a358f49aeb005dcaa1629d2cd4636d4a5f2342f7f8",
+    "DuoReader/LampSettings.swift": "e5198ef70aea4133968a1df469faf0996f57fcf2eeffc541795c4222bfc24136",
+    "DuoReader/LibraryThreshold.swift": "36c22612419ed867089b042d3ece7b4892f36d850487d67966f5ef4c848057fb",
+    "DuoReader/LibraryView.swift": "41123808dd93f635581b386c58ab7f727fdb03e8f1d2c82da339281dacbd40c3",
+    "DuoReader/PaperTools.swift": "eda15c4ff424950f7c1de4e32a7ba389d2ca416d7fafac31af51864be0be18a0",
+    "DuoReader/ParallelReading.swift": "4339e3a8f694630ae874eb69855206fed5f9eeb30aa01ce93ed4e2e8a96cf477",
+    "DuoReader/PersonalShelf.swift": "53d208bbe85929ad1572a2c0387c4c14c0cda4df57a0b04a27c609b3267131b6",
+    "DuoReader/ReaderScreen.swift": "edb3a5fad3830855c2f16d9b8d5de132fba20ad0ea471f30ffdf8a81c0b38aa3",
+    "DuoReader/ReadingNote.swift": "1e09ad63c9bde7b28c5544e0ba9beb859ccfa22a2038226128bcefb034fb6727",
+    "DuoReader/SpreadReader.swift": "5b29b8eea056e4f0fa2cb6a8b7473de66eb6ef347a53cf7f6ea55e9026421292",
+    "DuoReader/StarAtlas.swift": "a783338bd893861c1df7ac42bdf47c90023ac0cea47325abc50ed191eb7c7386"
+  },
+  "recipeSHA256": "b27ca584c741daeb2dcf94cf2a819b81d254b091569adf564d7ea85bbafb335a",
+  "sourceFreeze": "cf3206349d34e259220dfa3bb4ac1e086d347f37",
+  "sourceOnly": true,
+  "sourceSemanticChecks": [
+    "E02 literal quote and E05 scope blocks exact",
+    "F05 exact address route independent of caption/quote",
+    "A08/E04 note initializer/save/editor unchanged",
+    "A02 tool margin interface unchanged",
+    "E04 quiet, A06 brightness and C listening remain separate"
+  ],
+  "sourceTree": "e61215d78d92afebf598718eccf4c262669ae2e3",
+  "tripleForwardAndReverseOrders": [
+    [
+      "E02",
+      "E05",
+      "F05"
+    ],
+    [
+      "E02",
+      "F05",
+      "E05"
+    ],
+    [
+      "E05",
+      "E02",
+      "F05"
+    ],
+    [
+      "E05",
+      "F05",
+      "E02"
+    ],
+    [
+      "F05",
+      "E02",
+      "E05"
+    ],
+    [
+      "F05",
+      "E05",
+      "E02"
+    ]
+  ],
+  "unchangedPriorPaths": 28,
+  "version": "CONSOLIDATED-42-FUTURE-SOURCE-1"
+}
