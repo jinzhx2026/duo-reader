@@ -1,0 +1,69 @@
+name: PDF host-only owned cleanup synthetic V2
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-owned-cleanup-synthetic-v2.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: >-
+      github.event_name == 'push' && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.event.head_commit.message == 'PDF host-only owned cleanup synthetic V2 [duo-pdf-owned-cleanup-synthetic-v2]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact frozen fixture on already installed Darwin Python
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export GIT_TERMINAL_PROMPT=0
+          test "$(uname -s)" = Darwin
+          work=$(mktemp -d "${RUNNER_TEMP:?}/pdf-host-synthetic.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir "$work/repo"
+          cd "$work/repo"
+          git init -q
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA" > "$work/quiet" 2>&1
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD >> "$work/quiet" 2>&1
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" -eq 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = e611ac83567361cc713351716e11713c859e56e3
+          test "$(git rev-parse HEAD~1^{tree})" = 718b2e058aa988b8c3df972d4f71282595de4e6c
+          test "$(git rev-parse HEAD~4)" = ce12f81912c90d424b3aafeb327432d38e18fcd9
+          test "$(git rev-parse HEAD~4^{tree})" = f8fff408cf191d05e4f6bdd475d10175afbb331f
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t.github/workflows/duo-pdf-owned-cleanup-synthetic-v2.yml')"
+          dir=ci/pdf-owned-cleanup-synthetic-v2
+          git ls-tree -r HEAD -- "$dir" | cmp -s - <(git ls-tree -r ce12f81912c90d424b3aafeb327432d38e18fcd9 -- "$dir")
+          shasum -a 256 -c > "$work/quiet" <<'PINS'
+          75969534020fdd13f44b6e0590724025052de64439c3b62b6c5ea3ab436a05dd  ci/pdf-owned-cleanup-synthetic-v2/supervisor.py
+          e280a5000571ee8d3d81c2783c4a2ace5f1131260b4ba6cc162fcdf925342868  ci/pdf-owned-cleanup-synthetic-v2/test_supervisor.py
+          bc53f0fba84d9338229bbf2ac411ce4506b3232d3a56bb1f5c8ec6a06e9388f4  ci/pdf-owned-cleanup-synthetic-v2/README.md
+          PINS
+          command -v python3 > "$work/quiet"
+          printf '%s\n' 'PDF HOST SYNTHETIC SCOPE OK'
+          cd "$dir"
+          result=0
+          for case in \
+            test_exact_natural_status_and_pipe \
+            test_term_then_owned_kill_with_inherited_pipe_proof \
+            test_leader_exit_fail_closed \
+            test_no_ack_or_wrong_nonce_never_signal \
+            test_unsupported_early_no_spawn \
+            test_wrong_pid_group_session_unknown_ownership_all_reject \
+            test_unrelated_controlled_python_child_untouched \
+            test_no_dynamic_workload_and_budget_is_bounded
+          do
+            if PYTHONPATH= PYTHONHOME= python3 -I -B -c 'import os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module="test_supervisor", argv=["synthetic", "Supervisor."+sys.argv[1]])' "$case" > "$work/quiet" 2>&1; then
+              printf 'PDF HOST SYNTHETIC %s PASS\n' "$case"
+            else
+              printf 'PDF HOST SYNTHETIC %s FAIL\n' "$case"
+              result=1
+            fi
+          done
+          test "$result" -eq 0
