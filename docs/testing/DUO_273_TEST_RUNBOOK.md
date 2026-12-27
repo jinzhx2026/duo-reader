@@ -4,9 +4,11 @@
 
 ## 0. 接手执行顺序（2026-12-27）
 
-**接续检查点（17:05，UTC+8）。** [Duo V4 52079329458](https://github.com/jinzhx2026/duo-reader/actions/runs/52079329458) 已认证同一专用 27.3 模拟器三查询（查前身份 → 显示 → 查后身份，共 11.301 秒）：主屏 1398×2034 亮、副屏 2007×2853 灭；原 `bootstatus` 180 秒超时仍记失败，只读例外不等同 App 就绪。首个 [原生铰链 + 同机三查询 52082831624](https://github.com/jinzhx2026/duo-reader/actions/runs/52082831624) 无步骤、无产物，未分配 Mac，尚未执行。保留[原生入口](../../ci/duo-pose-coredevice-bracketed-outer-draft/README.md)，留到适当单一免费窗口：真正通过 App bootstatus、实际 0°→180°→0° 与原有稳定检查，再按各真实姿态核对显示，不因未分配而降级或放宽测试。
+**接续检查点（17:35，UTC+8）。** [Duo 原生铰链重新分配 52086811882](https://github.com/jinzhx2026/duo-reader/actions/runs/52086811882)（`5c8082da487cced482b415d69932ca1a70025f5a`）实际获得 Mac，27.3、创机与 boot 命令通过；真实 `bootstatus` 180 秒超时，未到构建、XCTest 或折展，严格清理确认。前次 52082831624 无步骤、未分配；不要混为一谈。[只读 V4 52079329458](https://github.com/jinzhx2026/duo-reader/actions/runs/52079329458) 对同一 Duo 前后身份及主屏亮/副屏灭关联仍有效，但不能代替真实 App 的启动门槛。备用 [极小应用启动诊断](../../ci/duo-post-timeout-app-capability-draft/README.md)尚为源候选：只在确认同机就绪检查确切超时后，独立观察合成应用安装、唯一 PID 和自身前台回调，不放宽原生折展门槛。勿重复投同一旧用例或宣称折展通过。
 
-[普通机主屏能力 V2 52080874354](https://github.com/jinzhx2026/duo-reader/actions/runs/52080874354) 已官方补齐精确 27.3，成功建机启动并定位主屏；设备当前方向返回 `unknown`，虽有明确非平放方向及原生主屏信息，旧门槛按未知阻断，未发生录制。**当前唯一** [V3 52084658768](https://github.com/jinzhx2026/duo-reader/actions/runs/52084658768)（提交 `9a40e310ed789c34e805f8b41a14964b6806146c`）实际获 Mac、执行中。只认这一实测结构并保留 `unknown`，额外核对原生主屏；原同机前后身份与 15 秒测试不变，不预设可录。成功也只验证普通机主屏技术能力，不替代 EPUB／Duo 原片。
+[普通 iPhone 录屏 V3 52084658768](https://github.com/jinzhx2026/duo-reader/actions/runs/52084658768) 已确认同一 27.3 模拟器／主屏，真实录制正常结束、独立解码和清理通过；命令报告约 18 秒，未改变的 HEVC 原片却只有 1 帧（约 0.067 秒）。不是完整可验收录像；命令结束后收到的启动字样不证明当时见到首帧。当前唯一 [真实运动／静止对照 52088834707](https://github.com/jinzhx2026/duo-reader/actions/runs/52088834707)（`cfdfc7ea564aa31e569d84f4178c4a1fd4ef8e6d`）已获免费 Mac、执行中。按[独立入口](../../ci/coredevice-motion-control-outer-draft/README.md)核同一主屏和实时录制状态、实际动作、未经修改的原始帧与覆盖时长，不能把进程报告当成首帧。不是 EPUB、Duo 或产品验收。
+
+正式合入前另看[候选组合与发布门槛](DUO_273_CANDIDATE_INTEGRATION_GATES.md)。最小两路径通过的编译不覆盖更大的候选组合；组合后重新核编译与各真实界面，不批量合入。
 
 [E06 章身份宿主 52082058963](https://github.com/jinzhx2026/duo-reader/actions/runs/52082058963) 旧／新 Swift 两份独立二进制实际运行通过：复现字节不同但看起来等价的章节身份被误当成同一项，最小候选按精确字节区分。不得据此宣布真实章末界面、视觉或正式合入。
 
