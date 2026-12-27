@@ -193,3 +193,8 @@ A03 修订新分配 [51999533524](https://github.com/jinzhx2026/duo-reader/actio
 - [Duo V3进程专项52098603758](https://github.com/jinzhx2026/duo-reader/actions/runs/52098603758) 官方ZIP、实际发出密文和独立D09认证。新独立云机实际准确Duo runtime缺失后官方安装完成，建机/boot后真实bootstatus -b 在原180秒时限返回0，严格清理通过。此用例仅限真实超时，按原约束在bootstatus成功后主动停止；未进行后续设备清单、CoreDevice、应用/宿主C/PID观察或铰链/画面，不能据此宣称前台或产品通过；也不外推下次必成功。已准备真实Duo原铰链专项独立重分配，维持原bootstatus成功、真实姿态/AX/双身份门槛。
 - 原组合V2未获分配，间隔本次实际Duo后，独立重新分配入口 `38062c60` 根4/4真实浅克隆1024、旧512/256拒绝、单独余量负例及继承执行器回归；历史祖先不删除，源码与schema2/60/40m/82/2/16保持。当前唯一 [组合V2实际完整编译52099995241](https://github.com/jinzhx2026/duo-reader/actions/runs/52099995241) 激活 `79523b11180041ffaadcdb7b52a444a700226812`，已实际获取免费云Mac执行，待认证编译结果。不存在第二实际Mac。
 - F04深1024独立现有Swift宿主 `b23d2ba2` 根3/3真实浅克隆和短深度失败，D06旧真实系统拒绝基线深1024 `0910dde4` 根4/4同源及新父精确生成；边界严格、原30m/60m、原私有回执和实际源码不变，未实际执行，非新D06源码权限证据。F02现有余量够，不盲目改。继续免费、无降版/main/IPA/公开原证据。
+
+## 2026-12-27 19:32 CST · 选定36正式编译通过；真实Duo铰链重新排队
+
+- [组合V2完整编译52099995241](https://github.com/jinzhx2026/duo-reader/actions/runs/52099995241) 在精确激活 `79523b11180041ffaadcdb7b52a444a700226812` 实际完成，官方作业成功并通过精确私有回执独立认证。结果 complete-selected36-app-share-xct-compile-only；actualAppCompile=true, actualNativeTest=false。完整131路径锁定、35 App+1 XCTest改动，DuoReader 82、BookShare 2、DuoReaderUITests 16 源及四个真实 arm64 二进制。仅实际 Xcode 编译，不是功能、UI、录屏或真机验收；不重跑同编译。F02/F03实际Files迁移、F04实际宿主、D06实际OS及E06真实渲染继续分别核验。
+- [Duo真实铰链专项52102096538](https://github.com/jinzhx2026/duo-reader/actions/runs/52102096538) 独立激活 `060547bb93bb52d2521624c4003e72bc08e4cf23`，19:32 已排队，当前唯一共享免费云Mac任务。外层 `6b7c98f2` 真实1024浅历史4/4、512/256/64拒绝；严格同原真实bootstatus、运行时/Metal/build、实际原姿态setter/getter与AX、同UID显示身份和严格清理，维持66分钟，不因前次独立启动成功放宽。非产品/录屏/物理验证。独立代理同时推进F02/F04、E06布局和D06权限负例；无第二云Mac、付费/降版/main/IPA/公开原始证据。
