@@ -1,0 +1,52 @@
+--- a/DuoReader/ReadingLamp.swift
++++ b/DuoReader/ReadingLamp.swift
+@@ -38,11 +38,16 @@
+     private let queue = DispatchQueue(label: "com.jin.duoreader.voice", qos: .userInitiated)
+     private var synth: AVSpeechSynthesizer?
+     private var current: AVSpeechUtterance?
++    private var currentRequest: LampRequest?
+     private var reply: ((NSRange?, String?) -> Void)?
+ 
+-    func stop() {
++    // The shared preview and reader must not clear another request.
++    func stop(_ request: LampRequest?) {
++        guard let request else { return }
+         queue.async { [self] in
++            guard currentRequest === request else { return }
+             current = nil
++            currentRequest = nil
+             reply = nil
+             synth?.stopSpeaking(at: .immediate)
+         }
+@@ -139,6 +144,7 @@
+             let tier = ["标准", "增强", "优质"][Self.grade(voice)]
+             selectedVoice("\(voice.name) · \(voice.language) · \(tier)")
+             current = item
++            currentRequest = request
+             reply = update
+             speaker.speak(item)
+         }
+@@ -157,6 +163,7 @@
+             guard let self,
+                   let action = LampSpeechTerminal.take(utterance, current: &self.current, reply: &self.reply)
+             else { return }
++            self.currentRequest = nil
+             action(nil, error)
+         }
+     }
+@@ -287,12 +294,13 @@
+ 
+     func stop() {
+         notice = ""
+-        active?.cancel()
++        let request = active
++        request?.cancel()
+         active = nil
+         playing = false
+         highlight = nil
+         studio.stop(reset: false)
+-        speaker.stop()
++        speaker.stop(request)
+         releaseMedia()
+     }
+ 
