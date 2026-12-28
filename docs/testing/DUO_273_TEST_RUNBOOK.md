@@ -4,6 +4,10 @@
 
 ## 0. 接手执行顺序
 
+**2026-12-28 13:05（UTC+8）两台实际获机后的终态。** [Duo 启动 52227554694](https://github.com/jinzhx2026/duo-reader/actions/runs/52227554694)在同台云 Mac 上查到 27.3 运行时未预装，随后实际补装并确认列出 Duo；启动超时、清理严格确认。现有摘要未细分启动哪个子阶段，不是获机前取消，不声称已经启动、进 App 或验折展。此前 [Metal 52226806271](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)在另一台 Mac 同机按需补装后，合成着色器编译和链接已实测通过；下一台仍须检查，不可跨机借用结果。签名构建与仅封面折回原片仍待。
+
+[DOCX 分层 52227107965](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965)实际获机，Swift 前端、导入 XCTest 与基础 XCUI 类型通过；历史和更名两份测试源码均出现编译诊断。下一步隔离共同错误，不推断 DOCX 解析或阅读恢复故障。字号恢复补丁已固定；完整同一句、归架与原生折展仍分开走实际录屏验收。
+
 **2026-12-28 11:32（UTC+8）并行作业终态。** [Duo Metal](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053771)与 [DOCX XCTest V3](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053773)均在 11:10:51 分配前取消、Runner 0、零步骤；不是编译失败，不代表 27.3 不支持。两条均未原样重投。辅线 [E01 导入笔记](https://github.com/jinzhx2026/duo-reader/actions/runs/52215364966)在 Ubuntu 实际编译并运行 Swift 断言通过，适用于独立来源完整性及陈旧编辑保护候选，不等于正式 UI 或合入。EPUB 字号需要补上现有草案缺的 22→24；恢复时不滚动，原片复核 24、22、24 三处的首个完整可读句。
 
 **2026-12-28 11:05（UTC+8）主辅线同时排队。** [Duo Metal](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053771)与 [DOCX XCTest V3](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053773)均是标准免费公有云 Mac，绑定同一测试提交 `a0b73d52`、两条独立作业。复核时两项均无 Runner、零步骤，未执行；不追加同类任务。Metal 只核准确 27.3 SDK 下合成着色器编译/链接；DOCX 只核 XCTest 实际类型检查。即使通过也不是签名构建、实际导入、Duo 启动或原片。另有 [F05 Linux Swift 实测](https://github.com/jinzhx2026/duo-reader/actions/runs/52211048277)，未合入 iOS。

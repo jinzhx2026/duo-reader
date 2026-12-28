@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 13:05（UTC+8）两台实际获机后的终态。** [Duo 启动 52227554694](https://github.com/jinzhx2026/duo-reader/actions/runs/52227554694)在同台云 Mac 上查到 27.3 运行时未预装，随后实际补装并确认列出 Duo；启动超时、清理严格确认。现有摘要未细分启动哪个子阶段，不是获机前取消，不声称已经启动、进 App 或验折展。此前 [Metal 52226806271](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)在另一台 Mac 同机按需补装后，合成着色器编译和链接已实测通过；下一台仍须检查，不可跨机借用结果。签名构建与仅封面折回原片仍待。
+
+[DOCX 分层 52227107965](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965)实际获机，Swift 前端、导入 XCTest 与基础 XCUI 类型通过；历史和更名两份测试源码均出现编译诊断。下一步隔离共同错误，不推断 DOCX 解析或阅读恢复故障。字号恢复补丁已固定；完整同一句、归架与原生折展仍分开走实际录屏验收。
+
+
 **2026-12-28 12:07（UTC+8）同一句与并行续申请。** 已对照 12:00 独立简报，补存 [EPUB 24→22→24 生成测试草案](../../ci/epub-font-restore-review-draft/README.md)；在隔离环境从精确源重新生成，源码测试 2/2 与补丁正反应用通过。正式只点一次「放大字号」，无补偿滚动；独立原片核三个时点完整首句，未进行原生。
 
 [E06/E01 Apple 环境](https://github.com/jinzhx2026/duo-reader/actions/runs/52219816659)于 12:05:52 未获机、零步骤；[C 听书终止逻辑](https://github.com/jinzhx2026/duo-reader/actions/runs/52221511212)则确实通过 Linux Swift 编译和合成测试，不证明真实取消或首声。[Duo Metal 补申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810124)与 [DOCX XCTest 补申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810089)均按新的要求于 12:07 进入免费公有云队列，绑定同一精确测试提交 `c90d11ea`。获机前取消及时续申请；已获机而编译或测试失败，按实际阶段诊断。每条同时只留一个标准免费作业，不触碰 main、不发布原片。
