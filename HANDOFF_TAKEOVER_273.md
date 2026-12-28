@@ -1,6 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
 
+## 当前接手检查点 · 2026-12-29 03:35（UTC+8）
+
+- **听书精确组合源门槛。** [独立只读组合校验器](ci/c-audio-exact-composition-draft/README.md) 锁定两项既有补丁和完整 stock/terminal/C-only/实际组合后像，双顺序及逆向逐字节恢复；Linux 实跑正例和8项拒绝对照。Duo 的重读/设置停止实际实验与此前取消专项分别保留。候选公开 didCancel 观察475.316ms，非 C checker 强制条件；实际出声、连续原片、正式两类同次验收仍不通过。普通 iPhone 对照 52365034944 attempt2/job161975715454 初查仍排队，不重复派发。
+- **F03 ABA 请求代次。** 上轮 V1 的 A→B→A 合并视图更新未取消旧任务时，同字节可能让旧请求发布。现有 [V2独立休眠增量](ci/f03-query-generation-v2-draft/README.md) 原子保存 raw/trim 后字节与有效输入代次，精确 V1→V2→V1→stock；22/22 源与合成检查通过（包含未取消旧 A 成功/报错拒绝、trim等价、清空、修订/重试），未改正式 App，真实 TextField/IME/SwiftUI 时序未验。保护门槛与原测试队列不变。
+
 ## 当前接手检查点 · 2026-12-29 03:05（UTC+8）
 
 - **另组听书实验已取得实际前后对照。** [基线 52355397955](https://github.com/jinzhx2026/duo-reader/actions/runs/52355397955/attempts/2) 第二次尝试 job161942913951，`ff769fb8b39fdbfbdb586e1b002937664f2e975d`，Duo 27.3 24C64。整页完成后打开设置见完成标志清除，重读实际选择末句，XCTest exit 65。独立候选 [52360663553](https://github.com/jinzhx2026/duo-reader/actions/runs/52360663553) job161951493041，`89940748f3e41a8d182af20fafae7dbeedd156fc`，同版真实 Duo：闲置打开设置后完成标志保留，手动重读提交首句；播放中再次打开设置停止当前播放。XCTest exit 0，独立门槛明确 PASS。两次均为 `codex/audio-completed-settings-273` 独立实验；保留首轮失败记录，不合入实验分支，先核对与正式基线及取消恢复修订的组合源码和签名。候选原片日志：1938 帧、最大间隔约 46.847 秒、音轨 0；不验收首声或连续画面。

@@ -1,0 +1,25 @@
+{
+  "source": "DuoReader/PassageSearchView.swift",
+  "stock_git_blob": "2e9f80a5354621488313e0a4a752d48925250f76",
+  "v1_recipe_git_blob": "e89f08cc6e5537c5a843992f607e43eebb42728f",
+  "v1_git_blob": "e5f1297861150108e46379fb59f92656eff56ebd",
+  "v2_git_blob": "9d82d413d41eecf51918c7a808ad6fc4296282d4",
+  "replacements": [
+    [
+      "    @State private var queryUTF8: [UInt8] = []",
+      "    @State private var input = QueryInput()"
+    ],
+    [
+      "    private struct Request: Equatable {\n        let revision: Int\n        let attempt: Int\n        let phraseUTF8: [UInt8]\n    }",
+      "    private struct QueryInput {\n        var rawUTF8: [UInt8] = []\n        var phraseUTF8: [UInt8] = []\n        var generation = UUID()\n    }\n    private struct Request: Equatable {\n        let revision: Int\n        let attempt: Int\n        let generation: UUID\n        let phraseUTF8: [UInt8]\n    }"
+    ],
+    [
+      "    private var query: Binding<String> {\n        Binding(get: { String(decoding: queryUTF8, as: UTF8.self) },\n                set: { queryUTF8 = Array($0.utf8) })\n    }\n    private var request: Request {\n        let term = String(decoding: queryUTF8, as: UTF8.self)\n            .trimmingCharacters(in: .whitespacesAndNewlines)\n        return Request(revision: store.revision, attempt: attempt, phraseUTF8: Array(term.utf8))\n    }",
+      "    private var query: Binding<String> {\n        Binding(get: { String(decoding: input.rawUTF8, as: UTF8.self) },\n                set: { value in\n                    let raw = Array(value.utf8)\n                    let current = input\n                    guard raw != current.rawUTF8 else { return }\n                    let phrase = Array(value.trimmingCharacters(in: .whitespacesAndNewlines).utf8)\n                    input = QueryInput(rawUTF8: raw, phraseUTF8: phrase,\n                                       generation: phrase == current.phraseUTF8 ? current.generation : UUID())\n                })\n    }\n    private var request: Request {\n        let current = input\n        return Request(revision: store.revision, attempt: attempt, generation: current.generation,\n                       phraseUTF8: current.phraseUTF8)\n    }"
+    ],
+    [
+      "                try await Task.sleep(for: .milliseconds(250))\n                guard self.request == request else { return }",
+      "                try await Task.sleep(for: .milliseconds(250))\n                try Task.checkCancellation()\n                guard self.request == request else { return }"
+    ]
+  ]
+}
