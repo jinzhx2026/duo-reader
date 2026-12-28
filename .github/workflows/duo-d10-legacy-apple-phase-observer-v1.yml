@@ -1,0 +1,203 @@
+name: D10 legacy Apple bundle and SDK phases only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-d10-legacy-apple-phase-observer-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'b23be77b394acfa547f78755457b13b362b39451' &&
+      github.event.head_commit.message == 'Locate D10 Apple eligibility phase [duo-d10-legacy-apple-phase-observer-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Read public source history
+        timeout-minutes: 3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1024
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Observe eligibility gates without compiling
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          trap 'printf "%s\n" "D10 APPLE OBSERVATION OUTER BLOCKED" >&3' ERR
+          export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
+          parent='b23be77b394acfa547f78755457b13b362b39451'
+          out='.github/workflows/duo-d10-legacy-apple-phase-observer-v1.yml'
+          prefix='ci/d10-legacy-wire-apple-host'
+          test -z "${RUNNER_DEBUG:-}"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --count HEAD)" -eq 1024
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t%s' "$out")"
+          test "$(git ls-tree HEAD -- "$out" | cut -d ' ' -f1)" = 100644
+          freeze='1c2cb476627082c96101b56bd905eea2a624eee2'
+          git merge-base --is-ancestor "$freeze" "$parent"
+          test "$(git rev-parse "$freeze:$prefix")" = "$(git rev-parse "HEAD:$prefix")"
+          test "$(git rev-parse "$parent:$prefix")" = "$(git rev-parse "HEAD:$prefix")"
+          test "$(git ls-tree -r --name-only HEAD -- "$prefix" | wc -l | tr -d ' ')" -eq 8
+          test "$(git ls-tree -r HEAD -- "$prefix" | grep -c '^100644 blob ')" -eq 8
+          test "$(shasum -a 256 "$prefix/STANDALONE_D10.py" | cut -d ' ' -f1)" = 0fcc07e3b2a146175ba980c1695ccd847cc9fd18d4643d2857e7ac37ef2f9036
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          python3 -I -B -O - "$prefix" "$RUNNER_TEMP" >&3 <<'D10_PHASE_OBSERVER_PY'
+          """Dormant controller only. Inputs are exact public-source assembly; run on Apple only."""
+          import hashlib,os,platform,selectors,stat,subprocess,sys,tempfile,time
+          from pathlib import Path
+          
+          PINS={
+           "Index.swift":"c46c449707a3d24b32d74b269501b563a4e4aa05edfefa4915dfb72e5a4f3da7",
+           "CatalogLanguage.swift":"c9d0843d5018ef78156339563c28dfb32cd5310b16428f118d057f0de19ad3a6",
+           "DuoReader/ArchiveFileCheck.swift":"da16708792f6deaa9a0f917ca13d86b0f911ea8850e9bb34274e5c304f75fbbd",
+           "ArchiveRecoveryPlan.swift":"b8d303ffe703e917f9d58e131605a837054ea66ac86b884e83141af6969fc61f",
+           "ArchivePlanChecks.swift":"63f0b0831475e24f578e084f1c994e2ab1a281dfc0064f2b69c168fed786ba1d",
+           "Harbor.txt":"6d97c23a7da31503ece1749e3d25700cfb6f2b945820502de4eda78330412e17",
+           "PocketOrbit.epub":"c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+          }
+          def need(ok):
+              if not ok: raise ValueError("scope")
+          def physical(value):
+              raw=Path(value)
+              need(".." not in raw.parts)
+              path=raw if raw.is_absolute() else Path.cwd()/raw
+              need(path==path.resolve(strict=True))
+              return path
+          def owned_dir(path, mode=None):
+              info=path.lstat()
+              need(stat.S_ISDIR(info.st_mode) and info.st_uid==os.geteuid()
+                   and (stat.S_IMODE(info.st_mode)==mode if mode is not None else not info.st_mode&0o022))
+              return info.st_dev,info.st_ino,info.st_uid,info.st_mode
+          def snapshot(root,leaf,digest,*,identity=False):
+              flags=os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC
+              parts=leaf.split("/")
+              fd=os.open(root,flags|os.O_DIRECTORY)
+              try:
+                  for part in parts[:-1]:
+                      nxt=os.open(part,flags|os.O_DIRECTORY,dir_fd=fd)
+                      os.close(fd);fd=nxt
+                  with os.fdopen(os.open(parts[-1],flags|os.O_NONBLOCK,dir_fd=fd),"rb") as f:
+                      before=os.fstat(f.fileno())
+                      def stamp(v):
+                          return v.st_dev,v.st_ino,v.st_mode,v.st_nlink,v.st_size,v.st_mtime_ns,v.st_ctime_ns
+                      need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and 0<before.st_size<=262144)
+                      data=f.read(before.st_size+1)
+                      need(len(data)==before.st_size and stamp(before)==stamp(os.fstat(f.fileno()))
+                           ==stamp(os.stat(parts[-1],dir_fd=fd,follow_symlinks=False)))
+                      need(hashlib.sha256(data).hexdigest()==digest)
+                      return (data,stamp(before)) if identity else data
+              finally: os.close(fd)
+          def bounded(argv,limit,deadline,env,cwd,cap):
+              end=min(deadline,time.monotonic()+limit)
+              need(time.monotonic()<end)
+              child=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE,env=env,cwd=cwd)
+              try:
+                  with selectors.DefaultSelector() as watch:
+                      watch.register(child.stdout,selectors.EVENT_READ,cap)
+                      watch.register(child.stderr,selectors.EVENT_READ,0)
+                      out=bytearray()
+                      while watch.get_map():
+                          left=end-time.monotonic();need(left>0)
+                          ready=watch.select(left);need(ready)
+                          for key,_ in ready:
+                              if child.poll() not in (None,0): raise ValueError("child")
+                              remaining=key.data-len(out) if key.fileobj is child.stdout else 0
+                              data=os.read(key.fd,remaining+1)
+                              need(len(data)<=remaining)
+                              if not data: watch.unregister(key.fileobj)
+                              elif key.fileobj is child.stdout: out.extend(data)
+                      left=end-time.monotonic();need(left>0 and child.wait(timeout=left)==0)
+                  return bytes(out)
+              finally:
+                  child.stdout.close(); child.stderr.close()
+                  if child.poll() is None:
+                      # Direct owned child only; never signal a group or infer descendants gone.
+                      child.kill()
+                      try: child.wait(timeout=min(2,max(.001,deadline-time.monotonic())))
+                      except subprocess.TimeoutExpired: pass
+          PHASES=("SOURCE","SELECT_COMMAND","BUNDLE","BUILD_VERSION","SDK_QUERY","SDK_CANONICAL",
+                  "SDK_VERSION","SWIFT_QUERY","CONTAINMENT")
+          phase="SOURCE"
+          def main(root,temp):
+              global phase
+              os.umask(0o077)
+              source_identity=owned_dir(root)
+              need(os.environ.get("GITHUB_REF")=="refs/heads/codex/shelf-atlas-273" and
+                   os.environ.get("GITHUB_REPOSITORY")=="jinzhx2026/duo-reader" and
+                   os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted" and
+                   platform.system()=="Darwin" and platform.machine()=="arm64" and
+                   temp.is_dir() and temp==physical(os.environ["RUNNER_TEMP"]))
+              temp_identity=owned_dir(temp)
+              deadline=time.monotonic()+180
+              directory=tempfile.mkdtemp(prefix="duo-d10-legacy-",dir=temp)
+              private=physical(directory)
+              private_identity=owned_dir(private,0o700)
+              def lease():
+                  need(owned_dir(temp)==temp_identity and owned_dir(private,0o700)==private_identity)
+              # Private scratch deliberately retained; no descendant cleanup assertion.
+              env={"PATH":"/usr/bin:/bin","HOME":directory,"TMPDIR":directory,"LANG":"C","LC_ALL":"C"}
+              for leaf,digest in PINS.items():
+                  target=private/Path(leaf).name
+                  with target.open("xb") as f: f.write(snapshot(root,leaf,digest))
+              need(owned_dir(root)==source_identity)
+              lease()
+              print("D10 LEGACY SOURCE VERIFIED",flush=True)
+              phase="SELECT_COMMAND"
+              dev=Path(bounded(["/usr/bin/xcode-select","-p"],8,deadline,env,directory,4096).decode().strip()).resolve(strict=True)
+              phase="BUNDLE"
+              need(dev.parent.name=="Contents" and dev.parent.parent.suffix==".app")
+              # Diagnostic only; preserve stripped selector and never select from this variable.
+              inherited=os.environ.get("DEVELOPER_DIR")
+              origin="UNSET"
+              if inherited is not None:
+                  try:
+                      provider=Path(inherited)
+                      origin=("MATCH" if provider.is_absolute() and provider.resolve(strict=True)==dev
+                              else "DIFFERENT_OR_UNRESOLVED")
+                  except (OSError,RuntimeError,ValueError):
+                      origin="DIFFERENT_OR_UNRESOLVED"
+              print("D10 APPLE PROVIDER "+origin,flush=True)
+              env["DEVELOPER_DIR"]=str(dev)
+              phase="BUILD_VERSION"
+              need(bounded([str(dev/"usr/bin/xcodebuild"),"-version"],12,deadline,env,directory,128)
+                   ==b"Xcode 27.3\nBuild version 27C47\n")
+              phase="SDK_QUERY"
+              sdk=Path(bounded(["/usr/bin/xcrun","--sdk","macosx","--show-sdk-path"],12,deadline,env,directory,4096).decode().strip()).resolve(strict=True)
+              phase="SDK_CANONICAL"
+              sdks=(dev/"Platforms/MacOSX.platform/Developer/SDKs").resolve(strict=True)
+              canonical_sdk=(sdks/"MacOSX.sdk").resolve(strict=True)
+              phase="SDK_VERSION"
+              need(bounded(["/usr/bin/xcrun","--sdk","macosx","--show-sdk-version"],12,deadline,env,directory,32)
+                   ==b"27.3\n")
+              phase="SWIFT_QUERY"
+              swift=Path(bounded(["/usr/bin/xcrun","--sdk","macosx","--find","swiftc"],12,deadline,env,directory,4096).decode().strip()).resolve(strict=True)
+              phase="CONTAINMENT"
+              tools=(dev/"Toolchains/XcodeDefault.xctoolchain/usr/bin").resolve(strict=True)
+              need(sdks.is_relative_to(dev) and canonical_sdk.parent==sdks and sdk==canonical_sdk and sdk.is_dir()
+                   and tools.is_relative_to(dev) and swift.parent==tools and swift.is_file())
+              print("D10 APPLE OBSERVATION COMPLETE",flush=True)
+          if __name__=="__main__":
+              try:
+                  need(len(sys.argv)==3)
+                  main(*(physical(a) for a in sys.argv[1:]))
+              except Exception:
+                  print("D10 APPLE OBSERVATION BLOCKED "+(phase if phase in PHASES else "SOURCE"),flush=True)
+                  raise SystemExit(1)
+          D10_PHASE_OBSERVER_PY
