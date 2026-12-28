@@ -1,0 +1,41 @@
+diff --git a/DuoReader/AtlasCard.swift b/DuoReader/AtlasCard.swift
+--- a/DuoReader/AtlasCard.swift
++++ b/DuoReader/AtlasCard.swift
+@@ -79,6 +79,7 @@
+ 
+     var body: some View {
+         let scheduled = request.pending
++        let observedAvailabilityTicket = request.availabilityTicket
+         NavigationStack {
+             ScrollView {
+                 VStack(alignment: .leading, spacing: 16) {
+@@ -124,6 +125,11 @@
+         }
+         .environment(\.colorScheme, .light)
+         .onChange(of: consent) { _, _ in request.invalidate() }
++        // React only to readiness changes observed in this view update.
++        // This is not a continuous model-availability monitor.
++        .onChange(of: blocked == nil) { _, available in
++            request.observeAvailability(available, for: observedAvailabilityTicket)
++        }
+         .onChange(of: pair) { _, _ in request.invalidate(); sourceUnavailable = false }
+         .onChange(of: phase) { _, value in if value != .active { request.invalidate() } }
+         .onDisappear { request.invalidate() }
+diff --git a/DuoReader/LocalInsightRequest.swift b/DuoReader/LocalInsightRequest.swift
+--- a/DuoReader/LocalInsightRequest.swift
++++ b/DuoReader/LocalInsightRequest.swift
+@@ -119,6 +119,14 @@
+               context.available, context.active, !context.cancelled else { return }
+         pending = Ticket(id: UUID(), consent: consent, pair: context.pair)
+     }
++    var availabilityTicket: Ticket? { pending ?? presentation?.ticket }
++    // A readiness loss observed by the card discards only its captured
++    // answer/ticket. Recovery is not another user request, and an old
++    // observation cannot clear a newer explicit request.
++    mutating func observeAvailability(_ available: Bool, for observed: Ticket?) {
++        guard !available, let observed, availabilityTicket == observed else { return }
++        invalidate()
++    }
+     mutating func invalidate() { pending = nil; presentation = nil }
+     private func matches(_ ticket: Ticket, _ context: Context) -> Bool {
+         context.consent == ticket.consent && context.pair == ticket.pair &&
