@@ -1,0 +1,85 @@
+name: Exact E02 XcodeGen source diagnostic only
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e02-xcodegen-source-diagnostic-v1.yml]
+permissions:
+  contents: read
+jobs:
+  source-diagnostic:
+    if: >-
+      ${{ github.repository == 'jinzhx2026/duo-reader'
+          && github.event.repository.private == false && github.event.deleted == false
+          && github.event.forced == false && github.run_attempt == '1'
+          && github.event.before == '1cb3f3a3adabc40d4673681fe33a99b92338d3b9'
+          && github.event.head_commit.message == 'Diagnose exact E02 XcodeGen source bootstrap' }}
+    runs-on: xcode-27
+    timeout-minutes: 5
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    steps:
+      - name: Diagnose exact original source bootstrap without XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C
+          base=568b90b2d6da719e215a4ddd68103bb761a08443
+          parent=a01648d8c6e8fac6775910182d32fce3e2a82903
+          wf=.github/workflows/duo-e02-xcodegen-local-generation-v1.yml
+          pkg=ci/e02-xcodegen-local-generation-draft
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home" "$tmp/input" "$tmp/work"
+          phase=SOURCE
+          exec 3>&1 >"$tmp/outer.log" 2>&1
+          trap 'printf "E02_XCODEGEN_%s_BLOCKED\n" "$phase" >&3' ERR
+          phase=HOST
+          test "$(uname -s)" = Darwin
+          test -x /usr/bin/git
+          /usr/bin/git --version >/dev/null
+          git() { /usr/bin/git "$@"; }
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0
+          phase=GIT_FETCH
+          git init -q "$tmp/origin"
+          cd "$tmp/origin"
+          git -c credential.helper= fetch -q --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          phase=ACTIVATION
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P FETCH_HEAD)" = 1cb3f3a3adabc40d4673681fe33a99b92338d3b9
+          test "$(git show -s --format=%s FETCH_HEAD)" = 'Diagnose exact E02 XcodeGen source bootstrap'
+          test "$(git diff-tree -r --no-commit-id --name-status 1cb3f3a3adabc40d4673681fe33a99b92338d3b9 FETCH_HEAD)" = "$(printf 'A\t%s' .github/workflows/duo-e02-xcodegen-source-diagnostic-v1.yml)"
+          phase=GIT_FETCH
+          git -c credential.helper= fetch -q --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git 2174682aeb5406af24aa063425baa93255a521a6
+          phase=ANCESTRY
+          test "$(git rev-parse FETCH_HEAD)" = 2174682aeb5406af24aa063425baa93255a521a6
+          test "$(git show -s --format=%P FETCH_HEAD)" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = 1c8a04cef32df71b2eeff70672c29f5942119414
+          test "$(git show -s --format=%P "$parent")" = "$base"
+          test "$(git show -s --format=%s FETCH_HEAD)" = 'Verify exact E02 local XcodeGen generation'
+          phase=SCOPE
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$wf")"
+          files=(README.md guard.py local-package-compile/make_spec.py local-package-compile/pbx_gate.py local-package-compile/test_pbx.py local-package-compile/trace.py)
+          test "$(git diff-tree -r --no-commit-id --name-status "$base" "$parent")" = "$(for f in "${files[@]}"; do printf 'A\t%s/%s\n' "$pkg" "$f"; done)"
+          phase=HASHES
+          mkdir "$tmp/input/local-package-compile"
+          for f in "${files[@]}"; do git show "FETCH_HEAD:$pkg/$f" > "$tmp/input/$f"; done
+          cd "$tmp/input"
+          /usr/bin/shasum -a 256 -c <<'SHA'
+          24a5633a6941c25b531fd0eb37a6009422afc58c5e05dc21fad6048935e0ad9a  README.md
+          88685f04aef2f7a75511fe7ef8d8d2ed8dc5518130435b9f9b7421041e1dce5c  guard.py
+          ddf1c5d2328a75785c27167381d7ad0435d4e90ed33b5b047b8ee5d45aa26f3a  local-package-compile/make_spec.py
+          00c9692f4a72eacbe2c347084135060cfd25881c2d34bd2de88b7c281ad6fa49  local-package-compile/pbx_gate.py
+          05d696c3b6b7e9d30a5e091bbfe32374ee978c611a37dbdbd187437f9739835a  local-package-compile/test_pbx.py
+          6d59218bcb3c83c493a57f59e56e591009160235d4723cb2b814adcad3235f79  local-package-compile/trace.py
+          SHA
+          phase=PYTHON
+          python3 -B local-package-compile/test_pbx.py
+          phase=SNAPSHOTS
+          git -C "$tmp/origin" branch snapshot "$base"
+          for n in control variant; do
+            git -c protocol.file.allow=always clone -q --depth=1 --branch snapshot "file://$tmp/origin" "$tmp/$n"
+            test "$(git -C "$tmp/$n" rev-parse HEAD)" = "$base"
+          done
+          printf 'E02_XCODEGEN_EXACT_SOURCE_OK\n' >&3
