@@ -17,8 +17,8 @@ def reject(name, events):
 reject("observed-cancel-then-finish", red)
 real = red[:next(i for i,e in enumerate(red) if e["stage"] == "finished")]
 green = deepcopy(real)
-for stage in "reset retryTap request selected submitted didStart range close".split():
-    g = 9 if stage == "reset" else 0 if stage in ("retryTap","close") else 11
+for stage in "reset cancel retryTap request selected submitted didStart range cancel close".split():
+    g = 9 if stage == "reset" or (stage == "cancel" and green[-1]["stage"] == "reset") else 0 if stage in ("retryTap","close") else 11
     green.append(dict(ns=green[-1]["ns"]+1000000, stage=stage, speaker=5 if g else 0,
                       generation=g, quality=0 if stage in ("selected","submitted") else -1, edge="mark", span=0))
 report(green)
@@ -30,12 +30,23 @@ for stage in ["submitted","didCancel","range"]:
     reject("duplicate-"+stage,green+[next(e for e in green if e["stage"]==stage)])
 for field,new in [("quality",1),("generation",9)]:
     bad=deepcopy(green)
-    bad[-4][field]=new
+    bad[-5][field]=new
     reject("wrong-"+field,bad)
 bad=deepcopy(green)
-bad[-2],bad[-3]=bad[-3],bad[-2]
+bad[-3],bad[-4]=bad[-4],bad[-3]
 reject("range-before-start",bad)
 src=patch(Path("DuoReader/ReadingLamp.swift").read_text())
 assert src.count("let accepted = synthesizer.stopSpeaking") == 1
 assert src.count("LampSpeechTerminal.take(") == 1
 print("candidate instrumentation seam OK")
+
+late = dict(green[-2], stage="didCancel", ns=green[-1]["ns"]+60_000_000)
+cancel_pair(green+[late])
+for key,value in [("speaker",6),("generation",9),("generation",12),("stage","finished"),
+                  ("stage","reset"),("stage","submitted"),("ns",green[-1]["ns"]+1_000_000_001)]:
+    reject("late-"+key+str(value),green+[dict(late, **{key:value})])
+reject("double late",green+[late,late])
+reject("before close",green[:-1]+[dict(late,ns=green[-2]["ns"]),green[-1]])
+reject("without cancellation",green[:-2]+[green[-1],late])
+reject("without close",green[:-1]+[late])
+reject("old finished before close",green[:-1]+[dict(late,stage="finished",generation=9),green[-1]])

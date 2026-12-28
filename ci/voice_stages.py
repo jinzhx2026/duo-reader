@@ -194,14 +194,31 @@ def cancel_pair(events):
     require(kinds.count("retryTap") == 1 and kinds.index("reset") < kinds.index("retryTap"))
     require([e["generation"] for e in events[kinds.index("retryTap"):] if e["stage"] == "request"] == [second])
     require(kinds.count("close") == 1 and not ids("stopRejected") and not ids("timeout"))
-    require(ids("didCancel") == [first])
+    # The delegate records raw callbacks even after stopForExit has
+    # invalidated the active generation. Never consume that as a reset.
+    require(first > 0 and second > 0 and not ids("finished"))
+    require(ids("cancel") == [first, second])
+    close = kinds.index("close")
+    end = events[close]
+    tail = events[close+1:]
+    require(len(tail) <= 1)
+    if tail:
+        late = tail[0]
+        require(late["stage"] == "didCancel" and late["generation"] == second)
+        require(0 < late["ns"] - end["ns"] <= 1_000_000_000)
+    require([e["generation"] for e in events[:close] if e["stage"] == "didCancel"] == [first])
+    for gen in submitted:
+        speaker = next(e["speaker"] for e in events if e["generation"] == gen and e["stage"] == "request")
+        require(speaker > 0 and all(e["speaker"] == speaker for e in events if e["generation"] == gen))
+    require(all(e["generation"] in (0, first, second) for e in events
+                if e["stage"] in {"cancel","didCancel","reset","range","didStart","request","submitted"}))
     require(ids("selected") == submitted)
     picks = [e["quality"] for e in events if e["stage"] in ("selected", "submitted")]
     require(len(set(picks)) == 1)
     order = ["tap", "entry", "request", "selected", "submitted", "didStart", "range",
-             "didCancel", "reset", "retryTap", "request", "selected", "submitted",
-             "didStart", "range", "close"]
-    require([k for k in kinds if k in order] == order)
+             "didCancel", "reset", "cancel", "retryTap", "request", "selected", "submitted",
+             "didStart", "range", "cancel", "close"]
+    require([k for k in kinds[:close+1] if k in order] == order)
     require(kinds.index("range") < kinds.index("stopAccepted") < kinds.index("retryTap"))
     require(not any(e["generation"] == first and e["stage"] in ("finished","range","didStart","submitted")
                     for e in events[kinds.index("reset")+1:]))
