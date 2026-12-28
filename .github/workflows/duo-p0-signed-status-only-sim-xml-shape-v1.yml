@@ -1,0 +1,145 @@
+name: Duo P0 signed local build status
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-p0-signed-status-only-sim-xml-shape-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '028a44085d1b760dcb8677ebe2b1ec4c52a92a0e' && github.event.head_commit.message == 'Diagnose simulator App XML entitlement mismatch without upload [duo-p0-signed-sim-xml-shape-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - name: Exact generic signed build status only
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          blocked() { printf '%s\n' 'DUO_P0_SIGNED_LOCAL_ONLY blocked unmeasured' >&3; }
+          phase=bootstrap
+          report_failure() {
+            case "$phase" in bootstrap|host|source-fetch|source-bind|archive-fetch|archive-bind|worker-bootstrap|worker-exit|worker-blocked) ;; *) phase=bootstrap;; esac
+            printf 'DUO_P0_SIGNED_STAGE %s=blocked\n' "$phase" >&3
+            blocked
+          }
+          trap report_failure ERR
+          phase=host
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          origin=$(python3 -I -B -c 'import time;print(time.monotonic())')
+          root=$(mktemp -d "${RUNNER_TEMP:?}/p0-signed-local.XXXXXXXX")
+          root=$(cd "$root"; pwd -P)
+          mkdir "$root/source" "$root/private" "$root/home"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -C "$root/source" init -q
+          phase=source-fetch
+          git -C "$root/source" -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          phase=source-bind
+          git -C "$root/source" checkout -q --detach FETCH_HEAD
+          cd "$root/source"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "028a44085d1b760dcb8677ebe2b1ec4c52a92a0e"
+          test "$(git rev-parse HEAD^^{tree})" = "eaca1aee53a138e9b9f8e85decf303b29554750f"
+          test "$(git show -s --format=%B HEAD)" = "Diagnose simulator App XML entitlement mismatch without upload [duo-p0-signed-sim-xml-shape-v1]"
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-p0-signed-status-only-sim-xml-shape-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-p0-signed-status-only-sim-xml-shape-v1.yml' | cut -d' ' -f1)" = 100644
+          test "$(git rev-parse HEAD:ci/duo-signed-sim-xml-shape-draft)" = "8d341871b3212bfc2a6f6a4a0df9782af8cf7860"
+          test "$(git rev-parse HEAD~701)" = "b98f5cd86139912142e9e119789b90235c06c082"
+          test "$(git rev-parse 'b98f5cd86139912142e9e119789b90235c06c082^{tree}')" = "8d09e5e1c4cede86ccbe89cf4f4bb160fd364b08"
+          phase=archive-fetch
+          env -i PATH=/usr/bin:/bin HOME="$root/home" /usr/bin/curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 4278764 https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip -o "$root/archive.zip"
+          phase=archive-bind
+          test "$(wc -c < "$root/archive.zip" | tr -d " ")" = 4278764
+          test "$(shasum -a 256 "$root/archive.zip" | cut -d' ' -f1)" = 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+          phase=worker-bootstrap
+          py=$(command -v python3)
+          phase=worker-exit
+          status=0
+          env -i PATH=/usr/bin:/bin HOME="$root/home" LANG=C "$py" -B "ci/duo-signed-sim-xml-shape-draft/assemble.py" "$root/source" "$root/private" "$root/archive.zip" "$origin" > "$root/status" || status=$?
+          test "$(wc -c < "$root/status")" -le 128
+          exec 4< "$root/status"
+          IFS= read -r line <&4
+          case "$status:$line" in
+            '0:DUO_P0_SIGNED_LOCAL_ONLY signed-build-complete '*) ;;
+            '1:DUO_P0_SIGNED_LOCAL_ONLY blocked '*) ;;
+            *) false ;;
+          esac
+          [[ "$line" =~ ^DUO_P0_SIGNED_LOCAL_ONLY\ (signed-build-complete|blocked)\ (([0-9]|[1-5][0-9]|60)m|unmeasured)$ ]]
+          code=''
+          tail_line=''
+          if IFS= read -r tail_line <&4; then
+            test "$status" = 1
+            case "$tail_line" in
+              'DUO_P0_SIGNED_WORKER python-bootstrap=blocked') code=python-bootstrap ;;
+              'DUO_P0_SIGNED_WORKER support=blocked') code=support ;;
+              'DUO_P0_SIGNED_WORKER owned-source=blocked') code=owned-source ;;
+              'DUO_P0_SIGNED_WORKER workspace=blocked') code=workspace ;;
+              'DUO_P0_SIGNED_WORKER builder-admission=blocked') code=builder-admission ;;
+              'DUO_P0_SIGNED_WORKER xcode-version=blocked') code=xcode-version ;;
+              'DUO_P0_SIGNED_WORKER sdk-path=blocked') code=sdk-path ;;
+              'DUO_P0_SIGNED_WORKER sdk-version=blocked') code=sdk-version ;;
+              'DUO_P0_SIGNED_WORKER swift-version=blocked') code=swift-version ;;
+              'DUO_P0_SIGNED_WORKER metal=blocked') code=metal ;;
+              'DUO_P0_SIGNED_WORKER metal-probe=blocked') code=metal-probe ;;
+              'DUO_P0_SIGNED_WORKER metal-unknown=blocked') code=metal-unknown ;;
+              'DUO_P0_SIGNED_WORKER metal-reserve=blocked') code=metal-reserve ;;
+              'DUO_P0_SIGNED_WORKER metal-install=blocked') code=metal-install ;;
+              'DUO_P0_SIGNED_WORKER metal-reprobe=blocked') code=metal-reprobe ;;
+              'DUO_P0_SIGNED_WORKER metal-compile=blocked') code=metal-compile ;;
+              'DUO_P0_SIGNED_WORKER metal-link=blocked') code=metal-link ;;
+              'DUO_P0_SIGNED_WORKER generator=blocked') code=generator ;;
+              'DUO_P0_SIGNED_WORKER generator-extract=blocked') code=generator-extract ;;
+              'DUO_P0_SIGNED_WORKER generator-archive=blocked') code=generator-archive ;;
+              'DUO_P0_SIGNED_WORKER generator-layout=blocked') code=generator-layout ;;
+              'DUO_P0_SIGNED_WORKER generator-binary=blocked') code=generator-binary ;;
+              'DUO_P0_SIGNED_WORKER generator-version=blocked') code=generator-version ;;
+              'DUO_P0_SIGNED_WORKER generator-command=blocked') code=generator-command ;;
+              'DUO_P0_SIGNED_WORKER generator-drift=blocked') code=generator-drift ;;
+              'DUO_P0_SIGNED_WORKER generator-audit=blocked') code=generator-audit ;;
+              'DUO_P0_SIGNED_WORKER build=blocked') code=build ;;
+              'DUO_P0_SIGNED_WORKER post-sign=blocked') code=post-sign ;;
+              'DUO_P0_SIGNED_WORKER builder-unclassified=blocked') code=builder-unclassified ;;
+              'DUO_P0_SIGNED_WORKER post-generated=blocked') code=post-generated ;;
+              'DUO_P0_SIGNED_WORKER post-filelists=blocked') code=post-filelists ;;
+              'DUO_P0_SIGNED_WORKER post-inventory=blocked') code=post-inventory ;;
+              'DUO_P0_SIGNED_WORKER post-bundles=blocked') code=post-bundles ;;
+              'DUO_P0_SIGNED_WORKER post-plan=blocked') code=post-plan ;;
+              'DUO_P0_SIGNED_WORKER post-thin=blocked') code=post-thin ;;
+              'DUO_P0_SIGNED_WORKER post-final=blocked') code=post-final ;;
+              *) [[ "$tail_line" =~ ^DUO_P0_SIGNED_WORKER\ (sig-(arch|verify|display|entitlements)-(app|share|runner|xctest)(-(deadline|timeout|stream|status|reap|exec|unknown))?|sig-(identity|claims)-(app|share|runner|xctest)|thin-(info|identity|read|read-unsafe|read-mode|read-changed|read-io|integrity|header|fat32|fat64|magic|cpu-x86|cpu-other|kind-exec|kind-bundle|kind-dylib|kind-other)-(app|share|runner|xctest)|runner-fat-(table(-(shape|count-zero|count-one|count-other|cpu-duplicate|cpu-other|subtype-arm64e|subtype-arm64v8|subtype-x86haswell|subtype-flags|subtype-other|offset|size|align-exponent|align-offset))?|slice|overlap|padding)|runner-fat-single-(shape|bounds|align|cpu-other|subtype-other|subtype-flags|header|arm64-platform-shape|arm64-platform-none|arm64-platform-other|arm64-iossim|arm64v8|arm64e|x86-all|x86haswell)|sig-app-claims-(bounds|plist|duplicate|root|keys|values|debug-both|empty|group-missing|group-shape|group-value)|sim-app-claims-(debug-empty|debug-other|header|command-shape|platform|section-shape|xml-missing|xml-malformed|xml-mismatch|xml-match-der-missing|xml-match-der-present|source-unproven)|sim-app-empty-claims-(header|command-shape|platform|section-shape|xml-missing|xml-malformed|xml-mismatch|xml-match-der-missing|xml-match-der-present|source-unproven|xml-root|xml-group-missing|xml-group-shape|xml-group-empty|xml-group-many|xml-group-value|xml-group-extra)|runner-x86-(display|entitlements|identity|claims))=blocked$ ]]; code=${BASH_REMATCH[1]} ;;
+            esac
+            leftover=''
+            if IFS= read -r leftover <&4 || [[ -n "$leftover" ]]; then false; fi
+          else
+            test -z "$tail_line"
+          fi
+          exec 4<&-
+          {
+            printf '%s\n' "$line"
+            if [[ -n "$code" ]]; then printf 'DUO_P0_SIGNED_WORKER %s=blocked\n' "$code"; fi
+          } > "$root/validated-status"
+          cmp -s "$root/status" "$root/validated-status"
+          if [[ "$status" == 0 ]]; then
+            [[ "$line" != *unmeasured ]]
+            rmdir "$root/private"
+            cd /
+            rm -rf -- "$root"
+          fi
+          if [[ "$status" != 0 ]]; then printf "%s\n" "DUO_P0_SIGNED_STAGE worker-blocked=blocked" >&3; fi
+          if [[ -n "$code" ]]; then printf 'DUO_P0_SIGNED_WORKER %s=blocked\n' "$code" >&3; fi
+          printf '%s\n' "$line" >&3
+          exit "$status"
