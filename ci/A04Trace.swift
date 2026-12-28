@@ -8,7 +8,7 @@ final class A04Trace: @unchecked Sendable {
         case created, mandarin, otherLanguage, rejected, warm, prepare, ready, synth, discovery, enumeration, catalog, tap, entry, request
         case read, work, identifier, saved, automatic, language, manual, ranked, fallback, regional
         case detector, unavailable, selected, submitted, didStart, range, finished, cancel, timeout
-        case studio, narrated, close, pcm
+        case studio, narrated, close, pcm, stopAccepted, stopRejected, didCancel, retryTap, stuck, reset
     }
     enum Edge: String, Codable { case mark, begin, end, empty }
     struct Event: Codable {

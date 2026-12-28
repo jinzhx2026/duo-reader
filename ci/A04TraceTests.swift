@@ -33,16 +33,28 @@ final class A04TraceTests: XCTestCase {
             let position = app.staticTexts["lamp-position"].firstMatch
             XCTAssertTrue(position.waitForExistence(timeout: 10))
             XCTAssertTrue((position.value as? String)?.hasPrefix("第 3 页，") == true)
-            let predicate = entries == 1
-                ? NSPredicate(format: "value CONTAINS %@ OR label == %@", "已跟读", "音色已就绪，点击播放")
-                : NSPredicate(format: "value CONTAINS %@", "已跟读")
-            let observed = XCTNSPredicateExpectation(predicate: predicate, object: position)
-            let result = XCTWaiter.wait(for: [observed], timeout: entries == 1 ? 330 : 35)
-            print("A04 observation ended", entry, result.rawValue)
+            let play = app.buttons["lamp-play"].firstMatch
+            XCTAssertTrue(play.waitForExistence(timeout: 20))
+            let observed = XCTNSPredicateExpectation(predicate: NSPredicate(
+                format: "value CONTAINS %@ OR label == %@", "已跟读", "语音已中断，点击播放继续"), object: position)
+            let result = XCTWaiter.wait(for: [observed], timeout: 330)
+            let reset = position.wait(for: \.label, toEqual: "语音已中断，点击播放继续", timeout: 6)
+            let stuck = play.label == "暂停"
+            print("CANCEL_UI reset=\(reset) stuck=\(stuck)")
+            XCTAssertEqual(line.label, original)
+            XCTAssertTrue((position.value as? String)?.hasPrefix("第 3 页，") == true)
+            if reset && play.label == "朗读" {
+                tap("lamp-play")
+                XCTAssertTrue(play.wait(for: \.label, toEqual: "暂停", timeout: 12))
+                RunLoop.current.run(until: Date().addingTimeInterval(4))
+                XCTAssertEqual(line.label, original)
+            }
             tap("lamp-close")
             XCTAssertTrue(ink.waitForExistence(timeout: 15))
             XCTAssertTrue(ink.label == original)
             results.append(result)
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            XCTAssertTrue(reset && !stuck, "Current cancellation must reset playback")
         }
         // Allow a post-close checkpoint on the diagnostic writer only.
         RunLoop.current.run(until: Date().addingTimeInterval(2))

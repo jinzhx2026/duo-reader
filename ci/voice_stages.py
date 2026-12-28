@@ -78,6 +78,18 @@ def patch(src):
 """)
     before("            self.reply?(range, nil)", "            A04Trace.shared.callback(.range, utterance, self.traceSpeaker)")
     before("            self.reply?(nil, nil)", "            A04Trace.shared.callback(.finished, utterance, self.traceSpeaker)")
+    before("    private let catalogLock = NSLock()", "    private var interruptedOnce = false")
+    after("            self.reply?(range, nil)", """
+            if !self.interruptedOnce {
+                self.interruptedOnce = true
+                let accepted = synthesizer.stopSpeaking(at: .immediate)
+                A04Trace.shared.callback(accepted ? .stopAccepted : .stopRejected, utterance, self.traceSpeaker)
+            }""")
+    before("    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish", """
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        A04Trace.shared.callback(.didCancel, utterance, traceSpeaker)
+    }
+""")
     return src
 
 def install(inject):
@@ -96,7 +108,7 @@ def install(inject):
 STAGES = set("""created mandarin otherLanguage rejected warm prepare ready synth discovery enumeration catalog tap entry request
 read work identifier saved automatic language manual ranked fallback regional
 detector unavailable selected submitted didStart range finished cancel timeout
-studio narrated close pcm""".split())
+studio narrated close pcm stopAccepted stopRejected didCancel retryTap stuck reset""".split())
 FIELDS = set("ns speaker generation span quality stage edge".split())
 SPANS = {"synth", "discovery", "enumeration", "identifier", "language", "work"}
 
