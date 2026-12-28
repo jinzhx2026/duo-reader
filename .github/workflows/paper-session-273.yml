@@ -30,7 +30,7 @@ jobs:
       - name: Freeze stock product and native tests
         run: |
           set -euo pipefail
-          test "$(git hash-object ci/paper_case.py)" = 826150ed10ffccad318b05914e120a85bfdb800e
+          test "$(git hash-object ci/paper_case.py)" = 44c1bd226dcf42b4e9ec8925cac6870fb3a45f17
           test "$(git diff --diff-filter=A --name-only 1cba0e2f3dc749637baf797958cfda788669a281 HEAD -- ci)" = ci/paper_case.py
           git diff --exit-code 1cba0e2f3dc749637baf797958cfda788669a281 HEAD -- DuoReader Share Config project.yml DuoReaderUITests ci ':(exclude)ci/paper_case.py'
       - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3

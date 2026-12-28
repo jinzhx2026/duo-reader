@@ -9,21 +9,13 @@ def check(ok):
         raise ValueError("Missing, unexpected, repeated or unsuccessful natural-open test")
 
 def verify_enum(data):
-    check(not data.get("errors"))
-    values = data["values"]
-    check(type(values) is list and len(values) == 1)
-    value = values[0]
-    if isinstance(value, dict):
-        check(value.get("name") == target and not value.get("errors"))
-        children = value["children"]
-        check(type(children) is list and len(children) == 1)
-        value = children[0]
-        if isinstance(value, dict):
-            check(not value.get("children"))
-            value = value["name"]
-        check(value in (case, case+"()", target+"/"+case, target+"/"+case+"()"))
-    else:
-        check(value in (target+"/"+case, target+"/"+case+"()"))
+    check(set(data)=={"errors","values"} and data["errors"]==[])
+    (v,) = data["values"]
+    check(set(v)=={"enabledTests","disabledTests","testPlan"} and v["testPlan"]=="DuoReader")
+    wanted=target+"/"+case+"()"
+    check(v["enabledTests"]==[{"identifier":wanted}])
+    disabled=v["disabledTests"]
+    check(type(disabled) is list and all(set(x)=={"identifier"} and type(x["identifier"]) is str and x["identifier"] not in (wanted,wanted[:-2]) for x in disabled))
 
 def verify_result(summary, data):
     check(summary["result"] == "Passed" and summary["totalTestCount"] == summary["passedTests"] == 1)
