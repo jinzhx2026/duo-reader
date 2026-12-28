@@ -4,6 +4,10 @@
 
 ## 0. 接手执行顺序
 
+**2026-12-28 13:35（UTC+8）当前原生前置。** [Duo 27.3](https://github.com/jinzhx2026/duo-reader/actions/runs/52229584043)在同一次云 Mac 作业补装后实际启动，机型与运行时身份确认，专用 UUID 关机、删除及独立最终清点均通过。上次超时子阶段仍未知；本轮未放宽时限。此前 [Metal 同机补装及着色器编译](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)也通过，但在另一台 Mac，不能联合作为同机 App 构建、启动或原片证据。
+
+[DOCX 初轮定位](https://github.com/jinzhx2026/duo-reader/actions/runs/52229717319)在 13:27:29 获机前取消；24 秒后补申请的 [定位 V2](https://github.com/jinzhx2026/duo-reader/actions/runs/52231731617)实际获机。Swift 前端、导入 XCTest 和基础 XCUI 类型通过；原版与更名版测试在相同 39 个公开源码诊断位置报告找不到符号。尚未确定缺的是哪项依赖；不可认定是 DOCX 解析、恢复、Apple SDK 全部不可用或产品回归。下一步映射精确源码，只修验证所需的最小范围，再独立验收。
+
 **2026-12-28 13:05（UTC+8）两台实际获机后的终态。** [Duo 启动 52227554694](https://github.com/jinzhx2026/duo-reader/actions/runs/52227554694)在同台云 Mac 上查到 27.3 运行时未预装，随后实际补装并确认列出 Duo；启动超时、清理严格确认。现有摘要未细分启动哪个子阶段，不是获机前取消，不声称已经启动、进 App 或验折展。此前 [Metal 52226806271](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)在另一台 Mac 同机按需补装后，合成着色器编译和链接已实测通过；下一台仍须检查，不可跨机借用结果。签名构建与仅封面折回原片仍待。
 
 [DOCX 分层 52227107965](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965)实际获机，Swift 前端、导入 XCTest 与基础 XCUI 类型通过；历史和更名两份测试源码均出现编译诊断。下一步隔离共同错误，不推断 DOCX 解析或阅读恢复故障。字号恢复补丁已固定；完整同一句、归架与原生折展仍分开走实际录屏验收。
