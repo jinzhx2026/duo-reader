@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 当前接手检查点 · 2026-12-28 22:44（UTC+8）
+
+- **纯 Swift Linux 支线分开计证。** [52318052385](https://github.com/jinzhx2026/duo-reader/actions/runs/52318052385) job 161805363009，触发 `222780ce98b72599ef424a9a737038c3b885d65b`，实际 Ubuntu 24.04 镜像 `20261129.29.1`、runner 1000001652。22:43:51 通过固定四文件源，随后固定 `PROVENANCE_BLOCKED`，未到编译或六个合成用例。不能区分物理目录保护、命令或版本条件，不能说 Swift、导入功能或运行时失败。保留严格门槛，下一份只读诊断不执行候选 Swift，不原样重排。此支线不耗 Mac，也不代替 Files 或真机型录屏。
+- **并行准备。** A06 [字形实测门槛](https://github.com/jinzhx2026/duo-reader/commit/5147a8bbd5d6e4609eafdca480d1a7a2c9a2e678) 和 D09 [源边界](https://github.com/jinzhx2026/duo-reader/commit/734ac25186b7182e9be68dab3e121c7918038f3e) 在本产品验证分支；[Codemagic 预检草案](https://github.com/jinzhx2026/duo-cloud-ci/commit/572e3bf05267bc2ce0054be34df7f3949d436b67) 仅在独立 CI 仓库，不可直接启动。22:33 账户实查免费 M2 7 分钟，按量付费未开；先保留并于官方月初配额更新后实查，只有独立 CI 的来源、执行范围、费用确认后才能用。Mac 的目录保护实证见下，正式验签和原片标准不改。
+
 ## 当前接手检查点 · 2026-12-28 22:30（UTC+8）
 
 - **首个真实目录原因已确认。** [52315714933](https://github.com/jinzhx2026/duo-reader/actions/runs/52315714933) job 161797344322，触发 `1f37d16c7244bb3781f348137be9ca4c0d3916ef`，实际公有 Mac 1000001651；22:30:35.420950 固定 `XCODE-DIR-APPLICATIONS-GROUP-WRITABLE`。到此立即停止，未进入后代目录，未读或运行两种 Xcode 可执行文件。绿色只表示只读观测成功，不等于通过保护检查。不能由这一台推断所有机器，也不能由此判断 SDK 或 App。禁止修改权限、别名绕过或改验签；重复项不再排。
