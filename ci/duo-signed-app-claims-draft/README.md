@@ -1,0 +1,6 @@
+# Status-only App signature claims diagnostics
+Actual allocated run 52260549306/job161613062608 reached `sig-claims-app=blocked`. Its compiled inventory and exact Runner header had passed; on the main App, lipo, strict codesign verification, display and entitlements commands completed, and exact display identity passed. The cause in the App's claims check is unknown. No later bundle signing, native launch or simulator evidence is implied.
+
+Only the main App's existing claims gate is subdivided into fixed phases: size/type bounds, malformed or duplicate-key plist, root shape, admissible keys, debug value and exclusivity, missing/empty/out-of-shape groups, and exact group comparison. The renderer does not change which results are accepted, does not interpret stderr as entitlements, and does not expose actual keys, values, paths, or binary data. All Apple commands, other role checks, time bounds and no-upload policy remain fixed.
+
+Run `python3 -B ci/duo-signed-app-claims-draft/test_runner.py` from the exact repository root. Fixtures compare old and new outcomes, including XML, binary and rejected cases, and exercise the isolated worker through the support gate with a deliberately absent archive. This is not Apple signing or simulator proof.
