@@ -1,0 +1,15 @@
+# P0 signed generic build-only dormant outer
+Exact signed receipt freeze 47e6c9010b28607cfbc0658c33bac1b8da0b9458/tree8b64b4bc60b147d002b0b46ea5b827fd836a0201, exact signed build freeze6538b3f1a4adc8b6d724935c037aefd070afaa55. Historical actual green compile-only transport 79523b11180041ffaadcdb7b52a444a700226812 / run52099995241 only supplies exact template, not unsigned build evidence for this scope. One workflow-only direct child of exact current parent, sole primary group duo-d09-root-273 (same owner readiness lane; independent auxiliary lane untouched), free standard xcode-27. No dispatch, no actual signed compile, no device/create/install/test/original, no paid/120m product claim.
+
+Planned 75m macro with one 60m same-job monotonic sender envelope captured *before source fetch/regressions/age setup*, never reset, so those costs consume the sender's remaining reserve. Existing 15m macro margin is not measured provider setup; source prep/fetch/build/12 new signature commands/independent audit/seal/transfer reserve must fit actual elapsed time, no cap shortening. Exact source/receipt freeze and 20 explicit frozen support pins plus own3, whole CI tree, unchanged formal product, exact historical first-parent counts and trees, bounded depth1024 with8 reserve; short512/256 fail before native invocation. Exact sender run returns complete/blocked, exact sender seal receives same origin and status, independently validates canonical report, one current v3 age ciphertext only. No fallback fabricated if no report or seal fails; no artifact in that case. Actual source regression8+7; actual age release archive SHA/one binary version; only one official ZIP artifact diagnostics.age, independently validated ciphertext digest/header,12MiB plain/13MiB cipher; no plaintext artifact or public raw. Upload3m, outcome/ID/digest final1m, remove this run only1m, preserve blocked red. Source setup/prerequisite failure no native claim. No auto Metal install, same original sender semantics.
+
+Generate only from exact committed parent after source package freeze and independent new capacity/authorization, no live activation here:
+```sh
+parent=$(git rev-parse HEAD)
+python -B ci/duo-cover-signed-workflow-draft/generate.py --repo "$PWD" --parent "$parent" >/tmp/p0-signed-build.yml
+python -B ci/duo-cover-signed-workflow-draft/test_generate.py "$PWD" -v
+```
+Only .github/workflows/duo-p0-signed-generic-build-depth1024-v1.yml and exact subject:
+Compile exact P0 cover-only signed generic build before device creation [duo-p0-signed-generic-build-depth1024-v1]
+
+Public marker DUO_P0_SIGNED_GENERIC_BUILD_DEPTH1024_V1 complete|blocked CIPHER_SHA, actual private receiver still mandatory. Actual isolated 4/4 outer tests include real shallow1024 child source preflight and 8+7 source suite, 512/256 rejection before sentinel and missing formal ancestor, exact path/tampered child and shell syntax check. No actual Apple command in offline tests. The future signed precompile is not a full same-device capture, and its results cannot be transported as the binary for another job.
