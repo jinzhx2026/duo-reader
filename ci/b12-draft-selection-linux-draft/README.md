@@ -1,0 +1,12 @@
+# Dormant B12 exact two-source pure Swift Linux workflow
+
+Frozen B12 source package `6172af80c4ea73003d17f61ee9c528db5e1f950e` / tree `8620ccd0bbbd1f7953b538db4fa0cdb3587d7571`. Historical actual E07 Linux run 52207114215 succeeded with standard free Ubuntu 24.04 x86_64 Swift6.4.3; exact actual workflow at `fb2853f07093c4e3b60ae055b18c6cc98fad3a3e`, immutable SHA400de50e... used as template. B12 independent test-only draft source fixes exact assertions and has a pure Foundation Unicode/selection fixture. Do not run E07 or old English B12 UI; no real IME, physical fold/right-hand, product compile or native result claimed. No actual local Swift available; new Linux execution remains unverified.
+
+Generate/verify exact reviewed current parent (complete required post-formal history):
+
+    python3 -B ci/b12-draft-selection-linux-draft/generate.py --parent <exact parent> --out <outside folder>
+    python3 -B ci/b12-draft-selection-linux-draft/generate.py --parent <exact parent> --verify-head <exact child>
+
+Distinct one workflow `.github/workflows/duo-b12-draft-selection-linux-v1.yml`; precise direct child path/mode/bytes/message, single first attempt, current CI tree and immutable formal product, 9 exact source/template pins. A planning shallow source clone is admitted only if every shallow boundary is an ancestor of the formal baseline; all required post-formal ancestor counts then complete. Bounded actual 1024, current official bcbacf815 has longest child ancestor692. Preview SHA256 `7132bc4ba683ca6a5e7e6c1d8e65883c81c9aa20e3425f298af7a26139b5aa7d` only for exact parent bcbacf815; rebind actual latest before any activation. Actual prior E07 Linux isolation/security/toolchain shell unchanged: same AUX group `duo-f04-independent-host-273`, no cancellation, no permissions, no artifact/raw/secrets, fixed generic public markers and exact Swift compiler/target. Exactly two new verified Swift sources copied into fresh isolated scratch; `swiftc` only those, pure fixture exact marker required. No old Swift/UI or real IME claim, no native/dispatch/push/payment.
+
+Offline actual `bcbacf815816ba1cbf5b8e1776d2118e19243794` fetched exactly at depth1050 (one shallow boundary is before formal baseline). `python3 -B test_generate.py <planning local repo> <exact parent> -q`: 3/3 8.254s; real shallow1024 pretoolchain, 512 and 256 fail closed, fake tool sentinel untouched; exact pin/child/path/mode/message/bytes controls and actual shell syntax. No Swift invoked, no actual hosted run.
