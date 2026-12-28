@@ -1,0 +1,105 @@
+--- a/DuoReaderUITests/ShelfAtlasTests.swift
++++ b/DuoReaderUITests/ShelfAtlasTests.swift
+@@ -541,6 +541,49 @@
+                 return false
+             }
+ 
++            // AX proves only the stock heading's identity/pane geometry. Review
++            // all four visible glyphs separately in the uncut original clips.
++            func headingBound(_ open: Bool, half: Bool = false) -> Bool {
++                guard matches(open, half: half),
++                      second.label == "2 / 12",
++                      let state = controls.value as? String else { return false }
++                let fields = state.split(separator: " ")
++                let query = app.staticTexts.matching(NSPredicate(format: "label == %@", "回信地址"))
++                guard query.count == 1 else { return false }
++                let title = query.element(boundBy: 0)
++                guard title.exists, title.label == "回信地址" else { return false }
++                let page2Pane: CGRect
++                if open {
++                    let sizes = fields.filter { $0.hasPrefix("size=") }
++                    let seams = fields.filter { $0.hasPrefix("seam=") }
++                    guard sizes.count == 1, seams.count == 1,
++                          let split = Double(seams[0].dropFirst(5)), split.isFinite else { return false }
++                    let dims = sizes[0].dropFirst(5).split(separator: "x", omittingEmptySubsequences: false)
++                    guard dims.count == 2, let width = Int(dims[0]), let height = Int(dims[1]) else {
++                        return false
++                    }
++                    let w = CGFloat(width), h = CGFloat(height), seam = CGFloat(split)
++                    if fields.contains("axis=horizontal") {
++                        guard half, seam > 0, seam < h, !fields.contains("axis=vertical") else { return false }
++                        page2Pane = CGRect(x: 0, y: seam, width: w, height: h - seam)
++                    } else {
++                        guard fields.contains("axis=vertical"), seam > 0, seam < w else { return false }
++                        page2Pane = CGRect(x: seam, y: 0, width: w - seam, height: h)
++                    }
++                } else {
++                    page2Pane = app.frame
++                }
++                let heading = title.frame
++                let body = ink.frame
++                let footer = second.frame
++                guard [heading, body, footer].allSatisfy({ frame in
++                    !frame.isEmpty && frame.minX.isFinite && frame.maxX.isFinite &&
++                    frame.minY.isFinite && frame.maxY.isFinite && page2Pane.contains(frame)
++                }) else { return false }
++                return heading.maxY <= body.minY && body.maxY <= footer.minY
++                    && min(heading.maxX, body.maxX) > max(heading.minX, body.minX)
++            }
++
+             func mark(_ phase: String) {
+                 let state = controls.exists ? controls.value as? String : nil
+                 print(halfFold ? "HALF" : (foldBack ? "FOLD" : "UNFOLD"), phase, Date().timeIntervalSince1970, hinge.angle, app.frame,
+@@ -623,15 +666,18 @@
+                     return
+                 }
+                 try signal("09-inner", "start")
++                let headingBefore = headingBound(true)
+                 mark("inner")
+                 print("HALF request", Date().timeIntervalSince1970)
+                 hinge.angle = .pi / 2
+                 print("HALF returned", Date().timeIntervalSince1970, hinge.angle)
+                 let partial = settled(true, half: true)
+                 mark(partial ? "partial" : "bad-partial")
++                let headingAfter = partial && headingBound(true, half: true)
+                 try signal("09-inner", "end")
+                 XCTAssertTrue(partial, "未确认原生 90° 半折与原句保留")
+                 XCTAssertTrue(matches(true, half: true), "录屏结束时半折状态已变化")
++                XCTAssertTrue(headingBefore && headingAfter, "第 2 页标题的原生位置不明确；请核对原片")
+                 return
+             }
+             if foldBack {
+@@ -642,27 +688,33 @@
+                     return
+                 }
+                 try signal("08-inner", "start")
++                let headingBefore = headingBound(true)
+                 mark("inner")
+                 print("FOLD request", Date().timeIntervalSince1970)
+                 hinge.angle = 0
+                 print("FOLD returned", Date().timeIntervalSince1970, hinge.angle)
+                 let closed = settled(false)
+                 mark(closed ? "cover" : "bad-cover")
++                let headingAfter = closed && headingBound(false)
+                 try signal("08-inner", "end")
+                 XCTAssertTrue(closed, "折回后，外屏未稳定保留第 2 页原句")
+                 XCTAssertTrue(matches(false), "录屏结束时外屏状态已变化")
++                XCTAssertTrue(headingBefore && headingAfter, "第 2 页标题的原生位置不明确；请核对原片")
+                 return
+             }
+             try signal("07-inner", "start")
++            let headingBefore = headingBound(false)
+             mark("cover")
+             print("UNFOLD request", Date().timeIntervalSince1970)
+             hinge.angle = .pi
+             print("UNFOLD returned", Date().timeIntervalSince1970, hinge.angle)
+             let opened = settled(true)
+             mark(opened ? "inner" : "bad-inner")
++            let headingAfter = opened && headingBound(true)
+             try signal("07-inner", "end")
+             XCTAssertTrue(opened, "内屏未稳定显示左页正文和右页原句，检查系统回调、版式及原片")
+             XCTAssertTrue(matches(true), "录屏结束时已离开内屏原阅读位置")
++            XCTAssertTrue(headingBefore && headingAfter, "第 2 页标题的原生位置不明确；请核对原片")
+             return
+         }
+         #endif
