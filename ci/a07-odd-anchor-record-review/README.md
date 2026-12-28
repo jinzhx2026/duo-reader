@@ -1,0 +1,3 @@
+# A07 odd-anchor codec fixture (dormant)
+
+After exact existing host fixture preimage af890b9a7e84d79c97be2753727a36df60e4af3e8b57f233ee4b2976c8c7a925, the review diff makes the fixture call actual ReadingRecord.save/load against a uniquely named test-owned in-memory UserDefaults double. It checks fixed-page odd anchors 5 and 9, exact visited set, no spurious preview 11, corruption and wrong-key outcomes. Mechanical postimage 6afe9987c1595a8c59be5075563090b642b779b05b7ddeee821c18a7c249b9ff and reverse confirmed. Swift/Darwin behavior not yet compiled; does not read OS preferences, prove persistence, test real EPUB character offsets or capture a fold/optical recording. Existing A07 JS status model 6/6 is separate.

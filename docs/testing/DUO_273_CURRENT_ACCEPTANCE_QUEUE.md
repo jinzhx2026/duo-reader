@@ -1,5 +1,12 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 当前接手检查点 · 2026-12-28 21:49（UTC+8）
+
+- **主线只读目录诊断**：[52308193202](https://github.com/jinzhx2026/duo-reader/actions/runs/52308193202)，job 161771792231，触发 `b23be77b394acfa547f78755457b13b362b39451`，初查待分配。首轮 [52305587234](https://github.com/jinzhx2026/duo-reader/actions/runs/52305587234) 于 21:47:18 零步骤、runner ID 0 取消，才按同一无副作用诊断补排一次；它和旧已获机的 `SYNTHETIC-BLOCK-DEVELOPER` 不同。新作业的绿色只说只读观测结束，不代表找到可信 Xcode，也不代表验签或编译。
+- **D10 源码通过，定位 Apple 环境。** [52305856213](https://github.com/jinzhx2026/duo-reader/actions/runs/52305856213) job 161763894600 实际获机 1000001642，21:44:02 源码校验通过，随后在首个整体 Apple 标记之前返回阻塞，未编译或执行夹具。新分段诊断 [52308377741](https://github.com/jinzhx2026/duo-reader/actions/runs/52308377741) job 161772415738，触发 `e34ba0e4658ba7b9065b166a5598d99c14870fda`，初查待分配。它保留原来有限、无原始输出的工具链查验，不编译、不跑 D10 用例；不能由上次阻塞推断 27.3 不可用或正式馆藏失败。
+- **阅读与 Files 并行。** A07 奇数锚点模型实际通过 6 项。新增 `ci/a07-odd-anchor-record-review` 草案检查同一固定页 5、9 的 `ReadingRecord` 编解码与已读位置，内存双件不是 OS 偏好或 EPUB 原句；尚未编译。折叠与归架实际同一句仍需原片。D09 `ci/d09-actual-picker-wiring-review` 的真实委托接线草案可应用、还原，正式入口默认关闭，独立宿主以及真实取消动作仍是验收前置。E07 同一卡片来源失效也只是测试设计。
+- 工作限定公开 `codex/shelf-atlas-273` 与标准免费 `xcode-27`，`main` 不动。21:49 两条各自等待分配；以下旧排队记录只作历史。
+
 ## 当前接手检查点 · 2026-12-28 21:34（UTC+8）
 
 - **主线定位到 Xcode 安装目录核验，不是签名或产品编译结果。** [52303482448](https://github.com/jinzhx2026/duo-reader/actions/runs/52303482448) job 161755901083 实际运行在公开 Mac 1000001635，21:25:05 返回固定 `SYNTHETIC-BLOCK-DEVELOPER`，还没到 SDK、编译或正式 App。新的[只读目录诊断 52305587234](https://github.com/jinzhx2026/duo-reader/actions/runs/52305587234) job 161762990983，触发 `f487647e28408230fbacee5e6b867d05b82a35f7`，检查时待分配。只检查固定路径组件类型及权限元数据，不跟随别名、不运行编译器、不读产品目录、不改验签；成功退出也只表示观测结束，须读固定结果码。

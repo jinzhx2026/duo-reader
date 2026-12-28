@@ -1,0 +1,56 @@
+--- a/ProgressPreviewDisplayTests.swift
++++ b/ProgressPreviewDisplayTests.swift
+@@ -1,4 +1,22 @@
+ import Foundation
++
++// The real record codec is exercised, not platform preference persistence.
++// Foundation's suite initializer gives the receiver a unique unused name;
++// these two overridden methods never forward any read/write to Foundation.
++private final class A07MemoryDefaults: UserDefaults {
++    private var bytes: [String: Data] = [:]
++
++    init?(fixtureID: UUID) {
++        super.init(suiteName: "A07.synthetic." + fixtureID.uuidString)
++    }
++
++    override func set(_ value: Any?, forKey key: String) {
++        guard let data = value as? Data else { preconditionFailure("expected only encoded record") }
++        bytes[key] = data
++    }
++
++    override func data(forKey key: String) -> Data? { bytes[key] }
++}
+ 
+ @main struct ProgressPreviewDisplayTests {
+     static func main() {
+@@ -44,6 +62,15 @@
+         duo.visit(firstSpread)
+         precondition(duo.page == 5 && duo.seen == [4, 5])
+         var started: ProgressPreviewDisplay? = key(a)
++        guard let store = A07MemoryDefaults(fixtureID: UUID()) else {
++            preconditionFailure("isolated synthetic defaults receiver unavailable")
++        }
++        let recordKey = "A07.synthetic.reader"
++        let absent = ReadingRecord.load(key: recordKey, count: 12, store: store)
++        precondition(absent.page == 0 && absent.seen.isEmpty)
++        duo.save(key: recordKey, store: store)
++        let restored5 = ReadingRecord.load(key: recordKey, count: 12, store: store)
++        precondition(restored5.page == 5 && restored5.seen == [4, 5] && !restored5.seen.contains(11))
+         var target = 11
+         if let accepted = key(b).confirmedPage(target, opened: started, count: 12) {
+             duo.page = accepted
+@@ -74,6 +101,14 @@
+         target = duo.page
+         duo.visit(ReadingWindow(count: 12, spread: cover.spread, anchor: duo.page))
+         precondition(duo.page == 9 && target == 9 && duo.seen == [4, 5, 8, 9])
++        duo.save(key: recordKey, store: store)
++        let restored9 = ReadingRecord.load(key: recordKey, count: 12, store: store)
++        precondition(restored9.page == 9 && restored9.seen == [4, 5, 8, 9] && !restored9.seen.contains(11))
++        let other = ReadingRecord.load(key: "A07.synthetic.other", count: 12, store: store)
++        precondition(other.page == 0 && other.seen.isEmpty)
++        store.set(Data("not a reading record".utf8), forKey: recordKey)
++        let corrupt = ReadingRecord.load(key: recordKey, count: 12, store: store)
++        precondition(corrupt.page == 0 && corrupt.seen.isEmpty)
+         print("A07_PROGRESS_DISPLAY_CONTEXT_OK")
+     }
+ }
