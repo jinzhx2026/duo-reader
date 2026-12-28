@@ -10,3 +10,8 @@
 父音频分支 903b22fd21a9b933799d5f2bd14d383020824c52 未改。363e80dce4820013c62df0cd2862a12f8fae3455 的 ReadingLamp.swift 与将 ce0d36ac7a5403e665611863639d7caf92d18bfb 两个唯一上下文补丁应用到该父版本后的内容逐字一致。只有当前 utterance 可在串行队列取走一次 reply。显式停止仍先清身份。正常结束逻辑不改。
 272e4401153f97da3473d39dc523faac1070f85e · [Linux 52284607566](https://github.com/jinzhx2026/duo-reader/actions/runs/52284607566/job/161692895191) 已通过。python3 -B ci/check_cancel_trace.py 对真实首轮失败标记和9个合成反例拒绝，合成手动恢复通过，检查注入点唯一。仅元数据和源码，不是 SwiftUI/系统声学验证。
 11:23 UTC 52282907017 与52284391568 占用两条 Mac 路线，不堆投。恢复时仅在有空位时更新本支 .github/workflows/audio-integrated-273.yml 的基线名称及产物名，先 Duo 27.3 24C64，保留真实第三段、首 range 后 stopSpeaking、didCancel、显式 retryTap、新代提交和关闭原段。通过后手机对照。仍为固定中文合成 EPUB，未测多语言；质量字段只表明系统提交档位。未经实测不接入。不要将旧 51288751640/51293748416 配对或 52221511212 纯 Swift 当作修复后通过。
+
+## 修复后 Duo · 严格作业仍红
+d9e0620ce3c49530fe31277cc203f951fdd46176 只改工作流名称和产物，产品仍363e80d。[52285836507 attempt 1 job 161697000586](https://github.com/jinzhx2026/duo-reader/actions/runs/52285836507/job/161697000586) 首次获机，同机Xcode/SDK/runtime 27.3 24C64，未注入编译通过。第三段 g9 18454.617ms range，18455.078 stopAccepted，19207.696 didCancel，19209.993 reset，19212.823 cancel。UI reset=true stuck=false。31602.293 retryTap，g11 31925.785 request，31947.622 submitted，32438.200 didStart，32550.501 range。两次均standard，未见旧代finished。
+g11 44844.870 cancel、44846.934 close、44906.916 didCancel。末次是关闭后59.982ms真实系统回调，未再产生reset或完成。原日志标记回放：全局 ids("didCancel")==[first] 与全程顺序两项不符；截至close的前缀满足，两代及质量相同、手动重试、无超时检查符合。原始记录未修改。日志不足以排除其他独立失败，不能判作业通过。[原片与摘要18046697746](https://github.com/jinzhx2026/duo-reader/actions/runs/52285836507/artifacts/18046697746) 未人工完整复看。未测声学首声、自然来电、PCM或真机音质。
+下一步另批按请求与关闭边界验证原始记录，显式保留并限制取消后第二代系统回调，拒绝旧代迟到消费、重复、自动重播。保留红对照。此轮限改工作流标识，未改检查器、未重跑、未派手机，未集成。
