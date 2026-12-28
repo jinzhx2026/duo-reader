@@ -1,0 +1,15 @@
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -187,8 +187,10 @@
+         try Task.checkCancellation()
+         let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+         let i = hit.paragraph
+-        guard try Stamp(source.file) == stamp, lines.indices.contains(i), lines[i] == match.text,
+-              let range = Range(hit.selection, in: lines[i]), lines[i][range] == match.phrase
++        guard try Stamp(source.file) == stamp, lines.indices.contains(i),
++              lines[i].utf8.elementsEqual(match.text.utf8),
++              let range = Range(hit.selection, in: lines[i]),
++              lines[i][range].utf8.elementsEqual(match.phrase.utf8)
+         else { throw PassageIndex.Failure.invalidInput }
+         return Dictionary(uniqueKeysWithValues: (max(0, i - 2)...min(lines.count - 1, i + 2)).map { ($0, lines[$0]) })
+     }

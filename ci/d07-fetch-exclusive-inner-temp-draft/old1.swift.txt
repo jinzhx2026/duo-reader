@@ -1,0 +1,4 @@
+        defer { try? fm.removeItem(at: temp) }
+        guard fm.createFile(atPath: temp.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+        let file = try FileHandle(forWritingTo: temp)
+        defer { try? file.close() }

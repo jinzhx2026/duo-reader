@@ -1,0 +1,4 @@
+        try file.close()
+        guard stillOwnsTemp() else { throw CocoaError(.fileWriteUnknown) }
+        try fm.moveItem(at: temp, to: url)
+        removeTemp = false

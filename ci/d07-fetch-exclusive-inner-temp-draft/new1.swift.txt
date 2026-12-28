@@ -1,0 +1,39 @@
+        // Reserve this exact hidden leaf without overwriting a prior entry.
+        let owner = temp.withUnsafeFileSystemRepresentation { path -> Int32 in
+            guard let path else { return -1 }
+            return Darwin.open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
+        }
+        guard owner >= 0 else { throw CocoaError(.fileWriteUnknown) }
+        defer { _ = Darwin.close(owner) }
+        var created = stat()
+        guard Darwin.fstat(owner, &created) == 0,
+              (created.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG) else {
+            // Ownership could not be established; do not remove by name.
+            throw CocoaError(.fileWriteUnknown)
+        }
+        func stillOwnsTemp() -> Bool {
+            var atPath = stat()
+            let rc = temp.withUnsafeFileSystemRepresentation { path -> Int32 in
+                guard let path else { return -1 }
+                return Darwin.lstat(path, &atPath)
+            }
+            return rc == 0 && (atPath.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG) &&
+                atPath.st_dev == created.st_dev && atPath.st_ino == created.st_ino
+        }
+        var removeTemp = true
+        defer {
+            // Keep the ownership descriptor open through this check, and
+            // unlink only the leaf. No recursive cleanup or target following.
+            if removeTemp && stillOwnsTemp() {
+                _ = temp.withUnsafeFileSystemRepresentation { path -> Int32 in
+                    guard let path else { return -1 }
+                    return Darwin.unlink(path)
+                }
+            }
+        }
+        // The writer shares the same opened file, but closing it before the
+        // existing move must not release the ownership descriptor.
+        let writer = Darwin.fcntl(owner, F_DUPFD_CLOEXEC, 0)
+        guard writer >= 0 else { throw CocoaError(.fileWriteUnknown) }
+        let file = FileHandle(fileDescriptor: writer, closeOnDealloc: true)
+        defer { try? file.close() }
