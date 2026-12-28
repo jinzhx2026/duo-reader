@@ -1,0 +1,28 @@
+
+#if DEBUG && targetEnvironment(simulator)
+// Actual callback-only diagnostic file outside Collection. No source access,
+// catalog/prefs/reader state changes, picker override, or runner ACK writes.
+private enum D04OrphanFilesTrace {
+    static func record(_ event: String, _ file: String, _ digest: String) {
+        guard let token = ProcessInfo.processInfo.environment["D04_ORPHAN_TOKEN"],
+              UUID(uuidString: token)?.uuidString == token else { return }
+        let fm = FileManager.default
+        let folder = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("d04-orphan-files-" + token, isDirectory: true)
+        do {
+            if !fm.fileExists(atPath: folder.path) { try fm.createDirectory(at: folder, withIntermediateDirectories: false) }
+            let props = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard props.isDirectory == true, props.isSymbolicLink == false else { return }
+            let known = ["export","select"].contains(event) && file == "OrbitHarbor.txt"
+            let path = folder.appendingPathComponent(known ? event + ".json" : "violation.json")
+            let row = ["schema":"D04-FIRST-FILES-1","token":token,"bundle":Bundle.main.bundleIdentifier ?? "-",
+                       "pid":String(ProcessInfo.processInfo.processIdentifier),"epoch":String(Date().timeIntervalSince1970),
+                       "event":event,"file":file,"digest":digest]
+            let raw = try JSONSerialization.data(withJSONObject: row, options: .sortedKeys)
+            guard raw.count <= 2048 else { return }
+            do { try raw.write(to: path, options: .withoutOverwriting) }
+            catch { try? Data("callback-write-failure".utf8).write(to: folder.appendingPathComponent("violation.json"), options: .withoutOverwriting) }
+        } catch { return } // Missing diagnostic callback cannot grant positive host ACK.
+    }
+}
+#endif
