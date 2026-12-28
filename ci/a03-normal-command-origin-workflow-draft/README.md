@@ -1,0 +1,6 @@
+# A03 V5 nested native command origin dormant one-path outer
+Exact actual V4 52143257856 / cf19055131f69d5e5771a14cd9ec9785f571f1d7 authenticated red at first fixed-before runner TimeoutExpired; no further inferred command, UI or original. Source official 0bbaa39e870bf0f2505c1e110fd8fb509afbf81f/tree1249e52316e1eeefbf5c7f3e658396d40411292b. Exact native workflow 120m public free xcode-27 independent lane, first attempt only, 86 inherited pins plus old activation/new eight source/new three outer =98, 18 first-parent/tree guards, actual shallow1024 and reserve. Unchanged original V4 boot, sender, UI, original media, strict cleanup and encrypted-only transfer; exact V5 passive nested command origin only, no new calls/retry/cache, no product changes or historical reclassification.
+Future workflow .github/workflows/duo-a03-normal-launch-command-origin-v5.yml
+Message Verify A03 normal launch with passive nested native command origin [duo-a03-normal-launch-command-origin-v5]
+Offline: env -u PYTHONPATH python3 -B ci/a03-normal-command-origin-workflow-draft/test_generate.py "$PWD" "$(git rev-parse HEAD)" -q
+No remote push, no native activation. Use only after owner confirms fresh capacity and no duplicate.
