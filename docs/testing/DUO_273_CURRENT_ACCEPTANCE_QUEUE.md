@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 10:02（UTC+8）主辅线接续。** 采纳 10:00 独立简报：主线优先取得一次真实 27.3 通用模拟器目标的签名编译和产物核验，再用实测分段耗时重估同机原片流程。[源码审计](https://github.com/jinzhx2026/duo-reader/commit/038812906e27324b95b3b35eeb1ffa9abcb3876a)的约 125 分钟是保守上限推算，不是计时结果；不能把此前 120 分钟预算当作可用证明。签名编译的[发送与接收草案](https://github.com/jinzhx2026/duo-reader/commit/47e6c9010b28607cfbc0658c33bac1b8da0b9458)仅用于前置，不能替代真实启动、原生折展、仅封面原片、清理与独立目检。没有确证容量、时限与原片接收时，不启动完整任务。
+
+辅线：EPUB 第 8 段当前原生草案用普通 iPhone 17，只验归架重开；首句完整可读须复看原片，不能凭露出 20 pt。字号重排后保同句、真实 Duo 折展、长 DOCX 同段异句分别验。[位置索引](https://github.com/jinzhx2026/duo-reader/commit/884823e724411ba234260afd6239a97822f36786)的小数行错指只在合成 SQLite 复现，不算用户回归；候选尚未合入。
+
+
 ## 2026-12-28 09:05（UTC+8）当前验收队列
 
 下方旧日期和“当前任务”标题均为历史。唯一产品验证分支仍为 `codex/shelf-atlas-273`；新 A03、F02 草案未触发测试，正式 App 未改。现在没有新的在途公有 Mac；[Duo 同机预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52189067241)及[长 DOCX SDK 复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619)均未分配、没有执行。
