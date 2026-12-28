@@ -1,6 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
 
+## 当前接手检查点 · 2026-12-29 03:05（UTC+8）
+
+- **F03 全文检索独立新缺口。** Swift String 规范等价的查询任务键与底层短词字面字节匹配不一致；实际 TextField 是否送达两种输入尚待原生。[休眠候选](ci/f03-query-byte-request-draft/README.md) 不动检索匹配/SQLite/原文导航，固定 byte-backed 查询绑定、捕获同次请求及拒绝旧回执。临时副本实际 18/18 源和合成检查（含实际 SQLite 两种 UTF-8 独立命中），正反 git apply 字节一致；正式 App 未改、Swift/原生未跑。独立固定页书签复核未发现新的确定性缺陷，活动 anchor 与对页 base 仍分开，不重复造补丁。正式和实验 Actions 均无活跃任务，保护门槛不变。
+
 ## 当前接手检查点 · 2026-12-29 02:34（UTC+8）
 
 - **普通 iPhone 同实验源码对照通过。** [52350225100](https://github.com/jinzhx2026/duo-reader/actions/runs/52350225100) job161915691121、触发 `85267877bf61ab467351554ca2d4b138a166de7a`，02:07 完成14步成功。[实验分支终态交接](https://github.com/jinzhx2026/duo-reader/blob/ad194ad3711c25964f5abe8610c1f1ba191066df/HANDOFF_AUDIO_EXACT.md) 记录 iPhone17 27.3 24C64 的 g9 首 range 与真实系统 didCancel/reset、明确手动重试 g11 首 range、关闭后45.944ms发出取消标记并返回第三段，XCTest exit0。与前一轮 Duo 实验的阳性严格各自保留。普通机原片1141帧、非递减 PTS、末170.487s／时长178.47s、最大间隔49.032s、音轨0；不证明完整原片、实际首声、真实自然来电或物理振动。没有合格正式路径与经授权采集的声音证据，不开启麦克风、不作替代结论。

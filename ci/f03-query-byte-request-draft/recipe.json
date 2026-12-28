@@ -1,0 +1,51 @@
+{
+  "source": "DuoReader/PassageSearchView.swift",
+  "stock_git_blob": "2e9f80a5354621488313e0a4a752d48925250f76",
+  "candidate_git_blob": "e5f1297861150108e46379fb59f92656eff56ebd",
+  "replacements": [
+    [
+      "    @State private var query = \"\"",
+      "    @State private var queryUTF8: [UInt8] = []"
+    ],
+    [
+      "    @State private var completed = \"\"",
+      "    @State private var completed: Request?"
+    ],
+    [
+      "    private var phrase: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }\n    private var request: String { \"\\(store.revision):\\(attempt):\" + phrase }",
+      "    private struct Request: Equatable {\n        let revision: Int\n        let attempt: Int\n        let phraseUTF8: [UInt8]\n    }\n    private var query: Binding<String> {\n        Binding(get: { String(decoding: queryUTF8, as: UTF8.self) },\n                set: { queryUTF8 = Array($0.utf8) })\n    }\n    private var request: Request {\n        let term = String(decoding: queryUTF8, as: UTF8.self)\n            .trimmingCharacters(in: .whitespacesAndNewlines)\n        return Request(revision: store.revision, attempt: attempt, phraseUTF8: Array(term.utf8))\n    }"
+    ],
+    [
+      "    var body: some View {\n        VStack(spacing: 0) {",
+      "    var body: some View {\n        let request = self.request\n        VStack(spacing: 0) {"
+    ],
+    [
+      "text: $query)",
+      "text: query)"
+    ],
+    [
+      "                if let warning {",
+      "                if let warning, completed == request {"
+    ],
+    [
+      "                } else if phrase.isEmpty {",
+      "                } else if request.phraseUTF8.isEmpty {"
+    ],
+    [
+      "        .task(id: request) {\n            let term = phrase",
+      "        .task(id: request) { [request] in\n            guard !Task.isCancelled, self.request == request else { return }\n            let term = String(decoding: request.phraseUTF8, as: UTF8.self)"
+    ],
+    [
+      "                try await Task.sleep(for: .milliseconds(250))",
+      "                try await Task.sleep(for: .milliseconds(250))\n                guard self.request == request else { return }"
+    ],
+    [
+      "                try Task.checkCancellation()\n                matches = rows",
+      "                try Task.checkCancellation()\n                guard self.request == request else { return }\n                matches = rows"
+    ],
+    [
+      "                guard !Task.isCancelled else { return }\n                warning =",
+      "                guard !Task.isCancelled, self.request == request else { return }\n                warning ="
+    ]
+  ]
+}
