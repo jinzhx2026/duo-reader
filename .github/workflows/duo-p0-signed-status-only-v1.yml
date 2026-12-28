@@ -1,0 +1,77 @@
+name: Duo P0 signed local build status
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-p0-signed-status-only-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '18744dec5822ec65bf9d66b73314bb75483742f6' && github.event.head_commit.message == 'Check P0 signed generic cover build without upload [duo-p0-signed-status-only-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - name: Exact generic signed build status only
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          blocked() { printf '%s\n' 'DUO_P0_SIGNED_LOCAL_ONLY blocked unmeasured' >&3; }
+          trap blocked ERR
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          origin=$(python3 -I -B -c 'import time;print(time.monotonic())')
+          root=$(mktemp -d "${RUNNER_TEMP:?}/p0-signed-local.XXXXXXXX")
+          root=$(cd "$root"; pwd -P)
+          mkdir "$root/source" "$root/private" "$root/home"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -C "$root/source" init -q
+          git -C "$root/source" -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -C "$root/source" checkout -q --detach FETCH_HEAD
+          cd "$root/source"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "18744dec5822ec65bf9d66b73314bb75483742f6"
+          test "$(git rev-parse HEAD^^{tree})" = "0e9a78152d109684cef4b874f55c7f375f000c74"
+          test "$(git show -s --format=%B HEAD)" = "Check P0 signed generic cover build without upload [duo-p0-signed-status-only-v1]"
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-p0-signed-status-only-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-p0-signed-status-only-v1.yml' | cut -d' ' -f1)" = 100644
+          test "$(git rev-parse HEAD:ci/duo-signed-local-assembly-draft)" = "dc65727b26e139d854dc611ab83e6ba803f987f1"
+          test "$(git rev-parse HEAD~701)" = "42b98070b6930a748e2422462d5590c0bea842e1"
+          test "$(git rev-parse '42b98070b6930a748e2422462d5590c0bea842e1^{tree}')" = "58cb6b11a0709b7d4796df428a114f6a543be98c"
+          env -i PATH=/usr/bin:/bin HOME="$root/home" /usr/bin/curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 4278764 https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip -o "$root/archive.zip"
+          test "$(wc -c < "$root/archive.zip" | tr -d " ")" = 4278764
+          test "$(shasum -a 256 "$root/archive.zip" | cut -d' ' -f1)" = 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+          py=$(command -v python3)
+          status=0
+          env -i PATH=/usr/bin:/bin HOME="$root/home" LANG=C "$py" -B "ci/duo-signed-local-assembly-draft/assemble.py" "$root/source" "$root/private" "$root/archive.zip" "$origin" > "$root/status" || status=$?
+          test "$(wc -c < "$root/status")" -le 96
+          test "$(wc -l < "$root/status")" -eq 1
+          IFS= read -r line < "$root/status"
+          case "$status:$line" in
+            '0:DUO_P0_SIGNED_LOCAL_ONLY signed-build-complete '*) ;;
+            '1:DUO_P0_SIGNED_LOCAL_ONLY blocked '*) ;;
+            *) false ;;
+          esac
+          [[ "$line" =~ ^DUO_P0_SIGNED_LOCAL_ONLY\ (signed-build-complete|blocked)\ (([0-9]|[1-5][0-9]|60)m|unmeasured)$ ]]
+          if [[ "$status" == 0 ]]; then
+            [[ "$line" != *unmeasured ]]
+            rmdir "$root/private"
+            cd /
+            rm -rf -- "$root"
+          fi
+          printf '%s\n' "$line" >&3
+          exit "$status"
+
