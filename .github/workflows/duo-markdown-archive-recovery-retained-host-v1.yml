@@ -1,0 +1,111 @@
+name: Exact retained archived Markdown Apple fixture V1
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-markdown-archive-recovery-retained-host-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'aaf86c36c7f9b0a575379e3e2f5683b0a2eb1326' &&
+      github.event.head_commit.message == 'Observe exact archived Markdown recovery Apple fixture with retained scratch [duo-markdown-archive-recovery-retained-host-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - name: Exact pure Swift fixture only
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline="$(python3 -I -B -c 'import time; print(time.monotonic()+600)')"
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "MARKDOWN RETAINED %s BLOCKED\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          runner_temp="$(cd "${RUNNER_TEMP:?}" && pwd -P)"
+          work="$(mktemp -d "$runner_temp/markdown-retained.XXXXXXXX")"
+          complete=0
+          trap 'if [[ "$complete" == 1 ]]; then printf "MARKDOWN RETAINED DIRECT COMMAND OBSERVATION ONLY SCRATCH RETAINED\n" >&3; else printf "MARKDOWN RETAINED CLEANUP NOT CONFIRMED SCRATCH RETAINED\n" >&3; fi' EXIT
+          mkdir "$work/repo" "$work/tmp"
+          export TMPDIR="$work/tmp"
+          cd "$work/repo"
+          git init -q
+          python3 -I -B - "$GITHUB_SHA" "$deadline" <<'FETCH'
+          import os,signal,subprocess as sp,sys,math,time
+          deadline=float(sys.argv[2]); remaining=deadline-time.monotonic()
+          if not math.isfinite(deadline) or not 588<=remaining<=600: raise SystemExit(1)
+          def stop_direct(p):
+           # No group signal or descendant-cleanup claim. Direct child is unreaped
+           # and freshly observed twice; uncertainty, exited/ESRCH or no API blocks.
+           try:
+            flags=os.WEXITED|os.WNOHANG|os.WNOWAIT
+            def live():
+             x=os.waitid(os.P_PID,p.pid,flags)
+             return x is None or x.si_pid==0
+            if type(p.pid) is int and p.pid>0 and live():
+             if os.getpgid(p.pid)==p.pid and os.getsid(p.pid)==p.pid and live():
+              try:p.kill()
+              except ProcessLookupError:pass
+           except (AttributeError,OSError,ValueError,TypeError,NotImplementedError):pass
+           # Only the known direct child is reaped, within the old five-second reserve.
+           # Never claim descendants gone; caller always blocks rather than progressing.
+           try:p.wait(timeout=5)
+           except (sp.TimeoutExpired,OSError):pass
+          p=sp.Popen(['git','-c','credential.helper=','fetch','-q','--no-tags','--depth=1024','https://github.com/jinzhx2026/duo-reader.git',sys.argv[1]],stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+          try: r=p.wait(timeout=90)
+          except sp.TimeoutExpired:
+              stop_direct(p);raise SystemExit(1)
+          raise SystemExit(r)
+          FETCH
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "aaf86c36c7f9b0a575379e3e2f5683b0a2eb1326"
+          test "$(git rev-parse HEAD^^{tree})" = "7b79f87fac1cd1bb8896aa3858f4a2500b5db1bb"
+          test "$(git show -s --format=%B HEAD)" = 'Observe exact archived Markdown recovery Apple fixture with retained scratch [duo-markdown-archive-recovery-retained-host-v1]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-markdown-archive-recovery-retained-host-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-markdown-archive-recovery-retained-host-v1.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:ci)" = "e1b3528424d8832cd794e1164a6f46c68f27bdaa"
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "789"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          git merge-base --is-ancestor f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a HEAD
+          test "$(git rev-list --count f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a..HEAD)" = "24"
+          test "$(git rev-parse f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a^{tree})" = "6ac0fccd5f60d60cd884d66ce05c05fdb5557db5"
+          git merge-base --is-ancestor bfe7d7cf56e55063f93ffa8c29438683ed9c0a45 HEAD
+          test "$(git rev-list --count bfe7d7cf56e55063f93ffa8c29438683ed9c0a45..HEAD)" = "25"
+          test "$(git rev-parse bfe7d7cf56e55063f93ffa8c29438683ed9c0a45^{tree})" = "4d8a9f52ef01c8436c00b26bcec00216e22bb5a6"
+          git merge-base --is-ancestor a1eaa8394be1974d2fd556ca9719326d4b69b5a8 HEAD
+          test "$(git rev-list --count a1eaa8394be1974d2fd556ca9719326d4b69b5a8..HEAD)" = "142"
+          test "$(git rev-parse a1eaa8394be1974d2fd556ca9719326d4b69b5a8^{tree})" = "b6b135a4873b9b24c0bbccd89356bf0dd2e58aa4"
+          git merge-base --is-ancestor 387531123fb5da14c8eadab801694f400cf99d34 HEAD
+          test "$(git rev-list --count 387531123fb5da14c8eadab801694f400cf99d34..HEAD)" = "147"
+          test "$(git rev-parse 387531123fb5da14c8eadab801694f400cf99d34^{tree})" = "4ad07c788f964c032d94e0e7966ddc15f9cde33c"
+          git merge-base --is-ancestor ddddc33448e902cc2e8522ea24d7356ab1b69f37 HEAD
+          test "$(git rev-list --count ddddc33448e902cc2e8522ea24d7356ab1b69f37..HEAD)" = "5"
+          test "$(git rev-parse ddddc33448e902cc2e8522ea24d7356ab1b69f37^{tree})" = "6c6c633dcdc1fcb0bf5832a34c7d8a51375ab248"
+          git merge-base --is-ancestor c99537ee9ae57e6bf8277a73904bb51b9e42e5bd HEAD
+          test "$(git rev-list --count c99537ee9ae57e6bf8277a73904bb51b9e42e5bd..HEAD)" = "4"
+          test "$(git rev-parse c99537ee9ae57e6bf8277a73904bb51b9e42e5bd^{tree})" = "a949dfa3637d98948101a13f24dd58d819fccfd5"
+          git ls-tree -r HEAD -- ci/markdown-archive-recovery-draft | cmp - <(git ls-tree -r f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a -- ci/markdown-archive-recovery-draft)
+          git ls-tree -r HEAD -- ci/markdown-app-integration-draft | cmp - <(git ls-tree -r a1eaa8394be1974d2fd556ca9719326d4b69b5a8 -- ci/markdown-app-integration-draft)
+          test "$(git show HEAD:ci/markdown-local-preview-draft/MarkdownPreview.swift | shasum -a 256 | cut -d' ' -f1)" = "e6a23928eae7da1772e00381217f61f98760534fe173d3d3c5e3aeed4ac6fd20"
+          test "$(shasum -a 256 ci/markdown-archive-recovery-retained-host-draft/README.md | cut -d' ' -f1)" = "b682a2164a45df57f5ff535e313caaed2ade4d13391e0daeccae498914689c6d"
+          test "$(shasum -a 256 ci/markdown-archive-recovery-retained-host-draft/execute.py | cut -d' ' -f1)" = "6894411af16153fc9616a4294f36bd368eaf586f4eba2acc68230b23e63a4df9"
+          test "$(shasum -a 256 ci/markdown-archive-recovery-retained-host-draft/generate.py | cut -d' ' -f1)" = "6cfd8d8d1cb9da9a363f79d6554b4879959123256d2cd0bf086d0ea4f4592a7b"
+          test "$(shasum -a 256 ci/markdown-archive-recovery-retained-host-draft/test_generate.py | cut -d' ' -f1)" = "ff27b44b8aa6c6cc482d225502f49c7fbfc84893708d0cf604c56e8b8e828d07"
+          python3 -I -B ci/markdown-archive-recovery-retained-host-draft/execute.py source --repo "$PWD" --source "$work/source" --deadline "$deadline" >&3
+          test -z "$(git status --porcelain --untracked-files=all)"
+          phase=APPLE_HOST
+          python3 -I -B ci/markdown-archive-recovery-retained-host-draft/execute.py host --repo "$PWD" --source "$work/source" --work "$work/host" --deadline "$deadline" >&3
+          complete=1
