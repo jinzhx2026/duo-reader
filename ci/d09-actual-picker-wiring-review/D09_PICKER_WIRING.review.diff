@@ -1,0 +1,93 @@
+--- a/PersonalShelf.swift
++++ b/PersonalShelf.swift
+@@ -43,8 +43,33 @@
+ // Own one system picker per presentation, with no second modal inside the shelf.
+ struct ShelfDocumentPicker: UIViewControllerRepresentable {
+     let finish: ([URL]?) -> Void
+-
+-    func makeCoordinator() -> Coordinator { Coordinator(finish) }
++    #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++    private let d09ExplicitBinding: D09ControllerBinding?
++    #endif
++
++    init(finish: @escaping ([URL]?) -> Void) {
++        self.finish = finish
++        #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++        self.d09ExplicitBinding = nil
++        #endif
++    }
++
++    #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++    // The caller must be a separately admitted test-only composition.
++    // No environment-variable or default path may opt in.
++    init(d09ExplicitBinding: D09ControllerBinding, finish: @escaping ([URL]?) -> Void) {
++        self.finish = finish
++        self.d09ExplicitBinding = d09ExplicitBinding
++    }
++    #endif
++
++    func makeCoordinator() -> Coordinator {
++        let coordinator = Coordinator(finish)
++        #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++        coordinator.d09Install(binding: d09ExplicitBinding)
++        #endif
++        return coordinator
++    }
+ 
+     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+         var types = [UTType(filenameExtension: "epub") ?? .data, .plainText, .pdf]
+@@ -52,6 +77,9 @@
+         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+         picker.allowsMultipleSelection = true
+         picker.delegate = context.coordinator
++        #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++        context.coordinator.d09Bind(picker: picker)
++        #endif
+         return picker
+     }
+ 
+@@ -60,6 +88,27 @@
+     @MainActor final class Coordinator: NSObject, UIDocumentPickerDelegate {
+         private var completion: (([URL]?) -> Void)?
+         init(_ completion: @escaping ([URL]?) -> Void) { self.completion = completion }
++
++        #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++        private var d09Binding: D09ControllerBinding?
++        private var d09Presentation: UUID?
++        fileprivate func d09Install(binding: D09ControllerBinding?) {
++            d09Binding = binding
++        }
++        fileprivate func d09Bind(picker: UIDocumentPickerViewController) {
++            guard let d09Binding else { return }
++            let presentation = UUID()
++            d09Presentation = presentation
++            _ = d09Binding.bind(controller: picker, presentation: presentation)
++        }
++        private func d09Observe(_ controller: UIDocumentPickerViewController,
++                                kind: D09ControllerBinding.Kind) {
++            guard let d09Binding, let d09Presentation else { return }
++            // Guard only: no log, I/O, receipt, or caller-supplied closure on this path.
++            _ = d09Binding.observe(controller: controller, presentation: d09Presentation,
++                                   kind: kind, completionAvailable: completion != nil)
++        }
++        #endif
+ 
+         private func resolve(_ urls: [URL]?) {
+             let action = completion
+@@ -68,10 +117,16 @@
+         }
+ 
+         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
++            #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++            d09Observe(controller, kind: .cancelled)
++            #endif
+             resolve(nil)
+         }
+ 
+         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
++            #if DEBUG && targetEnvironment(simulator) && D09_TEST_DELEGATE_OBSERVATION
++            d09Observe(controller, kind: .selected)
++            #endif
+             resolve(urls)
+         }
+     }
