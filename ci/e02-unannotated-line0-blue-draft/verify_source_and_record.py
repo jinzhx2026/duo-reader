@@ -8,6 +8,8 @@ BASE='568b90b2d6da719e215a4ddd68103bb761a08443'
 OWNER='e5af6d14647e2014d1f975fd57eb7831a2547c92'
 OWNER_TEST='ci/e02-fixed-page-note-acceptance-draft/E02FixedPageNoteTests.swift'
 OWNER_SHA='6cb17018f9cdfc1bdbde29289fbc30991c5a44c0a3aa520bed7eae34913ec1e2'
+TEST_PATH='ci/e02-unannotated-line0-blue-draft/E02FixedCitationBlueTests.swift'
+TEST_SHA='891ef234de0f1049598bb91332d64d1376aa26ef9375728dcc0953da35a9a544'
 BOOK='reader.sample.mist'
 LINE='28c1387f0b904c7b3b25355e58d6289ad29ed632c6e1051a237178920054409b'
 NEIGHBOR='a7582d29c2016851c8aad27c7fdee6611295b484d91eae606b5a736f49159870'
@@ -50,6 +52,58 @@ def source(repo):
  'ReadingRecord.swift':('if pages != seen { visited = pages }','store.set(data, forKey: key)'),
  'SpreadReader.swift':('body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)','onQuote?(i, block)')}.items():
   need(all(x in data[n] for x in t),'exact normal source '+n)
+def fixture_contract(text):
+ marker=('E02_CITATION_LINE0_INITIAL_AX_ONLY page=1 offset=14 bytes=72',
+         'E02_CITATION_START_PAGE2',
+         'E02_CITATION_ATLAS_LINE0_AX_ONLY page=1 offset=14 bytes=72',
+         'E02_CITATION_PAGE_NAVIGATION from=2 to=1 optical=pending',
+         'E02_CITATION_TERMINATED')
+ need(all(text.count('print("'+x+'")')==1 for x in marker),'exact unique distinct source markers')
+ body=text.split('func testActualUnannotatedAtlasLineZeroBlueReturn() throws {',1)
+ need(len(body)==2 and text.count('func testActualUnannotatedAtlasLineZeroBlueReturn() throws {')==1,'exact distinct fixture case')
+ body=body[1]
+ order=('try signal(folder, "01-citation-blue", "start")','app.launch()',
+        'try openBook(app)','try settings(app, expected: "20")','try firstPrintedBlock(app)',
+        'try unannotatedPage(app)','print("'+marker[0]+'")',
+        'try turnOffAnnotatedPage(app)','print("'+marker[1]+'")',
+        'try tap(topic, in: app, "ordinary lighthouse topic")','print("'+marker[2]+'")',
+        'try tap(source, in: app, "actual ordinary source return")',
+        'print("'+marker[3]+'")','try returnShelf(app)','app.terminate()',
+        'print("'+marker[4]+'")','try signal(folder, "01-citation-blue", "end")')
+ # Repeated read-only page checks are allowed. Search exact ordered tokens
+ # within the actual function, not elsewhere in comments/helpers.
+ index=-1
+ for token in order:
+  index=body.find(token,index+1);need(index>=0,'exact ordered ordinary-case token')
+ need(text.count('coordinate(withNormalizedOffset')==2 and text.count('start.press(forDuration: 0.05, thenDragTo: finish)')==1 and body.count('try turnOffAnnotatedPage(app)')==1,
+      'only declared normal paper drag')
+ need(body.count('try unannotatedPage(app)')==3 and text.count('app.launchArguments = []')==1,'three read-only no-note page witnesses and no launch flags')
+ need(all(x not in text for x in ('-folioLab','-flowTest','-reader','-studySample','-nosplash','UserDefaults','CanvasProbe','.doubleTap()','note-save','note-text','tap(note,')),
+      'no seed, note action, or alternate route')
+ need(body.count('try signal(folder, "01-citation-blue", "start")')==body.count('try signal(folder, "01-citation-blue", "end")')==1,
+      'exact single original clip source handshake')
+def verify_fixture(repo):
+ repo=Path(repo).resolve();p=repo/TEST_PATH
+ need(p.is_file() and not p.is_symlink() and p.resolve()==p and p.stat().st_nlink==1,'exact regular Swift fixture')
+ raw=p.read_bytes()
+ need(sha(raw)==TEST_SHA and raw==git(repo,'show','HEAD:'+TEST_PATH),'exact current tracked Swift fixture')
+ row=git(repo,'ls-tree','HEAD','--',TEST_PATH).decode().rstrip('\n')
+ need(re.fullmatch(r'100644 blob [a-f0-9]{40}\t'+re.escape(TEST_PATH),row) is not None,'exact ordinary Swift fixture mode')
+ text=raw.decode();fixture_contract(text);return text
+def fixture_selftest(text):
+ fixture_contract(text)
+ # Pure source negatives, not actual UI or rendered glyph evidence.
+ markers=('E02_CITATION_START_PAGE2','E02_CITATION_ATLAS_LINE0_AX_ONLY page=1 offset=14 bytes=72')
+ a,b=markers
+ for wrong in (text.replace(a,'REMOVED',1),text.replace(a,a+'\")\n        print("'+a,1),
+               text.replace(a,'SWAPMARK',1).replace(b,a,1).replace('SWAPMARK',b,1),
+               text.replace('app.launchArguments = []','app.launchArguments = ["-reader"]'),
+               text.replace('try unannotatedPage(app)','try tap(note, in: app, "wrong")',1),
+               text.replace('try signal(folder, "01-citation-blue", "end")','try signal(folder, "other", "end")')):
+  try:fixture_contract(wrong)
+  except ValueError:pass
+  else:raise ValueError('bad synthetic source fixture accepted')
+ print('E02_CITATION_LINE0_EXACT_SWIFT_SOURCE_MARKERS_7_OK')
 class UniqueDict(dict):
  def __setitem__(self,k,v):
   need(k not in self,'duplicate plist key');super().__setitem__(k,v)
@@ -108,4 +162,4 @@ def selftest():
   else:raise ValueError('bad synthetic record accepted')
  print('E02_CITATION_LINE0_SOURCE_AND_SYNTHETIC_PASSIVE_24_OK')
 if __name__=='__main__':
- source(Path(sys.argv[1]).resolve());selftest()
+ repo=Path(sys.argv[1]).resolve();source(repo);fixture_selftest(verify_fixture(repo));selftest()
