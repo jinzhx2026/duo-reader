@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+**2026-12-28 18:57（UTC+8）两条免费云线分开核对。** [Duo 权限细分作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52277902435) 18:55:49 在分配主机前取消，零步骤，不是 27.3 不可用。17 秒后 [同线精确补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52280277733)（job 161678586454），只细分原本拒绝的模拟器 App XML 差异；不放宽验签、不读取 DER 语义、未安装、未新增录屏。
+
+[PDF Swift 独立作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52277486527) 实际获机，18:48:35 输出 `SWIFT_STDERR_BLOCKED`：版本命令退出码为 0，但 stderr 非空；旧规则在检查标准输出前拒绝，因此不能推断 Swift 版本/目标已匹配、诊断无害或编译失败。下一步在原拒绝语义不变的前提下分别观察其固定分类与版本/架构格式，不发布原始诊断，不重跑已确认的零步骤重排。
+
+[批注回页用例修订](https://github.com/jinzhx2026/duo-reader/commit/e5af6d14647e2014d1f975fd57eb7831a2547c92) 精确公开源码和 12 个合成记录校验实际通过；新用例要求普通翻页实到第 2 页再点星图来源回到第 1 页，避免只关闭星图误判。精确引文高亮另用未标注的对照，要求蓝色只覆盖目标句、不覆盖同段邻句，且有同一未剪辑原片；不能借用已存批注颜色。本修订未加入工作流，尚无 App 原生结果。
+
 **2026-12-28 18:39（UTC+8）Duo 主线已获机并定位到内嵌权限不符。** [实际运行 52275153288](https://github.com/jinzhx2026/duo-reader/actions/runs/52275153288)（job 161661472619）18:33:34 分配到标准 ARM64 Mac，18:36:46 输出 `sim-app-empty-claims-xml-mismatch`。同一模拟器 App 的 XML 区段存在且可解析，但与唯一预期应用组字典不完全一致；未区分缺项、值或额外项，不证明 DER 存在或语义，不证明 Share/测试宿主验签、安装、折姿、音频或录屏。不再执行预备的获机前重排；下一次只增加失败分类，不修改应用权限或放宽严格验签。
 
 [PDF 上一轮](https://github.com/jinzhx2026/duo-reader/actions/runs/52274572300) 18:34:53 在分配机器前取消，零步骤；[第二队列已接续](https://github.com/jinzhx2026/duo-reader/actions/runs/52277486527)（job 161669224028，18:38:08 提交），只检查已固定的 Apple Swift 版本命令和固定输出类别，不编译、不执行夹具、不安装、不产出原片。PDF 双书与原始/自适应隔离仍待原生测试。
