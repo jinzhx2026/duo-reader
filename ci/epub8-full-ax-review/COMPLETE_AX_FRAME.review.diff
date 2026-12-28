@@ -1,0 +1,11 @@
+--- a/check.py
++++ b/check.py
+@@ -51,7 +51,7 @@
+             let inkFrame = ink.frame
+             guard valid(inkFrame) else { return false }
+             let clipped = view.intersection(inkFrame)
+-            guard valid(clipped), clipped.height >= min(20, inkFrame.height) else { return false }
++            guard valid(clipped), clipped == inkFrame else { return false }
+             for i in 0..<7 {
+                 let q = reader.staticTexts.matching(identifier: "owned-ink-\(i)")
+                 guard q.count <= 1 else { return false }
