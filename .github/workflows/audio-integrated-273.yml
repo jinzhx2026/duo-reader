@@ -1,20 +1,20 @@
-name: iPhone 17 27.3 audio candidate and same-process reentry
+name: iPhone Duo 27.3 audio candidate and current utterance cancellation baseline
 on:
   push:
-    branches: ['codex/audio-integrated-273']
+    branches: ['codex/audio-cancel-273']
     paths: ['.github/workflows/audio-integrated-273.yml']
 permissions:
   contents: read
 concurrency:
-  group: audio-integrated-273
+  group: audio-cancel-273
   cancel-in-progress: false
 jobs:
   phone:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone 17
-      EXPECTED_MODEL: iPhone18,3
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -27,7 +27,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone 17 on the exact runtime before any app build
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -35,7 +35,9 @@ jobs:
           xcrun simctl bootstatus "$DUO_UDID" -b
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
-          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
+          echo "Runtime build verified: 24C64"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build the untouched integration tree before instrumenting a separate copy
         run: |
@@ -56,10 +58,10 @@ jobs:
           xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
           test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
           echo "Uninstrumented 27.3 build PASS"
-      - name: Trace EPUB listening and same-process reentry
+      - name: Check system cancellation and manual play
         env:
           A04_TRACE: "1"
-          A04_WARM_PAIR: "1"
+          A04_WARM_PAIR: "0"
           READ_CITATION: "true"
           LISTEN_PATH: "true"
           AUDIO_GATE: "0"
@@ -71,6 +73,7 @@ jobs:
           python3 -B -m unittest discover -s ci -p test_voice_stages.py
           bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
           if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
+          grep -E 'CANCEL_UI|Current cancellation must reset' "$RUNNER_TEMP/a04-local.log" || true
           if test "$result" -ne 0; then
             grep -E 'AssertionError|error: |Test Case |A04 observation ended|A04 missing|A04 incomplete' "$RUNNER_TEMP/a04-local.log" | tail -15 | cut -c1-210 || true
           fi
@@ -90,7 +93,6 @@ jobs:
         with:
           name: iphone17-273-audio-attempt-${{ github.run_attempt }}
           path: |
-            probe/build/Logs/Test/**/*.xcresult/**
             probe/citation-proof/a04-summary.txt
             probe/citation-proof/record.status
             probe/citation-proof/continuous.mp4
