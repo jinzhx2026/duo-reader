@@ -35,3 +35,12 @@
 **12:37 补记（UTC+8）**：[DOCX V5 52225403705](https://github.com/jinzhx2026/duo-reader/actions/runs/52225403705)（激活 `fd7b5317`）实际获得 Mac，源码、精确 Xcode 版本和 iOS SDK 均通过；XCTest 检查阶段阻断。不能认定为 DOCX 解析、恢复或 App 功能失败，也未建立本轮完整 XCTest 类型检查证明。Metal 分类器仍排队。后续按真实阶段定位，不原样重复申请。
 
 **12:49 补记（UTC+8）**：Duo [Metal V4 52226271294](https://github.com/jinzhx2026/duo-reader/actions/runs/52226271294) 实际获机并精确确认 `missing-exact`。随后独立 [同机官方补装 52226806271](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)（提交 `4da2358e`）实际获另一台标准免费 Mac：精确 Xcode/SDK 通过，再现场确证缺组件、官方补装约20秒、复查 ready，原 iOS27.3 合成着色器编译和链接通过。只证明该轮同机工具链能力，不推断其他机器已补装，不证明运行时/签名 App/Duo 双屏/原片。通用签名构建尚未开始。DOCX [V6 52226676065](https://github.com/jinzhx2026/duo-reader/actions/runs/52226676065) 实际获机、编译器调用核验通过，最小 XCTest 探针阻断；新[独立分层检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965) 按固定类别定位，仍待真实运行。A01/A02 完整纸面与首次提示的独立入口历史深度修正已各通过3/3，均无新原片/界面验收。
+
+**13:30 补记（UTC+8）**：真实 Duo 环境和独立模块接续。
+
+- [Duo 52227554694](https://github.com/jinzhx2026/duo-reader/actions/runs/52227554694) 实际确认准确 27.3 运行时未预装、官方补装成功、兼容 Duo 机型列出，但启动阶段超时；严格清理确认，旧失败保留。新的独立 [精确启动阶段 52229584043](https://github.com/jinzhx2026/duo-reader/actions/runs/52229584043)（激活 `13438955`）实际获得标准免费 Mac，源码预检成功，同机现场确认 27.3 缺失并官方补装；本轮真正完成一个专用 Duo 的创建、boot、180 秒原限内 bootstatus 返回成功、准确 Booted 清单、设备型号 `iPhone19,4` 与系统 `27.3` 复核。关机、删除、最终清单均严格确认，作业成功。该轮不签名、不安装 App、不做姿态或驱动录像，不把此机结果复制到新机。Metal 同机补装/合成编译链接已在此前另一台实测。通用签名构建尚未开始，仍待明确授权；正式开书、外内屏折展、半折、倒扣、完整未改原片、光学与物理设备验收未闭合。
+- [DOCX 分层 52227107965](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965) 真正得到 Swift 前端、XCTest 导入和基础 XCUI 类型三项通过；历史与更名两份公共测试源码均有诊断，并非 DOCX 阅读行为失败。[行级 V1 52229717319](https://github.com/jinzhx2026/duo-reader/actions/runs/52229717319) 未获机（零步骤，作业取消），维护方独立 [V2 52231731617](https://github.com/jinzhx2026/duo-reader/actions/runs/52231731617) 已实际获机运行，尚无新诊断结果。仅报告固定类别、公共源码行号和计数，不公开原始日志；不签名、不运行 App、不上传证据。
+- [Markdown 归档恢复修复候选](https://github.com/jinzhx2026/duo-reader/commit/f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a)：旧休眠集成用来件扩展名判断，一个同摘要 TXT 可能绕过已归档 MD 原件校验，手动恢复也只有存在性检查。新休眠修订在一次既有书目写入前按归档原件核对规范文件名、真实摘要和严格 UTF-8/NUL 规则；合成反例、源码与正反应用 4/4。未变更正式 App 或其他格式；真实 Apple Swift、Files 恢复、原件及 UI 仍待。
+- [星图笔记/摘录列表身份候选](https://github.com/jinzhx2026/duo-reader/commit/e5f5e04e03ebf2eb2311eed364a547cf1e41f0ff)：两个版本同页的旧位置标识会冲突。独立休眠修订在同时同页且确为不同地址时提供稳定标识，保留单来源、配对、引用和笔记保护；源检查及合成覆盖 4/4，不把同名语音辨识、真实跳转或光学当作已通过。尚未与正式或已组合 StarAtlas 合入。
+
+不重复已经通过的裸启动或单个纯 Swift 任务，避免替换在途作业。下一步按实际 DOCX 行级结果诊断，其他独立源和测试模块继续；正式签名、Duo App/折展及原片工作保持原授权、预算、归属和私密证据门槛。主分支与正式 App 源码未修改。
