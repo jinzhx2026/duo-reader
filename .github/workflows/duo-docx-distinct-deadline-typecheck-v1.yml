@@ -1,0 +1,162 @@
+name: Distinct long DOCX shared restore deadline typecheck
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-distinct-deadline-typecheck-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '37bb12bb9662c50821295615c9c12b7d235bb65d' &&
+      github.event.head_commit.message == 'Typecheck distinct long DOCX shared restore deadline [duo-docx-distinct-deadline-typecheck-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - name: Only the distinct XCTest source after same-host effective XCTest discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline="$(python3 -I -B -c 'import time; print(time.monotonic()+720)')"
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "DOCX DEADLINE %s BLOCKED\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          runner_temp="$(cd "${RUNNER_TEMP:?}" && pwd -P)"
+          work="$(mktemp -d "$runner_temp/docx-renamed-searchpath.XXXXXXXX")"
+          complete=0
+          trap 'if [[ "$complete" == 1 ]]; then printf "DOCX DEADLINE EPHEMERAL SCRATCH RETAINED\n" >&3; else printf "DOCX DEADLINE CLEANUP NOT CONFIRMED SCRATCH RETAINED\n" >&3; fi' EXIT
+          mkdir "$work/repo" "$work/tmp"
+          export TMPDIR="$work/tmp"
+          cd "$work/repo"
+          git init -q
+          python3 -I -B - "$GITHUB_SHA" "$deadline" <<'FETCH'
+          import os,signal,subprocess as sp,sys,math,time
+          deadline=float(sys.argv[2]); remaining=deadline-time.monotonic()
+          if not math.isfinite(deadline) or not 708<=remaining<=720: raise SystemExit(1)
+          def stop_direct(p):
+           # No group signal or descendant-cleanup claim. Direct child is unreaped
+           # and freshly observed twice; uncertainty, exited/ESRCH or no API blocks.
+           try:
+            flags=os.WEXITED|os.WNOHANG|os.WNOWAIT
+            def live():
+             x=os.waitid(os.P_PID,p.pid,flags)
+             return x is None or x.si_pid==0
+            if type(p.pid) is int and p.pid>0 and live():
+             if os.getpgid(p.pid)==p.pid and os.getsid(p.pid)==p.pid and live():
+              try:p.kill()
+              except ProcessLookupError:pass
+           except (AttributeError,OSError,ValueError,TypeError,NotImplementedError):pass
+           # Only the known direct child is reaped, within the old five-second reserve.
+           # Never claim descendants gone; caller always blocks rather than progressing.
+           try:p.wait(timeout=5)
+           except (sp.TimeoutExpired,OSError):pass
+          p=sp.Popen(['git','-c','credential.helper=','fetch','-q','--no-tags','--depth=1024','https://github.com/jinzhx2026/duo-reader.git',sys.argv[1]],stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+          try: r=p.wait(timeout=90)
+          except sp.TimeoutExpired:
+              stop_direct(p);raise SystemExit(1)
+          raise SystemExit(r)
+          FETCH
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git show -s --format=%P HEAD)" = 37bb12bb9662c50821295615c9c12b7d235bb65d
+          test "$(git rev-parse HEAD~1^{tree})" = b585d906c461621e09c078262e8939b42c30e53e
+          test "$(git show -s --format=%B HEAD)" = 'Typecheck distinct long DOCX shared restore deadline [duo-docx-distinct-deadline-typecheck-v1]'
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-docx-distinct-deadline-typecheck-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-docx-distinct-deadline-typecheck-v1.yml' | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          git ls-tree -r HEAD -- ci/docx-distinct-native-review-draft | cmp - <(git ls-tree -r 567025b18136ff5730b9a07699cd80debc23f2ea -- ci/docx-distinct-native-review-draft)
+          cat >"$work/adapter.py" <<'PYTHON'
+          import hashlib,runpy,subprocess as sp,sys,tempfile,time
+          from pathlib import Path
+          def need(x):
+              if not x: raise ValueError("fixed distinct source or evidence guard")
+          def sha(x):return hashlib.sha256(x).hexdigest()
+          def pin(path,digest):
+              data=path.read_bytes()
+              need(sha(data)==digest and path.resolve()==path and path.is_file())
+              return path
+          def pre(repo):
+              prior=pin(repo/'ci/docx-renamed-with-searchpath-draft/probe.py','b613f5a858d32d90839d6e12376c0a2bc8feedd3a82f8240cbca9bbd56f0894a')
+              derive=pin(repo/'ci/docx-distinct-native-review-draft/derive.py','b4fffe639a158b3a4275538c5351382ad0af388c09baa0106aadf3610e5c5977')
+              m=runpy.run_path(str(prior))
+              unit=m['preflight'](repo)
+              search, assertions, lines, old, micro, previous, runner=unit
+              with tempfile.TemporaryDirectory(prefix='docx-distinct-prepare-') as d:
+                  inp=Path(d)/'old.swift';out=Path(d)/'new.swift';inp.write_bytes(previous)
+                  result=sp.run([sys.executable,'-I','-B',str(derive),str(inp),str(out)],cwd=repo,capture_output=True,timeout=10)
+                  need(result.returncode==0)
+                  body=out.read_bytes()
+              need(sha(body)=='78bc7145a156313168ef21dbbbc693200e38b0bcb76cdb23e73b8b25eb418b6c')
+              final_derive=pin(repo/'ci/docx-distinct-restore-deadline-draft/derive.py','f06468a5a3046b9c8695532818c1d787f302d76d43b280c72c515edd695beea1')
+              with tempfile.TemporaryDirectory(prefix='docx-deadline-prepare-') as d:
+                  inp=Path(d)/'distinct.swift';out=Path(d)/'deadline.swift';inp.write_bytes(body)
+                  result=sp.run([sys.executable,'-I','-B',str(final_derive),str(inp),str(out)],cwd=repo,capture_output=True,timeout=10)
+                  need(result.returncode==0)
+                  body=out.read_bytes()
+              need(sha(body)=='6b89c94aed211881a137b4e6437a680e1a2dedc544ea40029da169188df7be13')
+              return unit,body
+          def verify(unit,body,deadline,root):
+              search,assertions,lines,old,micro,previous,runner=unit
+              need(root.is_dir() and not any(root.iterdir()) and deadline-time.monotonic()>=423)
+              def bounded(argv, *, timeout, **kw):
+                  need(timeout in (30,45,75) and deadline-time.monotonic()>=timeout+32)
+                  return runner(argv,timeout=timeout,**kw)
+              sdk,frameworks=old.admit(bounded)
+              need(deadline-time.monotonic()>=327)
+              same=root/'same-host';same.mkdir(mode=0o700)
+              resolve=search.discover; captured=[]
+              def discover(raw,s,f):
+                  result,path=resolve(raw,s,f)
+                  if path is not None:
+                      need(not captured and result['status']=='unique-compatible-xctest-module')
+                      captured.append((raw,path,result))
+                  return result,path
+              search.discover=discover
+              try:
+                  rows,discovery=search.run(assertions,lines,old,micro,bounded,sdk,frameworks,same)
+              finally:
+                  search.discover=resolve
+              need(search.validate(assertions,lines,old,rows,discovery) and len(captured)==1)
+              raw,path,result=captured[0]
+              need(discovery==result and resolve(raw,sdk,frameworks)==(result,path))
+              print("DOCX DEADLINE SAME-HOST XCTEST VERIFIED",flush=True)
+              cache=root/'cache';cache.mkdir(mode=0o700)
+              source=root/'DOCXDistinctSentenceRestoreTests.swift'
+              with source.open('xb') as f:f.write(body)
+              argv=old.FLAGS+['-sdk',sdk,'-F',frameworks,'-I',str(path),'-module-cache-path',str(cache),'-typecheck',str(source)]
+              category,result=search.typed(old,bounded,argv,source,75)
+              need(category in old.CATEGORIES and source.read_bytes()==body)
+              print("DOCX DEADLINE TYPECHECK "+category,flush=True)
+              return category=='pass'
+          if __name__=='__main__':
+              try:
+                  repo=Path(sys.argv[1]).resolve()
+                  if len(sys.argv)==4:
+                      # Match accepted outer policy: retain scratch when child exit is unconfirmed.
+                      adapter=runpy.run_path(str(pin(repo/'ci/docx-renamed-searchpath-outer-draft/execute.py','04d0af8d70147823e1f9803bcda2bcf3dc44f51a1aee7154cfae36e23cc04543')))
+                      tempfile.TemporaryDirectory=adapter['RetainedTemporaryDirectory']
+                  unit,body=pre(repo)
+                  print("DOCX DEADLINE SOURCE VERIFIED",flush=True)
+                  if len(sys.argv)==4:raise SystemExit(0 if verify(unit,body,float(sys.argv[2]),Path(sys.argv[3]).resolve()) else 2)
+                  need(len(sys.argv)==2)
+              except Exception:
+                  print("DOCX DEADLINE SCOPE BLOCKED; NO APP OR SIMULATOR",flush=True);raise SystemExit(2)
+          PYTHON
+          python3 -I -B "$work/adapter.py" "$PWD" >&3
+          test -z "$(git status --porcelain --untracked-files=all)"
+          phase=TYPECHECK
+          mkdir "$work/check"
+          python3 -I -B "$work/adapter.py" "$PWD" "$deadline" "$work/check" >&3
+          complete=1
