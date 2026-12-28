@@ -1,4 +1,4 @@
-name: iPhone Duo 27.3 audio candidate and current utterance cancellation recovery
+name: iPhone Duo 27.3 audio candidate and request-scoped cancellation recovery
 on:
   push:
     branches: ['codex/audio-cancel-273']
@@ -71,6 +71,7 @@ jobs:
           set -euo pipefail
           result=0
           python3 -B -m unittest discover -s ci -p test_voice_stages.py
+          python3 -B ci/check_cancel_trace.py
           bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
           if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
           grep -E 'CANCEL_UI|Current cancellation must reset' "$RUNNER_TEMP/a04-local.log" || true

@@ -44,6 +44,7 @@ def record(label, path, options, command=None):
             if command:
                 if trace_only:
                     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    print("CANCEL_UI xcodebuild exit", result.returncode, flush=True)
                     for row in result.stdout.decode(errors="replace").splitlines():
                         if "CANCEL_UI reset=" in row or "Current cancellation must reset" in row:
                             print(row[-160:])
@@ -109,6 +110,7 @@ print("F04 continuous seconds=\(seconds) size=\(track.naturalSize)")
 ''', text=True, check=True)
 
 if trace_only:
+    print("CANCEL_UI recorder validation passed", flush=True)
     if completed.returncode:
         raise SystemExit("A04 user entry observation failed")
 else:
