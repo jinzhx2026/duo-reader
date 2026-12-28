@@ -1,0 +1,66 @@
+name: Exact stock E02 printed literal range Foundation Linux
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths:
+      - .github/workflows/duo-e02-printed-literal-linux-v1.yml
+permissions:
+  contents: read
+jobs:
+  pure-swift:
+    if: github.repository == 'jinzhx2026/duo-reader' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact reversible source and run isolated Foundation checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          base=940d1e28fb6e0f8fc07c6455ffab060d9ddf4247
+          wf=.github/workflows/duo-e02-printed-literal-linux-v1.yml
+          fixture=ci/e02-printed-literal-range-draft/PrintedLiteralRangeChecks.swift
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home"
+          git init -q "$tmp/public-source"
+          cd "$tmp/public-source"
+          git fetch -q --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          parent="$(git show -s --format=%P FETCH_HEAD)"
+          test "$parent" = dac820cf37b77b3041cacf3b29293687f031d447
+          test "$(git show -s --format=%P "$parent")" = "$base"
+          test "$(git diff-tree -r --no-commit-id --name-status "$base" "$parent")" = "$(printf 'A\t%s' "$fixture")"
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$wf")"
+          test "$(git rev-parse FETCH_HEAD:DuoReader/SpreadReader.swift)" = 744cebd38fe9bdef75637e9a1d498727c0052a25
+          git show FETCH_HEAD:DuoReader/SpreadReader.swift > "$tmp/source.swift"
+          git show "FETCH_HEAD:$fixture" > "$tmp/PrintedLiteralRangeChecks.swift"
+          cd "$tmp"
+          printf '%s  %s\n' ce8d4da7be261b09f04122b1b29ec643546cafd9170c5fbe89bd65b179732503 PrintedLiteralRangeChecks.swift | sha256sum -c
+          python3 -I -B - <<'PYTHON'
+          from pathlib import Path
+          src = Path("source.swift").read_bytes()
+          pairs = [
+              (b"        if here, let citation, let range = body.range(of: citation.quote) {", b"        if here, let citation, let range = PrintedLiteralRange.first(in: body, quote: citation.quote) {"),
+              (b"        if let note = annotations[i], let range = body.range(of: note.quote) {", b"        if let note = annotations[i], let range = PrintedLiteralRange.first(in: body, quote: note.quote) {"),
+          ]
+          result = src
+          for old, new in pairs:
+              assert result.count(old) == 1 and new not in result
+              result = result.replace(old, new)
+          assert sum(a != b for a, b in zip(src.splitlines(), result.splitlines(), strict=True)) == 2
+          for old, new in reversed(pairs):
+              assert result.count(new) == 1 and old not in result
+              result = result.replace(new, old)
+          assert result == src
+          print("E02_PRINTED_TWO_SITE_REVERSIBLE")
+          PYTHON
+          swiftc="$(command -v swiftc)"
+          test -x "$swiftc"
+          env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 "$swiftc" --version
+          env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 "$swiftc" -module-cache-path "$tmp/module-cache" -parse-as-library PrintedLiteralRangeChecks.swift -o printed-literal
+          result="$(env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 ./printed-literal)"
+          test "$result" = E02_PRINTED_LITERAL_RANGE_HOST_OK
+          printf '%s\n' "$result"
