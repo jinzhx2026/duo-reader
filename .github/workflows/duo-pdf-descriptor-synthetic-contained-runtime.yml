@@ -1,0 +1,182 @@
+name: Exact PDF descriptor containment-only synthetic runtime
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-descriptor-synthetic-contained-runtime.yml]
+permissions: {}
+jobs:
+  synthetic-runtime:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.before == 'f9a803e84bb205cbd55fc79bbfd86ef8c2fa2b38' && github.event.head_commit.message == 'Run exact containment-only PDF synthetic descriptor fixture [duo-pdf-descriptor-synthetic-contained-runtime]'
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 11
+    steps:
+      - name: Admit exact public synthetic sources
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          trap 'printf "PDF_SWIFT_VERSION INPUTS_BLOCKED\n" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ -z "${RUNNER_DEBUG:-}" ]]
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          mkdir -m 700 "$t"
+          git init -q "$t/repo"
+          cd "$t/repo"
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 'f9a803e84bb205cbd55fc79bbfd86ef8c2fa2b38'
+          test "$(git show -s --format=%B HEAD)" = 'Run exact containment-only PDF synthetic descriptor fixture [duo-pdf-descriptor-synthetic-contained-runtime]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-pdf-descriptor-synthetic-contained-runtime.yml')"
+          test "$(git ls-tree HEAD '.github/workflows/duo-pdf-descriptor-synthetic-contained-runtime.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor '5454426dd9ae8d481a5a78393b8fbecd0e881d06' HEAD
+          git merge-base --is-ancestor '302c68910c530d059f2c9d62d110a6212b506bc1' HEAD
+          test "$(git rev-list --count '5454426dd9ae8d481a5a78393b8fbecd0e881d06..HEAD')" = '34'
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py')" = '327125733ecfa4117005bf69c48a3ce83f96fb7e'
+          printf '%s  %s\n' '2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57' 'ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor '3e50f134565e40669a40c1057317a960be4e9ad6' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-only.yml')" = '869c97a51589184de9967f3c2e3cf6862a4e58ae'
+          git merge-base --is-ancestor 'e83258f2513dcde410cd6ce0e6a50b4f71f6a787' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-only-stderr-shape-v2.yml')" = '3153472a2955463e9eb85ab4f456fd111cac5f69'
+          git merge-base --is-ancestor 'a31074cbf52180d17a326570a21ac7e8cab9b32e' HEAD
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-draft/derive.py')" = 'f749e255af1174f7e70c813a2c1a10acf1cb8a91'
+          printf '%s  %s\n' 'e0a782b1ae0c30806de29981c2a6a700aa7598f235a28b955d490508e486f81e' 'ci/pdf-reader-descriptor-draft/derive.py' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor 'a31074cbf52180d17a326570a21ac7e8cab9b32e' HEAD
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-draft/PDFDescriptorChecks.swift')" = '510eb0bd77076edadfbee2d3981aa4d7e943ec4e'
+          printf '%s  %s\n' '764ba4386f9df13a831376e5bcb3d48ad9afa67c621042b2b1b9644d00e493c5' 'ci/pdf-reader-descriptor-draft/PDFDescriptorChecks.swift' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor '1cb3f3a3adabc40d4673681fe33a99b92338d3b9' HEAD
+          test "$(git rev-parse 'HEAD:DuoReader/PDFVolume.swift')" = 'a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1'
+          printf '%s  %s\n' '8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3' 'DuoReader/PDFVolume.swift' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor '6728aa95a175c39556ae65624954c6be9d29fe42' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-invocation-context-v1.yml')" = '14d6dab651e9d285c00e80ac4325b93063755427'
+          git merge-base --is-ancestor '32999704b7b21c8ae88e52f393307628c071ae65' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-descriptor-synthetic-compile-only.yml')" = '3d5dc25f4a80a0319155d241d88d4cd84b58c940'
+          printf 'PDF_SWIFT_VERSION SOURCE_OK\n' >&3
+      - name: Compile and run only the private contained synthetic fixture
+        timeout-minutes: 9
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          test -d "$t/repo"
+          env -i PATH=/usr/bin:/bin:/opt/homebrew/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -I -B - "$t" >&3 <<'PYTHON'
+          import hashlib,os,platform,re,sys,time,types,pwd,stat
+          from pathlib import Path
+          def identity(p, end):
+              deadline=min(end,time.monotonic()+12)
+              physical=Path(p).resolve(strict=True)
+              fd=os.open(physical,os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW|os.O_NONBLOCK)
+              try:
+                  before=os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or not 0<before.st_size<=256*2**20: raise ValueError
+                  fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_ctime_ns,s.st_mtime_ns,s.st_mode)
+                  h=hashlib.sha256(); cursor=0
+                  while cursor<before.st_size:
+                      if time.monotonic()>=deadline:raise TimeoutError
+                      chunk=os.read(fd,min(2**20,before.st_size-cursor))
+                      if not chunk: raise ValueError
+                      h.update(chunk);cursor+=len(chunk)
+                  if (time.monotonic()>=deadline or fields(os.fstat(fd))!=fields(before)
+                          or fields(physical.lstat())!=fields(before) or Path(p).resolve(strict=True)!=physical):
+                      raise ValueError
+                  return physical,fields(before),h.digest()
+              finally: os.close(fd)
+          t=Path(sys.argv[1])
+          stage='HOST'
+          try:
+              if (sys.platform,platform.machine(),os.environ.get('GITHUB_ACTIONS'),os.environ.get('RUNNER_ENVIRONMENT'))!=('darwin','arm64','true','github-hosted') or os.geteuid()==0:
+                  raise ValueError
+              stage='IDENTITY'
+              src=(t/'repo/ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py').read_bytes()
+              if hashlib.sha256(src).hexdigest()!='2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57': raise ValueError
+              m=types.ModuleType('pinned');exec(compile(src,'pinned.py','exec'),m.__dict__)
+              work=t/'version';work.mkdir(mode=0o700)
+              env=m.environment(work,pwd.getpwuid(os.geteuid()).pw_name)
+              end=time.monotonic()+490
+              caps=[30,30,30,30,30,120,20,30,30,30]
+              def owned(argv, cap=30):
+                  if not caps or caps[0]!=cap or end-time.monotonic()<sum(caps)+5*len(caps):raise TimeoutError
+                  caps.pop(0)
+                  r=m.command(argv,cap,work,env)
+                  if time.monotonic()>end:raise TimeoutError
+                  return r
+              def checked(argv, cap=30):
+                  r=owned(argv,cap);m.require(r.returncode==0 and not r.stderr);return r.stdout
+              stage='XCODE'
+              developer=m.selected_developer()
+              m.require(checked(['/usr/bin/xcodebuild','-version'])==b'Xcode 27.3\nBuild version 27C47\n')
+              stage='IOS_SDK'
+              m.require(checked(['/usr/bin/xcrun','--sdk','iphonesimulator','--show-sdk-version']).strip()==b'27.3')
+              stage='MAC_SDK'
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              sdk=m.physical_sdk(m.one_line(checked(xr+['--show-sdk-path'])),developer)
+              m.require(m.one_line(checked(xr+['--show-sdk-version']))=='27.3')
+              stage='SWIFT_PATH'
+              swift=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              stage='LEAF_SOURCE'
+              pins={'ci/pdf-reader-descriptor-draft/derive.py': 'e0a782b1ae0c30806de29981c2a6a700aa7598f235a28b955d490508e486f81e', 'ci/pdf-reader-descriptor-draft/PDFDescriptorChecks.swift': '764ba4386f9df13a831376e5bcb3d48ad9afa67c621042b2b1b9644d00e493c5', 'DuoReader/PDFVolume.swift': '8c84c07f334dce8a4dc1eeb6c7649c3cce553dd68cb2c8f315308b96bef85fa3'}
+              sources={q:m.read_regular(t/'repo'/q) for q in pins}
+              m.require(all(hashlib.sha256(b).hexdigest()==pins[q] for q,b in sources.items()))
+              derive=types.ModuleType('frozen_derive');exec(compile(sources['ci/pdf-reader-descriptor-draft/derive.py'],'derive.py','exec'),derive.__dict__)
+              derivative=b'import Foundation\nimport CryptoKit\nimport Darwin\n\n// Future Apple host check, no App/PDFKit/Files. Self-authored 1-pixel\n// image-only synthetic PDF. The hook is test-only and never in App source.\n@main\nenum PDFDescriptorChecks {\n    static func sha(_ data: Data) -> String {\n        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()\n    }\n    static func reject(_ action: () throws -> Data) {\n        do { _ = try action(); preconditionFailure("unexpected PDF read") }\n        catch { return }\n    }\n    static func main() throws {\n        let fm = FileManager.default\n        // The controller must supply an empty, independently owned 0700 directory.\n        guard let fixed = ProcessInfo.processInfo.environment["PDF_FIXTURE_ROOT"],\n              fixed.hasPrefix("/"), !fixed.contains("/../"), !fixed.contains("/./") else {\n            throw CocoaError(.fileNoSuchFile)\n        }\n        let root = URL(fileURLWithPath: fixed, isDirectory: true)\n        func owned(_ path: URL) throws -> stat {\n            var info = stat()\n            let rc = path.withUnsafeFileSystemRepresentation { p in\n                p.map { Darwin.lstat($0, &info) } ?? -1\n            }\n            guard rc == 0, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR),\n                  info.st_uid == geteuid(), (info.st_mode & 0o7777) == 0o700,\n                  root.resolvingSymlinksInPath().path == fixed,\n                  root.standardizedFileURL.path == fixed else {\n                throw CocoaError(.fileReadNoPermission)\n            }\n            return info\n        }\n        let initialRoot = try owned(root)\n        guard try fm.contentsOfDirectory(atPath: root.path).isEmpty else {\n            throw CocoaError(.fileWriteFileExists)\n        }\n        let original = Data(base64Encoded: "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA3MiA3Ml0gL1Jlc291cmNlcyA8PCAvWE9iamVjdCA8PCAvSW0wIDQgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvSW1hZ2UgL1dpZHRoIDEgL0hlaWdodCAxIC9Db2xvclNwYWNlIC9EZXZpY2VHcmF5IC9CaXRzUGVyQ29tcG9uZW50IDggL0xlbmd0aCAxID4+CnN0cmVhbQqACmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvTGVuZ3RoIDI5ID4+CnN0cmVhbQpxCjcyIDAgMCA3MiAwIDAgY20KL0ltMCBEbwpRCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjQ5IDAwMDAwIG4gCjAwMDAwMDAzOTMgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo0NzEKJSVFT0YK")!\n        let digest = sha(original)\n        precondition(digest == "02a11f2617dca7a46631efa10e3ab64f30f3b0cc2dcb325bb12dc9862dd95877")\n        let input = root.appendingPathComponent("original.pdf")\n        let target = root.appendingPathComponent("known-target.pdf")\n        try original.write(to: input)\n        try original.write(to: target)\n        let clean = try CandidatePDFRead.read(input, id: digest)\n        precondition(clean == original)\n        // Force a single deterministic replacement AFTER legacy metadata\n        // validation, BEFORE its independent Data(contentsOf:) open.\n        var legacyHookRan = false\n        LegacyPDFRead.hook = {\n            try fm.removeItem(at: input)\n            try fm.createSymbolicLink(at: input, withDestinationURL: target)\n            legacyHookRan = true\n        }\n        let legacy = try LegacyPDFRead.read(input, id: digest)\n        LegacyPDFRead.hook = nil\n        precondition(legacyHookRan && legacy == original)\n        reject { try CandidatePDFRead.read(input, id: digest) }\n        try fm.removeItem(at: input)\n        try original.write(to: input)\n        // Candidate descriptor was opened while the path was regular.\n        // Replacement after fstat must still be rejected by final proof.\n        var candidateHookRan = false\n        CandidatePDFRead.hook = {\n            try fm.removeItem(at: input)\n            try fm.createSymbolicLink(at: input, withDestinationURL: target)\n            candidateHookRan = true\n        }\n        reject { try CandidatePDFRead.read(input, id: digest) }\n        CandidatePDFRead.hook = nil\n        precondition(candidateHookRan)\n        let targetAfter = try Data(contentsOf: target)\n        precondition(targetAfter == original)\n        try fm.removeItem(at: input)\n        var changed = original\n        changed[changed.count - 2] ^= 1\n        precondition(changed.count == original.count && sha(changed) != digest)\n        try changed.write(to: input)\n        reject { try CandidatePDFRead.read(input, id: digest) }\n        try original.write(to: input)\n        let restored = try CandidatePDFRead.read(input, id: digest)\n        precondition(restored == original)\n        // Fail safely on unexpected entries; no recursive directory cleanup.\n        let finalRoot = try owned(root)\n        guard initialRoot.st_dev == finalRoot.st_dev, initialRoot.st_ino == finalRoot.st_ino,\n              Set(try fm.contentsOfDirectory(atPath: root.path)) == Set(["original.pdf", "known-target.pdf"]) else {\n            throw CocoaError(.fileWriteNoPermission)\n        }\n        for item in [input, target] {\n            var info = stat()\n            let rc = item.withUnsafeFileSystemRepresentation { p in\n                p.map { Darwin.lstat($0, &info) } ?? -1\n            }\n            guard rc == 0, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG),\n                  info.st_uid == geteuid(), info.st_nlink == 1 else {\n                throw CocoaError(.fileWriteNoPermission)\n            }\n        }\n        for item in [input, target] {\n            let rc = item.withUnsafeFileSystemRepresentation { p in\n                p.map { Darwin.unlink($0) } ?? -1\n            }\n            guard rc == 0 else { throw CocoaError(.fileWriteNoPermission) }\n        }\n        guard try fm.contentsOfDirectory(atPath: root.path).isEmpty else {\n            throw CocoaError(.fileWriteNoPermission)\n        }\n        print("PDF_DESCRIPTOR_SYNTHETIC_INTERLEAVING_ONLY_OK")\n    }\n}\n'
+              m.require(hashlib.sha256(derivative).hexdigest()=='a103396714c9348db83f67a82abed18bf8bc718fd3d02fc5e5e22c769b7ab6a6')
+              pair=(derive.host_extract(sources['DuoReader/PDFVolume.swift']),derivative)
+              m.require(hashlib.sha256(pair[0]).hexdigest()=='107a3e44f86db513b7b1c3b5575b4e31d4ab33a045f7e10675b95f437c8d0938')
+              files=[work/'PDFReadExtract.swift',work/'PDFDescriptorChecks.swift']
+              for path,b in zip(files,pair):
+                  with path.open('xb') as f:f.write(b)
+              m.require(tuple(m.read_regular(f) for f in files)==pair)
+              stage='IDENTITY_PRE'
+              before=identity(swift,end)
+              stage='COMPILE'
+              binary=work/'descriptor-leaf'
+              m.require(checked([swift,'-sdk',sdk,'-swift-version','5','-parse-as-library','-module-cache-path',work/'module-cache',*files,'-o',binary],120)==b'')
+              stage='ARCH'
+              fingerprint=m.stable_binary(binary)
+              m.require(checked(['/usr/bin/lipo','-archs',binary],20)==b'arm64\n')
+              stage='CONTAINMENT_PRE'
+              root=work/'fixture-root';root.mkdir(mode=0o700)
+              def root_state():
+                  a=root.lstat()
+                  m.require(root.resolve(strict=True)==root and root.parent==work and stat.S_ISDIR(a.st_mode)
+                            and stat.S_IMODE(a.st_mode)==0o700 and a.st_uid==os.geteuid()
+                            and not any(root.iterdir()))
+                  return a.st_dev,a.st_ino
+              token=root_state()
+              m.require(tuple(m.read_regular(f) for f in files)==pair and m.stable_binary(binary)==fingerprint)
+              stage='SYNTHETIC_RUN'
+              runenv={**env,'PDF_FIXTURE_ROOT':str(root)}
+              m.require(caps and caps[0]==30 and end-time.monotonic()>=sum(caps)+5*len(caps))
+              caps.pop(0)
+              r=m.command([binary],30,work,runenv)
+              m.require(r.returncode==0 and r.stderr==b'' and r.stdout==b'PDF_DESCRIPTOR_SYNTHETIC_INTERLEAVING_ONLY_OK\n')
+              stage='CONTAINMENT_POST'
+              m.require(root_state()==token)
+              root.rmdir()
+              m.require(not root.exists() and not root.is_symlink())
+              stage='IDENTITY_POST'
+              later=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              later_sdk=m.physical_sdk(m.one_line(checked(xr+['--show-sdk-path'])),developer)
+              m.require(later==swift and later_sdk==sdk and m.selected_developer()==developer and identity(later,end)==before and not caps)
+              m.require(m.stable_binary(binary)==fingerprint and tuple(m.read_regular(f) for f in files)==pair)
+              m.require(all(m.read_regular(t/'repo'/q)==b for q,b in sources.items()) and time.monotonic()<end)
+          except Exception:
+              print('PDF_DESCRIPTOR_CONTAINED '+stage+'_BLOCKED acceptance=not-tested')
+              sys.exit(4)
+          print('PDF_DESCRIPTOR_CONTAINED SYNTHETIC_RUNTIME_ONLY_OK workspace=empty-and-removed PDFKit=not-run')
+          PYTHON
