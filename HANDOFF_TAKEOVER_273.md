@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 04:55（UTC+8）
+
+- **Duo 27.3 同会话联合实验 04:50:18 通过。** [52375540299 attempt2/job162011940491](https://github.com/jinzhx2026/duo-reader/actions/runs/52375540299/attempts/2)，触发 507561ba516229369f8facff131e63fbe25854d8。实际获机，Xcode 27.3／27C47、iOS 27.3／24C64；同一会话实测 g9 系统取消并重置、手动恢复 g11、g14 自然完成、闲置设置保持完成、g16 从首句重读且播放中打开设置停止、关闭回原段。XCTest exit 0、联合事件检查 PASS：[实验终态交接](https://github.com/jinzhx2026/duo-reader/blob/6e50f8b027ee777c7fe57521e472bded4354005f/HANDOFF_AUDIO_JOINT.md)。原片解码 1997 帧、最大间隔 44.86 秒、无音轨，未核实际首声、连续画面或独立时标的退出。联合成功不等于旧专项全部身份与顺序谓词通过，也不代替正式受保护构建。普通 iPhone 对照 [52383046409](https://github.com/jinzhx2026/duo-reader/actions/runs/52383046409) 另计，不能替代 Duo。正式产品基线、main 与 CI 不改。
+
+
 
 ## 当前接手检查点 · 2026-12-29 04:35（UTC+8）
 
