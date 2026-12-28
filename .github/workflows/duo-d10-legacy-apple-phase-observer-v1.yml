@@ -15,8 +15,8 @@ jobs:
       github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' &&
       github.run_attempt == '1' &&
-      github.event.before == 'b23be77b394acfa547f78755457b13b362b39451' &&
-      github.event.head_commit.message == 'Locate D10 Apple eligibility phase [duo-d10-legacy-apple-phase-observer-v1]'
+      github.event.before == '0b78d32e23ecefcbf0e9c94340d72cfd6d10b39d' &&
+      github.event.head_commit.message == 'Retry unallocated D10 Apple eligibility observer r01 [duo-d10-legacy-apple-phase-observer-v1]'
     runs-on: xcode-27
     timeout-minutes: 5
     steps:
@@ -39,7 +39,7 @@ jobs:
           umask 077
           trap 'printf "%s\n" "D10 APPLE OBSERVATION OUTER BLOCKED" >&3' ERR
           export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
-          parent='b23be77b394acfa547f78755457b13b362b39451'
+          parent='0b78d32e23ecefcbf0e9c94340d72cfd6d10b39d'
           out='.github/workflows/duo-d10-legacy-apple-phase-observer-v1.yml'
           prefix='ci/d10-legacy-wire-apple-host'
           test -z "${RUNNER_DEBUG:-}"
@@ -47,7 +47,7 @@ jobs:
           test "$(git rev-parse HEAD^)" = "$parent"
           test "$(git rev-parse --is-shallow-repository)" = true
           test "$(git rev-list --count HEAD)" -eq 1024
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t%s' "$out")"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'M\t%s' "$out")"
           test "$(git ls-tree HEAD -- "$out" | cut -d ' ' -f1)" = 100644
           freeze='1c2cb476627082c96101b56bd905eea2a624eee2'
           git merge-base --is-ancestor "$freeze" "$parent"
