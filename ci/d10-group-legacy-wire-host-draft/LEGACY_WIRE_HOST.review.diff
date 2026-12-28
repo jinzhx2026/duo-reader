@@ -1,0 +1,78 @@
+--- a/ArchivePlanChecks.swift
++++ b/ArchivePlanChecks.swift
+@@ -40,6 +40,62 @@
+         require(!ArchiveRecoveryPlan.validHistory(orphanedLive),"unmapped live group")
+         var deletedAnchor=original;deletedAnchor.deleteGroup("maps")
+         require(ArchiveRecoveryPlan.validHistory(deletedAnchor),"unused anchor may be removed")
++        // Serialized pre-recycle-bin shape, not merely an in-memory CollectionIndex.
++        // The initial public CollectionIndex encoded groups/volumes/automatic;
++        // source is optional, and removed did not exist. Synthetic old values only.
++        let legacyGroups: [[String: Any]] = [
++            ["id":"inbox","name":"待整理","words":[String]()],
++            ["id":"geography","name":"地理","words":["河流"]]
++        ]
++        func legacyRow(_ book: OwnedVolume, group: String, explicitNullSource: Bool) -> [String: Any] {
++            var row: [String: Any] = ["id":book.id,"title":book.title,"author":book.author,
++                "file":book.file,"hints":book.hints,"group":group,"manual":book.manual]
++            if explicitNullSource { row["source"] = NSNull() }
++            return row
++        }
++        let legacyRows = [legacyRow(a,group:"inbox",explicitNullSource:false),
++                          legacyRow(b,group:"geography",explicitNullSource:true)]
++        func legacyFixture(_ name: String, groups: [[String: Any]], rows: [[String: Any]],
++                           removed: Any?, accepted: Bool, expectNil: Bool) throws {
++            var fields: [String: Any] = ["groups":groups,"volumes":rows,"automatic":false]
++            if let removed { fields["removed"] = removed }
++            let raw = try JSONSerialization.data(withJSONObject: fields, options:[.sortedKeys])
++            let file = root.appendingPathComponent("synthetic-legacy-" + name + ".json")
++            try raw.write(to:file,options:.withoutOverwriting)
++            let read = try Data(contentsOf:file)
++            let decoded = try JSONDecoder().decode(CollectionIndex.self,from:read)
++            require(decoded.volumes.map(\.id)==[a.id,b.id] && decoded.volumes.allSatisfy{$0.source==nil},
++                    name+" exact legacy identity")
++            require((decoded.removed==nil)==expectNil && decoded.bin.isEmpty && !decoded.automatic,
++                    name+" legacy removed/default semantics")
++            require(ArchiveRecoveryPlan.validHistory(decoded)==accepted &&
++                    ArchiveRecoveryPlan.canArchive([a.id],in:decoded)==accepted,
++                    name+" group/route admission")
++            require(ArchiveRecoveryPlan([a.id],in:decoded,generation:UUID())==nil,
++                    name+" no fabricated archive")
++            let after = try Data(contentsOf:file)
++            require(after==raw,name+" host read-only raw manifest")
++        }
++        try legacyFixture("absent",groups:legacyGroups,rows:legacyRows,removed:nil,accepted:true,expectNil:true)
++        try legacyFixture("null",groups:legacyGroups,rows:legacyRows,removed:NSNull(),accepted:true,expectNil:true)
++        try legacyFixture("empty",groups:legacyGroups,rows:legacyRows,removed:[Any](),accepted:true,expectNil:false)
++        try legacyFixture("duplicate-group",groups:legacyGroups+[legacyGroups[1]],rows:legacyRows,
++                          removed:nil,accepted:false,expectNil:true)
++        let inboxFreeRows = [legacyRow(a,group:"geography",explicitNullSource:false),legacyRows[1]]
++        try legacyFixture("missing-inbox",groups:[legacyGroups[1]],rows:inboxFreeRows,
++                          removed:nil,accepted:false,expectNil:true)
++        let orphanRows = [legacyRows[0],legacyRow(b,group:"legacy-missing",explicitNullSource:true)]
++        try legacyFixture("orphaned-live",groups:legacyGroups,rows:orphanRows,
++                          removed:nil,accepted:false,expectNil:true)
++        var deletedOccupiedAnchor = original
++        deletedOccupiedAnchor.deleteGroup("literature")
++        let deletedOccupiedWire = try JSONEncoder().encode(deletedOccupiedAnchor)
++        let deletedOccupied = try JSONDecoder().decode(CollectionIndex.self,from:deletedOccupiedWire)
++        require(ArchiveRecoveryPlan.validHistory(deletedOccupied) &&
++                deletedOccupied.volumes.first(where:{$0.id==a.id})?.group=="inbox" &&
++                deletedOccupied.volumes.first(where:{$0.id==a.id})?.manual==false &&
++                !deletedOccupied.groups.contains(where:{$0.id=="literature"}),
++                "serialized legitimate occupied anchor deletion remaps live book")
+         require(ArchiveRecoveryPlan.canArchive(ids,in:original),"archive exact selection")
+         require(!ArchiveRecoveryPlan.canArchive([a.id,"absent"],in:original),"partial stale archive")
+         require(!ArchiveRecoveryPlan.canArchive([],in:original),"empty archive")
+@@ -157,6 +213,12 @@
+         // Deleted group only falls back after a fresh plan is created.
+         var regrouped=archived;regrouped.deleteGroup("geography")
+         require(ArchiveRecoveryPlan.validHistory(regrouped),"archived former group may be absent")
++        let regroupedWire = try JSONEncoder().encode(regrouped)
++        regrouped = try JSONDecoder().decode(CollectionIndex.self,from:regroupedWire)
++        require(ArchiveRecoveryPlan.validHistory(regrouped) &&
++                regrouped.bin.first(where:{$0.id==b.id})?.book.group=="geography" &&
++                !regrouped.groups.contains(where:{$0.id=="geography"}),
++                "serialized archive keeps historical deleted group")
+         let regroupToken=UUID(),regroupPlan=ArchiveRecoveryPlan(ids,in:regrouped,generation:regroupToken)!
+         var grouped:CollectionIndex?
+         require(regroupPlan.commit(current:regrouped,generation:regroupToken,proofs:try proofs(regroupPlan),root:root,publish:{grouped=$0;return true}) == .restored,"fresh group fallback")
