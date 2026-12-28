@@ -15,8 +15,8 @@ jobs:
       github.event.repository.private == false &&
       github.ref == 'refs/heads/codex/shelf-atlas-273' &&
       github.run_attempt == '1' &&
-      github.event.before == '1c2cb476627082c96101b56bd905eea2a624eee2' &&
-      github.event.head_commit.message == 'Verify D10 serialized legacy wire on Apple [duo-d10-legacy-wire-host-v1]'
+      github.event.before == 'f487647e28408230fbacee5e6b867d05b82a35f7' &&
+      github.event.head_commit.message == 'Check D10 serialized legacy wire after zero allocation [duo-d10-legacy-wire-host-r01]'
     runs-on: xcode-27
     timeout-minutes: 7
     steps:
@@ -39,7 +39,7 @@ jobs:
           umask 077
           trap 'printf "%s\n" "D10 LEGACY OUTER BLOCKED" >&3' ERR
           export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
-          parent='1c2cb476627082c96101b56bd905eea2a624eee2'
+          parent='f487647e28408230fbacee5e6b867d05b82a35f7'
           out='.github/workflows/duo-d10-legacy-wire-host-v1.yml'
           prefix='ci/d10-legacy-wire-apple-host'
           test -z "${RUNNER_DEBUG:-}"
@@ -47,8 +47,13 @@ jobs:
           test "$(git rev-parse HEAD^)" = "$parent"
           test "$(git rev-parse --is-shallow-repository)" = true
           test "$(git rev-list --count HEAD)" -eq 1024
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t%s' "$out")"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'M\t%s' "$out")"
           test "$(git ls-tree HEAD -- "$out" | cut -d ' ' -f1)" = 100644
+          test "$(git rev-parse "$parent:$out")" = 1ac5846a813cf42613760f89d0c7fe61e419a699
+          freeze='1c2cb476627082c96101b56bd905eea2a624eee2'
+          git merge-base --is-ancestor "$freeze" "$parent"
+          test "$(git rev-parse "$freeze:$prefix")" = "$(git rev-parse "HEAD:$prefix")"
+          test "$(git rev-parse "$parent:$prefix")" = "$(git rev-parse "HEAD:$prefix")"
           test "$(git ls-tree -r --name-only HEAD -- "$prefix" | wc -l | tr -d ' ')" -eq 8
           test "$(git ls-tree -r HEAD -- "$prefix" | grep -c '^100644 blob ')" -eq 8
           test "$(shasum -a 256 "$prefix/STANDALONE_D10.py" | cut -d ' ' -f1)" = 0fcc07e3b2a146175ba980c1695ccd847cc9fd18d4643d2857e7ac37ef2f9036
