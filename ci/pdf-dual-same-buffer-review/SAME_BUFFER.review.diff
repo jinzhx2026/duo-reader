@@ -1,0 +1,77 @@
+--- a/ci/pdf-dual-d09/pdf_dual_d09.py
++++ b/ci/pdf-dual-d09/pdf_dual_d09.py
+@@ -73,7 +73,7 @@
+     decoder.write_text(text.replace('["01-categories", "02-tools"]', json.dumps(p.CLIPS)))
+ 
+ 
+-def library(data, expected):
++def library(data, expected, *, preferences_raw=None):
+     root = data / "Library/Application Support/Collection"
+     flags = dict(callback=False, byte_match=False, catalog=False, persisted_page_mode=False)
+     try:
+@@ -96,7 +96,10 @@
+     except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+         pass
+     try:
+-        prefs = plistlib.loads(d09.evidence_file(data / "Library/Preferences/com.jin.duoreader.plist", 4 << 20))
++        raw = (d09.evidence_file(data / "Library/Preferences/com.jin.duoreader.plist", 4 << 20)
++               if preferences_raw is None else preferences_raw)
++        p.require(type(raw) is bytes and 0 < len(raw) <= (4 << 20), "dual preference snapshot")
++        prefs = plistlib.loads(raw)
+         a, b = (json.loads(prefs["owned." + digest + ".pdf-v1"], object_pairs_hook=d09.unique_pairs)
+                 for digest, _, _ in expected)
+         def anchor(v, page, reflow, points):
+--- a/ci/pdf-dual-final-record-draft/final_record.py
++++ b/ci/pdf-dual-final-record-draft/final_record.py
+@@ -56,12 +56,9 @@
+     fixtures=dual.fixtures()
+     need(tuple(x[0] for x in fixtures)==(A,B))
+     path=data/"Library/Preferences/com.jin.duoreader.plist"
+-    before=dual.d09.evidence_file(path,LIMIT)
+-    flags=dual.library(data,fixtures)
++    raw=dual.d09.evidence_file(path,LIMIT)
++    need(type(raw) is bytes and 0<len(raw)<=LIMIT)
++    flags=dual.library(data,fixtures,preferences_raw=raw)
+     need(set(flags)=={"callback","byte_match","catalog","persisted_page_mode"}
+          and all(v is True for v in flags.values()))
+-    raw=dual.d09.evidence_file(path,LIMIT)
+-    # Bracket the old collector's separate preference read. This catches
+-    # observed drift, not unobserved replacements; require frozen evidence.
+-    need(before==raw)
+     return check(raw)
+--- a/ci/pdf-dual-final-record-draft/test_final_record.py
++++ b/ci/pdf-dual-final-record-draft/test_final_record.py
+@@ -69,17 +69,23 @@
+  def test_duplicate_reading_json_key(self):
+   self.state[self.a]=b'{"page":0,"page":2,"visited":[0,1,2],"bookmarks":[]}'
+   self.write();self.reject()
+- def test_preference_changes_during_legacy_check(self):
+-  old=dual.library
+-  def drift(data,fixtures):
+-   flags=old(data,fixtures)
+-   self.state["general-preference"]=False
+-   self.write()
+-   return flags
+-  dual.library=drift
++ def test_exact_one_preferences_snapshot_during_aba(self):
++  original=dual.d09.evidence_file
++  before=self.p.read_bytes()
++  bad=dict(self.state)
++  bad[self.a+".pdf-v1"]=b'{"page":0,"reflow":true,"points":16}'
++  injected=plistlib.dumps(bad)
++  reads=[]
++  def evidence(path,limit):
++   if path==self.p:
++    reads.append(limit)
++    return (before,injected,before)[min(len(reads)-1,2)]
++   return original(path,limit)
++  dual.d09.evidence_file=evidence
+   try:
+-   with self.assertRaises(ValueError):self.verify()
+-  finally:dual.library=old
++   self.assertEqual(self.verify(),hashlib.sha256(before).hexdigest())
++   self.assertEqual(reads,[final_record.LIMIT])
++  finally:dual.d09.evidence_file=original
+  def test_existing_gate_preserved(self):
+   self.old.marker.write_bytes(b"\x01")
+   with self.assertRaises(ValueError):self.verify()

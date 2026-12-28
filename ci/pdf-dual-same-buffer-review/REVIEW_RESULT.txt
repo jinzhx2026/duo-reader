@@ -1,0 +1,9 @@
+test_default_unchanged (__main__.Cases.test_default_unchanged) ... ok
+test_invalid_snapshot_no_fallback (__main__.Cases.test_invalid_snapshot_no_fallback) ... ok
+test_new_one_read (__main__.Cases.test_new_one_read) ... ok
+test_old_reads_b (__main__.Cases.test_old_reads_b) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.058s
+
+OK
