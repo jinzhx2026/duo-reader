@@ -1,0 +1,79 @@
+name: E06 exact SDK identity admission
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e06-sdk-identity-admission-v1-reallocate-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  sdk:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'a7cd32fb50fd07283d32490a2bbd5573d6f85bab' && github.event.head_commit.message == 'Reallocate E06 exact SDK identity after no allocation [duo-e06-sdk-identity-admission-v1-reallocate-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - name: Read exact selected SDK identity only
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          trap 'printf "SDK_IDENTITY OUTER_BLOCKED\n" >&3' ERR
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          root=$(mktemp -d "${RUNNER_TEMP:?}/e06-sdk-id.XXXXXXXX")
+          root=$(cd "$root";pwd -P)
+          trap 'cd /; rm -rf -- "$root"' EXIT
+          mkdir "$root/source" "$root/home"
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -C "$root/source" init -q
+          git -C "$root/source" -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -C "$root/source" checkout -q --detach FETCH_HEAD
+          cd "$root/source"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --count --first-parent HEAD)" = 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "a7cd32fb50fd07283d32490a2bbd5573d6f85bab"
+          test "$(git rev-parse HEAD^^{tree})" = "9d64c8cba75e618fd83887a589c9ce3beb29d7d3"
+          test "$(git rev-parse HEAD~701)" = "dd6359e8d1c5b628ac2984bfe708c5fcd9863929"
+          test "$(git show -s --format=%B HEAD)" = "Reallocate E06 exact SDK identity after no allocation [duo-e06-sdk-identity-admission-v1-reallocate-v1]"
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-e06-sdk-identity-admission-v1-reallocate-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-e06-sdk-identity-admission-v1-reallocate-v1.yml' | cut -d' ' -f1)" = 100644
+          test "$(shasum -a 256 'ci/e06-sdk-identity-diagnostic-draft/sdk_diagnostic.py' | cut -d' ' -f1)" = 'e4b651be6670c691350cd2d2b8156abff97c3a60ae7cbd6d8ff8f079578ba0b4' 
+          printf "SDK_IDENTITY SOURCE_OK\n" >&3
+          py=$(command -v python3)
+          start=$("$py" -I -B -c 'import time;print(time.monotonic())')
+          rc=0
+          env -i HOME="$root/home" PATH=/usr/bin:/bin LANG=C GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted "$py" -I -B ci/e06-sdk-identity-diagnostic-draft/sdk_diagnostic.py "$start" > "$root/status" || rc=$?
+          test "$rc" -eq 0 || test "$rc" -eq 2
+          test "$(wc -c < "$root/status")" -le 1024
+          "$py" -I -B - "$root/status" "$rc" >&3 <<'PYCODE'
+          from pathlib import Path
+          import sys,re
+          rows=Path(sys.argv[1]).read_bytes().splitlines(keepends=True)
+          options=[
+           rb'SDK_IDENTITY XCODE COMMAND_OK\n', rb'SDK_IDENTITY SDK_PATH COMMAND_OK\n',
+           rb'SDK_IDENTITY SDK_VERSION COMMAND_OK\n', rb'SDK_IDENTITY SWIFT COMMAND_OK\n',
+           rb'SDK_IDENTITY DEVELOPER COMMAND_OK\n',
+           rb'SDK_IDENTITY DEVELOPER (?:TRUE|FALSE)\n',
+           rb'SDK_IDENTITY LITERAL (?:TRUE|FALSE)\n',
+           rb'SDK_IDENTITY DIRECTORY (?:TRUE|FALSE|UNAVAILABLE)\n',
+           rb'SDK_IDENTITY OLD_GATE (?:TRUE|FALSE)\n',
+           rb'SDK_IDENTITY CANONICAL (?:NOT_INSPECTED|EXCEPTION|EXPECTED_VERSIONED|UNVERSIONED_SIBLING|OTHER_SDK_SIBLING|OUTSIDE_EXPECTED_SDK_DIRECTORY)\n',
+          ]
+          end=b'SDK_IDENTITY ORIGINAL_GATE_OK\n' if sys.argv[2]=='0' else b'SDK_IDENTITY BLOCKED\n'
+          if (not rows or rows[-1]!=end or len(rows)>11 or (sys.argv[2]=='0' and len(rows)!=11)
+                  or any(not re.fullmatch(p,x) for p,x in zip(options,rows[:-1]))):
+              raise SystemExit(1)
+          sys.stdout.buffer.write(b''.join(rows))
+          PYCODE
+          exit "$rc"
