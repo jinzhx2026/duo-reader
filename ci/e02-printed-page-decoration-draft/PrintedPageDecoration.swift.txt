@@ -1,0 +1,142 @@
+// Printed quote locations must retain original bytes and Character boundaries.
+// This is display-only: duplicate exact occurrences have no unique location.
+enum PrintedQuoteRange {
+    static func all(_ quote: String, in body: AttributedString) -> [Range<AttributedString.Index>]? {
+        let needle = Array(quote.utf8)
+        guard !needle.isEmpty else { return [] }
+        let chars = body.characters
+        var bytes: [UInt8] = []
+        var boundaries: [Int: AttributedString.Index] = [:]
+        for i in chars.indices {
+            boundaries[bytes.count] = i
+            bytes.append(contentsOf: String(chars[i]).utf8)
+        }
+        boundaries[bytes.count] = chars.endIndex
+        guard bytes.elementsEqual(String(chars).utf8) else { return nil }
+        guard needle.count <= bytes.count else { return [] }
+
+        // Linear KMP over exact UTF-8, including overlapping candidates.
+        var prefix = Array(repeating: 0, count: needle.count)
+        var matched = 0
+        for i in needle.indices.dropFirst() {
+            while matched > 0 && needle[matched] != needle[i] { matched = prefix[matched - 1] }
+            if needle[matched] == needle[i] { matched += 1 }
+            prefix[i] = matched
+        }
+        matched = 0
+        var found: [Range<AttributedString.Index>] = []
+        for (i, byte) in bytes.enumerated() {
+            while matched > 0 && needle[matched] != byte { matched = prefix[matched - 1] }
+            if needle[matched] == byte { matched += 1 }
+            if matched == needle.count {
+                let end = i + 1
+                if let lower = boundaries[end - needle.count], let upper = boundaries[end] {
+                    let candidate = lower..<upper
+                    guard String(chars[candidate]).utf8.elementsEqual(needle) else { return nil }
+                    found.append(candidate)
+                }
+                matched = prefix[matched - 1]
+            }
+        }
+        return found
+    }
+}
+
+// Resolve display-only scope against exact source bytes and the actual
+// fixedPage body blocks. Compact layout can split original paragraphs.
+struct PrintedPageDecoration {
+    private let source: String
+    private let blocks: [String]
+    private let sourceRanges: [Range<Int>]
+
+    private static func map(_ pieces: [String], separator: [UInt8], bytes: [UInt8],
+                            start: Int) -> (ranges: [Range<Int>], end: Int)? {
+        guard !pieces.isEmpty, start >= 0, start <= bytes.count else { return nil }
+        var cursor = start
+        var ranges: [Range<Int>] = []
+        for (index, piece) in pieces.enumerated() {
+            let part = Array(piece.utf8)
+            guard part.count <= bytes.count - cursor,
+                  bytes[cursor..<(cursor + part.count)].elementsEqual(part) else { return nil }
+            ranges.append(cursor..<(cursor + part.count))
+            cursor += part.count
+            if index + 1 < pieces.count {
+                guard separator.count <= bytes.count - cursor,
+                      bytes[cursor..<(cursor + separator.count)].elementsEqual(separator) else { return nil }
+                cursor += separator.count
+            }
+        }
+        return (ranges, cursor)
+    }
+
+    init?(source: String, heading: String, compact: Bool, blocks: [String]) {
+        let pieces = source.components(separatedBy: "\n\n")
+        let expectedHeading = pieces.count > 1 ? pieces[0] : ""
+        guard expectedHeading.utf8.elementsEqual(heading.utf8) else { return nil }
+        let bytes = Array(source.utf8)
+        guard let original = Self.map(pieces, separator: [10, 10], bytes: bytes, start: 0),
+              original.end == bytes.count else { return nil }
+        var ranges: [Range<Int>] = []
+        if compact {
+            if heading.isEmpty {
+                let lines = source.components(separatedBy: "\n")
+                guard let mapped = Self.map(lines, separator: [10], bytes: bytes, start: 0),
+                      mapped.end == bytes.count else { return nil }
+                ranges = mapped.ranges
+            } else {
+                // The stock compact join changes only the separators between
+                // original pieces. Map each actual line inside its source piece.
+                for index in pieces.indices.dropFirst() {
+                    let lines = pieces[index].components(separatedBy: "\n")
+                    let piece = original.ranges[index]
+                    guard let mapped = Self.map(lines, separator: [10], bytes: bytes,
+                                                start: piece.lowerBound),
+                          mapped.end == piece.upperBound else { return nil }
+                    ranges.append(contentsOf: mapped.ranges)
+                }
+            }
+        } else {
+            ranges = heading.isEmpty ? original.ranges : Array(original.ranges.dropFirst())
+        }
+        guard ranges.count == blocks.count else { return nil }
+        for (range, block) in zip(ranges, blocks) {
+            guard bytes[range].elementsEqual(block.utf8) else { return nil }
+        }
+        self.source = source
+        self.blocks = blocks
+        sourceRanges = ranges
+    }
+
+    func block(for quote: String) -> Int? {
+        guard !quote.isEmpty else { return nil }
+        let page = AttributedString(source)
+        guard String(page.characters).utf8.elementsEqual(source.utf8),
+              let pageMatches = PrintedQuoteRange.all(quote, in: page),
+              pageMatches.count == 1 else { return nil }
+        let pageOffset = String(page[page.startIndex..<pageMatches[0].lowerBound].characters).utf8.count
+        var found: Int?
+        for (index, text) in blocks.enumerated() {
+            let body = AttributedString(text)
+            guard String(body.characters).utf8.elementsEqual(text.utf8),
+                  let matches = PrintedQuoteRange.all(quote, in: body) else { return nil }
+            for match in matches {
+                let local = String(body[body.startIndex..<match.lowerBound].characters).utf8.count
+                let range = sourceRanges[index]
+                guard found == nil, local <= range.count,
+                      quote.utf8.count <= range.count - local,
+                      range.lowerBound + local == pageOffset else { return nil }
+                found = index
+            }
+        }
+        return found
+    }
+
+    // Recompute only after the actual body's existing styling mutations.
+    static func range(for quote: String, in body: AttributedString, source: String)
+        -> Range<AttributedString.Index>? {
+        guard String(body.characters).utf8.elementsEqual(source.utf8),
+              let matches = PrintedQuoteRange.all(quote, in: body),
+              matches.count == 1 else { return nil }
+        return matches[0]
+    }
+}
