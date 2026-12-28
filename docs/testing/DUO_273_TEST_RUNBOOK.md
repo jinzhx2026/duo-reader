@@ -2,7 +2,11 @@
 
 适用产品：jinzhx2026/duo-reader，唯一验证分支 `codex/shelf-atlas-273`。不改 main；独立 CI 仓库不是产品源。云端优先、不接管本地 Mac、不触发收费。每次只投一个有明确断言的小批。
 
-## 0. 接手执行顺序（2026-12-27）
+## 0. 接手执行顺序
+
+**08:05（UTC+8）最新检查点。** [Duo 同机补装与启动 52189067241](https://github.com/jinzhx2026/duo-reader/actions/runs/52189067241/job/161384212217)于 07:51:12 在分配前取消（15 分 01 秒、runner ID 0、零步骤）。补装、启动、姿态、录屏和清理均未执行，不能归因于 27.3 或产品。[07:10 已获机的环境盘点](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675)是另一台短作业，只证明当时的 Xcode/SDK 和可枚举运行时，不证明 27.3 已启动。不要重复原样派发；下一次有独立容量信号时在同一作业先查、缺失才官方补装、确证 Duo 型号后启动并清理。普通 iPhone 或 27.2 不代替 Duo 27.3 原生折展和视觉。
+
+当前优先并行准备纸边三段原片和 EPUB 第 8 段归架重开；DOCX 第二轮未获机。纸边实测要在同轮原片分别覆盖仅封面、第一翻和中段叠页，不能以离线样本代替。
 
 **07:05（UTC+8）公有仓库双线。** [Duo 运行时清单](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841675)与[长 DOCX 编译预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52184841700)确已同时提交。DOCX 首轮获机并完成源码核对，SDK 设置阶段退出，未执行 XCTest 类型检查；不推断具体路径错误。仅修 SDK 物理路径和固定故障阶段后的 [DOCX V2](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619) 已排队，Duo 保留原队列，截至 07:05 两路都还没有分配第二台机器或任何模拟器通过。Duo 同台先查 27.3，确实缺失才看 27.2 专用 Duo 运行时；不装、不启动、不计原生验收。DOCX 只验独立 XCTest 源可否在准确 SDK 编译，不计正式导入、归架原句或录像。正式 App 和 main 未动。
 
