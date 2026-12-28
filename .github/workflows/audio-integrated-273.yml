@@ -1,0 +1,143 @@
+name: iPhone Duo 27.3 exact two-hunk reader cancellation
+on:
+  push:
+    branches: ['codex/audio-exact-release-273']
+    paths: ['.github/workflows/audio-integrated-273.yml']
+permissions:
+  contents: read
+concurrency:
+  group: audio-exact-release-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: b1e6785954d3607456ee8f3665abe077a133fd9b
+          path: tools-only
+          sparse-checkout: ci
+      - name: Confirm exact official product delta
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 56b5fb9e2b0a3663746763a7c6aa748a58ddfc94 HEAD -- DuoReader DuoReaderUITests Config project.yml)" = DuoReader/ReadingLamp.swift
+          git show 56b5fb9e2b0a3663746763a7c6aa748a58ddfc94:DuoReader/ReadingLamp.swift > "$RUNNER_TEMP/original.swift"
+          python3 -B ci/audio-terminal-exact-inert/verify.py "$RUNNER_TEMP/original.swift"
+          echo 'bb116e6074ee6ca3bddb6b53118e094681f57915a319ec3900bbb369c0dd7d6e  DuoReader/ReadingLamp.swift' | shasum -a 256 -c -
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+          bash tools-only/ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
+          echo "Runtime build verified: 24C64"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+      - name: Build the untouched integration tree before instrumenting a separate copy
+        run: |
+          set -euo pipefail
+          python3 -B ci/audio-terminal-exact-inert/verify.py "$RUNNER_TEMP/original.swift" "$(xcrun --find swift)"
+          mkdir "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"
+          echo "Create integration archive"
+          git archive --format=tar --output="$RUNNER_TEMP/integrated.tar" HEAD
+          for dir in "$RUNNER_TEMP/plain" "$GITHUB_WORKSPACE/probe"; do
+            echo "Extract and verify integration tree"
+            tar -xf "$RUNNER_TEMP/integrated.tar" -C "$dir"
+            diff -qr DuoReader "$dir/DuoReader"
+            cmp project.yml "$dir/project.yml"
+          done
+          cd "$RUNNER_TEMP/plain"
+          test ! -e DuoReader/E06ReaderFixture.swift
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+          test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
+          echo "Uninstrumented 27.3 build PASS"
+      - name: Check system cancellation and manual play
+        env:
+          A04_TRACE: "1"
+          A04_WARM_PAIR: "0"
+          READ_CITATION: "true"
+          LISTEN_PATH: "true"
+          AUDIO_GATE: "0"
+          STALE_CITATION: "false"
+        working-directory: probe
+        run: |
+          set -euo pipefail
+          result=0
+          for name in store_index.sh import_listen.py ImportedAudioFixture.swift A04Trace.swift A04TraceTests.swift voice_stages.py test_voice_stages.py check_cancel_trace.py record_citation.py; do
+            cp "$GITHUB_WORKSPACE/tools-only/ci/$name" "ci/$name"
+          done
+          python3 -B -m unittest discover -s ci -p test_voice_stages.py
+          python3 -B ci/check_cancel_trace.py
+          bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
+          if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
+          grep -E 'CANCEL_UI|Current cancellation must reset' "$RUNNER_TEMP/a04-local.log" || true
+          if test "$result" -ne 0; then
+            grep -E 'AssertionError|error: |Test Case |A04 observation ended|A04 missing|A04 incomplete' "$RUNNER_TEMP/a04-local.log" | tail -15 | cut -c1-210 || true
+          fi
+          exit "$result"
+      - name: Report recording separately from XCTest outcome
+        if: always() && hashFiles('probe/ci/store_index.sh') != ''
+        working-directory: probe
+        run: |
+          if test -s citation-proof/continuous.mp4; then
+            echo "Raw recording bytes $(stat -f %z citation-proof/continuous.mp4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Independently decode original video in presentation order
+        if: always() && hashFiles('probe/citation-proof/continuous.mp4') != ''
+        run: |
+          xcrun swift - <<'SWIFT'
+          import AVFoundation
+          let asset = AVURLAsset(url: URL(fileURLWithPath: "probe/citation-proof/continuous.mp4"))
+          let reader = try AVAssetReader(asset: asset)
+          let track = asset.tracks(withMediaType: .video).first!
+          let out = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)])
+          reader.add(out)
+          precondition(reader.startReading())
+          var n = 0
+          var last = -1.0
+          var gap = 0.0
+          while let sample = out.copyNextSampleBuffer() {
+              let pts = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+              precondition(pts.isFinite && pts >= last && CMSampleBufferGetImageBuffer(sample) != nil)
+              if n > 0 { gap = max(gap, pts - last) }
+              last = pts
+              n += 1
+          }
+          precondition(reader.status == .completed && n > 0)
+          print("RAW_DECODE frames", n, "lastPTS", last, "maxGap", gap, "duration", asset.duration.seconds, "audioTracks", asset.tracks(withMediaType: .audio).count)
+          SWIFT
+      - name: Preserve original video and test diagnostics if produced
+        if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-duo-273-cancel-recovery-attempt-${{ github.run_attempt }}
+          path: |
+            probe/citation-proof/a04-summary.txt
+            probe/citation-proof/record.status
+            probe/citation-proof/continuous.mp4
+          compression-level: 0
+          if-no-files-found: error
