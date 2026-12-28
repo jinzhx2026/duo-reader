@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 当前接手检查点 · 2026-12-28 23:05（UTC+8）
+
+- **正式原生仍未新增验收。** 23:00 独立复核与官方作业一致：本时段四台实际获机、均未进入正式 App。原 Mac 只读 [52315714933](https://github.com/jinzhx2026/duo-reader/actions/runs/52315714933) 停在该机 `/Applications` 组可写；D10 [52311483633](https://github.com/jinzhx2026/duo-reader/actions/runs/52311483633) 的另台 Mac 卡在 Xcode 版本核验，不能合并推断 SDK 或产品。
+- **Linux 不替代 Duo。** [52318566507](https://github.com/jinzhx2026/duo-reader/actions/runs/52318566507) job 161807104665／触发 `9850417a479622a66414be2139cf7bb6a756738b`，同版标准 Ubuntu 实际获机，22:46:40 固定 `ANCESTOR_MODE VERSION_NOT_RUN`，未运行 Swift。不能把另一台 D09 的 SOURCE_OK 与此结果拼成同机编译结论；不重跑这条预装路线。另行准备的临时官方工具包未取得有效发布签名，未下载大包、解压或运行编译器。
+- **并行草案／下一次验收顺序。** [abc7b07](https://github.com/jinzhx2026/duo-reader/commit/abc7b07f1e231bbd35795d6aee651e9e80f34054) 含 EPUB 重开持久化、目录无障碍选中、长引文布局；[6d393dc](https://github.com/jinzhx2026/duo-reader/commit/6d393dc80a6de74710969d6dccc99fd15052897a) 含 D07/D10 源绑定、D09 选择结果观察、F03 原文差异，只是休眠审查。云 Mac 恢复优先于堆叠草案：先用 [独立 CI 的 Codemagic 停用清单](https://github.com/jinzhx2026/duo-cloud-ci/commit/ffe1217aaf68ace5c008dcfd317bff601aaa718f) 核实已有项目与选取的确切配置，仍保留免费额度、交易和签名门槛。真正 Duo 27.3 上优先字号→折展→归架重开同一句，再查纸张弧度/厚度与过渡。此处无新增原片或通过项。正式产品只在 `codex/shelf-atlas-273`，`main` 不动。
+
 ## 当前接手检查点 · 2026-12-28 22:44（UTC+8）
 
 - **纯 Swift Linux 支线分开计证。** [52318052385](https://github.com/jinzhx2026/duo-reader/actions/runs/52318052385) job 161805363009，触发 `222780ce98b72599ef424a9a737038c3b885d65b`，实际 Ubuntu 24.04 镜像 `20261129.29.1`、runner 1000001652。22:43:51 通过固定四文件源，随后固定 `PROVENANCE_BLOCKED`，未到编译或六个合成用例。不能区分物理目录保护、命令或版本条件，不能说 Swift、导入功能或运行时失败。保留严格门槛，下一份只读诊断不执行候选 Swift，不原样重排。此支线不耗 Mac，也不代替 Files 或真机型录屏。
