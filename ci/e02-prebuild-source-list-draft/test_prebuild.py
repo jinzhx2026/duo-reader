@@ -20,6 +20,10 @@ def fixture():
    k=n+str(i);files.append(k);o[k]={'isa':'PBXBuildFile','fileRef':f}
   o[n]={'isa':'PBXNativeTarget','name':n,'productType':target[n][2],'buildPhases':[n+'Sources']}
   o[n+'Sources']={'isa':'PBXSourcesBuildPhase','files':files}
+ o['gApp']['children'].append('metalRef')
+ o['metalRef']={'isa':'PBXFileReference','sourceTree':'<group>','path':'Paper.metal'}
+ o['metalBuild']={'isa':'PBXBuildFile','fileRef':'metalRef'}
+ o['DuoReaderSources']['files'].append('metalBuild')
  return {'rootObject':'project','objects':o},target,{n:set(a) for n,a in paths.items()}
 class Tests(unittest.TestCase):
  def test_valid_explicit_shared_source_and_group_paths(self):
@@ -44,5 +48,37 @@ class Tests(unittest.TestCase):
   with patch.object(p,'TARGETS',targets):
    for change in mutations:
     bad=copy.deepcopy(doc);change(bad['objects'])
+    with self.assertRaises(ValueError):p.graph(bad)
+ def test_metal_is_separate_required_app_role(self):
+  doc,targets,wanted=fixture()
+  with patch.object(p,'TARGETS',targets):
+   self.assertEqual(p.graph(doc),wanted)
+   self.assertNotIn(p.METAL,p.graph(doc)['DuoReader'])
+   mutations=[
+    lambda o:o['DuoReaderSources']['files'].remove('metalBuild'),
+    lambda o:o['DuoReaderSources']['files'].append('metalBuild'),
+    lambda o:o['BookShareSources']['files'].append('metalBuild'),
+    lambda o:o['DuoReaderUITestsSources']['files'].append('metalBuild'),
+    lambda o:o['metalRef'].update(path='Wrong.metal'),
+    lambda o:o['metalRef'].update(path='/DuoReader/Paper.metal'),
+    lambda o:o['metalRef'].update(path='../DuoReader/Paper.metal'),
+    lambda o:o['metalRef'].update(sourceTree='SOURCE_ROOT'),
+   ]
+   for change in mutations:
+    bad=copy.deepcopy(doc);change(bad['objects'])
+    with self.assertRaises(ValueError):p.graph(bad)
+ def test_exact_stock_source_build_file_omits_settings(self):
+  doc,targets,wanted=fixture()
+  with patch.object(p,'TARGETS',targets):
+   self.assertEqual(p.graph(doc),wanted)
+   for file_name,settings in (
+    ('DuoReader0',{'COMPILER_FLAGS':'-DUNEXPECTED'}),
+    ('DuoReader0',{'COMPILER_FLAGS':''}),
+    ('metalBuild',{'ATTRIBUTES':['Private']}),
+    ('BookShare0',{'UNKNOWN':True}),
+    ('DuoReaderUITests0',{}),
+    ('BookShare0',None),
+   ):
+    bad=copy.deepcopy(doc);bad['objects'][file_name]['settings']=settings
     with self.assertRaises(ValueError):p.graph(bad)
 if __name__=='__main__':unittest.main()

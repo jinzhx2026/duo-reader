@@ -4,6 +4,8 @@ from pathlib import Path,PurePosixPath
 BASE='568b90b2d6da719e215a4ddd68103bb761a08443'
 PROJECT='47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94'
 CHANGED='DuoReader/SpreadReader.swift'
+METAL='DuoReader/Paper.metal'
+METAL_BLOB='4e5505068d938de8cafd2284557c65485a3bf859'
 POST='de6471f4c7f86cf2a2fae9c910ad3bfb003ecf1e66e42679de444999ea28b0d7'
 TARGETS={
  'DuoReader':(73,'352d3f4088f140cc2e477fb3d10886799278e0ea80114e3d00f8c59c79849171','com.apple.product-type.application'),
@@ -53,10 +55,14 @@ def graph(doc):
  for key in project['targets']:
   obj=objects[key];name=obj['name'];need(obj['isa']=='PBXNativeTarget' and name in TARGETS and name not in targets and obj['productType']==TARGETS[name][2])
   phase=one(objects[x] for x in obj['buildPhases'] if objects[x]['isa']=='PBXSourcesBuildPhase')
-  rows=[]
+  rows=[];metal=[]
   for k in phase['files']:
    build=objects[k];need(build['isa']=='PBXBuildFile' and 'fileRef' in build)
-   p=str(path(build['fileRef']));need(p.endswith('.swift'));rows.append(p)
+   need('settings' not in build)
+   p=str(path(build['fileRef']))
+   if p==METAL:metal.append(p)
+   else:need(p.endswith('.swift'));rows.append(p)
+  need(metal==([METAL] if name=='DuoReader' else []))
   count,h,_=TARGETS[name];need(len(rows)==len(set(rows))==count and digest(rows)==h);targets[name]=set(rows)
  need(set(targets)==set(TARGETS))
  return targets
@@ -75,7 +81,8 @@ def source(root,variant):
   meta,name=item.split(b'\t');mode,kind,_=meta.split();n=name.decode();need(mode==b'100644' and kind==b'blob' and n not in rows)
   rows[n]=None
  wanted=expected(rows)
- for n in set().union(*wanted.values())|{'project.yml'}:
+ need(METAL in rows and git(root,'rev-parse','HEAD:'+METAL).strip().decode()==METAL_BLOB)
+ for n in set().union(*wanted.values())|{'project.yml',METAL}:
   actual=leaf(root,n)
   if variant and n==CHANGED:need(sha(actual)==POST)
   else:need(actual==git(root,'show','HEAD:'+n))
