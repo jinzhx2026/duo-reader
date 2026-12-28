@@ -1,0 +1,122 @@
+name: Exact B12 draft selection evidence pure Swift Linux
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-b12-draft-selection-linux-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  pure-swift:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' && github.event.before == 'b80e7e37323d545d1c36f4bcfea98e273cd3c0ca' &&
+      github.event.head_commit.message == 'Test exact B12 draft selection evidence with pure Swift Linux [duo-b12-draft-selection-linux-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compile and run exact pure Swift assertions in isolated Linux scratch
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "B12 DRAFT SELECTION LINUX %s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runroot="$(cd "$RUNNER_TEMP" && pwd -P)"
+          tmp="$(mktemp -d "$runroot/b12-selection.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          cd "$tmp"
+          git init -q src
+          cd src
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          base=b80e7e37323d545d1c36f4bcfea98e273cd3c0ca
+          formal=1cede001a6f0767e31b81f4980e47b206ff31c60
+          workflow=.github/workflows/duo-b12-draft-selection-linux-v1.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Test exact B12 draft selection evidence with pure Swift Linux [duo-b12-draft-selection-linux-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git ls-tree HEAD -- "$workflow" | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "693"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          git merge-base --is-ancestor 47e6c9010b28607cfbc0658c33bac1b8da0b9458 HEAD
+          test "$(git rev-list --count 47e6c9010b28607cfbc0658c33bac1b8da0b9458..HEAD)" = "10"
+          test "$(git rev-parse 47e6c9010b28607cfbc0658c33bac1b8da0b9458^{tree})" = "8b64b4bc60b147d002b0b46ea5b827fd836a0201"
+          git merge-base --is-ancestor 6172af80c4ea73003d17f61ee9c528db5e1f950e HEAD
+          test "$(git rev-list --count 6172af80c4ea73003d17f61ee9c528db5e1f950e..HEAD)" = "7"
+          test "$(git rev-parse 6172af80c4ea73003d17f61ee9c528db5e1f950e^{tree})" = "8620ccd0bbbd1f7953b538db4fa0cdb3587d7571"
+          git merge-base --is-ancestor fb2853f07093c4e3b60ae055b18c6cc98fad3a3e HEAD
+          test "$(git rev-list --count fb2853f07093c4e3b60ae055b18c6cc98fad3a3e..HEAD)" = "3"
+          test "$(git rev-parse fb2853f07093c4e3b60ae055b18c6cc98fad3a3e^{tree})" = "6ddf18b657cdfc80fbf8d440326c02b9be00efe6"
+          git diff --quiet "$formal" HEAD -- DuoReader DuoReaderUITests Config Share project.yml
+          test "$(git rev-parse HEAD:ci)" = "d676798c8a9e3bde6aad01db8787041ee7f663f0"
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          cat > ../inputs <<'END'
+          400de50e1417c88d2d36ed6bf2bcfc3f15307f155c855d025931fc3b73c2ee3d  .github/workflows/duo-e07-observed-readiness-linux-v1.yml
+          bc8a7fe3eb4caa108e9a8f0dc2818859003b50e5828af8f2fec06bb8324a633a  DuoReader/ReadingNote.swift
+          1cf6c74e75ccb4e5b29f9e1067d21356445f10f75c4655c52f866216dba4334c  DuoReaderUITests/DraftTests.swift
+          cd45d48e162324ea94bee0af955f8243740da579552ce46afa355b1519ab8b6e  ci/b12-draft-selection-evidence-draft/DraftSelectionChecks.swift
+          e81b9fb61d1f7ec026e7833790827202160b368505041fbaa1eb3c36fc252998  ci/b12-draft-selection-evidence-draft/DraftSelectionEvidence.swift
+          48fe0a57cb6e897e0e25452edf9a72cb65d4492c23d1153f5e114bbc06e01f13  ci/b12-draft-selection-evidence-draft/README.md
+          b227b43bede6bad2a96dca3cfe2be416817ffda55e2ef4b5d178b7535f015966  ci/b12-draft-selection-evidence-draft/check.py
+          65585947c057557e54bf732940bf1854b78d0d9836e943b3d8f7c70e3614b9dc  ci/b12-draft-selection-evidence-draft/draft-selection.patch
+          74ab1624a343cde3aceaaf8f3f4db821564165298ee4a1465ed0280062e2da0a  ci/b12-draft-selection-evidence-draft/test_check.py
+          END
+          sha256sum -c ../inputs
+          git ls-tree -r HEAD -- ci/b12-draft-selection-evidence-draft | cmp - <(git ls-tree -r 6172af80c4ea73003d17f61ee9c528db5e1f950e -- ci/b12-draft-selection-evidence-draft)
+          test -z "$(find ci/b12-draft-selection-evidence-draft -type l -print)"
+          mkdir "$tmp/isolated"
+          export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1
+          python3 -B ci/b12-draft-selection-evidence-draft/test_check.py "$PWD" -q 3>&-
+          python3 -I -B ci/b12-draft-selection-evidence-draft/check.py "$PWD" --ref "$GITHUB_SHA" 3>&-
+          python3 -I -B - "$tmp/isolated" 3>&- <<'PY_SOURCE'
+          import pathlib,sys,hashlib
+          root=pathlib.Path.cwd().resolve()
+          out=pathlib.Path(sys.argv[1]).resolve()
+          for name,expected in (
+              ('DraftSelectionEvidence.swift','e81b9fb61d1f7ec026e7833790827202160b368505041fbaa1eb3c36fc252998'),
+              ('DraftSelectionChecks.swift','cd45d48e162324ea94bee0af955f8243740da579552ce46afa355b1519ab8b6e')):
+              p=root/'ci/b12-draft-selection-evidence-draft'/name
+              if p.resolve()!=p or not p.is_file() or p.stat().st_nlink!=1:raise ValueError('exact regular input')
+              raw=p.read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=expected:raise ValueError('exact pure Swift source')
+              with (out/name).open('xb') as f:f.write(raw)
+          PY_SOURCE
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'B12 DRAFT SELECTION LINUX INPUTS OK\n' >&3
+          phase=TOOLCHAIN
+          test "$(uname -s):$(uname -m)" = Linux:x86_64
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          sw="$(command -v swiftc)"
+          test -x "$sw"
+          tool="$("$sw" --version)"
+          grep -Eq '^Swift version 6[.]4[.]3([[:space:]]|$)' <<< "$tool"
+          grep -Eq '^Target: x86_64-unknown-linux-gnu$' <<< "$tool"
+          printf 'B12 DRAFT SELECTION LINUX TOOLCHAIN OK\n' >&3
+          phase=SWIFT_COMPILE
+          cd "$tmp/isolated"
+          mkdir "$tmp/module-cache" "$tmp/isolated-home"
+          test "$(find . -maxdepth 1 -type f | wc -l)" = 2
+          env -i HOME="$tmp/isolated-home" PATH="$PATH" TMPDIR="$tmp" LANG=C.UTF-8 "$sw" -module-cache-path "$tmp/module-cache" DraftSelectionEvidence.swift DraftSelectionChecks.swift -o selection-test 3>&-
+          test -x selection-test
+          printf 'B12 DRAFT SELECTION LINUX SWIFT COMPILE OK\n' >&3
+          phase=SWIFT_TEST
+          result="$(env -i HOME="$tmp/isolated-home" PATH="$PATH" TMPDIR="$tmp" LANG=C.UTF-8 ./selection-test 3>&-)"
+          test "$result" = B12_DRAFT_SELECTION_EVIDENCE_HOST_OK
+          printf 'B12 DRAFT SELECTION LINUX SWIFT TEST OK\n' >&3
