@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+**2026-12-28 16:01（UTC+8）两台云 Mac 并行复测。** [固定 XcodeGen 生成环境](https://github.com/jinzhx2026/duo-reader/actions/runs/52249719907)已有真实 `build-for-testing` 成功；[构建后复查](https://github.com/jinzhx2026/duo-reader/actions/runs/52250888321)又越过文件清单、组件清点和测试计划，停在二进制核验。[具体组件/字段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52252324206)已在第一台免费 Mac 执行，截至这一条仍未出结果。未确认实际签名、安装、启动、折展或任何新原片。
+
+[Markdown 不跟随链接复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52252633761)在同时获机的另一台 Mac 完成真实 Apple 独立夹具：拒绝指向同内容目标的符号链接，原件未变化，恢复普通文件后仍可读；保留合成工作区，不等于 App 合入或界面验收。E02 [11 项原文高亮范围测试](https://github.com/jinzhx2026/duo-reader/actions/runs/52251112771)通过 Linux Swift，iOS 不继承此结果，重复原句的整页唯一性需区分于段内唯一。
+
+16:00 的独立简报已核对。DOCX 先前 [A/B 类型检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52248704000)仅属 `78bc7145…`，新增 [统一 60 秒版](https://github.com/jinzhx2026/duo-reader/commit/ddf0196d0f26059e42fb1fb92a5f484b8b8f2be4)生成 `6b89c94a…`，独立源码测试 2/2，新清单和编译须另验。真实 Files、关书/重开不补滚、同次原片首个完整可读句等均待实际验收。
+
 **2026-12-28 15:35（UTC+8）独立实际结果。** [E06/E01](https://github.com/jinzhx2026/duo-reader/actions/runs/52247826339)在修正官方 macOS SDK 物理路径后，原独立章节/笔记测试夹具已真实编译并运行通过。保留了合成工作区，不能声明清理、App 界面或录屏通过。
 
 [长 DOCX A/B 新测试源码](https://github.com/jinzhx2026/duo-reader/actions/runs/52248704000)已用同机找到的 XCTest 正式路径，在 Xcode 27.3 云 Mac 实际类型检查通过；不等于执行测试。[Files 新供件与用例清单](https://github.com/jinzhx2026/duo-reader/blob/c5f28ab16bd6260f8523686c540e249fc5cdab77/ci/docx-distinct-native-donor-draft/README.md)锁定两个不同句子、合成原件和各自录屏请求，之后须在两次独立的真实 Files/归架操作核对同次原片。接收路径和原生录屏尚未就绪。
