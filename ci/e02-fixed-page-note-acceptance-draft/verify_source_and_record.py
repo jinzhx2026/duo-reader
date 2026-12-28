@@ -92,31 +92,52 @@ def unique_json(pairs):
  result={}
  for k,v in pairs:need(k not in result,'duplicate JSON key');result[k]=v
  return result
-def validate_record(raw,quote):
- # Actual caller must independently bind exact freshly created device,
- # standard com.jin.duoreader.plist and terminated arm before supplying bytes.
+ARMS={'01-fixed-note':{0},'02-fixed-reopen':{0,1}}
+def decode_defaults(raw):
  need(type(raw) is bytes and 0<len(raw)<=2<<20,'bounded actual defaults')
- need(type(quote) is str and len(quote.encode())==QUOTE_BYTES and sha(quote.encode())==QUOTE_SHA,'exact source quote')
  obj=plistlib.loads(raw,dict_type=UniqueDict)
- need(type(obj) is UniqueDict and type(obj.get(BOOK)) is bytes,'exact standard sample record')
+ need(type(obj) is UniqueDict,'actual standard defaults dictionary')
+ return obj
+def validate_prelaunch_defaults(raw):
+ # None is not a read error: only the independent future host may supply
+ # it after positively proving absence at the exact owned standard path.
+ if raw is None:return 'confirmed-absent'
+ need(not decode_defaults(raw),'actual prelaunch standard defaults empty')
+ return 'empty-plist'
+def validate_record(raw,quote,arm):
+ # Future host must independently bind exact fresh install and prelaunch,
+ # both terminated-arm snapshots, recorder ACKs, same app/container/device
+ # and same run/attempt/install epoch. This pure function supplies no provenance.
+ need(type(arm) is str and arm in ARMS,'exact terminated note arm')
+ need(type(quote) is str and len(quote.encode())==QUOTE_BYTES and sha(quote.encode())==QUOTE_SHA,'exact source quote')
+ obj=decode_defaults(raw)
+ need(type(obj.get(BOOK)) is bytes,'exact standard sample record')
  need(type(obj.get('desk.points')) is int and obj['desk.points']==22,'actual persisted fixed font')
  data=obj[BOOK];need(0<len(data)<=256<<10,'bounded exact record')
  record=json.loads(data,object_pairs_hook=unique_json)
  need(type(record) is dict and type(record.get('page')) is int and record['page']==0,'actual fixed page zero')
  need(record.get('continuous') is None or record.get('continuous') is False,'not a continuous record')
- need(record.get('paragraphCount') is None and record.get('flowPosition') is None,'not imported or continuous position')
+ need(all(record.get(k) is None for k in ('paragraphCount','flowPosition','flowPoints')),'not imported or continuous position')
+ bookmarks=record.get('bookmarks')
+ need(type(bookmarks) is list and not bookmarks,'actual encoded stock bookmarks empty')
+ for key in ('savedPassages','extracts'):
+  value=record.get(key)
+  need(value is None or type(value) is list and not value,'actual no '+key)
+ visited=record.get('visited')
+ want=ARMS[arm]
+ need(type(visited) is list and len(visited)==len(want) and all(type(i) is int for i in visited) and set(visited)==want,'exact actual visited pages for terminated arm')
  notes=record.get('annotations');need(type(notes) is dict and set(notes)=={'0'},'exact one page note')
  note=notes['0'];need(type(note) is dict and note.get('text')==NOTE and note.get('important') is True,'actual saved text and priority')
  saved=note.get('quote');need(type(saved) is str and saved.encode()==quote.encode() and note.get('capturedRevision') is None,'exact persisted original sentence bytes')
- return dict(book=BOOK,page=0,font=22,line=LINE,quoteOffset=QUOTE_OFFSET,quoteBytes=QUOTE_BYTES,quoteSHA256=QUOTE_SHA,recordSHA256=sha(data))
+ return dict(arm=arm,visited=sorted(want),book=BOOK,page=0,font=22,line=LINE,quoteOffset=QUOTE_OFFSET,quoteBytes=QUOTE_BYTES,quoteSHA256=QUOTE_SHA,recordSHA256=sha(data))
 
 def self_test(quote):
  import copy
  note=dict(text=NOTE,quote=quote,important=True)
- base=dict(page=0,annotations={'0':note})
+ base=dict(page=0,visited=[0],bookmarks=[],annotations={'0':note})
  def raw(record,points=22,key=BOOK):
   return plistlib.dumps({key:json.dumps(record,ensure_ascii=False).encode(),'desk.points':points})
- good=validate_record(raw(base),quote)
+ good=validate_record(raw(base),quote,'01-fixed-note')
  need(good['quoteSHA256']==QUOTE_SHA and good['quoteOffset']==190,'exact synthetic positive')
  # Pure negatives only, not real fixed-page native cases.
  for mutation in (
@@ -125,14 +146,39 @@ def self_test(quote):
   lambda x:x['annotations']['0'].update(important=False),lambda x:x['annotations']['0'].update(text='other'),
  ):
   wrong=copy.deepcopy(base);mutation(wrong)
-  try:validate_record(raw(wrong),quote)
+  try:validate_record(raw(wrong),quote,'01-fixed-note')
   except ValueError:pass
   else:raise ValueError('synthetic invalid record accepted')
  for raw_bad in (raw(base,20),raw(base,22,'DuoReader.FlowUITest'),raw(base,True)):
-  try:validate_record(raw_bad,quote)
+  try:validate_record(raw_bad,quote,'01-fixed-note')
   except ValueError:pass
   else:raise ValueError('wrong fixture accepted')
- print('E02_FIXED_SOURCE_RECORD_SYNTHETIC_12_CASES_OK')
+ # Original twelve cases above remain; extra tests enforce prelaunch and both-arm residue.
+ second=dict(base,visited=[1,0])
+ need(validate_record(raw(second),quote,'02-fixed-reopen')['visited']==[0,1],'synthetic cold arm positive')
+ need(validate_prelaunch_defaults(None)=='confirmed-absent','synthetic externally confirmed absent')
+ need(validate_prelaunch_defaults(plistlib.dumps({}))=='empty-plist','synthetic prelaunch blank')
+ for raw_bad in (b'',plistlib.dumps([]),plistlib.dumps({'desk.points':20}),raw(base)):
+  try:validate_prelaunch_defaults(raw_bad)
+  except ValueError:pass
+  else:raise ValueError('bad synthetic prelaunch accepted')
+ for arm,good_record in (('01-fixed-note',base),('02-fixed-reopen',second)):
+  blank=dict(good_record,savedPassages=[],extracts=[],flowPoints=None)
+  need(validate_record(raw(blank),quote,arm)['arm']==arm,'synthetic optional blanks positive')
+  missing=dict(good_record);missing.pop('bookmarks')
+  bad=(missing,dict(good_record,bookmarks=None),dict(good_record,bookmarks={}),dict(good_record,bookmarks=[0]),
+       dict(good_record,savedPassages=[{}]),dict(good_record,savedPassages={}),dict(good_record,extracts=[{}]),
+       dict(good_record,extracts=False),dict(good_record,flowPoints=20),dict(good_record,flowPoints=False),
+       dict(good_record,visited=[]),dict(good_record,visited=[0,0]),dict(good_record,visited=[False]),dict(good_record,visited=[0,1,2]))
+  for wrong in bad:
+   try:validate_record(raw(wrong),quote,arm)
+   except ValueError:pass
+   else:raise ValueError('bad synthetic arm residue accepted')
+ for wrong,arm in ((base,'02-fixed-reopen'),(second,'01-fixed-note'),(base,'wrong'),(base,None)):
+  try:validate_record(raw(wrong),quote,arm)
+  except ValueError:pass
+  else:raise ValueError('wrong synthetic arm identity accepted')
+ print('E02_FIXED_SOURCE_RECORD_SYNTHETIC_BOTH_ARMS_OK')
 
 def main():
  repo=Path(sys.argv[1]).resolve();fixture=Path(sys.argv[2]).read_bytes()
