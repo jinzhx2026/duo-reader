@@ -1,0 +1,131 @@
+name: Exact stock DOCX word parser on Ubuntu
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-stock-word-core-linux-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-docx-word-core-ubuntu
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '7410785fc69c3891cf4efad8733365e79928c0ca' &&
+      github.event.head_commit.message == 'Verify exact stock DOCX word parser and unique sentences on Linux [duo-docx-word-core-linux-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check pinned public source and run stock Word core
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "DOCX WORD CORE %s BLOCKED\n" "$phase" >&3' ERR
+          work="$(mktemp -d "${RUNNER_TEMP:?}/docx-word-core.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/cache"
+          cd "$work/repo"
+          git init -q
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git show -s --format=%P HEAD)" = 7410785fc69c3891cf4efad8733365e79928c0ca
+          test "$(git rev-parse HEAD~1^{tree})" = 870ef6df609d9cdbf840998bb0e1f1d7ac54917b
+          test "$(git show -s --format=%B HEAD)" = 'Verify exact stock DOCX word parser and unique sentences on Linux [duo-docx-word-core-linux-v1]'
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-docx-stock-word-core-linux-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-docx-stock-word-core-linux-v1.yml' | cut -d' ' -f1)" = 100644
+          test "$(git rev-parse HEAD~798)" = 1cede001a6f0767e31b81f4980e47b206ff31c60
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = bee549ee1df1ceaa7c6ca7d27088e8b2815ab907
+          test "$(git rev-parse HEAD~8)" = fdcfce22651d033c37e81aeffdec38ae648eaefe
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          git show 1cede001a6f0767e31b81f4980e47b206ff31c60:DuoReader/ImportedBook.swift >"$work/stock.swift"
+          git show 1cede001a6f0767e31b81f4980e47b206ff31c60:ci/docx-sdk273/Harbor.b64 >"$work/original.b64"
+          git show fdcfce22651d033c37e81aeffdec38ae648eaefe:ci/docx-unique-sentence-review-draft/fixture_review.py >"$work/fixture_review.py"
+          printf '%s\n' '4491ec35c90418242bc5dda74363df3b3e324ec2b127b91d67765b04bbdc8d8d  fixture_review.py' | (cd "$work"; sha256sum -c -)
+          cat >"$work/prepare_core.py" <<'PYTHON'
+          import base64, pathlib, json, hashlib
+          import fixture_review as f
+          def sha(x):return hashlib.sha256(x).hexdigest()
+          def check(ok):
+              if not ok:raise ValueError("exact stock core scope mismatch")
+          def save(name, thing):
+              with pathlib.Path(name).open("xb") as h:h.write(thing)
+          stock=pathlib.Path("stock.swift").read_bytes()
+          check(sha(stock)=="b5c0eb8dcead9bd572595e24e7f2949d9426da6d5403a87cd9fffdb5b00abd0f")
+          marker=b"// DOCX subset:"
+          check(stock.count(marker)==1);core=stock[stock.index(marker):]
+          check(sha(core)=="6f30f6b9edc683ac8c73a63c3193bb118c89a12b5f340bd15cd1fef8eeb588a4")
+          a=stock.index(b"struct ImportedBook:"); b=stock.index(b"    private static func extract(")
+          shape=stock[a:b]+b"}\n"
+          data=f.build(base64.b64decode(b"".join(pathlib.Path("original.b64").read_bytes().split()),validate=True))
+          check(sha(data)=="19298706a99364aadbf2e10d048d9b1e1f50d433162f6dd41b38b04c7b06d486")
+          test=b"""
+          let u = URL(fileURLWithPath: CommandLine.arguments[1])
+          let v = URL(fileURLWithPath: CommandLine.arguments[2])
+          let before = try Data(contentsOf: u)
+          let expected = try JSONDecoder().decode([String].self, from: Data(contentsOf: v))
+          let actual: ImportedBook
+          do {
+              actual = try WordPackage.read(before, name: "HarborAnchorSentence")
+          } catch ImportedBook.Failure.invalid {
+              if CommandLine.arguments.count == 4 { exit(31) }
+              throw ImportedBook.Failure.invalid
+          }
+          if expected.count != 29 || actual.paragraphs != expected || actual.wordHeadings != [0:1,2:2] {
+              if CommandLine.arguments.count == 4 { exit(32) }
+              fatalError("stock DOCX row/heading mismatch")
+          }
+          if try Data(contentsOf: u) != before { fatalError("DOCX bytes changed") }
+          print("DOCX WORD CORE: 29 EXACT ROWS AND TWO HEADINGS; ORIGINAL UNCHANGED")
+          """
+          main=b"import Foundation\nimport FoundationXML\n"+shape+core+b"\n"+test
+          check(main.count(core)==1 and main.count(shape)==1 and b"import ZIPFoundation" not in main)
+          save("main.swift",main)
+          save("HarborAnchorSentence.docx",data)
+          save("expected.json",json.dumps(f.EXPECTED,ensure_ascii=False).encode())
+          save("module.modulemap",b'module CZlib [system] { header "/usr/include/zlib.h" link "z" export * }\n')
+          print("STOCK CORE PREP ONLY",sha(main),sha(shape),sha(core))
+          PYTHON
+          cd "$work"
+          python3 -B prepare_core.py
+          printf '%s\n' 'DOCX WORD CORE SOURCE VERIFIED' >&3
+          phase=TOOLS
+          test "$(uname -s)" = Linux
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test -z "${RUNNER_DEBUG:-}"
+          test -r /usr/include/zlib.h
+          swiftc --version | grep -Eq '^Swift version 6[.]'
+          phase=COMPILE
+          timeout 90s swiftc -swift-version 5 -I "$work" -module-cache-path "$work/cache" main.swift -o word-core
+          printf '%s\n' 'DOCX WORD CORE COMPILE PASSED' >&3
+          phase=POSITIVE
+          timeout 20s ./word-core HarborAnchorSentence.docx expected.json
+          phase=NEGATIVE
+          python3 -B - <<'PYTHON'
+          import json
+          from pathlib import Path
+          p=Path("HarborAnchorSentence.docx")
+          data=p.read_bytes()
+          assert data.endswith(b"\x00\x00")
+          Path("bad.docx").write_bytes(data[:-1])
+          x=json.loads(Path("expected.json").read_bytes())
+          x[10]=x[10].replace("第03号标记","第06号标记",1)
+          Path("wrong.json").write_text(json.dumps(x,ensure_ascii=False))
+          PYTHON
+          rc=0
+          timeout 20s ./word-core bad.docx expected.json negative || rc=$?
+          test "$rc" = 31
+          rc=0
+          timeout 20s ./word-core HarborAnchorSentence.docx wrong.json negative || rc=$?
+          test "$rc" = 32
+          printf '%s\n' 'DOCX WORD CORE 29 ROWS TWO HEADINGS ORIGINAL UNCHANGED; TWO NEGATIVES PASSED' >&3
