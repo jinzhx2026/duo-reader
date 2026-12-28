@@ -1,5 +1,9 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 19:54（UTC+8）预期应用组已经在模拟器 XML 中。** [Duo 实际运行 52288728444](https://github.com/jinzhx2026/duo-reader/actions/runs/52288728444)（job 161706674942）19:53:07 返回 `sim-app-empty-claims-xml-group-extra`：同一 App 的 XML 内有且只有预期的应用组值，但还有其他字段，所以仍然拒绝。没有证明额外字段名称、布尔值、DER 存在或一致，也没有完整组件验签、安装或录屏。下一步单独识别是否恰好只有预期的调试字段、类型与值，不放行其他差异或改变产品权限。
+
+独立 Markdown [FEFF 空白边界作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52288994690)是在已有 21 项 Apple 合成检查之外的独立用例，尚未分到 Mac，不算原生通过。默认原文、正文和原始字节不变；仅影响是否为空的判断。PDF 合成运行已通过；两本真实 Files 原件、独立目录 ID、扫描页原样和换书/归架重开不串页或字号，仍必须用同次正式测试、原片和受控回执核验。批注 Metal 与每文件设置只是构建输入检查，不等于已经编译。
+
 **2026-12-28 19:50（UTC+8）Duo 权限诊断已获机，PDF 合成运行已实证。** [旧权限作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52286132471) 19:47:26 未分到主机、零步骤取消。[当前作业 52288728444](https://github.com/jinzhx2026/duo-reader/actions/runs/52288728444)（job 161706674942）19:49:26 实际分配标准免费 ARM64 Mac，正在检查内嵌权限差异；不再补申请当前任务。完整严格验签、安装、Duo 折姿与原片仍无新增通过。
 
 [PDF 独立编译](https://github.com/jinzhx2026/duo-reader/actions/runs/52287070751) 19:38:51 在真实 Mac 编译并核对 ARM64，未运行该轮产物。[隔离合成运行](https://github.com/jinzhx2026/duo-reader/actions/runs/52287717847) 19:48:12 实际通过，已确认限定临时目录清空并移除；该轮使用明确分开的文件夹约束版夹具，不读取任何用户文档，也没有运行 PDFKit/App、真实 Files 或双书隔离。既有 Swift 版本 stderr 关卡仍未改或标通过。下一步做正式 App 两本书的来源、原件、阅读进度及显示模式隔离，不重复单纯主机探针。
