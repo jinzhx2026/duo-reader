@@ -1,0 +1,101 @@
+name: Duo exact bare owned boot phase origin
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-current-image-bare-phase-origin-v4.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == '464fce4e497bbfbe89ecd93bf632a4154bbacd98' && github.event.head_commit.message == 'Observe exact owned Duo bare boot failure phase without changing native limits [duo-bare-phase-origin-v4]'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Verify exact source and check one owned Duo boot
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          SECONDS=0
+          phase=setup
+          trap 'printf "DUO_IMAGE %s=blocked\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          tmp=$(mktemp -d "${RUNNER_TEMP:?}/duo-owned-boot.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"; git init -q repo; cd repo
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '464fce4e497bbfbe89ecd93bf632a4154bbacd98'
+          test "$(git show -s --format=%B HEAD)" = 'Observe exact owned Duo bare boot failure phase without changing native limits [duo-bare-phase-origin-v4]'
+          test "$(git diff --no-renames --name-status '464fce4e497bbfbe89ecd93bf632a4154bbacd98' HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-current-image-bare-phase-origin-v4.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-current-image-bare-phase-origin-v4.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = '794'
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          git merge-base --is-ancestor b492d5d2dbad8520976c363d1e96a169b7bd159f HEAD
+          test "$(git rev-parse 'b492d5d2dbad8520976c363d1e96a169b7bd159f:ci/duo-current-image-same-host-boot-draft')" = fbe512ea9317936e1ed492ab1468363f744680bf
+          git ls-tree -r HEAD -- ci/duo-current-image-same-host-boot-draft | cmp - <(git ls-tree -r b492d5d2dbad8520976c363d1e96a169b7bd159f -- ci/duo-current-image-same-host-boot-draft)
+          test "$(git rev-parse --verify HEAD~794)" = "de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-parse --verify HEAD~141)" = "b492d5d2dbad8520976c363d1e96a169b7bd159f"
+          git merge-base --is-ancestor b492d5d2dbad8520976c363d1e96a169b7bd159f HEAD
+          test "$(git rev-parse --verify HEAD~108)" = "d1506e951d555e0bc884aba00c77a3262edc4a2e"
+          git merge-base --is-ancestor d1506e951d555e0bc884aba00c77a3262edc4a2e HEAD
+          test "$(git rev-parse --verify HEAD~109)" = "31b3df6a3141536996ed83f6fc54e628df3c533b"
+          git merge-base --is-ancestor 31b3df6a3141536996ed83f6fc54e628df3c533b HEAD
+          test "$(git rev-parse --verify HEAD~11)" = "4da2358e7c7fdbf898b523ea01162f72a36b9484"
+          git merge-base --is-ancestor 4da2358e7c7fdbf898b523ea01162f72a36b9484 HEAD
+          test "$(git rev-parse HEAD:ci)" = "82e3596ce61bce1c24b5ea923556920568683344"
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          test "$(git rev-parse --verify HEAD~6)" = "5a1389986782c7f5ae98c6ec8ed50d758da1a4f4"
+          git merge-base --is-ancestor 5a1389986782c7f5ae98c6ec8ed50d758da1a4f4 HEAD
+          test "$(git rev-parse --verify HEAD~7)" = "1bb1b0f68698248396ec65b0d9a84a529746abb4"
+          git merge-base --is-ancestor 1bb1b0f68698248396ec65b0d9a84a529746abb4 HEAD
+          test "$(git rev-parse --verify HEAD~3)" = "824313f70afeecbe7a7cca147dcb881d371fab46"
+          git merge-base --is-ancestor 824313f70afeecbe7a7cca147dcb881d371fab46 HEAD
+          git ls-tree -r HEAD -- ci/duo-bare-phase-origin-draft | cmp - <(git ls-tree -r 824313f70afeecbe7a7cca147dcb881d371fab46 -- ci/duo-bare-phase-origin-draft)
+          cat > ../pins <<'PINS'
+          bddafdfb2536e34d117fb4abd6d514ae47cff656bd11b5af9ba678a28a6c177c  .github/workflows/duo-current-image-bare-owned-readiness-v3.yml
+          9dcb1d41cff7b285f4e5d2224c3315181095661fc340ded4f2e9de97d6978d3a  .github/workflows/duo-current-image-same-host-owned-boot-d09-v2.yml
+          d22af97be5320191a456cbb4e9a1befbe3010f20178799aeb766a2eb22522299  ci/duo-bare-phase-origin-draft/README.md
+          380110fdcf4fca741b7cc9c5912398c45955add1fdc4d08f1ae3cb66fd8d2281  ci/duo-bare-phase-origin-draft/origin.py
+          ddf6de7f3e2ea13c5cb11b82f96309ebbc068ec9b0534fcbd4451a415403f5ca  ci/duo-bare-phase-origin-draft/test_origin.py
+          4a60f101086d69f2e14873f388cbde5302d25251e629b0b83bce9e38789034cd  ci/duo-bare-phase-origin-workflow-draft/README.md
+          77ef9468606604ebc98d9c57e5083ac9b84f783fa1dca2ae18109e13a9646b7a  ci/duo-bare-phase-origin-workflow-draft/generate.py
+          f75c6118f1ebeed981ec9429c60b6275c239cb8b07e3729a831e16b99007715b  ci/duo-bare-phase-origin-workflow-draft/test_generate.py
+          ad963e1295c9e699e71194be63ed76eefd680654a97b4643e21831ad039e1331  ci/duo-bare-readiness-rebind-draft/README.md
+          f4c9ae1fb99d2e59e3852420bd0b364cff0dab1e1fdf7e3c92724eed2c774939  ci/duo-bare-readiness-rebind-draft/generate.py
+          1f3acde47a52740e53bd7732920855a0214a1fd202efef4bf3e3fc7c951b4d77  ci/duo-bare-readiness-rebind-draft/test_generate.py
+          3ebc84a6cde30bff26a516f56dbfc7e7f07581757e66da579c3f03ee54011f90  ci/duo-current-image-same-host-boot-draft/README.md
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/duo-current-image-same-host-boot-draft/cleanup.py
+          c07fbff55bf90ccee4d3eea8375a954c938636370c8c28375596d98dcd48a8c2  ci/duo-current-image-same-host-boot-draft/owned_boot.py
+          34d37f0a5eec4165a33c1fc120ddf8de46bb9b964b0028f3a1a68e990db2ea4e  ci/duo-current-image-same-host-boot-draft/provision.py
+          fecdaac185488f6f48977443529e842ed917baf099ee813933e166dd610bcb01  ci/duo-current-image-same-host-boot-draft/readiness.py
+          c26b2ed73017d2ed7375072eda29cd65a48d947d3bb46dba574f955fa1fa3141  ci/duo-current-image-same-host-boot-draft/reconnaissance.py
+          9fdce0a02b8945c9336be3cfc4e31aaad6f15d7c0f1d412cb5d68aa283c4dc07  ci/duo-current-image-same-host-boot-draft/test_owned_boot.py
+          PINS
+          shasum -a 256 -c ../pins
+          python3 -B ci/duo-bare-phase-origin-draft/test_origin.py "$PWD/ci/duo-current-image-same-host-boot-draft" -q
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'DUO_IMAGE source-preflight=pass\n' >&3
+          phase=same-host
+          test "$SECONDS" -lt 60
+          rc=0
+          python3 -I -B ci/duo-bare-phase-origin-draft/origin.py --same-host-owned-readiness >&3 || rc=$?
+          exit "$rc"
