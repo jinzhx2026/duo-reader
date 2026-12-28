@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 19:33（UTC+8）Markdown 独立 Apple 测试已实证。** [52284391568](https://github.com/jinzhx2026/duo-reader/actions/runs/52284391568)（job 161692171942）标准免费 ARM64 Mac，19:26:41 通过精确源码校验、19:26:52 通过 Apple 工具链、19:26:58 编译并通过 21 项合成断言及 SHA-256 对照。覆盖原始快照字节、同长度替换、格式冲突、旧代次、错误阶段和规范文件名。没有启动 App 或访问真实 Files、归档、重排或恢复；下一步从现有系统文件入口做最小集成，原件不变、自适应可选，分项验证实际 UI。
+
+[PDF 三种版本调用对照](https://github.com/jinzhx2026/duo-reader/actions/runs/52283725272) 19:17:49 在真 Mac 执行：同一验证过的 Apple 编译器，三种命令退出码均为 0 且有效标准输出逐字节相同；直接调用、显式 SDKROOT 及 xcrun 都有 stderr，不知道具体内容，不能判为无害。上游开源 Swift Driver 有写版本提示的路径，但当前 Apple 27C47 实际输出未证明匹配，不作为放行依据，不重复相同云测。未运行 PDF 编译、夹具或双书隔离。独立检视能否由另一条已证实的 Apple 编译路径单独验证纯合成叶子，不能借 Markdown 通过推断 PDF 通过。
+
+[Duo 权限细分旧作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52282907017) 19:27:33 未分到 Mac、零步骤取消。[当前主线 52286132471](https://github.com/jinzhx2026/duo-reader/actions/runs/52286132471)（job 161697962525）19:32:24 重新排队，仍是同范围、不放宽验签。尚无 App 安装、Duo 原生折姿、录屏或首声新增通过。批注录屏标准保持不变；离线干净记录判定不能替代原片。
+
 **2026-12-28 19:18（UTC+8）两条免费云测各自续排，批注防误判已补严。** [Duo 权限细分上一轮](https://github.com/jinzhx2026/duo-reader/actions/runs/52280277733) 于 19:11:08 在分配 Mac 前取消，零步骤。其间有批注草案提交，按最新公开父提交重新验证后，[主线 52282907017](https://github.com/jinzhx2026/duo-reader/actions/runs/52282907017) 于 19:12:31 提交；范围不变，只细分原本拒绝的模拟器 App 内嵌权限，不是原生运行。
 
 PDF [第二轮版本探针](https://github.com/jinzhx2026/duo-reader/actions/runs/52280678293) 实际观察到退出码 0、版本及 ARM64 macOS 目标各有一个格式匹配，stderr 是其他有效文本；没有放行或编译。[三种调用对照](https://github.com/jinzhx2026/duo-reader/actions/runs/52281132639) 于 19:16:39 未获机、零步骤取消，[独立辅线已补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52283725272)。同一确切 Apple 编译器前后核对身份，比较直接调用、显式 SDKROOT、xcrun 三种环境，仍不改旧拒绝规则、不编译、不运行夹具。主机排队和 27.3 软件版本是两个问题。
