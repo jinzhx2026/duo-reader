@@ -1,5 +1,13 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 16:15（UTC+8）云 Mac 接续与证据边界。** [52252324206](https://github.com/jinzhx2026/duo-reader/actions/runs/52252324206) 在实际 Apple 主机经过组件与计划检查后，仅测试宿主遇到 FAT32 通用二进制头。不能把该拦截视为 App 签名无效。后继 [52253755357](https://github.com/jinzhx2026/duo-reader/actions/runs/52253755357) 只为测试宿主增加精确双架构识别和分别验签；App、分享扩展、测试插件原约束不变。截至此记录尚无实际签名、安装、启动或 Duo 折展结果。获机前确认为已取消且零步骤才替换，不取消尚排队的任务；已经执行的失败按准确阶段处理。
+
+[长 DOCX 统一 60 秒版](https://github.com/jinzhx2026/duo-reader/actions/runs/52253109616) 已在 Xcode 27.3 同机定位真正 XCTest 后实际类型检查通过，生成器指纹以 `6b89c94a…` 开头。[该版真实 Files 供件清单](https://github.com/jinzhx2026/duo-reader/blob/3fef78665473652442ad28b8ae9ddc97f218ba68/ci/docx-distinct-deadline-donor-draft/README.md) 独立绑定 A/B 目标与原片；不沿用旧版试件回执。先单独运行 A：关书前和不补滚重开后均须看到同一完整首句，核对原始素材字节、同次片段与原始时间戳；尚未执行真实导入或验收原片。
+
+签名真正通过以后，同机安装先以实际单调时钟确认剩余预算，最少为原生执行、所有权检查、安装和清理保留 1,781 秒，另须核定产物复查和工作区收尾。不足则只记录签名通过、安装未跑，正常收尾；启动返回 PID 也不等于已到达书架。下一项原生视觉仍以产品入口和目标片段验收，不用普通 iPhone 替代 Duo。
+
+[E02 整页引用高亮](https://github.com/jinzhx2026/duo-reader/actions/runs/52254814386) 已在另一台免费 Mac 上真实通过 Apple Swift 6.4.4：同页多处原句不乱高亮，视觉同形但字节不同不能抢占原句。这里只测了精确原版页结构绑定和独立夹具；正式页面接入、点击及视觉均未验收。
+
 **2026-12-28 16:01（UTC+8）两台云 Mac 并行复测。** [固定 XcodeGen 生成环境](https://github.com/jinzhx2026/duo-reader/actions/runs/52249719907)已有真实 `build-for-testing` 成功；[构建后复查](https://github.com/jinzhx2026/duo-reader/actions/runs/52250888321)又越过文件清单、组件清点和测试计划，停在二进制核验。[具体组件/字段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52252324206)已在第一台免费 Mac 执行，截至这一条仍未出结果。未确认实际签名、安装、启动、折展或任何新原片。
 
 [Markdown 不跟随链接复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52252633761)在同时获机的另一台 Mac 完成真实 Apple 独立夹具：拒绝指向同内容目标的符号链接，原件未变化，恢复普通文件后仍可读；保留合成工作区，不等于 App 合入或界面验收。E02 [11 项原文高亮范围测试](https://github.com/jinzhx2026/duo-reader/actions/runs/52251112771)通过 Linux Swift，iOS 不继承此结果，重复原句的整页唯一性需区分于段内唯一。
