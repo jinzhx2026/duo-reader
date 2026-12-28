@@ -1,6 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
 
+## 当前接手检查点 · 2026-12-29 05:32（UTC+8）
+
+- **纸面独立实验的构建发现门槛缺口。** 冻结 [c36da19f](https://github.com/jinzhx2026/duo-reader/blob/c36da19fdf50d235d8dfa0ad3417f763edf6d125/.github/workflows/paper-session-273.yml) 的独立 owner 纸面作业 52387577914，job162043642802 尚未分配。本次仅选 `ShelfAtlasTests/testShelfNaturalOpen`（02-book，合拢外屏）。[测试源码](https://github.com/jinzhx2026/duo-reader/blob/c36da19fdf50d235d8dfa0ad3417f763edf6d125/DuoReaderUITests/ShelfAtlasTests.swift#L18-L22) 编译条件 `#if SHELF76`；[project.yml L94](https://github.com/jinzhx2026/duo-reader/blob/c36da19fdf50d235d8dfa0ad3417f763edf6d125/project.yml#L94) 测试目标仅继承 `DUO_HINGE_FLAG`；该独立 workflow build-for-testing 只传入 HAS_XCUI_HINGE（精确工具源码 [b1e67859 L34](https://github.com/jinzhx2026/duo-reader/blob/b1e6785954d3607456ee8f3665abe077a133fd9b/ci/select_xcode.sh#L34)）。当前明确配置未给 SHELF76，所选用例不会由这些定义编入；仍须实际发现或执行证据，不能从构建或空 XCTest 通过认定开书通过。在未来合格正式授权路径，先独立确认生成目标有效条件同时保留原生 hinge 和 SHELF76、确切用例已入测试计划并实际执行；缺少真实启动/记录请求与独立原片则不通过、不重复盲排。此为源审查，不改签名或运行器。
+- **实际范围严格收窄。** 此用例只查闭合外屏 page1、相应 AX 几何、picked/opening/fold-back/expanding/reading 与 02-book 录制请求/ACK。源 `record_shelf76.py` 等待本次 clip.start，若 XCTest 先退出即失败；不能把零用例或空录制当通过。原片 decoder 严格 PTS，仅汇报最大间隔、不保证帧覆盖或原速连续；凭日志不判断纸页曲率。翻页落定、纸叠、内屏/半折/倒扣、20→22 与归架重开同一句分别按下方用例与 P1 独立验收。本独立实验的公开原片/日志不是正式受保护接收路径；不读取或用其代替正式收件。
+
 ## 当前接手检查点 · 2026-12-29 02:52（UTC+8）
 
 - **下一台合格 Duo 的纸面测试不用先改 App。** [现有选择器](https://github.com/jinzhx2026/duo-reader/blob/9d495890bee6369173851e50bb18fd30f08d5ff0/ci/record_shelf76.py#L109-L129) 每次只传一个完整 `-only-testing:DuoReaderUITests/ShelfAtlasTests/用例名`，用独立结果目录保留原片：`testShelfNaturalOpen`（02-book，封面→内文外屏完整过渡）、`testShelfPaperLandings`（03-turn76，完整前翻、短拖回弹、再次前翻和后翻）、`testShelfPaperStack`（03-turn76，分别核对第 1／3／7 页与回翻第 6 页的书脊弧度和纸叠厚度）。同手机形态、同字号、同纸张，真实阅读页手势；后两个用例同名影片必须分开，不覆盖。不用普通 iPhone、静帧或诊断注入替代 Duo。
