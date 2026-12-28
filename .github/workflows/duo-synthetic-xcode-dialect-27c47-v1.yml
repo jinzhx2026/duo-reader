@@ -10,7 +10,7 @@ concurrency:
 jobs:
   observe:
     if: >-
-      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '7e9f8b8d9a732e5acdb73d80f6462853af5f21ed' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe synthetic Swift 27C47 transcript dialect' }}
+      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '65cd5a21cff24f8e6cd1570cb5d78c2c1351f077' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe synthetic Swift 27C47 transcript dialect allocation retry 01' }}
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
@@ -289,9 +289,9 @@ jobs:
           EXPECTED_REF="refs/heads/codex/shelf-atlas-273"
           REPO="jinzhx2026/duo-reader"
           URL="https://github.com/"+REPO+".git"
-          PARENT="7e9f8b8d9a732e5acdb73d80f6462853af5f21ed"
+          PARENT="65cd5a21cff24f8e6cd1570cb5d78c2c1351f077"
           PATH_TRIGGER=".github/workflows/duo-synthetic-xcode-dialect-27c47-v1.yml"
-          SUBJECT="ci: observe synthetic Swift 27C47 transcript dialect"
+          SUBJECT="ci: observe synthetic Swift 27C47 transcript dialect allocation retry 01"
           RUN_TEMP="/Users/runner/work/_temp"
           # GitHub xcode-27-arm64 manifest 20261216.0451: the unqualified 27.3
           # and 27.3.0 names are aliases, deliberately never examined or resolved.
@@ -504,7 +504,7 @@ jobs:
           print(_RESULT)
           raise SystemExit(0 if _RESULT in ('SYNTHETIC-MAIN','SYNTHETIC-DEBUG-DYLIB') else 1)
           DUO_SYNTHETIC_CODE_EOF
-          [[ ${#capsule} == 26345 && ${#capsule} -le 65536 ]]
+          [[ ${#capsule} == 26365 && ${#capsule} -le 65536 ]]
           hash=$(printf '%s' "$capsule" | /usr/bin/shasum -a 256)
-          [[ ${hash%% *} == d68b8042eb16c49b1a336a0f34183864ff47206436632dc1f07c478b0899e943 ]]
+          [[ ${hash%% *} == db6468d838d0bf2e50e3697bbe106a66cc525d342b32d3a798ff7af515b30c08 ]]
           exec /usr/bin/python3 -I -B -c "$capsule"
