@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 15:35（UTC+8）独立实际结果。** [E06/E01](https://github.com/jinzhx2026/duo-reader/actions/runs/52247826339)在修正官方 macOS SDK 物理路径后，原独立章节/笔记测试夹具已真实编译并运行通过。保留了合成工作区，不能声明清理、App 界面或录屏通过。
+
+[长 DOCX A/B 新测试源码](https://github.com/jinzhx2026/duo-reader/actions/runs/52248704000)已用同机找到的 XCTest 正式路径，在 Xcode 27.3 云 Mac 实际类型检查通过；不等于执行测试。[Files 新供件与用例清单](https://github.com/jinzhx2026/duo-reader/blob/c5f28ab16bd6260f8523686c540e249fc5cdab77/ci/docx-distinct-native-donor-draft/README.md)锁定两个不同句子、合成原件和各自录屏请求，之后须在两次独立的真实 Files/归架操作核对同次原片。接收路径和原生录屏尚未就绪。
+
+Duo [工程生成八阶段细查](https://github.com/jinzhx2026/duo-reader/actions/runs/52248325560)截至 15:35 仍在独立标准免费云 Mac 队列，没有执行步骤，不能视为失败或推断更细原因。先前 SDK 和 Metal 已通过，签名和模拟器视觉仍未验收。不因等待另一模块而停下格式测试设计。
+
 **2026-12-28 15:27（UTC+8）两条云 Mac 和格式分线。** Duo [只读 SDK 子阶段](https://github.com/jinzhx2026/duo-reader/actions/runs/52246113436)曾实际停在 SDK 路径；[绑定官方物理 iPhoneSimulator SDK 后](https://github.com/jinzhx2026/duo-reader/actions/runs/52246605312)，同任务已越过 27C47、27.3 SDK 与 Swift，停在 Metal。[Metal 同机分级恢复版](https://github.com/jinzhx2026/duo-reader/actions/runs/52247474528)又越过 Metal 的就绪、着色器编译和链接，停在工程生成族；不能从当前结果断定是否实际安装过 Metal。官方 XcodeGen 归档的精确摘要、完整性和 arm64 可执行成员已核，不代表在 Apple 主机已成功解包、执行或生成。下一次分别观察解包、工具版本、生成和生成后校验，保留共同 3600 秒、清理和不上传约束。未进入 App 构建、签名、安装或模拟器原片。
 
 E06/E01 [第二条云 Mac 实测](https://github.com/jinzhx2026/duo-reader/actions/runs/52246984911)确认所选 Xcode、版本和目录正确，版本化 macOS SDK 路径实际指向同平台官方 `MacOSX.sdk`；旧的路径字面相等误拒。只调整此物理身份比较，原版本检查保留；[章节/笔记独立夹具复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52247826339)已进入单独的标准免费 Mac 队列，尚无业务证据。不混用 macOS SDK 与 Duo 的 iPhoneSimulator SDK。
