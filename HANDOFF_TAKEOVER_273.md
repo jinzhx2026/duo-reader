@@ -1,6 +1,12 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
 
+## 当前接手检查点 · 2026-12-29 02:04（UTC+8）
+
+- **Duo 听书实验第二轮实测通过。** [52345087686](https://github.com/jinzhx2026/duo-reader/actions/runs/52345087686) job161898019898／触发 `97b97b35d984969c9b2421cbe2bf66430a819e9a`，全部作业步骤成功；[实验分支复核](https://github.com/jinzhx2026/duo-reader/blob/85267877bf61ab467351554ca2d4b138a166de7a/HANDOFF_AUDIO_EXACT.md) 记录真实 Duo 27.3 24C64、未注入编译、合成 EPUB 第三段 g9 系统 didCancel 与 reset、显式重试 g11 首 range，之后正常关闭返回原段、无自动重播。首轮整体红因旧门槛要求相反关闭顺序，非取消超时。独立源码确认时标原始 ns、日志除以10⁶为 ms；首轮 close→cancel 24.160ms、次轮33.260ms，均是调用侧取消标记而不是系统回调。正式顺序检查器同代 cancel 在 close 后≤1秒，尾随 didCancel 如果存在亦限1秒；首轮和第二轮不能把请求等同回调。
+- **音画与正式门槛不变。** 第二轮原片独立解码855帧、PTS 非递减，末189.468s/时长210.308s，最大帧间隔60.473s、音轨0；实验解码器只校验非递减时间、图像与结束状态，未限制最大间隔或验音轨，不能写成完整原片/首声/正式产品验证。普通机 [52350225100](https://github.com/jinzhx2026/duo-reader/actions/runs/52350225100) job161915691121，触发 `85267877bf61ab467351554ca2d4b138a166de7a` 已通过同版运行时启动，当前编译/测试中；等其终态并分别复核。仍不使用实验临时签名代替正式保护路径，不重复派发、不降低依据。
+- **分类独立核查。** 现有 `GroupEditor`/CollectionStore UUID、去重、明确保存取消、删除迁入待分类及按稳定身份安排馆位的普通流程已经有历史和现有 D05 验收候选；本轮没有发现可独立安全修订的新普通缺陷，不重复堆草案。正式分支只 `codex/shelf-atlas-273`，`main` 不动。
+
 ## 当前接手检查点 · 2026-12-29 01:33（UTC+8）
 
 - **实验 Duo 首轮终态，第二轮已获机。** [52339476808](https://github.com/jinzhx2026/duo-reader/actions/runs/52339476808) job161878791965 在 01:11 整体红，正式测试步骤在启动/编译之后失败。实验分支的[独立交接](https://github.com/jinzhx2026/duo-reader/blob/97b97b35d984969c9b2421cbe2bf66430a819e9a/HANDOFF_AUDIO_EXACT.md) 记录 XCTest exit 0、reset=true、stuck=false；关闭请求标记至本代取消记录约 24.160 毫秒，原片解码928帧但最大间隔45.858秒、无音轨。不是完整原生、画面或首声通过。[52344950069](https://github.com/jinzhx2026/duo-reader/actions/runs/52344950069) Linux 独立正式关闭顺序回放通过（不等于实际回调）。[52345087686](https://github.com/jinzhx2026/duo-reader/actions/runs/52345087686) job161898019898、触发 `97b97b35d984969c9b2421cbe2bf66430a819e9a` 已获机、通过 27.3 启动和实验编译，正在执行取消验证；产品不变，门槛仍为关闭后1秒内对应代取消。两个实验作业均不代替正式受保护 Xcode/签名路径，不重复派发。
