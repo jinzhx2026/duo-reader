@@ -1,0 +1,26 @@
+--- a/ArchivePlanChecks.swift
++++ b/ArchivePlanChecks.swift
+@@ -31,6 +31,15 @@
+         let ids: Set<String> = [a.id,b.id]
+         var original = CollectionIndex()
+         original.volumes = [a,c,b]
++        require(ArchiveRecoveryPlan.validHistory(original),"healthy group identities")
++        var duplicateGroup=original;duplicateGroup.groups.append(duplicateGroup.groups[0])
++        require(!ArchiveRecoveryPlan.validHistory(duplicateGroup),"duplicate group identity")
++        var missingInbox=original;missingInbox.groups.removeAll { $0.id=="inbox" }
++        require(!ArchiveRecoveryPlan.validHistory(missingInbox),"missing fallback group")
++        var orphanedLive=original;orphanedLive.volumes[0].group="synthetic-missing-group"
++        require(!ArchiveRecoveryPlan.validHistory(orphanedLive),"unmapped live group")
++        var deletedAnchor=original;deletedAnchor.deleteGroup("maps")
++        require(ArchiveRecoveryPlan.validHistory(deletedAnchor),"unused anchor may be removed")
+         require(ArchiveRecoveryPlan.canArchive(ids,in:original),"archive exact selection")
+         require(!ArchiveRecoveryPlan.canArchive([a.id,"absent"],in:original),"partial stale archive")
+         require(!ArchiveRecoveryPlan.canArchive([],in:original),"empty archive")
+@@ -147,6 +156,7 @@
+         require(validDuplicate?.volumes.filter{$0.id==a.id}.count==1,"duplicate history")
+         // Deleted group only falls back after a fresh plan is created.
+         var regrouped=archived;regrouped.deleteGroup("geography")
++        require(ArchiveRecoveryPlan.validHistory(regrouped),"archived former group may be absent")
+         let regroupToken=UUID(),regroupPlan=ArchiveRecoveryPlan(ids,in:regrouped,generation:regroupToken)!
+         var grouped:CollectionIndex?
+         require(regroupPlan.commit(current:regrouped,generation:regroupToken,proofs:try proofs(regroupPlan),root:root,publish:{grouped=$0;return true}) == .restored,"fresh group fallback")

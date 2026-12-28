@@ -1,0 +1,16 @@
+--- a/ArchiveRecoveryPlan.swift
++++ b/ArchiveRecoveryPlan.swift
+@@ -34,8 +34,12 @@
+     static func validHistory(_ index: CollectionIndex) -> Bool {
+         let live = index.volumes.map(\.id), archived = index.bin.map(\.id)
+         let liveSet = Set(live), binSet = Set(archived)
++        let groupIDs = index.groups.map(\.id)
++        let groups = Set(groupIDs)
+         return liveSet.count == live.count && binSet.count == archived.count &&
+-            liveSet.isDisjoint(with: binSet)
++            liveSet.isDisjoint(with: binSet) &&
++            groups.count == groupIDs.count && groups.contains("inbox") &&
++            index.volumes.allSatisfy { groups.contains($0.group) }
+     }
+ 
+     // An out-of-date multi-selection must not silently archive a subset.
