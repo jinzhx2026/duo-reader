@@ -1,0 +1,140 @@
+name: Standalone Markdown request UUID and reader mode on Apple
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-markdown-reader-uuid-mode-apple-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'c3f42106c3dfd4d6aacfd67452f69a679e6544c6' &&
+      github.event.head_commit.message == 'Verify combined Markdown request UUID and mode decisions on Apple [duo-markdown-reader-uuid-mode-apple-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 7
+    steps:
+      - name: Exact pure UUID request and mode fixture only
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline="$(python3 -I -B -c 'import time; print(time.monotonic()+420)')"
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "MARKDOWN UUID MODE %s BLOCKED\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          runner_temp="$(cd "${RUNNER_TEMP:?}" && pwd -P)"
+          work="$(mktemp -d "$runner_temp/markdown-uuid-mode.XXXXXXXX")"
+          complete=0
+          trap 'if [[ "$complete" == 1 ]]; then printf "MARKDOWN UUID MODE EPHEMERAL SCRATCH RETAINED\n" >&3; else printf "MARKDOWN UUID MODE CLEANUP NOT CONFIRMED SCRATCH RETAINED\n" >&3; fi' EXIT
+          mkdir "$work/repo" "$work/tmp"
+          export TMPDIR="$work/tmp"
+          cd "$work/repo"
+          git init -q
+          python3 -I -B - "$GITHUB_SHA" "$deadline" <<'FETCH'
+          import os,signal,subprocess as sp,sys,math,time
+          deadline=float(sys.argv[2]); remaining=deadline-time.monotonic()
+          if not math.isfinite(deadline) or not 408<=remaining<=420: raise SystemExit(1)
+          def stop_direct(p):
+           # No group signal or descendant-cleanup claim. Direct child is unreaped
+           # and freshly observed twice; uncertainty, exited/ESRCH or no API blocks.
+           try:
+            flags=os.WEXITED|os.WNOHANG|os.WNOWAIT
+            def live():
+             x=os.waitid(os.P_PID,p.pid,flags)
+             return x is None or x.si_pid==0
+            if type(p.pid) is int and p.pid>0 and live():
+             if os.getpgid(p.pid)==p.pid and os.getsid(p.pid)==p.pid and live():
+              try:p.kill()
+              except ProcessLookupError:pass
+           except (AttributeError,OSError,ValueError,TypeError,NotImplementedError):pass
+           # Only the known direct child is reaped, within the old five-second reserve.
+           # Never claim descendants gone; caller always blocks rather than progressing.
+           try:p.wait(timeout=5)
+           except (sp.TimeoutExpired,OSError):pass
+          p=sp.Popen(['git','-c','credential.helper=','fetch','-q','--no-tags','--depth=1024','https://github.com/jinzhx2026/duo-reader.git',sys.argv[1]],stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+          try: r=p.wait(timeout=90)
+          except sp.TimeoutExpired:
+              stop_direct(p);raise SystemExit(1)
+          raise SystemExit(r)
+          FETCH
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git show -s --format=%P HEAD)" = c3f42106c3dfd4d6aacfd67452f69a679e6544c6
+          test "$(git rev-parse HEAD~1^{tree})" = 3123a6ea513db2cf7013a0ada8ad9a82324eacd6
+          test "$(git show -s --format=%B HEAD)" = 'Verify combined Markdown request UUID and mode decisions on Apple [duo-markdown-reader-uuid-mode-apple-v1]'
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-markdown-reader-uuid-mode-apple-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-markdown-reader-uuid-mode-apple-v1.yml' | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          git show eefa510a377c19fa2495d66bb46d04f649c43205:ci/markdown-local-preview-draft/MarkdownPreview.swift > "$work/MarkdownPreview.swift"
+          git show HEAD:ci/markdown-reader-combined-apple-draft/CombinedMarkdownReaderModeDecision.swift > "$work/CombinedMarkdownReaderModeDecision.swift"
+          git show HEAD:ci/markdown-reader-combined-apple-draft/main.swift > "$work/main.swift"
+          cd "$work"
+          verify_swift() {
+            shasum -a 256 -c <<'PINS'
+          e6a23928eae7da1772e00381217f61f98760534fe173d3d3c5e3aeed4ac6fd20  MarkdownPreview.swift
+          fce7aa46645234284e47910a35277162811fe8f3813a40a04386342485bda41b  CombinedMarkdownReaderModeDecision.swift
+          4c83775e215ef38951382119e726d487b5d99453020bad1180c74da6d9707592  main.swift
+          PINS
+          }
+          verify_swift
+          printf '%s\n' 'MARKDOWN UUID MODE SOURCE VERIFIED' >&3
+          phase=APPLE_STANDALONE
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          mkdir home cache
+          python3 -I -B - "$deadline" >&3 <<'PYTHON'
+          import math,os,pathlib,platform,re,subprocess as sp,sys,time
+          def need(x):
+              if not x: raise ValueError('fixed private guard')
+          end=min(float(sys.argv[1]),time.monotonic()+180)
+          def command(argv,cap):
+              left=end-time.monotonic()
+              need(math.isfinite(left) and cap+8<=left<=180)
+              with open(os.devnull,'rb') as stdin:
+                  r=sp.run(argv,env=env,stdin=stdin,stdout=sp.PIPE,stderr=sp.PIPE,timeout=cap)
+              need(r.returncode==0 and time.monotonic()<=end and len(r.stdout)+len(r.stderr)<=1<<20)
+              return r
+          try:
+              need(platform.system()=='Darwin' and platform.machine()=='arm64')
+              developer='/Applications/Xcode_27.3.app/Contents/Developer'
+              rc='/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer'
+              physical=pathlib.Path(developer).resolve(strict=True)
+              need(str(physical) in (developer,rc))
+              env={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin','LANG':'en_US.UTF-8','HOME':str(pathlib.Path('home').resolve()),'TMPDIR':os.environ['TMPDIR'],'DEVELOPER_DIR':developer}
+              need(command(['/usr/bin/xcodebuild','-version'],8).stdout==b'Xcode 27.3\nBuild version 27C47\n')
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              sdk=command(xr+['--show-sdk-path'],8).stdout.decode().strip()
+              sdks=(physical/'Platforms/MacOSX.platform/Developer/SDKs').resolve(strict=True)
+              need(sdks.is_relative_to(physical))
+              expected=(sdks/'MacOSX.sdk').resolve(strict=True)
+              need(expected.parent==sdks and pathlib.Path(sdk).is_absolute() and pathlib.Path(sdk).resolve(strict=True)==expected)
+              need(command(xr+['--show-sdk-version'],8).stdout.strip()==b'27.3')
+              swift=pathlib.Path(command(xr+['--find','swiftc'],8).stdout.decode().strip())
+              toolbin=(physical/'Toolchains/XcodeDefault.xctoolchain/usr/bin').resolve(strict=True)
+              need(toolbin.is_relative_to(physical) and swift.is_absolute() and swift.name=='swiftc' and swift.resolve(strict=True).parent==toolbin)
+              v=command(xr+['swiftc','--version'],8).stdout.decode()
+              need(v.startswith('Apple Swift version ') and any(re.fullmatch(r'Target: arm64-apple-macosx[0-9.]+',line) for line in v.splitlines()))
+              print('MARKDOWN UUID MODE APPLE TOOLCHAIN VERIFIED',flush=True)
+              command(xr+['swiftc','-sdk',str(expected),'-swift-version','5','-module-cache-path','cache','MarkdownPreview.swift','CombinedMarkdownReaderModeDecision.swift','main.swift','-o','md-reader-mode'],105)
+              binary=pathlib.Path('md-reader-mode')
+              need(binary.is_file() and not binary.is_symlink() and binary.stat().st_nlink==1)
+              print('MARKDOWN UUID MODE COMPILE PASSED',flush=True)
+              positive=command([str(binary.resolve())],20)
+              need(positive.stdout==b'MARKDOWN READER MODE DECISIONS ONLY\nMARKDOWN UUID REQUEST ISOLATION PURE FIXTURE ONLY\nMARKDOWN UUID EFFECT FIXTURE ONLY\n' and positive.stderr==b'')
+          except Exception:
+              print('MARKDOWN UUID MODE APPLE STANDALONE BLOCKED',flush=True)
+              raise SystemExit(1)
+          PYTHON
+          verify_swift
+          printf '%s\n' 'MARKDOWN UUID MODE SYNTHETIC FIXTURES PASSED; NO APP OR FILES' >&3
+          complete=1
