@@ -1,0 +1,116 @@
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -502,6 +502,27 @@
+             .accessibilityIdentifier((favorite ? "unfavorite-" : "favorite-") + key)
+         }
+         .padding(.vertical, 5)
++    }
++}
++
++// The imported editor has no existing explicit reassign-original action.
++// A stored shorter or stale quote must not become the current full paragraph
++// merely because the reader changes their own words or priority.
++struct ImportedNoteSource {
++    let quote: String
++    let preservePersonal: Bool
++    let sourceUnavailable: Bool
++
++    init(current: String, prior: ReadingAnnotation?) {
++        if let prior, !prior.quote.utf8.elementsEqual(current.utf8) {
++            quote = prior.quote
++            preservePersonal = true
++            sourceUnavailable = !CuratedNoteQuote.isLiteral(prior.quote, in: current)
++        } else {
++            quote = current
++            preservePersonal = false
++            sourceUnavailable = false
++        }
+     }
+ }
+ 
+@@ -888,8 +909,16 @@
+         .sheet(item: $annotation) { anchor in
+             let i = anchor.page
+             let old = reading.notes[i]
+-            ReadingNote(title: volume.title, page: i, unit: "段", passage: paragraphs[i], lines: [],
+-                        initial: old?.text ?? "", starred: old?.important ?? false) { text, important, quote in
++            let source = ImportedNoteSource(current: paragraphs[i], prior: old)
++            ReadingNote(title: volume.title, page: i, unit: "段", passage: source.quote, lines: [],
++                        initial: old?.text ?? "", starred: old?.important ?? false,
++                        sourceUnavailable: source.sourceUnavailable) { text, important, quote in
++                if source.preservePersonal, let old {
++                    guard quote.utf8.elementsEqual(old.quote.utf8),
++                          reading.editImportedPersonalNote(i, expected: old, text: text, important: important) else { return }
++                    reading.save(key: volume.storageKey, store: .standard)
++                    return
++                }
+                 let terms = Self.subjects(String(quote.prefix(240)))
+                 let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)
+                 snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)
+--- a/DuoReader/ReadingRecord.swift
++++ b/DuoReader/ReadingRecord.swift
+@@ -139,6 +139,53 @@
+         }
+         values[page] = value.text.isEmpty && !value.important ? nil : value
+         annotations = values.isEmpty ? nil : values
++    }
++
++    // Preserve source identity on a personal-only edit of an imported
++    // annotation whose stored quote is not the displayed full paragraph.
++    // Do not recapture a source, rewrite extracts, or advance reading.
++    @discardableResult
++    mutating func editImportedPersonalNote(_ index: Int, expected: ReadingAnnotation,
++                                           text: String, important: Bool) -> Bool {
++        // Swift String equality accepts canonically equivalent spellings.
++        // A pending editor must match the literal bytes of every saved field.
++        func sameOptional(_ lhs: String?, _ rhs: String?) -> Bool {
++            switch (lhs, rhs) {
++            case (nil, nil): return true
++            case let (left?, right?): return left.utf8.elementsEqual(right.utf8)
++            default: return false
++            }
++        }
++        func sameTerms(_ lhs: [String]?, _ rhs: [String]?) -> Bool {
++            switch (lhs, rhs) {
++            case (nil, nil): return true
++            case let (left?, right?):
++                return left.count == right.count && zip(left, right).allSatisfy {
++                    $0.0.utf8.elementsEqual($0.1.utf8)
++                }
++            default: return false
++            }
++        }
++        guard let count = paragraphCount, index >= 0, index < count,
++              let prior = notes[index], prior.important == expected.important,
++              prior.text.utf8.elementsEqual(expected.text.utf8),
++              prior.quote.utf8.elementsEqual(expected.quote.utf8),
++              sameOptional(prior.subject, expected.subject),
++              sameTerms(prior.evidenceTerms, expected.evidenceTerms),
++              sameOptional(prior.capturedRevision, expected.capturedRevision) else { return false }
++        var values = notes
++        let cleaned = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800))
++        if cleaned.isEmpty && !important {
++            values.removeValue(forKey: index)
++        } else {
++            var updated = ReadingAnnotation(text: cleaned, important: important,
++                                            quote: prior.quote, subject: prior.subject)
++            updated.evidenceTerms = prior.evidenceTerms
++            updated.capturedRevision = prior.capturedRevision
++            values[index] = updated
++        }
++        annotations = values.isEmpty ? nil : values
++        return true
+     }
+ 
+     mutating func toggleBookmark() {
+--- a/DuoReader/ReadingNote.swift
++++ b/DuoReader/ReadingNote.swift
+@@ -50,7 +50,7 @@
+                         }.foregroundStyle(AtlasInk.ice)
+                     }
+                     if sourceUnavailable {
+-                        Text("原句已无法核验。可重新选择本页原句；不选择则保留原记录。")
++                        Text(lines.isEmpty ? "原句已无法核验。保存会保留原记录。" : "原句已无法核验。可重新选择本页原句；不选择则保留原记录。")
+                             .font(.subheadline).foregroundStyle(AtlasInk.silver)
+                             .accessibilityIdentifier("note-source-unavailable")
+                     } else {
