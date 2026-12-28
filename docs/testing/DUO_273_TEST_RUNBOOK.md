@@ -1,6 +1,12 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
 
+## 当前接手检查点 · 2026-12-29 02:52（UTC+8）
+
+- **下一台合格 Duo 的纸面测试不用先改 App。** [现有选择器](https://github.com/jinzhx2026/duo-reader/blob/9d495890bee6369173851e50bb18fd30f08d5ff0/ci/record_shelf76.py#L109-L129) 每次只传一个完整 `-only-testing:DuoReaderUITests/ShelfAtlasTests/用例名`，用独立结果目录保留原片：`testShelfNaturalOpen`（02-book，封面→内文外屏完整过渡）、`testShelfPaperLandings`（03-turn76，完整前翻、短拖回弹、再次前翻和后翻）、`testShelfPaperStack`（03-turn76，分别核对第 1／3／7 页与回翻第 6 页的书脊弧度和纸叠厚度）。同手机形态、同字号、同纸张，真实阅读页手势；后两个用例同名影片必须分开，不覆盖。不用普通 iPhone、静帧或诊断注入替代 Duo。
+- **只对声称覆盖的动作判断节奏。** 在未改原片上对齐实际触碰、抬页、释放、纸面落定，逐帧目检无突然切换、重复文字或错误页。若缺释放的可信时标，不能声称测了精确手势耗时。已有 [双屏稳定段采样](https://github.com/jinzhx2026/duo-reader/blob/9d495890bee6369173851e50bb18fd30f08d5ff0/ci/duo-transition-d09/transition_host.py#L254-L278) 只证明经过时钟上下界验证的稳定窗口里有帧；不能证明运动平滑。稀疏 VFR 空闲不自动否决短片，但未经同次时钟与动作对齐，不能假定大帧间隔位于空闲。内屏、半折及倒扣仍需各自真实形态原片。
+- **长 DOCX 的精确句子不能从 SwiftUI 布局顺序反推。** [Apple 的布局字符索引](https://developer.apple.com/documentation/swiftui/text/layout/characterindex) 不提供到原文的映射。现有整段 SwiftUI Text 只可证明段号恢复。后续若以 Core Text 验证，必须用绘制正文的同一个布局读取行范围，绑定现有原文锚点并在重开重排时无手动滚动定位；不能拿另一套离屏布局当实际看到的行。PDF 路径不变。
+
 ## 当前接手检查点 · 2026-12-29 00:08（UTC+8）
 
 - **独立复核与复跑。** 00:00 简报没有发现新增正式 App 通过或原片。我用冻结的公开 [4c63888](https://github.com/jinzhx2026/duo-reader/commit/4c638881d9bf163c49025feb5ba8ce88cbb32d3b) 两个原始 Python 源在隔离 Linux／Python 3.13.5 重跑，124/124 合成检查通过。它只证明合成快照页码与字号解析，不读取实际设备偏好，不证明持久化或同次安装。
