@@ -1,0 +1,85 @@
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -369,28 +369,51 @@
+ 
+     private var paperColor: Color { paper.color }
+ 
+-    private func printedText(_ i: Int, body text: String) -> Text {
++    // Resolve each saved quote once for the exact visible page block list.
++    // Return plain text on ambiguity; source navigation remains independent.
++    private func printedPageBlocks(_ i: Int, _ blocks: [String]) -> [Text] {
+         let here = citation?.address == PageAddress(book: book.storageKey, page: i)
+-        guard annotations[i] != nil || here || !studyTerms.isEmpty else { return Text(text) }
+-        var body = AttributedString(text)
+-        for (index, term) in studyTerms.enumerated() where !term.isEmpty {
+-            var rest = body.startIndex..<body.endIndex
+-            while let range = body[rest].range(of: term) {
+-                body[range].link = URL(string: "duoreader-topic://select/\(index)")
+-                body[range].foregroundColor = Color(red: 0.08, green: 0.34, blue: 0.34)
+-                rest = range.upperBound..<body.endIndex
+-            }
+-        }
+-        if here, let citation, let range = body.range(of: citation.quote) {
+-            body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
++        let note = annotations[i]
++        guard note != nil || here || !studyTerms.isEmpty else { return blocks.map { Text($0) } }
++        let original = blocks.map { AttributedString($0) }
++        let page = PrintedPage(book: book.storageKey, page: i, blocks: original)
++        let citationHit = here ? citation.flatMap { page.highlight(book: $0.address.book, page: $0.address.page, quote: $0.quote) } : nil
++        let noteHit = note.flatMap { page.highlight(book: book.storageKey, page: i, quote: $0.quote) }
++        func offsets(_ hit: PrintedPage.Hit?) -> (block: Int, start: Int, count: Int)? {
++            guard let hit else { return nil }
++            let chars = original[hit.block].characters
++            return (hit.block, chars.distance(from: chars.startIndex, to: hit.range.lowerBound),
++                    chars.distance(from: hit.range.lowerBound, to: hit.range.upperBound))
+         }
+-        if let note = annotations[i], let range = body.range(of: note.quote) {
+-            body[range].backgroundColor = note.important
+-                ? Color(red: 1, green: 0.84, blue: 0.52)
+-                : Color(red: 1, green: 0.93, blue: 0.77)
+-            if note.important { body[range].underlineStyle = .single }
++        let citationOffsets = offsets(citationHit)
++        let noteOffsets = offsets(noteHit)
++        return original.enumerated().map { number, value in
++            var body = value
++            func range(_ spot: (block: Int, start: Int, count: Int)?) -> Range<AttributedString.Index>? {
++                guard let spot, spot.block == number else { return nil }
++                let chars = body.characters
++                let lower = chars.index(chars.startIndex, offsetBy: spot.start)
++                return lower..<chars.index(lower, offsetBy: spot.count)
++            }
++            for (index, term) in studyTerms.enumerated() where !term.isEmpty {
++                var rest = body.startIndex..<body.endIndex
++                while let range = body[rest].range(of: term) {
++                    body[range].link = URL(string: "duoreader-topic://select/\(index)")
++                    body[range].foregroundColor = Color(red: 0.08, green: 0.34, blue: 0.34)
++                    rest = range.upperBound..<body.endIndex
++                }
++            }
++            if let hit = range(citationOffsets) {
++                body[hit].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
++            }
++            if let note, let hit = range(noteOffsets) {
++                body[hit].backgroundColor = note.important
++                    ? Color(red: 1, green: 0.84, blue: 0.52)
++                    : Color(red: 1, green: 0.93, blue: 0.77)
++                if note.important { body[hit].underlineStyle = .single }
++            }
++            return Text(body)
+         }
+-        return Text(body)
+     }
+ 
+     @ViewBuilder func pageView(_ i: Int) -> some View {
+@@ -506,9 +529,10 @@
+                     .tracking(2).lineLimit(1).minimumScaleFactor(0.76)
+             }
+             let blocks = Array(paragraphs.components(separatedBy: compact ? "\n" : "\n\n").enumerated())
++            let painted = printedPageBlocks(i, blocks.map { $0.element })
+             VStack(alignment: .leading, spacing: compact ? 3 : 14) {
+                 ForEach(blocks, id: \.offset) { number, block in
+-                    printedText(i, body: block)
++                    painted[number]
+                         .font(.system(size: fontSize * scale, design: .serif))
+                         .lineSpacing(compact ? 3 : 7)
+                         .minimumScaleFactor(0.66)

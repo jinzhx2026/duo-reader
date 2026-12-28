@@ -1,0 +1,73 @@
+import Foundation
+
+// Printed quote locations must retain original bytes and Character boundaries.
+// This is display-only: duplicate exact occurrences have no unique location.
+enum PrintedQuoteRange {
+    static func all(_ quote: String, in body: AttributedString) -> [Range<AttributedString.Index>]? {
+        let needle = Array(quote.utf8)
+        guard !needle.isEmpty else { return [] }
+        let chars = body.characters
+        var bytes: [UInt8] = []
+        var boundaries: [Int: AttributedString.Index] = [:]
+        for i in chars.indices {
+            boundaries[bytes.count] = i
+            bytes.append(contentsOf: String(chars[i]).utf8)
+        }
+        boundaries[bytes.count] = chars.endIndex
+        guard bytes.elementsEqual(String(chars).utf8) else { return nil }
+        guard needle.count <= bytes.count else { return [] }
+
+        // Linear KMP over exact UTF-8, including overlapping candidates.
+        var prefix = Array(repeating: 0, count: needle.count)
+        var matched = 0
+        for i in needle.indices.dropFirst() {
+            while matched > 0 && needle[matched] != needle[i] { matched = prefix[matched - 1] }
+            if needle[matched] == needle[i] { matched += 1 }
+            prefix[i] = matched
+        }
+        matched = 0
+        var found: [Range<AttributedString.Index>] = []
+        for (i, byte) in bytes.enumerated() {
+            while matched > 0 && needle[matched] != byte { matched = prefix[matched - 1] }
+            if needle[matched] == byte { matched += 1 }
+            if matched == needle.count {
+                let end = i + 1
+                if let lower = boundaries[end - needle.count], let upper = boundaries[end] {
+                    let candidate = lower..<upper
+                    guard String(chars[candidate]).utf8.elementsEqual(needle) else { return nil }
+                    found.append(candidate)
+                }
+                matched = prefix[matched - 1]
+            }
+        }
+        return found
+    }
+}
+
+
+struct PrintedPage {
+    let book: String
+    let page: Int
+    let blocks: [AttributedString]
+
+    struct Hit {
+        let block: Int
+        let range: Range<AttributedString.Index>
+    }
+
+    // Candidate ranges never span visual blocks. The destination still
+    // resolves by book/page independently of this optional decoration.
+    func highlight(book expectedBook: String, page expectedPage: Int, quote: String) -> Hit? {
+        guard expectedBook == book, expectedPage == page else { return nil }
+        var found: Hit?
+        for (index, body) in blocks.enumerated() {
+            guard let matches = PrintedQuoteRange.all(quote, in: body) else { return nil }
+            for range in matches {
+                guard found == nil else { return nil }
+                found = Hit(block: index, range: range)
+            }
+        }
+        return found
+    }
+}
+
