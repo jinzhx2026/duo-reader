@@ -3,6 +3,9 @@
 
 ## 当前接手检查点 · 2026-12-29 03:05（UTC+8）
 
+- **另组听书实验已取得实际前后对照。** [基线 52355397955](https://github.com/jinzhx2026/duo-reader/actions/runs/52355397955/attempts/2) 第二次尝试 job161942913951，`ff769fb8b39fdbfbdb586e1b002937664f2e975d`，Duo 27.3 24C64。整页完成后打开设置见完成标志清除，重读实际选择末句，XCTest exit 65。独立候选 [52360663553](https://github.com/jinzhx2026/duo-reader/actions/runs/52360663553) job161951493041，`89940748f3e41a8d182af20fafae7dbeedd156fc`，同版真实 Duo：闲置打开设置后完成标志保留，手动重读提交首句；播放中再次打开设置停止当前播放。XCTest exit 0，独立门槛明确 PASS。两次均为 `codex/audio-completed-settings-273` 独立实验；保留首轮失败记录，不合入实验分支，先核对与正式基线及取消恢复修订的组合源码和签名。候选原片日志：1938 帧、最大间隔约 46.847 秒、音轨 0；不验收首声或连续画面。
+
+
 - **F03 全文检索独立新缺口。** Swift String 规范等价的查询任务键与底层短词字面字节匹配不一致；实际 TextField 是否送达两种输入尚待原生。[休眠候选](ci/f03-query-byte-request-draft/README.md) 不动检索匹配/SQLite/原文导航，固定 byte-backed 查询绑定、捕获同次请求及拒绝旧回执。临时副本实际 18/18 源和合成检查（含实际 SQLite 两种 UTF-8 独立命中），正反 git apply 字节一致；正式 App 未改、Swift/原生未跑。独立固定页书签复核未发现新的确定性缺陷，活动 anchor 与对页 base 仍分开，不重复造补丁。正式和实验 Actions 均无活跃任务，保护门槛不变。
 
 ## 当前接手检查点 · 2026-12-29 02:34（UTC+8）
