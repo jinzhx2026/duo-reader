@@ -1,0 +1,69 @@
+name: Exact stock E02 printed range Foundation Linux
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths:
+      - .github/workflows/duo-e02-printed-range-linux-v1.yml
+permissions:
+  contents: read
+jobs:
+  pure-swift:
+    if: github.repository == 'jinzhx2026/duo-reader' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Build and observe exact Foundation range cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          parent=7c67f3e641d5b188b500ef74bed7671c33314115
+          workflow=.github/workflows/duo-e02-printed-range-linux-v1.yml
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home"
+          git init -q "$tmp/public-source"
+          cd "$tmp/public-source"
+          git fetch -q --no-tags --depth=2 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P FETCH_HEAD)" = "$parent"
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git rev-parse FETCH_HEAD:DuoReader/SpreadReader.swift)" = 744cebd38fe9bdef75637e9a1d498727c0052a25
+          git show FETCH_HEAD:DuoReader/SpreadReader.swift > "$tmp/source.swift"
+          test "$(grep -Fxc '        if here, let citation, let range = body.range(of: citation.quote) {' "$tmp/source.swift")" = 1
+          test "$(grep -Fxc '        if let note = annotations[i], let range = body.range(of: note.quote) {' "$tmp/source.swift")" = 1
+          cd "$tmp"
+          cat > PrintedQuoteRangeProbe.swift <<'SWIFT'
+          import Foundation
+          @main struct PrintedQuoteRangeProbe {
+              static func main() {
+                  // Mirror stock SpreadReader's AttributedString range call; log observed
+                  // behavior on the two risky inputs without assuming Darwin equivalence.
+                  for (name, source, quote, expectLiteral) in [
+                      ("canonical-alias", "甲e\u{301}。乙", "é。", false),
+                      ("exact-decomposed", "甲e\u{301}。乙", "e\u{301}。", true),
+                      ("partial-ZWJ", "甲👩‍💻乙", "👩", false),
+                      ("whole-ZWJ", "甲👩‍💻乙", "👩‍💻", true),
+                  ] {
+                      let body = AttributedString(source)
+                      let interval = body.range(of: quote)
+                      let actual = interval.map { String(body[$0].characters) }
+                      let literal = actual?.utf8.elementsEqual(quote.utf8) == true
+                      print("\(name) matched=\(interval != nil) exact-bytes=\(literal)")
+                      if expectLiteral { precondition(literal, name) }
+                  }
+              }
+          }
+          SWIFT
+          printf '%s  %s\n' 51d2f3473a41472b9bd238236cf985993a4433caf8bbd2826a3418a8609293f7 PrintedQuoteRangeProbe.swift | sha256sum -c
+          swiftc="$(command -v swiftc)"
+          test -x "$swiftc"
+          env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 "$swiftc" --version
+          env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 "$swiftc" -module-cache-path "$tmp/module-cache" -parse-as-library PrintedQuoteRangeProbe.swift -o printed-range
+          env -i PATH="$PATH" HOME="$tmp/home" TMPDIR="$tmp" LANG=C.UTF-8 ./printed-range > result.txt
+          test "$(wc -l < result.txt)" -eq 4
+          for label in canonical-alias exact-decomposed partial-ZWJ whole-ZWJ; do
+            grep -Ex "$label matched=(true|false) exact-bytes=(true|false)" result.txt
+          done
