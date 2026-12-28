@@ -1,0 +1,209 @@
+name: Ubuntu bundled Swift metadata only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-linux-swift-metadata-only-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-linux-source-probes-273
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.head_commit.id == github.sha && github.event.before == '8e423603507751f10eec399e7d8b77a274b19202' && github.event.head_commit.message == 'Observe bundled Ubuntu Swift metadata without invoking Swift [duo-linux-swift-metadata-only-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Observe fixed paths and protected tree metadata only
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          trap 'printf "LINUX_SWIFT_METADATA OUTER_BLOCKED VERSION_NOT_RUN\n" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          /usr/bin/timeout --kill-after=2s 25s /usr/bin/env -i PATH=/usr/bin:/bin RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:-}" /usr/bin/python3 -I -B - >&3 <<'D09_METADATA_PY'
+          """Metadata only: open directory descriptors, never open/read regular files."""
+          import os
+          import platform
+          import stat
+          import sys
+          import time
+          
+          D_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+          PREFIX = ('usr', 'share', 'swift')
+          TOOLS = ('swiftc', 'swift-driver', 'swift-frontend')
+          
+          class Blocked(Exception):
+              pass
+          
+          class Observer:
+              def __init__(self, owned=0, seconds=18, entries=40000):
+                  self.owner = owned
+                  self.deadline = time.monotonic() + seconds
+                  self.remaining = entries
+          
+              def tick(self):
+                  self.remaining -= 1
+                  if self.remaining < 0 or time.monotonic() >= self.deadline:
+                      raise Blocked('BUDGET')
+          
+              def inspect(self, info, tag, kind=None):
+                  self.tick()
+                  if info.st_uid != self.owner:
+                      raise Blocked(tag+'_OWNER')
+                  if not stat.S_ISLNK(info.st_mode) and info.st_mode & 0o022:
+                      raise Blocked(tag+'_MODE')
+                  if kind is not None and not kind(info.st_mode):
+                      raise Blocked(tag+'_TYPE')
+          
+              def opendir(self, fd, name, expected, tag):
+                  nxt = os.open(name, D_FLAGS, dir_fd=fd)
+                  try:
+                      actual = os.fstat(nxt)
+                      self.inspect(actual, tag, stat.S_ISDIR)
+                      if (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+                          raise Blocked('IDENTITY_CHANGED')
+                      return nxt
+                  except BaseException:
+                      os.close(nxt)
+                      raise
+          
+              @staticmethod
+              def target(base, value):
+                  if value.startswith('/'):
+                      seq = value.split('/')[1:]
+                      if tuple(seq[:len(PREFIX)]) != PREFIX:
+                          raise Blocked('LINK_ESCAPE')
+                      base = []
+                      seq = seq[len(PREFIX):]
+                  else:
+                      base = list(base)
+                      seq = value.split('/')
+                  for part in seq:
+                      if part in ('', '.'):
+                          continue
+                      if part == '..':
+                          if not base:
+                              raise Blocked('LINK_ESCAPE')
+                          base.pop()
+                      else:
+                          base.append(part)
+                  if not base or len(base) > 30:
+                      raise Blocked('LINK_TARGET_BOUND')
+                  return tuple(base)
+          
+              def resolve_metadata(self, rootfd, wanted):
+                  # Reopen only verified directory components (O_NOFOLLOW). Never
+                  # use Path.resolve or traverse a discovered link with a filesystem API.
+                  for _ in range(9):
+                      fd = os.dup(rootfd)
+                      try:
+                          for index, name in enumerate(wanted):
+                              self.tick()
+                              try:
+                                  info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                              except FileNotFoundError:
+                                  raise Blocked('TOOL_OR_LINK_MISSING') from None
+                              if stat.S_ISLNK(info.st_mode):
+                                  self.inspect(info, 'LINK')
+                                  destination = os.readlink(name, dir_fd=fd)
+                                  if len(destination) > 4096:
+                                      raise Blocked('LINK_TARGET_BOUND')
+                                  wanted = self.target(wanted[:index], destination) + wanted[index+1:]
+                                  if len(wanted) > 30:
+                                      raise Blocked('LINK_TARGET_BOUND')
+                                  break
+                              self.inspect(info, 'TARGET')
+                              if index == len(wanted)-1:
+                                  if stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode):
+                                      return info.st_mode
+                                  raise Blocked('TARGET_TYPE')
+                              nxt = self.opendir(fd, name, info, 'TARGET')
+                              os.close(fd)
+                              fd = nxt
+                      finally:
+                          os.close(fd)
+                  raise Blocked('LINK_DEPTH')
+          
+              def walk(self, fd, root, relative=()):
+                  if len(relative) > 24:
+                      raise Blocked('TREE_DEPTH')
+                  with os.scandir(fd) as entries:
+                      # Bound enumeration and avoid nondeterministic first-failure
+                      # within a directory without ever collecting metadata paths publicly.
+                      names = []
+                      for entry in entries:
+                          self.tick()
+                          names.append(entry.name)
+                          if len(names) > 8000:
+                              raise Blocked('DIRECTORY_ENTRIES')
+                  for name in sorted(names):
+                      item = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                      self.inspect(item, 'NODE')
+                      if stat.S_ISLNK(item.st_mode):
+                          self.resolve_metadata(root, relative+(name,))
+                      elif stat.S_ISDIR(item.st_mode):
+                          child = self.opendir(fd, name, item, 'NODE')
+                          try:
+                              self.walk(child, root, relative+(name,))
+                          finally:
+                              os.close(child)
+                      elif not stat.S_ISREG(item.st_mode):
+                          raise Blocked('NODE_TYPE')
+          
+              def from_root(self, fd):
+                  self.inspect(os.fstat(fd), 'ANCESTOR', stat.S_ISDIR)
+                  cur = os.dup(fd)
+                  try:
+                      for i,name in enumerate(PREFIX):
+                          self.tick()
+                          tag = 'TOOL_ROOT' if i==2 else 'ANCESTOR'
+                          info = os.stat(name, dir_fd=cur, follow_symlinks=False)
+                          self.inspect(info, tag, stat.S_ISDIR)
+                          nxt = self.opendir(cur, name, info, tag)
+                          os.close(cur)
+                          cur = nxt
+                      # Same component routes as original compiler gate. Other aliases
+                      # are metadata only; absence of fixed tool names is separate.
+                      for tool in TOOLS:
+                          mode = self.resolve_metadata(cur, ('usr','bin',tool))
+                          if not stat.S_ISREG(mode) or not mode & 0o111:
+                              raise Blocked('FIXED_TOOL_TYPE')
+                      self.walk(cur, cur)
+                  finally:
+                      os.close(cur)
+          
+          def host_ok():
+              if (sys.platform, platform.machine(), os.environ.get('RUNNER_ENVIRONMENT')) != ('linux','x86_64','github-hosted'):
+                  return False
+              # The sole regular-file read: explicitly approved OS metadata, 4096-byte cap.
+              # This is not part of the Swift-tree inspection. Ubuntu's file is conventionally a link.
+              with open('/etc/os-release','rb') as f:
+                  data=f.read(4097)
+              return len(data)<=4096 and b'ID=ubuntu' in data.splitlines() and b'VERSION_ID="24.04"' in data.splitlines()
+          
+          if __name__ == '__main__':
+              stage='HOST'
+              try:
+                  if not host_ok():
+                      raise Blocked('HOST_OS')
+                  stage='TREE'
+                  fd=os.open('/',D_FLAGS)
+                  try:
+                      Observer().from_root(fd)
+                  finally:
+                      os.close(fd)
+                  print('LINUX_SWIFT_METADATA OK VERSION_NOT_RUN')
+              except Blocked as e:
+                  print('LINUX_SWIFT_METADATA '+str(e)+' VERSION_NOT_RUN')
+                  raise SystemExit(1)
+              except (OSError,ValueError):
+                  print('LINUX_SWIFT_METADATA '+stage+'_ERROR VERSION_NOT_RUN')
+                  raise SystemExit(1)
+          D09_METADATA_PY
