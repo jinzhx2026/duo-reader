@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 11:05（UTC+8）主辅线同时排队。** [Duo Metal](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053771)与 [DOCX XCTest V3](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053773)均是标准免费公有云 Mac，绑定同一测试提交 `a0b73d52`、两条独立作业。复核时两项均无 Runner、零步骤，未执行；不追加同类任务。Metal 只核准确 27.3 SDK 下合成着色器编译/链接；DOCX 只核 XCTest 实际类型检查。即使通过也不是签名构建、实际导入、Duo 启动或原片。另有 [F05 Linux Swift 实测](https://github.com/jinzhx2026/duo-reader/actions/runs/52211048277)，未合入 iOS。
+
+**句子级锚点。** [源码核查及测试草案](https://github.com/jinzhx2026/duo-reader/commit/78a6ccbae8c179f2a81f6007bc0425d86cc4dda3)区分同一段落与同一句。目标选择同一长段内的两处不同句子，分别实测 24→22→24；每次关闭设置后不靠补偿滚动，核对完整首句能读且与调整前一致。归架重开和 Duo 原生折展沿用“完整同一句”的判据但分开执行。草案尚无原生记录，段落定位风险不是已证实的回归。
+
+
 **2026-12-28 10:30（UTC+8）新增真实 Linux CI 结果。** [F03 位置索引](https://github.com/jinzhx2026/duo-reader/actions/runs/52208127028)实际编译旧版和候选并运行 SQLite 反例，[B12 草稿选区](https://github.com/jinzhx2026/duo-reader/actions/runs/52207937839)和 [E07 准备状态](https://github.com/jinzhx2026/duo-reader/actions/runs/52207114215)均实际编译并完成 Swift 断言。三项都用 Ubuntu、Swift 6.4.3，只验证独立候选，App 未合入；不是 Xcode、iOS 或原片通过。EPUB 字号往返和同一句仍为新草案、须实际操作及目检。标准公有 GitHub Mac 没有新实测，主线仍先验准确 27.3 签名构建。
 
 

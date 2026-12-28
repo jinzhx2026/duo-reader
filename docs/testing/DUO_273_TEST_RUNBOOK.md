@@ -4,6 +4,10 @@
 
 ## 0. 接手执行顺序
 
+**2026-12-28 11:05（UTC+8）主辅线同时排队。** [Duo Metal](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053771)与 [DOCX XCTest V3](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053773)均是标准免费公有云 Mac，绑定同一测试提交 `a0b73d52`、两条独立作业。复核时两项均无 Runner、零步骤，未执行；不追加同类任务。Metal 只核准确 27.3 SDK 下合成着色器编译/链接；DOCX 只核 XCTest 实际类型检查。即使通过也不是签名构建、实际导入、Duo 启动或原片。另有 [F05 Linux Swift 实测](https://github.com/jinzhx2026/duo-reader/actions/runs/52211048277)，未合入 iOS。
+
+**句子级锚点。** [源码核查及测试草案](https://github.com/jinzhx2026/duo-reader/commit/78a6ccbae8c179f2a81f6007bc0425d86cc4dda3)区分同一段落与同一句。目标选择同一长段内的两处不同句子，分别实测 24→22→24；每次关闭设置后不靠补偿滚动，核对完整首句能读且与调整前一致。归架重开和 Duo 原生折展沿用“完整同一句”的判据但分开执行。草案尚无原生记录，段落定位风险不是已证实的回归。
+
 **同机录屏门槛（09:14）。** 旧 owned-boot 命令返回前会删除它创建的模拟器，不能返回后再录。同一个 job 在准确 27.3 环境预编译测试后，用同一个受控 UUID 启动、拍一个范围明确的原片、严格清理。把录制、收尾、清理和回传一起算进剩余时间；不够时只记录环境已备，不冒充录屏。优先核仅封面折回时没有亮色叠纸边，再分别验证实际首次翻页和中段叠页。现有 30 分钟预检不直接追加录屏。
 
 **2026-12-28 08:35（UTC+8）可复现的隔离测试。** 验证分支新增 [外屏纸边时序诊断](https://github.com/jinzhx2026/duo-reader/blob/f4a994603ebe5f3a40278d05133993b6526f1daf/ci/duo-paper-timing-draft/README.md)与 [EPUB 第 8 段视口测试](https://github.com/jinzhx2026/duo-reader/blob/f4a994603ebe5f3a40278d05133993b6526f1daf/ci/epub8-geometry-draft/README.md)，只用合成样本。从正式源干净检出复跑，前者 13/13，后者 2 组通过（12 个几何场景、2 个守门反例），均未改 App、工作流或原片。批注正式用例须用阅读器自身星图，从原版第 2 页点击唯一可用的笔记来源回第 1 页，不能把打开星图前已在第 1 页当作导航成功；草案仅通过语法和补丁检查。公有云仍无新分配，模拟器验收均待办。
