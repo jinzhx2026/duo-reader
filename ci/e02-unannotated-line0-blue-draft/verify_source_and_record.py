@@ -1,0 +1,83 @@
+"""Pure offline contract for distinct unannotated E02 Atlas line0 positive.
+No simulator, build, app data reads or UI claims. Future receiver supplies
+authorized exact fresh-device terminated record bytes to validate_record.
+"""
+import hashlib,json,plistlib,re,subprocess as sp,sys
+from pathlib import Path
+BASE='568b90b2d6da719e215a4ddd68103bb761a08443'
+OWNER='e5af6d14647e2014d1f975fd57eb7831a2547c92'
+OWNER_TEST='ci/e02-fixed-page-note-acceptance-draft/E02FixedPageNoteTests.swift'
+OWNER_SHA='6cb17018f9cdfc1bdbde29289fbc30991c5a44c0a3aa520bed7eae34913ec1e2'
+BOOK='reader.sample.mist'
+LINE='28c1387f0b904c7b3b25355e58d6289ad29ed632c6e1051a237178920054409b'
+NEIGHBOR='a7582d29c2016851c8aad27c7fdee6611295b484d91eae606b5a736f49159870'
+PINS={'LibraryTexts.swift':'051c91a158f081d937e6cc469901e6a2d9dc8fd9f53d8cadcbcf7e64bb4385d8',
+ 'KnowledgeMap.swift':'ad7b7358975323ad6112708fa11fbe97949d771b8bdad82bba44912d4732dfa1',
+ 'StarAtlas.swift':'692f39746d0020579e37537b833c1c35ea4478bb5d2cd36cc0acb68368393d13',
+ 'ReaderScreen.swift':'da49f53e2b7853895560c5be9689604429e483f4a939a83550a28b30a8d0cd76',
+ 'ReadingRecord.swift':'40c79d5555da9e434909d1d8bac2b9c154ac77b8a302c0487e07d2e133402061',
+ 'SpreadReader.swift':'2397cc563f33b8fa48a1d7d77085fb752cdfe7237cd9bcc389f4ad6370f48ed0'}
+def need(ok,msg):
+ if not ok:raise ValueError(msg)
+def sha(x):return hashlib.sha256(x).hexdigest()
+def git(repo,*a):return sp.check_output(['git','--no-replace-objects','-C',str(repo),*a],timeout=30)
+def source(repo):
+ git(repo,'merge-base','--is-ancestor',BASE,'HEAD')
+ git(repo,'merge-base','--is-ancestor',OWNER,'HEAD')
+ need(sha(git(repo,'show',OWNER+':'+OWNER_TEST))==OWNER_SHA,'exact independent previous helper source')
+ data={}
+ for n,h in PINS.items():
+  b=git(repo,'show',BASE+':DuoReader/'+n)
+  need(sha(b)==h and b==git(repo,'show','HEAD:DuoReader/'+n),'exact formal '+n);data[n]=b.decode()
+ raw=data['LibraryTexts.swift'];g=re.search(r'static let harbor = LibraryText\(.*?subjects: \[([^\]]+)\].*?pages: \[(.*?)\n        \]\)',raw,re.S)
+ need(g is not None,'exact Harbor edition')
+ terms=[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',g[1])]
+ pages=[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',g[2])]
+ need(len(pages)==12,'exact pages')
+ body=['\n'.join(p.split('\n\n')[1:]) for p in pages[:2]]
+ lines=[x.strip() for x in re.findall(r'.*?[。！？!?\n]|.+$',body[0],re.S) if x.strip()]
+ need(len(lines)==4 and len(lines[0])==24 and len(lines[1])==24,'exact source lines')
+ first,adj=lines[0].encode(),lines[1].encode();page=pages[0].encode()
+ need(len(first)==len(adj)==72 and sha(first)==LINE and sha(adj)==NEIGHBOR,'exact source bytes')
+ need([i for i in range(len(page)) if page.startswith(first,i)]==[14] and page[86:158]==adj,'unique target and adjacent offsets')
+ need(pages[0].split('\n\n')[1].encode()==first+adj,'actual first rendered block')
+ need([i for i,b in enumerate(body) if '灯塔' in b]==[0],'only actual seen page one lighthouse')
+ need([i for i,x in enumerate(lines) if '灯塔' in x and len(x)>=12]==[0,3],'actual first eligible line0, not line3')
+ need(len([t for t in terms if any(t in b for b in body)])==5,'five actual seen topics, all in prefix7')
+ for n,t in {'KnowledgeMap.swift':('matches.first(where: { $0.count >= 12 })','topics = Array(index.prefix(7))'),
+ 'StarAtlas.swift':('let quote = hit.quote(for: topic.name)','open(ReadingDestination(address: hit.address, quote: quote))','atlas-topic-quote','source-\\(hit.address.page + 1)'),
+ 'ReaderScreen.swift':('citation = destination','record.page = destination.address.page','showAtlas = false','record.save(key: book.storageKey, store: store)'),
+ 'ReadingRecord.swift':('if pages != seen { visited = pages }','store.set(data, forKey: key)'),
+ 'SpreadReader.swift':('body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)','onQuote?(i, block)')}.items():
+  need(all(x in data[n] for x in t),'exact normal source '+n)
+class UniqueDict(dict):
+ def __setitem__(self,k,v):
+  need(k not in self,'duplicate plist key');super().__setitem__(k,v)
+def unique(pairs):
+ d={}
+ for k,v in pairs:need(k not in d,'duplicate JSON key');d[k]=v
+ return d
+def validate_record(raw):
+ need(type(raw) is bytes and 0<len(raw)<=2<<20,'bounded actual record')
+ obj=plistlib.loads(raw,dict_type=UniqueDict)
+ need(type(obj) is UniqueDict and type(obj.get(BOOK)) is bytes,'actual standard sample record')
+ need('desk.points' not in obj or type(obj['desk.points']) is int and obj['desk.points']==20,'actual default fixed font')
+ data=obj[BOOK];need(0<len(data)<=256<<10,'bounded sample record')
+ rec=json.loads(data,object_pairs_hook=unique)
+ need(type(rec) is dict and type(rec.get('page')) is int and rec['page']==0,'actual final page one')
+ need(rec.get('continuous') is None or rec.get('continuous') is False,'actual fixed layout')
+ need(rec.get('paragraphCount') is None and rec.get('flowPosition') is None,'no imported/continuous data')
+ notes=rec.get('annotations');need(notes is None or type(notes) is dict and not notes,'actual no annotation on any page')
+ seen=rec.get('visited');need(type(seen) is list and len(seen)==2 and all(type(i) is int for i in seen) and set(seen)=={0,1},'actual visited exactly two pages')
+ return dict(book=BOOK,page=0,visited=[0,1],annotationCount=0,recordSHA256=sha(data))
+def selftest():
+ good={'page':0,'visited':[1,0]}
+ def payload(r):return plistlib.dumps({BOOK:json.dumps(r).encode()})
+ need(validate_record(payload(good))['annotationCount']==0,'synthetic positive')
+ for r in (dict(good,page=1),dict(good,visited=[0]),dict(good,visited=[0,1,2]),dict(good,annotations={'0':{'quote':'test'}}),dict(good,continuous=True),dict(good,flowPosition='fake')):
+  try:validate_record(payload(r))
+  except ValueError:pass
+  else:raise ValueError('bad synthetic record accepted')
+ print('E02_CITATION_LINE0_SOURCE_AND_SYNTHETIC_RECORD_7_OK')
+if __name__=='__main__':
+ source(Path(sys.argv[1]).resolve());selftest()
