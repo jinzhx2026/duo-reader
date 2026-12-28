@@ -1,0 +1,174 @@
+name: PDF standalone Swift version observation only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-swift-version-invocation-context-v1-r01.yml]
+permissions: {}
+jobs:
+  version:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.before == '2093db5a00aab3bcbb150fad3b6ebc3148648c91' && github.event.head_commit.message == 'Compare exact standalone Swift version contexts after pre-run cancellation [duo-pdf-swift-version-invocation-context-v1-r01]'
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 9
+    steps:
+      - name: Admit exact public snapshot
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          trap 'printf "PDF_SWIFT_VERSION INPUTS_BLOCKED\n" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ -z "${RUNNER_DEBUG:-}" ]]
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          mkdir -m 700 "$t"
+          git init -q "$t/repo"
+          cd "$t/repo"
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '2093db5a00aab3bcbb150fad3b6ebc3148648c91'
+          test "$(git show -s --format=%B HEAD)" = 'Compare exact standalone Swift version contexts after pre-run cancellation [duo-pdf-swift-version-invocation-context-v1-r01]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-pdf-swift-version-invocation-context-v1-r01.yml')"
+          test "$(git ls-tree HEAD '.github/workflows/duo-pdf-swift-version-invocation-context-v1-r01.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor '5454426dd9ae8d481a5a78393b8fbecd0e881d06' HEAD
+          git merge-base --is-ancestor '302c68910c530d059f2c9d62d110a6212b506bc1' HEAD
+          test "$(git rev-list --count '5454426dd9ae8d481a5a78393b8fbecd0e881d06..HEAD')" = '24'
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py')" = '327125733ecfa4117005bf69c48a3ce83f96fb7e'
+          printf '%s  %s\n' '2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57' 'ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor '3e50f134565e40669a40c1057317a960be4e9ad6' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-only.yml')" = '869c97a51589184de9967f3c2e3cf6862a4e58ae'
+          git merge-base --is-ancestor 'e83258f2513dcde410cd6ce0e6a50b4f71f6a787' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-only-stderr-shape-v2.yml')" = '3153472a2955463e9eb85ab4f456fd111cac5f69'
+          git merge-base --is-ancestor '6728aa95a175c39556ae65624954c6be9d29fe42' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-invocation-context-v1.yml')" = '14d6dab651e9d285c00e80ac4325b93063755427'
+          printf 'PDF_SWIFT_VERSION SOURCE_OK\n' >&3
+      - name: Observe selected Apple Swift version only
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          test -d "$t/repo"
+          env -i PATH=/usr/bin:/bin:/opt/homebrew/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -I -B - "$t" >&3 <<'PYTHON'
+          import hashlib,os,platform,re,sys,time,types,pwd,stat
+          from pathlib import Path
+          def stream(raw):
+              try: return raw.decode("utf-8", "strict")
+              except UnicodeDecodeError: return None
+          def count(n):
+              return ("ZERO","ONE","MULTIPLE")[min(n,2)]
+          def classify(rc, stderr, stdout):
+              if len(stderr)>2**20 or len(stdout)>2**20:
+                  return "OVER_LIMIT","NOT_EVALUATED","NOT_EVALUATED",False
+              err=stream(stderr); out=stream(stdout)
+              if not stderr: e="EMPTY"
+              elif not stderr.strip(b" \t\n\r\v\f"): e="ASCII_WHITESPACE_ONLY"
+              elif err is None: e="NON_UTF8"
+              else:
+                  lines=[line for line in err.splitlines() if line.strip(" \t\r\n\v\f")]
+                  e="WARNING_PREFIX_ONLY" if lines and all(line.startswith("warning:") for line in lines) else "OTHER_VALID_UTF8"
+              if out is None: return e,"NOT_EVALUATED","NOT_EVALUATED",False
+              lines=out.splitlines()
+              v=count(sum(x.startswith("Apple Swift version ") for x in lines))
+              t=count(sum(re.fullmatch(r"Target: arm64-apple-macosx[0-9.]+",x) is not None for x in lines))
+              return e,v,t,rc==0 and e=="EMPTY" and v==t=="ONE"
+
+          def identity(p, end):
+              deadline=min(end,time.monotonic()+12)
+              physical=Path(p).resolve(strict=True)
+              fd=os.open(physical,os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW|os.O_NONBLOCK)
+              try:
+                  before=os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or not 0<before.st_size<=256*2**20: raise ValueError
+                  fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_ctime_ns,s.st_mtime_ns,s.st_mode)
+                  h=hashlib.sha256(); cursor=0
+                  while cursor<before.st_size:
+                      if time.monotonic()>=deadline:raise TimeoutError
+                      chunk=os.read(fd,min(2**20,before.st_size-cursor))
+                      if not chunk: raise ValueError
+                      h.update(chunk);cursor+=len(chunk)
+                  if (time.monotonic()>=deadline or fields(os.fstat(fd))!=fields(before)
+                          or fields(physical.lstat())!=fields(before) or Path(p).resolve(strict=True)!=physical):
+                      raise ValueError
+                  return physical,fields(before),h.digest()
+              finally: os.close(fd)
+          def meaning(a,b,c):
+              # All stdout/RC/identity handled before this comparator, no text returned.
+              ea,eb,ec=(not r.stderr for r in (a,b,c))
+              if not ea and eb and ec:return 'EXPLICIT_SDKROOT_SUFFICIENT_THIS_RUN'
+              if not ea and not eb and ec:return 'LAUNCH_CONTEXT_ASSOCIATED_THIS_RUN'
+              if not ea and not eb and not ec:return 'STDERR_PERSISTS_ALL_ARMS'
+              if ea and eb and ec:return 'ALL_ARMS_EMPTY_STDERR'
+              return 'OTHER_FIXED_PATTERN'
+          t=Path(sys.argv[1])
+          stage='HOST'
+          try:
+              if (sys.platform,platform.machine(),os.environ.get('GITHUB_ACTIONS'),os.environ.get('RUNNER_ENVIRONMENT'))!=('darwin','arm64','true','github-hosted') or os.geteuid()==0:
+                  raise ValueError
+              stage='IDENTITY'
+              src=(t/'repo/ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py').read_bytes()
+              if hashlib.sha256(src).hexdigest()!='2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57': raise ValueError
+              m=types.ModuleType('pinned');exec(compile(src,'pinned.py','exec'),m.__dict__)
+              work=t/'version';work.mkdir(mode=0o700)
+              env=m.environment(work,pwd.getpwuid(os.geteuid()).pw_name)
+              end=time.monotonic()+367
+              pending=9
+              def owned(argv, scope=None):
+                  global pending
+                  if end-time.monotonic()<35*pending:raise TimeoutError
+                  pending-=1
+                  r=m.command(argv,30,work,env if scope is None else scope)
+                  if time.monotonic()>end:raise TimeoutError
+                  return r
+              def checked(argv):
+                  r=owned(argv);m.require(r.returncode==0 and not r.stderr);return r.stdout
+              stage='XCODE'
+              developer=m.selected_developer()
+              m.require(checked(['/usr/bin/xcodebuild','-version'])==b'Xcode 27.3\nBuild version 27C47\n')
+              stage='IOS_SDK'
+              m.require(checked(['/usr/bin/xcrun','--sdk','iphonesimulator','--show-sdk-version']).strip()==b'27.3')
+              stage='MAC_SDK'
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              sdk=m.physical_sdk(m.one_line(checked(xr+['--show-sdk-path'])),developer)
+              m.require(m.one_line(checked(xr+['--show-sdk-version']))=='27.3')
+              stage='SWIFT_PATH'
+              swift=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              stage='IDENTITY_PRE'
+              if 'SDKROOT' in env:raise ValueError
+              before=identity(swift,end)
+              stage='THREE_ARMS'
+              a=owned([swift,'--version'])
+              b=owned([swift,'--version'],{**env,'SDKROOT':str(sdk)})
+              c=owned(xr+['swiftc','--version'])
+              stage='IDENTITY_POST'
+              swift_after=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              if (swift_after!=swift or m.selected_developer()!=developer
+                      or identity(swift_after,end)!=before or pending):raise ValueError
+              stage='COMPARISON'
+              shapes=[classify(r.returncode,r.stderr,r.stdout) for r in (a,b,c)]
+              comparable=all(r.returncode==0 and sh[1]==sh[2]=='ONE' for r,sh in zip((a,b,c),shapes))
+              if not comparable: outcome='INVALID_NOT_COMPARABLE'
+              elif not a.stdout==b.stdout==c.stdout: outcome='STDOUT_DIFFERS'
+              else: outcome=meaning(a,b,c)
+              old_pass=shapes[0][3]
+              flags=['EMPTY' if not r.stderr else 'NONEMPTY' for r in (a,b,c)]
+          except Exception:
+              print('PDF_SWIFT_VERSION '+stage+'_BLOCKED compile=not-run fixture=not-run')
+              sys.exit(4)
+          print('PDF_SWIFT_INVOCATION_COMPARE outcome='+outcome+' direct='+flags[0]+' sdkroot='+flags[1]+' xcrun='+flags[2]+' compile=not-run fixture=not-run')
+          sys.exit(0 if old_pass and outcome not in ('INVALID_NOT_COMPARABLE','STDOUT_DIFFERS') else 4)
+          PYTHON
