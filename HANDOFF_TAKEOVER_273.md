@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 07:05（UTC+8）
+
+- **外屏实际清单形状已复核。** 当前 [52401892421](https://github.com/jinzhx2026/duo-reader/actions/runs/52401892421) 触发 fc3feb121，attempt1/job162092164182 零步骤未分配，attempt2/job162100176129 尚排队。新源码按公开交接的真实 plan/enabledTests/disabledTests 结构，未读取原件；[V2纯合成模型](ci/paper-natural-open-contract-model-draft/README.md) 15/15+5项精确源码谓词对照通过，目标同时禁用、额外启用等拒绝，重复 JSON 键与旧 result 布尔-count/最近层归属仍为合成防御缺口，不是实际 Xcode 异常。合格同机实际执行及结果 JSON/原片仍需独立确认。不改工作流或重新派发。
+- **PDF 双书原版往返独立复核。** 实际 .pdf-v1 按 owned storageKey 隔离，fixed/reflow 切换仅改模式保留字号/页/行；06:29 手册已覆盖 B 实际原版重开→重排，而非最后偏好代替动作。本轮没有新确定性普通缺陷；真实渲染、逐书原件及冷启独立验，不重复候选。
+
 ## 当前接手检查点 · 2026-12-29 06:54（UTC+8）
 
 - **外屏实验已过实际 Duo 启动和编译，停在清单解析。** [52396566972 attempt2/job162082689177](https://github.com/jinzhx2026/duo-reader/actions/runs/52396566972/attempts/2)（1dc79728）真实获机，Xcode 27.3／27C47、iOS 27.3／24C64、原生机型启动、测试包编译均绿。06:43:13 `verify_enum` 因预期字典含 `name` 而抛出 ValueError，尚未调用录制器或执行开书；10,812 字节的归档不是开书录像。[独立实验交接](https://github.com/jinzhx2026/duo-reader/blob/fc3feb121cc97ec425d437fa25ca6dc3597f0c7f/HANDOFF_PAPER_SESSION.md) 记录真正输出为名为 DuoReader 的计划、唯一 enabledTests 完整目标标识与 101 个禁用项；新验证器已针对该形状。根只读现有日志与归档元数据，未读取原始归档。修订 [52401892421](https://github.com/jinzhx2026/duo-reader/actions/runs/52401892421) 触发 fc3feb121cc97ec425d437fa25ca6dc3597f0c7f，job162092164182 初查待分配；用例实际执行、结果 JSON、录屏与目检仍独立，不推断开书功能失败或通过。
