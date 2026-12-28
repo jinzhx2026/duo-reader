@@ -1,0 +1,509 @@
+name: Synthetic Swift 27C47 transcript dialect
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: ['.github/workflows/duo-synthetic-xcode-dialect-27c47-v1.yml']
+permissions: {}
+concurrency:
+  group: duo-synthetic-27c47-dialect
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'ed9ac73b16b378e03c71ffc006d75b0e6a158219' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe synthetic Swift 27C47 transcript dialect' }}
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - name: Observe synthetic Swift build transcript only
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          IFS= read -r -d '' capsule <<'DUO_SYNTHETIC_CODE_EOF' || :
+          """Synthetic-only bounded transcript grammar. No I/O or subprocess."""
+          import re
+          
+          CAP = 1 << 20
+          SCOPE = " (in target 'Probe' from project 'Probe')"
+          APP = "Probe.app"
+          LAYOUT = "Build/Products/Debug-iphonesimulator"
+          INTERMEDIATES = "Build/Intermediates.noindex/Probe.build/Debug-iphonesimulator/Probe.build"
+          PATH = re.compile(r"/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
+          WORD = re.compile(r"[A-Za-z0-9_./=+,:@%-]+\Z")
+          UNKNOWN = "UNBOUND"
+          
+          def plainpath(p):
+              return (type(p) is str and len(p)<=1024 and PATH.fullmatch(p) is not None
+                      and not set(p.split("/")).intersection((".", "..")))
+          
+          def paths(root, dev):
+              if (not plainpath(root) or not plainpath(dev) or not dev.endswith("/Contents/Developer")
+                  or root == dev or root.startswith(dev+"/") or dev.startswith(root+"/")):
+                  raise ValueError("unbound path")
+              return root+"/src",root+"/Derived",dev+"/usr/bin/xcodebuild",dev+"/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang"
+          
+          def build_argv(root,dev):
+              src,derived,tool,_=paths(root,dev)
+              return (tool,"-project",src+"/Probe.xcodeproj","-scheme","Probe","-configuration","Debug",
+                      "-sdk","iphonesimulator","-destination","generic/platform=iOS Simulator",
+                      "-derivedDataPath",derived,"ARCHS=arm64","ONLY_ACTIVE_ARCH=NO","build")
+          
+          def classify(stdout,stderr,*,root,developer,status,complete):
+              if (type(status) is not int or status!=0 or complete is not True
+                  or type(stdout) is not bytes or type(stderr) is not bytes or stderr
+                  or not stdout.endswith(b"\n") or len(stdout)>CAP
+                  or any(b<32 and b not in (9,10) or b==127 for b in stdout)):
+                  return UNKNOWN
+              try:
+                  src,d,_,clang=paths(root,developer)
+                  lines=stdout.decode("utf-8","strict").split("\n")
+              except (ValueError,TypeError):
+                  return UNKNOWN
+              if any(len(s)>8192 for s in lines):
+                  return UNKNOWN
+              pkg=f"{d}/{INTERMEDIATES}/{APP}-Simulated.xcent"
+              main=f"{d}/{LAYOUT}/{APP}/Probe"
+              debug=main+".debug.dylib"
+              ent=src+"/Probe.entitlements"
+              pack="ProcessProductPackaging "+ent+" "+pkg+SCOPE
+              tool="builtin-productPackagingUtility "+ent+" -entitlements -format xml -o "+pkg
+              cd="    cd "+src
+              pack_rows=[];pack_argv=0;links=[];link_rows=set()
+              done="** BUILD SUCCEEDED **"
+              for i,s in enumerate(lines):
+                  if s.startswith("ProcessProductPackaging ") and "-Simulated.xcent" in s:
+                      if s!=pack or lines[i+1:i+3]!=[cd,"    "+tool]:
+                          return UNKNOWN
+                      pack_rows.append(i)
+                  if s.lstrip().startswith("builtin-productPackagingUtility ") and "-Simulated.xcent" in s:
+                      pack_argv+=1
+                  if not s.startswith("Ld "):
+                      continue
+                  if not s.endswith(SCOPE):
+                      return UNKNOWN
+                  h=s[:-len(SCOPE)].split(" ")
+                  if (len(h)!=3 or h[1] not in (main,debug) or h[2]!="normal" or i+2>=len(lines)
+                      or lines[i+1]!=cd or not lines[i+2].startswith("    ")):
+                      return UNKNOWN
+                  args=lines[i+2][4:].split(" ")
+                  if args[0]!=clang:
+                      return UNKNOWN
+                  if not any(a in ("-sectcreate","__entitlements") or "-Simulated.xcent" in a for a in args):
+                      continue
+                  link_rows.add(i+2)
+                  if not all(WORD.fullmatch(a) and not a.startswith("@") for a in args):
+                      return UNKNOWN
+                  def exact(flag,want):
+                      return args.count(flag)==1 and args.index(flag)+1<len(args) and args[args.index(flag)+1]==want
+                  if not exact("-o",h[1]) or not exact("-target","arm64-apple-ios26.0-simulator"):
+                      return UNKNOWN
+                  base=["-Xlinker","-sectcreate","-Xlinker","__TEXT","-Xlinker"]
+                  xml=base+["__entitlements","-Xlinker",pkg]
+                  extra=base+["__ents_der","-Xlinker",pkg+".der"]
+                  def count(seq):return sum(args[j:j+len(seq)]==seq for j in range(len(args)))
+                  companion=count(extra) # Spelling only. No corresponding data is read.
+                  if (count(xml)!=1 or companion>1 or args.count("-sectcreate")!=1+companion
+                      or args.count("__entitlements")!=1 or args.count("__ents_der")!=companion
+                      or sum("-Simulated.xcent" in a for a in args)!=1+companion):
+                      return UNKNOWN
+                  links.append((i,h[1]))
+              for i,s in enumerate(lines):
+                  if s.lstrip().startswith(clang+" ") and ("-sectcreate" in s or "-Simulated.xcent" in s) and i not in link_rows:
+                      return UNKNOWN
+              if (len(pack_rows)!=1 or pack_argv!=1 or len(links)!=1 or pack_rows[0]>=links[0][0]
+                  or lines.count(done)!=1 or lines.index(done)<=links[0][0]+2 or any(lines[lines.index(done)+1:])):
+                  return UNKNOWN
+              return "SYNTHETIC-MAIN" if links[0][1]==main else "SYNTHETIC-DEBUG-DYLIB"
+          
+          """Offline-only revised POSIX primitives for one future sealed synthetic job."""
+          import hashlib
+          import os
+          import selectors
+          import signal
+          import stat
+          import subprocess
+          import time
+          
+          TOTAL=1<<20
+          IDENTITY_TOTAL=768<<20
+          READ=16384
+          FLAGS=os.O_CLOEXEC|os.O_NOFOLLOW
+          HELD=("held",None,b"",b"")
+          UNREAPED=("direct-reap-unproved",None,b"",b"")
+          FAILED=("failed",None,b"",b"")
+          
+          class Budget:
+              """One monotonic epoch, hard provider wall separate, no deadline reset."""
+              __slots__=("_origin","_deadline","_stop","stream_used","identity_reserved","interrupted","terminal")
+              @property
+              def origin(self):return self._origin
+              @property
+              def deadline(self):return self._deadline
+              @property
+              def stop(self):return self._stop
+              def __init__(self,seconds=540,reserve=30):
+                  if type(seconds) not in (int,float) or type(reserve) not in (int,float) or not 0<reserve<seconds<=540:
+                      raise ValueError("budget")
+                  self._origin=time.monotonic()
+                  self._deadline=self._origin+seconds
+                  self._stop=self._deadline-reserve
+                  self.stream_used=0
+                  self.identity_reserved=0
+                  self.interrupted=False
+                  self.terminal=False
+              def alarm(self,*_):
+                  self.interrupted=True
+              def guard(self):
+                  if self.terminal or self.interrupted or time.monotonic()>=self.stop:
+                      self.terminal=True
+                      raise TimeoutError("hold")
+              def deadline_for(self,seconds):
+                  self.guard()
+                  if type(seconds) not in (int,float) or not 0<seconds<=180:
+                      self.terminal=True
+                      raise ValueError("window")
+                  return min(self.stop,time.monotonic()+seconds)
+              def reserve_identity(self,size):
+                  self.guard()
+                  if type(size) is not int or not 0<size<=IDENTITY_TOTAL-self.identity_reserved:
+                      self.terminal=True
+                      raise ValueError("cumulative identity cap")
+                  self.identity_reserved+=size
+              def stream_count(self,count):
+                  self.guard()
+                  if not 0<=count<=TOTAL-self.stream_used:
+                      self.terminal=True
+                      raise ValueError("cumulative stream cap")
+                  self.stream_used+=count
+              def install(self):
+                  signal.signal(signal.SIGINT,self.alarm)
+                  signal.signal(signal.SIGTERM,self.alarm)
+          
+          def identity(s):
+              return s.st_dev,s.st_ino,s.st_size,s.st_ctime_ns,s.st_mtime_ns,s.st_mode,s.st_uid,s.st_nlink
+          
+          def same_regular(budget,root,rel,*,uid,cap,seconds,executable=False):
+              end=budget.deadline_for(seconds)
+              def check():
+                  budget.guard()
+                  if time.monotonic()>=end:
+                      budget.terminal=True
+                      raise TimeoutError("identity hold")
+              try:
+                  if (type(rel) is not str or any(p in (".","..","") for p in rel.split("/"))
+                      or type(uid) is not int or type(cap) is not int or not 0<cap<=1<<28):
+                      raise ValueError("path")
+                  parts=rel.split("/")
+                  d=os.dup(root)
+                  fd=None
+                  try:
+                      for part in parts[:-1]:
+                          check()
+                          n=os.open(part,os.O_RDONLY|os.O_DIRECTORY|FLAGS,dir_fd=d)
+                          os.close(d);d=n
+                          s=os.fstat(d)
+                          if s.st_uid!=uid or s.st_mode&0o022:raise ValueError("ancestry")
+                      check()
+                      fd=os.open(parts[-1],os.O_RDONLY|os.O_NONBLOCK|FLAGS,dir_fd=d)
+                      s=os.fstat(fd)
+                      if (not stat.S_ISREG(s.st_mode) or s.st_uid!=uid or s.st_nlink!=1 or s.st_mode&0o022
+                          or not 0<s.st_size<=cap or executable and not s.st_mode&0o100):
+                          raise ValueError("regular")
+                      budget.reserve_identity(s.st_size)
+                      h=hashlib.sha256();n=0
+                      while n<s.st_size:
+                          check()
+                          b=os.read(fd,min(READ,s.st_size-n))
+                          if not b:raise ValueError("identity short read")
+                          n+=len(b)
+                          h.update(b)
+                      check()
+                      k=identity(s)
+                      if n!=s.st_size or identity(os.fstat(fd))!=k or identity(os.stat(parts[-1],dir_fd=d,follow_symlinks=False))!=k:
+                          raise ValueError("changed file")
+                      check()
+                      return k,h.hexdigest()
+                  finally:
+                      if fd is not None:os.close(fd)
+                      os.close(d)
+              except (OSError,ValueError,TimeoutError,KeyboardInterrupt):
+                  budget.terminal=True
+                  raise
+          
+          def capture(budget,argv,*,cwd,env,seconds):
+              """Fixed caller must short-circuit until terminal after any uncertain result."""
+              p=None;pipes=[];out=[bytearray(),bytearray()]
+              try:
+                  end=budget.deadline_for(seconds)
+                  def remaining():
+                      budget.guard()
+                      result=end-time.monotonic()
+                      if result<=0:raise TimeoutError("call hold")
+                      return result
+                  remaining()
+                  p=subprocess.Popen(argv,cwd=cwd,env=env,shell=False,close_fds=True,
+                                     stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                  pipes=[p.stdout,p.stderr]
+                  with selectors.DefaultSelector() as sel:
+                      for i,f in enumerate(pipes):
+                          os.set_blocking(f.fileno(),False);sel.register(f,selectors.EVENT_READ,i)
+                      while sel.get_map():
+                          for key,_ in sel.select(min(0.1,remaining())):
+                              remaining()
+                              left=TOTAL-budget.stream_used
+                              # Hold at saturation if another read (even an EOF probe) is required.
+                              # No sentinel byte beyond the physical cumulative cap is consumed.
+                              if left<=0:raise ValueError("cumulative stream saturation")
+                              try:b=os.read(key.fd,min(READ,left))
+                              except BlockingIOError:continue
+                              if not b:sel.unregister(key.fileobj)
+                              else:
+                                  budget.stream_count(len(b))
+                                  out[key.data].extend(b)
+                      while p.poll() is None:
+                          time.sleep(min(0.02,remaining()))
+                      remaining()
+                  if p.returncode!=0:
+                      budget.terminal=True
+                      return FAILED
+                  return "complete",0,bytes(out[0]),bytes(out[1])
+              except (OSError,ValueError,TimeoutError,KeyboardInterrupt,subprocess.TimeoutExpired):
+                  budget.terminal=True
+                  if p is not None:
+                      try:
+                          if p.poll() is None:p.kill()
+                          p.wait(timeout=max(0,min(3,budget.deadline-time.monotonic())))
+                      except (OSError,KeyboardInterrupt,subprocess.TimeoutExpired):
+                          return UNREAPED
+                  return HELD
+              finally:
+                  for f in pipes:f.close()
+          
+          """Inert terminal synthetic controller source; concatenate only sealed inputs."""
+          import json
+          import platform
+          import re
+          import tempfile
+          
+          DENY="SYNTHETIC-UNBOUND"
+          EXPECTED_REF="refs/heads/codex/shelf-atlas-273"
+          REPO="jinzhx2026/duo-reader"
+          URL="https://github.com/"+REPO+".git"
+          PARENT="ed9ac73b16b378e03c71ffc006d75b0e6a158219"
+          PATH_TRIGGER=".github/workflows/duo-synthetic-xcode-dialect-27c47-v1.yml"
+          SUBJECT="ci: observe synthetic Swift 27C47 transcript dialect"
+          RUN_TEMP="/Users/runner/work/_temp"
+          # GitHub xcode-27-arm64 manifest 20261216.0451: the unqualified 27.3
+          # and 27.3.0 names are aliases, deliberately never examined or resolved.
+          CANONICAL_XCODE="/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          BUILD_SECONDS=180
+          DIRECT_REAP_SECONDS=3
+          SDK_REL="Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk"
+          SDK_DATA="SDKSettings.json"
+          XCB_REL="usr/bin/xcodebuild"
+          GIT="/usr/bin/git"
+          
+          def require(ok):
+              if ok is not True:
+                  raise ValueError("unbound")
+          
+          def dopen(b,path,owners):
+              b.guard()
+              require(plainpath(path))
+              flags=os.O_RDONLY|os.O_DIRECTORY|FLAGS
+              d=os.open("/",flags)
+              try:
+                  for part in path[1:].split("/"):
+                      b.guard()
+                      n=os.open(part,flags,dir_fd=d);os.close(d);d=n
+                      s=os.fstat(d)
+                      require(s.st_uid in owners and not(s.st_mode&0o022))
+                  return os.dup(d)
+              finally:os.close(d)
+          
+          def lease(b,uid):
+              d=dopen(b,RUN_TEMP,{0,uid})
+              try:
+                  require(os.fstat(d).st_uid==uid)
+                  b.guard()
+                  root=tempfile.mkdtemp(prefix="duo-dialect-",dir=RUN_TEMP)
+                  r=dopen(b,root,{0,uid})
+                  try:
+                      s=os.fstat(r)
+                      require(s.st_uid==uid and stat.S_IMODE(s.st_mode)==0o700 and
+                              identity(s)==identity(os.stat(os.path.basename(root),dir_fd=d,follow_symlinks=False)))
+                      for n in ("git","src","home","tmp","Derived"):
+                          b.guard()
+                          os.mkdir(n,0o700,dir_fd=r)
+                  finally:os.close(r)
+                  return root
+              finally:os.close(d)
+          
+          def canonical_developer(b):
+              d=dopen(b,CANONICAL_XCODE,{0})
+              os.close(d)
+              return CANONICAL_XCODE
+          
+          def launch_fixture_build(b,argv,src,env):
+              b.guard()
+              now=time.monotonic()
+              # The normal build always receives its complete nominal window; never
+              # start it near the shared stop and then silently shorten the experiment.
+              require(b.stop-now>=BUILD_SECONDS and
+                      b.deadline-now>=BUILD_SECONDS+DIRECT_REAP_SECONDS)
+              return capture(b,argv,cwd=src,env=env,seconds=BUILD_SECONDS)
+          
+          def no_duplicates(pairs):
+              out={}
+              for k,v in pairs:
+                  require(k not in out)
+                  out[k]=v
+              return out
+          
+          def file_bytes(b,d,name,length,key,want):
+              b.reserve_identity(length)
+              b.guard()
+              f=os.open(name,os.O_RDONLY|os.O_NONBLOCK|FLAGS,dir_fd=d)
+              try:
+                  require(identity(os.fstat(f))==key)
+                  data=bytearray()
+                  end=b.deadline_for(8)
+                  while len(data)<length:
+                      b.guard()
+                      require(time.monotonic()<end)
+                      chunk=os.read(f,min(READ,length-len(data)))
+                      require(bool(chunk))
+                      data.extend(chunk)
+                  b.guard()
+                  require(identity(os.fstat(f))==key==identity(os.stat(name,dir_fd=d,follow_symlinks=False)))
+                  require(hashlib.sha256(data).hexdigest()==want)
+                  require(time.monotonic()<end)
+                  return data
+              finally:os.close(f)
+          
+          def sdk_identity(b,dev):
+              d=dopen(b,dev+"/"+SDK_REL,{0})
+              try:
+                  key,sha=same_regular(b,d,SDK_DATA,uid=0,cap=2<<20,seconds=8)
+                  data=file_bytes(b,d,SDK_DATA,key[2],key,sha)
+                  settings=json.loads(data,object_pairs_hook=no_duplicates)
+                  require(type(settings) is dict and settings.get("Version")=="27.3" and
+                          settings.get("CanonicalName")=="iphonesimulator27.3")
+                  return identity(os.fstat(d)),key,sha
+              finally:os.close(d)
+          
+          def apple_seal(b,dev,clang):
+              d=dopen(b,dev,{0})
+              try:
+                  key=identity(os.fstat(d))
+                  x=same_regular(b,d,XCB_REL,uid=0,cap=1<<27,seconds=20,executable=True)
+                  c=same_regular(b,d,clang[len(dev)+1:],uid=0,cap=1<<28,seconds=20,executable=True)
+                  return key,x,c,sdk_identity(b,dev)
+              finally:os.close(d)
+          
+          def accepted_host(e,system,machine,uid):
+              return (uid!=0 and system=="Darwin" and machine=="arm64"
+                      and e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("RUNNER_OS")=="macOS"
+                      and e.get("RUNNER_ARCH")=="ARM64" and e.get("RUNNER_TEMP")==RUN_TEMP
+                      and e.get("GITHUB_REPOSITORY")==REPO and e.get("GITHUB_REF")==EXPECTED_REF
+                      and e.get("GITHUB_EVENT_NAME")=="push" and e.get("GITHUB_RUN_ATTEMPT")=="1")
+          
+          def command(b,argv,cwd,env,secs):
+              state,rc,out,err=capture(b,argv,cwd=cwd,env=env,seconds=secs)
+              require(state=="complete" and rc==0 and not err)
+              b.guard()
+              return out
+          
+          def gverify(b,gitdir,sha,env,pins):
+              def g(*args,sec=8):return command(b,(GIT,"--no-replace-objects","-C",gitdir,*args),gitdir,env,sec)
+              checks=(
+                  (("rev-parse","FETCH_HEAD"),sha),
+                  (("rev-parse","--is-shallow-repository"),"true"),
+                  (("rev-list","--count",sha),"2"),
+                  (("show","-s","--format=%P",sha),PARENT),
+                  (("rev-parse",sha+"^"),PARENT),
+                  (("show","-s","--format=%s",sha),SUBJECT),
+                  (("diff-tree","--no-commit-id","-r","--name-status",PARENT,sha),"A\t"+PATH_TRIGGER),
+              )
+              for argv,want in checks:
+                  require(g(*argv)==want.encode("ascii")+b"\n")
+              trigger=g("ls-tree",sha,"--",PATH_TRIGGER)
+              require(bool(re.fullmatch(rb"100644 blob [a-f0-9]{40}\t"+re.escape(PATH_TRIGGER.encode("ascii"))+rb"\n",trigger)))
+              for path,want in sorted(pins.items()):
+                  row=g("ls-tree",PARENT,"--",path)
+                  require(bool(re.fullmatch(rb"100644 blob [a-f0-9]{40}\t"+re.escape(path.encode("ascii"))+rb"\n",row)))
+                  data=g("cat-file","blob",PARENT+":"+path)
+                  require(0<len(data)<=65536 and hashlib.sha256(data).hexdigest()==want)
+          
+          def materialize(b,src,uid,assets,asset_pins):
+              require(type(assets) is dict and set(assets)==set(asset_pins))
+              for path,data in assets.items():
+                  b.guard()
+                  require(type(data) is bytes and bool(0<len(data)<=4096) and hashlib.sha256(data).hexdigest()==asset_pins[path])
+              for path,data in assets.items():
+                  b.guard()
+                  target=src+"/"+path
+                  os.makedirs(os.path.dirname(target),mode=0o700,exist_ok=True)
+                  b.guard()
+                  with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|FLAGS,0o400),"wb") as f:
+                      f.write(data)
+              d=dopen(b,src,{0,uid})
+              try:
+                  for path,sha in asset_pins.items():
+                      require(same_regular(b,d,path,uid=uid,cap=4096,seconds=5)[1]==sha)
+              finally:os.close(d)
+          
+          def terminal_job(b,assets,asset_pins,repo_pins):
+              e=os.environ
+              try:
+                  b.guard()
+                  uid=os.getuid()
+                  require(accepted_host(e,platform.system(),platform.machine(),uid))
+                  sha=e.get("GITHUB_SHA","")
+                  require(bool(re.fullmatch(r"[0-9a-f]{40}",sha)))
+                  root=lease(b,uid)
+                  gd=root+"/git"
+                  env={"PATH":"/usr/bin:/bin","HOME":root+"/home","TMPDIR":root+"/tmp","LANG":"en_US.UTF-8",
+                       "LC_ALL":"en_US.UTF-8","USER":"runner","LOGNAME":"runner"}
+                  ge=dict(env,LANG="C",LC_ALL="C",GIT_CONFIG_SYSTEM="/dev/null",GIT_CONFIG_GLOBAL="/dev/null",
+                          GIT_NO_LAZY_FETCH="1",GIT_TERMINAL_PROMPT="0",GIT_CONFIG_NOSYSTEM="1")
+                  require(command(b,(GIT,"-C",gd,"-c","init.defaultBranch=guard","init","--bare","--quiet"),gd,ge,8)==b"")
+                  require(command(b,(GIT,"-C",gd,"-c","protocol.version=2","-c","core.hooksPath=/dev/null",
+                                     "fetch","--quiet","--no-tags","--no-recurse-submodules","--depth=2",
+                                     "--filter=blob:limit=65536",URL,sha),gd,ge,60)==b"")
+                  gverify(b,gd,sha,ge,repo_pins)
+                  dev=canonical_developer(b)
+                  src,_,tool,clang=paths(root,dev)
+                  materialize(b,src,uid,assets,asset_pins)
+                  seal=apple_seal(b,dev,clang)
+                  env["DEVELOPER_DIR"]=dev
+                  check=(
+                      ((tool,"-version"),b"Xcode 27.3\nBuild version 27C47\n"),
+                      ((tool,"-sdk","iphonesimulator","-version","SDKVersion"),b"27.3\n"),
+                      ((tool,"-sdk","iphonesimulator","-show-sdk-path"),(dev+"/"+SDK_REL+"\n").encode("ascii")),
+                  )
+                  for argv,want in check:
+                      require(command(b,argv,src,env,12)==want)
+                  require(apple_seal(b,dev,clang)==seal)
+                  # Root-owned trusted hosted tool path, not an assertion of execution by descriptor.
+                  b.guard()
+                  result,rc,out,err=launch_fixture_build(b,build_argv(root,dev),src,env)
+                  require(result=="complete" and rc==0 and not err)
+                  b.guard()
+                  found=classify(out,err,root=root,developer=dev,status=0,complete=True)
+                  b.guard()
+                  return found if found in ("SYNTHETIC-MAIN","SYNTHETIC-DEBUG-DYLIB") else DENY
+              except (OSError,ValueError,TypeError,KeyError,OverflowError,RecursionError):
+                  return DENY
+              finally:
+                  b.terminal=True
+          
+          _B=Budget(540,30)
+          _B.install()
+          _RESULT=terminal_job(_B,{'Probe.entitlements': b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>com.apple.security.application-groups</key><array><string>group.example.xcode-dialect-fixture</string></array></dict></plist>\n', 'Probe.swift': b'import UIKit\n\n@main final class Probe: UIResponder, UIApplicationDelegate {}\n', 'Probe.xcodeproj/project.pbxproj': b'// !$*UTF8*$!\n{\n archiveVersion = 1;\n classes = {};\n objectVersion = 56;\n objects = {\n  ABCDEF000000000000000001 = {isa = PBXProject; buildConfigurationList = ABCDEF000000000000000007; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = ABCDEF000000000000000002; productRefGroup = ABCDEF000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (ABCDEF000000000000000004,); };\n  ABCDEF000000000000000002 = {isa = PBXGroup; children = (ABCDEF00000000000000000B, ABCDEF000000000000000003,); sourceTree = "<group>"; };\n  ABCDEF000000000000000003 = {isa = PBXGroup; children = (ABCDEF00000000000000000D,); name = Products; sourceTree = "<group>"; };\n  ABCDEF000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = ABCDEF000000000000000008; buildPhases = (ABCDEF000000000000000006,); buildRules = (); dependencies = (); name = Probe; productName = Probe; productReference = ABCDEF00000000000000000D; productType = "com.apple.product-type.application"; };\n  ABCDEF000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ABCDEF00000000000000000C,); runOnlyForDeploymentPostprocessing = 0; };\n  ABCDEF000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (ABCDEF000000000000000009,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };\n  ABCDEF000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (ABCDEF00000000000000000A,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };\n  ABCDEF000000000000000009 = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphonesimulator; }; name = Debug; };\n  ABCDEF00000000000000000A = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = Probe.entitlements; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = org.example.xcode-dialect-fixture; PRODUCT_NAME = Probe; SUPPORTED_PLATFORMS = iphonesimulator; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };\n  ABCDEF00000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };\n  ABCDEF00000000000000000C = {isa = PBXBuildFile; fileRef = ABCDEF00000000000000000B; };\n  ABCDEF00000000000000000D = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Probe.app; sourceTree = BUILT_PRODUCTS_DIR; };\n };\n rootObject = ABCDEF000000000000000001;\n}\n', 'Probe.xcodeproj/xcshareddata/xcschemes/Probe.xcscheme': b'<?xml version="1.0" encoding="UTF-8"?>\n<Scheme LastUpgradeVersion="2730" version="1.7">\n <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="NO">\n  <BuildActionEntries>\n   <BuildActionEntry buildForTesting="NO" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">\n    <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="ABCDEF000000000000000004" BuildableName="Probe.app" BlueprintName="Probe" ReferencedContainer="container:Probe.xcodeproj"/>\n   </BuildActionEntry>\n  </BuildActionEntries>\n </BuildAction>\n</Scheme>\n'},{'Probe.swift': '879df1ae9ec6b6c63b925433a056e00a6d79bebf55db07659b8684f55fa94fd9', 'Probe.entitlements': 'cef9c165d48a10e9964505b72037e43886de9eeb665897929d18bd2f66611b7b', 'Probe.xcodeproj/project.pbxproj': '85010d76a5cee565d6fd48669784301bcc4febe1bc539e5afde1886eb1f86818', 'Probe.xcodeproj/xcshareddata/xcschemes/Probe.xcscheme': '273638788e6b587dea4cd658746ea7af74fc52008ce1116df07c883bfc526074'},{'ci/duo-synthetic-xcode-dialect-draft/Probe.swift': '879df1ae9ec6b6c63b925433a056e00a6d79bebf55db07659b8684f55fa94fd9', 'ci/duo-synthetic-xcode-dialect-draft/Probe.entitlements': 'cef9c165d48a10e9964505b72037e43886de9eeb665897929d18bd2f66611b7b', 'ci/duo-synthetic-xcode-dialect-draft/Probe.xcodeproj/project.pbxproj': '85010d76a5cee565d6fd48669784301bcc4febe1bc539e5afde1886eb1f86818', 'ci/duo-synthetic-xcode-dialect-draft/Probe.xcodeproj/xcshareddata/xcschemes/Probe.xcscheme': '273638788e6b587dea4cd658746ea7af74fc52008ce1116df07c883bfc526074', 'ci/duo-synthetic-xcode-dialect-draft/FIXTURE_SHA256SUMS': 'a93e2f8f58da400990480c3c2064f26213e29167f8447c16175ae291024fae51', 'ci/duo-synthetic-xcode-dialect-draft/README.md': '139d728a575b6c9a75e202df16edcd058b5d6f1baa04ee9bdccca0dca0a0f6f0', 'ci/duo-synthetic-xcode-dialect-draft/dialect.py': '173c944be387e612cdee4670e0df1b7296e51087a47e8e7729f539d308dfaae5', 'ci/duo-synthetic-xcode-dialect-draft/bounded_local.py': '58c42856da2c4cbc1d9772876e78d4c8f82453ac826472c722ca590d1efe63f4', 'ci/duo-synthetic-xcode-dialect-draft/test_inert.py': '80d418f23382cfe72f881b6ebb016b7b8a393a7277585e6098e3b65369f58a9f', 'ci/duo-synthetic-budget-v2-draft/README.md': 'd86762cd6d24cf42c32d36b11891ef62902be27aa279c1e3ecf2a35b685cd64f', 'ci/duo-synthetic-budget-v2-draft/budgeted.py': '49fb08bc4bd9f4a553898eb6ae2ef54c3793f848f414b9ffb06fafd731110b57', 'ci/duo-synthetic-budget-v2-draft/test_budgeted.py': '45bd75c874d35207d17482c1812314f74e9db8714c7452fbdc18f8e766460dd7', 'ci/duo-synthetic-xcode-dialect-draft/SHA256SUMS': '2e739284ad54b60f804202a2c06bc60c2a05fb98cc92dfafc4a3bb9ea1c50465', 'ci/duo-synthetic-budget-v2-draft/SHA256SUMS': '9db72ed743cfba3ee192851451c69fdfa8713402b637fca6275d2c71ddb5b663'})
+          print(_RESULT)
+          raise SystemExit(0 if _RESULT in ('SYNTHETIC-MAIN','SYNTHETIC-DEBUG-DYLIB') else 1)
+          DUO_SYNTHETIC_CODE_EOF
+          [[ ${#capsule} == 26345 && ${#capsule} -le 65536 ]]
+          hash=$(printf '%s' "$capsule" | /usr/bin/shasum -a 256)
+          [[ ${hash%% *} == 5d8b4aac8f1c16d0edd291ce363b3c95419f40bdd1193d2fef62e366ef4f8dde ]]
+          exec /usr/bin/python3 -I -B -c "$capsule"
