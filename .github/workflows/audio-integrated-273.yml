@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 8
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -90,6 +90,9 @@ jobs:
           done
           python3 -B -m unittest discover -s ci -p test_voice_stages.py
           python3 -B ci/check_cancel_trace.py
+          python3 -B ci/official_exit_check.py
+          test "$(grep -c '        cancel_pair(events)' ci/voice_stages.py)" -eq 1
+          sed -i '' 's/^        cancel_pair(events)$/        from official_exit_check import cancel_pair as verify_exit; verify_exit(events)/' ci/voice_stages.py
           bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
           if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
           grep -E 'CANCEL_UI|Current cancellation must reset' "$RUNNER_TEMP/a04-local.log" || true

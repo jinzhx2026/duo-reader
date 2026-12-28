@@ -1,0 +1,3 @@
+# 正式基线取消测试 · codex/audio-exact-release-273
+冻结 56b5fb9e2b0a3663746763a7c6aa748a58ddfc94；产品 9ffc5eb3240dc47a49cc106b59353edcf6fa114d 仅 ReadingLamp.swift 两块，SHA256 bb116e6074ee6ca3bddb6b53118e094681f57915a319ec3900bbb369c0dd7d6e。未整合旧实验。Apple Core Audio Tap 首次启动需用户授权 https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps ，无已授权数字输出或真机外录，不开启麦克风。正负采集及首声、min32/min40、盲听均待独立验证。
+475cac6 / 52339476808 job161878791965 Duo 24C64，精确正反补丁、未注入编译、XCTest exit 0、reset=true stuck=false，整体红。正式 Button(action: close) → onDisappear stop，close 31911.765 后 g11 cancel 31935.925，旧实验相反。原片18070706412解码928帧，末154.315s，时长210.633s，最大间隔45.858s，音轨0。38969fd / Linux 52344950069 原标记回放及独立反例通过。正式检查器保留顺序及身份约束，要求close后1秒内第二代cancel，允许其后至多一个同代系统取消且也须在1秒内，不接受旧实验顺序。旧红保留。
