@@ -1,26 +1,26 @@
-name: iPhone 17 27.3 exact two-hunk reader cancellation
+name: iPhone Duo 27.3 natural page completion settings baseline
 on:
   push:
-    branches: ['codex/audio-exact-release-273']
+    branches: ['codex/audio-completed-settings-273']
     paths: ['.github/workflows/audio-integrated-273.yml']
 permissions:
   contents: read
 concurrency:
-  group: audio-exact-release-273
+  group: audio-completed-settings-273
   cancel-in-progress: false
 jobs:
-  phone:
+  duo:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone 17
-      EXPECTED_MODEL: iPhone18,3
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 8
+          fetch-depth: 20
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash tools-only/ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone 17 on the exact runtime before any app build
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -51,7 +51,7 @@ jobs:
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
           xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
           echo "Runtime build verified: 24C64"
-          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build the untouched integration tree before instrumenting a separate copy
         run: |
@@ -73,7 +73,7 @@ jobs:
           xcodebuild build -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath plain-build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
           test -x plain-build/Build/Products/Debug-iphonesimulator/DuoReader.app/DuoReader
           echo "Uninstrumented 27.3 build PASS"
-      - name: Check system cancellation and manual play
+      - name: Check completion, settings, explicit replay and active stop
         env:
           A04_TRACE: "1"
           A04_WARM_PAIR: "0"
@@ -85,14 +85,10 @@ jobs:
         run: |
           set -euo pipefail
           result=0
-          for name in store_index.sh import_listen.py ImportedAudioFixture.swift A04Trace.swift A04TraceTests.swift voice_stages.py test_voice_stages.py check_cancel_trace.py record_citation.py; do
+          for name in store_index.sh ImportedAudioFixture.swift test_voice_stages.py record_citation.py; do
             cp "$GITHUB_WORKSPACE/tools-only/ci/$name" "ci/$name"
           done
           python3 -B -m unittest discover -s ci -p test_voice_stages.py
-          python3 -B ci/check_cancel_trace.py
-          python3 -B ci/official_exit_check.py
-          test "$(grep -c '        cancel_pair(events)' ci/voice_stages.py)" -eq 1
-          sed -i '' 's/^        cancel_pair(events)$/        from official_exit_check import cancel_pair as verify_exit; verify_exit(events)/' ci/voice_stages.py
           bash ci/store_index.sh > "$RUNNER_TEMP/a04-local.log" 2>&1 || result=$?
           if test -s citation-proof/a04-summary.txt; then cat citation-proof/a04-summary.txt; fi
           grep -E 'CANCEL_UI|Current cancellation must reset' "$RUNNER_TEMP/a04-local.log" || true
@@ -137,7 +133,7 @@ jobs:
         if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: exact-phone17-273-cancel-recovery-attempt-${{ github.run_attempt }}
+          name: completed-duo-recovery-attempt-${{ github.run_attempt }}
           path: |
             probe/citation-proof/a04-summary.txt
             probe/citation-proof/record.status
