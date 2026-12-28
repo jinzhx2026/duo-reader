@@ -1,0 +1,50 @@
+--- a/ProgressPreviewDisplayTests.swift
++++ b/ProgressPreviewDisplayTests.swift
+@@ -33,6 +33,47 @@
+         if let target = key(landscape).confirmedPage(pending, opened: key(landscape), count: 12) { reading.page = target }
+         reading.visit(ReadingWindow(count: 12, spread: false, anchor: reading.page))
+         precondition(reading.page == 11 && reading.seen == [0, 11])
++        // Nonzero right/bottom leaf: retain the requested anchor, not the
++        // preceding spread base. No unconfirmed selection counts as a visit.
++        let cover = ReaderLayout(size: CGSize(width: 466, height: 678), posture: .closed)
++        precondition(!cover.spread && a.spread && b.spread && key(a) != key(b))
++        var duo = ReadingRecord(page: 5)
++        duo.visit(ReadingWindow(count: 12, spread: false, anchor: duo.page))
++        let firstSpread = ReadingWindow(count: 12, spread: a.spread, anchor: duo.page)
++        precondition(firstSpread.anchor == 5 && firstSpread.base == 4)
++        duo.visit(firstSpread)
++        precondition(duo.page == 5 && duo.seen == [4, 5])
++        var started: ProgressPreviewDisplay? = key(a)
++        var target = 11
++        if let accepted = key(b).confirmedPage(target, opened: started, count: 12) {
++            duo.page = accepted
++        }
++        duo.visit(ReadingWindow(count: 12, spread: b.spread, anchor: duo.page))
++        precondition(duo.page == 5 && duo.seen == [4, 5])
++        // Model the actual controller cancellation assignments without
++        // asserting SwiftUI callback delivery or a native physical fold.
++        started = nil
++        target = duo.page
++        duo.visit(ReadingWindow(count: 12, spread: cover.spread, anchor: duo.page))
++        precondition(duo.page == 5 && duo.seen == [4, 5] && started == nil)
++        duo.visit(ReadingWindow(count: 12, spread: a.spread, anchor: duo.page))
++        precondition(target == 5 && key(a).confirmedPage(11, opened: started, count: 12) == nil)
++        precondition(duo.page == 5 && duo.seen == [4, 5])
++        // Fresh, explicit selection on the new horizontal axis is legal.
++        started = key(b)
++        target = 9
++        guard let accepted = key(b).confirmedPage(target, opened: started, count: 12) else {
++            preconditionFailure("fresh axis-matching explicit confirmation rejected")
++        }
++        duo.page = accepted
++        let confirmedSpread = ReadingWindow(count: 12, spread: b.spread, anchor: duo.page)
++        precondition(confirmedSpread.anchor == 9 && confirmedSpread.base == 8)
++        duo.visit(confirmedSpread)
++        precondition(duo.page == 9 && duo.seen == [4, 5, 8, 9])
++        started = nil
++        target = duo.page
++        duo.visit(ReadingWindow(count: 12, spread: cover.spread, anchor: duo.page))
++        precondition(duo.page == 9 && target == 9 && duo.seen == [4, 5, 8, 9])
+         print("A07_PROGRESS_DISPLAY_CONTEXT_OK")
+     }
+ }
