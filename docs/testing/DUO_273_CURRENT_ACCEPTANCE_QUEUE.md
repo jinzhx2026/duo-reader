@@ -1,5 +1,7 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 11:35（UTC+8）组合复验。** [F05 与 E01 同时使用](https://github.com/jinzhx2026/duo-reader/actions/runs/52217904345)已在真实 Ubuntu 云机完成 Swift 编译和断言：重新用 E01 笔记记录定义核查 F05 同一书籍标识下的标题一致性。与各自单独通过分开记录。该测试没运行 App，不证明 iOS 编辑、实际 Files 或星图回原文。当前没有新的公有云 Mac 分配。
+
 **2026-12-28 11:32（UTC+8）并行作业终态。** [Duo Metal](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053771)与 [DOCX XCTest V3](https://github.com/jinzhx2026/duo-reader/actions/runs/52213053773)均在 11:10:51 分配前取消、Runner 0、零步骤；不是编译失败，不代表 27.3 不支持。两条均未原样重投。辅线 [E01 导入笔记](https://github.com/jinzhx2026/duo-reader/actions/runs/52215364966)在 Ubuntu 实际编译并运行 Swift 断言通过，适用于独立来源完整性及陈旧编辑保护候选，不等于正式 UI 或合入。EPUB 字号需要补上现有草案缺的 22→24；恢复时不滚动，原片复核 24、22、24 三处的首个完整可读句。
 
 
