@@ -57,27 +57,55 @@ def unique(pairs):
  d={}
  for k,v in pairs:need(k not in d,'duplicate JSON key');d[k]=v
  return d
-def validate_record(raw):
- need(type(raw) is bytes and 0<len(raw)<=2<<20,'bounded actual record')
+def decode_defaults(raw):
+ need(type(raw) is bytes and 0<len(raw)<=2<<20,'bounded actual defaults')
  obj=plistlib.loads(raw,dict_type=UniqueDict)
+ need(type(obj) is UniqueDict,'actual standard defaults dictionary')
+ return obj
+def validate_prelaunch_defaults(raw):
+ # Only the independent owner may supply None, after positively witnessing
+ # absence at the exact standard-plist path before the first app launch.
+ # Unreadable, unconfirmed, nonregular, or unbound does not mean missing.
+ if raw is None: return 'confirmed-absent'
+ need(not decode_defaults(raw),'actual prelaunch standard defaults empty')
+ return 'empty-plist'
+def validate_record(raw):
+ obj=decode_defaults(raw)
  need(type(obj) is UniqueDict and type(obj.get(BOOK)) is bytes,'actual standard sample record')
  need('desk.points' not in obj or type(obj['desk.points']) is int and obj['desk.points']==20,'actual default fixed font')
  data=obj[BOOK];need(0<len(data)<=256<<10,'bounded sample record')
  rec=json.loads(data,object_pairs_hook=unique)
  need(type(rec) is dict and type(rec.get('page')) is int and rec['page']==0,'actual final page one')
  need(rec.get('continuous') is None or rec.get('continuous') is False,'actual fixed layout')
- need(rec.get('paragraphCount') is None and rec.get('flowPosition') is None,'no imported/continuous data')
+ need(all(rec.get(k) is None for k in ('paragraphCount','flowPosition','flowPoints')),'no imported/continuous data')
+ bookmarks=rec.get('bookmarks')
+ need(type(bookmarks) is list and not bookmarks,'actual encoded stock bookmarks empty')
+ for key in ('savedPassages','extracts'):
+  value=rec.get(key)
+  need(value is None or type(value) is list and not value,'actual no '+key)
  notes=rec.get('annotations');need(notes is None or type(notes) is dict and not notes,'actual no annotation on any page')
  seen=rec.get('visited');need(type(seen) is list and len(seen)==2 and all(type(i) is int for i in seen) and set(seen)=={0,1},'actual visited exactly two pages')
  return dict(book=BOOK,page=0,visited=[0,1],annotationCount=0,recordSHA256=sha(data))
 def selftest():
- good={'page':0,'visited':[1,0]}
+ good={'page':0,'visited':[1,0],'bookmarks':[]}
  def payload(r):return plistlib.dumps({BOOK:json.dumps(r).encode()})
- need(validate_record(payload(good))['annotationCount']==0,'synthetic positive')
- for r in (dict(good,page=1),dict(good,visited=[0]),dict(good,visited=[0,1,2]),dict(good,annotations={'0':{'quote':'test'}}),dict(good,continuous=True),dict(good,flowPosition='fake')):
+ need(validate_record(payload(good))['annotationCount']==0,'synthetic stock encoded positive')
+ need(validate_record(payload(dict(good,savedPassages=[],extracts=[],flowPoints=None)))['annotationCount']==0,'synthetic optional blanks positive')
+ need(validate_prelaunch_defaults(None)=='confirmed-absent','synthetic externally confirmed absent')
+ need(validate_prelaunch_defaults(plistlib.dumps({}))=='empty-plist','synthetic prelaunch blank')
+ for raw in (b'',plistlib.dumps([]),plistlib.dumps({'desk.points':20}),payload(good)):
+  try:validate_prelaunch_defaults(raw)
+  except ValueError:pass
+  else:raise ValueError('bad synthetic prelaunch defaults accepted')
+ missing=dict(good);del missing['bookmarks']
+ for r in (dict(good,page=1),dict(good,visited=[0]),dict(good,visited=[0,1,2]),dict(good,annotations={'0':{'quote':'test'}}),
+           dict(good,continuous=True),dict(good,flowPosition='fake'),missing,dict(good,bookmarks=None),
+           dict(good,bookmarks={}),dict(good,bookmarks=[0]),dict(good,savedPassages=[{}]),
+           dict(good,savedPassages={}),dict(good,extracts=[{}]),dict(good,extracts=False),
+           dict(good,flowPoints=20),dict(good,flowPoints=False)):
   try:validate_record(payload(r))
   except ValueError:pass
   else:raise ValueError('bad synthetic record accepted')
- print('E02_CITATION_LINE0_SOURCE_AND_SYNTHETIC_RECORD_7_OK')
+ print('E02_CITATION_LINE0_SOURCE_AND_SYNTHETIC_PASSIVE_24_OK')
 if __name__=='__main__':
  source(Path(sys.argv[1]).resolve());selftest()
