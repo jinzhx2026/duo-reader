@@ -1,0 +1,17 @@
+diff --git a/DuoReader/AtlasTopicSourceRoute.swift b/DuoReader/AtlasTopicSourceRoute.swift
+--- a/DuoReader/AtlasTopicSourceRoute.swift
++++ b/DuoReader/AtlasTopicSourceRoute.swift
+@@ -73,7 +73,12 @@
+               let choice = books.first(where: { $0.key == address.book })?.entries.first(where: { $0.address == address }),
+               Set(current.sources.map(\.address)).count == current.sources.count,
+               let offset = current.sources.firstIndex(where: { $0.address == address }),
+-              current.sources[offset].book.utf8.elementsEqual(choice.bookTitle.utf8) else { return nil }
++              current.sources[offset].book.utf8.elementsEqual(choice.bookTitle.utf8),
++              // A refreshed sibling cannot contradict the chosen storage-key
++              // identity, even if the exact selected row retained its title.
++              !current.sources.contains(where: {
++                  $0.address.book == address.book && !$0.book.utf8.elementsEqual(choice.bookTitle.utf8)
++              }) else { return nil }
+         return offset
+     }
+ }
