@@ -1,0 +1,179 @@
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -646,6 +646,58 @@
+         UserDefaults.standard.removeObject(forKey: book.storageKey)
+         message = "已永久删除《" + book.title + "》的本机副本"
+         return true
++    }
++
++    // Review-only isolated Markdown carrier. Never publishes an archive or
++    // enqueues a path into the legacy URL/BookSource pending list.
++    private var markdownFilesToken: UUID?
++
++    func receiveFromShelfFiles(_ urls: [URL]) {
++        let legacy = urls.filter { $0.pathExtension.lowercased() != "md" }
++        if !legacy.isEmpty { receive(legacy) }
++        let markdown = urls.filter { $0.pathExtension.lowercased() == "md" }
++        guard markdown.count == 1, legacy.isEmpty, let selected = markdown.first,
++              selected.isFileURL, !locked, !busy, markdownFilesToken == nil else { return }
++        let token = UUID()
++        let generation = revision // Review-only: future D10 binding must use catalogGeneration.
++        markdownFilesToken = token
++        let scoped = selected.startAccessingSecurityScopedResource()
++        Task {
++            defer {
++                if scoped { selected.stopAccessingSecurityScopedResource() }
++                if markdownFilesToken == token { markdownFilesToken = nil }
++            }
++            do {
++                let staged = try await Task.detached {
++                    try MarkdownFilesCarrier.capture(selected, token: token, generation: generation)
++                }.value
++                try Task.checkCancellation()
++                enqueueMarkdownFiles(staged)
++            } catch is CancellationError {
++                return
++            } catch {
++                guard markdownFilesToken == token, revision == generation else { return }
++                message = "无法读取此 Markdown 原件。"
++            }
++        }
++    }
++
++    private func enqueueMarkdownFiles(_ stage: MarkdownFilesCarrier) {
++        guard !locked, !busy, revision == stage.generation,
++              markdownFilesToken == stage.token else { return }
++        markdownFilesToken = nil // Consume the one-shot capability before any disposition.
++        // Do not reinterpret a clash with the other format as an upgrade
++        // or mutate/open either record. Admission to D10 is deliberately absent.
++        if let existing = index.volumes.first(where: { $0.id == stage.id }) ??
++            index.bin.first(where: { $0.id == stage.id })?.book {
++            if existing.file == stage.id + ".txt" {
++                message = "内容与已有馆藏记录相同，但格式不同。未导入或改动原有记录。"
++            } else {
++                message = "已有同一内容的馆藏记录，未重复导入。"
++            }
++            return
++        }
++        message = "已核对 Markdown 原件；此版本尚未启用入馆。"
+     }
+ 
+     func receive(_ urls: [URL]) {
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -507,7 +507,7 @@
+                 guard let urls, !urls.isEmpty else { return }
+                 personalGroup = ""
+                 personalSearch = ""
+-                collection.receive(urls)
++                collection.receiveFromShelfFiles(urls)
+             }
+         }
+         .onChange(of: bookstoreOpen) { _, open in
+--- /dev/null
++++ b/DuoReader/MarkdownFilesCarrier.swift
+@@ -0,0 +1,44 @@
++import Foundation
++import CryptoKit
++import Darwin
++
++// Opaque ephemeral carrier used only by the real shelf completion adapter.
++// Value snapshot survives the provider security scope; no staged URL escapes.
++struct MarkdownFilesCarrier: Sendable {
++    enum Failure: Error { case rejected }
++    let token: UUID
++    let generation: Int
++    let id: String
++    let bytes: Data
++
++    static func capture(_ source: URL, token: UUID, generation: Int) throws -> Self {
++        guard source.isFileURL, source.pathExtension.lowercased() == "md",
++              !source.path.utf8.contains(0) else { throw Failure.rejected }
++        let fd = source.path.withCString { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) }
++        guard fd >= 0 else { throw Failure.rejected }
++        defer { _ = Darwin.close(fd) }
++        var pre = stat(), post = stat()
++        guard fstat(fd, &pre) == 0, (pre.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG),
++              pre.st_size > 0, pre.st_size <= 1 << 20 else { throw Failure.rejected }
++        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
++        var data = Data()
++        while let piece = try handle.read(upToCount: min(64 << 10, (1 << 20) + 1 - data.count)), !piece.isEmpty {
++            data.append(piece)
++            guard data.count <= 1 << 20 else { throw Failure.rejected }
++        }
++        guard fstat(fd, &post) == 0, pre.st_dev == post.st_dev, pre.st_ino == post.st_ino,
++              pre.st_mode == post.st_mode, pre.st_nlink == post.st_nlink,
++              pre.st_size == post.st_size, data.count == Int(pre.st_size),
++              pre.st_mtimespec.tv_sec == post.st_mtimespec.tv_sec, pre.st_mtimespec.tv_nsec == post.st_mtimespec.tv_nsec,
++              pre.st_ctimespec.tv_sec == post.st_ctimespec.tv_sec, pre.st_ctimespec.tv_nsec == post.st_ctimespec.tv_nsec
++        else { throw Failure.rejected }
++        let id = MarkdownAdmission.digest(data)
++        let key = MarkdownAdmission.digest(Data(token.uuidString.utf8))
++        let descriptorKey = MarkdownAdmission.digest(Data("\(pre.st_dev):\(pre.st_ino):\(pre.st_ctimespec.tv_sec):\(pre.st_ctimespec.tv_nsec)".utf8))
++        let proof = MarkdownStageProof(origin: .verifiedLocalFiles, stageKey: key, sourceKey: descriptorKey, catalogGeneration: generation)
++        let snapshot = MarkdownVerifiedSnapshot(bytes: data, archiveID: id, stableRegularTerminal: true, stageKey: key, sourceKey: descriptorKey)
++        guard MarkdownAdmission.evaluate(snapshot, proof: proof, canonicalName: id + ".md", liveGeneration: generation) == .admitted
++        else { throw Failure.rejected }
++        return Self(token: token, generation: generation, id: id, bytes: data)
++    }
++}
+--- /dev/null
++++ b/DuoReader/MarkdownSnapshotAdmission.swift
+@@ -0,0 +1,57 @@
++import Foundation
++import CryptoKit
++
++// The verified Files boundary and descriptor caller supply these facts.
++// This helper does not mint/verify provenance or touch filesystem paths.
++enum MarkdownStageOrigin: Equatable { case verifiedLocalFiles, share, systemOpen }
++struct MarkdownStageProof {
++    let origin: MarkdownStageOrigin
++    let stageKey: String
++    let sourceKey: String
++    let catalogGeneration: Int
++}
++struct MarkdownVerifiedSnapshot {
++    let bytes: Data
++    let archiveID: String
++    let stableRegularTerminal: Bool
++    let stageKey: String
++    let sourceKey: String
++}
++enum MarkdownAdmission: Equatable {
++    case admitted, wrongStage, staleGeneration, wrongCanonicalName, unverifiedTerminal
++    case invalidSize, digestMismatch, invalidUTF8, invalidText, emptyContent
++
++    static let maxBytes = 1 << 20
++    private static func digestShape(_ s: String) -> Bool {
++        let v = s.utf8
++        return v.count == 64 && v.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
++    }
++    static func digest(_ bytes: Data) -> String {
++        SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
++    }
++    static func evaluate(_ snapshot: MarkdownVerifiedSnapshot, proof: MarkdownStageProof?,
++                         canonicalName: String, liveGeneration: Int) -> Self {
++        guard let proof = proof, proof.origin == .verifiedLocalFiles,
++              digestShape(proof.stageKey), proof.stageKey == snapshot.stageKey,
++              digestShape(proof.sourceKey), proof.sourceKey == snapshot.sourceKey else { return .wrongStage }
++        guard proof.catalogGeneration >= 0, proof.catalogGeneration == liveGeneration else { return .staleGeneration }
++        guard digestShape(snapshot.archiveID), canonicalName == snapshot.archiveID + ".md" else { return .wrongCanonicalName }
++        guard snapshot.stableRegularTerminal else { return .unverifiedTerminal }
++        let bytes = snapshot.bytes
++        guard !bytes.isEmpty, bytes.count <= maxBytes else { return .invalidSize }
++        guard digest(bytes) == snapshot.archiveID else { return .digestMismatch }
++        // UTF-8 BOM is recognized only for the decoded view. The snapshot
++        // remains unchanged and the exact same BOM bytes must round-trip.
++        let bom: [UInt8] = [0xef, 0xbb, 0xbf]
++        let hasBOM = bytes.starts(with: bom)
++        let body = hasBOM ? Data(bytes.dropFirst(3)) : bytes
++        guard let text = String(data: body, encoding: .utf8) else { return .invalidUTF8 }
++        var roundTrip = hasBOM ? Data(bom) : Data()
++        roundTrip.append(contentsOf: text.utf8)
++        guard !text.utf8.contains(0), roundTrip == bytes else { return .invalidText }
++        guard text.unicodeScalars.contains(where: {
++            !CharacterSet.whitespacesAndNewlines.contains($0) && $0.value != 0xFEFF
++        }) else { return .emptyContent }
++        return .admitted
++    }
++}

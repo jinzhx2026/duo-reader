@@ -1,0 +1,53 @@
+--- a/MarkdownVolume.swift
++++ b/MarkdownVolume.swift
+@@ -37,11 +37,23 @@
+     @State private var data: Data?
+     @State private var content: MarkdownPreview.ViewData?
+     @State private var failure = false
++    @State private var loadedID: String?
++
++    private static func adaptiveKey(_ id: String) -> String {
++        "owned." + id + ".md-adaptive-v1"
++    }
+ 
+     private func show(_ mode: MarkdownPreview.Mode) {
+-        guard let data else { return }
+-        do { content = try MarkdownPreview.prepare(data, mode: mode); failure = false }
+-        catch { failure = true } // Preserve the prior readable view on adaptive bounds failure.
++        let id = volume.id
++        guard loadedID == id, let data else { return }
++        do {
++            let next = try MarkdownPreview.prepare(data, mode: mode)
++            content = next
++            UserDefaults.standard.set(mode == .adaptive, forKey: Self.adaptiveKey(id))
++            failure = false
++        } catch {
++            failure = true // No preference change; keep the prior readable view.
++        }
+     }
+ 
+     var body: some View {
+@@ -79,14 +91,21 @@
+         .padding(insets)
+         .background(Color(uiColor: .systemBackground))
+         .task(id: volume.id) {
+-            data = nil; content = nil; failure = false
++            loadedID = nil; data = nil; content = nil; failure = false
+             do {
+                 let url = store.url(volume)
+                 let id = volume.id
+                 let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
+                 try Task.checkCancellation()
++                guard id == volume.id else { return }
++                let source = try MarkdownPreview.prepare(bytes, mode: .source)
++                let prefersAdaptive = UserDefaults.standard.object(forKey: Self.adaptiveKey(id)) as? Bool == true
++                let initial = prefersAdaptive
++                    ? (try? MarkdownPreview.prepare(bytes, mode: .adaptive)) ?? source
++                    : source
+                 data = bytes
+-                show(.source)
++                content = initial
++                loadedID = id
+             } catch is CancellationError {
+                 return
+             } catch { failure = true }
