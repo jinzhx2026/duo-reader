@@ -54,13 +54,24 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           xcodegen generate
-          xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+          xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG SHELF76"
       - name: Natural opening on closed Duo
         run: |
           set -euo pipefail
           plans=(build/Build/Products/*.xctestrun)
-          test "${#plans[@]}" = 1 && test -f "${plans[0]}"
-          python3 -u ci/record_shelf76.py xcodebuild test-without-building -xctestrun "${plans[0]}" -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -resultBundlePath opening.xcresult -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen
+          test "${#plans[@]}" = 1
+          test -s "${plans[0]}"
+          args=(xcodebuild test-without-building -xctestrun "${plans[0]}" -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen)
+          shasum -a 256 "${plans[0]}" > plan.sha256
+          "${args[@]}" -enumerate-tests -test-enumeration-style flat -test-enumeration-format json -test-enumeration-output-path "$PWD/enumerated.json"
+          python3 ci/paper_case.py enumerate
+          shasum -a 256 -c plan.sha256
+          python3 -u ci/record_shelf76.py "${args[@]}" -resultBundlePath opening.xcresult
+          test -s citation-proof/02-book.mp4
+          test -s citation-proof/opening-events.tsv
+          xcrun xcresulttool get test-results summary --path opening.xcresult > summary.json
+          xcrun xcresulttool get test-results tests --path opening.xcresult > cases.json
+          python3 ci/paper_case.py result
           cat citation-proof/opening-events.tsv
           cat citation-proof/clips.jsonl
       - name: Independently decode original video in presentation order
@@ -89,7 +100,7 @@ jobs:
           print("RAW_DECODE frames", n, "lastPTS", last, "maxGap", gap, "duration", asset.duration.seconds, "audioTracks", asset.tracks(withMediaType: .audio).count)
           SWIFT
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('citation-proof/**', 'opening.xcresult/**') != ''
+        if: always() && hashFiles('enumerated.json', 'citation-proof/**', 'opening.xcresult/**') != ''
         with:
           name: duo-natural-open-${{ github.run_attempt }}
           compression-level: 0
@@ -98,4 +109,8 @@ jobs:
             citation-proof/clips.jsonl
             citation-proof/opening-events.tsv
             citation-proof/*.log
+            enumerated.json
+            cases.json
+            summary.json
+            plan.sha256
             opening.xcresult
