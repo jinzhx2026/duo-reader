@@ -77,7 +77,9 @@ def patch(src):
     }
 """)
     before("            self.reply?(range, nil)", "            A04Trace.shared.callback(.range, utterance, self.traceSpeaker)")
-    before("            self.reply?(nil, nil)", "            A04Trace.shared.callback(.finished, utterance, self.traceSpeaker)")
+    after("    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {", "        A04Trace.shared.callback(.didCancel, utterance, traceSpeaker)")
+    before("            action(nil, error)", "            A04Trace.shared.callback(error == nil ? .finished : .reset, utterance, self.traceSpeaker)")
+
     before("    private let catalogLock = NSLock()", "    private var interruptedOnce = false")
     after("            self.reply?(range, nil)", """
             if !self.interruptedOnce {
@@ -85,11 +87,8 @@ def patch(src):
                 let accepted = synthesizer.stopSpeaking(at: .immediate)
                 A04Trace.shared.callback(accepted ? .stopAccepted : .stopRejected, utterance, self.traceSpeaker)
             }""")
-    before("    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish", """
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        A04Trace.shared.callback(.didCancel, utterance, traceSpeaker)
-    }
-""")
+    sub("                Button { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {",
+        "                Button { A04Trace.shared.log(.retryTap, 0); voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {")
     return src
 
 def install(inject):
@@ -201,3 +200,18 @@ if __name__ == "__main__":
         kinds = [e["stage"] for e in events]
         if kinds.count("tap") != 1 or not {"entry", "request", "close"} <= set(kinds):
             raise SystemExit("A04 incomplete entry/close observation")
+
+    if sys.argv[3:4] == ["0"]:
+        def ids(stage):
+            return [e["generation"] for e in events if e["stage"] == stage]
+        submitted = ids("submitted")
+        require(len(submitted) == 2 and len(set(submitted)) == 2)
+        first, second = submitted
+        for stage in ["request", "didStart", "range"]:
+            require(ids(stage) == submitted)
+        require(ids("stopAccepted") == [first] and ids("reset") == [first])
+        require(first in ids("didCancel") and first not in ids("finished"))
+        require(kinds.count("retryTap") == 1 and kinds.index("reset") < kinds.index("retryTap"))
+        require([e["generation"] for e in events[kinds.index("retryTap"):] if e["stage"] == "request"] == [second])
+        require(kinds.count("close") == 1 and not ids("stopRejected") and not ids("timeout"))
+        print("CANCEL_UI PASS independent generation and explicit retry")

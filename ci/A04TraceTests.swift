@@ -43,10 +43,11 @@ final class A04TraceTests: XCTestCase {
             print("CANCEL_UI reset=\(reset) stuck=\(stuck)")
             XCTAssertEqual(line.label, original)
             XCTAssertTrue((position.value as? String)?.hasPrefix("第 3 页，") == true)
+            XCTAssertEqual(play.label, "朗读")
             if reset && play.label == "朗读" {
                 tap("lamp-play")
                 XCTAssertTrue(play.wait(for: \.label, toEqual: "暂停", timeout: 12))
-                RunLoop.current.run(until: Date().addingTimeInterval(4))
+                RunLoop.current.run(until: Date().addingTimeInterval(6))
                 XCTAssertEqual(line.label, original)
             }
             tap("lamp-close")
