@@ -1,0 +1,108 @@
+--- a/MarkdownVolume.swift
++++ b/MarkdownVolume.swift
+@@ -37,36 +37,42 @@
+     @State private var data: Data?
+     @State private var content: MarkdownPreview.ViewData?
+     @State private var failure = false
+-    @State private var loadedID: String?
++    @State private var request: MarkdownReaderRequest?
++    @State private var loaded: MarkdownReaderRequest?
+ 
+-    private static func adaptiveKey(_ id: String) -> String {
+-        "owned." + id + ".md-adaptive-v1"
++    private func isCurrent(_ candidate: MarkdownReaderRequest?, cancelled: Bool = false) -> Bool {
++        MarkdownReaderRequest.admits(candidate, current: request, activeID: volume.id, cancelled: cancelled)
+     }
+ 
+-    private func show(_ mode: MarkdownPreview.Mode) {
+-        let id = volume.id
+-        guard loadedID == id, let data else { return }
++    private func show(_ mode: MarkdownPreview.Mode, request candidate: MarkdownReaderRequest?) {
++        guard isCurrent(candidate), loaded == candidate else { return }
+         do {
+-            let next = try MarkdownPreview.prepare(data, mode: mode)
+-            content = next
+-            UserDefaults.standard.set(mode == .adaptive, forKey: Self.adaptiveKey(id))
++            guard let next = try MarkdownReaderModeDecision.choose(mode, bytes: data,
++                loadedID: loaded?.bookID, activeID: volume.id, cancelled: false) else { return }
++            content = next.content
++            UserDefaults.standard.set(next.adaptive, forKey: next.key)
+             failure = false
+         } catch {
+-            failure = true // No preference change; keep the prior readable view.
++            failure = true // Preserve the prior readable view; no preference effect.
+         }
+     }
+ 
+     var body: some View {
+-        VStack(spacing: 8) {
++        let shown = request
++        return VStack(spacing: 8) {
+             HStack {
+-                Button("书架", action: close).accessibilityIdentifier("owned-close")
++                Button("书架") {
++                    guard isCurrent(shown) else { return }
++                    request = nil; loaded = nil; data = nil; content = nil; failure = false
++                    close()
++                }.accessibilityIdentifier("owned-close")
+                 Spacer()
+-                Button("原文源码") { show(.source) }.accessibilityIdentifier("md-source")
+-                Button("自适应排版") { show(.adaptive) }.accessibilityIdentifier("md-adaptive")
++                Button("原文源码") { show(.source, request: shown) }.accessibilityIdentifier("md-source")
++                Button("自适应排版") { show(.adaptive, request: shown) }.accessibilityIdentifier("md-adaptive")
+             }
+             .buttonStyle(.bordered)
+-            if failure { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
+-            if let content {
++            if failure && isCurrent(shown) { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
++            if let content, isCurrent(shown), loaded == shown {
+                 switch content {
+                 case .source(let literal):
+                     ScrollView([.horizontal, .vertical]) {
+@@ -86,29 +92,35 @@
+                         }
+                     }.accessibilityIdentifier("md-adaptive-content")
+                 }
+-            } else if !failure { ProgressView() }
++            } else if !(failure && isCurrent(shown)) { ProgressView() }
+         }
+         .padding(insets)
+         .background(Color(uiColor: .systemBackground))
+         .task(id: volume.id) {
+-            loadedID = nil; data = nil; content = nil; failure = false
++            let id = volume.id
++            guard !Task.isCancelled else { return }
++            let pending = MarkdownReaderRequest(bookID: id, token: UUID())
++            request = pending
++            loaded = nil; data = nil; content = nil; failure = false
+             do {
+                 let url = store.url(volume)
+-                let id = volume.id
+                 let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
+                 try Task.checkCancellation()
+-                guard id == volume.id else { return }
+-                let source = try MarkdownPreview.prepare(bytes, mode: .source)
+-                let prefersAdaptive = UserDefaults.standard.object(forKey: Self.adaptiveKey(id)) as? Bool == true
+-                let initial = prefersAdaptive
+-                    ? (try? MarkdownPreview.prepare(bytes, mode: .adaptive)) ?? source
+-                    : source
++                guard isCurrent(pending, cancelled: Task.isCancelled) else { return }
++                let key = MarkdownReaderModeDecision.preferenceKey(id)
++                let preference = UserDefaults.standard.object(forKey: key) as? Bool
++                guard let initial = try MarkdownReaderModeDecision.initial(bytes: bytes,
++                    completedID: id, activeID: volume.id, cancelled: Task.isCancelled,
++                    preference: preference) else { return }
+                 data = bytes
+                 content = initial
+-                loadedID = id
++                loaded = pending
+             } catch is CancellationError {
+                 return
+-            } catch { failure = true }
++            } catch {
++                guard isCurrent(pending, cancelled: Task.isCancelled) else { return }
++                failure = true
++            }
+         }
+     }
+ }

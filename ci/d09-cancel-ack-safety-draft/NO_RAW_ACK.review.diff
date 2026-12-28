@@ -1,0 +1,61 @@
+--- a/FilesNonemptyCancelTests.swift
++++ b/FilesNonemptyCancelTests.swift
+@@ -47,7 +47,7 @@
+                 if tab.exists && tab.isHittable { tap(tab, stage + "-browse-tab") }
+                 else if browse.exists && browse.isHittable { tap(browse, stage + "-browse") }
+                 else {
+-                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++                    print("D09 NONEMPTY CANCEL BLOCKED SYSTEM_PICKER_CONTROLS")
+                     XCTFail(stage + "-system-picker controls inaccessible")
+                     return
+                 }
+@@ -108,7 +108,7 @@
+             if fileExists {
+                 let matches = items.count
+                 if matches != 1 {
+-                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++                    print("D09 NONEMPTY CANCEL BLOCKED SYSTEM_PICKER_DOCUMENT_AMBIGUOUS")
+                     XCTFail(stage + "-duplicate-document: " + String(matches))
+                     return false
+                 }
+@@ -162,7 +162,7 @@
+             }
+             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+         } while ProcessInfo.processInfo.systemUptime < min(deadline, hardDeadline)
+-        print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++        print("D09 NONEMPTY CANCEL BLOCKED SYSTEM_PICKER_FILE_TIMEOUT")
+         print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began,
+               "local-navigation", lastRootNavigation, "browse-navigation", lastBrowseNavigation,
+               "exact-file", lastFileExists, "entered-location", enteredLocation)
+@@ -198,14 +198,20 @@
+             let payload = try JSONSerialization.data(withJSONObject: [
+                 "stage": stage, "nonce": nonce, "epoch": Date().timeIntervalSince1970
+             ], options: [.sortedKeys])
++            let ack = request.appendingPathExtension("ack")
++            guard !FileManager.default.fileExists(atPath: ack.path) else {
++                throw NSError(domain: "D09NonemptyState", code: 2)
++            }
+             try payload.write(to: request, options: [.withoutOverwriting])
+-            let ack = request.appendingPathExtension("ack")
+             let limit = ProcessInfo.processInfo.systemUptime + 75
+             while !FileManager.default.fileExists(atPath: ack.path) {
+                 if ProcessInfo.processInfo.systemUptime > limit { throw NSError(domain: "D09NonemptyState", code: 1) }
+                 RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+             }
+-            XCTAssertEqual(try Data(contentsOf: ack), Data(nonce.utf8), "Exact checkpoint acknowledgment")
++            let observed = try Data(contentsOf: ack)
++            guard observed == Data(nonce.utf8), ProcessInfo.processInfo.systemUptime <= limit else {
++                throw NSError(domain: "D09NonemptyState", code: 3)
++            }
+             mark(stage)
+         }
+         XCUIDevice.shared.orientation = .portrait
+@@ -284,7 +290,7 @@
+                 format: "label IN %@ OR identifier IN %@", labels as NSArray, labels as NSArray))
+             let close = dismiss.firstMatch
+             if !close.waitForExistence(timeout: 35) {
+-                print("D09 cancellation hierarchy", String(reader.debugDescription.prefix(18_000)))
++                print("D09 NONEMPTY CANCEL BLOCKED CANCEL_CONTROL")
+                 XCTFail("cancel-control-inaccessible")
+                 return
+             }

@@ -1,0 +1,3 @@
+# Dormant Markdown request isolation test
+
+Exact combined review patch and Apple fixture. Neither predecessor patch stack applied. The combined patch is review-only against b59a0e682423, not applied to the product. The immutable original (including BOM), original-by-default and per-book preferences remain unchanged. Only current book plus exact UUID and noncancelled success may publish; failure/close and stale A→B→A are independently tested. The Apple fixture is intentionally App-free; a green run does not accept SwiftUI, document import, real Files, or any simulator. Renderer needs the exact previously successful workflow template from d6656e4e, exact frozen parent/tree, one sole new workflow delta and a detached shallow-history replay before launch.
