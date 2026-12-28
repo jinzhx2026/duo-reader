@@ -1,0 +1,112 @@
+name: Exact standalone DOCX XCTest layered admission V1
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-formal-xctest-layered-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '508edc0068e8db6e8162fa4e860a031818e2b64e' &&
+      github.event.head_commit.message == 'Diagnose exact standalone DOCX XCTest admission layers [duo-docx-formal-xctest-layered-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - name: Exact no-sign no-upload standalone source and five diagnostic layers
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "DOCX LAYERED %s BLOCKED\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          runner_temp="$(cd "${RUNNER_TEMP:?}" && pwd -P)"
+          work="$(mktemp -d "$runner_temp/docx-xctest-layered.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/tmp"
+          export TMPDIR="$work/tmp"
+          cd "$work/repo"
+          git init -q
+          python3 -I -B - "$GITHUB_SHA" <<'FETCH'
+          import os,signal,subprocess as sp,sys
+          p=sp.Popen(['git','-c','credential.helper=','fetch','-q','--no-tags','--depth=1024','https://github.com/jinzhx2026/duo-reader.git',sys.argv[1]],stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+          try: r=p.wait(timeout=90)
+          except sp.TimeoutExpired:
+              os.killpg(p.pid,signal.SIGKILL);p.wait(timeout=5);raise SystemExit(1)
+          raise SystemExit(r)
+          FETCH
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "508edc0068e8db6e8162fa4e860a031818e2b64e"
+          test "$(git show -s --format=%B HEAD)" = 'Diagnose exact standalone DOCX XCTest admission layers [duo-docx-formal-xctest-layered-v1]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-docx-formal-xctest-layered-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-docx-formal-xctest-layered-v1.yml | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          test "$(git rev-parse HEAD:ci)" = "b4ae259ff98c89f40abf53f883d04e7eaf2820ed"
+          git cat-file -e 1cede001a6f0767e31b81f4980e47b206ff31c60^{commit}
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "754"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          git cat-file -e fd7b53177203bb41444d5c0438a93a1f247d69e1^{commit}
+          git merge-base --is-ancestor fd7b53177203bb41444d5c0438a93a1f247d69e1 HEAD
+          test "$(git rev-list --count fd7b53177203bb41444d5c0438a93a1f247d69e1..HEAD)" = "9"
+          test "$(git rev-parse fd7b53177203bb41444d5c0438a93a1f247d69e1^{tree})" = "ae56f5cce273b97fe30d1e663f2ca442ace526a7"
+          git cat-file -e 35067e60c03c5f4ccfb4131a9ea16894f969ff87^{commit}
+          git merge-base --is-ancestor 35067e60c03c5f4ccfb4131a9ea16894f969ff87 HEAD
+          test "$(git rev-list --count 35067e60c03c5f4ccfb4131a9ea16894f969ff87..HEAD)" = "10"
+          test "$(git rev-parse 35067e60c03c5f4ccfb4131a9ea16894f969ff87^{tree})" = "3997e47f720e9f00a0cc63e7f7efc4409f8d0599"
+          git cat-file -e acb5fff4ac4aec6ff55da442046690c7e52bf599^{commit}
+          git merge-base --is-ancestor acb5fff4ac4aec6ff55da442046690c7e52bf599 HEAD
+          test "$(git rev-list --count acb5fff4ac4aec6ff55da442046690c7e52bf599..HEAD)" = "142"
+          test "$(git rev-parse acb5fff4ac4aec6ff55da442046690c7e52bf599^{tree})" = "e9da0a5b822f50a66760c8b003569006af2b56e8"
+          git cat-file -e 8fe7590adc0fdedff1262916dce9e0383658c656^{commit}
+          git merge-base --is-ancestor 8fe7590adc0fdedff1262916dce9e0383658c656 HEAD
+          test "$(git rev-list --count 8fe7590adc0fdedff1262916dce9e0383658c656..HEAD)" = "220"
+          test "$(git rev-parse 8fe7590adc0fdedff1262916dce9e0383658c656^{tree})" = "6347e90362c23739736b94400430a459b7a144ba"
+          git cat-file -e 4aa692301e70d4169c569963324a4852dd2e34fd^{commit}
+          git merge-base --is-ancestor 4aa692301e70d4169c569963324a4852dd2e34fd HEAD
+          test "$(git rev-list --count 4aa692301e70d4169c569963324a4852dd2e34fd..HEAD)" = "241"
+          test "$(git rev-parse 4aa692301e70d4169c569963324a4852dd2e34fd^{tree})" = "95c464d567cd9917415ed23f172c9fe2fd125be4"
+          git cat-file -e 9fa185f46f262776da22faec6cbe62d9a0375069^{commit}
+          git merge-base --is-ancestor 9fa185f46f262776da22faec6cbe62d9a0375069 HEAD
+          test "$(git rev-list --count 9fa185f46f262776da22faec6cbe62d9a0375069..HEAD)" = "468"
+          test "$(git rev-parse 9fa185f46f262776da22faec6cbe62d9a0375069^{tree})" = "c43b62f38400ceef5674100239debd16bee65011"
+          git cat-file -e 4f61b74c1a2007704b92fcc0c60e0e29fc97619a^{commit}
+          git merge-base --is-ancestor 4f61b74c1a2007704b92fcc0c60e0e29fc97619a HEAD
+          test "$(git rev-list --count 4f61b74c1a2007704b92fcc0c60e0e29fc97619a..HEAD)" = "653"
+          test "$(git rev-parse 4f61b74c1a2007704b92fcc0c60e0e29fc97619a^{tree})" = "2a32ec7392d53eedaabf1041d0f5aa0e8e380ff5"
+          git cat-file -e ce805f46507af6646e6ccf76524ef0eacd1245c8^{commit}
+          git merge-base --is-ancestor ce805f46507af6646e6ccf76524ef0eacd1245c8 HEAD
+          test "$(git rev-list --count ce805f46507af6646e6ccf76524ef0eacd1245c8..HEAD)" = "6"
+          test "$(git rev-parse ce805f46507af6646e6ccf76524ef0eacd1245c8^{tree})" = "214959e01b66c657033c5d0c12595de051e2bf40"
+          git ls-tree -r HEAD -- ci/docx-formal-xctest-layered-draft | cmp - <(git ls-tree -r ce805f46507af6646e6ccf76524ef0eacd1245c8 -- ci/docx-formal-xctest-layered-draft)
+          cat > "$work/inputs" <<'PINS'
+          28b0dfdf472a04954ced300f52ad132740ad60cba4f411d2970b50c819e8fc92  .github/workflows/duo-docx-anchor-joint-restore-d09.yml
+          34d5bd6a91fdba6c5e9c9bed201edc35c76adbaeac0413a11bb07d961592daf4  .github/workflows/duo-docx-formal-sdk-typecheck-v5.yml
+          5c3ab7f5f2bb8bec8bc41b70a9281c61541562c96f8a1e65b67b71c6e1e40c73  ci/docx-formal-baseline-verification-draft/hosted_scope.py
+          89bfd7fff8b9771700ceef7713131e29bbc1e02bed4520f3eddf870b587f7dee  ci/docx-formal-xctest-layered-draft/README.md
+          6e70e8aab337ac113bbb1d59ba1bd600f16f5a04e3362d3f6971259140f4e063  ci/docx-formal-xctest-layered-draft/probe.py
+          056c279e71fbe456c1dfc6a68da44c85a7c4321f3a31a83a75cf7eeebec90a44  ci/docx-formal-xctest-layered-draft/test_probe.py
+          09c0d37edec5b9a8425c490e428c8a121ee061d0754021f6d7ad909b81fdae39  ci/docx-formal-xctest-layered-outer-draft/README.md
+          67494cbdb955bb5986e6092f75c6570084ed0f62c69bcea5f7af1dc531536dd8  ci/docx-formal-xctest-layered-outer-draft/execute.py
+          2138ba0e18ca1a0e496a5ce0ad6857c8f767b7eb08a35051bc768ba2ecc7c4b1  ci/docx-formal-xctest-layered-outer-draft/generate.py
+          8ad430dc3048a5406d0f09cbb8b7acd369cbe396ac9e0b1656253eb5658e881e  ci/docx-formal-xctest-layered-outer-draft/test_generate.py
+          9adc991d3d3691675c7815f69a936ec899c5d732b556507b3ebb4730c42e311b  ci/duo-pose-afterboot-retry-draft/run.py
+          1d5584fab03a652357846b68fff469b62c42a4724e19c3591b6f5c2b5357050f  ci/exact-uuid-cleanup-v2-draft/cleanup.py
+          PINS
+          shasum -a 256 -c "$work/inputs"
+          python3 -I -B ci/docx-formal-xctest-layered-outer-draft/execute.py --source "$PWD" >&3
+          test -z "$(git status --porcelain --untracked-files=all)"
+          phase=LAYERS
+          python3 -I -B ci/docx-formal-xctest-layered-outer-draft/execute.py --layers "$PWD" >&3
