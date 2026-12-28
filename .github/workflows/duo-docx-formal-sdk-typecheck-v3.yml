@@ -1,0 +1,108 @@
+name: Long DOCX exact hosted source canonical iOS SDK and XCTest framework typecheck
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-docx-formal-sdk-typecheck-v3.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'a7f5e8c3aba337e6948927a34b5a32b79e26cddc' &&
+      github.event.head_commit.message == 'Check parallel Duo 27.3 Metal and DOCX XCTest compiler admission [duo-two-standard-mac-prechecks-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - name: Exact formal source and standalone XCTest SDK only
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          phase=SOURCE
+          trap 'printf "DOCX SDK TYPECHECK %s BLOCKED\n" "$phase" >&3' ERR
+          work=$(mktemp -d "${RUNNER_TEMP:?}/docx-sdk-typecheck.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/modcache"
+          cd "$work/repo"
+          git init -q
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA" >"$work/quiet" 2>&1
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD >>"$work/quiet" 2>&1
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" -eq 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%B HEAD)" = 'Check parallel Duo 27.3 Metal and DOCX XCTest compiler admission [duo-two-standard-mac-prechecks-v1]'
+          test "$(git show -s --format=%P HEAD)" = a7f5e8c3aba337e6948927a34b5a32b79e26cddc
+          test "$(git rev-parse HEAD~1^{tree})" = 4ac59a1afb16134e5f8c2569887ee5ad35546d75
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s\n' '.github/workflows/duo-docx-formal-sdk-typecheck-v3.yml' '.github/workflows/duo-p0-metal-simulator-compiler-admission-v1.yml')"
+          test "$(git ls-tree HEAD -- .github/workflows/duo-docx-formal-sdk-typecheck-v3.yml | cut -d' ' -f1)" = 100644
+          test "$(git rev-parse HEAD~710)" = 1cede001a6f0767e31b81f4980e47b206ff31c60
+          test "$(git rev-parse HEAD~710^{tree})" = bee549ee1df1ceaa7c6ca7d27088e8b2815ab907
+          test "$(git rev-parse HEAD~197)" = 4aa692301e70d4169c569963324a4852dd2e34fd
+          test "$(git rev-parse HEAD~197^{tree})" = 95c464d567cd9917415ed23f172c9fe2fd125be4
+          test "$(git rev-parse HEAD~176)" = 8fe7590adc0fdedff1262916dce9e0383658c656
+          test "$(git rev-parse HEAD~176^{tree})" = 6347e90362c23739736b94400430a459b7a144ba
+          test "$(git rev-parse HEAD~98)" = acb5fff4ac4aec6ff55da442046690c7e52bf599
+          test "$(git rev-parse HEAD~98^{tree})" = e9da0a5b822f50a66760c8b003569006af2b56e8
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          printf '%s\n' '5c3ab7f5f2bb8bec8bc41b70a9281c61541562c96f8a1e65b67b71c6e1e40c73  ci/docx-formal-baseline-verification-draft/hosted_scope.py' | shasum -a 256 -c >"$work/quiet"
+          python3 -I -B - "$work/DOCXFormalBaselineRestoreTests.swift" >"$work/quiet" 2>&1 <<'PY'
+          import hashlib,sys,types
+          from pathlib import Path
+          p=Path("ci/docx-formal-baseline-verification-draft/hosted_scope.py")
+          raw=p.read_bytes()
+          if raw.count(b"import yaml\n")!=1:
+              raise ValueError("unexpected formal preparer")
+          # Only invoke the exact pure byte generator; no manifest evaluation.
+          # Formal manifest and other product blobs are anchored above.
+          module=types.ModuleType("hosted_exact_docx_sdk")
+          module.__file__=str(p.resolve())
+          exec(compile(raw.replace(b"import yaml\n",b"",1),str(p),"exec"),module.__dict__)
+          swift=module.candidate(Path.cwd())
+          if hashlib.sha256(swift).hexdigest()!="419fe20bf1651dc3f2d8ff022109ba6f9f516a1b41c9c73a6534078376ac79d1":
+              raise ValueError("exact generated XCTest changed")
+          if [x for x in swift.splitlines() if x.startswith(b"import ")]!=[b"import XCTest"]:
+              raise ValueError("unexpected test dependency")
+          with Path(sys.argv[1]).open("xb") as f: f.write(swift)
+          PY
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf '%s\n' 'DOCX SDK TYPECHECK SOURCE VERIFIED' >&3
+          phase=SDK
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test -z "${RUNNER_DEBUG:-}"
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          test "$(xcodebuild -version)" = "$(printf 'Xcode 27.3\nBuild version 27C47')"
+          test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = 27.3
+          printf '%s\n' 'DOCX SDK TYPECHECK EXACT VERSION VERIFIED' >&3
+          phase=SDK_BINDING
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          case "$sdk" in /*) ;; *) false ;; esac
+          own_developer=$(cd "$DEVELOPER_DIR" && pwd -P)
+          own_sdk_root=$(cd "$own_developer/Platforms/iPhoneSimulator.platform/Developer/SDKs" && pwd -P)
+          case "$own_sdk_root" in "$own_developer"/*) ;; *) false ;; esac
+          expected=$(cd "$own_sdk_root/iPhoneSimulator.sdk" && pwd -P)
+          actual=$(cd "$sdk" && pwd -P)
+          test "${expected%/*}" = "$own_sdk_root"
+          test "$actual" = "$expected"
+          sdk="$actual"
+          export DEVELOPER_DIR="$own_developer"
+          phase=XCTEST_FRAMEWORK
+          frameworks=$(cd "$own_developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks" && pwd -P)
+          case "$frameworks" in "$own_developer"/*) ;; *) false ;; esac
+          xctest=$(unset CDPATH; cd -P -- "$frameworks/XCTest.framework" && pwd -P)
+          test "$xctest" = "$frameworks/XCTest.framework"
+          printf '%s\n' 'DOCX SDK TYPECHECK EXACT SDK VERIFIED' >&3
+          phase=XCTEST
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -target arm64-apple-ios27.3-simulator -sdk "$sdk" -F "$frameworks" -module-cache-path "$work/modcache" -typecheck "$work/DOCXFormalBaselineRestoreTests.swift" >"$work/quiet" 2>&1
+          printf '%s\n' 'DOCX SDK TYPECHECK PASSED; APP AND SIMULATOR NOT RUN' >&3

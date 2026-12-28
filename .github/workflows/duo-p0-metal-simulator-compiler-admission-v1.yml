@@ -1,0 +1,107 @@
+name: Duo 27.3 Metal compiler admission
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-p0-metal-simulator-compiler-admission-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  metal:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'a7f5e8c3aba337e6948927a34b5a32b79e26cddc' && github.event.head_commit.message == 'Check parallel Duo 27.3 Metal and DOCX XCTest compiler admission [duo-two-standard-mac-prechecks-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - name: Verify exact source and compile and link one synthetic simulator shader
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          stage=source
+          trap 'printf "DUO_METAL_ADMISSION %s=blocked\n" "$stage" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          root=$(mktemp -d "${RUNNER_TEMP:?}/duo-metal-admission.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$root"' EXIT
+          mkdir "$root/source" "$root/probe"
+          git -C "$root/source" init -q
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -C "$root/source" -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -C "$root/source" checkout -q --detach FETCH_HEAD
+          cd "$root/source"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 'a7f5e8c3aba337e6948927a34b5a32b79e26cddc'
+          test "$(git rev-parse HEAD^^{tree})" = '4ac59a1afb16134e5f8c2569887ee5ad35546d75'
+          test "$(git show -s --format=%B HEAD)" = 'Check parallel Duo 27.3 Metal and DOCX XCTest compiler admission [duo-two-standard-mac-prechecks-v1]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s\n' '.github/workflows/duo-docx-formal-sdk-typecheck-v3.yml' '.github/workflows/duo-p0-metal-simulator-compiler-admission-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-p0-metal-simulator-compiler-admission-v1.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-parse 'de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree}')" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          printf 'DUO_METAL_ADMISSION source=pass\n' >&3
+          stage=probe
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          cd "$root/probe"
+          exec 4>&3
+          python3 -I -B - >&4 <<'PY'
+          import os, pathlib, platform, re, subprocess, sys, time
+          dev = pathlib.Path('/Applications/Xcode_27.3.app/Contents/Developer')
+          work = pathlib.Path.cwd()
+          end = time.monotonic() + 230
+          state = 'host'
+          try:
+              if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
+                  raise ValueError
+              env = {'PATH':'/usr/bin:/bin', 'HOME':os.environ['HOME'],
+                     'LANG':'en_US.UTF-8', 'DEVELOPER_DIR':str(dev)}
+              def call(args, ceiling):
+                  remaining = end - time.monotonic()
+                  if remaining < 1:
+                      raise TimeoutError
+                  p = subprocess.run(args, check=True, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, cwd=work, env=env,
+                                     timeout=min(ceiling, remaining))
+                  if len(p.stdout) > 65536 or len(p.stderr) > 65536:
+                      raise ValueError
+                  return p.stdout.strip(), p.stderr.strip()
+              state = 'xcode'
+              xb = dev / 'usr/bin/xcodebuild'
+              if call([str(xb), '-version'], 25)[0] != b'Xcode 27.3\nBuild version 27C47':
+                  raise ValueError
+              state = 'sdk'
+              xr = ['/usr/bin/xcrun', '--sdk', 'iphonesimulator']
+              if call(xr + ['--show-sdk-version'], 25)[0] != b'27.3':
+                  raise ValueError
+              sdk = pathlib.Path(os.fsdecode(call(xr + ['--show-sdk-path'], 25)[0])).resolve(strict=True)
+              sdks = (dev / 'Platforms/iPhoneSimulator.platform/Developer/SDKs').resolve(strict=True)
+              if sdk.parent != sdks or sdk != (sdks / 'iPhoneSimulator.sdk').resolve(strict=True):
+                  raise ValueError
+              print('DUO_METAL_ADMISSION xcode_sdk=exact', flush=True)
+              state = 'metal-version'
+              v = call(xr + ['metal', '--version'], 35)
+              if not any(re.fullmatch(rb'Apple (?:metal|LLVM) version [0-9][^\r\n]*', l.strip(), re.I)
+                         for l in b'\n'.join(v).splitlines()):
+                  raise ValueError
+              shader = work / 'probe.metal'
+              shader.write_bytes(b'#include <metal_stdlib>\nusing namespace metal;\nkernel void probe(device uint *v [[buffer(0)]]) { v[0]=1u; }\n')
+              state = 'metal-compile'
+              call(xr + ['metal', '-c', '-target', 'air64-apple-ios27.3-simulator',
+                         str(shader), '-o', str(work / 'probe.air')], 50)
+              state = 'metal-link'
+              artifact = work / 'probe.metallib'
+              call(xr + ['metallib', str(work / 'probe.air'), '-o', str(artifact)], 50)
+              if artifact.is_symlink() or not artifact.is_file() or not 0 < artifact.stat().st_size <= 1048576:
+                  raise ValueError
+              print('DUO_METAL_ADMISSION compile_link=pass app_simulator=not_run', flush=True)
+          except Exception:
+              print('DUO_METAL_ADMISSION ' + state + '=blocked', flush=True)
+              sys.exit(1)
+          PY
