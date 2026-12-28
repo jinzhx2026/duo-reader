@@ -1,0 +1,25 @@
+--- a/DuoReaderUITests/EPUBFontAnchorTests.swift
++++ b/DuoReaderUITests/EPUBFontAnchorTests.swift
+@@ -402,6 +402,22 @@
+         RunLoop.current.run(until: Date().addingTimeInterval(3))
+         XCTAssertTrue(settledTarget(interiorTail: false), "Actual final paragraph still settled without scroll")
+         mark("epub-font-readback-22-paragraph-only")
++        tap(reader.buttons["owned-tools"], "epub-font-tools-restore")
++        ready(settings, "epub-font-restore-settings")
++        tap(settings, "epub-font-open-restore-settings")
++        XCTAssertTrue(reader.staticTexts["desk-title"].waitForExistence(timeout: 15))
++        let larger = reader.buttons["desk-font"]
++        ready(larger, "epub-font-restore-ready")
++        XCTAssertEqual(larger.label, "放大字号")
++        XCTAssertEqual(larger.value as? String, "22")
++        XCTAssertTrue(larger.isHittable && larger.isEnabled)
++        tap(larger, "epub-font-increase-once")
++        XCTAssertEqual(larger.value as? String, "24")
++        tap(reader.buttons["appearance-done"], "epub-font-restore-dismiss")
++        XCTAssertTrue(settledTarget(interiorTail: false), "Same actual paragraph after restoring 24 without scroll")
++        RunLoop.current.run(until: Date().addingTimeInterval(3))
++        XCTAssertTrue(settledTarget(interiorTail: false), "Actual restored paragraph still settled without scroll")
++        mark("epub-font-restored-24-paragraph-only")
+         try signal("02-import", "end")
+     }
+ }

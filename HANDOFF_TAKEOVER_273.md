@@ -1316,3 +1316,7 @@ EPUB 第 8 段已从未改动的合成原件确认：跨章节后还有 8 段真
 **2026-12-28 10:02（UTC+8）主辅线接续。** 采纳 10:00 独立简报：主线优先取得一次真实 27.3 通用模拟器目标的签名编译和产物核验，再用实测分段耗时重估同机原片流程。[源码审计](https://github.com/jinzhx2026/duo-reader/commit/038812906e27324b95b3b35eeb1ffa9abcb3876a)的约 125 分钟是保守上限推算，不是计时结果；不能把此前 120 分钟预算当作可用证明。签名编译的[发送与接收草案](https://github.com/jinzhx2026/duo-reader/commit/47e6c9010b28607cfbc0658c33bac1b8da0b9458)仅用于前置，不能替代真实启动、原生折展、仅封面原片、清理与独立目检。没有确证容量、时限与原片接收时，不启动完整任务。
 
 辅线：EPUB 第 8 段当前原生草案用普通 iPhone 17，只验归架重开；首句完整可读须复看原片，不能凭露出 20 pt。字号重排后保同句、真实 Duo 折展、长 DOCX 同段异句分别验。[位置索引](https://github.com/jinzhx2026/duo-reader/commit/884823e724411ba234260afd6239a97822f36786)的小数行错指只在合成 SQLite 复现，不算用户回归；候选尚未合入。
+
+**2026-12-28 12:07（UTC+8）同一句与并行续申请。** 已对照 12:00 独立简报，补存 [EPUB 24→22→24 生成测试草案](ci/epub-font-restore-review-draft/README.md)；在隔离环境从精确源重新生成，源码测试 2/2 与补丁正反应用通过。正式只点一次「放大字号」，无补偿滚动；独立原片核三个时点完整首句，未进行原生。
+
+[E06/E01 Apple 环境](https://github.com/jinzhx2026/duo-reader/actions/runs/52219816659)于 12:05:52 未获机、零步骤；[C 听书终止逻辑](https://github.com/jinzhx2026/duo-reader/actions/runs/52221511212)则确实通过 Linux Swift 编译和合成测试，不证明真实取消或首声。[Duo Metal 补申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810124)与 [DOCX XCTest 补申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810089)均按新的要求于 12:07 进入免费公有云队列，绑定同一精确测试提交 `c90d11ea`。获机前取消及时续申请；已获机而编译或测试失败，按实际阶段诊断。每条同时只留一个标准免费作业，不触碰 main、不发布原片。
