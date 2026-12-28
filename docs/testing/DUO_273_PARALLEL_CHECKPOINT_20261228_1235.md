@@ -44,3 +44,12 @@
 - [星图笔记/摘录列表身份候选](https://github.com/jinzhx2026/duo-reader/commit/e5f5e04e03ebf2eb2311eed364a547cf1e41f0ff)：两个版本同页的旧位置标识会冲突。独立休眠修订在同时同页且确为不同地址时提供稳定标识，保留单来源、配对、引用和笔记保护；源检查及合成覆盖 4/4，不把同名语音辨识、真实跳转或光学当作已通过。尚未与正式或已组合 StarAtlas 合入。
 
 不重复已经通过的裸启动或单个纯 Swift 任务，避免替换在途作业。下一步按实际 DOCX 行级结果诊断，其他独立源和测试模块继续；正式签名、Duo App/折展及原片工作保持原授权、预算、归属和私密证据门槛。主分支与正式 App 源码未修改。
+
+**13:51 补记（UTC+8）**：独立断言定位、组合及最近阅读接续。
+
+- [DOCX 行级 V2 52231731617](https://github.com/jinzhx2026/duo-reader/actions/runs/52231731617) 实际终态：前三个基础层通过；旧、新两份测试全部且仅同样 39 个公开断言调用行出现符号诊断。独立 [断言微探针 52234286708](https://github.com/jinzhx2026/duo-reader/actions/runs/52234286708)（提交 `58ea9b8`）实际获标准免费 Mac，准确 SDK 和前三层均通过；六种普通断言各一处 missing-symbol，六种 XCTest 限定调用各一处 member-not-found，均零其他上下文及外部错误标头。这排除简单调用限定写法，不确定具体模块原因，不是 DOCX 解析或阅读界面失败。该次无 App、模拟器、签名、安装、断言执行或上传；隔离的共享云主机合成临时区保留供临时主机处置，**未确认后代进程清理**，红灯保留。[Apple 构建设置](https://developer.apple.com/documentation/xcode/build-settings-reference)和 [SwiftPM 实现](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/XCBuildSupport/PIFBuilder.swift)支持测试专用搜索路径/Swift overlay 假设，下一步仅从同机有效测试构建设置和实存 SDK 检查确认，不猜路径、不降 SDK、不原样重跑。
+- [星图当前组合](https://github.com/jinzhx2026/duo-reader/commit/db644a06dedb078336ba849e935ae40bf8992278) 精确既有 K2、配对、E07、E01/F05 路径正反序一致；当前 C/D06 听书与授权语言两个精确路径保持，40 路径/133 文件清单仅替换已有 StarAtlas 哈希，新增 7/7 源码/清单检查。**清单投影不是全量实际源装配或新 Apple 编译**。单列 F04 和可选 B12 未变；正式 UI、VoiceOver、原片仍待。
+- [D01 深度 1024](https://github.com/jinzhx2026/duo-reader/commit/839cc7ec2fd680fe697a186aa1a9e700f799e0e0) 休眠入口真浅检出 3/3，512/256/64 严格拒绝。旧一例普通手机真实两册打开/重复提升/两次解绑/八检查点与原件门槛不变，不视作五册打开、档案恢复、冷启动、四个实际点击、Duo 或光学通过。没有激活签名应用或密文上传。
+- Duo 裸机启动通过之后，已有可复现折展 setter/getter 属于 [XCUIDevice UI 测试上下文](https://developer.apple.com/documentation/xcuiautomation/xcuidevice)，此前实际 CoreDevice LCD 查询只是被动面板观察，不证明铰链角度。未发现已验证的无需 App/XCTest runner 的 headless setter/反读路径，故不猜私有接口或裸机重复启动。保留先前真实 Duo 启动/清理结果；通用签名构建、实际应用折展及原片仍待授权和原有门槛。
+
+当前继续独立代码/诊断，不碰主分支、不公开原片，不重复已通过裸机或单项纯 Swift 任务。
