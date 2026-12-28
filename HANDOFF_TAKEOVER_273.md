@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+**2026-12-28 18:24（UTC+8）批注工程生成已实证，构建仍待。** [路径修正版](https://github.com/jinzhx2026/duo-reader/actions/runs/52269262909) 实际在 Mac 越过源码检查，停在生成；[第三版](https://github.com/jinzhx2026/duo-reader/actions/runs/52273040788) 在 Xcode 27.3 云机实际通过两份工程生成、精确本地依赖及其他工程结构不变检查。生成时只在两次固定调用提供非个人身份，不改正式工程文件。这个通过不等于 App 或分享扩展编译、安装、批注显示或录屏。下一步须在同一次正式构建作业重新做两份生成和依赖校验，再无签名编译 App 与 BookShare，核对真实输入清单、架构和可执行产物；不重复已通过的独立 Foundation。
+
+[Duo 主线第 2 次接续](https://github.com/jinzhx2026/duo-reader/actions/runs/52271581244) 于 18:16:33 确认为主机分配前取消且零步骤。已根据期间并行变更后的精确公开父提交，验证单文件工作流不改变原运行体再[补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52275153288)。仍只观察同一模拟器 App 的空签名声明与内嵌 XML/DER 区段，不放宽验签，DER 存在不等于已证明语义。此轮还没有签名、安装、首声、半折/倒扣或原片新增结果。
+
+PDF 同一文件描述符的独立候选 [52272382910](https://github.com/jinzhx2026/duo-reader/actions/runs/52272382910) 在真实 Mac 停在 Swift 版本核对，未编译；后续[固定分类诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52274572300)占独立次线排队，不能由此推导 PDFKit、归档或双书已通过。18:00 独立简报已复核，采用优先核对原始权限、落实实际生成和不混淆各阶段证据；最新接手点看文件顶部，不用历史末尾作当前状态。
+
 **2026-12-28 17:47（UTC+8）两条公开免费云 Mac 接续。** [Duo 同一产物观测](https://github.com/jinzhx2026/duo-reader/actions/runs/52264882638) 实测从签名权限读取到空字典，因此旧观测没有读取独立的模拟器区段。后继读取在原规则仍拒绝的前提下，才观察同一不可变、精确构建 App 内的 XML 权限和有界 DER 区段；不外传原文、不替代严格验签，不证明 DER 等价、设置、安装或真机。首轮 [52266141874](https://github.com/jinzhx2026/duo-reader/actions/runs/52266141874) 于 17:42:47 确认获机前取消且零步骤；[52268625355](https://github.com/jinzhx2026/duo-reader/actions/runs/52268625355) 于 17:42:54 已补排，当前等主机。Share/测试宿主权限、正式启动、Duo 折展、声音与原片仍不报通过。
 
 [批注完整原页查重](https://github.com/jinzhx2026/duo-reader/actions/runs/52264172131) 已在 Apple 独立 Foundation 实际通过，和 Linux 交叉吻合；它不是 App 编译或界面。后续[只生成工程](https://github.com/jinzhx2026/duo-reader/actions/runs/52265579691)在真实 Mac 停在源码核对，[分阶段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52268267982)又把范围缩到 Python 测试，尚未下载依赖或生成。离线模拟临时目录为符号链接，稳定复现旧测试的路径别名误拒；只调整合成夹具的物理路径规范化，生产 PBX 检查器不动。新版[工程生成检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52269262909)已进入独立公开免费队列，需在 Mac 确认同一问题，不把离线推断写成 Mac 根因。通过后再安排实际 App/BookShare 编译与针对性原片。
