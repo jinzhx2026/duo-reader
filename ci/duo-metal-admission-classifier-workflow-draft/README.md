@@ -1,0 +1,5 @@
+# Dormant independent Metal admission classifier outer
+Exact actual c90d11ea owner synthetic compiler probe and classifier freeze 75dedaf7fb264d239788de336b8b3fc9b672d5ec. Unique single workflow, exact full parent/child and formal tree, exact 3 source +3 outer + old workflow pins, 4 ancestor guards, bounded actual shallow 1024; shorter 512/256 reject. Public fetch only, zero token permissions and selected workflow token variables unset. Retains exact 8m standard public free lane, first attempt, host/Xcode/SDK and shader compile/link gate. Only version diagnostic fixed category and exact helper import. No signing, app, simulator, install, upload, artifact or P0 successor. No activation. Source freeze officially confirmed by owner; no native authorization follows from source freeze.
+Future path .github/workflows/duo-metal-simulator-admission-classifier-v3.yml
+Message Classify actual exact Metal compiler admission without signing or upload [duo-metal-simulator-admission-classifier-v3]
+Offline: python3 -B ci/duo-metal-admission-classifier-workflow-draft/test_generate.py <repo> <exact-full-parent> -v
