@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 16:28（UTC+8）原文高亮已过 Apple 独立试验。** [精确样式偏移用例](https://github.com/jinzhx2026/duo-reader/actions/runs/52255793551) 在 Xcode 27.3 / Apple Swift 6.4.4 实际通过：从原版补丁正反应用提取偏移逻辑，组合字符、重复引文以及样式分段后仍能判断唯一原文范围。仅 Foundation 独立夹具通过；正式 SwiftUI App 编译、Duo 双页/紧凑操作与针对性原片仍待核。不要再重复已过的同一独立夹具。
+
+[Duo 通用测试宿主](https://github.com/jinzhx2026/duo-reader/actions/runs/52253755357) 实际获机，并停在现有 FAT32 架构表的校验阶段；尚不知道哪个字段。[新增固定字段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52256228578) 确实在另一台免费主机开始，但生成范围摘要仍用旧值，停在 `support`，没有执行架构表诊断。已只更新两个依赖摘要；同一工作器分别复现旧值拒绝、更新值通过 `support`，并保留严格的原接受规则、时限和清理。[复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52256716476) 已进入公开标准免费队列，截至此记录尚未获机。不能据以上任何数据称签名或模拟器已通过。
+
+EPUB 第 8 段归架方案：真实浅克隆下离线结构回归通过，不启动 App、不上传内容，不能替代真实 Files 与重开后首个完整可读句的原片。PDF 双书旧作业停在 Darwin 清理回归，未达原生；后续应只安全回收已证明归属的直接子进程，组清理仍报未证实，不放宽测试。
+
 **2026-12-28 16:15（UTC+8）云 Mac 接续与证据边界。** [52252324206](https://github.com/jinzhx2026/duo-reader/actions/runs/52252324206) 在实际 Apple 主机经过组件与计划检查后，仅测试宿主遇到 FAT32 通用二进制头。不能把该拦截视为 App 签名无效。后继 [52253755357](https://github.com/jinzhx2026/duo-reader/actions/runs/52253755357) 只为测试宿主增加精确双架构识别和分别验签；App、分享扩展、测试插件原约束不变。截至此记录尚无实际签名、安装、启动或 Duo 折展结果。获机前确认为已取消且零步骤才替换，不取消尚排队的任务；已经执行的失败按准确阶段处理。
 
 [长 DOCX 统一 60 秒版](https://github.com/jinzhx2026/duo-reader/actions/runs/52253109616) 已在 Xcode 27.3 同机定位真正 XCTest 后实际类型检查通过，生成器指纹以 `6b89c94a…` 开头。[该版真实 Files 供件清单](https://github.com/jinzhx2026/duo-reader/blob/3fef78665473652442ad28b8ae9ddc97f218ba68/ci/docx-distinct-deadline-donor-draft/README.md) 独立绑定 A/B 目标与原片；不沿用旧版试件回执。先单独运行 A：关书前和不补滚重开后均须看到同一完整首句，核对原始素材字节、同次片段与原始时间戳；尚未执行真实导入或验收原片。
