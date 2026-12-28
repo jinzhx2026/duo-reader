@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+
+## 当前接手检查点 · 2026-12-29 01:07（UTC+8）
+
+- **公开免费配给与正式路径分开。** 独立 01:00 简报已复核。[听书实验 52339476808](https://github.com/jinzhx2026/duo-reader/actions/runs/52339476808) job 161878791965／runner 1000001657，公开标准 `xcode-27`，触发 `475cac62dc3ed55e0dadd0551721e9b36d9d4bf8`，实验分支 `codex/audio-exact-release-273`。实际通过 Xcode/SDK/Metal/hinge、Duo 型号 iPhone19,4／iOS 27.3 24C64 启动及实验集成树编译；01:06 播放取消用例仍运行，未验视觉/首声。其产品源码对正式验证点 56b5 仅 `ReadingLamp.swift` 有差异；该实验使用通用选择器和临时模拟器签名，未以正式路径的物理目录/签名检查证明通过。不要把另台的镜像、权限或音频结果拼到这次。正式产品仍仅 `codex/shelf-atlas-273`，`main` 不动。
+- **iPhone 对照不替代 Duo。** [52333330849](https://github.com/jinzhx2026/duo-reader/actions/runs/52333330849) job 161857718717 已通过普通 iPhone 17 27.3 的实验取消恢复与手动播放；录像可解码，没有音轨，不证明实际首声。跟踪上面的 Duo 作业到终态后，分别复核机器镜像、正式保护差异和实验产物可用性，保持原片私下核验。
+- **长 Word 归架。** [正式段落阅读存储](https://github.com/jinzhx2026/duo-reader/blob/56b5fb9e2b0a3663746763a7c6aa748a58ddfc94/DuoReader/PersonalShelf.swift#L658-L674) 只保存段号，同一长段内两个位置会合并；现有 A/B XCTest 只能认定同段，不能认定同句。项目已有 `ReadingRecord.flowPosition` 可作纯文字锚点基础，正式导入阅读页还要绑定原件和原文、捕获与恢复段内可读位置，并保持旧段号的兼容；未实测、不是 PDF 串书错误。不以增加等待来声称修复。
+
 ## 当前接手检查点 · 2026-12-28 23:44（UTC+8）
 
 - **P1 原句复开前置补强，不是原生新通过。** [45fd8f2](https://github.com/jinzhx2026/duo-reader/commit/45fd8f26bd1fc99924bda653fda2d03ffaf2bc7e) 明确现有独立折展/复开用例的旗标和双屏录制边界。原有宿主尚无同次停止后同时核验样书零基页 1 和全局字号 22 的接收路径；[4c63888](https://github.com/jinzhx2026/duo-reader/commit/4c638881d9bf163c49025feb5ba8ce88cbb32d3b) 增加休眠的纯合成双格式 plist 字节解析器，独立 Python 3.13.5 两次实跑各 124 项通过，包括重复键、类型、编码、书签必需字段与整份快照相等。无实际偏好读取、接线、回执或 App；输入双份字节相等不证明设备、同一安装或停止状态。保留真实设备、双屏原片、同次独立宿主和私有接收门槛。
