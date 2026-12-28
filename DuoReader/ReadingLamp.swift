@@ -285,8 +285,10 @@ final class LampVoice: ObservableObject {
         return false
     }
 
-    func stop() {
-        notice = ""
+    func stop(preserveCompletedPage: Bool = false) {
+        if !preserveCompletedPage || playing || active != nil || notice != "本页已读完" {
+            notice = ""
+        }
         active?.cancel()
         active = nil
         playing = false
@@ -852,7 +854,7 @@ struct ReadingLamp: View {
                     Image(systemName: "globe").frame(width: 44, height: 44)
                 }.accessibilityLabel("多语共读").accessibilityIdentifier("harbor-parallel")
             }
-            Button { voice.stop(); settings = true } label: {
+            Button { voice.stop(preserveCompletedPage: true); settings = true } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.accessibilityLabel("朗读声音").accessibilityIdentifier("lamp-settings")
             Button(action: close) {

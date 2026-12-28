@@ -1,4 +1,4 @@
-name: iPhone Duo 27.3 natural page completion settings baseline
+name: iPhone Duo 27.3 natural page completion settings recovery
 on:
   push:
     branches: ['codex/audio-completed-settings-273']
@@ -33,7 +33,11 @@ jobs:
           test "$(git diff --name-only 56b5fb9e2b0a3663746763a7c6aa748a58ddfc94 HEAD -- DuoReader DuoReaderUITests Config project.yml)" = DuoReader/ReadingLamp.swift
           git show 56b5fb9e2b0a3663746763a7c6aa748a58ddfc94:DuoReader/ReadingLamp.swift > "$RUNNER_TEMP/original.swift"
           python3 -B ci/audio-terminal-exact-inert/verify.py "$RUNNER_TEMP/original.swift"
-          echo 'bb116e6074ee6ca3bddb6b53118e094681f57915a319ec3900bbb369c0dd7d6e  DuoReader/ReadingLamp.swift' | shasum -a 256 -c -
+          git show 9ffc5eb3240dc47a49cc106b59353edcf6fa114d:DuoReader/ReadingLamp.swift > "$RUNNER_TEMP/verified.swift"
+          echo 'bb116e6074ee6ca3bddb6b53118e094681f57915a319ec3900bbb369c0dd7d6e  verified.swift' | (cd "$RUNNER_TEMP" && shasum -a 256 -c -)
+          cp "$RUNNER_TEMP/verified.swift" "$RUNNER_TEMP/ReadingLamp.swift"
+          patch -s -F 0 "$RUNNER_TEMP/ReadingLamp.swift" < ci/confirmed-completed-settings.patch
+          cmp "$RUNNER_TEMP/ReadingLamp.swift" DuoReader/ReadingLamp.swift
       - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
         run: |
           set -euo pipefail
