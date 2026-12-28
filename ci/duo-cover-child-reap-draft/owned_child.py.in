@@ -1,0 +1,68 @@
+# Only selected 02-book. Handles must be the local direct Popen returned by
+# this call site; never accept a PID, search a process name, or signal a group.
+_COVER_REAP_SECONDS = 2
+
+
+def _cover_owned(proc):
+    require(type(proc) is sp.Popen, "Expected owned direct child handle")
+
+
+def _cover_signal(proc, method):
+    _cover_owned(proc)
+    # The sole owner of the Popen handle does not wait concurrently. Popen
+    # itself rechecks liveness before signaling on POSIX. Race with exit is
+    # resolved only by a bounded wait/poll, never by looking up the PID.
+    if proc.poll() is not None:
+        return False
+    try:
+        if method == "interrupt":
+            proc.send_signal(signal.SIGINT)
+        elif method == "terminate":
+            proc.terminate()
+        elif method == "kill":
+            proc.kill()
+        else:
+            raise RuntimeError("Unknown direct child action")
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _cover_reap_after_timeout(proc):
+    _cover_owned(proc)
+    _cover_signal(proc, "kill")
+    try:
+        proc.wait(timeout=_COVER_REAP_SECONDS)
+    except sp.TimeoutExpired:
+        return False
+    return proc.poll() is not None
+
+
+def _cover_stop_recorder(proc):
+    _cover_owned(proc)
+    alive = _cover_signal(proc, "interrupt")
+    try:
+        proc.wait(timeout=40)
+    except sp.TimeoutExpired:
+        # Even if kill/reap succeeds, a timeout is not a normal original stop.
+        return alive, True, _cover_reap_after_timeout(proc)
+    return alive, False, proc.poll() is not None
+
+
+def _cover_finish_test(proc):
+    _cover_owned(proc)
+    if proc.poll() is not None:
+        return
+    try:
+        proc.wait(timeout=75)
+    except sp.TimeoutExpired:
+        _cover_signal(proc, "terminate")
+        try:
+            proc.wait(timeout=15)
+        except sp.TimeoutExpired:
+            settled = _cover_reap_after_timeout(proc)
+            require(settled, "Cover XCTest direct child reap unconfirmed")
+            raise RuntimeError("Cover XCTest forced after second timeout")
+    require(proc.poll() is not None, "Cover XCTest direct child reap unconfirmed")
+
+
