@@ -1,5 +1,12 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 当前接手检查点 · 2026-12-28 21:34（UTC+8）
+
+- **主线定位到 Xcode 安装目录核验，不是签名或产品编译结果。** [52303482448](https://github.com/jinzhx2026/duo-reader/actions/runs/52303482448) job 161755901083 实际运行在公开 Mac 1000001635，21:25:05 返回固定 `SYNTHETIC-BLOCK-DEVELOPER`，还没到 SDK、编译或正式 App。新的[只读目录诊断 52305587234](https://github.com/jinzhx2026/duo-reader/actions/runs/52305587234) job 161762990983，触发 `f487647e28408230fbacee5e6b867d05b82a35f7`，检查时待分配。只检查固定路径组件类型及权限元数据，不跟随别名、不运行编译器、不读产品目录、不改验签；成功退出也只表示观测结束，须读固定结果码。
+- **D10**：[首轮 52303250561](https://github.com/jinzhx2026/duo-reader/actions/runs/52303250561) job 161755100710 21:33:30 取消，runner ID 0、零步骤。已复核后只补排一次 [52305856213](https://github.com/jinzhx2026/duo-reader/actions/runs/52305856213)，job 161763894600、触发 `703c40aeb3736b3098c40fc6fc6ec0ceabd79832`，初查待分配；原八文件、控制器和验收范围不变，仍只验合成索引，不是正式 App 冷启动或真实 Files。
+- **双 PDF**：`ci/pdf-dual-same-buffer-review` 让两套验收解析器使用同一不可变快照，离线四项通过，防止复读时状态变化造成误判；仍不证明快照归属、双书真实隔离或已经清理。旧实际运行在 Darwin 时限预检停止，不直接重用旧工作流或重复合成 PDFKit。
+- 继续使用公开 `codex/shelf-atlas-273` 与标准免费 `xcode-27`；`main` 不动。区分无机器、实际工具失败、真实模拟器和原片；折叠 90°、倒扣、首声及归架后原句仍按各自证据验收。
+
 ## 当前接手检查点 · 2026-12-28 21:20（UTC+8）
 
 - **两条按用途分开的公开免费 Mac 任务。** [主线分段诊断 52303482448](https://github.com/jinzhx2026/duo-reader/actions/runs/52303482448) job 161755901083，触发 `121b22ef9400b8ade5eacc6c9b15c3913a7b7bf3`；检查时排队未获机。旧 [52302137680](https://github.com/jinzhx2026/duo-reader/actions/runs/52302137680) 已实际获得 Mac 1000001631，21:12:08 只返回 `SYNTHETIC-UNBOUND`，不能据此判断 SDK 路径、正式权限、签名或 App。新一轮只显示固定失败阶段，不放宽原有条件或输出原始日志，不是原样重跑。
