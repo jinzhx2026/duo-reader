@@ -1,0 +1,310 @@
+diff --git a/DuoReader/CollectionPassages.swift b/DuoReader/CollectionPassages.swift
+--- a/DuoReader/CollectionPassages.swift
++++ b/DuoReader/CollectionPassages.swift
+@@ -14,5 +14,5 @@
+     // Process-local only. The first reconciliation and explicit retry verify
+     // bytes off the main actor. Later searches only stat unchanged files.
+-    private struct Stamp: Equatable {
++    fileprivate struct Stamp: Equatable, Sendable {
+         let inode: UInt64
+         let size: Int64
+@@ -180,5 +180,32 @@
+     }
+ 
+-    func original(_ match: Match, source: Source) throws -> [Int: String] {
++    // A process-local observation only, not permission to mutate the cache.
++    struct OriginalMismatch: Error, Sendable {
++        let source: Source
++        fileprivate let stamp: Stamp
++        fileprivate let paragraph: Int
++        fileprivate let rowCount: Int
++        fileprivate let observed: Data
++    }
++
++    func confirmOriginalMismatch(_ witness: OriginalMismatch, source: Source, root: URL) throws {
++        try Task.checkCancellation()
++        guard witness.source == source, try Stamp(source.file) == witness.stamp else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        let bytes = try checkedSnapshot(source, stamp: witness.stamp)
++        let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
++        guard lines.count == witness.rowCount, lines.indices.contains(witness.paragraph),
++              !lines[witness.paragraph].utf8.elementsEqual(witness.observed),
++              try Stamp(source.file) == witness.stamp else { throw PassageIndex.Failure.invalidInput }
++        try Task.checkCancellation()
++        try PassageIndex.confirmObservedRow(file: Self.database(root), book: source.key,
++                                            revision: source.revision, paragraph: witness.paragraph,
++                                            count: witness.rowCount, observed: witness.observed)
++        try Task.checkCancellation()
++        guard try Stamp(source.file) == witness.stamp else { throw PassageIndex.Failure.invalidInput }
++    }
++
++    func original(_ match: Match, source: Source) throws -> [Int: String] {
+         let hit = match.hit
+         guard source.key == hit.book, source.revision == hit.revision else { throw PassageIndex.Failure.invalidInput }
+@@ -188,9 +215,17 @@
+         let lines = try ImportedBook.openSnapshot(bytes, named: source.file).paragraphs
+         let i = hit.paragraph
+-        guard try Stamp(source.file) == stamp, lines.indices.contains(i),
+-              lines[i].utf8.elementsEqual(match.text.utf8),
+-              let range = Range(hit.selection, in: lines[i]),
+-              lines[i][range].utf8.elementsEqual(match.phrase.utf8)
+-        else { throw PassageIndex.Failure.invalidInput }
++        guard try Stamp(source.file) == stamp, lines.indices.contains(i),
++              !match.phrase.isEmpty,
++              let cachedRange = Range(hit.selection, in: match.text),
++              match.text[cachedRange].utf8.elementsEqual(match.phrase.utf8)
++        else { throw PassageIndex.Failure.invalidInput }
++        try Task.checkCancellation()
++        guard lines[i].utf8.elementsEqual(match.text.utf8) else {
++            throw OriginalMismatch(source: source, stamp: stamp, paragraph: i,
++                                   rowCount: lines.count, observed: Data(match.text.utf8))
++        }
++        guard let range = Range(hit.selection, in: lines[i]),
++              lines[i][range].utf8.elementsEqual(match.phrase.utf8)
++        else { throw PassageIndex.Failure.invalidInput }
+         return Dictionary(uniqueKeysWithValues: (max(0, i - 2)...min(lines.count - 1, i + 2)).map { ($0, lines[$0]) })
+     }
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -35,7 +35,66 @@
+         }
+     }
+-    deinit { sqlite3_close(db) }
+-
+-    private func check(_ code: Int32) throws {
++    deinit { sqlite3_close(db) }
++
++    // Point-in-time observation, not a repair ticket. Do NOT use init(file:):
++    // that initializer can create the cache and its schema.
++    static func confirmObservedRow(file: URL, book: String, revision: String,
++                                   paragraph: Int, count: Int, observed: Data) throws {
++        try Task.checkCancellation()
++        guard file.isFileURL, file.path.hasPrefix("/"), !file.path.utf8.contains(0), !book.isEmpty, !revision.isEmpty,
++              !book.utf8.contains(0), !revision.utf8.contains(0),
++              paragraph >= 0, paragraph < count,
++              let observedCount = Int32(exactly: observed.count), observedCount > 0
++        else { throw Failure.invalidInput }
++        var connection: OpaquePointer?
++        let code = sqlite3_open_v2(file.path, &connection, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_NOFOLLOW, nil)
++        guard code == SQLITE_OK, let handle = connection else {
++            sqlite3_close(connection)
++            throw Failure.database("read-only observation open")
++        }
++        defer { sqlite3_close(handle) }
++        guard sqlite3_db_readonly(handle, "main") == 1 else { throw Failure.invalidInput }
++        sqlite3_progress_handler(handle, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
++        defer { sqlite3_progress_handler(handle, 0, nil, nil) }
++        var raw: OpaquePointer?
++        let sql = """
++            SELECT CAST(p.body AS BLOB)
++            FROM passages p JOIN passage_counts c ON c.book=p.book
++            WHERE p.book=?1 AND p.rev=?2 AND p.pos=?3
++              AND typeof(p.book)='text' AND typeof(p.rev)='text'
++              AND typeof(p.pos)='integer' AND typeof(p.body)='text'
++              AND typeof(c.rev)='text' AND c.rev=p.rev
++              AND typeof(c.rows)='integer' AND c.rows=?4
++              AND (SELECT COUNT(*) FROM passages q WHERE q.book=p.book)=c.rows
++              AND (SELECT COUNT(DISTINCT q.pos) FROM passages q
++                   WHERE q.book=p.book AND typeof(q.book)='text'
++                     AND typeof(q.rev)='text' AND q.rev=p.rev
++                     AND typeof(q.pos)='integer' AND q.pos>=0 AND q.pos<c.rows)=c.rows
++            """
++        guard sqlite3_prepare_v2(handle, sql, -1, &raw, nil) == SQLITE_OK, let stmt = raw else {
++            sqlite3_finalize(raw)
++            throw Failure.database("read-only observation prepare")
++        }
++        defer { sqlite3_finalize(stmt) }
++        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
++        guard sqlite3_bind_text(stmt, 1, book, -1, transient) == SQLITE_OK,
++              sqlite3_bind_text(stmt, 2, revision, -1, transient) == SQLITE_OK,
++              sqlite3_bind_int64(stmt, 3, Int64(paragraph)) == SQLITE_OK,
++              sqlite3_bind_int64(stmt, 4, Int64(count)) == SQLITE_OK
++        else { throw Failure.invalidInput }
++        try Task.checkCancellation()
++        let first = sqlite3_step(stmt)
++        try Task.checkCancellation()
++        guard first == SQLITE_ROW, sqlite3_column_type(stmt, 0) == SQLITE_BLOB,
++              sqlite3_column_bytes(stmt, 0) == observedCount,
++              let data = sqlite3_column_blob(stmt, 0),
++              Data(bytes: data, count: observed.count) == observed
++        else { throw Failure.invalidInput }
++        let last = sqlite3_step(stmt)
++        try Task.checkCancellation()
++        guard last == SQLITE_DONE else { throw Failure.invalidInput }
++    }
++
++    private func check(_ code: Int32) throws {
+         guard code == SQLITE_OK else { throw Failure.database(String(cString: sqlite3_errmsg(db))) }
+     }
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -427,7 +427,16 @@
+     private let passageWorker = CollectionPassages()
+     private var passageTask: Task<Int, Never>?
+-    private var passageSources: [String: CollectionPassages.Source]?
+-
+-    func searchPassages(_ phrase: String) async throws -> ([CollectionPassages.Match], Int) {
++    private var passageSources: [String: CollectionPassages.Source]?
++    private var passageGeneration = UUID()
++
++    struct PassageRecoveryRequest: Sendable {
++        fileprivate let generation: UUID
++        fileprivate let witness: CollectionPassages.OriginalMismatch
++    }
++    enum OriginalPassageFailure: Error {
++        case cacheMismatch(PassageRecoveryRequest)
++    }
++
++    func searchPassages(_ phrase: String) async throws -> ([CollectionPassages.Match], Int) {
+         guard !locked, let sources = passageSources, let task = passageTask else { throw PassageIndex.Failure.invalidInput }
+         let failures = await task.value
+@@ -439,10 +448,40 @@
+     }
+ 
+-    func originalPassage(_ match: CollectionPassages.Match) async throws -> [Int: String] {
+-        guard let source = passageSources?[match.hit.book], let task = passageTask else { throw PassageIndex.Failure.invalidInput }
+-        let lines = try await passageWorker.original(match, source: source)
+-        guard !task.isCancelled, passageSources?[match.hit.book] == source else { throw PassageIndex.Failure.invalidInput }
+-        return lines
+-    }
++    func originalPassage(_ match: CollectionPassages.Match) async throws -> [Int: String] {
++        guard !locked, let source = passageSources?[match.hit.book], let task = passageTask else { throw PassageIndex.Failure.invalidInput }
++        let generation = passageGeneration
++        do {
++            let lines = try await passageWorker.original(match, source: source)
++            try Task.checkCancellation()
++            guard !locked, !task.isCancelled, generation == passageGeneration,
++                  passageSources?[match.hit.book] == source else { throw PassageIndex.Failure.invalidInput }
++            return lines
++        } catch let witness as CollectionPassages.OriginalMismatch {
++            try Task.checkCancellation()
++            guard !locked, !task.isCancelled, generation == passageGeneration,
++                  passageSources?[match.hit.book] == source, witness.source == source else {
++                throw PassageIndex.Failure.invalidInput
++            }
++            throw OriginalPassageFailure.cacheMismatch(PassageRecoveryRequest(generation: generation, witness: witness))
++        }
++    }
++
++    // Explicit context action only. This does not repair, return source text,
++    // write history, or authorize a subsequent mutation.
++    func revalidatePassageMismatch(_ request: PassageRecoveryRequest) async throws {
++        let source = request.witness.source
++        guard !locked, request.generation == passageGeneration,
++              passageSources?[source.key] == source, let task = passageTask else {
++            throw PassageIndex.Failure.invalidInput
++        }
++        let failures = await task.value
++        try Task.checkCancellation()
++        guard failures >= 0, !locked, !task.isCancelled, request.generation == passageGeneration,
++              passageSources?[source.key] == source else { throw PassageIndex.Failure.invalidInput }
++        try await passageWorker.confirmOriginalMismatch(request.witness, source: source, root: root)
++        try Task.checkCancellation()
++        guard !locked, !task.isCancelled, request.generation == passageGeneration,
++              passageSources?[source.key] == source else { throw PassageIndex.Failure.invalidInput }
++    }
+ 
+     func retryPassages() {
+@@ -462,6 +501,7 @@
+         }
+         guard next != passageSources else { return }
+-        passageTask?.cancel()
+-        passageSources = next
++        passageTask?.cancel()
++        passageGeneration = UUID()
++        passageSources = next
+         passageTask = Task.detached(priority: .utility) { [passageWorker, root, next] in
+             do { return try await passageWorker.reconcile(root: root, books: next, force: force) }
+diff --git a/DuoReader/PassageSearchView.swift b/DuoReader/PassageSearchView.swift
+--- a/DuoReader/PassageSearchView.swift
++++ b/DuoReader/PassageSearchView.swift
+@@ -97,10 +97,28 @@
+     @State private var opening = false
+     @State private var lines: [Int: String] = [:]
+-    @State private var failed = false
+-    var body: some View {
+-        Group {
+-            if failed {
+-                ContentUnavailableView("原文暂不可用", systemImage: "doc.badge.ellipsis",
+-                    description: Text("请返回检索页核对书籍版本或重新检索。"))
++    @State private var failed = false
++    @State private var recovery: CollectionStore.PassageRecoveryRequest?
++    @State private var recheckID: UUID?
++    @State private var recheckResult: String?
++    var body: some View {
++        Group {
++            if failed {
++                VStack {
++                    ContentUnavailableView("原文暂不可用", systemImage: "doc.badge.ellipsis",
++                        description: Text("请返回检索页核对书籍版本或重新检索。"))
++                    if recovery != nil {
++                        Button("重新核对这一册") {
++                            recheckResult = nil
++                            recheckID = UUID()
++                        }
++                        .buttonStyle(.borderedProminent).disabled(recheckID != nil)
++                        .accessibilityIdentifier("passage-recheck-mismatch")
++                        Text("仅核对缓存，不修复或更改原件。").font(.footnote)
++                        if let recheckResult {
++                            Text(recheckResult).font(.footnote)
++                                .accessibilityIdentifier("passage-recheck-result")
++                        }
++                    }
++                }
+             } else if lines.isEmpty {
+                 ProgressView("核对原文…")
+@@ -140,10 +158,28 @@
+                 read(ReadingDestination(address: PageAddress(book: match.hit.book, page: match.hit.paragraph),
+                                         quote: match.text))
+-            } catch { if !Task.isCancelled { failed = true } }
+-        }
+-        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+-        .task(id: store.revision) {
+-            lines = [:]
+-            failed = false
++            } catch CollectionStore.OriginalPassageFailure.cacheMismatch(let request) {
++                if !Task.isCancelled { recovery = request; failed = true }
++            } catch { if !Task.isCancelled { recovery = nil; failed = true } }
++        }
++        .task(id: recheckID) {
++            guard let id = recheckID, let request = recovery else { return }
++            defer { if recheckID == id { recheckID = nil } }
++            do {
++                try await store.revalidatePassageMismatch(request)
++                try Task.checkCancellation()
++                guard recheckID == id else { return }
++                recheckResult = "本次已核对缓存与原件存在差异，尚未修复。"
++            } catch {
++                guard !Task.isCancelled, recheckID == id else { return }
++                recheckResult = "本次无法确认原差异，可能已变动。请重新检索。"
++            }
++        }
++        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
++        .task(id: store.revision) {
++            lines = [:]
++            failed = false
++            recovery = nil
++            recheckID = nil
++            recheckResult = nil
+             do {
+                 let original = try await store.originalPassage(match)
+@@ -159,8 +195,10 @@
+                 }
+                 #endif
+-            } catch {
+-                if !Task.isCancelled { failed = true }
+-            }
+-        }
+-    }
+-}
++            } catch CollectionStore.OriginalPassageFailure.cacheMismatch(let request) {
++                if !Task.isCancelled { recovery = request; failed = true }
++            } catch {
++                if !Task.isCancelled { recovery = nil; failed = true }
++            }
++        }
++    }
++}
