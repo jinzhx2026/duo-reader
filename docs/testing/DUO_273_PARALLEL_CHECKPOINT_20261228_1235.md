@@ -1,0 +1,35 @@
+# 知树阅读 27.3 · 并行接续检查点
+**2026-12-28 12:35（UTC+8）** · 验证基线 [`35067e60`](https://github.com/jinzhx2026/duo-reader/commit/35067e60c03c5f4ccfb4131a9ea16894f969ff87)。本页为独立交接记录，不替换既往验收、正式产品或主分支。
+
+## 已取得的独立实测
+
+以下八项公有 Ubuntu / Swift 6.4.3 作业均核对为终态成功，确实编译并执行各自的 Swift 断言；另有一项共享依赖复验。它们不是 iOS App、完整组合 Apple 编译、原生 UI、光学原片或物理设备验收。
+
+| 模块（独立范围） | 实际运行 | 已证边界 |
+|---|---|---|
+| E07 模型准备状态 | [52207114215](https://github.com/jinzhx2026/duo-reader/actions/runs/52207114215) | 已观察不可用时，仅清除相符的请求票据；不证明真实模型可用性或回调。 |
+| B12 草稿选区 | [52207937839](https://github.com/jinzhx2026/duo-reader/actions/runs/52207937839) | 精确选区解析和 Unicode 边界；不证明真实中文输入法、选择/编辑或折展。 |
+| F03 位置索引 | [52208127028](https://github.com/jinzhx2026/duo-reader/actions/runs/52208127028) | 旧/新完整索引的 SQLite 合成反例和整数位置门槛；非真实用户索引损坏或性能。 |
+| F05 同键标题 | [52211048277](https://github.com/jinzhx2026/duo-reader/actions/runs/52211048277) | 同书籍键兄弟行的字节标题身份；非星图实际原文跳转。 |
+| E01 导入笔记 | [52215364966](https://github.com/jinzhx2026/duo-reader/actions/runs/52215364966) | 只编辑个人笔记时保留原来源，陈旧编辑拒绝；非真实 Files 导入/保存/重开。 |
+| F04 字面标题 | [52219416814](https://github.com/jinzhx2026/duo-reader/actions/runs/52219416814) | 规范等价但字节不同的标题身份；非实际改名、来源回读或决定界面。 |
+| C 听书终止 | [52221511212](https://github.com/jinzhx2026/duo-reader/actions/runs/52221511212) | 当前语音对象终止一次、陈旧事件不消费新请求；非真实系统取消或可听首声。 |
+| D06 授权语言 | [52223671728](https://github.com/jinzhx2026/duo-reader/actions/runs/52223671728) | 当前授权投影及语言回退；非真实 OS 授权撤销、下载或界面。 |
+| F05/E01 共享依赖复验 | [52217904345](https://github.com/jinzhx2026/duo-reader/actions/runs/52217904345) | F05 六文件闭包加原测试，使用 E01 新 ReadingRecord 的实际 Swift 编译和断言；非 App 或 E06 构建。 |
+
+## 云 Mac：实际阶段，不按排队次数计进度
+
+- [E06/E01 Apple 52219816659](https://github.com/jinzhx2026/duo-reader/actions/runs/52219816659)、[DOCX XCTest 52221810089](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810089)：复核均已取消、零步骤、未获分配；不属于编译失败。E06 新 ReadingRecord 的 Apple/CryptoKit/ZIPFoundation 宿主复验仍未执行，不能用 F05 Linux 结果代替；DOCX 未建立本轮 XCTest 类型检查或正式导入证明。
+- [Duo Metal 52221810124](https://github.com/jinzhx2026/duo-reader/actions/runs/52221810124)（激活 [`c90d11ea`](https://github.com/jinzhx2026/duo-reader/commit/c90d11ea9df44dcf1dffcd37a110ec27944e5f01)）：已实际获机；精确 Xcode/SDK 已过，**Metal 版本查询**阻断，未达到合成着色器编译/链接。不能据此认定工具链缺失或不支持。
+- 独立 [Metal 分类器 52224158434](https://github.com/jinzhx2026/duo-reader/actions/runs/52224158434)（激活 [`2c45a9e7`](https://github.com/jinzhx2026/duo-reader/commit/2c45a9e7cca54e2c08d4770d41cb3c4622eedcde)）：本次复核仍排队，零实际步骤。保留准确 SDK、一次版本查询及原编译/链接门槛，只区分有限真实故障类型；不安装组件、不签名、不启动 App。**通用模拟器签名构建阶段尚未开始。**
+- 当前 Duo 同册外→内→外：真实姿态与面板映射、完整两屏原片及逐样本时序、内屏动作/完整同句、独立光学和物理真机仍未闭合。历史其他面板的阶段性结果及只读设备/显示观测不构成本轮完整通过。
+
+## 休眠源码与下一步
+
+- OS Open 原片唯一入口 [`a5f8029`](https://github.com/jinzhx2026/duo-reader/commit/a5f8029a75c6d068de80755be4b172770868a4c7)、D05 历史深度后继 [`0c8b1c0`](https://github.com/jinzhx2026/duo-reader/commit/0c8b1c0c9b1256827abe4c912174092827e8c69c) 已准备，仅源码/入口核验，无新原生验收。
+- [C/D06 两路径可逆组合 `0f1c4345`](https://github.com/jinzhx2026/duo-reader/commit/0f1c43455403e46f0696b3e3cddf9dc10176b724) 保留当前 40 路径/133 文件组合；[F04 独立四路径 `35067e60`](https://github.com/jinzhx2026/duo-reader/commit/35067e60c03c5f4ccfb4131a9ea16894f969ff87) 单独保留 F04 标题及 C/D06 组合，不把 F04 整体合进前者。均未正式合入，也未用旧宿主结果代替新整体编译。
+- F02 V9 [`589662d`](https://github.com/jinzhx2026/duo-reader/commit/589662d4ca478cb07b5a70d95418f2db19983f7c) 仅在首个精确自有进程清单超时且确证子进程回收后，允许同一查询按原 5 秒命令上限补查一次。A03 V5 [`d357af8`](https://github.com/jinzhx2026/duo-reader/commit/d357af83ccc9f4e4e6e8d3f1b423235527cb12d3) 仅新增被动命令来源记录。两入口在本页精确父提交重新生成通过：F02 138 个固定输入/最大祖先距离 745，A03 98 个固定输入，1024 深度门槛均满足；未激活或重复历史测试。此前实测均不证明完整迁移或正式开书原片。
+
+下一优先：先等已排队的 Metal 分类器实际获机。只在同一已获分配主机有确切缺失报告时，再审独立受限官方组件安装、同机实际复查和编译/链接的下一入口；未知、超时或其他错误先按同轮真实阶段诊断，不盲目重投或据另一台机器推断。确认环境和剩余时限后，再考虑通用目标签名构建及 Duo 原片专项。E06、DOCX、F02、A03 和 E02 各自保留实际边界，免费容量许可时按独立优先级选用，不并发堆积同类或重跑已通过的 Swift。仅使用标准免费渠道，不降版、不发布原始证据、不碰 main、未正式合并。
+
+**12:37 补记（UTC+8）**：[DOCX V5 52225403705](https://github.com/jinzhx2026/duo-reader/actions/runs/52225403705)（激活 `fd7b5317`）实际获得 Mac，源码、精确 Xcode 版本和 iOS SDK 均通过；XCTest 检查阶段阻断。不能认定为 DOCX 解析、恢复或 App 功能失败，也未建立本轮完整 XCTest 类型检查证明。Metal 分类器仍排队。后续按真实阶段定位，不原样重复申请。
