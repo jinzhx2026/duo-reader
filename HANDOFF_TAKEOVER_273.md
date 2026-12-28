@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 06:35（UTC+8）
+
+- **外屏实验修订版实际获机。** [52396566972 attempt2/job162082689177](https://github.com/jinzhx2026/duo-reader/actions/runs/52396566972/attempts/2) 触发1dc797285435b259fe1a634bcd37f9b6a6e00cd8，runner1000001701，精确新增验证器与冻结通过，27.3 环境核验进行中，未到真实模拟器/用例。先前 52395586484 在实际获机后仅 Freeze 拒绝，早于环境步骤。独立对现用例身份/握手源码实跑 [12项合成对照](ci/paper-natural-open-contract-model-draft/README.md)，精确旧函数接受三种异常身份/计数及两种宿主时序，辅助谓词可拒绝，不意味着实际实验出现这些异常。真实 Xcode JSON 尚未知。既有 03-turn76 时序器不能代 02-book，自然开书无独立 PTS→动作共同钟，原片光学仍独立。
+- **PDF 双书真实往返** 已由独立手册复核，实际切原版、归架重开、再次切26磅及A独立22须分开观察；未编译或运行。正式产品与原测试不改，不重复定义候选。
+
 ## 当前接手检查点 · 2026-12-29 06:22（UTC+8）
 
 - **外屏候选配置已加枚举，新尝试与旧未获机批次分开。** [52395586484](https://github.com/jinzhx2026/duo-reader/actions/runs/52395586484) 触发 261af7c67d7af0dfa32519f71ac4c5c1a5bceb50，job162070813901 实际获机（1000001697）；仅在 Freeze 步骤因额外加入 `ci/paper_case.py` 出现 diff、exit 1，27.3 检查和模拟器步骤均跳过。外屏实验的 [1dc79728 修订](https://github.com/jinzhx2026/duo-reader/commit/1dc797285435b259fe1a634bcd37f9b6a6e00cd8) 只允许确切唯一新增验证器 blob 826150ed10ffccad318b05914e120a85bfdb800e，保留其余源码冻结；已包含两旗标与同一计划的发现／实际执行检查。[52396566972](https://github.com/jinzhx2026/duo-reader/actions/runs/52396566972) job162074133806 初查仍无 runner，真实 JSON 形状、用例执行和外屏原片均待验证。暂不从编译或测试枚举替代实际画面，不当作正式受保护验证。
