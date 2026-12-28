@@ -33,3 +33,5 @@
 下一优先：先等已排队的 Metal 分类器实际获机。只在同一已获分配主机有确切缺失报告时，再审独立受限官方组件安装、同机实际复查和编译/链接的下一入口；未知、超时或其他错误先按同轮真实阶段诊断，不盲目重投或据另一台机器推断。确认环境和剩余时限后，再考虑通用目标签名构建及 Duo 原片专项。E06、DOCX、F02、A03 和 E02 各自保留实际边界，免费容量许可时按独立优先级选用，不并发堆积同类或重跑已通过的 Swift。仅使用标准免费渠道，不降版、不发布原始证据、不碰 main、未正式合并。
 
 **12:37 补记（UTC+8）**：[DOCX V5 52225403705](https://github.com/jinzhx2026/duo-reader/actions/runs/52225403705)（激活 `fd7b5317`）实际获得 Mac，源码、精确 Xcode 版本和 iOS SDK 均通过；XCTest 检查阶段阻断。不能认定为 DOCX 解析、恢复或 App 功能失败，也未建立本轮完整 XCTest 类型检查证明。Metal 分类器仍排队。后续按真实阶段定位，不原样重复申请。
+
+**12:49 补记（UTC+8）**：Duo [Metal V4 52226271294](https://github.com/jinzhx2026/duo-reader/actions/runs/52226271294) 实际获机并精确确认 `missing-exact`。随后独立 [同机官方补装 52226806271](https://github.com/jinzhx2026/duo-reader/actions/runs/52226806271)（提交 `4da2358e`）实际获另一台标准免费 Mac：精确 Xcode/SDK 通过，再现场确证缺组件、官方补装约20秒、复查 ready，原 iOS27.3 合成着色器编译和链接通过。只证明该轮同机工具链能力，不推断其他机器已补装，不证明运行时/签名 App/Duo 双屏/原片。通用签名构建尚未开始。DOCX [V6 52226676065](https://github.com/jinzhx2026/duo-reader/actions/runs/52226676065) 实际获机、编译器调用核验通过，最小 XCTest 探针阻断；新[独立分层检查](https://github.com/jinzhx2026/duo-reader/actions/runs/52227107965) 按固定类别定位，仍待真实运行。A01/A02 完整纸面与首次提示的独立入口历史深度修正已各通过3/3，均无新原片/界面验收。
