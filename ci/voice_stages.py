@@ -180,6 +180,32 @@ def warm_pair(events):
     return "\n".join(results) + "\n"
 
 
+def cancel_pair(events):
+    kinds = [e["stage"] for e in events]
+    def ids(stage):
+        return [e["generation"] for e in events if e["stage"] == stage]
+    submitted = ids("submitted")
+    require(len(submitted) == 2 and len(set(submitted)) == 2)
+    first, second = submitted
+    for stage in ["request", "didStart", "range"]:
+        require(ids(stage) == submitted)
+    require(ids("stopAccepted") == [first] and ids("reset") == [first])
+    require(first in ids("didCancel") and first not in ids("finished"))
+    require(kinds.count("retryTap") == 1 and kinds.index("reset") < kinds.index("retryTap"))
+    require([e["generation"] for e in events[kinds.index("retryTap"):] if e["stage"] == "request"] == [second])
+    require(kinds.count("close") == 1 and not ids("stopRejected") and not ids("timeout"))
+    require(ids("didCancel") == [first])
+    require(ids("selected") == submitted)
+    picks = [e["quality"] for e in events if e["stage"] in ("selected", "submitted")]
+    require(len(set(picks)) == 1)
+    order = ["tap", "entry", "request", "selected", "submitted", "didStart", "range",
+             "didCancel", "reset", "retryTap", "request", "selected", "submitted",
+             "didStart", "range", "close"]
+    require([k for k in kinds if k in order] == order)
+    require(kinds.index("range") < kinds.index("stopAccepted") < kinds.index("retryTap"))
+    require(not any(e["generation"] == first and e["stage"] in ("finished","range","didStart","submitted")
+                    for e in events[kinds.index("reset")+1:]))
+
 if __name__ == "__main__":
     try:
         events = json.loads(Path(sys.argv[1]).read_bytes())
@@ -202,16 +228,5 @@ if __name__ == "__main__":
             raise SystemExit("A04 incomplete entry/close observation")
 
     if sys.argv[3:4] == ["0"]:
-        def ids(stage):
-            return [e["generation"] for e in events if e["stage"] == stage]
-        submitted = ids("submitted")
-        require(len(submitted) == 2 and len(set(submitted)) == 2)
-        first, second = submitted
-        for stage in ["request", "didStart", "range"]:
-            require(ids(stage) == submitted)
-        require(ids("stopAccepted") == [first] and ids("reset") == [first])
-        require(first in ids("didCancel") and first not in ids("finished"))
-        require(kinds.count("retryTap") == 1 and kinds.index("reset") < kinds.index("retryTap"))
-        require([e["generation"] for e in events[kinds.index("retryTap"):] if e["stage"] == "request"] == [second])
-        require(kinds.count("close") == 1 and not ids("stopRejected") and not ids("timeout"))
+        cancel_pair(events)
         print("CANCEL_UI PASS independent generation and explicit retry")
