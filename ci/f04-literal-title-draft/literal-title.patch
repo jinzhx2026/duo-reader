@@ -1,0 +1,47 @@
+diff --git a/DuoReader/CitationReview.swift b/DuoReader/CitationReview.swift
+--- a/DuoReader/CitationReview.swift
++++ b/DuoReader/CitationReview.swift
+@@ -11,6 +11,19 @@
+     struct Evidence: Codable, Hashable {
+         let key, title, revision, sentence: String
+         let paragraph: Int // zero-based, same convention as PassageIndex
++
++        static func == (lhs: Self, rhs: Self) -> Bool {
++            lhs.key == rhs.key && lhs.revision == rhs.revision &&
++            lhs.paragraph == rhs.paragraph && lhs.sentence == rhs.sentence &&
++            lhs.title.utf8.elementsEqual(rhs.title.utf8)
++        }
++        func hash(into hasher: inout Hasher) {
++            hasher.combine(key)
++            hasher.combine(revision)
++            hasher.combine(paragraph)
++            hasher.combine(sentence)
++            hasher.combine(Data(title.utf8))
++        }
+     }
+     enum Relation: String, Codable { case distinguish, alias, translation }
+     struct Suggestion: Codable, Hashable {
+@@ -124,8 +137,10 @@
+             }
+         }
+         let result = await withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })
++        let currentVolumes = store.index.volumes.filter { keys?.contains($0.storageKey) ?? true }
+         guard !Task.isCancelled,
+-              store.index.volumes.filter({ keys?.contains($0.storageKey) ?? true }) == volumes,
++              currentVolumes == volumes,
++              zip(currentVolumes, volumes).allSatisfy({ $0.0.title.utf8.elementsEqual($0.1.title.utf8) }),
+               candidates.allSatisfy({ UserDefaults.standard.data(forKey: $0.0.key) == $0.2 }) else { return [] }
+         return result
+     }
+diff --git a/DuoReader/AtlasPresentation.swift b/DuoReader/AtlasPresentation.swift
+--- a/DuoReader/AtlasPresentation.swift
++++ b/DuoReader/AtlasPresentation.swift
+@@ -16,7 +16,7 @@
+         let passage: KnowledgeMap.Passage
+         func matches(_ citation: CitationReview.Evidence, term expected: String) -> Bool {
+             term == expected && passage.address.book == citation.key &&
+-            passage.address.page == citation.paragraph && passage.book == citation.title &&
++            passage.address.page == citation.paragraph && passage.book.utf8.elementsEqual(citation.title.utf8) &&
+             passage.lines.count == 1 && passage.lines[0].utf8.elementsEqual(citation.sentence.utf8)
+         }
+     }
