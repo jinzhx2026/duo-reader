@@ -1,0 +1,46 @@
+{
+  "schema": "DOCX-DISTINCT-DONOR-SOURCE-1",
+  "resource": "HarborAnchorSentence.docx",
+  "bytes": 837195,
+  "sha256": "19298706a99364aadbf2e10d048d9b1e1f50d433162f6dd41b38b04c7b06d486",
+  "driverSHA256": "78bc7145a156313168ef21dbbbc693200e38b0bcb76cdb23e73b8b25eb418b6c",
+  "donorSwiftSHA256": "43ef18a3554acaa24edeaee5e8b28932dc9c6f32dceab83df10d1a09e79e51de",
+  "projectSHA256": "9efb2dca67e504ba2c14032338627a801cc54cf9e6a76fd6bba0ebeda46f55a9",
+  "signalPrefix": "docx-distinct-sentence-",
+  "signals": [
+    [
+      "01-export",
+      "start"
+    ],
+    [
+      "01-export",
+      "end"
+    ],
+    [
+      "02-import",
+      "start"
+    ],
+    [
+      "02-import",
+      "end"
+    ]
+  ],
+  "oneSelectorPerFreshLease": true,
+  "cases": [
+    {
+      "select": "DuoReaderUITests/DOCXDistinctSentenceRestoreTests/testDistinctSentenceA",
+      "row": 10,
+      "ordinal": 3,
+      "scope": "DOCX-DISTINCT-SENTENCE-A-1"
+    },
+    {
+      "select": "DuoReaderUITests/DOCXDistinctSentenceRestoreTests/testDistinctSentenceB",
+      "row": 10,
+      "ordinal": 6,
+      "scope": "DOCX-DISTINCT-SENTENCE-B-1"
+    }
+  ],
+  "nativeAccepted": false,
+  "opticalReview": "pending",
+  "receiver": "not-bound"
+}
