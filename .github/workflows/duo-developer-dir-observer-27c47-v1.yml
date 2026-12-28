@@ -10,7 +10,7 @@ concurrency:
 jobs:
   observe:
     if: >-
-      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'f549701c7f732165066da2941fc3d40ec8e8fa63' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe Xcode 27C47 developer directory metadata' }}
+      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '16f34e2bbb6ed4a0d3dd88bc5677290031ffc5fd' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe Xcode 27C47 developer directory metadata allocation retry 01' }}
     runs-on: xcode-27
     timeout-minutes: 3
     steps:
