@@ -1,0 +1,93 @@
+name: Exact stock E02 printed page-scope Foundation macOS
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths:
+      - .github/workflows/duo-e02-printed-page-macos-v1.yml
+permissions:
+  contents: read
+jobs:
+  pure-swift:
+    if: >-
+      ${{ github.repository == 'jinzhx2026/duo-reader'
+          && github.event.repository.private == false
+          && github.event.deleted == false
+          && github.event.forced == false
+          && github.run_attempt == '1'
+          && github.event.before == '6e3ff871433cc47056933fefa23cf32dbf378a72'
+          && github.event.head_commit.message == 'Test exact E02 printed page scope on Apple Foundation' }}
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 6
+    steps:
+      - name: Bind stock printed blocks and run exact page-scope Swift
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(uname -s)" = Darwin
+          base=807679eb90d5a0ebdc2efb52efb0690395baf763
+          wf=.github/workflows/duo-e02-printed-page-macos-v1.yml
+          fixture=ci/e02-printed-page-scope-draft/PrintedPageChecks.swift
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home"
+          git init -q "$tmp/public-source"
+          cd "$tmp/public-source"
+          git fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%s FETCH_HEAD)" = "Test exact E02 printed page scope on Apple Foundation"
+          parent="$(git show -s --format=%P FETCH_HEAD)"
+          test "$parent" = 6e3ff871433cc47056933fefa23cf32dbf378a72
+          frozen=0cfd112bace0ba7bb804cc0d2350f159bba84f92
+          test "$(git show -s --format=%P "$parent")" = "$frozen"
+          test "$(git show -s --format=%P "$frozen")" = "$base"
+          test "$(git diff-tree -r --no-commit-id --name-status "$base" "$frozen")" = "$(printf 'A\t%s' "$fixture")"
+          test "$(git diff-tree -r --no-commit-id --name-status "$frozen" "$parent")" = "$(printf 'A\t%s\n' ci/markdown-archive-recovery-nofollow-product-mapping-draft/{README.md,derive.py,test_source.py})"
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$wf")"
+          test "$(git rev-parse FETCH_HEAD:DuoReader/SpreadReader.swift)" = 744cebd38fe9bdef75637e9a1d498727c0052a25
+          git show FETCH_HEAD:DuoReader/SpreadReader.swift > "$tmp/source.swift"
+          git show "FETCH_HEAD:$fixture" > "$tmp/PrintedPageChecks.swift"
+          cd "$tmp"
+          printf '%s  %s\n' b3bdfe3016663058832dfa5b6194bc1224bea3dee2037ac7432ef1a0afa95853 PrintedPageChecks.swift | /usr/bin/shasum -a 256 -c
+          python3 -I -B - <<'PYTHON'
+          from pathlib import Path
+          stock = Path("source.swift").read_text()
+          lines = [
+              r'let blocks = Array(paragraphs.components(separatedBy: compact ? "\n" : "\n\n").enumerated())',
+              r'ForEach(blocks, id: \.offset) { number, block in',
+              'printedText(i, body: block)',
+              r'.accessibilityIdentifier(previewOnly ? "" : "ink-\(i)-\(number)")',
+              'onQuote?(i, block)',
+          ]
+          assert all(stock.count(line) == 1 for line in lines)
+          assert [stock.index(line) for line in lines] == sorted(stock.index(line) for line in lines)
+          print("E02_STOCK_PRINTED_BLOCK_BINDING_OK")
+          PYTHON
+          selected=/Applications/Xcode_27.3.app/Contents/Developer
+          test -d "$selected"
+          export DEVELOPER_DIR="$selected"
+          canonical="$(cd "$selected" && pwd -P)"
+          case "$canonical" in
+            /Applications/Xcode_27.3.app/Contents/Developer|/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer) ;;
+            *) exit 1 ;;
+          esac
+          test "$(/usr/bin/xcodebuild -version)" = "$(printf 'Xcode 27.3\nBuild version 27C47')"
+          swiftc="$(/usr/bin/xcrun --sdk macosx --find swiftc)"
+          sdk="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"
+          swift_dir="$(cd "$(dirname "$swiftc")" && pwd -P)"
+          test "$(basename "$swiftc")" = swiftc
+          test "$swift_dir" = "$canonical/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+          swift_target="$(python3 -I -B -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' "$swiftc")"
+          case "$swift_target" in "$swift_dir"/*) ;; *) exit 1 ;; esac
+          sdk="$(python3 -I -B -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' "$sdk")"
+          case "$sdk" in "$canonical"/Platforms/MacOSX.platform/Developer/SDKs/MacOSX*.sdk) ;; *) exit 1 ;; esac
+          test -x "$swiftc"
+          test -d "$sdk"
+          env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C DEVELOPER_DIR="$canonical" "$swiftc" --version
+          env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C DEVELOPER_DIR="$canonical" "$swiftc" -sdk "$sdk" -module-cache-path "$tmp/module-cache" -parse-as-library PrintedPageChecks.swift -o printed-page
+          result="$(env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C ./printed-page)"
+          test "$result" = E02_PRINTED_PAGE_SCOPE_HOST_OK
+          printf '%s\n' "$result"
