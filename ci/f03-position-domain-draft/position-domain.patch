@@ -1,0 +1,35 @@
+diff --git a/DuoReader/PassageIndex.swift b/DuoReader/PassageIndex.swift
+--- a/DuoReader/PassageIndex.swift
++++ b/DuoReader/PassageIndex.swift
+@@ -91,10 +91,11 @@
+         sqlite3_progress_handler(db, 1000, { _ in Task.isCancelled ? 1 : 0 }, nil)
+         defer { sqlite3_progress_handler(db, 0, nil, nil) }
+         return try statement("""
+-            SELECT p.book,MIN(p.rev),MAX(p.rev),COUNT(*),MIN(p.pos),MAX(p.pos),c.rev,c.rows
++            SELECT p.book,MIN(p.rev),MAX(p.rev),COUNT(*),MIN(p.pos),MAX(p.pos),c.rev,c.rows,
++                   SUM(CASE WHEN typeof(p.pos)='integer' THEN 1 ELSE 0 END)
+             FROM passages p LEFT JOIN passage_counts c ON p.book=c.book GROUP BY p.book
+             UNION ALL
+-            SELECT c.book,'','',0,0,-1,c.rev,c.rows FROM passage_counts c
++            SELECT c.book,'','',0,0,-1,c.rev,c.rows,0 FROM passage_counts c
+             WHERE NOT EXISTS(SELECT 1 FROM passages p WHERE p.book=c.book)
+             """) { stmt in
+             var result = [String: Snapshot]()
+@@ -110,7 +111,8 @@
+                 let count = sqlite3_column_int64(stmt, 3)
+                 guard let rows = Int(exactly: count), rows >= 0 else { throw Failure.invalidInput }
+                 let contiguous = rows > 0 && !revision.isEmpty && revision == lastRevision &&
+-                    sqlite3_column_int64(stmt, 4) == 0 && sqlite3_column_int64(stmt, 5) == count - 1
++                    sqlite3_column_int64(stmt, 4) == 0 && sqlite3_column_int64(stmt, 5) == count - 1 &&
++                    sqlite3_column_int64(stmt, 8) == count
+                 let hasCount = sqlite3_column_type(stmt, 6) != SQLITE_NULL
+                 let complete = contiguous && sqlite3_column_type(stmt, 6) == SQLITE_TEXT &&
+                     sqlite3_column_type(stmt, 7) == SQLITE_INTEGER &&
+@@ -260,6 +262,7 @@
+                 // Unverified or out-of-scope books must not spend the admitted hit cap.
+                 let book = String(cString: sqlite3_column_text(stmt, 0))
+                 if let books, !books.contains(book) { continue }
++                guard sqlite3_column_type(stmt, 2) == SQLITE_INTEGER else { throw Failure.invalidInput }
+                 let body = String(cString: sqlite3_column_text(stmt, 3)) as NSString
+                 let range = body.range(of: phrase, options: .literal)
+                 if range.location != NSNotFound {
