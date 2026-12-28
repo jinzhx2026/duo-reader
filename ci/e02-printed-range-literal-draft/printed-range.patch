@@ -1,0 +1,68 @@
+diff --git a/DuoReader/SpreadReader.swift b/DuoReader/SpreadReader.swift
+--- a/DuoReader/SpreadReader.swift
++++ b/DuoReader/SpreadReader.swift
+@@ -1,6 +1,51 @@
+ import SwiftUI
+ import MetalKit
+ import CoreText
++
++// Printed quote locations must retain original bytes and Character boundaries.
++// This is display-only: duplicate exact occurrences have no unique location.
++enum PrintedQuoteRange {
++    static func unique(_ quote: String, in body: AttributedString) -> Range<AttributedString.Index>? {
++        let needle = Array(quote.utf8)
++        guard !needle.isEmpty else { return nil }
++        let chars = body.characters
++        var bytes: [UInt8] = []
++        var boundaries: [Int: AttributedString.Index] = [:]
++        for i in chars.indices {
++            boundaries[bytes.count] = i
++            bytes.append(contentsOf: String(chars[i]).utf8)
++        }
++        boundaries[bytes.count] = chars.endIndex
++        guard needle.count <= bytes.count,
++              bytes.elementsEqual(String(chars).utf8) else { return nil }
++
++        // Linear KMP over exact UTF-8, including overlapping candidates.
++        var prefix = Array(repeating: 0, count: needle.count)
++        var matched = 0
++        for i in needle.indices.dropFirst() {
++            while matched > 0 && needle[matched] != needle[i] { matched = prefix[matched - 1] }
++            if needle[matched] == needle[i] { matched += 1 }
++            prefix[i] = matched
++        }
++        matched = 0
++        var found: Range<AttributedString.Index>?
++        for (i, byte) in bytes.enumerated() {
++            while matched > 0 && needle[matched] != byte { matched = prefix[matched - 1] }
++            if needle[matched] == byte { matched += 1 }
++            if matched == needle.count {
++                let end = i + 1
++                if let lower = boundaries[end - needle.count], let upper = boundaries[end] {
++                    let candidate = lower..<upper
++                    guard String(chars[candidate]).utf8.elementsEqual(needle) else { return nil }
++                    guard found == nil else { return nil }
++                    found = candidate
++                }
++                matched = prefix[matched - 1]
++            }
++        }
++        return found
++    }
++}
+ 
+ // 圆柱卷曲与抓角倾斜参考 harism/android-pagecurl 的公开原理，
+ // 共享顶点、双面打印和深度遮挡用原生 Metal 实现。
+@@ -381,10 +426,10 @@
+                 rest = range.upperBound..<body.endIndex
+             }
+         }
+-        if here, let citation, let range = body.range(of: citation.quote) {
++        if here, let citation, let range = PrintedQuoteRange.unique(citation.quote, in: body) {
+             body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)
+         }
+-        if let note = annotations[i], let range = body.range(of: note.quote) {
++        if let note = annotations[i], let range = PrintedQuoteRange.unique(note.quote, in: body) {
+             body[range].backgroundColor = note.important
+                 ? Color(red: 1, green: 0.84, blue: 0.52)
+                 : Color(red: 1, green: 0.93, blue: 0.77)
