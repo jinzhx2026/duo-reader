@@ -1,5 +1,9 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 14:52（UTC+8）主辅线并行。** [新长 DOCX 的正式 Word 解析核心](https://github.com/jinzhx2026/duo-reader/actions/runs/52242829656)已在标准 Ubuntu 实际 Swift 编译并运行：29 项原文、两个标题层级、原件字节均吻合；截断输入与错句预期分别正确拒绝。只测 WordPackage/WordFlow，不是整个 App、Files 入口或归架同句的原片验收。
+
+[Duo 签名预检 V1](https://github.com/jinzhx2026/duo-reader/actions/runs/52241792806)实际获机，但约 14 秒后仅报告阻断，不能归因于编译超时、Metal 或运行时；没有签名结果。已派 [V2 固定阶段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52242246341)，用不上传的精确纸页候选构建入口区分取源码、下载归档和启动构建器等阶段，不延长时限。同时 [E06/E01](https://github.com/jinzhx2026/duo-reader/actions/runs/52242707206)独立申请标准云 Mac。截至 14:52 这两项均未获机；获机前零步骤取消才续申请，已执行的失败按阶段诊断。没有 App 安装、Duo 折展或录屏通过结论。
+
 **2026-12-28 14:35（UTC+8）长 DOCX 编译接续。** [52239529567](https://github.com/jinzhx2026/duo-reader/actions/runs/52239529567)在公有标准云 Mac 的 Xcode 27.3 上，先从当次测试目标的编译设置定位唯一兼容 XCTest 模块，再用该 `-I` 对完整更名测试驱动做类型检查，六种断言和整份源码均零错误。仅测试类名不同，未改断言、App 或夹具。未启动模拟器，临时工作区清理未确认，不能判定实际导入、归架同句、首声或录屏通过。下一批保留真实系统 Files 点选、同一句在关闭前和重开后均为首句、重开不滚动，以及同次原片核验；无合规原片接收路径不得把日志代作验收。主线不复跑已通过的裸机启动，先独立做好不外传的实际 App 签名构建。
 
 适用产品：jinzhx2026/duo-reader，唯一验证分支 `codex/shelf-atlas-273`。不改 main；独立 CI 仓库不是产品源。云端优先、不接管本地 Mac、不触发收费。按[当前验收队列](DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)分主辅线，每条各只跑一个有明确断言的小批。
