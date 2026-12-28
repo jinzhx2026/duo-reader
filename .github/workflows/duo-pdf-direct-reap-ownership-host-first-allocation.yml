@@ -1,0 +1,78 @@
+name: PDF fixed direct-child ownership first allocation
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-direct-reap-ownership-host-first-allocation.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' && github.event.forced == false && github.event.deleted == false && github.event.created == false &&
+      github.event.before == 'a3d9488f2cc4d62391a1a703dbfd63d0a77b18fb' && github.event.head_commit.message == 'Observe bounded PDF direct-child reap on first allocation [duo-pdf-direct-reap-ownership-host-first-allocation]'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Verify fixed scope then observe exact direct child
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=setup
+          trap 'printf "DUO_IMAGE %s=blocked\n" "$phase" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          tmp=$(mktemp -d "${RUNNER_TEMP:?}/duo-image-readonly.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          cd "$tmp"; git init -q repo; cd repo
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 'a3d9488f2cc4d62391a1a703dbfd63d0a77b18fb'
+          test "$(git show -s --format=%B HEAD)" = 'Observe bounded PDF direct-child reap on first allocation [duo-pdf-direct-reap-ownership-host-first-allocation]'
+          test "$(git diff --no-renames --name-status 'a3d9488f2cc4d62391a1a703dbfd63d0a77b18fb' HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-pdf-direct-reap-ownership-host-first-allocation.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-pdf-direct-reap-ownership-host-first-allocation.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-list --count de2f9c57f752ec1bc0b961b2becc6a8107b866e5..HEAD)" = '895'
+          test "$(git rev-parse de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree})" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          test "$(git rev-parse '0f2b3810e0a98ecabf9631230931e5651ec53de1:ci/pdf-direct-reap-ownership-draft')" = '040464458ca371286c6ea2abaec20d9dc70eb229'
+          git ls-tree -r HEAD -- ci/pdf-direct-reap-ownership-draft | cmp - <(git ls-tree -r 0f2b3810e0a98ecabf9631230931e5651ec53de1 -- ci/pdf-direct-reap-ownership-draft)
+          git merge-base --is-ancestor 3eb33af1140a802b94fe1d7be9cb26185020e383 HEAD
+          test "$(git show -s --format=%P 3eb33af1140a802b94fe1d7be9cb26185020e383)" = '0f2b3810e0a98ecabf9631230931e5651ec53de1'
+          test "$(git rev-parse 3eb33af1140a802b94fe1d7be9cb26185020e383^{tree})" = '79998eade12a20142fb1dd755b89ba7091648a88'
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-direct-reap-ownership-host.yml')" = '90902e5f9e0a5803bddaebdf0b4d426e56b60795'
+          test "$(git rev-parse 0f2b3810e0a98ecabf9631230931e5651ec53de1^{tree})" = '7d7ab76564155c0fc4dbd6c5f9d06f0c1b6a3cb6'
+          cat > ../pins <<'PINS'
+          ba505d10b447e0b9121b92fd8d1651bc2fff1202d4ac4fb3e7eee44b3f84c14b  ci/pdf-direct-reap-ownership-draft/README.md
+          3f2f86dfd4149d036c947ff1bca1c6507f104c4cdf937a68c751cae7a6dfc566  ci/pdf-direct-reap-ownership-draft/probe.py
+          6e7356c8f5719c98cb6f0a31f27bd2d049d7837ada853de3620da5919abbb63f  ci/pdf-direct-reap-ownership-draft/replay.py
+          cf9f2a63e0a96d59b9f2f974d8f63d3213edcd354c4eb817b527b53258f32ecd  ci/pdf-direct-reap-ownership-draft/test_replay.py
+          PINS
+          shasum -a 256 -c ../pins
+          (cd ci/pdf-direct-reap-ownership-draft; python3 -B test_replay.py -q)
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'PDF_DIRECT_REAP source-preflight=pass\n' >&3
+          phase=host
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test "$(/usr/bin/uname -s)" = Darwin
+          test "$(/usr/bin/uname -m)" = arm64
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          test "$(/usr/bin/xcodebuild -version)" = "$(printf 'Xcode 27.3\nBuild version 27C47')"
+          case "$(/usr/bin/cc -dumpmachine)" in arm64-apple-darwin*) ;; *) exit 4;; esac
+          python3 -I -B -c 'import platform,sys; assert sys.implementation.name == "cpython" and platform.machine() == "arm64" and sys.platform == "darwin"'
+          phase=fixture
+          rc=0
+          mark="$(python3 -I -B ci/pdf-direct-reap-ownership-draft/probe.py --fixed-darwin-fixture)" || rc=$?
+          case "$rc:$mark" in
+            '0:PDF_DIRECT_REAP direct=reaped group=unknown modeled-overall=red native=not-run'|'4:PDF_DIRECT_REAP direct=unproved group=unknown modeled-overall=red native=not-run') printf '%s\n' "$mark" >&3 ;;
+            *) exit 4 ;;
+          esac
+          exit "$rc"
