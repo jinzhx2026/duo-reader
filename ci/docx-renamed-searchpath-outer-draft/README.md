@@ -1,0 +1,3 @@
+# Dormant exact renamed DOCX source typecheck outer
+
+No activation or product change. Exactly one renamed 368-line driver with one verified physical XCTest include after same-host minimum/unique-path/six assertion pass. No historical or qualified body repeat, App build, sign, simulator, install, upload, or raw output. The job has its original 12-minute ceiling, an absolute monotonic deadline created at the shell start and reused across source and SDK. Fetch 90+5, source twice 60+5, repeat 60, SDK three 30+2, same-host 210+10, full 75+2, final 30; 708s total nominal and elapsed checks block instead of extending. Retain exact uniquely owned ephemeral scratch on all outcomes, no group cleanup claim or stale signaling. Public read-only diagnostic only.
