@@ -1,0 +1,156 @@
+--- a/DuoReaderUITests/DraftTests.swift
++++ b/DuoReaderUITests/DraftTests.swift
+@@ -1,4 +1,68 @@
+ import XCTest
++import Foundation
++
++/// Exact read-only evidence parser for a completed UIKit selection.
++/// No input, focus, selection, or marked-text mutation is performed.
++struct DraftSelectionEvidence {
++    enum Focus: String { case active = "true", inactive = "false", unknown }
++    let page: Int
++    let status: String
++    let focus: Focus
++    let cursor: NSRange?
++    let marked: Bool?
++    let word: (Double, Double)?
++
++    init?(_ raw: String) {
++        var fields: [String: String] = [:]
++        for token in raw.split(separator: " ") {
++            let pair = token.split(separator: "=", omittingEmptySubsequences: false)
++            guard pair.count == 2, !pair[0].isEmpty, !pair[1].isEmpty,
++                  fields.updateValue(String(pair[1]), forKey: String(pair[0])) == nil else { return nil }
++        }
++        guard Set(fields.keys).isSubset(of: ["page", "status", "focus", "cursor", "marked", "lang", "word"]),
++              let pageText = fields["page"], let page = Self.integer(pageText), page > 0,
++              let status = fields["status"], let focusText = fields["focus"], let focus = Focus(rawValue: focusText) else { return nil }
++        self.page = page
++        self.status = status
++        self.focus = focus
++        if focus == .unknown {
++            guard Set(fields.keys) == ["page", "status", "focus"] else { return nil }
++            cursor = nil; marked = nil; word = nil
++            return
++        }
++        guard let cursorText = fields["cursor"], let markedText = fields["marked"], fields["lang"] != nil,
++              ["true", "false"].contains(markedText) else { return nil }
++        let pieces = cursorText.split(separator: ":", omittingEmptySubsequences: false)
++        guard pieces.count == 2, let start = Self.integer(String(pieces[0])),
++              let length = Self.integer(String(pieces[1])) else { return nil }
++        cursor = NSRange(location: start, length: length)
++        marked = markedText == "true"
++        if let value = fields["word"] {
++            let parts = value.split(separator: ":", omittingEmptySubsequences: false)
++            guard parts.count == 2, let x = Double(parts[0]), let y = Double(parts[1]), x.isFinite, y.isFinite else { return nil }
++            word = (x, y)
++        } else { word = nil }
++    }
++
++    /// Only unmarked committed text supports an exact Character-boundary
++    /// assertion. IME marked composition deliberately remains unverified.
++    func committedRange(in text: String) -> NSRange? {
++        guard focus == .active, marked == false, let cursor,
++              cursor.location <= text.utf16.count,
++              cursor.length <= text.utf16.count - cursor.location,
++              let range = Range(cursor, in: text),
++              range.lowerBound == text.endIndex || text.indices.contains(range.lowerBound),
++              range.upperBound == text.endIndex || text.indices.contains(range.upperBound) else { return nil }
++        return cursor
++    }
++
++    private static func integer(_ value: String) -> Int? {
++        guard !value.isEmpty, value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
++              let number = Int(value), number >= 0 else { return nil }
++        return number
++    }
++}
++
+ #if HAS_XCUI_HINGE
+ import XCUIAutomation
+ #endif
+@@ -30,8 +94,8 @@
+     private func check(_ stage: String, _ text: String, status: String? = nil, cursor: Int? = nil, length: Int = 0) throws {
+         let until = Date().addingTimeInterval(12)
+         repeat {
+-            if field.exists && save.exists && evidence.contains("page=1 ") &&
+-                (status.map { evidence.contains("status=" + $0) } ?? true) &&
++            if field.exists && save.exists, let current = DraftSelectionEvidence(evidence), current.page == 1,
++                (status.map { current.status == $0 } ?? true) &&
+                 (field.value as? String ?? "") == text { break }
+             Thread.sleep(forTimeInterval: 0.2)
+         } while Date() < until
+@@ -43,12 +107,14 @@
+         let state = evidence
+         let value = field.value as? String ?? ""
+         print("DRAFT \(stage) epoch=\(Date().timeIntervalSince1970) \(state) keyboard=\(app.keyboards.count) text=\(value) field=\(field.frame) host=\(app.frame)")
+-        XCTAssertTrue(state.contains("page=1 "), state)
+-        if let status { XCTAssertTrue(state.contains("status=" + status), state) }
++        let parsed = try XCTUnwrap(DraftSelectionEvidence(state), "Invalid exact draft evidence")
++        XCTAssertEqual(parsed.page, 1, state)
++        if let status { XCTAssertEqual(parsed.status, status, state) }
+         XCTAssertEqual(value, text, stage)
+-        if length > 0 { XCTAssertTrue(state.contains("focus=true"), state) }
+-        if state.contains("focus=true") {
+-            XCTAssertTrue(state.contains("cursor=\(cursor ?? text.utf16.count):\(length)"), state)
++        if length > 0 { XCTAssertEqual(parsed.focus, .active, state) }
++        if parsed.focus == .active {
++            let actual = try XCTUnwrap(parsed.committedRange(in: text), "Selection must be unmarked and at Character boundaries")
++            XCTAssertEqual(actual, NSRange(location: cursor ?? text.utf16.count, length: length), state)
+         }
+     }
+ 
+@@ -60,15 +126,15 @@
+         try tap(field)
+         field.typeText(draft)
+         try check("typed", draft)
+-        XCTAssertTrue(evidence.contains("focus=true"))
++        XCTAssertEqual(DraftSelectionEvidence(evidence)?.focus, .active)
+     }
+ 
+     private func finish() throws {
+-        if !evidence.contains("focus=true") {
++        if DraftSelectionEvidence(evidence)?.focus != .active {
+             try tap(field)
+             try check("retapped", draft)
+         }
+-        XCTAssertTrue(evidence.contains("focus=true"))
++        XCTAssertEqual(DraftSelectionEvidence(evidence)?.focus, .active)
+         field.typeText("84")
+         try check("resumed", draft + "84")
+         try tap(save)
+@@ -80,15 +146,12 @@
+         // Measure it before editing. Never derive the expected string from the result.
+         Thread.sleep(forTimeInterval: 0.8)
+         let before = evidence
+-        XCTAssertTrue(before.contains("focus=true"))
+-        let raw = try XCTUnwrap(before.split(separator: " ").first { $0.hasPrefix("cursor=") })
+-        let parts = raw.dropFirst(7).split(separator: ":")
+-        XCTAssertEqual(parts.count, 2)
+-        let start = try XCTUnwrap(Int(parts[0]))
+-        let length = try XCTUnwrap(Int(parts[1]))
+-        let saved = (draft + "84") as NSString
+-        XCTAssertTrue((0...saved.length).contains(start))
+-        XCTAssertTrue((0...(saved.length - start)).contains(length))
++        let savedText = draft + "84"
++        let selected = try XCTUnwrap(DraftSelectionEvidence(before)?.committedRange(in: savedText),
++                                       "Exact committed selection before replacement")
++        let start = selected.location
++        let length = selected.length
++        let saved = savedText as NSString
+         let expected = saved.replacingCharacters(in: NSRange(location: start, length: length), with: "66")
+         print("DRAFT preEdit epoch=\(Date().timeIntervalSince1970) \(before) expected=\(expected)")
+         field.typeText("66")
+@@ -139,10 +202,8 @@
+         try tap(field)
+         field.typeText(phrase)
+         try check("beforeSelection", phrase)
+-        let word = try XCTUnwrap(evidence.split(separator: " ").first { $0.hasPrefix("word=") })
+-        let xy = word.dropFirst(5).split(separator: ":").compactMap { Double($0) }
+-        XCTAssertEqual(xy.count, 2)
+-        let point = CGPoint(x: xy[0], y: xy[1])
++        let word = try XCTUnwrap(DraftSelectionEvidence(evidence)?.word, "Exact word geometry")
++        let point = CGPoint(x: word.0, y: word.1)
+         XCTAssertTrue(field.frame.contains(point), "\(point) outside \(field.frame)")
+         let delta = CGVector(dx: point.x - field.frame.minX, dy: point.y - field.frame.minY)
+         field.coordinate(withNormalizedOffset: .zero).withOffset(delta).doubleTap()
