@@ -1,0 +1,11 @@
+# D04 bounded recorded-state capture and semantic replay (dormant)
+
+Source support pinned f431a838ce654f181d3725902a3653be1ffb1e44 / tree 018dcbe5bd80ebd69d77b2c241b7540ffd864d1c. Separate from prior recorded command semantic replay. Isolated Host a89d7cb5→fbc4f840 changes only three exact capture anchors: retain the existing already-read preflight snapshot; after existing successful nonce ACK read, record the actual observation monotonic clock, epoch and cutoff, with stricter cutoff. No added file/device/command query or invented timestamps. Source-only until explicit future per-case Context wires the matching new Host class.
+
+Private bounded canonical state record max 40MiB, exact kind/case/lease/source commit/map/capture hashes, recorded raw request/callback/donor/ACK bytes and file stamps, baseline/armed/after catalog/prefs raw and source/stage stamps, process tuples, preflight, actual observed ACK clocks. Source leaf capped at exact donor length, catalog2MiB/prefs4MiB, callbacks/request2KiB/ACK128. No raw content printed, published or transferred. `pack` consumes existing retained observations and rejects missing/synthetic substitution of fields. `replay` verifies exact detached source identity, old pure contract before/armed/after, raw request/callback projections, nonces, observed clock cutoff, process tuple and source/stamp continuity; no guessed path query or new action. ACK temp mtime may predate final guard, so observed ACK read time is not falsely classified as actual publication time.
+
+Expected actual identity must be authenticated by a future real build/lifecycle/receipt. Replay establishes supplied-recorded-state semantics only; catalog/prefs stat stamps, raw preflight directory inventory, actual filesystem/kernel/ACK provenance, prior ACK reread, actual XCTest, original media and native acceptance/receipt all remain explicitly false/unproved. Synthetic records do not become actual evidence. No CLI, native query/signing, device, crypto, transfer, receipt, workflow or P0 approval workaround.
+
+    PYTHONDONTWRITEBYTECODE=1 python -B ci/d04-first-import-state-replay-draft/test_state.py "$PWD" -v
+
+The local regression uses synthetic inputs and exact source transformation only, not actual user or simulator data.
