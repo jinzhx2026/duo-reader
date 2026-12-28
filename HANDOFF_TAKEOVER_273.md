@@ -1,6 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
 
+## 当前接手检查点 · 2026-12-29 04:35（UTC+8）
+
+- **同次听书组合独立实验。** [52375540299 attempt2/job162011940491](https://github.com/jinzhx2026/duo-reader/actions/runs/52375540299/attempts/2) 触发 507561ba516229369f8facff131e63fbe25854d8，实际获机、精确组合源与版本通过、boot 检查中；attempt1 无分配。另一个 [Snapshot test](https://github.com/jinzhx2026/duo-reader/actions/runs/52375540153) 是旧 push 工作流并非联合试验，不算产品失败。现联合门槛要求四代、自然完成、两次系统 didCancel、设置后重读/停止，仍不等于旧专项的同 speaker/entry/selected/quality 等门槛；[纯合成模型](ci/c-joint-identity-model-draft/README.md) 实跑9个旧计数谓词可接受的异常与1基准，补身份顺序可拒绝异常。不读取原证据，不暗示实际实验发生异常，不激活正式工作流。
+- **星图两候选精确组合。** [独立只读组合器](ci/atlas-pair-star-composition-draft/README.md) 固定两现有后像，修订共有 noteVerb/hasNote，双序正反严格同一 blob 80c3d8cfdb6c1ef0fad09cbe97969169c22a25a8，实际36/36源和模型检查通过。两书各自当前主题原句与已有重点笔记旧句分别验证，真实触控/读屏/Swift/原片待验；未改正式 App。
+
 ## 当前接手检查点 · 2026-12-29 04:05（UTC+8）
 
 - **普通 iPhone 17 完成页重读对照亦通过。** [52365034944 attempt3/job161984982371](https://github.com/jinzhx2026/duo-reader/actions/runs/52365034944/attempts/3) 正式未注入实验树、27.3 24C64、14步成功，触发36ad6b450c8f25b5e2a6cb3d70e6627b5d2373d6；前两次零步骤未分配，不是产品失败。实验后像仍精确 b11ba06af2889f77d7fbf615f51b77cbd6731497。[独立公开交接](https://github.com/jinzhx2026/duo-reader/blob/16801947bd812e18cb48ce404c7a17eaaf0a1d7f/HANDOFF_SETTINGS_REPLAY.md) 记录 g9/g12 自然完成，返回设置100%，45061.962ms 重读首句 g14，45408.993ms range，50929.360ms cancel 请求→51553.545ms 系统 didCancel（624.185ms），无隐式续播并返回原段。原片1930帧，PTS非递减，末169.057s/192.633s，最大间隔48.198s，无音轨；未全片目检、出声或正式验收。Duo 与普通机分别保留真实实验观察，正式保护路径不变、不整支合并。
