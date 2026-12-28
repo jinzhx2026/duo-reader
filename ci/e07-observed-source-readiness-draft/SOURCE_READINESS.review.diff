@@ -1,0 +1,11 @@
+--- a/DuoReader/AtlasCard.swift
++++ b/DuoReader/AtlasCard.swift
+@@ -127,7 +127,7 @@
+         .onChange(of: consent) { _, _ in request.invalidate() }
+         // React only to readiness changes observed in this view update.
+         // This is not a continuous model-availability monitor.
+-        .onChange(of: blocked == nil) { _, available in
++        .onChange(of: blocked == nil && sourceCurrent) { _, available in
+             request.observeAvailability(available, for: observedAvailabilityTicket)
+         }
+         .onChange(of: pair) { _, _ in request.invalidate(); sourceUnavailable = false }
