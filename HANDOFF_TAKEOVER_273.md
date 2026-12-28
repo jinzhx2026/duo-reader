@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+**2026-12-28 16:53（UTC+8）Duo 读头已实证，严格验签继续。** [单架构观测](https://github.com/jinzhx2026/duo-reader/actions/runs/52258207378) 在实际标准免费 Mac 上确认 Xcode 测试宿主是一个 FAT32 架构片、内外一致的普通 arm64，并具有 iOS Simulator 平台记录；上次观测有意仍拒该封装，未进入完整验签。[严格复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52260549306) 只新增对已经实证的单片封装识别，必须在最终复查仍满足精确架构、平台、边界、填充和独立架构报告，并对宿主用 Apple `codesign --verify --strict --all-architectures` 及验证标识/权限。保留原有双片等路径的对应要求，不裁切、不重签、不修改组件，无上传；已提交标准免费队列。就算成功也仅是启动前的本机签名构建，并非模拟器安装、活体折展、动画、音频或原片。
+
+[PDF 初次申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52257995082) 确认为获机前取消，零步骤；[独立补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52260308268) 实际在 Mac 验证归属明确的直接子进程可安全回收，但组清理仍未知，旧总结果仍红，未进入双书原生；不要对旧 PID 或进程组做猜测式操作。长期可考虑只对直接拥有、有固定闭合成员清单的夹具进行验收，不能推断任意构建工具子树已清理。
+
+[批注完整原页候选的 Linux 实际验证](https://github.com/jinzhx2026/duo-reader/actions/runs/52258862075) 单独通过。它按完整原文查重，再映射到原有可见区块，补上仅查可见区块的潜在遗漏；跨块或映射无法证实时不高亮，原文及返回位置不变。该候选仍需 App/分享扩展真实编译并按老路径分别核对录屏；另一版 Apple 独立夹具不能自动继承。DOCX A 的无外传方案亦仅能报告结构结果，若无同次原片/独立复核仍不得写已回到同一句。
+
 **2026-12-28 16:28（UTC+8）原文高亮已过 Apple 独立试验。** [精确样式偏移用例](https://github.com/jinzhx2026/duo-reader/actions/runs/52255793551) 在 Xcode 27.3 / Apple Swift 6.4.4 实际通过：从原版补丁正反应用提取偏移逻辑，组合字符、重复引文以及样式分段后仍能判断唯一原文范围。仅 Foundation 独立夹具通过；正式 SwiftUI App 编译、Duo 双页/紧凑操作与针对性原片仍待核。不要再重复已过的同一独立夹具。
 
 [Duo 通用测试宿主](https://github.com/jinzhx2026/duo-reader/actions/runs/52253755357) 实际获机，并停在现有 FAT32 架构表的校验阶段；尚不知道哪个字段。[新增固定字段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52256228578) 确实在另一台免费主机开始，但生成范围摘要仍用旧值，停在 `support`，没有执行架构表诊断。已只更新两个依赖摘要；同一工作器分别复现旧值拒绝、更新值通过 `support`，并保留严格的原接受规则、时限和清理。[复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52256716476) 已进入公开标准免费队列，截至此记录尚未获机。不能据以上任何数据称签名或模拟器已通过。
