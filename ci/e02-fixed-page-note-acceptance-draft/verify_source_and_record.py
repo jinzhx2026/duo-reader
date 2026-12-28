@@ -10,7 +10,7 @@ BASE='568b90b2d6da719e215a4ddd68103bb761a08443'
 STOCK='2397cc563f33b8fa48a1d7d77085fb752cdfe7237cd9bcc389f4ad6370f48ed0'
 PATCH='c345aaa4942374d3d58e1bbab8e26672bbaf8f0aa6e325a61e85dc0fee8b9821'
 POST='de6471f4c7f86cf2a2fae9c910ad3bfb003ecf1e66e42679de444999ea28b0d7'
-TEST='f3e011b82ef8253cf5d2c102186f131d837915c1f3deebc9ffb2d98fabcc7aeb'
+TEST='6cb17018f9cdfc1bdbde29289fbc30991c5a44c0a3aa520bed7eae34913ec1e2'
 BOOK='reader.sample.mist'
 NOTE='E02 fixed original note'
 BLOCK_SHA='74f5a44fcffaa270693d4fcecee166f0f2c2aac4bef36ca967821f31fd4d1b7e'
@@ -50,6 +50,10 @@ def exact_source(repo):
  need(group is not None,'exact Harbor source')
  pages=[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',group[1])]
  need(len(pages)==12,'exact Harbor page inventory')
+ heading,_,p2_block=pages[1].split('\n\n')
+ p2_bytes=p2_block.encode()
+ need(heading=='回信地址' and len(p2_bytes)==108 and sha(p2_bytes)=='e35bc06de262e129cd21c4cdf232e419a4981145b8476c6aee82ab838c8eeede' and
+      len(occurrences(pages[1].encode(),p2_bytes))==1,'exact distinct page two source witness')
  source=pages[0];parts=source.split('\n\n')
  need(len(parts)==3 and all(parts),'exact heading and two body blocks')
  block=parts[2];raw=source.encode();b=block.encode()
@@ -135,8 +139,13 @@ def main():
  need(sha(fixture)==TEST,'exact new UI source candidate')
  text=fixture.decode()
  need(text.count('ink.doubleTap()')==1 and 'app.launchArguments = []' in text,'normal one double tap/no launch flags')
- marker=[text.index(x) for x in ('E02_FIXED_INITIAL_BLOCK_AX_ONLY','E02_FIXED_SELECTED_QUOTE_AX_ONLY','E02_FIXED_SAVED','E02_FIXED_REFONT','E02_FIXED_ARM1_TERMINATED','E02_FIXED_COLD_READER','E02_FIXED_COLD_QUOTE_AX_ONLY','E02_FIXED_ATLAS_QUOTE_AX_ONLY','E02_FIXED_ATLAS_SOURCE_RETURN','E02_FIXED_ARM2_TERMINATED')]
- need(marker==sorted(set(marker)) and all(text.count(x)==1 for x in ('E02_FIXED_SAVED','E02_FIXED_COLD_QUOTE_AX_ONLY','E02_FIXED_ATLAS_SOURCE_RETURN')),'exact source arm sequence')
- need(all(x not in text for x in ('-folioLab','-flowTest','-reader','-studySample','-nosplash','coordinate(withNormalizedOffset','UserDefaults','CanvasProbe')),'no seeded or alternate UI')
+ marker=[text.index(x) for x in ('E02_FIXED_INITIAL_BLOCK_AX_ONLY','E02_FIXED_SELECTED_QUOTE_AX_ONLY','E02_FIXED_SAVED','E02_FIXED_REFONT','E02_FIXED_ARM1_TERMINATED','E02_FIXED_COLD_READER','E02_FIXED_COLD_QUOTE_AX_ONLY','E02_FIXED_ATLAS_START_PAGE2','E02_FIXED_ATLAS_QUOTE_AX_ONLY','E02_FIXED_ATLAS_PAGE_NAVIGATION','E02_FIXED_ARM2_TERMINATED')]
+ need(marker==sorted(set(marker)) and all(text.count(x)==1 for x in ('E02_FIXED_SAVED','E02_FIXED_COLD_QUOTE_AX_ONLY','E02_FIXED_ATLAS_PAGE_NAVIGATION')),'exact source arm sequence')
+ need(all(x not in text for x in ('-folioLab','-flowTest','-reader','-studySample','-nosplash','UserDefaults','CanvasProbe')),'no seeded or alternate UI')
+ turn=re.search(r'private func turnOffAnnotatedPage[^\n]*\n(.*?)^    }',text,re.S|re.M)
+ need(turn is not None and text.count('coordinate(withNormalizedOffset')==turn[1].count('coordinate(withNormalizedOffset')==2 and
+      text.count('start.press(forDuration: 0.05, thenDragTo: finish)')==1 and
+      'try secondFixedPage(app)' in turn[1] and text.count('try turnOffAnnotatedPage(app)')==1,
+      'one declared normal page drag; no coordinate fallback')
  quote=exact_source(repo);self_test(quote)
 if __name__=='__main__':main()

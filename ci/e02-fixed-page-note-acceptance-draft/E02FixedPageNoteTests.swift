@@ -89,6 +89,33 @@ final class E02FixedPageNoteTests: XCTestCase {
         try need(finite(ink.frame) && app.frame.contains(ink.frame), "actual block frame")
         return ink
     }
+    private func secondFixedPage(_ app: XCUIApplication) throws {
+        let page = try unique(app.staticTexts.matching(identifier: "page-2"), "actual fixed page two")
+        try need(page.label == "2 / 12" && finite(page.frame) && app.frame.contains(page.frame),
+                 "actual fixed page two label/frame")
+        try need(!app.staticTexts["page-1"].exists && !app.buttons["flow-restore"].exists &&
+                 !app.staticTexts["flow-position"].exists, "actual distinct single fixed page")
+        let heading = try unique(app.staticTexts.matching(NSPredicate(format: "label == %@", "回信地址")),
+                                 "actual page two heading")
+        let ink = try unique(app.staticTexts.matching(identifier: "ink-1-1"), "actual page two second block")
+        try need(finite(heading.frame) && app.frame.contains(heading.frame) &&
+                 finite(ink.frame) && app.frame.contains(ink.frame), "actual page two ink geometry")
+        try need(exact(ink.label, "e35bc06de262e129cd21c4cdf232e419a4981145b8476c6aee82ab838c8eeede", 108),
+                 "actual page two block bytes")
+    }
+
+    private func turnOffAnnotatedPage(_ app: XCUIApplication) throws {
+        _ = try fixedPage(app)
+        // One deliberate physical page drag on the ordinary portrait paper;
+        // not a coordinate fallback for a button, page-set API, or scroll.
+        try need(app.state == .runningForeground && finite(app.frame) &&
+                 app.frame.height > app.frame.width, "actual portrait turn surface")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.57))
+        let finish = app.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.57))
+        start.press(forDuration: 0.05, thenDragTo: finish)
+        try secondFixedPage(app)
+    }
+
     private func controls(_ app: XCUIApplication, for id: String) throws -> XCUIElement {
         if !app.buttons[id].exists || !app.buttons[id].isHittable {
             try tap(try button(app, "controls"), in: app, "ordinary reveal controls")
@@ -224,6 +251,8 @@ final class E02FixedPageNoteTests: XCTestCase {
         try tap(try button(app, "取消"), in: app, "ordinary cancel readback")
         try need(reopened.waitForNonExistence(timeout: 15), "cold note readback closed")
         _ = try fixedPage(app)
+        try turnOffAnnotatedPage(app)
+        print("E02_FIXED_ATLAS_START_PAGE2 optical=pending")
         try tap(try controls(app, for: "星图"), in: app, "ordinary reader Atlas")
         try tap(try button(app, "atlas-我的笔记"), in: app, "ordinary Atlas notes tab")
         _ = try unique(app.staticTexts.matching(NSPredicate(format: "label == %@", message)), "actual unique Atlas note")
@@ -236,7 +265,9 @@ final class E02FixedPageNoteTests: XCTestCase {
         try need(app.buttons["atlas-close"].waitForNonExistence(timeout: 20), "actual Atlas dismissed")
         let restored = try fixedPage(app)
         try ready(restored, in: app, "actual original returned block")
-        print("E02_FIXED_ATLAS_SOURCE_RETURN page=1 font=22 optical=pending")
+        // The saved note paints over a same-range citation. These observations
+        // establish navigation from page 2, not the propagated citation range.
+        print("E02_FIXED_ATLAS_PAGE_NAVIGATION from=2 to=1 optical=pending")
         try returnShelf(app)
         app.terminate()
         try need(app.wait(for: .notRunning, timeout: 30), "actual cold process terminated")
