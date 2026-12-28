@@ -10,14 +10,18 @@
 
 启动前绑定同一正式构建、验证分支提交、真实 Duo 27.3 原生铰链、设备 UUID 和安装；录制保留官方原片及接收证据。现有正常入口即可操作，不依赖休眠补丁。
 
-**现有 XCTest 不能原样串成此项。** `testShelfUnfoldPage2`（07-inner）、`testShelfFoldPage2`（08-inner）和 `testShelfColdReopenPage2` 是分开的用例；08-inner 在展开后才开始录屏。铰链用例开启 `-hingeFeedback` 时，正常 `controls` 辅助功能值会被诊断值替换，不能断言普通的“第 2 页”。未来只调整测试编排：保留真实 `XCUIDevice.shared.hinge`，两次铰链动作前就启动两块屏的原片；若能独立确认设备、铰链和双屏，不启用该诊断旗标并读正常页码，否则必须单独验证诊断值里可用于定位的字段。缺少当前页或任一屏证据时不算通过。
+**现有 XCTest 不能原样串成此项。** `testShelfUnfoldPage2`（07-inner）、`testShelfFoldPage2`（08-inner）和 `testShelfColdReopenPage2` 是分开的用例；08-inner 在展开后才开始录屏。铰链用例开启 `-hingeFeedback` 时，正常 `controls` 辅助功能值会被诊断值替换，不能断言普通的“第 2 页”。未来只调整测试编排：保留真实 `XCUIDevice.shared.hinge`，两次铰链动作前就启动两块屏的原片；保留 `-hingeFeedback` 优先：已在正式源码 [ReaderScreen.swift L131–139](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/ReaderScreen.swift#L131-L139)、[ReadingWindow.swift L13–20](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/ReadingWindow.swift#L13-L20) 及 [HingeBookWindow.swift L26–35](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/HingeBookWindow.swift#L26-L35) 复核：`anchor` 是 `record.page` 的有界一基读页，`pages` 是另行计算的对页；同一 12 页样书内屏 `anchor=2 pages=1,2` 与 `anchor=1 pages=1,2` 明确不同。验收精确唯一字段，无重复/冲突；继续查 `source=api`、真实铰链、状态/角度、版面与独立两屏原片。此 anchor 为 App 活动页观察，不是外部传感或持久化证据。仅关闭旗标会丢这些诊断字段；普通页码路径虽不依赖旗标，但不得因此省略独立铰链、双屏证据。缺少当前页或任一屏证据时不算通过。
 
-1. 外屏从正常书架打开《雾港来信》，用实际纸页手势至第 2 页。核实 `2/12`、标题“回信地址”和正文印刷块 `ink-1-0` 精确首句（标题、正文分别核对）。普通阅读控件的当前页值应为“第 2 页”。
+1. 外屏从正常书架打开《雾港来信》，用实际纸页手势至第 2 页。核实 `2/12`、标题“回信地址”和正文印刷块 `ink-1-0` 精确首句（标题、正文分别核对）。诊断旗标启用时检查唯一 `anchor=2 pages=2`；若独立验证的普通路径未启用，当前页值才应为“第 2 页”。
 2. 外屏通过真实阅读设置将 20 调至 22，只改字号，正常关设置，不补滑或补翻。保持同一可读完整原句、同一视口与布景，独立复看字形实际变化，不只信设置值。
-3. 用实际原生铰链展开到内屏再折回。内屏双页可见不等于活动页正确：结合现有普通 `controls` 的“第 2 页”值和同一正文；折回后首个可读画面应为外屏单独第 2 页和同一句，无纠正操作。
+3. 用实际原生铰链展开到内屏再折回。内屏双页可见不等于活动页正确：检查诊断 `anchor=2 pages=1,2` 与同一正文（不以 `pages` 单独判定）；折回后检查 `anchor=2 pages=2`，首个可读画面应为外屏单独第 2 页和同一句，无纠正操作。
 4. 正常归架后终止，同一运行由独立被动接收器核实精确书籍记录 `reader.sample.mist` 保存页为零基 1、字号 22。冷启动，正常由书架打开同一本。先见同字句和单第 2 页，再查看字号；过程不人为补正。
 
 可拆三个有针对性的原始片段：外屏翻页和字号、内外折展（同时保留并绑定各屏流）、归架和冷重开。须同一运行和安装，原始帧/PTS 可解码、前后边界清楚、留足过渡并复看。不能用普通 iPhone 或一个画面替代真实内外屏；半折、倒扣和过渡自然度单独核验。Codemagic 已读到现有独立 CI 仓库绑定，显示配置为 `main`，不从此默认页面启动；仍须核对验证分支确切配置、运行时项目绑定和实际免费余额。
+
+### B12 独立补测：星图里的编辑草稿，而非已测直开笔记
+
+00:00 复核正式源码的不同呈现所有者：[ReaderScreen.swift L218–229](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/ReaderScreen.swift#L218-L229) 变更 `layout.spread` 时保留直开 `writingPage`，但无条件 `showAtlas=false`；[L402–420](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/ReaderScreen.swift#L402-L420) 星图是另一 fullScreenCover。[StarAtlas.swift L206–216](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/StarAtlas.swift#L206-L216) 的内部编辑 sheet/本地 Draft 与 [ReadingNote.swift L84–103](https://github.com/jinzhx2026/duo-reader/blob/33134ba75bfa147547c999c4f21070846499c1a5/DuoReader/ReadingNote.swift#L84-L103) 的显式保存是另一层。源码已确认父级呈现标志被清空、没有转移草稿或隐式保存调用；尚未证明真实 iOS sheet/IME 何时结束、是否丢字或提交，不提前改产品。现有 DraftTests 从 `page-note` 直开，已有 AtlasFoldTests 只核星图面板，不覆盖内部未保存稿。后续单独真实 Duo：外屏由星图写/编辑同源未提交稿，明确实际中文输入的 marked 与 committed，真实展开后观察编辑宿主与原稿；若仍可恢复编辑，明确取消并核旧记录未改。若星图关闭，记录草稿状态及旧记录是否仍保持，不制造恢复成功。与直开笔记对照，保持显式保存语义。仍待原生与原片，不重复英文旧通过。
 
 ## 当前接手检查点 · 2026-12-28 22:44（UTC+8）
 
