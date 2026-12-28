@@ -18,3 +18,7 @@ g11 44844.870 cancel、44846.934 close、44906.916 didCancel。末次是关闭�
 
 ## 关闭后回调检查
 7cce3291269486614a8e2ecc476add03fa2fef17 [Linux 52290166673](https://github.com/jinzhx2026/duo-reader/actions/runs/52290166673/job/161711519814) 通过。stopForExit 撤销 transfer.resume，voice.stop 先取消当前请求，speaker.stop 串行清 current/reply 再 stopSpeaking。delegate 原始通知与 LampSpeechTerminal.take 通过身份检查后的消费不同。仅允许第二代已明确 cancel、close 后同 speaker/generation 单个 didCancel，测试上限1秒，不准其他尾事件。52257950005 红对照、合成正例与错代、重复、无关闭、过早/超时、迟到完成等反例已跑。原始 18046697746 下载直读，39 个 mark 通过新规则，原作业不改判。未剪原片42847617字节、177.158s、1023样本，录制176.90s、停止时存活退出0。旧日志没有独立 XCTest 退出码，不据此推断完整通过；未人工全片复看。实际修复产品未改。
+
+## Duo 27.3 取消恢复绿色
+13cb15656d142db4ea17489c8bc79e1e226bb157 [52291341672 / attempt 2 / 161723876345](https://github.com/jinzhx2026/duo-reader/actions/runs/52291341672/job/161723876345) 全部通过。首次161715390896零步骤未分配取消。保留52257950005取消误完成与52285836507全局唯一回调误判两次红。Xcode/SDK/Duo boot 27.3 24C64，未注入编译通过。正式自编EPUB第三段系统合成，s5 g9 standard 首range 13936.606ms，stopAccepted 13936.730，didCancel 14117.048，reset 14118.338，cancel 14119.638。UI reset=true stuck=false。retryTap 21795.772 后 g11 request 21814.333，standard submit 21883.484，didStart 22094.595，range 22446.806，cancel 32638.751，close 32641.618，didCancel 32676.807，仅关闭后35.189ms的系统通知。无旧代完成或自动重播，返回原段，XCTest exit 0，检查器和录制通过。
+[原片18052115647](https://github.com/jinzhx2026/duo-reader/actions/runs/52291341672/artifacts/18052115647) 独立复核986帧解码，PTS无倒序，关键画面有证据，无音轨。非全片人工验收，非扬声器首声或真实来电。下一步iPhone17同版对照，不整支合并。
