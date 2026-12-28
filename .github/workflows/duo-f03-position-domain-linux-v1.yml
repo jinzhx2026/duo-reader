@@ -1,0 +1,112 @@
+name: Exact F03 position domain pure Swift Linux
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-f03-position-domain-linux-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  pure-swift:
+    if: >-
+      success() && !cancelled() && github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' && github.event.before == 'c460e73ce824c16e04d8f999081d76d612c3e859' &&
+      github.event.head_commit.message == 'Test exact F03 integer position domain with Linux Swift [duo-f03-position-domain-linux-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Compile and run exact old/new index in isolated Linux scratch
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          phase=INPUTS
+          trap 'printf "F03 POSITION DOMAIN LINUX %s FAIL\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          runroot="$(cd "$RUNNER_TEMP" && pwd -P)"
+          tmp="$(mktemp -d "$runroot/f03-position-domain.XXXXXXXX")"
+          trap 'cd /; rm -rf -- "$tmp"' EXIT
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          cd "$tmp"
+          git init -q src
+          cd src
+          git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          base=c460e73ce824c16e04d8f999081d76d612c3e859
+          formal=1cede001a6f0767e31b81f4980e47b206ff31c60
+          workflow=.github/workflows/duo-f03-position-domain-linux-v1.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git show -s --format=%B HEAD)" = 'Test exact F03 integer position domain with Linux Swift [duo-f03-position-domain-linux-v1]'
+          test "$(git diff --no-renames --name-status "$base" HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git ls-tree HEAD -- "$workflow" | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD
+          test "$(git rev-list --count 1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD)" = "695"
+          git merge-base --is-ancestor 72f868968977bc55be64d1bd9c673a92572f928f HEAD
+          test "$(git rev-list --count 72f868968977bc55be64d1bd9c673a92572f928f..HEAD)" = "336"
+          git merge-base --is-ancestor 884823e724411ba234260afd6239a97822f36786 HEAD
+          test "$(git rev-list --count 884823e724411ba234260afd6239a97822f36786..HEAD)" = "11"
+          git merge-base --is-ancestor bcbacf815816ba1cbf5b8e1776d2118e19243794 HEAD
+          test "$(git rev-list --count bcbacf815816ba1cbf5b8e1776d2118e19243794..HEAD)" = "4"
+          git merge-base --is-ancestor fb2853f07093c4e3b60ae055b18c6cc98fad3a3e HEAD
+          test "$(git rev-list --count fb2853f07093c4e3b60ae055b18c6cc98fad3a3e..HEAD)" = "5"
+          git merge-base --is-ancestor b94f67d1dd1492567ab0578d8101b008aa795b90 HEAD
+          test "$(git rev-list --count b94f67d1dd1492567ab0578d8101b008aa795b90..HEAD)" = "6"
+          test "$(git rev-parse 1cede001a6f0767e31b81f4980e47b206ff31c60^{tree})" = "bee549ee1df1ceaa7c6ca7d27088e8b2815ab907"
+          test "$(git rev-parse 72f868968977bc55be64d1bd9c673a92572f928f^{tree})" = "85cb74f41060fada64e6828f853d7e8dec7813ac"
+          test "$(git rev-parse 884823e724411ba234260afd6239a97822f36786^{tree})" = "5e0b257ebbf150dd719117544289867e0a13888c"
+          test "$(git rev-parse bcbacf815816ba1cbf5b8e1776d2118e19243794^{tree})" = "9d001174cffa91e13d0d72a0567b8d85f7aa72c2"
+          test "$(git rev-parse fb2853f07093c4e3b60ae055b18c6cc98fad3a3e^{tree})" = "6ddf18b657cdfc80fbf8d440326c02b9be00efe6"
+          test "$(git rev-parse b94f67d1dd1492567ab0578d8101b008aa795b90^{tree})" = "a8b4d11aa6eb24e77dd64ded9afea0b71447f619"
+          git diff --quiet "$formal" HEAD -- DuoReader DuoReaderUITests Config Share project.yml
+          test "$(git rev-parse HEAD:ci)" = "23d0505dec8488197c3f05f0730309b3dd3add7d"
+          cat > ../inputs <<'END'
+          400de50e1417c88d2d36ed6bf2bcfc3f15307f155c855d025931fc3b73c2ee3d  .github/workflows/duo-e07-observed-readiness-linux-v1.yml
+          5db1ed90890aca47a31d685c53af933d2388a45a4fd6483c955602ac3ca3c653  DuoReader/PassageIndex.swift
+          cee0d895891a5b1d4920d89cd01fbc69595c36ffd08981bf0ae0a6aa62594f45  ci/f02-f03-minimal-integration-draft/minimal-integration.patch
+          4a099138b83a1f503f034d3266069c3303020be3413cd085684ea8d004e040ca  ci/f03-position-domain-draft/README.md
+          94db9af651fde9fed9b0543d81259a1d2def05101c75ddc445f837889fc4d2fc  ci/f03-position-domain-draft/position-domain.patch
+          b434e7271492d0e2e2c7b472e2ff40c646578c67cd947f6d84052160449a2c06  ci/f03-position-domain-draft/test_source.py
+          6230e13ffceddf1188693fa128eaaca6c5960b700b04d37272cdb29c54eaf585  ci/f03-position-domain-linux-draft/PositionDomainCheck.swift
+          633b4becdba277e176da9fdbd2969f64852f396c375dcd3a76046844e51ff51b  ci/f03-position-domain-linux-draft/README.md
+          6822c400e32b349385458fd701eeb88b1fd95a0e46a46439ac7aea9ea8efaa7f  ci/f03-position-domain-linux-draft/module.modulemap
+          638a1c91c70c6290be8453667a112fa3f863d27738e5bdd5708bf799e3cec3ad  ci/f03-position-domain-linux-draft/prepare.py
+          7a5bd2e72926e063b0c1ccd7a550f21e5b82d9588be6d2aff4ea705839e5fa88  ci/f03-position-domain-linux-draft/run_linux.sh
+          b052d8e561e942f97b503033ecd2eaa2b35213bdbf374983efe9e68eabdfc024  ci/f03-position-domain-linux-draft/shim.h
+          4d4873710edbd513af5f4c1fdca1e14497993d15bc07591b4893b79b34dfe0b5  ci/f03-position-domain-linux-draft/test_source.py
+          b94971605cdbac0952f42ed3e8717aa4d86a55842dadae651e7b432c7170404f  ci/f03-position-domain-linux-outer-draft/README.md
+          48d50780068e48c588315234845373c4f735a64351857fdb2072637c26881239  ci/f03-position-domain-linux-outer-draft/generate.py
+          927e73f475e4ea7d8637a35b21076fb8773572a972559d156e2a8ceb298f3626  ci/f03-position-domain-linux-outer-draft/test_wiring.py
+          END
+          sha256sum -c ../inputs
+          mkdir -m 700 "$tmp/regression" "$tmp/isolated-home" "$tmp/host"
+          export TMPDIR="$tmp/regression" PYTHONDONTWRITEBYTECODE=1
+          python3 -B ci/f03-position-domain-linux-draft/test_source.py "$PWD" "$GITHUB_SHA" -q 3>&-
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'F03 POSITION DOMAIN LINUX INPUTS OK\n' >&3
+          phase=TOOLCHAIN
+          test "$(uname -s):$(uname -m)" = Linux:x86_64
+          source /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          sw="$(command -v swiftc)"
+          test -x "$sw"
+          tool="$(timeout 20 "$sw" --version)"
+          grep -Eq '^Swift version 6[.]4[.]3([[:space:]]|$)' <<< "$tool"
+          grep -Fxq 'Target: x86_64-unknown-linux-gnu' <<< "$tool"
+          printf 'F03 POSITION DOMAIN LINUX TOOLCHAIN OK\n' >&3
+          phase=SQLITE_DEPENDENCY
+          pkg-config --exists sqlite3
+          test -s /usr/include/sqlite3.h
+          printf 'F03 POSITION DOMAIN LINUX SQLITE DEPENDENCY OK\n' >&3
+          phase=HOST_EXECUTION
+          result="$(env -i HOME="$tmp/isolated-home" PATH="$PATH" TMPDIR="$tmp" LANG=C.UTF-8 bash ci/f03-position-domain-linux-draft/run_linux.sh "$PWD" "$GITHUB_SHA" "$tmp/host" 3>&-)"
+          test "$result" = F03_LINUX_SWIFT_POSITION_DOMAIN_COMPLETE
+          test -z "$(git status --short --untracked-files=all)"
+          printf 'F03 POSITION DOMAIN LINUX SWIFT LEGACY AND CANDIDATE COMPLETE\n' >&3
