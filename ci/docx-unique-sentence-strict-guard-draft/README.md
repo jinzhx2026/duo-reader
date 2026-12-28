@@ -1,0 +1,5 @@
+# Dormant strict offline DOCX synthetic fixture guard
+
+Independent sibling, no change to owner fdcfce2. Pins original owner script and README, short archive input and their immutable trees, exact source bytes at specified owner-descendant target, and decoded original SHA. Enforces exact generated 837195 bytes and SHA19298706a99364aadbf2e10d048d9b1e1f50d433162f6dd41b38b04c7b06d486 even when Python assertions are disabled, validates ZIP CRC, deterministic rebuild and explicit 18×2 synthetic sentence controls. One actual in-memory metadata counterexample (ZIP 1981 vs 1980) previously passed the owner self_test but is rejected here. No writes of fixture material.
+
+Run `python3 -B -O test_guard.py /complete/repo -q` or `python3 -B guard.py /complete/repo --ref fdcfce22651d033c37e81aeffdec38ae648eaefe`. A future target must descend from owner and preserve exact inputs. Only synthetic label identity, not actual viewport mapping, reading position, parser/App behavior, Files, or original video.
