@@ -1,20 +1,20 @@
-name: iPhone 17 27.3 natural page completion settings recovery
+name: iPhone Duo 27.3 joint cancellation and completion settings recovery
 on:
   push:
-    branches: ['codex/audio-completed-settings-273']
+    branches: ['codex/audio-joint-273']
     paths: ['.github/workflows/audio-integrated-273.yml']
 permissions:
   contents: read
 concurrency:
-  group: audio-completed-settings-273
+  group: audio-joint-273
   cancel-in-progress: false
 jobs:
-  phone:
+  duo:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone 17
-      EXPECTED_MODEL: iPhone18,3
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -38,6 +38,7 @@ jobs:
           cp "$RUNNER_TEMP/verified.swift" "$RUNNER_TEMP/ReadingLamp.swift"
           patch -s -F 0 "$RUNNER_TEMP/ReadingLamp.swift" < ci/confirmed-completed-settings.patch
           cmp "$RUNNER_TEMP/ReadingLamp.swift" DuoReader/ReadingLamp.swift
+          test "$(git hash-object DuoReader/ReadingLamp.swift)" = b11ba06af2889f77d7fbf615f51b77cbd6731497
       - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
         run: |
           set -euo pipefail
@@ -45,7 +46,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash tools-only/ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone 17 on the exact runtime before any app build
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -55,7 +56,7 @@ jobs:
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
           xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
           echo "Runtime build verified: 24C64"
-          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build the untouched integration tree before instrumenting a separate copy
         run: |
@@ -125,8 +126,9 @@ jobs:
           var gap = 0.0
           while let sample = out.copyNextSampleBuffer() {
               let pts = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-              precondition(pts.isFinite && pts >= last && CMSampleBufferGetImageBuffer(sample) != nil)
+              precondition(pts.isFinite && pts > last && CMSampleBufferGetImageBuffer(sample) != nil)
               if n > 0 { gap = max(gap, pts - last) }
+              if n > 0 && pts - last > 0.5 { print("PTS_GAP", last, pts) }
               last = pts
               n += 1
           }
@@ -137,7 +139,7 @@ jobs:
         if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: completed-phone17-recovery-attempt-${{ github.run_attempt }}
+          name: joint-duo-recovery-attempt-${{ github.run_attempt }}
           path: |
             probe/citation-proof/a04-summary.txt
             probe/citation-proof/record.status

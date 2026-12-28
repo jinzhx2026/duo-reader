@@ -87,6 +87,13 @@ def patch(src):
     sub('        .onDisappear { voice.stop() }','        .onDisappear { A04Trace.shared.log(.disappeared, 0); voice.stop() }')
     button = next(x for x in src.splitlines() if "Button { voice.stop(" in x and "; settings = true" in x)
     sub(button,button.replace("Button { ", "Button { A04Trace.shared.log(.openSettings, 0); "))
+    before("    private let catalogLock = NSLock()", "    private var interruptedOnce = false")
+    after("            self.reply?(range, nil)", """
+            if !self.interruptedOnce {
+                self.interruptedOnce = true
+                let accepted = synthesizer.stopSpeaking(at: .immediate)
+                A04Trace.shared.callback(accepted ? .stopAccepted : .stopRejected, utterance, self.traceSpeaker)
+            }""")
     sub("                Button { voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {",
         "                Button { A04Trace.shared.log(.retryTap, 0); voice.toggle(text.lines, profile: playbackProfile, imported: localImport) } label: {")
     return src
@@ -248,11 +255,12 @@ if __name__ == "__main__":
         def seq(stage):
             return [e["generation"] for e in events if e["stage"] == stage]
         gens = seq("submitted")
-        require(len(gens)==3 and len(set(gens))==3 and seq("request")==gens)
-        require(seq("firstText")==[gens[0],gens[2]] and seq("lastText")==[gens[1]])
-        require(seq("finished")==gens[:2] and seq("range")==gens and seq("didStart")==gens)
-        require(seq("cancel")==[gens[2]] and not seq("reset") and not seq("mismatch"))
-        order = "tap submitted finished submitted finished completedPage openSettings retryTap submitted openSettings cancel close".split()
+        require(len(gens)==4 and len(set(gens))==4 and seq("request")==gens)
+        a,b,c,d=gens
+        require(seq("firstText")==[a,b,d] and seq("lastText")==[c])
+        require(seq("finished")==[b,c] and seq("range")==gens and seq("didStart")==gens)
+        require(seq("stopAccepted")==[a] and seq("reset")==[a] and seq("cancel")==[a,d] and seq("didCancel")==[a,d])
+        require(not any(seq(x) for x in ("timeout","stopRejected","mismatch","stuck")))
+        order = "tap submitted didStart range stopAccepted didCancel reset cancel retryTap submitted didStart range finished submitted didStart range finished completedPage openSettings retryTap submitted didStart range openSettings cancel didCancel close".split()
         require([k for k in kinds if k in order]==order)
-        require(not seq("stopAccepted") and not seq("timeout") and not seq("stopRejected"))
-        print("CANCEL_UI PASS completed replay and active settings stop")
+        print("CANCEL_UI PASS joint cancellation recovery completion replay and active stop")

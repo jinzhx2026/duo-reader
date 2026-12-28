@@ -28,6 +28,10 @@ final class A04TraceTests: XCTestCase {
         let position = app.staticTexts["lamp-position"].firstMatch
         let line = app.staticTexts["lamp-line"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 40))
+        XCTAssertTrue(position.wait(for: \.label, toEqual: "语音已中断，点击播放继续", timeout: 330))
+        XCTAssertNotEqual(play.label, "暂停")
+        XCTAssertTrue((position.value as? String)?.hasPrefix("第 3 页，第 1 句") == true)
+        tap("lamp-play")
         XCTAssertTrue(play.wait(for: \.label, toEqual: "重读本页", timeout: 180))
         func completed() -> Bool {
             play.label == "重读本页" && (play.value as? String) == "本页 100%" &&
