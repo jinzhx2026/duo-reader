@@ -1,0 +1,135 @@
+name: Exact E02 XcodeGen generation with canonical fixture
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-e02-xcodegen-local-generation-v3.yml]
+permissions:
+  contents: read
+jobs:
+  source-diagnostic:
+    if: >-
+      ${{ github.repository == 'jinzhx2026/duo-reader'
+          && github.event.repository.private == false && github.event.deleted == false
+          && github.event.forced == false && github.run_attempt == '1'
+          && github.event.before == '74d683de3bf0dfaa19b29382e2cf357dd47053e7'
+          && github.event.head_commit.message == 'Verify E02 XcodeGen generation with fixed generator identity' }}
+    runs-on: xcode-27
+    timeout-minutes: 7
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    steps:
+      - name: Verify repaired fixture and generate exact project pair only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C
+          base=568b90b2d6da719e215a4ddd68103bb761a08443
+          parent=a01648d8c6e8fac6775910182d32fce3e2a82903
+          wf=.github/workflows/duo-e02-xcodegen-local-generation-v1.yml
+          pkg=ci/e02-xcodegen-local-generation-draft
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home" "$tmp/input" "$tmp/work"
+          phase=SOURCE
+          exec 3>&1 >"$tmp/outer.log" 2>&1
+          trap 'printf "E02_XCODEGEN_%s_BLOCKED\n" "$phase" >&3' ERR
+          phase=HOST
+          test "$(uname -s)" = Darwin
+          test -x /usr/bin/git
+          /usr/bin/git --version >/dev/null
+          git() { /usr/bin/git "$@"; }
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0
+          phase=GIT_FETCH
+          git init -q "$tmp/origin"
+          cd "$tmp/origin"
+          git -c credential.helper= fetch -q --no-tags --depth=5 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          phase=ACTIVATION
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P FETCH_HEAD)" = 74d683de3bf0dfaa19b29382e2cf357dd47053e7
+          test "$(git rev-parse "74d683de3bf0dfaa19b29382e2cf357dd47053e7^{tree}")" = a157a181448debdcb78ef34dd3796987325c2928
+          test "$(git show -s --format=%P 74d683de3bf0dfaa19b29382e2cf357dd47053e7)" = 19539369884d9a0eade4f8d5f8b4329eee421998
+          test "$(git diff-tree -r --no-commit-id --name-status 19539369884d9a0eade4f8d5f8b4329eee421998 74d683de3bf0dfaa19b29382e2cf357dd47053e7)" = "$(printf 'A\t%s' .github/workflows/duo-pdf-reader-descriptor-apple-v1.yml)"
+          test "$(git rev-parse "19539369884d9a0eade4f8d5f8b4329eee421998^{tree}")" = 75b5f9dcc589e6f041a215aab74d786791d75d28
+          test "$(git show -s --format=%P 19539369884d9a0eade4f8d5f8b4329eee421998)" = a635d308abd712ccd355e8f35af10436d8d6da03
+          test "$(git diff-tree -r --no-commit-id --name-status a635d308abd712ccd355e8f35af10436d8d6da03 19539369884d9a0eade4f8d5f8b4329eee421998)" = "$(printf 'A\t%s\n' ci/pdf-reader-descriptor-apple-workflow-draft/{README.md,execute.py,generate.py,test_generate.py})"
+          test "$(git rev-parse "a635d308abd712ccd355e8f35af10436d8d6da03^{tree}")" = 1dc49a5480785fb91fa11008f82b40ad2596b678
+          test "$(git show -s --format=%s FETCH_HEAD)" = 'Verify E02 XcodeGen generation with fixed generator identity'
+          test "$(git diff-tree -r --no-commit-id --name-status 74d683de3bf0dfaa19b29382e2cf357dd47053e7 FETCH_HEAD)" = "$(printf 'A\t%s' .github/workflows/duo-e02-xcodegen-local-generation-v3.yml)"
+          test "$(git show -s --format=%P a635d308abd712ccd355e8f35af10436d8d6da03)" = a46648eeb206ecf828643921c3280ef705694193
+          test "$(git diff-tree -r --no-commit-id --name-status a46648eeb206ecf828643921c3280ef705694193 a635d308abd712ccd355e8f35af10436d8d6da03)" = "$(printf 'A\t%s\n' ci/e02-xcodegen-generator-env-draft/{test_trace.py,trace.py})"
+          for f in test_trace.py trace.py; do git show "a635d308abd712ccd355e8f35af10436d8d6da03:ci/e02-xcodegen-generator-env-draft/$f" > "$tmp/$f"; done
+          cd "$tmp"
+          /usr/bin/shasum -a 256 -c <<'TRACE'
+          b25390808d0a2ed2668fb1c3bef22f7685016b455de52d326b1d74b0a419a031  trace.py
+          2cce0e9bb0f3038bddf911a3b42b57c802e035f3566f6cc2609f8f7ef9e99c20  test_trace.py
+          TRACE
+          cd "$tmp/origin"
+          git -c credential.helper= fetch -q --no-tags --depth=4 https://github.com/jinzhx2026/duo-reader.git e130e506fa91ef32f6e0cd0503cf11bc71d25867
+          test "$(git rev-parse FETCH_HEAD)" = e130e506fa91ef32f6e0cd0503cf11bc71d25867
+          test "$(git show -s --format=%P FETCH_HEAD)" = a31074cbf52180d17a326570a21ac7e8cab9b32e
+          frozen=4780a7229137b479b116302772c10cc97c3d1c9b
+          external=a31074cbf52180d17a326570a21ac7e8cab9b32e
+          test "$(git rev-parse "$external^{tree}")" = 05e98baa3144689f4517352758f6852ddff518b0
+          test "$(git show -s --format=%P "$external")" = "$frozen"
+          test "$(git diff-tree -r --no-commit-id --name-status "$frozen" "$external")" = "$(printf 'A\t%s\n' ci/pdf-reader-descriptor-draft/{PDFDescriptorChecks.swift,README.md,derive.py,test_source.py})"
+          prior=a0da4bed2f3e456761658b7947127abb5d9b175c
+          fixture=ci/e02-xcodegen-pbx-canonical-fixture-draft/test_pbx.py
+          test "$(git rev-parse "$frozen^{tree}")" = 7c6735e3de9482ad3bceba302bdf164d524f6504
+          test "$(git show -s --format=%P "$frozen")" = "$prior"
+          test "$(git diff-tree -r --no-commit-id --name-status "$prior" "$frozen")" = "$(printf 'A\t%s' "$fixture")"
+          git show "$frozen:$fixture" > "$tmp/canonical-fixture.py"
+          printf '%s  %s\n' 977226c9331614134e87f25271e0bca8c7aecf7072aab8c1164431b3cc697ba5 "$tmp/canonical-fixture.py" | /usr/bin/shasum -a 256 -c
+          phase=GIT_FETCH
+          git -c credential.helper= fetch -q --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git 2174682aeb5406af24aa063425baa93255a521a6
+          phase=ANCESTRY
+          test "$(git rev-parse FETCH_HEAD)" = 2174682aeb5406af24aa063425baa93255a521a6
+          test "$(git show -s --format=%P FETCH_HEAD)" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = 1c8a04cef32df71b2eeff70672c29f5942119414
+          test "$(git show -s --format=%P "$parent")" = "$base"
+          test "$(git show -s --format=%s FETCH_HEAD)" = 'Verify exact E02 local XcodeGen generation'
+          phase=SCOPE
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$wf")"
+          files=(README.md guard.py local-package-compile/make_spec.py local-package-compile/pbx_gate.py local-package-compile/test_pbx.py local-package-compile/trace.py)
+          test "$(git diff-tree -r --no-commit-id --name-status "$base" "$parent")" = "$(for f in "${files[@]}"; do printf 'A\t%s/%s\n' "$pkg" "$f"; done)"
+          phase=HASHES
+          mkdir "$tmp/input/local-package-compile"
+          for f in "${files[@]}"; do git show "FETCH_HEAD:$pkg/$f" > "$tmp/input/$f"; done
+          cd "$tmp/input"
+          /usr/bin/shasum -a 256 -c <<'SHA'
+          24a5633a6941c25b531fd0eb37a6009422afc58c5e05dc21fad6048935e0ad9a  README.md
+          88685f04aef2f7a75511fe7ef8d8d2ed8dc5518130435b9f9b7421041e1dce5c  guard.py
+          ddf1c5d2328a75785c27167381d7ad0435d4e90ed33b5b047b8ee5d45aa26f3a  local-package-compile/make_spec.py
+          00c9692f4a72eacbe2c347084135060cfd25881c2d34bd2de88b7c281ad6fa49  local-package-compile/pbx_gate.py
+          05d696c3b6b7e9d30a5e091bbfe32374ee978c611a37dbdbd187437f9739835a  local-package-compile/test_pbx.py
+          6d59218bcb3c83c493a57f59e56e591009160235d4723cb2b814adcad3235f79  local-package-compile/trace.py
+          SHA
+          phase=PYTHON
+          mv "$tmp/trace.py" "$tmp/test_trace.py" local-package-compile/
+          test "$(python3 -I -B local-package-compile/test_trace.py)" = E02_XCODEGEN_TRACE_FIXED_PHASE_USER_SCOPE_OK
+          mv "$tmp/canonical-fixture.py" local-package-compile/test_pbx.py
+          python3 -B local-package-compile/test_pbx.py
+          phase=SNAPSHOTS
+          git -C "$tmp/origin" branch snapshot "$base"
+          for n in control variant; do
+            git -c protocol.file.allow=always clone -q --depth=1 --branch snapshot "file://$tmp/origin" "$tmp/$n"
+            test "$(git -C "$tmp/$n" rev-parse HEAD)" = "$base"
+          done
+          printf 'E02_XCODEGEN_EXACT_SOURCE_OK\n' >&3
+          phase=ARCHIVE
+          env -i PATH=/usr/bin:/bin HOME="$tmp/home" /usr/bin/curl --fail --silent --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 4278764 https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip -o "$tmp/archive.zip"
+          test "$(wc -c < "$tmp/archive.zip" | tr -d ' ')" = 4278764
+          printf '%s  %s\n' 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806 "$tmp/archive.zip" | /usr/bin/shasum -a 256 -c
+          phase=GENERATION
+          if result="$(python3 -I -B local-package-compile/trace.py "$tmp/variant" "$tmp/control" "$tmp/work" "$tmp/archive.zip")"; then
+            test "$result" = E02_XCODEGEN_GENERATED_PAIR_AND_LOCAL_PACKAGE_SCOPE_OK
+          else
+            case "$result" in
+              E02_XCODEGEN_HOST_BLOCKED|E02_XCODEGEN_DEVELOPER_BLOCKED|E02_XCODEGEN_SDK_BLOCKED|E02_XCODEGEN_ZIP_FETCH_BLOCKED|E02_XCODEGEN_ARCHIVE_EXTRACT_BLOCKED|E02_XCODEGEN_APP_CONTROL_BLOCKED|E02_XCODEGEN_APP_VARIANT_BLOCKED|E02_XCODEGEN_PBX_GRAPH_BLOCKED)
+                printf '%s\n' "$result" >&3 ;;
+              *) printf 'E02_XCODEGEN_GENERATION_UNCLASSIFIED_BLOCKED\n' >&3 ;;
+            esac
+            exit 1
+          fi
+          printf 'E02_XCODEGEN_GENERATED_PAIR_AND_LOCAL_PACKAGE_SCOPE_OK\n' >&3
