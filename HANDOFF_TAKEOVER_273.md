@@ -1,6 +1,12 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
 
+## 当前接手检查点 · 2026-12-29 02:34（UTC+8）
+
+- **普通 iPhone 同实验源码对照通过。** [52350225100](https://github.com/jinzhx2026/duo-reader/actions/runs/52350225100) job161915691121、触发 `85267877bf61ab467351554ca2d4b138a166de7a`，02:07 完成14步成功。[实验分支终态交接](https://github.com/jinzhx2026/duo-reader/blob/ad194ad3711c25964f5abe8610c1f1ba191066df/HANDOFF_AUDIO_EXACT.md) 记录 iPhone17 27.3 24C64 的 g9 首 range 与真实系统 didCancel/reset、明确手动重试 g11 首 range、关闭后45.944ms发出取消标记并返回第三段，XCTest exit0。与前一轮 Duo 实验的阳性严格各自保留。普通机原片1141帧、非递减 PTS、末170.487s／时长178.47s、最大间隔49.032s、音轨0；不证明完整原片、实际首声、真实自然来电或物理振动。没有合格正式路径与经授权采集的声音证据，不开启麦克风、不作替代结论。
+- **两端实验同一精确产品补丁可独立复核。** 正式当前 `ReadingLamp.swift` 仍与56b5完全相同（Git blob015de513…），实验产品 `9ffc5eb3240dc47a49cc106b59353edcf6fa114d` 唯一产品差异为两处终端处理。已有 [休眠终端候选](ci/audio-terminal-exact-inert/README.md) 通过精确源正反构造与该实验产品逐字节相同，实验 post SHA256 `bb116e6074ee6ca3bddb6b53118e094681f57915a319ec3900bbb369c0dd7d6e`。不合并实验分支，不声称正式 App 通过。C 完成页设置候选的两处无文本重叠，但终端先接入会使 C 固定位置偏移21行，原 C 精确门槛应拒绝该后像，须另订独立组合输入并原生验收；session-intent 的同一设置入口冲突仍保持。不重复制造补丁。
+- **纸面独立复查。** 转页和布局变更的落点、拖拽/拾页清除、折页深度与活动页区间已有相应源实现及休眠候选；本轮没有新可安全独立改动的普通状态缺陷，纸张弧度、厚度和真实折展连续画面仍待独立原生，不能从模型/普通机推断。正式仅 `codex/shelf-atlas-273`，`main` 不动；无新正式作业，公开免费实验签名不替代正式保护路径。
+
 ## 当前接手检查点 · 2026-12-29 02:04（UTC+8）
 
 - **Duo 听书实验第二轮实测通过。** [52345087686](https://github.com/jinzhx2026/duo-reader/actions/runs/52345087686) job161898019898／触发 `97b97b35d984969c9b2421cbe2bf66430a819e9a`，全部作业步骤成功；[实验分支复核](https://github.com/jinzhx2026/duo-reader/blob/85267877bf61ab467351554ca2d4b138a166de7a/HANDOFF_AUDIO_EXACT.md) 记录真实 Duo 27.3 24C64、未注入编译、合成 EPUB 第三段 g9 系统 didCancel 与 reset、显式重试 g11 首 range，之后正常关闭返回原段、无自动重播。首轮整体红因旧门槛要求相反关闭顺序，非取消超时。独立源码确认时标原始 ns、日志除以10⁶为 ms；首轮 close→cancel 24.160ms、次轮33.260ms，均是调用侧取消标记而不是系统回调。正式顺序检查器同代 cancel 在 close 后≤1秒，尾随 didCancel 如果存在亦限1秒；首轮和第二轮不能把请求等同回调。
