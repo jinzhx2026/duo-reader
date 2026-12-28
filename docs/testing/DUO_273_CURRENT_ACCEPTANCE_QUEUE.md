@@ -1,5 +1,8 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+**2026-12-28 10:30（UTC+8）新增真实 Linux CI 结果。** [F03 位置索引](https://github.com/jinzhx2026/duo-reader/actions/runs/52208127028)实际编译旧版和候选并运行 SQLite 反例，[B12 草稿选区](https://github.com/jinzhx2026/duo-reader/actions/runs/52207937839)和 [E07 准备状态](https://github.com/jinzhx2026/duo-reader/actions/runs/52207114215)均实际编译并完成 Swift 断言。三项都用 Ubuntu、Swift 6.4.3，只验证独立候选，App 未合入；不是 Xcode、iOS 或原片通过。EPUB 字号往返和同一句仍为新草案、须实际操作及目检。标准公有 GitHub Mac 没有新实测，主线仍先验准确 27.3 签名构建。
+
+
 **2026-12-28 10:02（UTC+8）主辅线接续。** 采纳 10:00 独立简报：主线优先取得一次真实 27.3 通用模拟器目标的签名编译和产物核验，再用实测分段耗时重估同机原片流程。[源码审计](https://github.com/jinzhx2026/duo-reader/commit/038812906e27324b95b3b35eeb1ffa9abcb3876a)的约 125 分钟是保守上限推算，不是计时结果；不能把此前 120 分钟预算当作可用证明。签名编译的[发送与接收草案](https://github.com/jinzhx2026/duo-reader/commit/47e6c9010b28607cfbc0658c33bac1b8da0b9458)仅用于前置，不能替代真实启动、原生折展、仅封面原片、清理与独立目检。没有确证容量、时限与原片接收时，不启动完整任务。
 
 辅线：EPUB 第 8 段当前原生草案用普通 iPhone 17，只验归架重开；首句完整可读须复看原片，不能凭露出 20 pt。字号重排后保同句、真实 Duo 折展、长 DOCX 同段异句分别验。[位置索引](https://github.com/jinzhx2026/duo-reader/commit/884823e724411ba234260afd6239a97822f36786)的小数行错指只在合成 SQLite 复现，不算用户回归；候选尚未合入。
