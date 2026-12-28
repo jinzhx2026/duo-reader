@@ -1,0 +1,14 @@
+{
+  "stock": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+  "post": "420e40d0178c83482c1d0196e6fd02b6d0e2945a",
+  "fixtures": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69"
+  },
+  "replacement": [
+    "        HStack {\n            if evidence == nil {\n                Button {\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,\n                                    subject: hit.annotation?.subject ?? term)\n                } label: {\n                    Label(hit.note.isEmpty ? \"写笔记\" : \"编辑笔记\", systemImage: \"square.and.pencil\")",
+    "        HStack {\n            if evidence == nil {\n                let hasNote = !hit.note.isEmpty || hit.important\n                Button {\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n                    editing = Draft(hit: hit, sentence: hasNote ? hit.original : quote,\n                                    subject: hit.annotation?.subject ?? term)\n                } label: {\n                    Label(hasNote ? \"编辑笔记\" : \"写笔记\", systemImage: \"square.and.pencil\")"
+  ]
+}
