@@ -1,0 +1,12 @@
+# F03 full exact PassageIndex Linux Swift synthetic regression (dormant)
+
+Exact source freeze884823e724411ba234260afd6239a97822f36786/tree5e0b257ebbf150dd719117544289867e0a13888c. Entire old PassageIndex.swift 1a34d8967f8e4a1ad919a83c6eb51fe0e9f679dc2b16eeaaaa3618bf87f7230a and entire candidate 57923ed840627bfe2f325f886bb5cc0bb7caa28148fc6e3637f61448c03579b2, unmodified Foundation and SQLite3 imports, no application or parser adapter. The previous F02/F03 actual host fixture was broad and Apple-specific; this is a new narrow index-only fixture matching its exact selected source, not a rerun. CollectionPassages itself imports Apple CryptoKit, Darwin and uses autoreleasepool/ImportedBook; no substitute implementation or automatic worker recovery claim on Linux.
+
+One fresh private SQLite file per distinct compiled binary; actual index replace writes both count/rows, exact direct SQL updates one synthetic position to REAL .5 with all counts/revision unchanged, actual rank1 FTS integrity passes. Old actual Swift snapshots incorrectly accept complete, long and short lookup returns collapsed [0,0,2] then wrong text. Candidate rejects fractional book in snapshots and direct admitted find while healthy independent scope remains intact. Actual remove and replace of the synthetic book restore anchors and exact original strings; no claim of actual automatic reconciliation or original storage access.
+
+Future exact Ubuntu24.04 x86_64 Swift6.4.3 (the currently demonstrated public toolchain), local system sqlite3 pkg-config/header/library and FTS5 trigram required. No installs or package resolver; the exact SQLite3 C module map exposes the system sqlite3.h to the unchanged Swift source. Compile both -Onone Swift5 separate binaries with explicit local module and -lsqlite3; verify exact markers, unchanged inputs and binary hashes. All private synthetic command stdout/stderr and scratch only. If SQLite development header, FTS5 or Swift unavailable, stop, do not fabricate success.
+
+    python3 -B ci/f03-position-domain-linux-draft/test_source.py "$PWD" "$(git rev-parse HEAD)" -q
+    bash ci/f03-position-domain-linux-draft/run_linux.sh "$PWD" "$(git rev-parse HEAD)" "$FRESH_EMPTY_PRIVATE_ROOT"
+
+Local source tests and exact preparation pass; current local machine lacks swiftc and /usr/include/sqlite3.h, so no actual Swift compile or native claim. Future cloud workflow and authorization separate, no push or activation.
