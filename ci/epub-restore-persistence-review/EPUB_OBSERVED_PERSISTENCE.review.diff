@@ -1,0 +1,62 @@
+--- a/PersonalShelf.swift
++++ b/PersonalShelf.swift
+@@ -602,10 +602,19 @@
+     @State private var readingBounds = CGRect.zero
+     @State private var rowBounds: [Int: CGRect] = [:]
+     @State private var requestedParagraph: Int?
++    @State private var ordinaryEPUBRestore: Int?
+     @State private var isStill = true
+ 
+     private var readingAnchor: Int? {
+         VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)
++    }
++    // A requested scroll id is not evidence of restored reading geometry.
++    private var awaitingOrdinaryEPUBRestore: Bool {
++        guard let expected = ordinaryEPUBRestore, requestedParagraph == expected else { return false }
++        return VisibleReading.anchor(rowBounds, readingBounds, nil, em: paragraphEm) != expected
++    }
++    private var persistableReadingAnchor: Int? {
++        awaitingOrdinaryEPUBRestore ? nil : readingAnchor
+     }
+     private struct Dwell: Equatable {
+         let index: Int
+@@ -670,7 +679,9 @@
+     private func closeBook() {
+         guard !closing else { return }
+         guard !paragraphs.isEmpty else { close(); return }
+-        keep(requestedParagraph ?? readingAnchor ?? reading.page)
++        if !awaitingOrdinaryEPUBRestore {
++            keep(requestedParagraph ?? readingAnchor ?? reading.page)
++        }
+         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+     }
+     @State private var visibleTools = false
+@@ -712,10 +723,13 @@
+                     .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
+                     .onScrollPhaseChange { _, phase in
+                         isStill = phase == .idle
+-                        if phase == .interacting { requestedParagraph = nil }
+-                    }
+-                    .onChange(of: readingAnchor) {
+-                        if let i = readingAnchor, !closing, lamp == nil { keep(i) }
++                        if phase == .interacting {
++                            ordinaryEPUBRestore = nil
++                            requestedParagraph = nil
++                        }
++                    }
++                    .onChange(of: persistableReadingAnchor) {
++                        if let i = persistableReadingAnchor, !closing, lamp == nil { keep(i) }
+                     }
+                     .safeAreaInset(edge: .top, spacing: 4) {
+                         if volume.file.hasSuffix(".docx") {
+@@ -833,8 +847,9 @@
+                 guard !paragraphs.isEmpty else { failed = true; return }
+                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
+                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
++                ordinaryEPUBRestore = citedParagraph == nil && volume.file.hasSuffix(".epub") ? position : nil
+                 requestedParagraph = position
+-                if let position { keep(position) }
++                if let position, ordinaryEPUBRestore == nil { keep(position) }
+                 #if targetEnvironment(simulator)
+                 if ProcessInfo.processInfo.arguments.contains("-passageUI") {
+                     precondition(citedParagraph == 40 && position == 40 && reading.notes[7]?.text == "旧批注")

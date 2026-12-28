@@ -1,0 +1,10 @@
+--- a/ReaderScreen.swift
++++ b/ReaderScreen.swift
+@@ -626,6 +626,7 @@
+             }
+         }
+         .accessibilityIdentifier((marked ? "saved-" : "jump-") + String(i + 1))
++        .accessibilityAddTraits(record.page == i ? .isSelected : [])
+     }
+ 
+     private var progress: some View {

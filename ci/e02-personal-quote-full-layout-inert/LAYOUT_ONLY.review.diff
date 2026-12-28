@@ -1,0 +1,23 @@
+--- a/DuoReader/ReadingNote.swift
++++ b/DuoReader/ReadingNote.swift
+@@ -48,7 +48,7 @@
+                         }.foregroundStyle(AtlasInk.ice)
+                     }
+                     Text(passage).font(.system(.body, design: .serif))
+-                        .foregroundStyle(AtlasInk.silver).lineLimit(4)
++                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                         .padding(.leading, 14).overlay(alignment: .leading) {
+                             Capsule().fill(starred ? AtlasInk.gold : AtlasInk.ice).frame(width: starred ? 4 : 2)
+                         }
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -570,7 +570,8 @@
+                         personal(hit, compact: false)
+                         Divider()
+                         sourceTitle(hit)
+-                        Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
++                        Text(quote).font(.callout).foregroundStyle(palette.silver)
++                            .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                         actions(hit, quote)
+                     }
+                     .padding(16)
