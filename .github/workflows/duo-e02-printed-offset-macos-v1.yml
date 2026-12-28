@@ -1,0 +1,90 @@
+name: Exact stock E02 printed offset adapter Foundation macOS
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths:
+      - .github/workflows/duo-e02-printed-offset-macos-v1.yml
+permissions:
+  contents: read
+jobs:
+  pure-swift:
+    if: >-
+      ${{ github.repository == 'jinzhx2026/duo-reader'
+          && github.event.repository.private == false
+          && github.event.deleted == false
+          && github.event.forced == false
+          && github.run_attempt == '1'
+          && github.event.before == 'd8ea2f2d1e2bf8a7928db31bf3344c68542e8cce'
+          && github.event.head_commit.message == 'Test exact E02 printed offsets on Apple Foundation' }}
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 6
+    steps:
+      - name: Replay exact stock patch and run isolated Foundation offsets
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(uname -s)" = Darwin
+          base=9925c97a7a7d2ca27b22e2fee28a4c1756d10a90
+          wf=.github/workflows/duo-e02-printed-offset-macos-v1.yml
+          fixture=ci/e02-printed-offset-adapter-draft
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir "$tmp/home"
+          git init -q "$tmp/public-source"
+          cd "$tmp/public-source"
+          git fetch -q --no-tags --depth=3 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%s FETCH_HEAD)" = "Test exact E02 printed offsets on Apple Foundation"
+          parent="$(git show -s --format=%P FETCH_HEAD)"
+          test "$parent" = d8ea2f2d1e2bf8a7928db31bf3344c68542e8cce
+          test "$(git rev-parse "$parent^{tree}")" = fb0c02e42340314830d4efaf98099b9a2e35b748
+          test "$(git show -s --format=%P "$parent")" = "$base"
+          files=(AdapterOffsetChecks.swift PrintedPageAdapterSupport.swift.txt README.md spread-page-adapter.patch verify_adapter.py)
+          expected="$(for f in "${files[@]}"; do printf 'A\t%s/%s\n' "$fixture" "$f"; done)"
+          test "$(git diff-tree -r --no-commit-id --name-status "$base" "$parent")" = "$expected"
+          test "$(git diff-tree -r --no-commit-id --name-status "$parent" FETCH_HEAD)" = "$(printf 'A\t%s' "$wf")"
+          test "$(git rev-parse FETCH_HEAD:DuoReader/SpreadReader.swift)" = 744cebd38fe9bdef75637e9a1d498727c0052a25
+          git show FETCH_HEAD:DuoReader/SpreadReader.swift > "$tmp/source.swift"
+          mkdir "$tmp/fixture"
+          for f in "${files[@]}"; do git show "FETCH_HEAD:$fixture/$f" > "$tmp/fixture/$f"; done
+          cd "$tmp/fixture"
+          /usr/bin/shasum -a 256 -c <<'HASHES'
+          5e142e7c256e95c7fccbd42ba37642551ea7b45127becf5cd09925cf1340e297  AdapterOffsetChecks.swift
+          8cc90aab626e8a12153347f5ee1f1242d282a0be82c3a28699996d0d717b7366  PrintedPageAdapterSupport.swift.txt
+          68763ce2d5d2dd1a85d0a6452b729b99030f24431640dead9290c58a9857c947  README.md
+          8b7ffb14b36464a983e6783ec023393afa0017b23dcab1c278956d630345a2b2  spread-page-adapter.patch
+          c909dc389df47649994c57af361db3a525b7a485663eeb36bdd9a7d0dc51f3e2  verify_adapter.py
+          HASHES
+          python3 -I -B verify_adapter.py "$tmp/source.swift" "$tmp/Generated.swift"
+          printf '%s  %s\n' b2bbba99e33c6d8a5f72e52ff4700c2ef0082c123186cfe2c56aff04bfb8641e "$tmp/Generated.swift" | /usr/bin/shasum -a 256 -c
+          cp PrintedPageAdapterSupport.swift.txt "$tmp/PrintedPageAdapterSupport.swift"
+          cd "$tmp"
+          selected=/Applications/Xcode_27.3.app/Contents/Developer
+          test -d "$selected"
+          export DEVELOPER_DIR="$selected"
+          canonical="$(cd "$selected" && pwd -P)"
+          case "$canonical" in
+            /Applications/Xcode_27.3.app/Contents/Developer|/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer) ;;
+            *) exit 1 ;;
+          esac
+          test "$(/usr/bin/xcodebuild -version)" = "$(printf 'Xcode 27.3\nBuild version 27C47')"
+          swiftc="$(/usr/bin/xcrun --sdk macosx --find swiftc)"
+          sdk="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"
+          swift_dir="$(cd "$(dirname "$swiftc")" && pwd -P)"
+          test "$(basename "$swiftc")" = swiftc
+          test "$swift_dir" = "$canonical/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+          swift_target="$(python3 -I -B -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' "$swiftc")"
+          case "$swift_target" in "$swift_dir"/*) ;; *) exit 1 ;; esac
+          sdk="$(python3 -I -B -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' "$sdk")"
+          case "$sdk" in "$canonical"/Platforms/MacOSX.platform/Developer/SDKs/MacOSX*.sdk) ;; *) exit 1 ;; esac
+          test -x "$swiftc"
+          test -d "$sdk"
+          env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C DEVELOPER_DIR="$canonical" "$swiftc" --version
+          env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C DEVELOPER_DIR="$canonical" "$swiftc" -sdk "$sdk" -module-cache-path "$tmp/module-cache" -parse-as-library PrintedPageAdapterSupport.swift Generated.swift -o printed-offset
+          result="$(env -i PATH=/usr/bin:/bin HOME="$tmp/home" TMPDIR="$tmp" LANG=C ./printed-offset)"
+          test "$result" = E02_ADAPTER_EXACT_SUPPORT_AND_OFFSET_HOST_OK
+          printf '%s\n' "$result"
