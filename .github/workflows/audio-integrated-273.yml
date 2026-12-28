@@ -1,4 +1,4 @@
-name: iPhone Duo 27.3 audio candidate and request-scoped cancellation recovery
+name: iPhone 17 27.3 audio candidate and request-scoped cancellation recovery
 on:
   push:
     branches: ['codex/audio-cancel-273']
@@ -9,12 +9,12 @@ concurrency:
   group: audio-cancel-273
   cancel-in-progress: false
 jobs:
-  duo:
+  phone:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      SIM_MODEL: iPhone Duo
-      EXPECTED_MODEL: iPhone19,4
+      SIM_MODEL: iPhone 17
+      EXPECTED_MODEL: iPhone18,3
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -27,7 +27,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           bash ci/select_xcode.sh
           DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
-      - name: Require a booted iPhone Duo on the exact runtime before any app build
+      - name: Require a booted iPhone 17 on the exact runtime before any app build
         run: |
           set -euo pipefail
           test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
@@ -37,7 +37,7 @@ jobs:
           test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
           xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
           echo "Runtime build verified: 24C64"
-          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Boot verified: iPhone 17 iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
       - name: Build the untouched integration tree before instrumenting a separate copy
         run: |
@@ -88,11 +88,35 @@ jobs:
           else
             echo "No nonempty recording produced" >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Independently decode original video in presentation order
+        if: always() && hashFiles('probe/citation-proof/continuous.mp4') != ''
+        run: |
+          xcrun swift - <<'SWIFT'
+          import AVFoundation
+          let asset = AVURLAsset(url: URL(fileURLWithPath: "probe/citation-proof/continuous.mp4"))
+          let reader = try AVAssetReader(asset: asset)
+          let track = asset.tracks(withMediaType: .video).first!
+          let out = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)])
+          reader.add(out)
+          precondition(reader.startReading())
+          var n = 0
+          var last = -1.0
+          var gap = 0.0
+          while let sample = out.copyNextSampleBuffer() {
+              let pts = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+              precondition(pts.isFinite && pts >= last && CMSampleBufferGetImageBuffer(sample) != nil)
+              if n > 0 { gap = max(gap, pts - last) }
+              last = pts
+              n += 1
+          }
+          precondition(reader.status == .completed && n > 0)
+          print("RAW_DECODE frames", n, "lastPTS", last, "maxGap", gap, "duration", asset.duration.seconds, "audioTracks", asset.tracks(withMediaType: .audio).count)
+          SWIFT
       - name: Preserve original video and test diagnostics if produced
         if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: duo-273-cancel-recovery-attempt-${{ github.run_attempt }}
+          name: phone17-273-cancel-recovery-attempt-${{ github.run_attempt }}
           path: |
             probe/citation-proof/a04-summary.txt
             probe/citation-proof/record.status
