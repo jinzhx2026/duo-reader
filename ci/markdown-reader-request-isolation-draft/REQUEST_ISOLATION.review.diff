@@ -1,0 +1,59 @@
+--- a/MarkdownVolume.swift
++++ b/MarkdownVolume.swift
+@@ -38,6 +38,8 @@
+     @State private var content: MarkdownPreview.ViewData?
+     @State private var failure = false
+     @State private var loadedID: String?
++    @State private var requestID: String?
++    @State private var requestToken: UUID?
+ 
+     private static func adaptiveKey(_ id: String) -> String {
+         "owned." + id + ".md-adaptive-v1"
+@@ -65,8 +67,8 @@
+                 Button("自适应排版") { show(.adaptive) }.accessibilityIdentifier("md-adaptive")
+             }
+             .buttonStyle(.bordered)
+-            if failure { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
+-            if let content {
++            if failure && requestID == volume.id { Text(verbatim: "无法读取此模式。请检查文件或切回原文。").accessibilityIdentifier("md-failure") }
++            if let content, loadedID == volume.id {
+                 switch content {
+                 case .source(let literal):
+                     ScrollView([.horizontal, .vertical]) {
+@@ -86,18 +88,21 @@
+                         }
+                     }.accessibilityIdentifier("md-adaptive-content")
+                 }
+-            } else if !failure { ProgressView() }
++            } else if !(failure && requestID == volume.id) { ProgressView() }
+         }
+         .padding(insets)
+         .background(Color(uiColor: .systemBackground))
+         .task(id: volume.id) {
++            let id = volume.id
++            guard !Task.isCancelled else { return }
++            let token = UUID()
++            requestID = id; requestToken = token
+             loadedID = nil; data = nil; content = nil; failure = false
+             do {
+                 let url = store.url(volume)
+-                let id = volume.id
+                 let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
+                 try Task.checkCancellation()
+-                guard id == volume.id else { return }
++                guard requestID == id, requestToken == token else { return }
+                 let source = try MarkdownPreview.prepare(bytes, mode: .source)
+                 let prefersAdaptive = UserDefaults.standard.object(forKey: Self.adaptiveKey(id)) as? Bool == true
+                 let initial = prefersAdaptive
+@@ -108,7 +113,10 @@
+                 loadedID = id
+             } catch is CancellationError {
+                 return
+-            } catch { failure = true }
++            } catch {
++                guard !Task.isCancelled, requestID == id, requestToken == token else { return }
++                failure = true
++            }
+         }
+     }
+ }
