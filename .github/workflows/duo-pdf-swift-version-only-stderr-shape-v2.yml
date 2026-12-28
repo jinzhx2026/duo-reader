@@ -1,0 +1,134 @@
+name: PDF standalone Swift version observation only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-swift-version-only-stderr-shape-v2.yml]
+permissions: {}
+jobs:
+  version:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.before == '4815ef560536dc32519f3d415101be3031a57036' && github.event.head_commit.message == 'Classify exact PDF standalone Swift version streams without compilation [duo-pdf-swift-version-stderr-shape-v2]'
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 7
+    steps:
+      - name: Admit exact public snapshot
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          trap 'printf "PDF_SWIFT_VERSION INPUTS_BLOCKED\n" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ -z "${RUNNER_DEBUG:-}" ]]
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          mkdir -m 700 "$t"
+          git init -q "$t/repo"
+          cd "$t/repo"
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '4815ef560536dc32519f3d415101be3031a57036'
+          test "$(git show -s --format=%B HEAD)" = 'Classify exact PDF standalone Swift version streams without compilation [duo-pdf-swift-version-stderr-shape-v2]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-pdf-swift-version-only-stderr-shape-v2.yml')"
+          test "$(git ls-tree HEAD '.github/workflows/duo-pdf-swift-version-only-stderr-shape-v2.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor '5454426dd9ae8d481a5a78393b8fbecd0e881d06' HEAD
+          git merge-base --is-ancestor '302c68910c530d059f2c9d62d110a6212b506bc1' HEAD
+          test "$(git rev-list --count '5454426dd9ae8d481a5a78393b8fbecd0e881d06..HEAD')" = '20'
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py')" = '327125733ecfa4117005bf69c48a3ce83f96fb7e'
+          printf '%s  %s\n' '2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57' 'ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py' | /usr/bin/shasum -a 256 -c
+          git merge-base --is-ancestor '3e50f134565e40669a40c1057317a960be4e9ad6' HEAD
+          test "$(git rev-parse 'HEAD:.github/workflows/duo-pdf-swift-version-only.yml')" = '869c97a51589184de9967f3c2e3cf6862a4e58ae'
+          printf 'PDF_SWIFT_VERSION SOURCE_OK\n' >&3
+      - name: Observe selected Apple Swift version only
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          test -d "$t/repo"
+          env -i PATH=/usr/bin:/bin:/opt/homebrew/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -I -B - "$t" >&3 <<'PYTHON'
+          import hashlib,os,platform,re,sys,time,types,pwd
+          from pathlib import Path
+          def stream(raw):
+              try: return raw.decode("utf-8", "strict")
+              except UnicodeDecodeError: return None
+          def count(n):
+              return ("ZERO","ONE","MULTIPLE")[min(n,2)]
+          def classify(rc, stderr, stdout):
+              if len(stderr)>2**20 or len(stdout)>2**20:
+                  return "OVER_LIMIT","NOT_EVALUATED","NOT_EVALUATED",False
+              err=stream(stderr); out=stream(stdout)
+              if not stderr: e="EMPTY"
+              elif not stderr.strip(b" \t\n\r\v\f"): e="ASCII_WHITESPACE_ONLY"
+              elif err is None: e="NON_UTF8"
+              else:
+                  lines=[line for line in err.splitlines() if line.strip(" \t\r\n\v\f")]
+                  e="WARNING_PREFIX_ONLY" if lines and all(line.startswith("warning:") for line in lines) else "OTHER_VALID_UTF8"
+              if out is None: return e,"NOT_EVALUATED","NOT_EVALUATED",False
+              lines=out.splitlines()
+              v=count(sum(x.startswith("Apple Swift version ") for x in lines))
+              t=count(sum(re.fullmatch(r"Target: arm64-apple-macosx[0-9.]+",x) is not None for x in lines))
+              return e,v,t,rc==0 and e=="EMPTY" and v==t=="ONE"
+
+          t=Path(sys.argv[1])
+          stage='HOST'
+          try:
+              if (sys.platform,platform.machine(),os.environ.get('GITHUB_ACTIONS'),os.environ.get('RUNNER_ENVIRONMENT'))!=('darwin','arm64','true','github-hosted') or os.geteuid()==0:
+                  raise ValueError
+              stage='IDENTITY'
+              src=(t/'repo/ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py').read_bytes()
+              if hashlib.sha256(src).hexdigest()!='2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57': raise ValueError
+              m=types.ModuleType('pinned');exec(compile(src,'pinned.py','exec'),m.__dict__)
+              work=t/'version';work.mkdir(mode=0o700)
+              env=m.environment(work,pwd.getpwuid(os.geteuid()).pw_name)
+              end=time.monotonic()+232
+              pending=6
+              def owned(argv):
+                  global pending
+                  if end-time.monotonic()<35*pending:raise TimeoutError
+                  pending-=1
+                  r=m.command(argv,30,work,env)
+                  if time.monotonic()>end:raise TimeoutError
+                  return r
+              def checked(argv):
+                  r=owned(argv);m.require(r.returncode==0 and not r.stderr);return r.stdout
+              stage='XCODE'
+              developer=m.selected_developer()
+              m.require(checked(['/usr/bin/xcodebuild','-version'])==b'Xcode 27.3\nBuild version 27C47\n')
+              stage='IOS_SDK'
+              m.require(checked(['/usr/bin/xcrun','--sdk','iphonesimulator','--show-sdk-version']).strip()==b'27.3')
+              stage='MAC_SDK'
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              m.physical_sdk(m.one_line(checked(xr+['--show-sdk-path'])),developer)
+              m.require(m.one_line(checked(xr+['--show-sdk-version']))=='27.3')
+              stage='SWIFT_PATH'
+              swift=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              stage='SWIFT_COMMAND'
+              r=owned([swift,'--version'])
+              stage='CLASSIFY'
+              err,version,target,old_pass=classify(r.returncode,r.stderr,r.stdout)
+              if err not in ('EMPTY','ASCII_WHITESPACE_ONLY','WARNING_PREFIX_ONLY','OTHER_VALID_UTF8','NON_UTF8','OVER_LIMIT'):
+                  raise ValueError
+              labels=('ZERO','ONE','MULTIPLE','NOT_EVALUATED')
+              if version not in labels or target not in labels or pending:
+                  raise ValueError
+              rc='ZERO' if r.returncode==0 else 'NONZERO'
+          except Exception:
+              print('PDF_SWIFT_VERSION '+stage+'_BLOCKED compile=not-run fixture=not-run')
+              sys.exit(4)
+          print('PDF_SWIFT_VERSION_CATEGORY rc='+rc+' stderr='+err+' version='+version+' target='+target+' compile=not-run fixture=not-run')
+          sys.exit(0 if old_pass else 4)
+          PYTHON
