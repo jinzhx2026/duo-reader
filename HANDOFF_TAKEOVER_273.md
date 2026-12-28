@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-28 23:44（UTC+8）
+
+- **P1 原句复开前置补强，不是原生新通过。** [45fd8f2](https://github.com/jinzhx2026/duo-reader/commit/45fd8f26bd1fc99924bda653fda2d03ffaf2bc7e) 明确现有独立折展/复开用例的旗标和双屏录制边界。原有宿主尚无同次停止后同时核验样书零基页 1 和全局字号 22 的接收路径；[4c63888](https://github.com/jinzhx2026/duo-reader/commit/4c638881d9bf163c49025feb5ba8ce88cbb32d3b) 增加休眠的纯合成双格式 plist 字节解析器，独立 Python 3.13.5 两次实跑各 124 项通过，包括重复键、类型、编码、书签必需字段与整份快照相等。无实际偏好读取、接线、回执或 App；输入双份字节相等不证明设备、同一安装或停止状态。保留真实设备、双屏原片、同次独立宿主和私有接收门槛。
+- **F03 索引竞态对照。** [2c3418a](https://github.com/jinzhx2026/duo-reader/commit/2c3418a48214722374992bc4ca147cdf1ff7d594) 锁定既有源码与真实 SQLite 事务，五种可控调度独立复验，两个模型顺序出现馆藏发布后旧事务仍提交。实际 SQL 不是 Swift 线程复现；目前两个所有者没有共同提交边界，继续保持原文差异的只读复验，不开启写入修复。
+- 23:43 复核官方作业无新增，前述目录/版本与 Linux 路径阻塞不变。独立 Swift 发行与 OCI 摘要不替代签名和受保护实际路径，本次没有下载或调度新作业。原生恢复优先，按 [当前验收队列](docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md) 执行，公开标准免费额度，不改 `main`。
+
 ## 当前接手检查点 · 2026-12-28 23:05（UTC+8）
 
 - **正式原生仍未新增验收。** 23:00 独立复核与官方作业一致：本时段四台实际获机、均未进入正式 App。原 Mac 只读 [52315714933](https://github.com/jinzhx2026/duo-reader/actions/runs/52315714933) 停在该机 `/Applications` 组可写；D10 [52311483633](https://github.com/jinzhx2026/duo-reader/actions/runs/52311483633) 的另台 Mac 卡在 Xcode 版本核验，不能合并推断 SDK 或产品。
