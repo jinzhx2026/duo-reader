@@ -1,4 +1,4 @@
-name: Observe documented Xcode 27C47 directory metadata
+name: Observe Xcode 27C47 direct and shim metadata only
 on:
   push:
     branches: [codex/shelf-atlas-273]
@@ -10,11 +10,11 @@ concurrency:
 jobs:
   observe:
     if: >-
-      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '16f34e2bbb6ed4a0d3dd88bc5677290031ffc5fd' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe Xcode 27C47 developer directory metadata allocation retry 01' }}
+      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '486a57df70b2f7bccdfac1641ebab7bdc2a8a5d0' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe exact Xcode direct and shim metadata roles' }}
     runs-on: xcode-27
     timeout-minutes: 3
     steps:
-      - name: Observe directory metadata only
+      - name: Observe protected directory and exact executable roles only
         shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         run: |
           set -euo pipefail
@@ -53,16 +53,79 @@ jobs:
           def identity(s):
               return s.st_dev,s.st_ino,s.st_uid,s.st_mode,s.st_ctime_ns
           
+          # Each exact role uses the same static relative names on a different pinned anchor
+          # FD. Never open an executable leaf, read bytes, follow an alias, or execute it.
+          _ROLE_FINDINGS=frozenset(("REGULAR-POSIX-OK","TIME","USR-MISSING","BIN-MISSING",
+                                   "USR-SYMLINK","BIN-SYMLINK","USR-NONDIR","BIN-NONDIR",
+                                   "USR-OWNER","BIN-OWNER","USR-WORLD-WRITABLE","BIN-WORLD-WRITABLE",
+                                   "USR-GROUP-WRITABLE","BIN-GROUP-WRITABLE",
+                                   "USR-ERROR","BIN-ERROR","USR-MOVED","BIN-MOVED",
+                                   "LEAF-MISSING","LEAF-SYMLINK","LEAF-NONREGULAR","LEAF-OWNER",
+                                   "LEAF-WORLD-WRITABLE","LEAF-GROUP-WRITABLE","LEAF-NONEXEC",
+                                   "LEAF-MULTILINK","LEAF-ERROR","LEAF-MOVED","INTERNAL-HOLD"))
+          
+          def role_leaf(anchor,start):
+              descriptors=[]
+              d=anchor
+              try:
+                  for component,tag in (("usr","USR"),("bin","BIN")):
+                      if time.monotonic()-start>=4:return "TIME"
+                      try:a=os.stat(component,dir_fd=d,follow_symlinks=False)
+                      except FileNotFoundError:return tag+"-MISSING"
+                      except OSError:return tag+"-ERROR"
+                      f=finding(a)
+                      if f:return tag+"-"+f
+                      try:
+                          child=os.open(component,FLAGS,dir_fd=d)
+                          descriptors.append(child)
+                          opened=os.fstat(child)
+                          z=os.stat(component,dir_fd=d,follow_symlinks=False)
+                      except OSError:return tag+"-ERROR"
+                      if identity(a)!=identity(opened) or identity(a)!=identity(z):
+                          return tag+"-MOVED"
+                      f=finding(opened)
+                      if f:return tag+"-"+f
+                      d=child
+                  if time.monotonic()-start>=4:return "TIME"
+                  name="xcodebuild"
+                  try:a=os.stat(name,dir_fd=d,follow_symlinks=False)
+                  except FileNotFoundError:return "LEAF-MISSING"
+                  except OSError:return "LEAF-ERROR"
+                  if stat.S_ISLNK(a.st_mode):return "LEAF-SYMLINK"
+                  if not stat.S_ISREG(a.st_mode):return "LEAF-NONREGULAR"
+                  if a.st_uid!=0:return "LEAF-OWNER"
+                  if a.st_mode&0o002:return "LEAF-WORLD-WRITABLE"
+                  if a.st_mode&0o020:return "LEAF-GROUP-WRITABLE"
+                  if not a.st_mode&stat.S_IXUSR:return "LEAF-NONEXEC"
+                  if a.st_nlink!=1:return "LEAF-MULTILINK"
+                  if time.monotonic()-start>=4:return "TIME"
+                  try:z=os.stat(name,dir_fd=d,follow_symlinks=False)
+                  except OSError:return "LEAF-ERROR"
+                  if identity(a)!=identity(z) or a.st_nlink!=z.st_nlink:
+                      return "LEAF-MOVED"
+                  return "REGULAR-POSIX-OK" if time.monotonic()-start<4 else "TIME"
+              finally:
+                  for fd in reversed(descriptors):os.close(fd)
+          
+          def role_result(developer_fd,root_fd,start):
+              direct=role_leaf(developer_fd,start)
+              shim=role_leaf(root_fd,start)
+              if direct not in _ROLE_FINDINGS or shim not in _ROLE_FINDINGS:
+                  return "XCODE-ROLE-INTERNAL-HOLD"
+              return "XCODE-ROLE DIRECT-"+direct+" SHIM-"+shim
+          
           def walk():
               start=time.monotonic()
               role="ROOT"
               fd=None
               candidate=None
+              root_fd=None
               try:
                   fd=os.open("/",FLAGS)
                   root=os.fstat(fd)
                   status=finding(root)
                   if status:return marker(role,status)
+                  root_fd=os.dup(fd)
                   for role,name in PATH:
                       if time.monotonic()-start>=4:return marker(role,"TIME")
                       try:initial=os.stat(name,dir_fd=fd,follow_symlinks=False)
@@ -82,10 +145,12 @@ jobs:
                       if status:return marker(role,status)
                       os.close(fd)
                       fd,candidate=candidate,None
-                  return "XCODE-DIR-CHAIN-POSIX-OK" if time.monotonic()-start<4 else marker(role,"TIME")
+                  if time.monotonic()-start>=4:return marker(role,"TIME")
+                  return role_result(fd,root_fd,start)
               except OSError:
                   return marker(role,"OPEN-ERROR")
               finally:
+                  if root_fd is not None:os.close(root_fd)
                   if candidate is not None:os.close(candidate)
                   if fd is not None:os.close(fd)
           
@@ -107,7 +172,7 @@ jobs:
           
           raise SystemExit(execute())
           DUO_DEV_DIR_EOF
-          [[ ${#capsule} == 3402 && ${#capsule} -le 8192 ]]
+          [[ ${#capsule} == 6499 && ${#capsule} -le 8192 ]]
           hash=$(printf '%s' "$capsule" | /usr/bin/shasum -a 256)
-          [[ ${hash%% *} == 4e7150fc302d64bee3e55e242917a677afad948924afe1966ff92108925e7acc ]]
+          [[ ${hash%% *} == 781c29533a52cc3abb75933842980875209dc1636b286cc93f224d357f9f0af1 ]]
           exec /usr/bin/python3 -I -B -c "$capsule"
