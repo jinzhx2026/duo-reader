@@ -1,0 +1,90 @@
+diff --git a/DuoReader/ArchiveFileCheck.swift b/DuoReader/ArchiveFileCheck.swift
+--- a/DuoReader/ArchiveFileCheck.swift
++++ b/DuoReader/ArchiveFileCheck.swift
+@@ -130,8 +130,8 @@
+         }
+     }
+ 
+-    // Only for an exact duplicate import with a genuinely absent archived
+-    // original. Copy to a private stage, hash that stage, link without overwrite,
++    // For an exact incoming copy with a genuinely absent destination, either
++    // archived or first import. Copy to private stage, hash, link without overwrite,
+     // and verify the published identity. A corrupt or linked original is never
+     // removed or replaced. Incoming copy is not consumed here.
+     static func refillMissing(root: URL, id: String, file: String, incoming: URL) throws {
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -928,23 +928,57 @@
+                                          file: name, source: source, hints: hints,
+                                          group: index.automatic ? index.suggest(hints) : "inbox", manual: false)
+                 let dest = root.appendingPathComponent(name)
+-                try await Task.detached {
+-                    if !FileManager.default.fileExists(atPath: dest.path) {
+-                        try FileManager.default.copyItem(at: url, to: dest)
++                let generation = catalogGeneration
++                let proofs: (ArchiveFileCheck.Proof, ArchiveFileCheck.Proof)
++                do {
++                    proofs = try await Task.detached(priority: .utility) { [root, id, name, url, volume, dest] in
++                        let incoming = try ArchiveFileCheck.verifyIncoming(url, id: id, file: name)
++                        let original: ArchiveFileCheck.Proof
++                        do {
++                            original = try ArchiveFileCheck.verify(root: root, id: id, file: name)
++                        } catch ArchiveFileCheck.Failure.missing {
++                            // A genuinely absent destination uses the same verified,
++                            // non-overwriting publication as a missing archive original.
++                            try ArchiveFileCheck.refillMissing(root: root, id: id, file: name, incoming: url)
++                            original = try ArchiveFileCheck.verify(root: root, id: id, file: name)
++                        }
++                        if url.pathExtension == "pdf" {
++                            _ = try VolumePDF.read(dest, id: id)
++                        } else if dest.pathExtension == "docx" {
++                            let bytes = try Data(contentsOf: dest, options: .mappedIfSafe)
++                            guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == id
++                            else { throw CocoaError(.fileReadCorruptFile) }
++                        }
++                        _ = Self.prepareJacket(volume, from: dest)
++                        return (original, incoming)
++                    }.value
++                    try Task.checkCancellation()
++                } catch {
++                    message = "待入馆原件无法核对，保留本机文件及待导入副本。"
++                    return
++                }
++                let (original, staged) = proofs
++                guard catalogGeneration == generation,
++                      ArchiveRecoveryPlan.validHistory(index),
++                      !index.volumes.contains(where: { $0.id == id }),
++                      !index.bin.contains(where: { $0.id == id }),
++                      ArchiveFileCheck.stillMatches(root: root, proof: original),
++                      ArchiveFileCheck.stillMatchesIncoming(url, proof: staged) else {
++                    message = "书目或待入馆原件发生变化，保留待导入副本。"
++                    return
++                }
++                if change({ $0.volumes.insert(volume, at: 0) }) {
++                    arrival = id
++                    guard ArchiveFileCheck.stillMatchesIncoming(url, proof: staged) else {
++                        message = "已入馆 · " + title + "，待导入副本已变化，予以保留。"
++                        return
+                     }
+-                    if url.pathExtension == "pdf" {
+-                        _ = try VolumePDF.read(dest, id: id)
+-                    } else if dest.pathExtension == "docx" {
+-                        let bytes = try Data(contentsOf: dest, options: .mappedIfSafe)
+-                        guard SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == id
+-                        else { throw CocoaError(.fileReadCorruptFile) }
++                    do {
++                        try FileManager.default.removeItem(at: url)
++                        message = "已入馆 · " + title
++                    } catch {
++                        message = "已入馆 · " + title + "，待导入副本暂未移除。"
+                     }
+-                    _ = Self.prepareJacket(volume, from: dest)
+-                }.value
+-                if change({ $0.volumes.insert(volume, at: 0) }) {
+-                    try? FileManager.default.removeItem(at: url)
+-                    arrival = id
+-                    message = "已入馆 · " + title
+                 }
+             } catch {
+                 if let problem = error as? VolumePDF.Failure {

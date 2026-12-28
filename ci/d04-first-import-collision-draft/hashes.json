@@ -1,0 +1,13 @@
+{
+  "patch": "c07dd9c71f9b7e869c478128ef96030bc96b6cae23c9b8be98629461e98a8d67",
+  "post": {
+    "DuoReader/ArchiveFileCheck.swift": "f075c02438678f92e8083c7354aace28452095b7a2ec723622a81a50548e4777",
+    "DuoReader/CollectionStore.swift": "308644dfd2a51f4f663d4a21eb8b7ed108bb885f3a046dca4ffce58e67db85da"
+  },
+  "post36": "893323a916cec7d566d4cad83d0a3c2321c8fb0589121401af88ec361f08d20f",
+  "pre": {
+    "DuoReader/ArchiveFileCheck.swift": "da16708792f6deaa9a0f917ca13d86b0f911ea8850e9bb34274e5c304f75fbbd",
+    "DuoReader/CollectionStore.swift": "9caf56af6ea4dac07f654e0e74419ce34a11d8630ca36562ba8ef17fd71ebaba"
+  },
+  "pre36": "31f212e783d6b8a2d2b5ec6ef899ac5c33c159b393d35b18f60757e1cae11787"
+}
