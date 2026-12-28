@@ -1,0 +1,12 @@
+diff --git a/DuoReader/SourcePolicy.swift b/DuoReader/SourcePolicy.swift
+--- a/DuoReader/SourcePolicy.swift
++++ b/DuoReader/SourcePolicy.swift
+@@ -518,7 +518,7 @@
+     @Environment(\.locale) private var locale
+     @AppStorage("collection.language") private var preference = CatalogLanguage.automatic
+     @Environment(\.scenePhase) private var phase
+-    private var country: String? { locator.country ?? SourcePolicy.valid(locale.region?.identifier) }
++    private var country: String? { locator.authorizedSourceCountry ?? SourcePolicy.valid(locale.region?.identifier) }
+     private var fallbackRegion: String? {
+         #if targetEnvironment(simulator)
+         if locator.testingChanges { return "US" }
