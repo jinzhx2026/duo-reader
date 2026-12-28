@@ -1,0 +1,46 @@
+--- a/MarkdownVolume.swift
++++ b/MarkdownVolume.swift
+@@ -39,20 +39,15 @@
+     @State private var failure = false
+     @State private var loadedID: String?
+ 
+-    private static func adaptiveKey(_ id: String) -> String {
+-        "owned." + id + ".md-adaptive-v1"
+-    }
+-
+     private func show(_ mode: MarkdownPreview.Mode) {
+-        let id = volume.id
+-        guard loadedID == id, let data else { return }
+         do {
+-            let next = try MarkdownPreview.prepare(data, mode: mode)
+-            content = next
+-            UserDefaults.standard.set(mode == .adaptive, forKey: Self.adaptiveKey(id))
++            guard let next = try MarkdownReaderModeDecision.choose(mode, bytes: data,
++                loadedID: loadedID, activeID: volume.id, cancelled: false) else { return }
++            content = next.content
++            UserDefaults.standard.set(next.adaptive, forKey: next.key)
+             failure = false
+         } catch {
+-            failure = true // No preference change; keep the prior readable view.
++            failure = true // A failed render returns no preference effect.
+         }
+     }
+ 
+@@ -97,12 +92,11 @@
+                 let id = volume.id
+                 let bytes = try await Task.detached { try MarkdownArchive.read(url, digest: id) }.value
+                 try Task.checkCancellation()
+-                guard id == volume.id else { return }
+-                let source = try MarkdownPreview.prepare(bytes, mode: .source)
+-                let prefersAdaptive = UserDefaults.standard.object(forKey: Self.adaptiveKey(id)) as? Bool == true
+-                let initial = prefersAdaptive
+-                    ? (try? MarkdownPreview.prepare(bytes, mode: .adaptive)) ?? source
+-                    : source
++                let key = MarkdownReaderModeDecision.preferenceKey(id)
++                let preference = UserDefaults.standard.object(forKey: key) as? Bool
++                guard let initial = try MarkdownReaderModeDecision.initial(bytes: bytes,
++                    completedID: id, activeID: volume.id, cancelled: Task.isCancelled,
++                    preference: preference) else { return }
+                 data = bytes
+                 content = initial
+                 loadedID = id

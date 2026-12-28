@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2730" version="1.7">
+ <BuildAction parallelizeBuildables="NO" buildImplicitDependencies="NO">
+  <BuildActionEntries>
+   <BuildActionEntry buildForTesting="NO" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">
+    <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="ABCDEF000000000000000004" BuildableName="Probe.app" BlueprintName="Probe" ReferencedContainer="container:Probe.xcodeproj"/>
+   </BuildActionEntry>
+  </BuildActionEntries>
+ </BuildAction>
+</Scheme>

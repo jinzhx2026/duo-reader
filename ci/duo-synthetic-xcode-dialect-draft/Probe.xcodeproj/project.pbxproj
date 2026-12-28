@@ -1,0 +1,21 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  ABCDEF000000000000000001 = {isa = PBXProject; buildConfigurationList = ABCDEF000000000000000007; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = ABCDEF000000000000000002; productRefGroup = ABCDEF000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (ABCDEF000000000000000004,); };
+  ABCDEF000000000000000002 = {isa = PBXGroup; children = (ABCDEF00000000000000000B, ABCDEF000000000000000003,); sourceTree = "<group>"; };
+  ABCDEF000000000000000003 = {isa = PBXGroup; children = (ABCDEF00000000000000000D,); name = Products; sourceTree = "<group>"; };
+  ABCDEF000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = ABCDEF000000000000000008; buildPhases = (ABCDEF000000000000000006,); buildRules = (); dependencies = (); name = Probe; productName = Probe; productReference = ABCDEF00000000000000000D; productType = "com.apple.product-type.application"; };
+  ABCDEF000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ABCDEF00000000000000000C,); runOnlyForDeploymentPostprocessing = 0; };
+  ABCDEF000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (ABCDEF000000000000000009,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+  ABCDEF000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (ABCDEF00000000000000000A,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+  ABCDEF000000000000000009 = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphonesimulator; }; name = Debug; };
+  ABCDEF00000000000000000A = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = Probe.entitlements; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = org.example.xcode-dialect-fixture; PRODUCT_NAME = Probe; SUPPORTED_PLATFORMS = iphonesimulator; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+  ABCDEF00000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
+  ABCDEF00000000000000000C = {isa = PBXBuildFile; fileRef = ABCDEF00000000000000000B; };
+  ABCDEF00000000000000000D = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Probe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ };
+ rootObject = ABCDEF000000000000000001;
+}
