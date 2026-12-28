@@ -1,0 +1,116 @@
+{
+  "epubSHA256": "30871607b06235fbee5f5936f5d5ac0554cd39cad114f1cdec6a1aeba968ce03",
+  "expectedParagraphCount": 17,
+  "filename": "EstuaryShift.epub",
+  "publication": "urn:duo:synthetic:estuary-shift-sentence-reflow-v1",
+  "rows": [
+    {
+      "index": 0,
+      "utf16Length": 38,
+      "utf8SHA256": "4929fc21974b210da20cf13c3c8b647d4882350fb661c2cda480d7fa8350576e"
+    },
+    {
+      "index": 1,
+      "utf16Length": 38,
+      "utf8SHA256": "de9506cde1c4b1bf1048bc1b6e19a7ef37f52a1bf3639be4296539b4f8713ade"
+    },
+    {
+      "index": 2,
+      "utf16Length": 38,
+      "utf8SHA256": "649f4129f23aa9dbe9a36ffd8d3cb11a86a7016fbac6cd0426c52d77b6b9da0f"
+    },
+    {
+      "index": 3,
+      "utf16Length": 344,
+      "utf8SHA256": "7f2524a30c27f32619c265f852ba53d3a83a542e6b42f9893c92b0442c88e488"
+    },
+    {
+      "index": 4,
+      "utf16Length": 37,
+      "utf8SHA256": "28c1779aa280a06787eac34b29d726e9369a502fd9eb79812d70da4979cee7e1"
+    },
+    {
+      "index": 5,
+      "utf16Length": 37,
+      "utf8SHA256": "bbcb3c530016284068f1acdf33b7421014fe4558df33c194ee0eae2d8f459718"
+    },
+    {
+      "index": 6,
+      "utf16Length": 39,
+      "utf8SHA256": "263156a8f5276c40b19ab8b83d2633fc915451df18478f2e2ddb574eed5feb7f"
+    },
+    {
+      "index": 7,
+      "utf16Length": 36,
+      "utf8SHA256": "5b940cff3870d4bb774c60a9748a6d36038e816f29172a4e5731e33d624a1fb6"
+    },
+    {
+      "index": 8,
+      "utf16Length": 38,
+      "utf8SHA256": "1782a099eb1689a7bf58fe2f745d1f1d6de8ab963aae5272d140ddf93afa2048"
+    },
+    {
+      "index": 9,
+      "utf16Length": 36,
+      "utf8SHA256": "a359ff2364c350a7573f141488d104de26e5fd27307bb1ccbd410ac18025cec7"
+    },
+    {
+      "index": 10,
+      "utf16Length": 37,
+      "utf8SHA256": "d087f92461de1d17f08c1e8f3a51509548071f943f012ab458a4046e454e014d"
+    },
+    {
+      "index": 11,
+      "utf16Length": 36,
+      "utf8SHA256": "40dbc0278eaf2c3c7466d3587808e880361558b06b2b0cbb448330f3f09cd354"
+    },
+    {
+      "index": 12,
+      "utf16Length": 39,
+      "utf8SHA256": "e9d72b5216a4c6a5d74367baa642160f7d56651e4c58f06bef34dee85022cf7d"
+    },
+    {
+      "index": 13,
+      "utf16Length": 38,
+      "utf8SHA256": "a58c90abbc9eec30845e20564a3829cf3bfd724dc4c40429f1aa8f4b9bc82219"
+    },
+    {
+      "index": 14,
+      "utf16Length": 36,
+      "utf8SHA256": "f5373d503c9ec2a272aac0a9c0eb72886f10849144270ef32ab74e8d0afe8086"
+    },
+    {
+      "index": 15,
+      "utf16Length": 37,
+      "utf8SHA256": "3e85fca760bca9c9a59b9c3253bde59d5741a6f42f508c0d18c04cd929de92b2"
+    },
+    {
+      "index": 16,
+      "utf16Length": 38,
+      "utf8SHA256": "65d95f318f4ac6b9a1bf55ae707fda6992ab7ea192e70dc94146c1b6355bd967"
+    }
+  ],
+  "schema": "EPUB-SAME-PARAGRAPH-REFLOW-SOURCE-1",
+  "sentences": [
+    {
+      "lengthUTF16": 38,
+      "paragraphIndex": 3,
+      "sentenceIndex": 6,
+      "startUTF16": 229,
+      "utf16LESHA256": "a89fe2038fd9331439fe3de197ab67a5ca17d0386610bc28def0cb5b7120da80",
+      "utf8SHA256": "7641b00f67d7561a1701ebebd476511fc433442697afe64ff2132a7c5b9b6d09"
+    },
+    {
+      "lengthUTF16": 38,
+      "paragraphIndex": 3,
+      "sentenceIndex": 7,
+      "startUTF16": 267,
+      "utf16LESHA256": "4d18863124ee2d2e88a84680d934d6d0ea9f15b90f66d9be8d77e7390d7b907d",
+      "utf8SHA256": "0324e11746f1114ca6104999feb3a572905b4519684cd0ae28ab7f2acf30d5c5"
+    }
+  ],
+  "targetParagraph": 3,
+  "targetUTF16LESHA256": "ae57a622e98e16aac40daa350afcb6ad8d80989e2d67c20604000c6529941d08",
+  "targetUTF16Length": 344,
+  "targetUTF8SHA256": "7f2524a30c27f32619c265f852ba53d3a83a542e6b42f9893c92b0442c88e488"
+}
