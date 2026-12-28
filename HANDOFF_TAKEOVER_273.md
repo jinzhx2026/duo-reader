@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 06:54（UTC+8）
+
+- **外屏实验已过实际 Duo 启动和编译，停在清单解析。** [52396566972 attempt2/job162082689177](https://github.com/jinzhx2026/duo-reader/actions/runs/52396566972/attempts/2)（1dc79728）真实获机，Xcode 27.3／27C47、iOS 27.3／24C64、原生机型启动、测试包编译均绿。06:43:13 `verify_enum` 因预期字典含 `name` 而抛出 ValueError，尚未调用录制器或执行开书；10,812 字节的归档不是开书录像。[独立实验交接](https://github.com/jinzhx2026/duo-reader/blob/fc3feb121cc97ec425d437fa25ca6dc3597f0c7f/HANDOFF_PAPER_SESSION.md) 记录真正输出为名为 DuoReader 的计划、唯一 enabledTests 完整目标标识与 101 个禁用项；新验证器已针对该形状。根只读现有日志与归档元数据，未读取原始归档。修订 [52401892421](https://github.com/jinzhx2026/duo-reader/actions/runs/52401892421) 触发 fc3feb121cc97ec425d437fa25ca6dc3597f0c7f，job162092164182 初查待分配；用例实际执行、结果 JSON、录屏与目检仍独立，不推断开书功能失败或通过。
+
+
 ## 当前接手检查点 · 2026-12-29 06:35（UTC+8）
 
 - **外屏实验修订版实际获机。** [52396566972 attempt2/job162082689177](https://github.com/jinzhx2026/duo-reader/actions/runs/52396566972/attempts/2) 触发1dc797285435b259fe1a634bcd37f9b6a6e00cd8，runner1000001701，精确新增验证器与冻结通过，27.3 环境核验进行中，未到真实模拟器/用例。先前 52395586484 在实际获机后仅 Freeze 拒绝，早于环境步骤。独立对现用例身份/握手源码实跑 [12项合成对照](ci/paper-natural-open-contract-model-draft/README.md)，精确旧函数接受三种异常身份/计数及两种宿主时序，辅助谓词可拒绝，不意味着实际实验出现这些异常。真实 Xcode JSON 尚未知。既有 03-turn76 时序器不能代 02-book，自然开书无独立 PTS→动作共同钟，原片光学仍独立。
