@@ -1,0 +1,38 @@
+{
+  "sources": {
+    "DuoReader/ReaderScreen.swift": {
+      "stock": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "replacements": [
+        [
+          "        if !snapshot && saved.shelfMark == .unopened && saved.continuous == nil &&\n           UserDefaults.standard.bool(forKey: \"desk.flowDefault\") { saved.continuous = true }",
+          "        let automaticFlow = !snapshot && saved.shelfMark == .unopened && saved.continuous == nil &&\n           UserDefaults.standard.bool(forKey: \"desk.flowDefault\")\n        if automaticFlow { saved.continuous = true }"
+        ],
+        [
+          "        if let destination, destination.address.book == book.storageKey,\n           book.pages.indices.contains(destination.address.page) {\n            saved.continuous = nil\n            saved.page = destination.address.page\n            _citation = State(initialValue: destination)\n        }\n        #if targetEnvironment(simulator)",
+          "        if let destination, destination.address.book == book.storageKey,\n           book.pages.indices.contains(destination.address.page) {\n            saved.continuous = nil\n            saved.page = destination.address.page\n            _citation = State(initialValue: destination)\n        }\n        if automaticFlow && saved.continuous == true && saved.flowPoints == nil {\n            saved.flowPoints = UserDefaults.standard.object(forKey: \"desk.points\") as? Int ?? 20\n        }\n        #if targetEnvironment(simulator)"
+        ]
+      ],
+      "post": "2bc947098cb9ec6db7115110d6d47bbe32a3055f"
+    },
+    "DuoReader/ShelfView.swift": {
+      "stock": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+      "replacements": [
+        [
+          "            if book.owned == nil && saved.shelfMark == .unopened && saved.continuous == nil &&\n                UserDefaults.standard.bool(forKey: \"desk.flowDefault\") { saved.continuous = true }",
+          "            let automaticFlow = book.owned == nil && saved.shelfMark == .unopened && saved.continuous == nil &&\n                UserDefaults.standard.bool(forKey: \"desk.flowDefault\")\n            if automaticFlow { saved.continuous = true }"
+        ],
+        [
+          "            if let destination, destination.address.book == book.storageKey,\n               book.pages.indices.contains(destination.address.page) {\n                saved.continuous = nil\n                saved.page = destination.address.page\n            }\n            #if targetEnvironment(simulator)",
+          "            if let destination, destination.address.book == book.storageKey,\n               book.pages.indices.contains(destination.address.page) {\n                saved.continuous = nil\n                saved.page = destination.address.page\n            }\n            if automaticFlow && saved.continuous == true && saved.flowPoints == nil &&\n                !ProcessInfo.processInfo.arguments.contains(\"-reader\") {\n                saved.flowPoints = UserDefaults.standard.object(forKey: \"desk.points\") as? Int ?? 20\n            }\n            #if targetEnvironment(simulator)"
+        ]
+      ],
+      "post": "b3b3d4c2f7093f442a3f5627b38f556ebf6df4d3"
+    }
+  },
+  "fixtures": {
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875"
+  }
+}
