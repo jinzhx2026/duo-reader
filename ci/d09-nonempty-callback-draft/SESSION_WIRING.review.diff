@@ -1,0 +1,31 @@
+--- a/FilesNonemptyCancelTests.swift
++++ b/FilesNonemptyCancelTests.swift
+@@ -189,14 +189,18 @@
+                 RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+             }
+         }
++        guard let session = ProcessInfo.processInfo.environment["D09_NONEMPTY_SESSION"],
++              let token = UUID(uuidString: session), token.uuidString == session else {
++            throw NSError(domain: "D09NonemptySession", code: 1)
++        }
+         let stateDir = dir.deletingLastPathComponent()
+-            .appendingPathComponent("d09-nonempty-cancel-" + UUID().uuidString, isDirectory: true)
++            .appendingPathComponent("d09-nonempty-cancel-" + session, isDirectory: true)
+         try FileManager.default.createDirectory(at: stateDir, withIntermediateDirectories: false)
+         func checkpoint(_ stage: String) throws {
+             let nonce = UUID().uuidString
+             let request = stateDir.appendingPathComponent(stage + ".json")
+             let payload = try JSONSerialization.data(withJSONObject: [
+-                "stage": stage, "nonce": nonce, "epoch": Date().timeIntervalSince1970
++                "stage": stage, "nonce": nonce, "session": session, "epoch": Date().timeIntervalSince1970
+             ], options: [.sortedKeys])
+             try payload.write(to: request, options: [.withoutOverwriting])
+             let ack = request.appendingPathExtension("ack")
+@@ -223,6 +227,7 @@
+         try signal("01-export", "end")
+ 
+         let reader = XCUIApplication()
++        reader.launchEnvironment["D09_NONEMPTY_SESSION"] = session
+         XCUIDevice.shared.orientation = .portrait
+         try signal("02-import", "start")
+         reader.launch()

@@ -1,0 +1,88 @@
+--- a/PersonalShelf.swift
++++ b/PersonalShelf.swift
+@@ -3,6 +3,9 @@
+ import NaturalLanguage
+ import UniformTypeIdentifiers
+ import UIKit
++#if DEBUG && targetEnvironment(simulator)
++import os
++#endif
+ 
+ // The catalog recreates Book.id on launch. Persist edition keys only.
+ struct PersonalShelf: Codable, Equatable {
+@@ -68,10 +71,19 @@
+         }
+ 
+         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
++            #if DEBUG && targetEnvironment(simulator)
++            D09NonemptyDelegateTrace.observe(kind: "cancelled", count: 0,
++                                           matched: false, completionAvailable: completion != nil)
++            #endif
+             resolve(nil)
+         }
+ 
+         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
++            #if DEBUG && targetEnvironment(simulator)
++            D09NonemptyDelegateTrace.observe(kind: "selected", count: urls.count,
++                matched: urls.count == 1 && urls[0].isFileURL && urls[0].lastPathComponent == "OrbitHarbor.txt",
++                completionAvailable: completion != nil)
++            #endif
+             resolve(urls)
+         }
+     }
+@@ -970,3 +982,55 @@
+         }
+     }
+ }
++
++#if DEBUG && targetEnvironment(simulator)
++// Distinct dormant diagnostic only; cannot establish host identity or replace product callback.
++@MainActor
++private enum D09NonemptyDelegateTrace {
++    private static let logger = Logger(subsystem: "com.jin.duoreader.d09nonempty", category: "delegate")
++    private static var directory: URL?
++    private static var sequence = 0
++    private static var failed = false
++
++    static func observe(kind: String, count: Int, matched: Bool, completionAvailable: Bool) {
++        guard let value = ProcessInfo.processInfo.environment["D09_NONEMPTY_SESSION"] else { return }
++        guard let token = UUID(uuidString: value), token.uuidString == value else {
++            logger.error("D09_NONEMPTY_DELEGATE_INVALID_SESSION")
++            failed = true
++            return
++        }
++        guard !failed, sequence < 32 else {
++            logger.error("D09_NONEMPTY_DELEGATE_BLOCKED \(value, privacy: .public)")
++            failed = true
++            return
++        }
++        sequence += 1
++        let ordinal = sequence
++        let pid = ProcessInfo.processInfo.processIdentifier
++        logger.notice("D09_NONEMPTY_DELEGATE_ENTER \(value, privacy: .public) \(ordinal, privacy: .public) \(pid, privacy: .public)")
++        do {
++            if directory == nil {
++                let folder = FileManager.default.temporaryDirectory
++                    .appendingPathComponent("d09-nonempty-callback-" + value, isDirectory: true)
++                // Refuse a preexisting directory; never reuse/overwrite prior events.
++                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
++                directory = folder
++            }
++            guard let folder = directory else { throw CocoaError(.fileWriteUnknown) }
++            let event: [String: Any] = [
++                "session": value, "ordinal": ordinal, "pid": pid, "kind": kind,
++                "count": count, "matched": matched, "completionAvailable": completionAvailable,
++                "epoch": Date().timeIntervalSince1970, "uptime": ProcessInfo.processInfo.systemUptime
++            ]
++            let url = folder.appendingPathComponent(String(format: "%04d.json", ordinal))
++            let data = try JSONSerialization.data(withJSONObject: event, options: [.sortedKeys])
++            // An exclusive new row: no marker replacement and no path/name/payload emitted.
++            try data.write(to: url, options: [.withoutOverwriting])
++            logger.notice("D09_NONEMPTY_DELEGATE_WRITTEN \(value, privacy: .public) \(ordinal, privacy: .public) \(pid, privacy: .public)")
++        } catch {
++            failed = true
++            logger.error("D09_NONEMPTY_DELEGATE_WRITE_FAILED \(value, privacy: .public) \(ordinal, privacy: .public) \(pid, privacy: .public)")
++        }
++    }
++}
++#endif
