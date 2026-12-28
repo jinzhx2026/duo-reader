@@ -1,0 +1,101 @@
+name: iPhone Duo 27.3 external paper experiment
+on:
+  push:
+    branches: ['codex/duo-paper-session-273']
+    paths: ['.github/workflows/paper-session-273.yml']
+permissions:
+  contents: read
+concurrency:
+  group: duo-paper-session-273
+  cancel-in-progress: false
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      SIM_MODEL: iPhone Duo
+      EXPECTED_MODEL: iPhone19,4
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 20
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: b1e6785954d3607456ee8f3665abe077a133fd9b
+          path: tools-only
+          sparse-checkout: ci
+      - name: Freeze stock product and native tests
+        run: |
+          git diff --exit-code 1cba0e2f3dc749637baf797958cfda788669a281 HEAD -- DuoReader Share Config project.yml DuoReaderUITests ci
+      - name: Verify Xcode, SDK, Metal and XCUIHinge and select 27.3
+        run: |
+          set -euo pipefail
+          echo "Hosted image ${ImageOS:-unknown} / ${ImageVersion:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+          bash tools-only/ci/select_xcode.sh
+          DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer xcrun --sdk iphonesimulator metal --version
+      - name: Require a booted iPhone Duo on the exact runtime before any app build
+        run: |
+          set -euo pipefail
+          test "$DUO_RUNTIME" = com.apple.CoreSimulator.SimRuntime.iOS-27-3
+          test "$DUO_HINGE_FLAG" = HAS_XCUI_HINGE
+          xcrun simctl bootstatus "$DUO_UDID" -b
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_RUNTIME_VERSION)" = 27.3
+          test "$(xcrun simctl getenv "$DUO_UDID" SIMULATOR_MODEL_IDENTIFIER)" = "$EXPECTED_MODEL"
+          xcrun simctl list runtimes -j | python3 -c 'import json,sys,os; assert any(x["identifier"]==os.environ["DUO_RUNTIME"] and x["buildversion"]=="24C64" and x["isAvailable"] for x in json.load(sys.stdin)["runtimes"])'
+          echo "Runtime build verified: 24C64"
+          echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h "$RUNNER_TEMP"
+      - name: Standard simulator build for testing
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build-for-testing -quiet -project DuoReader.xcodeproj -scheme DuoReader -destination "platform=iOS Simulator,id=$DUO_UDID" -configuration Debug -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=27.3 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DUO_HINGE_FLAG="$DUO_HINGE_FLAG"
+      - name: Natural opening on closed Duo
+        run: |
+          set -euo pipefail
+          plans=(build/Build/Products/*.xctestrun)
+          test "${#plans[@]}" = 1 && test -f "${plans[0]}"
+          python3 -u ci/record_shelf76.py xcodebuild test-without-building -xctestrun "${plans[0]}" -destination "platform=iOS Simulator,id=$DUO_UDID" -parallel-testing-enabled NO -resultBundlePath opening.xcresult -only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen
+          cat citation-proof/opening-events.tsv
+          cat citation-proof/clips.jsonl
+      - name: Independently decode original video in presentation order
+        if: always() && hashFiles('citation-proof/02-book.mp4') != ''
+        run: |
+          xcrun swift - <<'SWIFT'
+          import AVFoundation
+          let asset = AVURLAsset(url: URL(fileURLWithPath: "citation-proof/02-book.mp4"))
+          let reader = try AVAssetReader(asset: asset)
+          let track = asset.tracks(withMediaType: .video).first!
+          let out = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)])
+          reader.add(out)
+          precondition(reader.startReading())
+          var n = 0
+          var last = -1.0
+          var gap = 0.0
+          while let sample = out.copyNextSampleBuffer() {
+              let pts = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+              precondition(pts.isFinite && pts > last && CMSampleBufferGetImageBuffer(sample) != nil)
+              if n > 0 { gap = max(gap, pts - last) }
+              if n > 0 && pts - last > 0.5 { print("PTS_GAP", last, pts) }
+              last = pts
+              n += 1
+          }
+          precondition(reader.status == .completed && n > 0)
+          print("RAW_DECODE frames", n, "lastPTS", last, "maxGap", gap, "duration", asset.duration.seconds, "audioTracks", asset.tracks(withMediaType: .audio).count)
+          SWIFT
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('citation-proof/**', 'opening.xcresult/**') != ''
+        with:
+          name: duo-natural-open-${{ github.run_attempt }}
+          compression-level: 0
+          path: |
+            citation-proof/*.mp4
+            citation-proof/clips.jsonl
+            citation-proof/opening-events.tsv
+            citation-proof/*.log
+            opening.xcresult
