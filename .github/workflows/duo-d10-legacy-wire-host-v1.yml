@@ -1,0 +1,56 @@
+name: D10 legacy serialized catalog standalone Apple
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-d10-legacy-wire-host-v1.yml]
+permissions:
+  contents: read
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '1c2cb476627082c96101b56bd905eea2a624eee2' &&
+      github.event.head_commit.message == 'Verify D10 serialized legacy wire on Apple [duo-d10-legacy-wire-host-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 7
+    steps:
+      - name: Read public source history
+        timeout-minutes: 3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1024
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Verify and execute isolated legacy wire
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          trap 'printf "%s\n" "D10 LEGACY OUTER BLOCKED" >&3' ERR
+          export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
+          parent='1c2cb476627082c96101b56bd905eea2a624eee2'
+          out='.github/workflows/duo-d10-legacy-wire-host-v1.yml'
+          prefix='ci/d10-legacy-wire-apple-host'
+          test -z "${RUNNER_DEBUG:-}"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --count HEAD)" -eq 1024
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t%s' "$out")"
+          test "$(git ls-tree HEAD -- "$out" | cut -d ' ' -f1)" = 100644
+          test "$(git ls-tree -r --name-only HEAD -- "$prefix" | wc -l | tr -d ' ')" -eq 8
+          test "$(git ls-tree -r HEAD -- "$prefix" | grep -c '^100644 blob ')" -eq 8
+          test "$(shasum -a 256 "$prefix/STANDALONE_D10.py" | cut -d ' ' -f1)" = 0fcc07e3b2a146175ba980c1695ccd847cc9fd18d4643d2857e7ac37ef2f9036
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          python3 -I -B -O "$prefix/STANDALONE_D10.py" "$prefix" "$RUNNER_TEMP" >&3
