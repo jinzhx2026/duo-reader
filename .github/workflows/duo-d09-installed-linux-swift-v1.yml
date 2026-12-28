@@ -1,0 +1,118 @@
+name: Exact d09 synthetic host only on bundled Linux Swift
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-d09-installed-linux-swift-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-linux-source-probes-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.head_commit.id == github.sha && github.event.before == '734ac25186b7182e9be68dab3e121c7918038f3e' && github.event.head_commit.message == 'Check exact D09 synthetic inputs with bundled Linux Swift [duo-d09-installed-linux-swift-v1]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Verify exact source and bounded Foundation-only contract
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          stage=INPUTS
+          trap 'printf "%s %s_BLOCKED\n" "D09_LINUX_TOOLCHAIN" "$stage" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          work=$(mktemp -d "${RUNNER_TEMP:?}/duo-d09-swift.XXXXXXXX")
+          mkdir -m700 "$work/repo" "$work/home" "$work/tmp" "$work/src"
+          cd "$work/repo"
+          /usr/bin/git init -q
+          /usr/bin/timeout --kill-after=3s 90s /usr/bin/git -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          /usr/bin/git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" -eq 1024
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '734ac25186b7182e9be68dab3e121c7918038f3e'
+          test "$(git show -s --format=%B HEAD)" = 'Check exact D09 synthetic inputs with bundled Linux Swift [duo-d09-installed-linux-swift-v1]'
+          out='.github/workflows/duo-d09-installed-linux-swift-v1.yml'
+          prefix='ci/d09-stock-txt-decoder-review'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' "$out")"
+          test "$(git ls-tree HEAD -- "$out" | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor '734ac25186b7182e9be68dab3e121c7918038f3e' HEAD^
+          test "$(git rev-parse '734ac25186b7182e9be68dab3e121c7918038f3e:'"$prefix")" = '17f847370a83dd07ef357c80dd082ad0cb4925ef'
+          test "$(git rev-parse 'HEAD:'"$prefix")" = '17f847370a83dd07ef357c80dd082ad0cb4925ef'
+          test "$(git ls-tree -r --name-only HEAD -- "$prefix" | wc -l | tr -d ' ')" = 4
+          test "$(git ls-tree -r HEAD -- "$prefix" | grep -c '^100644 blob ')" = 4
+          cat > "$work/pins" <<'PINS'
+          41cf80880526761bd036cdf9e02cd65e1d4d6c8ea417f154ecefe9bb0baeccd3  ci/d09-stock-txt-decoder-review/README.md
+          0e3529498567469d4f4e2ba85312f0f32a6d5d61311f01f835256994b3d349ed  ci/d09-stock-txt-decoder-review/StockTXTExcerpt.swift
+          3be7c93873787e31e40f93f95d1b7d0a6d7e6fe151da25716bf23f17af1f9d3b  ci/d09-stock-txt-decoder-review/extract_and_check.py
+          369ae022fe1a22cffc7075de798860669e0a7b13e79eb0afbce8df1637a82dde  ci/d09-stock-txt-decoder-review/main.swift
+          PINS
+          /usr/bin/sha256sum -c "$work/pins"
+          for file in StockTXTExcerpt.swift main.swift; do
+            test -f "$prefix/$file" && test ! -L "$prefix/$file"
+            /usr/bin/install -m 0400 "$prefix/$file" "$work/src/$file"
+          done
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          printf '%s SOURCE_OK\n' 'D09_LINUX_TOOLCHAIN' >&3
+          stage=PROVENANCE
+          test "$(/usr/bin/uname -s -m)" = 'Linux x86_64'
+          /usr/bin/grep -Fxq 'VERSION_ID="24.04"' /etc/os-release
+          compiler=/usr/share/swift/usr/bin/swiftc
+          trusted() {
+            /usr/bin/python3 -I -B - "$compiler" <<'CONTROL'
+          import os, pathlib, stat, sys
+          q=pathlib.Path(sys.argv[1]); s=pathlib.Path('/usr/share/swift')
+          def check(x):
+              v=x.lstat()
+              if v.st_uid != 0 or v.st_mode & 0o022: raise ValueError("writable toolchain")
+              if not (stat.S_ISREG(v.st_mode) or stat.S_ISDIR(v.st_mode)): raise ValueError("unexpected type")
+          for p in reversed(s.parents): check(p)
+          check(s)
+          for path,dirs,files in os.walk(s,followlinks=False,onerror=lambda e: (_ for _ in ()).throw(e)):
+              for name in dirs+files:
+                  p=pathlib.Path(path)/name
+                  if p.is_symlink():
+                      if p.lstat().st_uid!=0: raise ValueError("unowned symlink")
+                      target=p.resolve(strict=True)
+                      if not target.is_relative_to(s): raise ValueError("escape")
+                      check(target)
+                  else: check(p)
+          if q.resolve(strict=True).parent!=s/'usr/bin': raise ValueError("unexpected compiler")
+          CONTROL
+          }
+          /usr/bin/timeout --kill-after=3s 40s /usr/bin/bash -c "$(declare -f trusted); compiler=$compiler; trusted"
+          capped() (
+            set -o posix
+            blocks=$1; shift
+            ulimit -c 0
+            ulimit -f "$blocks"
+            exec /usr/bin/timeout --kill-after=3s "$@"
+          )
+          workenv=(/usr/bin/env -i PATH=/usr/bin:/bin HOME="$work/home" XDG_CONFIG_HOME="$work/home" TMPDIR="$work/tmp")
+          capped 128 15s "${workenv[@]}" "$compiler" --version </dev/null >"$work/output" 2>"$work/error"
+          test ! -s "$work/error"
+          /usr/bin/grep -Eq '^Swift version 6\.4\.3( |$)' "$work/output"
+          /usr/bin/grep -Fxq 'Target: x86_64-unknown-linux-gnu' "$work/output"
+          stage=COMPILE
+          capped 131072 120s "${workenv[@]}" "$compiler" -swift-version 5 -parse-as-library -module-cache-path "$work/tmp" "$work/src/StockTXTExcerpt.swift" "$work/src/main.swift" -o "$work/harness" </dev/null >"$work/output" 2>"$work/error"
+          test ! -s "$work/output" && test ! -s "$work/error"
+          test -f "$work/harness" && test ! -L "$work/harness" && test -x "$work/harness"
+          /usr/bin/readelf -h "$work/harness" > "$work/output"
+          /usr/bin/grep -Eq 'Machine:.*Advanced Micro Devices X86-64' "$work/output"
+          /usr/bin/sha256sum -c "$work/pins"
+          for file in StockTXTExcerpt.swift main.swift; do
+            /usr/bin/cmp -s "$prefix/$file" "$work/src/$file"
+          done
+          stage=FIXTURE
+          capped 128 20s /usr/bin/env -i PATH=/usr/bin:/bin HOME="$work/home" XDG_CONFIG_HOME="$work/home" TMPDIR="$work/tmp" "$work/harness" </dev/null >"$work/output" 2>"$work/error"
+          test ! -s "$work/output" && test ! -s "$work/error"
+          printf '%s %s\n' 'D09_LINUX_TOOLCHAIN' 'FOUNDATION_FIXTURE_OK app=not-run' >&3
