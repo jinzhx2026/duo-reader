@@ -9,7 +9,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   observe:
-    if: ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'ed9ac73b16b378e03c71ffc006d75b0e6a158219' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe synthetic Swift 27C47 transcript dialect' }}
+    if: >-
+      ${{ github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false && github.ref == 'refs/heads/codex/shelf-atlas-273' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '7e9f8b8d9a732e5acdb73d80f6462853af5f21ed' && github.event.forced == false && github.event.deleted == false && github.event.head_commit.id == github.sha && github.event.head_commit.message == 'ci: observe synthetic Swift 27C47 transcript dialect' }}
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
@@ -288,7 +289,7 @@ jobs:
           EXPECTED_REF="refs/heads/codex/shelf-atlas-273"
           REPO="jinzhx2026/duo-reader"
           URL="https://github.com/"+REPO+".git"
-          PARENT="ed9ac73b16b378e03c71ffc006d75b0e6a158219"
+          PARENT="7e9f8b8d9a732e5acdb73d80f6462853af5f21ed"
           PATH_TRIGGER=".github/workflows/duo-synthetic-xcode-dialect-27c47-v1.yml"
           SUBJECT="ci: observe synthetic Swift 27C47 transcript dialect"
           RUN_TEMP="/Users/runner/work/_temp"
@@ -422,7 +423,7 @@ jobs:
                   (("show","-s","--format=%P",sha),PARENT),
                   (("rev-parse",sha+"^"),PARENT),
                   (("show","-s","--format=%s",sha),SUBJECT),
-                  (("diff-tree","--no-commit-id","-r","--name-status",PARENT,sha),"A\t"+PATH_TRIGGER),
+                  (("diff-tree","--no-commit-id","-r","--name-status",PARENT,sha),"M\t"+PATH_TRIGGER),
               )
               for argv,want in checks:
                   require(g(*argv)==want.encode("ascii")+b"\n")
@@ -505,5 +506,5 @@ jobs:
           DUO_SYNTHETIC_CODE_EOF
           [[ ${#capsule} == 26345 && ${#capsule} -le 65536 ]]
           hash=$(printf '%s' "$capsule" | /usr/bin/shasum -a 256)
-          [[ ${hash%% *} == 5d8b4aac8f1c16d0edd291ce363b3c95419f40bdd1193d2fef62e366ef4f8dde ]]
+          [[ ${hash%% *} == d68b8042eb16c49b1a336a0f34183864ff47206436632dc1f07c478b0899e943 ]]
           exec /usr/bin/python3 -I -B -c "$capsule"
