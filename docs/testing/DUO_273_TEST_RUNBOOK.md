@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+**2026-12-28 17:20（UTC+8）最新接手点：App 权限分离核对。** [严格复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52260549306) 在真实标准免费 Mac 上越过单片测试宿主结构及 App 的 arm64、Apple 严格验签命令与签名标识检查，但 App 权限规则仍拒绝，不是全部组件验签通过。随后[固定子阶段诊断](https://github.com/jinzhx2026/duo-reader/actions/runs/52262784037) 实际确认签名权限字典未返回应用组；此标记本身不说明字典有没有调试权限，也不证明 App Group 配置错误。分享扩展和测试宿主签名未推进完成，尚无应用安装/入口/录屏。
+
+[只读模拟器权限观测](https://github.com/jinzhx2026/duo-reader/actions/runs/52264882638) 已申请公开标准免费主机。原政策仍不接受权限缺失；仅在同一不可变精确 App 内，区分签名处的调试权限、模拟器切片 XML 是否恰含目标应用组、DER 区段是否存在。DER 存在≠语义同等，实际目标设置也未核实。参照 [Apple Swift Build 的分离模型](https://github.com/swiftlang/swift-build/blob/51fa0aee68406cf54fe25c0bb553678315d87113/Sources/SWBTaskExecution/TaskActions/ProcessProductEntitlementsTaskAction.swift#L233-L236)，不以构建意图、另一通道的输出或 `.xcent` 替代签名，也不外传原始权限数据。此处仅预启动签名流水线，不是模拟器或产品验收。
+
+[完整原页批注 Apple 作业](https://github.com/jinzhx2026/duo-reader/actions/runs/52261003836) 获机前取消、零执行；[按最新提交补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52264172131) 仍是 Foundation 独立夹具，不与已通过的不同 Apple 偏移候选混同。真正的 App 工程检查另有仅生成方案，须限制为唯一精确依赖引用变化，不先冒充 App 编译。17:00 独立简报已核对及采用：聚焦具体权限字段、保留核心阅读原片优先级。以本文件顶部最新记录为准，末尾为历史接手条目。
+
 **2026-12-28 16:53（UTC+8）Duo 读头已实证，严格验签继续。** [单架构观测](https://github.com/jinzhx2026/duo-reader/actions/runs/52258207378) 在实际标准免费 Mac 上确认 Xcode 测试宿主是一个 FAT32 架构片、内外一致的普通 arm64，并具有 iOS Simulator 平台记录；上次观测有意仍拒该封装，未进入完整验签。[严格复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52260549306) 只新增对已经实证的单片封装识别，必须在最终复查仍满足精确架构、平台、边界、填充和独立架构报告，并对宿主用 Apple `codesign --verify --strict --all-architectures` 及验证标识/权限。保留原有双片等路径的对应要求，不裁切、不重签、不修改组件，无上传；已提交标准免费队列。就算成功也仅是启动前的本机签名构建，并非模拟器安装、活体折展、动画、音频或原片。
 
 [PDF 初次申请](https://github.com/jinzhx2026/duo-reader/actions/runs/52257995082) 确认为获机前取消，零步骤；[独立补排](https://github.com/jinzhx2026/duo-reader/actions/runs/52260308268) 实际在 Mac 验证归属明确的直接子进程可安全回收，但组清理仍未知，旧总结果仍红，未进入双书原生；不要对旧 PID 或进程组做猜测式操作。长期可考虑只对直接拥有、有固定闭合成员清单的夹具进行验收，不能推断任意构建工具子树已清理。
