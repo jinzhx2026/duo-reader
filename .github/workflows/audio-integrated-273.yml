@@ -1,4 +1,4 @@
-name: iPhone Duo 27.3 audio candidate and current utterance cancellation baseline
+name: iPhone Duo 27.3 audio candidate and current utterance cancellation recovery
 on:
   push:
     branches: ['codex/audio-cancel-273']
@@ -9,7 +9,7 @@ concurrency:
   group: audio-cancel-273
   cancel-in-progress: false
 jobs:
-  phone:
+  duo:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
@@ -91,7 +91,7 @@ jobs:
         if: always() && hashFiles('probe/citation-proof/**', 'probe/build/Logs/Test/**/*.xcresult/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: iphone17-273-audio-attempt-${{ github.run_attempt }}
+          name: duo-273-cancel-recovery-attempt-${{ github.run_attempt }}
           path: |
             probe/citation-proof/a04-summary.txt
             probe/citation-proof/record.status
