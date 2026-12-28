@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 07:35（UTC+8）
+
+- **合法无主题笔记被误归类的独立缺口。** 《长河落日》第一页直接选无指定主题词的原句，正常保存可得 nil；后来由同页河湾主题在星图编辑，即使文字未改，旧 subject fallback 也会给河湾并错误提高排名。[休眠候选](ci/e01-atlas-unscoped-note-draft/README.md) 只保留已有文字/重点笔记原 optional 主题（nil 也保留），真实新建 fallback 不变；以先前双书＋纯重点 exact post 另作组合扩展，完整后像/逆向核对。实际28/28源及模型通过，无 Swift 或实际 UI。连续阅读精确锚点、重排及持久化另审无新确定性缺陷，旧段内/字符边界候选保留，不重复造补丁。
+- **外屏清单修订同一触发 [52401892421](https://github.com/jinzhx2026/duo-reader/actions/runs/52401892421) 前三次均零步骤未分配**，第三 job162108291491；未实际执行校正后的清单或自然开书。上一个真实启动和编译结果保留，不把未分配或格式拒绝归为产品失败、不原样盲排。独立 PDF 四行原版往返候选已记载，尚无 Swift/实际验证。
+
 ## 当前接手检查点 · 2026-12-29 07:05（UTC+8）
 
 - **外屏实际清单形状已复核。** 当前 [52401892421](https://github.com/jinzhx2026/duo-reader/actions/runs/52401892421) 触发 fc3feb121，attempt1/job162092164182 零步骤未分配，attempt2/job162100176129 尚排队。新源码按公开交接的真实 plan/enabledTests/disabledTests 结构，未读取原件；[V2纯合成模型](ci/paper-natural-open-contract-model-draft/README.md) 15/15+5项精确源码谓词对照通过，目标同时禁用、额外启用等拒绝，重复 JSON 键与旧 result 布尔-count/最近层归属仍为合成防御缺口，不是实际 Xcode 异常。合格同机实际执行及结果 JSON/原片仍需独立确认。不改工作流或重新派发。
