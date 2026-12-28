@@ -1,0 +1,187 @@
+name: Exact archived Markdown full-cap Apple fixture V2
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-markdown-archive-recovery-full-cap-v2.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == 'e99589be548d5d4a7c44ccea3d48d4dbd0a6236e' &&
+      github.event.head_commit.message == 'Observe exact archived Markdown recovery full-cap Apple fixture [duo-markdown-archive-recovery-full-cap-v2]'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Exact retained pure Swift full-cap fixture only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          """Embedded fixed-command retained Markdown outer; CONFIG is literal renderer input."""
+          import hashlib,math,os,pathlib,platform,re,selectors,stat,subprocess as sp,sys,tempfile,time,types
+          from pathlib import Path
+          LIMIT=1<<20
+          REAP=5
+          OUTER=1320
+          INNER=600
+          PRE_LOCAL=10
+          SOURCE_WRAPPER=75
+          HOST_WRAPPER=365
+          STATUS=10
+          def need(ok):
+              if not ok:raise ValueError('fixed guard')
+          def stop_direct(p):
+              # Same direct-only discipline: never signal a process group or descendants.
+              try:
+                  flags=os.WEXITED|os.WNOHANG|os.WNOWAIT
+                  def live():
+                      x=os.waitid(os.P_PID,p.pid,flags)
+                      return x is None or x.si_pid==0
+                  if type(p.pid) is int and p.pid>0 and live():
+                      if os.getpgid(p.pid)==p.pid and os.getsid(p.pid)==p.pid and live():
+                          try:p.kill()
+                          except ProcessLookupError:pass
+              except (AttributeError,OSError,ValueError,TypeError,NotImplementedError):pass
+              try:p.wait(timeout=REAP)
+              except (sp.TimeoutExpired,OSError):pass
+          def bounded(args,cap,cwd,env):
+              end=time.monotonic()+cap
+              p=sp.Popen(args,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.PIPE,start_new_session=True,cwd=cwd,env=env)
+              try:
+                  streams={p.stdout.fileno():bytearray(),p.stderr.fileno():bytearray()}
+                  with selectors.DefaultSelector() as sel:
+                      for fd in streams:sel.register(fd,selectors.EVENT_READ)
+                      while sel.get_map():
+                          left=end-time.monotonic();need(left>0)
+                          for k,_ in sel.select(left):
+                              chunk=os.read(k.fd,min(65536,LIMIT+1-len(streams[k.fd])))
+                              if not chunk:sel.unregister(k.fd);continue
+                              streams[k.fd].extend(chunk);need(len(streams[k.fd])<=LIMIT)
+                  left=end-time.monotonic();need(left>0)
+                  rc=p.wait(timeout=left);need(time.monotonic()<=end)
+                  return rc,bytes(streams[p.stdout.fileno()]),bytes(streams[p.stderr.fileno()])
+              except BaseException:
+                  if p.returncode is None:stop_direct(p)
+                  raise
+              finally:p.stdout.close();p.stderr.close()
+          def admit(deadline,caps,reserve=0):
+              remaining=deadline-time.monotonic()
+              need(math.isfinite(remaining) and sum(caps)+REAP+reserve<=remaining)
+              return caps[0]
+          def checked_file(root,p,h):
+              f=root/p;s=f.lstat()
+              need(f.resolve()==f and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=LIMIT)
+              raw=f.read_bytes();need(hashlib.sha256(raw).hexdigest()==h);return raw
+          RECONSTRUCT=r'''
+          import hashlib,stat,sys,types
+          from pathlib import Path
+          def need(x):
+              if not x:raise ValueError('fixed guard')
+          repo=Path(sys.argv[1]);target=Path(sys.argv[2]);pins=__import__('json').loads(sys.argv[3])
+          def get(p):
+              q=repo/p;st=q.lstat();need(q.resolve()==q and stat.S_ISREG(st.st_mode) and st.st_nlink==1 and 0<st.st_size<=1048576)
+              b=q.read_bytes();need(hashlib.sha256(b).hexdigest()==pins[p]);return b
+          old=get('ci/markdown-archive-recovery-retained-host-draft/execute.py')
+          fixed=types.ModuleType('fixed');exec(compile(get('ci/markdown-archive-recovery-retained-diagnostic-draft/derive.py'),'fixed.py','exec'),fixed.__dict__)
+          pre=fixed.derive(old)
+          new=types.ModuleType('new');exec(compile(get('ci/markdown-archive-recovery-full-cap-draft/derive.py'),'new.py','exec'),new.__dict__)
+          out=new.transform(pre,get('ci/markdown-archive-recovery-full-cap-draft/admission.py'))
+          need(hashlib.sha256(out).hexdigest()=='7a61e5a3a6f965fa708d9384ddd0189512590a45bc2cf385d6adae3830ba7b31')
+          # Also verify all declared source/fixture/text pins; no nested Git/child.
+          for path in pins:get(path)
+          with target.open('xb') as f:f.write(out)
+          '''
+          STATIC=b'MARKDOWN RETAINED EXACT SOURCE VERIFIED'
+          SUCCESS=b'MARKDOWN ARCHIVE RECOVERY APPLE FIXTURE OBSERVED'
+          GENERIC=b'MARKDOWN RETAINED BLOCKED'
+          SOURCE_PHASES={b'ENTRY',b'EXTRACT',b'EXACT_SOURCE',b'HOST_ENTRY'}
+          HOST_PHASES={b'ENTRY',b'PLATFORM',b'SOURCE_ENTRY',b'WORKSPACE',b'XCODE_VERSION',b'DEVELOPER_PATH',b'SDK_PATH',b'SDK_VERSION',b'SWIFT_VERSION',b'COMPILE',b'BINARY',b'ARCH',b'SOURCE_BEFORE_FIXTURE',b'FIXTURE',b'SOURCE_AFTER_FIXTURE',b'FINAL_DEADLINE'}
+          REASONS={b'RESERVE',b'BOUNDED_COMMAND',b'COMMAND_RESULT',b'CHECK'}
+          def marker_lines(which,rc,out,err):
+              expected=STATIC if which=='SOURCE' else SUCCESS
+              if rc==0:
+                  need(out==expected+b'\n' and err==b'')
+                  return [expected.decode()]
+              # Never relay raw stderr/stdout. Permit only fixed diagnostic categories
+              # from the exact derived runner, in its actual failure output order.
+              ls=out.splitlines()
+              if which=='SOURCE' and ls and ls[0]==STATIC:ls=ls[1:]
+              need(len(ls)==2 and ls[-1]==GENERIC)
+              prefix=b'MARKDOWN RETAINED '+which.encode()+b' '
+              need(ls[0].startswith(prefix))
+              fields=ls[0][len(prefix):].split(b' ')
+              need(len(fields)==3 and fields[0] in (SOURCE_PHASES if which=='SOURCE' else HOST_PHASES) and fields[1] in REASONS and fields[2]==b'BLOCKED')
+              result=[ls[0].decode(),GENERIC.decode()]
+              if which=='SOURCE' and out.startswith(STATIC+b'\n'):result.insert(0,STATIC.decode())
+              return result
+          def hosted_identity(environ):
+              need(not environ.get('RUNNER_DEBUG'))
+              exact={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'jinzhx2026/duo-reader',
+                     'GITHUB_REF':'refs/heads/codex/shelf-atlas-273','GITHUB_EVENT_NAME':'push',
+                     'GITHUB_RUN_ATTEMPT':'1','RUNNER_OS':'macOS','RUNNER_ARCH':'ARM64',
+                     'RUNNER_ENVIRONMENT':'github-hosted'}
+              need(all(environ.get(k)==v for k,v in exact.items()))
+              need(platform.system()=='Darwin' and platform.machine()=='arm64')
+          def child_env(environ,home,tmp):
+              path=environ.get('PATH');need(isinstance(path,str) and path and all(os.path.isabs(p) for p in path.split(os.pathsep)))
+              # Do not inherit Actions/GitHub credentials, output paths, or any other variables.
+              return {'HOME':str(home),'PATH':path,'TMPDIR':str(tmp),'LANG':'en_US.UTF-8',
+                      'GIT_TERMINAL_PROMPT':'0','GIT_NO_REPLACE_OBJECTS':'1','PYTHONDONTWRITEBYTECODE':'1'}
+          def runtime(config):
+              start=time.monotonic();outer=start+OUTER;stage='ENTRY'
+              try:
+                  hosted_identity(os.environ)
+                  sha=os.environ['GITHUB_SHA'];need(re.fullmatch(r'[a-f0-9]{40}',sha) is not None)
+                  os.umask(0o077)
+                  root=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+                  work=Path(tempfile.mkdtemp(prefix='markdown-full-cap.',dir=root));repo=work/'repo';repo.mkdir(mode=0o700)
+                  temp=work/'tmp';temp.mkdir(mode=0o700)
+                  home=work/'home';home.mkdir(mode=0o700)
+                  env=child_env(os.environ,home,temp)
+                  plan=config['plan'];caps=[x[1] for x in plan]+[30]
+                  for i,(label,cap,args,expected) in enumerate(plan):
+                      stage=label;full=admit(outer,caps[i:],INNER+PRE_LOCAL);need(full==cap)
+                      actual_args=[sha if v=='$GITHUB_SHA' else v for v in args]
+                      rc,out,err=bounded(actual_args,full,repo,env)
+                      value=sha+'\n' if expected=='$GITHUB_SHA\n' else expected
+                      if expected=='@WORKFLOW_MODE':
+                          need(rc==0 and re.fullmatch(rb'100644 blob [a-f0-9]{40}\t'+re.escape(config['path'].encode())+rb'\n',out) is not None and err==b'')
+                      else:need(rc==0 and out==value.encode() and err==b'')
+                  stage='RECONSTRUCT';admit(outer,[30],INNER+PRE_LOCAL)
+                  target=work/'execute.py'
+                  rc,out,err=bounded([sys.executable,'-I','-B','-c',RECONSTRUCT,str(repo),str(target),__import__('json').dumps(config['pins'],sort_keys=True)],30,repo,env)
+                  need(rc==0 and not out and not err)
+                  checked_file(work,'execute.py',config['derived'])
+                  stage='INNER_ENTRY'
+                  now=time.monotonic();need(outer-now>=INNER+PRE_LOCAL)
+                  inner=now+INNER
+                  def inner_cmd(label,cap,args,remaining_caps,which=None):
+                      nonlocal stage
+                      stage=label;full=admit(inner,remaining_caps);need(full==cap)
+                      rc,out,err=bounded(args,full,repo,env)
+                      if which:
+                          for line in marker_lines(which,rc,out,err):print(line,flush=True)
+                      else:need(not out and not err)
+                      need(rc==0 and time.monotonic()<=inner)
+                  c=[SOURCE_WRAPPER,STATUS,HOST_WRAPPER,STATUS]
+                  base=[sys.executable,'-I','-B',str(target)]
+                  opts=['--repo',str(repo),'--source',str(work/'source'),'--deadline',str(inner)]
+                  inner_cmd('SOURCE_WRAPPER',c[0],base+['source']+opts,c,'SOURCE')
+                  inner_cmd('SOURCE_STATUS',c[1],['git','status','--porcelain','--untracked-files=all'],c[1:])
+                  inner_cmd('HOST_WRAPPER',c[2],base+['host']+opts+['--work',str(work/'host')],c[2:],'HOST')
+                  inner_cmd('FINAL_STATUS',c[3],['git','status','--porcelain','--untracked-files=all'],c[3:])
+                  stage='FINAL_DEADLINE';need(time.monotonic()<=inner and time.monotonic()<=outer)
+                  print('MARKDOWN FULL CAP EXACT DIRECT COMMAND OBSERVATION ONLY SCRATCH RETAINED',flush=True)
+              except Exception:
+                  print('MARKDOWN FULL CAP OUTER '+stage+' BLOCKED SCRATCH RETAINED',flush=True)
+                  raise SystemExit(1)
+          
+          runtime({'path': '.github/workflows/duo-markdown-archive-recovery-full-cap-v2.yml', 'pins': {'ci/markdown-archive-recovery-retained-host-draft/execute.py': '6894411af16153fc9616a4294f36bd368eaf586f4eba2acc68230b23e63a4df9', 'ci/markdown-archive-recovery-retained-diagnostic-draft/derive.py': 'a8b9c884a822ef88ab33c2eaa8bc490a87eae4e8cab10228a6eba6cd7548ba63', 'ci/markdown-archive-recovery-full-cap-draft/derive.py': 'afb6fe97538d1a97d84fbe4c1abb9efc0ed0e66df77ce116cc169b41c3ae1de5', 'ci/markdown-archive-recovery-full-cap-draft/admission.py': 'bd0b35144e4bc5b988064bb8d33844604b179d57cdc632b6ababa427896532d9', 'ci/markdown-archive-recovery-draft/check.py': 'e9d34f16593d6eb4cd077702189057aafa92994cf9d73dde7536f5def21095a7', 'ci/markdown-archive-recovery-draft/MarkdownRecoveryChecks.swift': '012cb73121e47b3ec7dab0beb1f252c9dd8c8dd4bbe8a6a637abef26820b857b', 'ci/markdown-local-preview-draft/MarkdownPreview.swift': 'e6a23928eae7da1772e00381217f61f98760534fe173d3d3c5e3aeed4ac6fd20'}, 'derived': '7a61e5a3a6f965fa708d9384ddd0189512590a45bc2cf385d6adae3830ba7b31', 'plan': [('GIT_INIT', 10, ['git', 'init', '-q'], ''), ('GIT_FETCH', 90, ['git', '-c', 'credential.helper=', 'fetch', '-q', '--no-tags', '--depth=1024', 'https://github.com/jinzhx2026/duo-reader.git', '$GITHUB_SHA'], ''), ('GIT_CHECKOUT', 30, ['git', '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', 'FETCH_HEAD'], ''), ('CHECK_SHALLOW', 10, ['git', 'rev-parse', '--is-shallow-repository'], 'true\n'), ('CHECK_HEAD', 10, ['git', 'rev-parse', 'HEAD'], '$GITHUB_SHA\n'), ('CHECK_PARENT', 10, ['git', 'show', '-s', '--format=%P', 'HEAD'], 'e99589be548d5d4a7c44ccea3d48d4dbd0a6236e\n'), ('CHECK_PARENT_TREE', 10, ['git', 'rev-parse', 'HEAD^^{tree}'], '39f03655b31afe6c0f841c6ed2e225d289e67bd9\n'), ('CHECK_MESSAGE', 10, ['git', 'show', '-s', '--format=%B', 'HEAD'], 'Observe exact archived Markdown recovery full-cap Apple fixture [duo-markdown-archive-recovery-full-cap-v2]\n'), ('CHECK_SCOPE', 10, ['git', 'diff', '--no-renames', '--name-status', 'HEAD^', 'HEAD'], 'A\t.github/workflows/duo-markdown-archive-recovery-full-cap-v2.yml\n'), ('CHECK_MODE', 10, ['git', 'ls-tree', 'HEAD', '--', '.github/workflows/duo-markdown-archive-recovery-full-cap-v2.yml'], '@WORKFLOW_MODE'), ('CHECK_FORMAL', 10, ['git', 'diff', '--quiet', '1cede001a6f0767e31b81f4980e47b206ff31c60', 'HEAD', '--', 'DuoReader', 'Config', 'Share', 'DuoReaderUITests', 'project.yml'], ''), ('CHECK_CI_TREE', 10, ['git', 'rev-parse', 'HEAD:ci'], 'bc759e8876f5e7b36b4202ed7400d537cb1b5702\n'), ('ANCESTOR_0', 10, ['git', 'merge-base', '--is-ancestor', '1cede001a6f0767e31b81f4980e47b206ff31c60', 'HEAD'], ''), ('DISTANCE_0', 10, ['git', 'rev-list', '--count', '1cede001a6f0767e31b81f4980e47b206ff31c60..HEAD'], '823\n'), ('TREE_0', 10, ['git', 'rev-parse', '1cede001a6f0767e31b81f4980e47b206ff31c60^{tree}'], 'bee549ee1df1ceaa7c6ca7d27088e8b2815ab907\n'), ('ANCESTOR_1', 10, ['git', 'merge-base', '--is-ancestor', 'f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a', 'HEAD'], ''), ('DISTANCE_1', 10, ['git', 'rev-list', '--count', 'f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a..HEAD'], '58\n'), ('TREE_1', 10, ['git', 'rev-parse', 'f821136ba2e7f30f6ac5dce52825c84aa1ebcd0a^{tree}'], '6ac0fccd5f60d60cd884d66ce05c05fdb5557db5\n'), ('ANCESTOR_2', 10, ['git', 'merge-base', '--is-ancestor', 'bfe7d7cf56e55063f93ffa8c29438683ed9c0a45', 'HEAD'], ''), ('DISTANCE_2', 10, ['git', 'rev-list', '--count', 'bfe7d7cf56e55063f93ffa8c29438683ed9c0a45..HEAD'], '59\n'), ('TREE_2', 10, ['git', 'rev-parse', 'bfe7d7cf56e55063f93ffa8c29438683ed9c0a45^{tree}'], '4d8a9f52ef01c8436c00b26bcec00216e22bb5a6\n'), ('ANCESTOR_3', 10, ['git', 'merge-base', '--is-ancestor', 'a1eaa8394be1974d2fd556ca9719326d4b69b5a8', 'HEAD'], ''), ('DISTANCE_3', 10, ['git', 'rev-list', '--count', 'a1eaa8394be1974d2fd556ca9719326d4b69b5a8..HEAD'], '176\n'), ('TREE_3', 10, ['git', 'rev-parse', 'a1eaa8394be1974d2fd556ca9719326d4b69b5a8^{tree}'], 'b6b135a4873b9b24c0bbccd89356bf0dd2e58aa4\n'), ('ANCESTOR_4', 10, ['git', 'merge-base', '--is-ancestor', '387531123fb5da14c8eadab801694f400cf99d34', 'HEAD'], ''), ('DISTANCE_4', 10, ['git', 'rev-list', '--count', '387531123fb5da14c8eadab801694f400cf99d34..HEAD'], '181\n'), ('TREE_4', 10, ['git', 'rev-parse', '387531123fb5da14c8eadab801694f400cf99d34^{tree}'], '4ad07c788f964c032d94e0e7966ddc15f9cde33c\n'), ('ANCESTOR_5', 10, ['git', 'merge-base', '--is-ancestor', 'ddddc33448e902cc2e8522ea24d7356ab1b69f37', 'HEAD'], ''), ('DISTANCE_5', 10, ['git', 'rev-list', '--count', 'ddddc33448e902cc2e8522ea24d7356ab1b69f37..HEAD'], '39\n'), ('TREE_5', 10, ['git', 'rev-parse', 'ddddc33448e902cc2e8522ea24d7356ab1b69f37^{tree}'], '6c6c633dcdc1fcb0bf5832a34c7d8a51375ab248\n'), ('ANCESTOR_6', 10, ['git', 'merge-base', '--is-ancestor', 'c99537ee9ae57e6bf8277a73904bb51b9e42e5bd', 'HEAD'], ''), ('DISTANCE_6', 10, ['git', 'rev-list', '--count', 'c99537ee9ae57e6bf8277a73904bb51b9e42e5bd..HEAD'], '38\n'), ('TREE_6', 10, ['git', 'rev-parse', 'c99537ee9ae57e6bf8277a73904bb51b9e42e5bd^{tree}'], 'a949dfa3637d98948101a13f24dd58d819fccfd5\n'), ('ANCESTOR_7', 10, ['git', 'merge-base', '--is-ancestor', '5f11c8ef41703280ec4e2121f30c2f2e902f2b22', 'HEAD'], ''), ('DISTANCE_7', 10, ['git', 'rev-list', '--count', '5f11c8ef41703280ec4e2121f30c2f2e902f2b22..HEAD'], '34\n'), ('TREE_7', 10, ['git', 'rev-parse', '5f11c8ef41703280ec4e2121f30c2f2e902f2b22^{tree}'], '6a5812553d7b9678c1555c85006b37edd7c2952f\n'), ('ANCESTOR_8', 10, ['git', 'merge-base', '--is-ancestor', '62b4d6d0f017d9ba211f3b8ae29c5f0bf5a0a18d', 'HEAD'], ''), ('DISTANCE_8', 10, ['git', 'rev-list', '--count', '62b4d6d0f017d9ba211f3b8ae29c5f0bf5a0a18d..HEAD'], '28\n'), ('TREE_8', 10, ['git', 'rev-parse', '62b4d6d0f017d9ba211f3b8ae29c5f0bf5a0a18d^{tree}'], 'df4bf09ebdd46e81468e2206ca7baaae0ed8443b\n'), ('ANCESTOR_9', 10, ['git', 'merge-base', '--is-ancestor', 'c64ffbbe36345f2534fddebf84421dc47baaf07f', 'HEAD'], ''), ('DISTANCE_9', 10, ['git', 'rev-list', '--count', 'c64ffbbe36345f2534fddebf84421dc47baaf07f..HEAD'], '23\n'), ('TREE_9', 10, ['git', 'rev-parse', 'c64ffbbe36345f2534fddebf84421dc47baaf07f^{tree}'], '3858783c210b0a9f7f58968def49ce63798d11f4\n'), ('PACKAGE_0', 10, ['git', 'rev-parse', 'HEAD:ci/markdown-archive-recovery-draft'], 'e14502d6fbb376bf33cb8bf35b212aa4ea17ab34\n'), ('PACKAGE_1', 10, ['git', 'rev-parse', 'HEAD:ci/markdown-app-integration-draft'], '1187a3c6a5f5a56f27558012dda6353d61dd3555\n'), ('PACKAGE_2', 10, ['git', 'rev-parse', 'HEAD:ci/markdown-archive-recovery-retained-host-draft'], '8e8d05b23b13f166ea14ad9ea949eb899d25261c\n'), ('PACKAGE_3', 10, ['git', 'rev-parse', 'HEAD:ci/markdown-archive-recovery-retained-diagnostic-draft'], '03b2379c184252d91c57e65e99d7723c790d14a2\n'), ('PACKAGE_4', 10, ['git', 'rev-parse', 'HEAD:ci/markdown-archive-recovery-full-cap-draft'], '1f79cb4d99cd29c3ff82eeab50d79760072f3b2b\n'), ('CHECK_CLEAN', 10, ['git', 'status', '--porcelain', '--untracked-files=all'], '')], 'nominal': 610})
+          PY
