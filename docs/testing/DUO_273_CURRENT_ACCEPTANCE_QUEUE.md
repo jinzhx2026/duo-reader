@@ -1,4 +1,16 @@
 # 知树阅读 · 27.3 原生验证接续优先级
+
+## 2026-12-28 09:05（UTC+8）当前验收队列
+
+下方旧日期和“当前任务”标题均为历史。唯一产品验证分支仍为 `codex/shelf-atlas-273`；新 A03、F02 草案未触发测试，正式 App 未改。现在没有新的在途公有 Mac；[Duo 同机预检](https://github.com/jinzhx2026/duo-reader/actions/runs/52189067241)及[长 DOCX SDK 复测](https://github.com/jinzhx2026/duo-reader/actions/runs/52185125619)均未分配、没有执行。
+
+1. **P0 Duo 原生和纸边。** 获机同次核准版、确实缺失才补装 27.3，核型号、启动及清理。随后分开核仅封面、首次翻页、中段叠页的目标原片；[外屏时序诊断 13 项](../../ci/duo-paper-timing-draft/README.md)仅离线。半折、倒扣及双显示映射另验，27.2 或普通 iPhone 不替代。
+2. **P1 归架与格式。** [TXT](https://github.com/jinzhx2026/duo-reader/actions/runs/51900017492)、[短 DOCX](https://github.com/jinzhx2026/duo-reader/actions/runs/51902245237)、[单册混合 PDF](https://github.com/jinzhx2026/duo-reader/actions/runs/51877895414)已证范围保留。长 DOCX 同段异句、PDF 双书身份与设置隔离仍待。[EPUB 最新为第 8 段](../../ci/epub8-geometry-draft/README.md)：关书前和不滚动重开后首个完整可读原句要一致，不复用第 16 段录像。
+3. **P1 批注。** 18 项原文边界 Swift 离线实际通过；正式用例选阅读器本地星图，从第 2 页真实点击唯一可用出处回第 1 页并看清两句。语法通过不等于原生，跨书来源另验。
+4. **P2 其余范围。** 保持已核开书、书签、听书回调的各自范围；继续验其他姿态、动态过渡、实际可听首声与 Word 原版、旧 DOC、扫描 OCR 等缺口。
+
+测试相关动作录原速未剪原片。编译、AX、合成离线通过不升级为画面验收。见[测试手册](DUO_273_TEST_RUNBOOK.md)和[交接](../../HANDOFF_TAKEOVER_273.md)。
+
 2026-12-27 04:09 CST，基于实际开发分支 2328c449e210c8de31a6f86ebb4691db25a0a5af。正式五产品路径仍为 1cede001 的内容；以下均区分真实执行、离线、编译、原片、物理设备。检查 [最新交接](../../HANDOFF_TAKEOVER_273.md)、[验收矩阵](DUO_273_LIVING_RESUME_MATRIX.md)、[实时 Actions](https://github.com/jinzhx2026/duo-reader/actions?query=branch%3Acodex%2Fshelf-atlas-273)。实际运行状态随后可能变化。
 
 ## 07:05 当前接续点（优先于下方历史快照）
