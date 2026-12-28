@@ -1,0 +1,108 @@
+name: PDF standalone Swift version observation only
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-pdf-swift-version-only.yml]
+permissions: {}
+jobs:
+  version:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.deleted == false && github.event.forced == false && github.event.created == false &&
+      github.event.before == 'eef6963f88b26bfe4156638d0e9f12e30fb81cd9' && github.event.head_commit.message == 'Observe exact PDF standalone Swift version without compilation [duo-pdf-swift-version-only]'
+    runs-on: xcode-27
+    concurrency:
+      group: duo-f04-independent-host-273
+      cancel-in-progress: false
+    timeout-minutes: 7
+    steps:
+      - name: Admit exact public snapshot
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          trap 'printf "PDF_SWIFT_VERSION INPUTS_BLOCKED\n" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          [[ -z "${RUNNER_DEBUG:-}" ]]
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          mkdir -m 700 "$t"
+          git init -q "$t/repo"
+          cd "$t/repo"
+          git -c credential.helper= fetch -q --no-tags --depth=64 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 'eef6963f88b26bfe4156638d0e9f12e30fb81cd9'
+          test "$(git show -s --format=%B HEAD)" = 'Observe exact PDF standalone Swift version without compilation [duo-pdf-swift-version-only]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-pdf-swift-version-only.yml')"
+          test "$(git ls-tree HEAD '.github/workflows/duo-pdf-swift-version-only.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor '5454426dd9ae8d481a5a78393b8fbecd0e881d06' HEAD
+          git merge-base --is-ancestor '302c68910c530d059f2c9d62d110a6212b506bc1' HEAD
+          test "$(git rev-list --count '5454426dd9ae8d481a5a78393b8fbecd0e881d06..HEAD')" = '13'
+          test "$(git rev-parse 'HEAD:ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py')" = '327125733ecfa4117005bf69c48a3ce83f96fb7e'
+          printf '%s  %s\n' '2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57' 'ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py' | /usr/bin/shasum -a 256 -c
+          printf 'PDF_SWIFT_VERSION SOURCE_OK\n' >&3
+      - name: Observe selected Apple Swift version only
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1 >/dev/null 2>&1
+          t="$(cd "$RUNNER_TEMP" && pwd -P)/pdf-swift-version-$GITHUB_RUN_ID"
+          test -d "$t/repo"
+          env -i PATH=/usr/bin:/bin:/opt/homebrew/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -I -B - "$t" >&3 <<'PYTHON'
+          import hashlib,os,platform,re,sys,time,types,pwd
+          from pathlib import Path
+          t=Path(sys.argv[1])
+          stage='HOST'
+          try:
+              if (sys.platform,platform.machine(),os.environ.get('GITHUB_ACTIONS'),os.environ.get('RUNNER_ENVIRONMENT'))!=('darwin','arm64','true','github-hosted') or os.geteuid()==0:
+                  raise ValueError
+              stage='IDENTITY'
+              src=(t/'repo/ci/pdf-reader-descriptor-apple-swift-diagnostic-draft/runner.py').read_bytes()
+              if hashlib.sha256(src).hexdigest()!='2deeb87b3cef9568e5081a39764adbb73173924ddecb2194bc0e886058168e57': raise ValueError
+              m=types.ModuleType('pinned');exec(compile(src,'pinned.py','exec'),m.__dict__)
+              work=t/'version';work.mkdir(mode=0o700)
+              env=m.environment(work,pwd.getpwuid(os.geteuid()).pw_name)
+              end=time.monotonic()+232
+              pending=6
+              def owned(argv):
+                  global pending
+                  if end-time.monotonic()<35*pending:raise TimeoutError
+                  pending-=1
+                  r=m.command(argv,30,work,env)
+                  if time.monotonic()>end:raise TimeoutError
+                  return r
+              def checked(argv):
+                  r=owned(argv);m.require(r.returncode==0 and not r.stderr);return r.stdout
+              stage='XCODE'
+              developer=m.selected_developer()
+              m.require(checked(['/usr/bin/xcodebuild','-version'])==b'Xcode 27.3\nBuild version 27C47\n')
+              stage='IOS_SDK'
+              m.require(checked(['/usr/bin/xcrun','--sdk','iphonesimulator','--show-sdk-version']).strip()==b'27.3')
+              stage='MAC_SDK'
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              m.physical_sdk(m.one_line(checked(xr+['--show-sdk-path'])),developer)
+              m.require(m.one_line(checked(xr+['--show-sdk-version']))=='27.3')
+              stage='SWIFT_PATH'
+              swift=m.compiler_path(m.one_line(checked(xr+['--find','swiftc'])),developer)
+              stage='SWIFT_COMMAND'
+              r=owned([swift,'--version'])
+              stage='SWIFT_RC';m.require(r.returncode==0)
+              stage='SWIFT_STDERR';m.require(not r.stderr)
+              stage='SWIFT_UTF8';lines=r.stdout.decode('utf8','strict').splitlines()
+              stage='SWIFT_VERSION_COUNT';m.require(sum(x.startswith('Apple Swift version ') for x in lines)==1)
+              stage='SWIFT_TARGET_COUNT';m.require(sum(re.fullmatch(r'Target: arm64-apple-macosx[0-9.]+',x) is not None for x in lines)==1)
+              stage='DONE';m.require(pending==0)
+          except Exception:
+              print('PDF_SWIFT_VERSION '+stage+'_BLOCKED compile=not-run fixture=not-run')
+              sys.exit(4)
+          print('PDF_SWIFT_VERSION EXACT_FORMAT_OK compile=not-run fixture=not-run')
+          PYTHON
