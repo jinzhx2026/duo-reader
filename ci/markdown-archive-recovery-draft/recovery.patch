@@ -1,0 +1,45 @@
+diff --git a/DuoReader/CollectionStore.swift b/DuoReader/CollectionStore.swift
+--- a/DuoReader/CollectionStore.swift
++++ b/DuoReader/CollectionStore.swift
+@@ -152,6 +152,21 @@
+             let target = suggest(volumes[i].hints)
+             volumes[i].group = target
+         }
++    }
++}
++
++// A Markdown tombstone can be restored via manual selection or a
++// different incoming extension with the same digest. Admit the winning
++// archive's original bytes, never the incoming type alone.
++enum MarkdownRecoveryAdmission {
++    static func check(file: String, digest: String, read: (String) throws -> Data) throws {
++        guard file.lowercased().hasSuffix(".md") else { return }
++        let digits = digest.utf8
++        guard digits.count == 64,
++              digits.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
++              file == digest + ".md" else { throw MarkdownArchive.Failure.invalid }
++        let bytes = try read(digest)
++        _ = try MarkdownPreview.prepare(bytes, mode: .source)
+     }
+ }
+ 
+@@ -618,6 +633,19 @@
+         guard !entries.isEmpty else { return false }
+         guard entries.allSatisfy({ FileManager.default.fileExists(atPath: url($0.book).path) }) else {
+             message = "部分文件缺失，请单独恢复其余图书。"
++            return false
++        }
++        // Re-admit only Markdown's winning archived original, before
++        // changing any row (including multi-selection or TXT re-import).
++        do {
++            for entry in entries {
++                let book = entry.book
++                try MarkdownRecoveryAdmission.check(file: book.file, digest: book.id) { digest in
++                    try MarkdownArchive.read(url(book), digest: digest)
++                }
++            }
++        } catch {
++            message = "Markdown 原件已损坏或无法验证，未恢复图书。"
+             return false
+         }
+         guard change({ $0.recover(ids) }) else { return false }
