@@ -1,0 +1,245 @@
+name: Standalone Markdown snapshot admission on Apple
+'on':
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-markdown-snapshot-admission-apple-v1.yml]
+permissions: {}
+concurrency:
+  group: duo-f04-independent-host-273
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' &&
+      github.run_attempt == '1' &&
+      github.event.before == '91c796d4ef491f81b638288e59c3face2bc04415' &&
+      github.event.head_commit.message == 'Verify standalone Markdown snapshot admission on Apple [duo-markdown-snapshot-apple-v1]'
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - name: Exact public synthetic Foundation and CryptoKit snapshot cases only
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline="$(python3 -I -B -c 'import time; print(time.monotonic()+720)')"
+          exec 3>&1
+          exec >/dev/null 2>&1
+          umask 077
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1 PYTHONDONTWRITEBYTECODE=1
+          phase=SOURCE
+          trap 'printf "MARKDOWN SNAPSHOT %s BLOCKED\n" "$phase" >&3' ERR
+          test -z "${RUNNER_DEBUG:-}"
+          runner_temp="$(cd "${RUNNER_TEMP:?}" && pwd -P)"
+          work="$(mktemp -d "$runner_temp/docx-renamed-searchpath.XXXXXXXX")"
+          complete=0
+          trap 'if [[ "$complete" == 1 ]]; then printf "MARKDOWN SNAPSHOT EPHEMERAL SCRATCH RETAINED\n" >&3; else printf "MARKDOWN SNAPSHOT CLEANUP NOT CONFIRMED SCRATCH RETAINED\n" >&3; fi' EXIT
+          mkdir "$work/repo" "$work/tmp"
+          export TMPDIR="$work/tmp"
+          cd "$work/repo"
+          git init -q
+          python3 -I -B - "$GITHUB_SHA" "$deadline" <<'FETCH'
+          import os,signal,subprocess as sp,sys,math,time
+          deadline=float(sys.argv[2]); remaining=deadline-time.monotonic()
+          if not math.isfinite(deadline) or not 708<=remaining<=720: raise SystemExit(1)
+          def stop_direct(p):
+           # No group signal or descendant-cleanup claim. Direct child is unreaped
+           # and freshly observed twice; uncertainty, exited/ESRCH or no API blocks.
+           try:
+            flags=os.WEXITED|os.WNOHANG|os.WNOWAIT
+            def live():
+             x=os.waitid(os.P_PID,p.pid,flags)
+             return x is None or x.si_pid==0
+            if type(p.pid) is int and p.pid>0 and live():
+             if os.getpgid(p.pid)==p.pid and os.getsid(p.pid)==p.pid and live():
+              try:p.kill()
+              except ProcessLookupError:pass
+           except (AttributeError,OSError,ValueError,TypeError,NotImplementedError):pass
+           # Only the known direct child is reaped, within the old five-second reserve.
+           # Never claim descendants gone; caller always blocks rather than progressing.
+           try:p.wait(timeout=5)
+           except (sp.TimeoutExpired,OSError):pass
+          p=sp.Popen(['git','-c','credential.helper=','fetch','-q','--no-tags','--depth=1024','https://github.com/jinzhx2026/duo-reader.git',sys.argv[1]],stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+          try: r=p.wait(timeout=90)
+          except sp.TimeoutExpired:
+              stop_direct(p);raise SystemExit(1)
+          raise SystemExit(r)
+          FETCH
+          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --first-parent --count HEAD)" = 1024
+          test "$(git show -s --format=%P HEAD)" = 91c796d4ef491f81b638288e59c3face2bc04415
+          test "$(git rev-parse HEAD~1^{tree})" = 2d9d6c2d9998f2a417982fa79a89345100a6ca3f
+          test "$(git show -s --format=%B HEAD)" = 'Verify standalone Markdown snapshot admission on Apple [duo-markdown-snapshot-apple-v1]'
+          test "$(git diff --no-renames --name-status HEAD~1 HEAD)" = "$(printf 'A\t%s' '.github/workflows/duo-markdown-snapshot-admission-apple-v1.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-markdown-snapshot-admission-apple-v1.yml' | cut -d' ' -f1)" = 100644
+          git diff --quiet 1cede001a6f0767e31b81f4980e47b206ff31c60 HEAD -- DuoReader Config Share DuoReaderUITests project.yml
+          cd "$work"
+          cat > MarkdownSnapshotAdmission.swift <<'SWIFT_SOURCE'
+          import Foundation
+          import CryptoKit
+
+          // The verified Files boundary and descriptor caller supply these facts.
+          // This helper does not mint/verify provenance or touch filesystem paths.
+          enum MarkdownStageOrigin: Equatable { case verifiedLocalFiles, share, systemOpen }
+          struct MarkdownStageProof {
+              let origin: MarkdownStageOrigin
+              let stageKey: String
+              let sourceKey: String
+              let catalogGeneration: Int
+          }
+          struct MarkdownVerifiedSnapshot {
+              let bytes: Data
+              let archiveID: String
+              let stableRegularTerminal: Bool
+              let stageKey: String
+              let sourceKey: String
+          }
+          enum MarkdownAdmission: Equatable {
+              case admitted, wrongStage, staleGeneration, wrongCanonicalName, unverifiedTerminal
+              case invalidSize, digestMismatch, invalidUTF8, invalidText, emptyContent
+
+              static let maxBytes = 1 << 20
+              private static func digestShape(_ s: String) -> Bool {
+                  let v = s.utf8
+                  return v.count == 64 && v.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+              }
+              static func digest(_ bytes: Data) -> String {
+                  SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+              }
+              static func evaluate(_ snapshot: MarkdownVerifiedSnapshot, proof: MarkdownStageProof?,
+                                   canonicalName: String, liveGeneration: Int) -> Self {
+                  guard let proof = proof, proof.origin == .verifiedLocalFiles,
+                        digestShape(proof.stageKey), proof.stageKey == snapshot.stageKey,
+                        digestShape(proof.sourceKey), proof.sourceKey == snapshot.sourceKey else { return .wrongStage }
+                  guard proof.catalogGeneration >= 0, proof.catalogGeneration == liveGeneration else { return .staleGeneration }
+                  guard digestShape(snapshot.archiveID), canonicalName == snapshot.archiveID + ".md" else { return .wrongCanonicalName }
+                  guard snapshot.stableRegularTerminal else { return .unverifiedTerminal }
+                  let bytes = snapshot.bytes
+                  guard !bytes.isEmpty, bytes.count <= maxBytes else { return .invalidSize }
+                  guard digest(bytes) == snapshot.archiveID else { return .digestMismatch }
+                  // UTF-8 BOM is recognized only for the decoded view. The snapshot
+                  // remains unchanged and the exact same BOM bytes must round-trip.
+                  let bom: [UInt8] = [0xef, 0xbb, 0xbf]
+                  let hasBOM = bytes.starts(with: bom)
+                  let body = hasBOM ? Data(bytes.dropFirst(3)) : bytes
+                  guard let text = String(data: body, encoding: .utf8) else { return .invalidUTF8 }
+                  var roundTrip = hasBOM ? Data(bom) : Data()
+                  roundTrip.append(contentsOf: text.utf8)
+                  guard !text.utf8.contains(0), roundTrip == bytes else { return .invalidText }
+                  guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .emptyContent }
+                  return .admitted
+              }
+          }
+          SWIFT_SOURCE
+          cat > main.swift <<'SWIFT_FIXTURES'
+          import Foundation
+
+          let stage = String(repeating: "1", count: 64)
+          let key = String(repeating: "2", count: 64)
+          let localProof = MarkdownStageProof(origin: .verifiedLocalFiles, stageKey: stage, sourceKey: key, catalogGeneration: 7)
+          func fixture(_ b: Data, id: String? = nil, regular: Bool = true) -> MarkdownVerifiedSnapshot {
+              MarkdownVerifiedSnapshot(bytes: b, archiveID: id ?? MarkdownAdmission.digest(b),
+                                       stableRegularTerminal: regular, stageKey: stage, sourceKey: key)
+          }
+          func check(_ s: MarkdownVerifiedSnapshot, _ want: MarkdownAdmission, _ proof: MarkdownStageProof? = localProof,
+                     name: String? = nil, generation: Int = 7, line: UInt = #line) {
+              precondition(MarkdownAdmission.evaluate(s, proof: proof, canonicalName: name ?? s.archiveID + ".md",
+                                                      liveGeneration: generation) == want, "admission case", line: line)
+          }
+          let raw = Data([0xef, 0xbb, 0xbf]) + Data("# 潮汐\r\n".utf8)
+          let verified = fixture(raw)
+          precondition(MarkdownAdmission.digest(Data("abc".utf8)) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+          check(verified, .admitted)
+          precondition(verified.bytes == raw)
+          check(fixture(Data(repeating: 97, count: 1 << 20)), .admitted)
+          check(fixture(Data(repeating: 97, count: (1 << 20) + 1)), .invalidSize)
+          check(fixture(Data()), .invalidSize)
+          check(fixture(Data([0xc0, 0xaf])), .invalidUTF8)
+          check(fixture(Data([65, 0])), .invalidText)
+          check(fixture(Data([0xef, 0xbb, 0xbf, 13, 10])), .emptyContent)
+          check(fixture(Data(raw.dropLast()) + Data([120]), id: verified.archiveID), .digestMismatch)
+          check(verified, .wrongCanonicalName, name: "original")
+          check(verified, .wrongCanonicalName, name: verified.archiveID + ".txt")
+          check(verified, .staleGeneration, generation: 8)
+          check(verified, .wrongStage, nil)
+          check(verified, .wrongStage, MarkdownStageProof(origin: .share, stageKey: stage, sourceKey: key, catalogGeneration: 7))
+          check(verified, .wrongStage, MarkdownStageProof(origin: .systemOpen, stageKey: stage, sourceKey: key, catalogGeneration: 7))
+          check(verified, .wrongStage, MarkdownStageProof(origin: .verifiedLocalFiles, stageKey: stage, sourceKey: stage, catalogGeneration: 7))
+          check(fixture(raw, regular: false), .unverifiedTerminal)
+          // Mimic a caller's scratch bytes changing after it formed the verified value.
+          var sourceBuffer = raw
+          let stableSnapshot = fixture(sourceBuffer)
+          sourceBuffer[sourceBuffer.startIndex + 3] = 0x58
+          precondition(sourceBuffer.count == stableSnapshot.bytes.count && sourceBuffer != stableSnapshot.bytes)
+          check(stableSnapshot, .admitted)
+          precondition(stableSnapshot.bytes == raw)
+          check(fixture(sourceBuffer, id: stableSnapshot.archiveID), .digestMismatch)
+          // A caller cannot substitute a generation or a stage from a different transaction.
+          check(stableSnapshot, .staleGeneration, generation: 9)
+          let wrongStage = MarkdownStageProof(origin: .verifiedLocalFiles, stageKey: key, sourceKey: key, catalogGeneration: 7)
+          check(stableSnapshot, .wrongStage, wrongStage)
+          // A separately supplied verified snapshot with new bytes is not authorized
+          // by the old transaction's canonical name, even if lengths are identical.
+          check(fixture(sourceBuffer), .wrongCanonicalName, name: stableSnapshot.archiveID + ".md")
+          print("MARKDOWN SNAPSHOT: 21 checks and SHA256 reference passed")
+          SWIFT_FIXTURES
+          verify_swift() {
+            shasum -a 256 -c <<'PINS'
+          8c46c60f14cd22eeb4adf65c0bafb4c051f1a179f2721a193bb2afc58bc96a1b  MarkdownSnapshotAdmission.swift
+          8ca1c05c1b6f2e1ce5700afd9c8249dc4194b62647cba302a009b3a8a92040a1  main.swift
+          PINS
+          }
+          verify_swift
+          printf '%s\n' 'MARKDOWN SNAPSHOT SOURCE VERIFIED' >&3
+          phase=APPLE_STANDALONE
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          mkdir home cache
+          python3 -I -B - "$deadline" >&3 <<'PYTHON'
+          import math,os,pathlib,platform,re,subprocess as sp,sys,time
+          def need(x):
+              if not x: raise ValueError('fixed private guard')
+          end=float(sys.argv[1])
+          def command(argv,cap):
+              left=end-time.monotonic()
+              need(math.isfinite(left) and cap+8<=left<=720)
+              with open(os.devnull,'rb') as stdin:
+                  r=sp.run(argv,env=env,stdin=stdin,stdout=sp.PIPE,stderr=sp.PIPE,timeout=cap)
+              need(r.returncode==0 and time.monotonic()<=end and len(r.stdout)+len(r.stderr)<=1<<20)
+              return r
+          try:
+              need(platform.system()=='Darwin' and platform.machine()=='arm64')
+              developer='/Applications/Xcode_27.3.app/Contents/Developer'
+              rc='/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer'
+              physical=pathlib.Path(developer).resolve(strict=True)
+              need(str(physical) in (developer,rc))
+              env={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin','LANG':'en_US.UTF-8','HOME':str(pathlib.Path('home').resolve()),'TMPDIR':os.environ['TMPDIR'],'DEVELOPER_DIR':developer}
+              need(command(['/usr/bin/xcodebuild','-version'],30).stdout==b'Xcode 27.3\nBuild version 27C47\n')
+              xr=['/usr/bin/xcrun','--sdk','macosx']
+              sdk=command(xr+['--show-sdk-path'],30).stdout.decode().strip()
+              sdks=(physical/'Platforms/MacOSX.platform/Developer/SDKs').resolve(strict=True)
+              need(sdks.is_relative_to(physical))
+              expected=(sdks/'MacOSX.sdk').resolve(strict=True)
+              need(expected.parent==sdks and pathlib.Path(sdk).is_absolute() and pathlib.Path(sdk).resolve(strict=True)==expected)
+              need(command(xr+['--show-sdk-version'],30).stdout.strip()==b'27.3')
+              swift=pathlib.Path(command(xr+['--find','swiftc'],30).stdout.decode().strip())
+              toolbin=(physical/'Toolchains/XcodeDefault.xctoolchain/usr/bin').resolve(strict=True)
+              need(toolbin.is_relative_to(physical) and swift.is_absolute() and swift.name=='swiftc' and swift.resolve(strict=True).parent==toolbin)
+              v=command(xr+['swiftc','--version'],30).stdout.decode()
+              need(v.startswith('Apple Swift version ') and any(re.fullmatch(r'Target: arm64-apple-macosx[0-9.]+',line) for line in v.splitlines()))
+              print('MARKDOWN SNAPSHOT APPLE TOOLCHAIN VERIFIED',flush=True)
+              command(xr+['swiftc','-sdk',str(expected),'-swift-version','5','-module-cache-path','cache','MarkdownSnapshotAdmission.swift','main.swift','-o','md-admission'],120)
+              binary=pathlib.Path('md-admission')
+              need(binary.is_file() and not binary.is_symlink() and binary.stat().st_nlink==1)
+              print('MARKDOWN SNAPSHOT COMPILE PASSED',flush=True)
+              positive=command([str(binary.resolve())],30)
+              need(positive.stdout==b'MARKDOWN SNAPSHOT: 21 checks and SHA256 reference passed\n' and positive.stderr==b'')
+          except Exception:
+              print('MARKDOWN SNAPSHOT APPLE STANDALONE BLOCKED',flush=True)
+              raise SystemExit(1)
+          PYTHON
+          verify_swift
+          printf '%s\n' 'MARKDOWN SNAPSHOT 21 SYNTHETIC CASES AND SHA256 PASSED; NO APP OR FILES' >&3
+          complete=1
