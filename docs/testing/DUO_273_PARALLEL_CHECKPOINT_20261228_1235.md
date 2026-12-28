@@ -53,3 +53,10 @@
 - Duo 裸机启动通过之后，已有可复现折展 setter/getter 属于 [XCUIDevice UI 测试上下文](https://developer.apple.com/documentation/xcuiautomation/xcuidevice)，此前实际 CoreDevice LCD 查询只是被动面板观察，不证明铰链角度。未发现已验证的无需 App/XCTest runner 的 headless setter/反读路径，故不猜私有接口或裸机重复启动。保留先前真实 Duo 启动/清理结果；通用签名构建、实际应用折展及原片仍待授权和原有门槛。
 
 当前继续独立代码/诊断，不碰主分支、不公开原片，不重复已通过裸机或单项纯 Swift 任务。
+
+**14:17 补记（UTC+8）**：XCTest 搜索路径已获真实最小实证。
+
+- [有效测试设置 52236473877](https://github.com/jinzhx2026/duo-reader/actions/runs/52236473877)（激活 `b88a7520`）实际获得标准免费 Mac，准确 SDK、Swift 前端、XCTest 导入、XCUI 类型均通过。在同一准确 SDK 上读取独立无构建阶段的合成 UI 测试目标有效设置，确认唯一已报告、物理核验的 Swift XCTest 模块目录（reported=1、compatible=1）；只增加该同机路径后，前轮失败的六种普通 XCTest 断言类型检查全部通过，零断言/上下文/外部诊断，作业成功。该轮不执行断言、不构建 App、不签名、不启动模拟器或上传；隔离公开合成临时区保留供临时主机处置，不声明后代进程清理。此结果证实上述条件解决微探针的编译障碍，不等于完整 DOCX 工程或原生续读。下一阶段只能在新的同机精确 SDK/实存测试设置复核后对完整公开的当前测试源码作单变量类型检查，不猜路径或降低版本/真实交互门槛。
+- [D07 隐藏下载来源保护](https://github.com/jinzhx2026/duo-reader/commit/83bb5b435c5c90bf2bf887fdf123c6ce70adc219) 修复候选针对正常书目保存失败后可能把原先带提供方来源的可见暂存文件当普通本地文件重新入馆。保持隐藏的自有暂存及原有来源、拒绝错误归属、显式新许可重新获取；以前置 D04 精确原件验证为依赖，健康同摘要原件可采用，等长度损坏原件拒绝。三个源检查以及两个真实隔离 POSIX 文件系统模型（保存失败、重试、损坏原件）5/5。失败隐藏暂存保留，可能占用空间，不作自动清扫、崩溃恢复、实际 Swift/OS/provider/UI 结论。[完整依赖组合](https://github.com/jinzhx2026/duo-reader/commit/9995d8a27ec73c361a87504ee116591a18a3dd3e) 新增4/4检查：两条现有源码路径精确更新（CollectionStore 和 ArchiveFileCheck 注释），保留其他四条真实依赖字节及当前 C/D06/Atlas、40/133文件哈希清单，仅为依赖源码和清单投影，非完整 Apple 编译或正式合并。
+
+Duo 已证实准确裸机启动和清理，实际应用构建、折展及原片仍待明确授权与原有验收；本轮不改变主分支、正式 App、免费云机/原始证据约束。
