@@ -1,0 +1,50 @@
+--- a/DuoReader/ReadingLamp.swift
++++ b/DuoReader/ReadingLamp.swift
+@@ -19,6 +19,19 @@
+     }
+     var valid: Bool { lock.withLock { !cancelled } }
+     func cancel() { lock.withLock { cancelled = true } }
++}
++
++// Terminal callbacks can arrive out of order after an explicit stop or
++// a replacement utterance. Consume only the currently admitted identity.
++enum LampSpeechTerminal {
++    static func take<U: AnyObject>(_ utterance: U, current: inout U?,
++                                   reply: inout ((NSRange?, String?) -> Void)?) -> ((NSRange?, String?) -> Void)? {
++        guard current === utterance else { return nil }
++        current = nil
++        let action = reply
++        reply = nil
++        return action
++    }
+ }
+ 
+ private final class LampSpeaker: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+@@ -139,13 +152,21 @@
+         }
+     }
+ 
++    private func complete(_ utterance: AVSpeechUtterance, error: String?) {
++        queue.async { [weak self] in
++            guard let self,
++                  let action = LampSpeechTerminal.take(utterance, current: &self.current, reply: &self.reply)
++            else { return }
++            action(nil, error)
++        }
++    }
++
+     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+-        queue.async { [weak self] in
+-            guard let self, self.current === utterance else { return }
+-            self.current = nil
+-            self.reply?(nil, nil)
+-            self.reply = nil
+-        }
++        complete(utterance, error: nil)
++    }
++
++    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
++        complete(utterance, error: "语音已中断，点击播放继续")
+     }
+ }
+ 
