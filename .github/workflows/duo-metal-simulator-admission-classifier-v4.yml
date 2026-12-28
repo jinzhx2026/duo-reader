@@ -1,0 +1,138 @@
+name: Duo 27.3 Metal compiler admission classifier
+on:
+  push:
+    branches: [codex/shelf-atlas-273]
+    paths: [.github/workflows/duo-metal-simulator-admission-classifier-v4.yml]
+permissions: {}
+concurrency:
+  group: duo-d09-root-273
+  cancel-in-progress: false
+jobs:
+  metal:
+    if: >-
+      github.repository == 'jinzhx2026/duo-reader' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/codex/shelf-atlas-273' && github.run_attempt == '1' &&
+      github.event.before == 'ce805f46507af6646e6ccf76524ef0eacd1245c8' && github.event.head_commit.message == 'Reapply Duo Metal classifier after zero-step Mac cancellation [duo-metal-simulator-admission-classifier-v4]'
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - name: Verify exact source and compile and link one synthetic simulator shader
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          exec 3>&1
+          exec >/dev/null 2>&1
+          stage=source
+          trap 'printf "DUO_METAL_ADMISSION %s=blocked\n" "$stage" >&3' ERR
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test -z "${RUNNER_DEBUG:-}"
+          root=$(mktemp -d "${RUNNER_TEMP:?}/duo-metal-admission.XXXXXXXX")
+          trap 'cd /; rm -rf -- "$root"' EXIT
+          mkdir "$root/source" "$root/probe"
+          git -C "$root/source" init -q
+          export GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
+          unset GH_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN GITHUB_ENV GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          git -C "$root/source" -c credential.helper= fetch -q --no-tags --depth=1024 https://github.com/jinzhx2026/duo-reader.git "$GITHUB_SHA"
+          git -C "$root/source" checkout -q --detach FETCH_HEAD
+          cd "$root/source"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 'ce805f46507af6646e6ccf76524ef0eacd1245c8'
+          test "$(git rev-parse HEAD^^{tree})" = '214959e01b66c657033c5d0c12595de051e2bf40'
+          test "$(git show -s --format=%B HEAD)" = 'Reapply Duo Metal classifier after zero-step Mac cancellation [duo-metal-simulator-admission-classifier-v4]'
+          test "$(git diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t%s\n' '.github/workflows/duo-metal-simulator-admission-classifier-v4.yml')"
+          test "$(git ls-tree HEAD -- '.github/workflows/duo-metal-simulator-admission-classifier-v4.yml' | cut -d' ' -f1)" = 100644
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-parse 'de2f9c57f752ec1bc0b961b2becc6a8107b866e5^{tree}')" = '2e43fb72cfad9054cfe19472422d89a4657184e4'
+          test "$(git rev-parse --verify HEAD~16)" = "c90d11ea9df44dcf1dffcd37a110ec27944e5f01"
+          git merge-base --is-ancestor c90d11ea9df44dcf1dffcd37a110ec27944e5f01 HEAD
+          test "$(git rev-parse --verify HEAD~17)" = "0c8b1c0c9b1256827abe4c912174092827e8c69c"
+          git merge-base --is-ancestor 0c8b1c0c9b1256827abe4c912174092827e8c69c HEAD
+          test "$(git rev-parse --verify HEAD~780)" = "de2f9c57f752ec1bc0b961b2becc6a8107b866e5"
+          git merge-base --is-ancestor de2f9c57f752ec1bc0b961b2becc6a8107b866e5 HEAD
+          test "$(git rev-parse --verify HEAD~9)" = "75dedaf7fb264d239788de336b8b3fc9b672d5ec"
+          git merge-base --is-ancestor 75dedaf7fb264d239788de336b8b3fc9b672d5ec HEAD
+          test "$(git rev-parse HEAD:DuoReader)" = "8ea0ffc25fa892ca1a5c6b058884e0c1a1123d77"
+          test "$(git rev-parse HEAD:Config)" = "31635d163fc451855eac1e77326705614c9f8878"
+          test "$(git rev-parse HEAD:Share)" = "61fabad13dfece066b15583141b9cd2165f5cc26"
+          test "$(git rev-parse HEAD:DuoReaderUITests)" = "94ea71ebeeb7c80da0c5053796b2222889d59a48"
+          test "$(git rev-parse HEAD:project.yml)" = "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+          test "$(git rev-parse HEAD:ci)" = "7eb58e1fc7683ddcbacb4f7e6f43523cef8b0edd"
+          git ls-tree -r HEAD -- ci/duo-metal-admission-classifier-draft | cmp - <(git ls-tree -r 75dedaf7fb264d239788de336b8b3fc9b672d5ec -- ci/duo-metal-admission-classifier-draft)
+          printf '%s  %s\n' '5fb5da224d6be66f0931b6045d11c4527d6968d7032fe58f4454f4c492321263' '.github/workflows/duo-p0-metal-simulator-compiler-admission-v2.yml' | shasum -a 256 -c -
+          printf '%s  %s\n' 'fcfa6d3100d5720fdf91cc62cfae7705107d840eafc2f3288bcf94e2ac2f20a1' 'ci/duo-metal-admission-classifier-draft/README.md' | shasum -a 256 -c -
+          printf '%s  %s\n' '331ef70548b3011946689f5467262216a24dabd9f993770cae98c054bbc1d20b' 'ci/duo-metal-admission-classifier-draft/classifier.py' | shasum -a 256 -c -
+          printf '%s  %s\n' '201d4e602c80138c44a8cc9569e8d074e04d22bb7b29dcbfbee2d6b7eb0b9473' 'ci/duo-metal-admission-classifier-draft/test_classifier.py' | shasum -a 256 -c -
+          printf '%s  %s\n' '7c2c19d0a4d52b1a1b614eb17518b3a382fa998a13363960ebced6b61a1fac3b' 'ci/duo-metal-admission-classifier-workflow-draft/README.md' | shasum -a 256 -c -
+          printf '%s  %s\n' '191447a4275a05901e6272b6fdfe3db2f8d79fca5a004bdb46dca8f10501689a' 'ci/duo-metal-admission-classifier-workflow-draft/generate.py' | shasum -a 256 -c -
+          printf '%s  %s\n' 'a8a9a81a428374561e42ccd063664371b198ecd1721245802ed2060febf59078' 'ci/duo-metal-admission-classifier-workflow-draft/test_generate.py' | shasum -a 256 -c -
+          printf 'DUO_METAL_ADMISSION source=pass\n' >&3
+          stage=probe
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          cd "$root/probe"
+          exec 4>&3
+          python3 -I -B - "$root/source/ci/duo-metal-admission-classifier-draft/classifier.py" >&4 <<'PY'
+          import os, pathlib, platform, re, subprocess, sys, time
+          from runpy import run_path
+          diagnose = run_path(sys.argv[1])["diagnose"]
+          dev = pathlib.Path('/Applications/Xcode_27.3.app/Contents/Developer')
+          work = pathlib.Path.cwd()
+          end = time.monotonic() + 230
+          state = 'host'
+          try:
+              if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
+                  raise ValueError
+              env = {'PATH':'/usr/bin:/bin', 'HOME':os.environ['HOME'],
+                     'LANG':'en_US.UTF-8', 'DEVELOPER_DIR':str(dev)}
+              def call(args, ceiling):
+                  remaining = end - time.monotonic()
+                  if remaining < 1:
+                      raise TimeoutError
+                  p = subprocess.run(args, check=True, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, cwd=work, env=env,
+                                     timeout=min(ceiling, remaining))
+                  if len(p.stdout) > 65536 or len(p.stderr) > 65536:
+                      raise ValueError
+                  return p.stdout.strip(), p.stderr.strip()
+              state = 'xcode'
+              xb = dev / 'usr/bin/xcodebuild'
+              if call([str(xb), '-version'], 25)[0] != b'Xcode 27.3\nBuild version 27C47':
+                  raise ValueError
+              state = 'sdk'
+              xr = ['/usr/bin/xcrun', '--sdk', 'iphonesimulator']
+              if call(xr + ['--show-sdk-version'], 25)[0] != b'27.3':
+                  raise ValueError
+              sdk = pathlib.Path(os.fsdecode(call(xr + ['--show-sdk-path'], 25)[0])).resolve(strict=True)
+              sdks = (dev / 'Platforms/iPhoneSimulator.platform/Developer/SDKs').resolve(strict=True)
+              if sdk.parent != sdks or sdk != (sdks / 'iPhoneSimulator.sdk').resolve(strict=True):
+                  raise ValueError
+              print('DUO_METAL_ADMISSION xcode_sdk=exact', flush=True)
+              state = 'metal-version'
+              def metal_version_call(args, ceiling):
+                  remaining = end - time.monotonic()
+                  if remaining < 1:
+                      raise TimeoutError
+                  return subprocess.run(args, check=False, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, cwd=work, env=env,
+                                        timeout=min(ceiling, remaining))
+              category = diagnose(metal_version_call, xr + ['metal', '--version'], 35)
+              print('DUO_METAL_ADMISSION metal-version-category=' + category, flush=True)
+              if category != 'ready':
+                  raise ValueError
+              shader = work / 'probe.metal'
+              shader.write_bytes(b'#include <metal_stdlib>\nusing namespace metal;\nkernel void probe(device uint *v [[buffer(0)]]) { v[0]=1u; }\n')
+              state = 'metal-compile'
+              call(xr + ['metal', '-c', '-target', 'air64-apple-ios27.3-simulator',
+                         str(shader), '-o', str(work / 'probe.air')], 50)
+              state = 'metal-link'
+              artifact = work / 'probe.metallib'
+              call(xr + ['metallib', str(work / 'probe.air'), '-o', str(artifact)], 50)
+              if artifact.is_symlink() or not artifact.is_file() or not 0 < artifact.stat().st_size <= 1048576:
+                  raise ValueError
+              print('DUO_METAL_ADMISSION compile_link=pass app_simulator=not_run', flush=True)
+          except Exception:
+              print('DUO_METAL_ADMISSION ' + state + '=blocked', flush=True)
+              sys.exit(1)
+          PY
