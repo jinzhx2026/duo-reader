@@ -1,5 +1,12 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-29 22:35（UTC+8）：独立前端版本与两项源测试
+
+- [52537455425](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52537455425) 22:16 实际核对 27.3 独立命令行工具的目录、组件、macOS 27.3 SDK；未跟随 `swiftc` 链接。随后 [52542796376](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52542796376) attempt 1 / job 162564648502、runner 1000001758，22:35:48 获机、22:35:53 完成。实际同镜像 `20261216.0451.1`，同一作业核验 Apple 静态签名及物理文件身份，再读取 `swift-frontend` 版本 `6.4.4 arm64-macos`；未运行 Xcode、编译产品或操作模拟器。
+- [52542953044](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52542953044) 接续只在同机保护门槛通过后，用固定无导入合成函数做 Swift 中间表示正反对照；不编译 App、不链接、不运行 iOS 或 Duo。22:36:33 创建，目前尚未证实获机。正式原生等待单独合格 Xcode 与真实 Duo。
+- [P0 铰链放行取证模型](../../ci/p0-page2-font-unfold-draft/READY_PROVENANCE_REVIEW.js) 9 个合成结果已复跑，只检查相同租约/设备/用例/录制进程身份等与单次消费；真实可信签发、授权和时钟并未实现。旧折回测试在录制确认前已经先展开，不可复用其确认作为新用例第一次展开的依据。
+- [PDF 标记修正](../../ci/pdf-dual-d09-a2-original-witness-draft/A2_MARKER_STRICT_NAMING.review.js) 针对合成的 A2 录制验证源：旧正则会忽略同名无时间戳行，候选把此类行也纳入唯一性及时间格式的拒收检查。两处可正反应用；8 项在 JavaScript 对照了正则语义，并非真实 Python、原片或模拟器。
+
 ## 2026-12-29 22:05（UTC+8）：公开 Mac 获机与 E02 实际 Swift 夹具
 
 - [52534785381](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52534785381) attempt 1 / job 162537134512、runner 1000001752，21:51:28 创建、21:51:51 获机、21:51:56 完成。实际 `xcode-27-arm64 20261216.0451.1`，非回显为 `scope=OS_ONLY no_xcode=YES no_product=YES`。新分配不等于新的合格 Xcode 环境；保留宿主保护与原片门槛。
