@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 11:15（UTC+8）
+
+真实书架单书核对及中性3D/AX display、旧 AtlasTopicCheck 无宽松备用路径及隔离合成引用访问夹具已作为休眠源码候选，[开发交接](../../HANDOFF.md) 330项实际离线检查通过。PDF独立书架 descriptor/严格原件与侧车、test_collection.sh 临时 Book UI 字段隔离、完整 source membership 与最终组合继续并行；不要把合成访问当真实 reader 访问或把 last-observed 当实时来源。真实 UI/Swift、原件及合法历史、保存/删改、实际冷启、Duo普通/内外屏光学及物理待验。无新免费Mac，不重复未分配任务、不动main/正式签名取证。
+
 ## 更新 · 2026-12-29 11:05（UTC+8）
 
 并发交接：`7e2b379` 仅更新 [Duo 原生验收手册](DUO_273_TEST_RUNBOOK.md)；新边界检查保留，依赖基线仍冻结68bdbb2含旧手册 pin，当前应用/候选源码 pin 未变。

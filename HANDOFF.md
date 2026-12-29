@@ -1,5 +1,14 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:15 CST · 书架真实核验及星图备用入口/隔离夹具（未启用）
+
+在 6c93113 精确源码上继续并行，不等待云机：
+
+- `ci/owned-shelf-display-admission-draft/` 实际 Library 指定单书卡片菜单及AX action，独立一个工作槽即使取消亦等真实退出；有界8份仅上次核对结果、每 raw value ≤1MiB，相关三键/成员/epoch/revision/场景/请求跨 await 核验。真实后台提取+既有严格 openingTextPreview 原件再查；不在 refresh/render 逐本重哈希、不发 writer。实际 Shelf3DView/ShelfVolume 中性标记独立于 Ribbon raw enum/tab count，待核对不伪造未读；健康已核对书签及样书保留，真正无保存记录与历史/异常/来源变化各自明确，按“上次核对”呈现（不是持续监控）。PDF尚单独待严格原件/侧车核验，不用text代替。Library dac56a3e、Shelf3DView eebb7e1e、ShelfVolume8f023781，8 pins/6正反，91源码/禁止+91变体+2完全等价=184。实际菜单/AX/3D布局、动画、性能及Duo未验证。
+- `ci/e01-strict-topic-fixtures-draft/`：实际 AtlasTopicCheck 只接受非可选核验 snapshot，移除旧宽松 fallback/obsolete sources 参数，保留样书和mixed K2、真实场景/代次核对。独立 277 现行 CI shell/workflow 文件 census：REVIEW_ONLY 用隔离ci实现而非app，whole app 包含真实依赖，不添加假 provider 或修改工作流。实际隔离 seeded CitationFaultControls 之前 remember 未添加 seen，严格来源入口会使既有基于 seed 的用例无配对；仅明示 disposable fixture 添加合成visit，原件与页/侧车不改，不能算真实 reader 访问。DecisionProbe 两个真实准备负例：未访问、仅其他段访问且来源段无dwell，仍真实原件/strict Data，无pair或decision与变更，defer精确恢复并重新核验。实际 fixture 尚未运行，live reader fixture及pure glossary不动。AtlasTopicCheck c9777967 / StarAtlas01e7bbc7，fixture a89eb20f/9bc6591f；31 pins/4正反，73源码+73变体=146。
+
+合计330项根实际 Python 源码及故意破坏/等价检查，不是 Swift 编译、真实 fixture 执行或原生验收。下一步继续单独 PDF 书架核验与精确最终依赖清单；另实际 test_collection.sh 独立抽取 Book 的 Swift 夹具未含 VolumeSnapshot 与 CollectionStore.OpeningTextPreview 类型，需独立检查真实使用并安全隔离临时UI字段，不能伪造 app stub。已并行核对。两库无新合格云机，Duo 修订后自然开书/原片仍待。main、签名/取证不变。
+
 ## 2026-12-29 11:05 CST · 成组引文、真实开书预览及依赖重绑（未启用）
 
 并发交接：`7e2b379` 仅更新 [Duo 原生验收手册](docs/testing/DUO_273_TEST_RUNBOOK.md)；新边界检查保留，依赖基线仍冻结68bdbb2含旧手册 pin，当前应用/候选源码 pin 未变。
