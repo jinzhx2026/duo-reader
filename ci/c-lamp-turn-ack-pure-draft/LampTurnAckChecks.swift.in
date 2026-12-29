@@ -1,0 +1,62 @@
+@main enum LampTurnAckChecks {
+    static func main() {
+        var checked = 0
+        func check(_ condition: @autoclosure () -> Bool, _ label: String) {
+            precondition(condition(), label); checked += 1
+        }
+        let base = LampText("章\n\n甲。乙。"), same = LampText("章\n\n甲。乙。")
+        check(base.exactlyMatches(same), "equal parsed title and lines")
+        check(!base.exactlyMatches(LampText("另章\n\n甲。乙。")), "different title")
+        check(!base.exactlyMatches(LampText("章\n\n甲。丙。")), "different line")
+        check(!base.exactlyMatches(LampText("章\n\n甲。")), "different line count")
+        check(!base.exactlyMatches(LampText("章\n\n乙。甲。")), "different line order")
+        // Match is exact parsed UTF-8, not Swift's canonical String equality.
+        let titleA = LampText("caf\u{00E9}\n\n甲。")
+        let titleB = LampText("cafe\u{0301}\n\n甲。")
+        check(titleA.title == titleB.title && !titleA.title.utf8.elementsEqual(titleB.title.utf8), "actual title alias vector")
+        check(!titleA.exactlyMatches(titleB), "reject canonical title alias")
+        let lineA = LampText("章\n\n\u{00E9}。")
+        let lineB = LampText("章\n\ne\u{0301}。")
+        check(lineA.lines == lineB.lines && !lineA.lines[0].utf8.elementsEqual(lineB.lines[0].utf8), "actual line alias vector")
+        check(!lineA.exactlyMatches(lineB), "reject canonical line alias")
+
+        let pages = ["序\n\n甲。", "   ", "仅标题\n\n", "下一章\n\n乙。", "末章\n\n"]
+        check(LampText(pages[1]).lines.isEmpty && LampText(pages[2]).lines.isEmpty, "actual blank and heading only")
+        guard let (forward, targetText) = LampText.neighbor(in: pages, from: 0, step: 1),
+              let (backward, priorText) = LampText.neighbor(in: pages, from: 3, step: -1) else {
+            preconditionFailure("actual neighbor should skip empty leaves")
+        }
+        check(forward == 3 && targetText.exactlyMatches(LampText(pages[3])), "forward skips true blanks")
+        check(backward == 0 && priorText.exactlyMatches(LampText(pages[0])), "reverse skips true blanks")
+        check(LampText.neighbor(in: pages, from: 3, step: 1) == nil, "heading only end boundary")
+        check(LampText.neighbor(in: pages, from: 0, step: -1) == nil, "start boundary")
+        check(LampText.neighbor(in: pages, from: 0, step: 2) == nil, "invalid step")
+
+        var pending = LampTurnRequest(target: forward, next: targetText,
+                                      transport: LampPageTransfer(backward: false, resume: true))
+        let originalID = pending.id
+        let replacement = LampTurnRequest(target: forward, next: targetText,
+                                          transport: LampPageTransfer(backward: false, resume: true))
+        check(pending.id != replacement.id, "distinct same-target request identity")
+        check(!pending.accepted && pending.resume && !pending.backward, "default unacknowledged request")
+        // A matching page/text is intentionally NOT an acknowledgement.
+        // The actual UI separately checks pending.accepted and its current slot.
+        check(pending.matches(page: 4, text: targetText) && !pending.accepted, "match does not imply acceptance")
+        check(!pending.matches(page: 3, text: targetText), "wrong one-based page")
+        check(!pending.matches(page: 4, text: base), "wrong actual text")
+        pending.accepted = true
+        check(pending.accepted && pending.matches(page: 4, text: targetText), "exact acknowledged identity metadata")
+        pending.cancelResume()
+        check(pending.id == originalID && pending.accepted && !pending.resume && !pending.backward, "cancellation preserves request identity, revokes only resume")
+        pending.cancelResume()
+        check(pending.id == originalID && !pending.resume, "cancel is idempotent")
+        var reverse = LampTurnRequest(target: backward, next: priorText,
+                                      transport: LampPageTransfer(backward: true, resume: true))
+        check(reverse.matches(page: 1, text: priorText) && !reverse.matches(page: 0, text: priorText), "zero-based target requires page one")
+        reverse.accepted = true
+        let reverseID = reverse.id
+        reverse.cancelResume()
+        check(reverse.id == reverseID && reverse.backward && reverse.accepted && !reverse.resume, "reverse cancellation preserves direction")
+        print("LAMP_TURN_ACK_PURE_ASSERTIONS_OK \(checked)")
+    }
+}

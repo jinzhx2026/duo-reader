@@ -1,0 +1,96 @@
+{
+  "base_commit": "b0a0385b59f49f21a5b5cb6e4ca7fd9bf41c959d",
+  "warm_sha256": "e5264ec14e28dc2dce446226bc5dd0d8175a37844255fae3ebccb1266a3779b2",
+  "warm_git_blob": "6466dcfeaa4dde210beb0c6d689add95cb59373f",
+  "cold_sha256": "234e1689dc2d13c612fc3549dfd184f80ff83b569d97f93ddf14c70dd0ec9043",
+  "cold_git_blob": "9aec74606192a227b0378fb1945671947f351d35",
+  "case": "DuoReaderUITests/EPUBRootTests/testExportEPUBFirstReadable8WarmAndColdReopen",
+  "fixture_sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+  "fixture_size": 5481,
+  "clips": [
+    "01-epub8-return",
+    "02-epub8-cold"
+  ],
+  "cold_phases": [
+    "start",
+    "before-terminate",
+    "terminated",
+    "relaunched",
+    "restored",
+    "end"
+  ],
+  "edits": [
+    {
+      "before": "func testExportEPUBFirstReadable8AndReopen() throws {",
+      "after": "func testExportEPUBFirstReadable8WarmAndColdReopen() throws {"
+    },
+    {
+      "before": "        reader.launch()\n        let gate = reader.buttons[\"enter-library\"]\n        XCTAssertTrue(gate.waitForExistence(timeout: 60))\n        mark(\"enter\")\n        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()",
+      "after": "        XCTAssertTrue(reader.launchArguments.isEmpty, \"No initial fixture or reset arguments\")\n        reader.launch()\n        let gate = reader.buttons[\"enter-library\"]\n        ready(gate, \"enter-threshold\", timeout: 60)\n        mark(\"enter\")\n        gate.tap()"
+    },
+    {
+      "before": "        ready(owned, \"epub-reopen-owned\")\n        tap(owned, \"epub-reopen\")",
+      "after": "        ready(owned, \"epub-reopen-owned\")\n        XCTAssertEqual(reader.buttons.matching(identifier: \"owned-潮汐回声\").count, 1)\n        let warmCatalogLabel = owned.label\n        XCTAssertFalse(warmCatalogLabel.isEmpty)\n        tap(owned, \"epub-reopen\")"
+    },
+    {
+      "before": "        try signal(\"01-epub8-return\", \"end\")",
+      "after": "        try signal(\"01-epub8-return\", \"end\")\n\n        // The old same-process recording is already complete. This is a\n        // distinct original clip and strict process-boundary evidence lane.\n        // A whole AX frame is conservative, never optical sentence proof.\n        func completeFirstReadable8() -> Bool {\n            guard firstReadable8() else { return false }\n            let appFrame = reader.frame, scrollFrame = scroll.frame\n            let ink = reader.staticTexts[\"owned-ink-7\"]\n            let inkFrame = ink.frame\n            let clipped = appFrame.intersection(scrollFrame).intersection(inkFrame)\n            return !inkFrame.isEmpty && !inkFrame.isInfinite && clipped == inkFrame\n                && reader.frame == appFrame && scroll.frame == scrollFrame\n                && ink.frame == inkFrame && firstReadable8()\n        }\n        XCTAssertTrue(completeFirstReadable8(), \"Complete #8 frame before cold recording\")\n        let beforeColdAppFrame = reader.frame\n        let beforeColdScrollFrame = scroll.frame\n        try signal(\"02-epub8-cold\", \"start\")\n        XCTAssertTrue(completeFirstReadable8(), \"Complete first-readable #8 at cold capture start\")\n        XCTAssertEqual(reader.frame, beforeColdAppFrame)\n        XCTAssertEqual(scroll.frame, beforeColdScrollFrame)\n        mark(\"epub8-cold-before-terminate\")\n        // Future host ACK must independently bind the actual first PID,\n        // same original file/catalog, strict persisted index7 and old marker.\n        try signal(\"02-epub8-cold\", \"before-terminate\")\n        XCTAssertTrue(completeFirstReadable8(), \"Complete #8 immediately before terminating\")\n        XCTAssertEqual(reader.frame, beforeColdAppFrame)\n        XCTAssertEqual(scroll.frame, beforeColdScrollFrame)\n        XCTAssertTrue(reader.launchArguments.isEmpty, \"No reseed or reset arguments\")\n        reader.terminate()\n        XCTAssertTrue(reader.wait(for: .notRunning, timeout: 30))\n        mark(\"epub8-cold-terminated\")\n        // Original recording continues; ACK requires old process absence.\n        try signal(\"02-epub8-cold\", \"terminated\")\n        XCTAssertTrue(reader.launchArguments.isEmpty, \"No relaunch fixture or reset\")\n        reader.launch()\n        XCTAssertTrue(reader.wait(for: .runningForeground, timeout: 75))\n        mark(\"epub8-cold-relaunched\")\n        // ACK requires independently observed new PID, same owned phone,\n        // bundle, application identity and data container; no reinstall.\n        try signal(\"02-epub8-cold\", \"relaunched\")\n        let coldGate = reader.buttons[\"enter-library\"]\n        // Normal launch arguments imply the actual splash gate, not a\n        // direct navigation shortcut or an assumed optional gate.\n        ready(coldGate, \"epub8-cold-gate\", timeout: 60)\n        mark(\"epub8-cold-enter\")\n        coldGate.tap()\n        XCTAssertTrue(coldGate.waitForNonExistence(timeout: 95))\n        XCTAssertEqual(reader.state, .runningForeground)\n        let coldRecent = reader.buttons.matching(NSPredicate(\n            format: \"identifier BEGINSWITH %@ AND label == %@\", \"volume-\", \"潮汐回声\"))\n        ready(coldRecent.firstMatch, \"epub8-cold-recent\", timeout: 60)\n        XCTAssertEqual(coldRecent.count, 1)\n        ready(reader.buttons[\"personal-shelf\"], \"epub8-cold-management\", timeout: 60)\n        tap(reader.buttons[\"personal-shelf\"], \"epub8-cold-inventory\")\n        ready(reader.buttons[\"personal-close\"], \"epub8-cold-inventory-open\")\n        let coldOwned = reader.buttons[\"owned-潮汐回声\"]\n        ready(coldOwned, \"epub8-cold-owned\", timeout: 45)\n        XCTAssertEqual(reader.buttons.matching(identifier: \"owned-潮汐回声\").count, 1)\n        XCTAssertEqual(coldOwned.label, warmCatalogLabel)\n        // Exact storage key and original bytes are independently checked.\n        // No second import, source selection, reading-position write or\n        // post-relaunch scrolling/corrective gesture in this XCTest.\n        tap(coldOwned, \"epub8-cold-reopen\")\n        let coldScroll = reader.scrollViews.firstMatch\n        ready(coldScroll, \"epub8-cold-scroll\", timeout: 60)\n        XCTAssertEqual(reader.scrollViews.count, 1)\n        XCTAssertEqual(reader.frame, beforeColdAppFrame)\n        XCTAssertEqual(coldScroll.frame, beforeColdScrollFrame)\n        ready(reader.staticTexts[\"owned-ink-7\"], \"epub8-cold-reopened-target\")\n        XCTAssertTrue(completeFirstReadable8(), \"Complete first-readable #8 after cold no-scroll reopen\")\n        XCTAssertFalse(reader.staticTexts.matching(NSPredicate(format: \"label CONTAINS %@\", \"SKIP-NAV-D09\")).firstMatch.exists)\n        XCTAssertFalse(reader.staticTexts[\"owned-ink-16\"].exists)\n        mark(\"epub8-cold-first-readable-reopened\")\n        // ACK requires fresh cold-process observed restored marker, strict\n        // persisted index7 and source/catalog identity; a stale warm marker\n        // cannot qualify. No success if any actual evidence is absent.\n        try signal(\"02-epub8-cold\", \"restored\")\n        XCTAssertTrue(completeFirstReadable8(), \"Complete #8 at cold recording end\")\n        XCTAssertEqual(reader.frame, beforeColdAppFrame)\n        XCTAssertEqual(coldScroll.frame, beforeColdScrollFrame)\n        mark(\"epub8-cold-end-verified\")\n        try signal(\"02-epub8-cold\", \"end\")"
+    }
+  ],
+  "context_pins": {
+    "ci/epub-d09/EPUBRootTests.swift": "12cc79b4dee67b1aae4788e3377e5acadf5f00e7",
+    "ci/epub-return-preflight-draft/preflight.py": "a0af9e7a351e2043fdf65ae29b7ce83fbf0784d2",
+    "ci/epub8-first-readable-draft/check.py": "61dbe05878b327a282c56e7be4e30e4c780f1b25",
+    "ci/epub8-first-readable-native-draft/target.py": "262458822e77c6cd889272efb1cbe855d46e7f57",
+    "ci/epub8-full-ax-review/COMPLETE_AX_FRAME.review.diff": "aed5941bcce0a05fb451c559d2a0dbf8e9e35afe",
+    "ci/epub-d09/build_fixture.py": "687f258f4c7598825a9421c3619fb394af18f0a2",
+    "ci/epub-d09/epub_d09.py": "c55a36b18854c733720e220580532f16bc523bc1",
+    "ci/a06-owned-cold-native-v4-draft/OwnedReadingAppearanceColdTests.swift": "71aef7b05ca11555fd83689e2042696a12ce3810",
+    "DuoReader/LibraryThreshold.swift": "00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/epub-resume/position.patch": "3448a32ccbd7d9eecd251d0d13b4a4d108fd8184",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/pdf-typed-writer-wrapper-draft/recipe.json": "80222d9328044e0422d79cffde64d0161f8d56ae",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/pdf-typed-actual-caller-draft/recipe.json": "c8a64f39fab3310f8b06af972b677642eb879641",
+    "ci/owned-opening-preview-draft/recipe.json": "6fcb10486709a3cb9f4535c25a7450cba5eae764",
+    "ci/owned-pdf-shelf-display-draft/recipe.json": "ed668ba4868566946fad565daa772643ba22b743",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/owned-shelf-display-admission-draft/recipe.json": "d5b5205a33352194f070c3b3ca9979bdee089960",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/b10-opening-session-quiet-draft/recipe.json": "e7efb59c4603c7d97f7abc07fe699caadd4c42e4"
+  },
+  "source_hashes": {
+    "stock_test_sha256": "08974b677712118207f285e2422f404f49163a6e60657a7f94d8cfc3346ce3ed",
+    "preflight_test_sha256": "9cc47ed5e9b15e4e256e4baf7744b1a8ab11b17b73cf8a4c80f4ad14feca26ef"
+  },
+  "selected_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "selected_posts": {
+    "DuoReader/PersonalShelf.swift": "65e168f509e26b180ebef6653d0bc78685ad0e16",
+    "DuoReader/CollectionStore.swift": "4694569c8a5d4ed58a585cdeb0f836361a33449e",
+    "DuoReader/LibraryView.swift": "cdac97356477b430d87218e47353ae580a37855a",
+    "DuoReader/ShelfView.swift": "d6b5cc99fb3415a0b8b33ac2fe4f5e6894499a03"
+  },
+  "cold_stages": [
+    "epub8-cold-before-terminate",
+    "epub8-cold-terminated",
+    "epub8-cold-relaunched",
+    "epub8-cold-enter",
+    "epub8-cold-inventory",
+    "epub8-cold-reopen",
+    "epub8-cold-first-readable-reopened",
+    "epub8-cold-end-verified"
+  ]
+}

@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 14:10（UTC+8）
+
+- [开发交接](HANDOFF.md)：[独立52461684144](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52461684144) 实际Swift6.4.3两个独立成功：当前E05严格导入rows阅读线索及F03最新真实原文匹配helper16例；非实际Files/SQLite/星图 UI。另E02真实Canvas→星图笔记来源返回测试、EPUB#8真实新进程cold独立V2（warm不可变frame与冷后对照、无补滚）、C当前实际翻页ACK纯25例备料、F04纯source stage可逆安全检查。未编译或执行本批三个新专项；根E02 59、EPUB22源控制+补充guard、F04 7个实际Python方法、C精确三文件准备。Duo真实姿态/原片与新PID/来源严格宿主仍独立；无合格新Mac、不盲排、归档第二阶段暂停，正式main/签名取证保持。
+
 ## 当前接手检查点 · 2026-12-29 13:38（UTC+8）
 
 - [开发交接](HANDOFF.md)：两新独立公开 Linux Swift6.4.3 实际作业成功，5个专项执行（[52454032990](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52454032990) E02/E07两组；[52455223721](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52455223721) A08/D03 21例）；Foundation-only不等于实际iOS/UI/Duo。新四方向：F04异常分组release和确切原文两侧标题、E05当前严格rows阅读线索、E06型化实际布局被动诊断、F03当前真实匹配函数边界pure fixture准备，根128源码控制及5Python测试组，28额外编辑正反。Owner D02实际角度稳定源hunk根独立正反，未执行。3个新纯Swift fixture尚待独立实际合法运行，E06新typed原生必须另验；未改变正式App及签名取证，归档第二阶段保持暂停，无新合格Mac或在途动作。

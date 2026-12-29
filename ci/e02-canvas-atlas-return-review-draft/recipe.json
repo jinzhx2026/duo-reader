@@ -1,0 +1,156 @@
+{
+  "base_commit": "b0a0385b59f49f21a5b5cb6e4ca7fd9bf41c959d",
+  "context_pins": {
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/b12-exact-editor-evidence-draft/recipe.json": "9f841cfd16e3f5448d6cabf7ea726fb4fec2889a",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/a08-curated-source-current-rebind-draft/recipe.json": "51d141c4fa5d0893e06cbe5ec38760ba520cd373",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift": "536935150ca572da3eb4707d296d3f960a881c7b",
+    "ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch": "93de0337bf57c45d7d1dc2016c541c83452a201e",
+    "ci/e02-unscaled-phone-draft/check.py": "396eee25759fc6967ea62617c335111c1b130f76",
+    "ci/e02-note-quote-layout-draft/check.py": "32e71082b9f3bb99311685615e369293b15c425a",
+    "ci/e02-fixed-page-note-acceptance-draft/E02FixedPageNoteTests.swift": "a04cafdd9a985ca92eb5839b79e455f9cc92a4a2",
+    "ci/e02-note-quote-layout-draft/README.md": "5ba9627b0fd2473318f7f9d64f5bfa05bbcd0068",
+    "ci/e02-note-quote-layout-native-draft/README.md": "6087a47461d7e0c1cf5e2a9b076ce1ada585e7dc"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "audio_delta_manifest": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "prior_source_outputs": {
+    "DuoReader/ReaderScreen.swift": "16d44ce2fbc9e0a6efd45020678424eba004e7b5",
+    "DuoReader/StarAtlas.swift": "beddfe08dffef28ac3f33acf16c306cecf4f8fd6",
+    "DuoReader/KnowledgeMap.swift": "f469228bc3c89c33713e5640d4fc068603c65de2",
+    "DuoReader/ReadingNote.swift": "9cb9e4169f4e88970c308b52d1077aa815debda3"
+  },
+  "base_test": "ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift",
+  "geometry_patch": "ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch",
+  "quote_layout_transform": "ci/e02-note-quote-layout-draft/check.py",
+  "base_sha256": "e36eb578899ea322eb7ae3152a87f910d7792f7aef4b355d2c865d2be9774fa6",
+  "geometry_sha256": "a1d19b138251643158f6449e1011b2585f084a90e31936266562175228a82b6f",
+  "phone_sha256": "bafb5a01676e96d9bcb62fe77966fb270334acdf2f61b5090900cb0bae87f2da",
+  "review_input_sha256": "7c9fd584768e940e75ee09c88b5ad31615354cbfcbd0bb43be01177067ba15cc",
+  "review_input_blob": "90b1f9777bcc1ccf34defdf5345cc240edd23999",
+  "output_path": "E02CanvasAtlasReturnTests.swift",
+  "output_sha": "2f901b0d32e68b44bbcccc0c7184974fbe420609",
+  "output_sha256": "3deee2c392e73c6a1835ed05923068608318f0d73340f719b8c23e564a0c3a3c",
+  "edits": [
+    {
+      "before": "import XCTest\n",
+      "after": "import Foundation\nimport XCTest\n"
+    },
+    {
+      "before": "final class E02ContinuousNoteTests: XCTestCase {",
+      "after": "final class E02CanvasAtlasReturnTests: XCTestCase {"
+    },
+    {
+      "before": "    private let message = \"E02 actual continuous source note\"",
+      "after": "    // A real typed personal note with enough lines to exercise the existing\n    // notes ScrollView; the bundled original quote is unchanged.\n    private let message = (1...28).map { \"E02 source return note \\($0)\" }.joined(separator: \"\\n\")"
+    },
+    {
+      "before": "    func testActualCanvasNoteSaveReflowColdReopen() throws {\n",
+      "after": "    private func finite(_ frame: CGRect) -> Bool {\n        [frame.minX, frame.minY, frame.maxX, frame.maxY, frame.width, frame.height].allSatisfy { $0.isFinite }\n            && !frame.isNull && !frame.isInfinite && frame.width > 0 && frame.height > 0\n    }\n\n    private func actualAction(_ query: XCUIElementQuery, in app: XCUIApplication, _ reason: String) throws -> XCUIElement {\n        let item = try unique(query, reason)\n        guard item.isEnabled, finite(item.frame), finite(app.frame), app.frame.contains(item.frame) else {\n            throw failure(reason + \" disabled or outside actual viewport\")\n        }\n        return item\n    }\n\n    private func passive(_ query: XCUIElementQuery, label: String, in app: XCUIApplication, _ reason: String) throws -> XCUIElement {\n        let item = query.firstMatch\n        guard item.waitForExistence(timeout: 30), query.count == 1,\n              Data(item.label.utf8) == Data(label.utf8), finite(item.frame),\n              finite(app.frame), app.frame.contains(item.frame) else {\n            throw failure(reason + \" missing or wrong exact AX identity\")\n        }\n        return item\n    }\n\n    private func fixedPage(_ app: XCUIApplication, page: Int, ink: String) throws {\n        let other = page == 1 ? 2 : 1\n        guard app.staticTexts[\"page-\\(other)\"].waitForNonExistence(timeout: 20),\n              !app.buttons[\"flow-restore\"].exists && !app.staticTexts[\"flow-position\"].exists else {\n            throw failure(\"not the actual single original page\")\n        }\n        _ = try passive(app.staticTexts.matching(identifier: \"page-\\(page)\"),\n                        label: \"\\(page) / 12\", in: app, \"actual fixed anchor\")\n        _ = try passive(app.staticTexts.matching(NSPredicate(format: \"label == %@\", \"《雾港来信》·林晚舟\")),\n                        label: \"《雾港来信》·林晚舟\", in: app, \"actual bundled edition\")\n        _ = try passive(app.staticTexts.matching(identifier: \"ink-\\(page - 1)-0\"),\n                        label: ink, in: app, \"actual exact printed original\")\n    }\n\n    private func readerTool(_ app: XCUIApplication, label: String) throws -> XCUIElement {\n        let query = app.buttons.matching(NSPredicate(format: \"label == %@\", label))\n        if !query.firstMatch.exists || !query.firstMatch.isHittable {\n            try actualAction(app.buttons.matching(identifier: \"controls\"), in: app, \"actual reading controls\").tap()\n        }\n        return try actualAction(query, in: app, \"actual reading tool \" + label)\n    }\n\n    private func actualCanvasNoteAtlasReturn(_ app: XCUIApplication) throws {\n        // The preceding existing actual Canvas save/cold/reopen already bound\n        // book=reader.sample.mist and offset12 before changing presentation.\n        try collapse(app)\n        try actualAction(app.buttons.matching(identifier: \"flow-restore\"), in: app, \"real continuous controls\").tap()\n        try actualAction(app.buttons.matching(identifier: \"flow-original\"), in: app, \"ordinary original edition\").tap()\n        try fixedPage(app, page: 1, ink: quote)\n        // Prove nontrivial return from page two via normal contents, not a drag\n        // coordinate, state setter, direct callback or app relaunch.\n        try readerTool(app, label: \"目录\").tap()\n        try actualAction(app.buttons.matching(identifier: \"jump-2\"), in: app, \"actual contents page two\").tap()\n        try fixedPage(app, page: 2, ink: \"雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。\")\n        print(\"E02_CANVAS_ATLAS_START_PAGE2\")\n        try readerTool(app, label: \"星图\").tap()\n        try actualAction(app.buttons.matching(identifier: \"atlas-我的笔记\"), in: app, \"actual Atlas notes tab\").tap()\n        _ = try passive(app.staticTexts.matching(NSPredicate(format: \"label == %@\", \"共 1 条  ·  重点置顶\")),\n                        label: \"共 1 条  ·  重点置顶\", in: app, \"sole actual note count\")\n\n        let notes = app.scrollViews.allElementsBoundByIndex.filter {\n            $0.exists && $0.isHittable && finite($0.frame) && app.frame.contains($0.frame)\n        }\n        guard notes.count == 1 else { throw failure(\"actual Atlas notes ScrollView is not unique\") }\n        let scroll = notes[0]\n        let personals = app.staticTexts.matching(NSPredicate(format: \"label == %@\", message))\n        guard personals.firstMatch.waitForExistence(timeout: 20), personals.count == 1,\n              Data(personals.firstMatch.label.utf8) == Data(message.utf8) else {\n            throw failure(\"actual Canvas-created personal note not unique\")\n        }\n        let titles = app.staticTexts.matching(NSPredicate(format: \"label == %@\", \"《雾港来信》 · 第 1 页\"))\n        let quotes = app.staticTexts.matching(NSPredicate(format: \"label == %@\", quote))\n        let sources = app.buttons.matching(identifier: \"source-1\")\n        func contained(_ query: XCUIElementQuery, exact: String) -> Bool {\n            let item = query.firstMatch\n            return query.count == 1 && item.exists && Data(item.label.utf8) == Data(exact.utf8)\n                && finite(item.frame) && finite(scroll.frame) && finite(app.frame)\n                && scroll.frame.contains(item.frame) && app.frame.contains(item.frame)\n        }\n        func sourceReady() -> Bool {\n            contained(sources, exact: \"回到第 1 页\") && sources.firstMatch.isHittable && sources.firstMatch.isEnabled\n        }\n        // A real scroll to original tail is a separate requirement. If the\n        // actual card already fits, do not count that as a scroll test.\n        let initialSource = sources.firstMatch\n        guard initialSource.waitForExistence(timeout: 20), sources.count == 1,\n              Data(initialSource.label.utf8) == Data(\"回到第 1 页\".utf8),\n              finite(initialSource.frame), finite(scroll.frame),\n              initialSource.frame.maxY > scroll.frame.maxY, !sourceReady() else {\n            throw failure(\"actual original tail not positively below viewport; scroll unproven\")\n        }\n        let initialTailY = initialSource.frame.minY\n        var titleVisible = contained(titles, exact: \"《雾港来信》 · 第 1 页\")\n        var quoteVisible = false\n        var didScroll = false\n        for _ in 0..<8 {\n            guard scroll.exists && scroll.isHittable && finite(scroll.frame) && app.frame.contains(scroll.frame) else {\n                throw failure(\"actual notes scroll lost\")\n            }\n            scroll.swipeUp()\n            didScroll = true\n            let deadline = Date().addingTimeInterval(2)\n            repeat {\n                titleVisible = titleVisible || contained(titles, exact: \"《雾港来信》 · 第 1 页\")\n                quoteVisible = contained(quotes, exact: quote)\n                if titleVisible && quoteVisible && sourceReady() { break }\n                RunLoop.current.run(until: Date().addingTimeInterval(0.15))\n            } while Date() < deadline\n            if titleVisible && quoteVisible && sourceReady() { break }\n        }\n        guard didScroll, titleVisible, quoteVisible, sourceReady(),\n              sources.count == 1, quotes.count == 1,\n              sources.firstMatch.frame.minY < initialTailY,\n              Data(quotes.firstMatch.label.utf8) == Data(quote.utf8) else {\n            throw failure(\"actual note original title/quote/tail/action unavailable\")\n        }\n        print(\"E02_CANVAS_ATLAS_ORIGINAL_AX_ONLY exact=1 scroll=1 tailAction=1 optical=pending\")\n        try actualAction(sources, in: app, \"actual original return\").tap()\n        guard app.buttons[\"atlas-close\"].waitForNonExistence(timeout: 20) else {\n            throw failure(\"actual Atlas did not dismiss\")\n        }\n        try fixedPage(app, page: 1, ink: quote)\n        // The saved note can mask citation styling. This proves the actual\n        // source card's exact quote and printed page return, not the unseen\n        // internal ReadingDestination.quote or optical glyph readability.\n        print(\"E02_CANVAS_ATLAS_RETURN from=2 to=1 exactPrinted=1 citationRange=pending optical=pending\")\n    }\n\n    func testActualCanvasNoteAtlasReturn() throws {\n"
+    },
+    {
+      "before": "        print(\"E02_ACTUAL_NOTE_REOPENED offset=12 original=1 font=22\")\n        app.terminate(); XCTAssertEqual(app.state, .notRunning)\n",
+      "after": "        print(\"E02_ACTUAL_NOTE_REOPENED offset=12 original=1 font=22\")\n        try actualCanvasNoteAtlasReturn(app)\n        app.terminate(); XCTAssertEqual(app.state, .notRunning)\n"
+    }
+  ],
+  "selectors": {
+    "reader": [
+      "StarAtlas(sources: [source], graph: graph, paper: paper)",
+      "citation = destination",
+      "record.page = destination.address.page",
+      "controlsVisible = false",
+      "showAtlas = false",
+      "dockItem(\"list.bullet\", \"目录\")",
+      "dockItem(\"sparkles\", \"星图\") { showAtlas = true }",
+      "(marked ? \"saved-\" : \"jump-\") + String(i + 1)"
+    ],
+    "atlas": [
+      "private var notes: some View",
+      "ScrollView {",
+      "ForEach(graph.notes) { hit in",
+      "let quote = hit.original",
+      "sourceTitle(hit)",
+      "Text(quote).font(.callout).foregroundStyle(palette.silver)",
+      ".lineLimit(nil).fixedSize(horizontal: false, vertical: true)",
+      "actions(hit, quote, kind: .fullRow)",
+      "if !hit.address.book.hasPrefix(\"owned.\")",
+      "open(ReadingDestination(address: hit.address, quote: quote))",
+      "?? (scoped ? pairedActionID(hit.address, verb: \"open\") : \"source-\\(hit.address.page + 1)\"))",
+      "\"回到第 \\(hit.address.page + 1) 页\"",
+      "\"atlas-\\(item.rawValue)\"",
+      "\"共 \\(graph.notes.count) 条  ·  重点置顶\""
+    ],
+    "continuous": [
+      "Button { record.continuous = nil } label:",
+      ".accessibilityIdentifier(\"flow-original\")",
+      "PaperMargin(id: \"flow-restore\""
+    ],
+    "spread": [
+      ".accessibilityIdentifier(previewOnly ? \"\" : \"ink-\\(i)-\\(number)\")",
+      ".accessibilityIdentifier(previewOnly ? \"\" : \"page-\\(i + 1)\")",
+      "Text(\"《\\(book.title)》·\\(book.author)\")"
+    ],
+    "knowledge": [
+      "case .exact(let quote): return quote",
+      "sampleNoteSource(for: book, page: page",
+      "literalSampleQuote(annotation.quote, in: sample.text.pages[page])"
+    ],
+    "note": [
+      ".lineLimit(nil).fixedSize(horizontal: false, vertical: true)",
+      "accessibilityIdentifier(\"note-text\")",
+      "accessibilityIdentifier(\"note-save\")"
+    ]
+  },
+  "controls": [
+    "flow-original",
+    "readerTool(app, label: \"目录\")",
+    "identifier: \"jump-2\"",
+    "readerTool(app, label: \"星图\")",
+    "identifier: \"atlas-我的笔记\"",
+    "identifier: \"source-1\"",
+    "Data(item.label.utf8) == Data(exact.utf8)",
+    "initialSource.frame.maxY > scroll.frame.maxY",
+    "scroll.swipeUp()",
+    "sources.firstMatch.frame.minY < initialTailY",
+    "sources.count == 1, quotes.count == 1",
+    "sources.firstMatch.isHittable",
+    "try actualAction(sources, in: app, \"actual original return\").tap()",
+    "app.buttons[\"atlas-close\"].waitForNonExistence",
+    "try fixedPage(app, page: 1, ink: quote)",
+    "citationRange=pending optical=pending"
+  ],
+  "forbidden": [
+    "coordinate(",
+    ".doubleTap()",
+    "onOffset",
+    "record.annotate",
+    "UserDefaults",
+    "launchArguments",
+    "-folioLab",
+    "-studySample",
+    "-reader"
+  ]
+}
