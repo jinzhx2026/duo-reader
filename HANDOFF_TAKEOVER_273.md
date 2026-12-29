@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 06:14（UTC+8）· 新云机渠道与源码接续
+
+- Offstage：经明确免费额度授权，已实际获得 ARM64/macOS 27.0 云机并完成只读预检。宿主根路径正常，`/Applications` 则为 root/admin 且可组写，触发现有正式工具链保护门槛；未遍历或调用 Xcode、安装 App、验证 Duo。机器已关闭删除，实际现金支出 0，无预留；不把官网 27.2 当本次实测版本。此结果证明另一独立云平台可以分配机器，但同样不具备已证实的正式原生准入条件。
+- [Appcircle](https://docs.appcircle.io/infrastructure/ios-build-infrastructure)列出 Xcode 27.3/27C47，免费新账号需公司邮箱，当前不走该注册路线。[Bitrise](https://bitrise.io/stacks/stack_reports/osx-xcode-27.3.x#simulators)列明 Duo/iOS27.3，首批免卡构建资格仍待账号实证；不接受授予全部仓库权限的登录方式。任何后续只用公开独立 CI 环境预检，不能上传产品或原片。
+- 内置书星图笔记的错段回退已定位，限定修复草案可在固定源码正反应用，仍待 Swift 编译、冷重开原句及记录验收。Markdown D10 重启分类 13 项合成对照，不自动删除/恢复，目录提交及持久证明未启用。二者均不属于已通过的原生功能。
+
 ## 2026-12-30 03:05（UTC+8）· 云机与原生验收分开记录
 
 - 两次都实际获机，均为 `xcode-27-arm64 20261216.0451.1`：[52581940801](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52581940801) / job 162700829231 在 02:11 返回 `BRIDGE_UNKNOWN`；[52587308005](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52587308005) / job 162719416017 在 02:46 触发 `SYSTEM_STUB SYMLINK_HOLD`，在编译、链接和运行前停止。GitHub 绿色不代表图形会话或 Xcode 准入通过，也不是未获机。
