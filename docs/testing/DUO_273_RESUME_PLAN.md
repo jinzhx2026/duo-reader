@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 16:04（UTC+8）
+
+[当前验收矩阵](DUO_273_READINESS_MATRIX.md)：公有标准免费 macOS26/xcode-27 三次实际获机，第三受保护目录 GROUP_WRITE_HOLD；原生未启动，不改严格准入。三独立休眠源码：[E06 A06后原有三hook](../../ci/e06-a06-hook-rebind-draft/README.md) 9 pins/42+13+3正反和16控制；[PDF 首次原件再校验](../../ci/pdf-initial-source-reverify-draft/README.md) 4 pins/2前序+1 hunk/5抽象；[F03 同请求一次性原件检索](../../ci/f03-original-once-current-draft/README.md) 6 pins/5前序+7编辑/6抽象。根实际 Python 全部通过，篡改输入均拒。不改App，E06不改或执行任何探针、记录/接收，不推定真实设置遮挡和源位置。PDF无真实竞态/锁声明；F03无真实SwiftUI重入声明。源复核确定原生已有独立折展和字号用例不能拼接为同次通过。无新增 Swift 或原生正式验收；归档二阶段暂停，Duo优先。
+
 ## 更新 · 2026-12-29 15:36（UTC+8）
 
 [当前验收矩阵](DUO_273_READINESS_MATRIX.md)：真实源码新增两个独立最窄休眠修正：[A06 导入阅读普通外观](../../ci/a06-typed-appearance-current-draft/README.md) V3，14 精确输入、13+3正反、旧 helper、实际设置 UUID/权威页 guard 与保留写入/笔记/听书；[F05 失焦连续刷新](../../ci/f05-verified-reload-unavailable-draft/README.md)，11 输入、77编辑正反及8抽象分支，不静默转到另一来源。根两组独立 Python 实际通过，拒绝篡改源/已有 helper（A06）；不启用App。其他两线 A07/A09 与E02 14个实际 selector 稳定、F05/E02 Atlas 14个 selector 稳定，当前笔记候选正反无需重复；A06 与旧 E06 诊断第三锚明确冲突，需另审真实布局。保持 15:00 两项真实 Swift 结果，不重跑。无新增合格 Mac 或原生、Duo 优先、归档二阶段暂停。并发 owner 新增独立 EPUB receipt object 源草案，仅保留，未运行或修改。

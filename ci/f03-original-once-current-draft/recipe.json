@@ -1,0 +1,72 @@
+{
+  "base": "c8be607e673fbc88ff86a3e38fa8a1f1b1ac60ed",
+  "path": "DuoReader/PassageSearchView.swift",
+  "pins": {
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "ci/f03-query-byte-request-draft/recipe.json": "e89f08cc6e5537c5a843992f607e43eebb42728f",
+    "ci/f03-query-generation-v2-draft/delta.json": "7708257a677a70f25a0a738089eeaefb1275aa04",
+    "ci/f03-original-mismatch-admission-draft/admission.patch": "a345af184ac6c8d9bc671bbdf0518edbd7dd4747",
+    "ci/f03-explicit-original-scan-draft/recipe.json": "901b1da7090cf9a1aeb8991427752557d71e8b67",
+    "ci/f03-original-boundary-sticky-draft/recipe.json": "8a1e6a3e2fc1d87a864bc63a59adc8a0113d4b36"
+  },
+  "prior": [
+    "ci/f03-query-byte-request-draft/recipe.json",
+    "ci/f03-query-generation-v2-draft/delta.json",
+    "ci/f03-original-mismatch-admission-draft/admission.patch",
+    "ci/f03-explicit-original-scan-draft/recipe.json",
+    "ci/f03-original-boundary-sticky-draft/recipe.json"
+  ],
+  "priorStages": [
+    "e5f1297861150108e46379fb59f92656eff56ebd",
+    "9d82d413d41eecf51918c7a808ad6fc4296282d4",
+    "02b7d484a2d299c7f3f4d2c5c007aec9f315daf7",
+    "a848bbc83284709e68358c64b3e03c0f62e2250f",
+    "48a59cbe6ac15414af1602a97b4dd4cbf3f2c0a5"
+  ],
+  "edits": [
+    {
+      "before": "    @State private var completeBasis: Request?\n",
+      "after": "    @State private var completeBasis: Request?\n    @State private var startedOriginal: Request?\n",
+      "input": "48a59cbe6ac15414af1602a97b4dd4cbf3f2c0a5",
+      "output": "d3e7571b09175723da88d8a272d54c0041c5ec2e"
+    },
+    {
+      "before": "                            if completeBasis == request, completed == request, warning == nil {",
+      "after": "                            if completeBasis == request, completed == request, !waiting, warning == nil {",
+      "input": "d3e7571b09175723da88d8a272d54c0041c5ec2e",
+      "output": "0c5080a511b6aaaea3d3a1ccf6ea81da104171a8"
+    },
+    {
+      "before": "            guard !Task.isCancelled, self.request == request else { return }\n            let term",
+      "after": "            guard !Task.isCancelled, self.request == request else { return }\n            // A SwiftUI task may restart on appearance with the same id.\n            // One explicit original-check request is consumed only once.\n            if request.complete, completeBasis == request, startedOriginal == request {\n                if completed != request {\n                    matches = []\n                    warning = \"本次原件核对已中断。请按当前条件重新核对原件。\"\n                    waiting = false\n                    completed = request\n                }\n                return\n            }\n            let term",
+      "input": "0c5080a511b6aaaea3d3a1ccf6ea81da104171a8",
+      "output": "6750baad5201ea5f64292d293d3b4f726ad6608f"
+    },
+    {
+      "before": "            guard !request.complete || completeBasis == request else { return }\n            waiting = true",
+      "after": "            guard !request.complete || completeBasis == request else { return }\n            if request.complete {\n                startedOriginal = request\n                completed = nil\n            }\n            waiting = true",
+      "input": "6750baad5201ea5f64292d293d3b4f726ad6608f",
+      "output": "1e8e189bb1c1f7608f410a606c83f7f36f821439"
+    },
+    {
+      "before": "                guard self.request == request else { return }\n                let result:",
+      "after": "                guard self.request == request, !request.complete || completed != request else { return }\n                let result:",
+      "input": "1e8e189bb1c1f7608f410a606c83f7f36f821439",
+      "output": "52497bf005f697ab117d9c6a8bded8236cb1cce8"
+    },
+    {
+      "before": "                guard self.request == request else { return }\n                matches = rows",
+      "after": "                guard self.request == request, !request.complete || completed != request else { return }\n                matches = rows",
+      "input": "52497bf005f697ab117d9c6a8bded8236cb1cce8",
+      "output": "5557514d794fcbad1c7ebe88b7983c9feb1eae57"
+    },
+    {
+      "before": "                guard !Task.isCancelled, self.request == request else { return }\n                warning = request.complete",
+      "after": "                guard !Task.isCancelled, self.request == request, !request.complete || completed != request else { return }\n                warning = request.complete",
+      "input": "5557514d794fcbad1c7ebe88b7983c9feb1eae57",
+      "output": "7b02a78fe0c95a91c10680c1ceb686077af72cf6"
+    }
+  ],
+  "input": "48a59cbe6ac15414af1602a97b4dd4cbf3f2c0a5",
+  "output": "7b02a78fe0c95a91c10680c1ceb686077af72cf6"
+}

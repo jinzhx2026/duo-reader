@@ -6,6 +6,8 @@
 
 **15:30 补充（UTC+8）**：当前已通过 C25/F04 及之前实际 Swift 保持；无新增合格 Mac、无正在执行或排队的 Actions。独立排查发现 F05 第二次自动刷新会丢失不可用焦点状态、A06 普通导入阅读的外观源遗漏，源修正与真实验收分开。
 
+**16:00 云机更新（UTC+8）**：标准公有免费 [macOS 26](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52475336330) 和 [xcode-27](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52475415760) 均实际获机，独立第三次 [xcode-27 准入复查](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52475570640) 亦获机。前两次仅 OS/分配元数据，第三次公开手册确认受保护目录检查停在 GROUP_WRITE_HOLD；绿色只表示预检成功完成，不表示准入通过。均未执行 Xcode、App 或模拟器。不改变严格门槛或绕过；不是排队失败，也不证明长期容量。当前两库无执行/排队。固定 ShelfAtlasTests `8d2dc2af` 的独立翻页/展开/折回用例经公开源码复核分别在执行字号20→22的公共尾段之前返回，故不能拼接证明同一次字号与折展通过。原有真实姿态、完整句及连续原片等门槛保持独立。
+
 ## 1. 证据分级
 
 - **源准备**：精确当前候选、正反变换、源哈希和合成 Python/JS 守门。候选存放于 `ci/*-draft`，不等于已编进正式 App。
@@ -42,12 +44,13 @@
 | F04 成组引文语义 | [组释放](../../ci/f04-group-release-current-rebind-draft/)，[纯源 stage](../../ci/f04-decision-semantic-host-draft/STAGE_INPUTS.md) 实际 Python7 | 现有两个精确输出的实际纯 Swift 已通过，不重跑，不再造 stage；下一步当前双侧真实段落、确认/真实冲突/异常清除与持久记录 |
 | EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先核暖归架首完整句和原速片；另证实同一模拟器启动周期内 App 正常退出、以新 PID 启动，核对同一二进制、容器、原件和 index7。核对「最近阅读」标题后，从真实馆藏入口点开，全程无重导入或补滚；恢复标记必须来自新 PID，不得沿用旧标记。暖、冷原片分别核对首个完整可读句；字号另测。既有冷测试仍继承旧 signal 等待 ACK 文件存在，不具备新文档逐请求身份、单调发送或 ACK 内容校验；其标准未实现，不能宣称当前通过 |
 | E02/A08/B12 | [实际 Canvas→星图回原文](../../ci/e02-canvas-atlas-return-review-draft/README.md)，[样书保存准入](../../ci/a08-curated-source-current-rebind-draft/) | 保留 1pt 实际双击、同次笔记和字号/冷重开；先移到不同页再星图实际滚动到唯一来源，核完整原文/正确页；真实中文 IME 另验，无坐标替代 |
-| F03 全 worker | [原件只读](../../ci/f03-explicit-original-scan-draft/) 和 [原文边界/sticky](../../ci/f03-original-boundary-sticky-draft/) | 真实原件读取、字节合法可跳转、部分匹配/未完成不报零、取消换代、显式退出前不回索引；独立观察 SQLite/持有者/写入事件而非单凭摘要 |
+| F03 全 worker | [原件只读](../../ci/f03-explicit-original-scan-draft/) 和 [原文边界/sticky](../../ci/f03-original-boundary-sticky-draft/) | 真实原件读取、字节合法可跳转、部分匹配/未完成不报零、取消换代、显式退出前不回索引；独立观察 SQLite/持有者/写入事件而非单凭摘要。[同请求一次性原件授权](../../ci/f03-original-once-current-draft/README.md)修正同状态界面重入时不重复扫描，完成保留，未完成提示明确重核，不保留旧完成提示；实际导航生命周期仍待 |
 | A06 导入阅读外观 | [当前 typed 设置源重绑 V3](../../ci/a06-typed-appearance-current-draft/README.md)（旧全白/普通设置缺失，13+3精确修改，可逆、复用原 helper；真实 Python） | 正常阅读仅纸色/字号/亮度，真实同页打开与 scoped reset，普通全书布局及听书设置不串；两册不同原件/读取锚点、新 PID、动态字号及实际光学，旧 sheet callback 与新会话身份分开。未启用 |
-| E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出；A06 V3 同档源码改变真实滚动守门，旧 E06 三锚点现为 1/1/0，且旧 forbidden appearance/settings 现实际存在，不能直接组合，独立真实布局诊断需重绑 |
+| E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出；A06 V3 同档源码改变真实滚动守门，旧 E06 三锚点原为 1/1/0。[既有三 hook 源重绑](../../ci/e06-a06-hook-rebind-draft/README.md)保留实际 A06 guard，9 pins/42+13+3源正反/16控件数据根 Python 通过；未改或执行 helper/观测/接收。旧字段不支持设置 modal/真实遮挡、实际源范围，不作为新 A06 观测证据 |
 | F05 跨书主题 | [受控词表测试](../../ci/f05-controlled-topic-fixture-draft/) 和既有灯塔/河道实际 Files 方案 | 两本不同真实原件、已核整段/独立访问、唯一书身份和返回页/句，旧私人笔记不作引文；新合成源不能替代真实 Files。当前新增[失焦后连续刷新](../../ci/f05-verified-reload-unavailable-draft/README.md)精确单 hunk，失效焦点后保持不可用而非静默选择另一来源；初始与显式选择、有效精确恢复原样。实际 Swift/原件/UI 尚未执行 |
 | 文件接入 | [系统真实根](../../ci/share-matrix-root-readiness-draft/) 、[有序 save-root](../../ci/share-matrix-ready-receipt-draft/) 、[恰一 item/附件](../../ci/share-route-item-shape-draft/) | Share 和 OS Open 各自独立路线，真实系统可点根/文件、中途取消、精确 UTI 与原件字节、无重复导入、新进程真正重开。当前三格式为首冷端正例；二次冷保存、重复导入、取消/错型/多项拒绝另验，不能沿用 TXT 已有 persistence/span。旧 matrix runner 的 POST 仍锁原四路径，不能直接用于当前 typed + 单附件组合；须先审查精确当前依赖，保留旧 gate。产品显式已知后缀优先的合同与诊断 strict UTI 拒绝不是同一件事 |
 | D01/A05 最近书籍、返回书架 | [现有宽度与叠屏恢复候选](../../ci/d01-a05-library-integration-draft/README.md)可两序精确合并（当前 Library 后像 `cdac9735` → `76398c54`），无新增确定缺陷 | 普通机正常 Files 导入一册但先不打开，首/二层空历史四样书；真实依次开 4 样书+导入书，1–4 不补位、第五挤出、重复置顶、各 44pt 命中与无重叠，实际五键与新 PID 冷启；不调用旧测试的归档/恢复路径。随后 Duo 实际折展/换边/叠屏返回 |
+| PDF 正常入口原件 | [首次持久化访问二次校验](../../ci/pdf-initial-source-reverify-draft/README.md) 4输入、2既有+1新实际源正反，复用已有 reverify | 先真实原件/正常开书和初始读页，校验失败无写与可靠退出，A/B 原版/重排/独立字号、归架和新PID；不把二次读当文件锁或已观察竞态 |
 | 书架及阅读权威 | [整合冻结](../../ci/e01-final-available-dependency-draft/)，[阅读写入](../../ci/owned-text-writer-wrapper-draft/)，[只读旧记录](../../ci/owned-text-historical-preview-draft/) | 完整组合精确来源/依赖复核，正常健康恢复与合法旧冲突只读分离；读写票据、旧回调不写、真实原件和新 PID、PDF 主/侧车分别测 |
 | A07/A09 阅读方向和纸边 | [进度预览](../../ci/a07-progress-preview-draft/README.md)；[已有独立原生测试准备](../../ci/a07-progress-native-v2-depth-rebind-draft/README.md)；[真实尺寸准入](../../ci/a09-fixed-trail-actual-fit-draft/README.md) | 旧 Host/pure/compile 不代替真实普通机横竖屏同单页与 Duo 同双页换轴时取消未确认进度；同一真实页/访问记录、显式确认和真正冷启。当前 typed ReaderScreen `16d44ce2` 只有 spread 观察，A07 helper 未入当前组合；仅移除历史 RTL 上下文后可精确重建 `c201fd8e`，逆向恢复，不等于集成。[A07 当前精确重绑 V2](../../ci/a07-current-preview-rebind-draft/README.md) 与 [A09 当前最小组合](../../ci/a09-composed-current-draft/README.md) 已独立真实 Python 复验。A09 caption→fit→tail 等三种合法次序得到 `1db9bc86`，三个 fit→caption 排列在同一精确锚拒绝；Continuous tail 独立 `fbe6e8b9`、既有 helper `9290302b`，不启用。左页饰带按真实剩余宽高、动态字号、不同纸面纹理/折展测完整可见与隐藏，不从合成模型推断实际显示 |
 | 归档第二阶段 | 暂停 | 不随其他独立模块恢复或以相邻任务替代 |
@@ -68,6 +71,12 @@
 - A06 当前 typed 导入阅读器缺原有 appearance 入场（全白、只有系统动态字号）。V3 13+3 精确源码修改、14 pins、旧 helper 与四完整权威/笔记/听书区段原字节保持。源只新增 scoped 道具、当前 lease/progress/page UI 会话和 UUID 挂载回调身份，不加入新的持久化写入。根 Python 实际通过且拒旧 helper/篡改；E06旧诊断第三锚点冲突，不直接叠。实际 UI、冷启同页、设置持久化、光学独立。
 - F05 当前一次新的精确源修改只保留 verified reload 的既有 -1 不可用状态。11 pins、77 次原有/新增编辑正反与完整逆向、8抽象条件，根实际 Python；篡改源拒绝，另14个 E02 Atlas selector 出现数前后相同。实际正常进入、显式选择另一有效来源、真实原件失效与再次刷新仍待。
 - 当前独立笔记组实际精确复重建（CollectionStore4694569c、ReadingRecordde6001158、PersonalShelf65e168f5、ReadingNote9cb9e416、ReaderScreen16d44ce2、VerifiedAtlasNoteEditorfcc7cebb），现有 42/31 抽象控制保持，未发现新确定缺陷，不重复造候选。真实两句两主题旧私人笔记编辑不改变原有出处字节/元数据，显式删除只删该笔记、不同 PID、取消前后提交以及旧回调不关闭新编辑器另测。
+
+### 16:04 三个独立休眠源码收口（未启用）
+
+- E06：旧三 hook 第三与 A06 交互守门冲突。原样保留前两，第三 pre/post 只换 A06 actual guard。实际根 Python 9 pins、42+13+3 编辑正反、16 token 精确数量，篡改源拒绝。旧 helper 不覆盖设置/遮挡且可能在 modal 下触发，明确不支持这些证据；无新 helper/观测/接收/运行。
+- PDF：正常首次实际 PDFKit 页面/文字块检查后，原先缺少再次读取已核原件再提交阅读访问。复用旧 reverify、原始数据/摘要/current/取消及原 typed lease/ticket，失败释放 writer 保持真实错误页正常退出，并保留后续 mode/font/line 路径。4 pins、2 既有阶段+1 新 hunk 全逆向以及 5 抽象分支，根 Python 实际通过；不是原件互换竞态实测或锁。
+- F03：现有只读授权在同一 SwiftUI request 重挂时存在重复原件扫描、旧完成提示与等待并存。新同 request 一次性消耗；完成结果保留，已经消费未完成则显示中断并需新明确请求，晚旧结果拒绝，普通索引及原件/来源层不变。6 pins、5 原阶段+7 新编辑正反、6 抽象生命周期分支，根 Python通过，真实界面重入/取消未实跑。
 
 ## 4. 合格原生环境出现后的优先链（不是执行授权或派发）
 

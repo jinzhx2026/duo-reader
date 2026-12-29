@@ -1,0 +1,107 @@
+{
+  "base": "c8be607e673fbc88ff86a3e38fa8a1f1b1ac60ed",
+  "pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/e06-r1-typed-passive-layout-draft/recipe.json": "8830e75cc6eba71114320537ee2c742a796c9b69",
+    "ci/a06-typed-appearance-current-draft/recipe.json": "b2f3c89191f7ead07fa7d113d8ebf2bed13188b8"
+  },
+  "source": "DuoReader/PersonalShelf.swift",
+  "old_recipe": "ci/e06-r1-typed-passive-layout-draft/recipe.json",
+  "appearance_recipe": "ci/a06-typed-appearance-current-draft/recipe.json",
+  "selected": "ab5f8621a9b7df6476b93b78f6b737677c618dbf",
+  "oldCounts": [
+    1,
+    1,
+    0
+  ],
+  "oldPhase": "if phase == .interacting { requestedParagraph = nil }",
+  "currentPhase": "if phase == .interacting && !showReadingSettings && settingsAnchor == nil { requestedParagraph = nil }",
+  "stageHashes": [
+    [
+      "ab5f8621a9b7df6476b93b78f6b737677c618dbf",
+      "9e8f9df90058ede4367e61ee139dd8270998f82c"
+    ],
+    [
+      "9e8f9df90058ede4367e61ee139dd8270998f82c",
+      "dbd7580a3a8627da63a05b625f87e0e8f14e02a9"
+    ],
+    [
+      "dbd7580a3a8627da63a05b625f87e0e8f14e02a9",
+      "37547053826e3a2cc7f145aa03e7f6f9e3ef67c0"
+    ]
+  ],
+  "output": "37547053826e3a2cc7f145aa03e7f6f9e3ef67c0",
+  "checks": [
+    [
+      "let renderedLease = readingLease",
+      1
+    ],
+    [
+      "let renderedProgress = readingProgress",
+      1
+    ],
+    [
+      "let renderedLamp = lampOpening",
+      1
+    ],
+    [
+      "let renderedNoteID = noteHost.active?.id",
+      1
+    ],
+    [
+      "if phase == .interacting && !showReadingSettings && settingsAnchor == nil { requestedParagraph = nil }",
+      1
+    ],
+    [
+      ".scrollDisabled(noteHost.blocksReader || showReadingSettings || settingsAnchor != nil)",
+      1
+    ],
+    [
+      "keep(i, lease: renderedLease, expected: renderedProgress)",
+      1
+    ],
+    [
+      "noteHost.begin(lease: renderedLease, progress: renderedProgress, index: i)",
+      1
+    ],
+    [
+      "Button { closeBook(lease: renderedLease, expected: renderedProgress) }",
+      1
+    ],
+    [
+      ".onDisappear { finishReadingSettings(presented.id) }",
+      1
+    ],
+    [
+      "anchor.id == id",
+      1
+    ],
+    [
+      "readingProgress == anchor.progress, readerScene == .active",
+      1
+    ],
+    [
+      "!showReadingSettings, settingsAnchor == nil",
+      5
+    ],
+    [
+      "BookPaper(tone: deskPaper)",
+      1
+    ],
+    [
+      "appearance.scaled(heading == 1 ? headingEm : paragraphEm)",
+      1
+    ],
+    [
+      "ReaderServiceDesk(start: .page, readingScope: .ownedText)",
+      1
+    ]
+  ],
+  "helperUnchanged": "bfd3a0b9df076f171dc5557104ba6989167b8970"
+}
