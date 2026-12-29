@@ -1,0 +1,60 @@
+diff --git a/ci/d02-hall-book-result-ui-draft/D02HallBookResultUITests.swift b/ci/d02-hall-book-result-ui-draft/D02HallBookResultUITests.swift
+--- a/ci/d02-hall-book-result-ui-draft/D02HallBookResultUITests.swift
++++ b/ci/d02-hall-book-result-ui-draft/D02HallBookResultUITests.swift
+@@ -154,12 +154,46 @@
+-            let deadline = Date().addingTimeInterval(12)
+-            while (app.frame.size == cover) != (angle == 0) && Date() < deadline {
+-                Thread.sleep(forTimeInterval: 0.2)
+-            }
+-            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+-            XCTAssertEqual(app.frame.size == cover, angle == 0)
+-            XCTAssertEqual(min(app.frame.width, app.frame.height) > 550, angle != 0)
+-            try verifyTopSelection()
+-            try reopenAndClose(9)
+-            try verifyTopSelection()
++            try awaitStableHall()
++            try verifyTopSelection()
++            try reopenAndClose(9)
++            try awaitStableHall()
++            try verifyTopSelection()
++
++            // Stable usable Hall at a commanded native angle only.
++            // An unchanged inner layout does not distinguish 90 from 180.
++            func awaitStableHall() throws {
++                let clock = ContinuousClock()
++                let deadline = clock.now + .seconds(12)
++                var since: ContinuousClock.Instant?
++                var last: ContinuousClock.Instant?
++                var samples = 0
++                while clock.now < deadline {
++                    let actualAngle = hinge.angle
++                    let frame = app.frame.size
++                    let usable = levels.exists && levels.isEnabled && levels.isHittable
++                    let now = clock.now
++                    guard now < deadline else { break }
++                    let admitted = actualAngle.isFinite && abs(actualAngle - angle) <= 0.05 &&
++                        frame.width.isFinite && frame.height.isFinite &&
++                        min(frame.width, frame.height) > 0 &&
++                        (angle == 0 ? frame == cover : min(frame.width, frame.height) > 550) &&
++                        usable
++                    if admitted {
++                        if let previous = last, previous.duration(to: now) > .milliseconds(400) {
++                            since = nil
++                            samples = 0
++                        }
++                        if since == nil { since = now }
++                        last = now
++                        samples += 1
++                        if let start = since, samples >= 4,
++                           start.duration(to: now) >= .milliseconds(600) { return }
++                    } else {
++                        since = nil
++                        last = nil
++                        samples = 0
++                    }
++                    Thread.sleep(forTimeInterval: 0.1)
++                }
++                _ = try XCTUnwrap(nil as Bool?, "Native angle and Hall control did not stabilize")
++            }
+         }
+         try downAndWholeFloorHeader()
