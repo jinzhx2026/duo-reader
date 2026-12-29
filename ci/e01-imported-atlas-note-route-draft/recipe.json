@@ -1,0 +1,18 @@
+{
+  "stock": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+  "post": "338f04d7cf6f3f8e650d7276cc6bd813a5a2bb2b",
+  "fixtures": {
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb"
+  },
+  "replacement": [
+    "            if evidence == nil {\n                Button {\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,\n                                    subject: hit.annotation?.subject ?? term)\n                } label: {\n                    Label(hit.note.isEmpty ? \"写笔记\" : \"编辑笔记\", systemImage: \"square.and.pencil\")",
+    "            if evidence == nil {\n                let owned = hit.address.book.hasPrefix(\"owned.\")\n                let noteTitle = owned\n                    ? ((!hit.note.isEmpty || hit.important) ? \"去阅读页编辑笔记\" : \"去阅读页写笔记\")\n                    : (hit.note.isEmpty ? \"写笔记\" : \"编辑笔记\")\n                Button {\n                    if owned {\n                        open(ReadingDestination(address: hit.address, quote: quote))\n                        return\n                    }\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,\n                                    subject: hit.annotation?.subject ?? term)\n                } label: {\n                    Label(noteTitle, systemImage: \"square.and.pencil\")"
+  ]
+}
