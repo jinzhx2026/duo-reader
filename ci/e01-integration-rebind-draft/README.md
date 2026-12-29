@@ -1,0 +1,35 @@
+# E01/PDF dormant dependency closure audit — 68bdbb238ff241862be4863094f9c5846e6d5a76
+
+This source-only baseline includes the three published historical text, strict Atlas and direct note-owner stages. It supersedes the pre-stage manifest at 61747d4. It does not yet include any parallel current-wake candidate for grouped citation, opening preview or shelf display. Do not apply or activate it, alter targets, build, sign or run a simulator.
+
+## Executed verification
+Fetched exact public bytes from the formal ref, rehashed 113 unique Git blob pins (all 72 recursive application Swift files plus donor/recipe/context files), each matched the pinned bytes. Replayed 35 exact unique-anchor steps across 13 source/donor paths, every intermediate SHA, step inverse and full inverse. Independently replayed 7 additional forward/inverse steps in two alternate orders, confirmed exact byte-equal final images. The actual harness ran in V8 with its own UTF-8 Git blob SHA-1 implementation. Python reproducer authored, not executed here. No compiler or Swift/Foundation, storage, UI, file-race, Apple hardware or result claims.
+
+`python3 verify.py manifest.json <frozen-root>` (read-only, no emitted sources). Freeze on this exact baseline; future source candidate inputs require rebind/revalidation.
+
+## Exact final outputs
+- `DuoReader/CollectionStore.swift` → same target: `5fa464f1dc6e6d497cbf4049d52fc17a74abbde8`.
+- `DuoReader/AtlasBookDirectory.swift` → same target: `de3c2315ba3874899ec6fe338d0e40252dd5853a`.
+- `DuoReader/KnowledgeMap.swift` → same target: `1c5ac213906a6361328b40e07a722665d2138ac1`.
+- `DuoReader/AtlasTopicCheck.swift` → same target: `64379eb9fbd1ff5385f0d7f15add432b846b17a3`.
+- `DuoReader/ReadingRecord.swift` → same target: `de6001158fc53a3df21c48c02a679da86b7518d9`.
+- `DuoReader/ReadingNote.swift` → same target: `881e61efee01d232ee11282cdc20bd29d448bab2`.
+- `DuoReader/LibraryView.swift` → same target: `4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb`.
+- `DuoReader/PDFVolume.swift` → same target: `9c60f1a69a52fca66435176a4aa23fc50597a484`.
+- `DuoReader/PersonalShelf.swift` → same target: `50a2f24e5bcb36b69dce25c3df6127db012baab4`.
+- `DuoReader/StarAtlas.swift` → same target: `1efbdf8bcb70c7df80abf907c7438f31bcbb0e81`.
+- `ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift` → `DuoReader/StrictReadingRecordJSON.swift`: `fd27fa191b0fd95e23f764c434a1985371e16811`.
+- `ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift` → `DuoReader/VerifiedAtlasNoteEditor.swift`: `1498e639d1e762754693e6ed4db5bac17f0f7f81`.
+- `ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift` → witness only; do not add as target: `001de3d13df360874ae861d685542beae3c542c6`.
+
+The CollectionStore exact rebind retains both shared PDF and text invalidation lines. Historical isolated Store c8bd1c62 is NOT the combined result; both complete orders output 5fa464f1. Alternate runs reader-note then historical before coordinator/PDF lexical/actual caller from shared text wrapper; standard sequence coordinator/PDF lexical/reader-note/PDF actual/historical. The alternates' exact intermediate pins are in manifest. StarAtlas strict then direct and direct then strict both yield 1efbdf8b; both inverses restore the same prior eb0fa5c8. No overlapping patch normalization or fuzzy anchors.
+
+Target census: project.yml 47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94 app sources Config/Inbox.swift and DuoReader (excluding library.jpg); BookShare only Share and Config/Inbox.swift; UITest only its folder. Exactly 72 existing app Swift paths; helper/editor do not exist under DuoReader or in current target. Eventual authorized integration requires two exact new source files in DuoReader, StrictReadingRecordJSON fd27fa19 and VerifiedAtlasNoteEditor 1498e639, no second standalone ImportedRecordAuthority declaration (already inline in CollectionStore). Generated target membership and type checking not verified. Main app source replacements 10 existing, 2 future additions, one witness-only donor; the manifest never writes these.
+
+## Current caller census; precise remaining scope
+- Reconstructed VolumeText and PDFVolume no direct raw ReadingRecord.load/save, no direct UserDefaults sidecar mutation. CollectionStore owns strict primary/sidecar commit, coordinated invalidation and permanent purge. Simulator-only `preparePassageEPUB` direct seeding remains an explicit fixture, not an actual reader writer. Sample ReaderScreen writes remain behind ShelfView stock L108–129 owned dispatch; sample and lab routes not changed.
+- LibraryView composed L852–859 sample-only old note callback checks !owned-prefix. L892–895 visitAtlas raw load sampleBooks only. StarAtlas L320–330 old draft guard rejects imported rows and old editor save is sample-only. Direct owner retains session/ticket and fresh snapshot gating, but not an observed UI interaction.
+- Actual imported AtlasTopicCheck legacy fallback L109–122 still contains tolerant ReadingRecord.load note equality; however composed StarAtlas checkedTopic L411–420 only calls it for owned hits when verifiedReadReady and verifiedSnapshot nonnil. No other application call to AtlasTopicCheck in 72-source census. It is a residual reusable fallback to remove or explicitly guard before release, **not an observed reachable owned bypass in the composed route**. Do not conflate stock vs staged sources. No new writer bypass established by this census.
+- The active grouped citation sheet remains an actual independent path in the reconstructed StarAtlas L305–306, calling CitationBrowser and permissive CitationReview.review; assigned separately. Strict AtlasBookDirectory/CheckedBook paths now use exact strict current Data and source checks; selecting a displayed real row reopens CheckedBook. Actual after-await external file races and mounted UI updating remain distinct from source replay.
+- The active stock OpenBookView L222–237 still picks raw .paragraph/default/clamp for visual preview; assigned independent read-only opening resolver. Reconstructed Library refreshShelf L878–884 uses permissive load for owned display; separate current agent. Do not misstate old/conflicting history as authoritative current or unopened. No new blocker beyond these three already assigned readers was established in actual caller census.
+- Native acceptance still requires trusted authorized combined target compile; real legacy read-only valid independent positions/notes, no byte rewrite; same-book coherent preview/reader line and neutral conflict previews under fresh source/member and session; exact raw record/sidecar before/after distinct-PID cold restart; direct Atlas actual save/delete/cancel/uncertain recovery/reopen and paired citation source; PDF real notifications/line position and dual book; preserved sample flow/quiet read, Duo actual outer/inner and physical motion separately. Swift syntax/ABI, UIKit/SwiftUI timing, resource latency, real UserDefaults semantics, process destruction and source mutation during await are not established. No cloud/native/signing action by this audit.

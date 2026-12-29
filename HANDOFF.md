@@ -1,5 +1,18 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:05 CST · 成组引文、真实开书预览及依赖重绑（未启用）
+
+并发交接：`7e2b379` 仅更新 [Duo 原生验收手册](docs/testing/DUO_273_TEST_RUNBOOK.md)；新边界检查保留，依赖基线仍冻结68bdbb2含旧手册 pin，当前应用/候选源码 pin 未变。
+
+冻结 `68bdbb2` 精确公开源码，四路并行，全部根 Python 复跑：
+
+- `ci/e01-strict-citation-group-draft/`：实际 CitationReview.review / CitationBrowser 以前独立宽松解码且未要求 visit/dwell，读取决策文件异常还可能发布旧对；候选使用严格 AtlasSourceCheck 真实已准入整段，原件、精确 missing/wrong-type/Data、成员/bin/代次跨异步核对，最终贡献者后台原件再哈希/解析及逐字段UTF8配对；页面/scene/任务代次检查，新鲜引文结果方能显示或操作，决策读取失败只保留独立已验证内容并禁操作，原 checkedDecision 写前仍重新核对。样书及纯 proposals/eligibility 不改，私人记录不成来源。CitationReview a735ed13、CitationBrowser 248d3e02；13 pins/正反，57源码+57破坏变体=114，Swift、独立夹具目标依赖、实际性能/真实原件/导航与冷启待验。
+- `ci/owned-opening-preview-draft/`：CollectionStore 共用严格 read-only primary/sidecar 分类，实际后台重哈希、live member/revision、原件属于身份复核，不创建 lease/ticket/epoch 或写记录；正常一致状态保留同段/健康书签，真正缺键 fresh；合法旧分歧、malformed、sourceMismatch、unavailable 分开，不猜历史页。Library 独立 flying UUID 与请求/目标，只有当前成功的临时副本有核验预览；真实 reader 仍独立复核。中性开书不显示原文内页/丝带，明确引用跳转仍由实际 reader 验；样书及实验保留，PDF 中性封面不改实际 PDF reader，须专门验过场。精确 Store `337811c8c233c879b447668dafd68bf5c84c5511`、Library b9bca0bc、A06/B10 Shelf d6b5cc99、DuoReaderApp9db00cf5；28 pins/前序+4正反，27源码+16禁止路径=43，无 Swift/视觉/存储实测。
+- `ci/owned-shelf-display-admission-gate/`：8 pins/前序两级正反与32项实际源码观察。确认 Shelf3DView/ShelfVolume map 缺失 default .unopened、mark.rawValue 驱动丝带数，故简单过滤或新 enum 数值会误导或影响正常书签；不启用不完整 substitute。下一步有明确“中性/待核对”视觉及AX（不是未阅读），bounded单书按当前选择或可见请求复用只读 resolver，真实一致读位置保留；历史不伪造数字，PDF独立；详情见 gate。无新产品代码，仍 release blocker。
+- `ci/e01-integration-rebind-draft/`：含上一轮三项 source 的 exact 依赖基线，实际独立 V8 与根 Python 113 blob、35正反+7替代顺序等价，全部72应用Swift路径已 pin。10现有app替换、两待添加严格 helper/editor、authority 只 inline 不重复。本轮成组引用和开书新 post 未包含；先前109/28基线也已根运行 Python。实际调用审计未发现其他已证可达 owned 写绕路；AtlasTopicCheck 可复用旧 fallback 在 composed verified owner 目前不达，要明确守卫/删除前再复核。全套未启用，需最终集成依赖再冻结和可信编译。
+
+实际两源码候选157项（114+43），另32源码审计，以及113 blob/35+7精确依赖重放通过；无 Swift 或真实模拟器验证。两库无新可用免费 Mac、Duo 校正后自然开书和原速证据仍未执行，不盲重发。main、正式签名/取证不变。
+
 ## 2026-12-29 10:41 CST · 合法历史阅读、严格星图读取、直接编辑及整合审计（未启用）
 
 冻结 61747d4 公开源码；此后 ef61007 仅独立测试文档增补，根核对全部110个不同上下文 pin 未变。四路独立工作：

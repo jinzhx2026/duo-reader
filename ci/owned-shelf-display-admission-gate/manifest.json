@@ -1,0 +1,150 @@
+{
+  "base": "68bdbb238ff241862be4863094f9c5846e6d5a76",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3"
+  },
+  "library_prior": "4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb",
+  "library_stages": [
+    {
+      "recipe": "ci/e01-verified-atlas-read-owner-draft/recipe.json",
+      "post": "342e26717246cfd1dd83b05c89301c309ccfb007"
+    },
+    {
+      "recipe": "ci/e01-direct-atlas-note-owner-draft/recipe.json",
+      "post": "4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb"
+    }
+  ],
+  "controls": [
+    [
+      "library",
+      "@State private var records: [String: ReadingRecord] = [:]"
+    ],
+    [
+      "library",
+      "history = PersonalShelf.decode(shelfData).recent\n                refreshShelf()"
+    ],
+    [
+      "library",
+      ".onChange(of: collection.revision) { refreshShelf() }"
+    ],
+    [
+      "library",
+      "if wasReading && !reading { refreshShelf() }"
+    ],
+    [
+      "library",
+      "records: records, open: { book in"
+    ],
+    [
+      "library",
+      "next[key] = ReadingRecord.load(key: key, count: book.owned == nil ? book.pages.count : Int.max, store: .standard)"
+    ],
+    [
+      "library",
+      "record.shelfBookmark(count: record.paragraphCount ?? book.pages.count)"
+    ],
+    [
+      "library",
+      "let record = records[book.storageKey] ?? ReadingRecord()"
+    ],
+    [
+      "library",
+      "Label(record.paragraphCount == nil ? \"读至第 \\(record.page + 1) 页\" : \"读至第 \\(record.page + 1) 段\""
+    ],
+    [
+      "library",
+      "Label(\"笔记 \\(record.notes.count)\", systemImage: \"pencil\")"
+    ],
+    [
+      "library",
+      "Label(\"重点 \\(record.importantNotes.count)\", systemImage: \"star.fill\")"
+    ],
+    [
+      "library",
+      ".accessibilityIdentifier(\"volume-\\(index)\")\n                        .accessibilityLabel(book.title)"
+    ],
+    [
+      "reader",
+      "guard let data = store.data(forKey: key),"
+    ],
+    [
+      "reader",
+      "else { return Self() }"
+    ],
+    [
+      "reader",
+      "record.page = min(max(0, record.page), max(0, count - 1))"
+    ],
+    [
+      "reader",
+      "enum ShelfMark: Int { case unopened, visited, annotated, starred }"
+    ],
+    [
+      "reader",
+      "static let unopened = ShelfBookmark(mark: .unopened, position: 0)"
+    ],
+    [
+      "reader",
+      "let index = min(max(0, page), count - 1)"
+    ],
+    [
+      "personal",
+      "if selecting { selectionRow(book) } else { ownedRow(book) }"
+    ],
+    [
+      "personal",
+      "if !selecting && !books.isEmpty && (filter != .all || (groupID.isEmpty && search.isEmpty))"
+    ],
+    [
+      "personal",
+      "let record = records[key] ?? ReadingRecord()"
+    ],
+    [
+      "personal",
+      "Text(record.seen.isEmpty ? \"未翻阅\""
+    ],
+    [
+      "store",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey + \".paragraph\")"
+    ],
+    [
+      "store",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey + \".pdf-v1\")"
+    ],
+    [
+      "store",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey)"
+    ],
+    [
+      "scene",
+      "ShelfVolume.updateRibbons(volume, mark: marks[selected.storageKey] ?? .unopened)"
+    ],
+    [
+      "scene",
+      "ShelfVolume.reshelve(in: archive, marks: marks)"
+    ],
+    [
+      "volume",
+      "updateRibbons(book, mark: marks[book.name] ?? .unopened)"
+    ],
+    [
+      "volume",
+      "let count = mark.mark.rawValue"
+    ],
+    [
+      "volume",
+      "tab.isEnabled = i < count"
+    ],
+    [
+      "volume",
+      "let mark = marks[probeKey]"
+    ]
+  ]
+}
