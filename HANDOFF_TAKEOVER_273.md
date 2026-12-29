@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 09:45（UTC+8）
+
+- **以本检查点和 [最新开发交接](HANDOFF.md) 为准。** 新增四个冻结 afad66d 的休眠 Swift/工具包：`ci/owned-text-writer-wrapper-draft/`、`ci/e01-verified-atlas-note-coordinator-draft/`、`ci/pdf-anchor-lexical-admission-draft/`、`ci/e01-verified-atlas-note-editor-lifetime-draft/`。实际本地 Python/Node 701项正负及合成/不变量检查通过，精确重绑组合输出 CollectionStore `ba679c0a2ac3eef6ef2fb1e738f1facaccd4cfd4`，未应用或编译。依赖与验收见各 README：整套 writer 必须全部收口（尤其旧阅读笔记、PDF 调用点、StarAtlas/K2 及实际 UI owner），有效旧数据只读核对/明确恢复策略，不能仅开启某一路。此前 A09 真实尺寸适配仍独立候选。
+- **Duo 原生当前没有新执行。** 公开独立权限预检两次未获机；最近 52421418474 runner0 零步骤。纸面保留真实 27.3 Duo 启动及 test-package 编译，校正后无真实开书执行/原片。当前两库无排队或执行；不盲重发。独立预检不是项目验收，正式签名/取证政策、main 均不改。下一步：只在合格授权且可核对原始证据路径成立时做实际原生，否则先完成可逆的剩余 writer 接入准备，单独核对 Swift 纯 fixture、旧记录及读取/保存/删除、不同PID冷启；严禁把离线当产品通过。
+
 ## 当前接手检查点 · 2026-12-29 08:35（UTC+8）
 
 - **导入星图直接保存长期协议双代理复核。** [完整核验原段投影＋显式笔记事务纯模型](ci/e01-verified-atlas-note-contract-draft/README.md) 冻结九份源码，保留现有 visited/dwell/完整UTF8/revision资格；私有失效笔记不覆盖有效原段，双阶段内部编辑凭据、精确原始Data对照、新鲜来源再次核验、单次显式保存或确认删除、只改变注释不写访问进度。实际38/38合成控制和17/17源码事实通过。不是 Swift 实现或实际原子事务；同字节ABA、跨 writer/外部文件及冷启耐久仍须真实工程与原生，不取消上一轮临时保护。

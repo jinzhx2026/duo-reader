@@ -1,0 +1,271 @@
+{
+  "base_commit": "afad66d22a568a67947a7e8d8e61f9b677cfb795",
+  "context_pins": {
+    "ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift": "0ef1298db55b8e5f19a2617653898a981206ec6d",
+    "ci/e01-verified-atlas-note-ui-draft/README.md": "ad4ad810c31688d145575852e8869e60a56f899b",
+    "ci/e01-verified-atlas-note-ui-draft/verify.mjs": "3c0ecad2a85d3481a85adc54e58c97b7070f502e",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/CitationBrowser.swift": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "ci/e01-verified-atlas-note-contract-draft/README.md": "bbb6affbdd8919159ee4dd040c7b6549331ddbb5",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882"
+  },
+  "file": "ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift",
+  "input_sha": "0ef1298db55b8e5f19a2617653898a981206ec6d",
+  "output_sha": "1498e639d1e762754693e6ed4db5bac17f0f7f81",
+  "edits": [
+    {
+      "before": "import SwiftUI\n\n/// Dormant presentation contract for the direct VERIFIED imported-note editor.\n/// Its caller must hold the opaque source/record ticket; displayed strings are\n/// never sent back as proof. No existing ReadingNote or caller is changed.\n@MainActor\nstruct VerifiedAtlasNoteEditor: View {\n    enum Intent: Equatable {\n        case save(text: String, important: Bool)\n        case delete\n    }\n\n    enum Rejection: Equatable {\n        case unavailable\n        case conflict\n        case persistence\n    }\n\n    enum Outcome: Equatable {\n        // The mutation committed AND the authoritative bundle was reloaded.\n        // This must also be returned if cancellation arrived after commit.\n        case committed\n        // The store guarantees no mutation occurred for this submission.\n        case cancelledBeforeCommit\n        // Rejection guarantees no write; uncertain persistence uses reconciliationRequired.\n        case rejected(Rejection)\n        // The write may have occurred; never describe this as no change.\n        // Caller must reload authoritative state before accepting a new write.\n        case reconciliationRequired\n    }\n\n    typealias Submit = @MainActor (Intent) async -> Outcome\n\n    let bookTitle: String\n    let paragraph: Int\n    let fullRow: String\n    let subject: String?\n    let existing: Bool\n    let submit: Submit\n    let onClose: (() -> Void)?\n\n    @State private var text: String\n    @State private var important: Bool\n    @State private var confirmRemoval = false\n    @State private var confirmDiscard = false\n    @State private var pending: Task<Void, Never>?\n    @State private var cancellationRequested = false\n    @State private var message: String?\n    @State private var requiresRevalidation = false\n    @State private var visible = false\n    @Environment(\\.dismiss) private var dismiss\n\n    init(bookTitle: String, paragraph: Int, fullRow: String, subject: String?,\n         initial: ReadingAnnotation?,\n         onClose: (() -> Void)? = nil, submit: @escaping Submit) {\n        self.bookTitle = bookTitle\n        self.paragraph = paragraph\n        self.fullRow = fullRow\n        self.subject = subject\n        self.existing = initial != nil\n        self.onClose = onClose\n        self.submit = submit\n        _text = State(initialValue: initial?.text ?? \"\")\n        _important = State(initialValue: initial?.important ?? false)\n    }\n\n    private var canWrite: Bool { pending == nil && !requiresRevalidation }\n    private var validSave: Bool {\n        important || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty\n    }\n\n    private func finish() {\n        if let onClose { onClose() } else { dismiss() }\n    }\n\n    private func cancelOrLeave() {\n        if let pending {\n            guard !cancellationRequested else { return }\n            cancellationRequested = true\n            pending.cancel()\n        } else if requiresRevalidation {\n            confirmDiscard = true\n        } else {\n            finish()\n        }\n    }\n\n    private func start(_ intent: Intent) {\n        guard visible, canWrite else { return }\n        switch intent {\n        case .save(let draft, let starred):\n            guard starred || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }\n        case .delete:\n            guard existing else { return }\n        }\n        message = nil\n        cancellationRequested = false\n        pending = Task { @MainActor in\n            let outcome = await submit(intent)\n            // Do not use Task.isCancelled as an outcome: a post-commit\n            // cancellation must not turn a committed mutation into a failure.\n            pending = nil\n            cancellationRequested = false\n            switch outcome {\n            case .committed:\n                if visible { finish() }\n            case .cancelledBeforeCommit:\n                // The same ticket is never resubmitted, even after cancellation.\n                requiresRevalidation = true\n                message = \"本次操作在写入前取消。草稿保留；请先重新核对原件再编辑。\"\n            case .rejected(let reason):\n                requiresRevalidation = true\n                switch reason {\n                case .unavailable:\n                    message = \"原件或出处已不可核对。草稿保留，尚未写入。\"\n                case .conflict:\n                    message = \"笔记或书籍已变动。草稿保留，尚未写入。\"\n                case .persistence:\n                    message = \"无法保存本机记录。草稿保留，尚未写入。\"\n                }\n            case .reconciliationRequired:\n                requiresRevalidation = true\n                message = \"写入结果待核对。草稿保留，请重新打开后查看实际记录。\"\n            }\n        }\n    }\n\n",
+      "after": "import SwiftUI\n\n/// Dormant presentation contract for the direct VERIFIED imported-note editor.\n/// One caller-owned Presentation per opaque ticket. No existing caller is changed.\n@MainActor\nstruct VerifiedAtlasNoteEditor: View {\n    enum Intent: Equatable {\n        case save(text: String, important: Bool)\n        case delete\n    }\n\n    enum Rejection: Equatable {\n        case unavailable\n        case conflict\n        case persistence\n    }\n\n    enum Outcome: Equatable {\n        // The mutation committed AND the authoritative bundle was reloaded.\n        // This must also be returned if cancellation arrived after commit.\n        case committed\n        // The store guarantees no mutation occurred for this submission.\n        case cancelledBeforeCommit\n        // Rejection guarantees no write; uncertain persistence uses reconciliationRequired.\n        case rejected(Rejection)\n        // The write may have occurred; never describe this as no change.\n        // Caller must reload authoritative state before accepting a new write.\n        case reconciliationRequired\n    }\n\n    typealias Submit = @MainActor (Intent) async -> Outcome\n    enum RetirementStatus: Equatable {\n        case unusedTicket\n        case awaitingOutcome\n        case settled(Outcome)\n    }\n\n    typealias Retirement = @MainActor (UUID, RetirementStatus) -> Void\n    typealias Settlement = @MainActor (UUID, Outcome) -> Void\n    typealias Close = @MainActor (UUID) -> Void\n\n    /// The owner creates this exactly once for a fresh ticket, mounts with its\n    /// unique id, and retains it across disappearance until settlement and any\n    /// draft recovery. Reappearance never revives the original ticket.\n    @MainActor\n    final class Presentation: ObservableObject {\n        let id = UUID()\n        let bookTitle: String\n        let paragraph: Int\n        let fullRow: String\n        let subject: String?\n        let existing: Bool\n        private let submit: Submit\n        private let onRetired: Retirement\n        private let onSettled: Settlement\n        private let onClose: Close\n\n        @Published private(set) var text: String\n        @Published private(set) var important: Bool\n        @Published private(set) var confirmRemoval = false\n        @Published private(set) var confirmDiscard = false\n        @Published private var pending: Task<Void, Never>?\n        @Published private(set) var cancellationRequested = false\n        @Published private(set) var message: String?\n        @Published private(set) var requiresRevalidation = false\n        @Published private(set) var appearanceID: UUID?\n        @Published private(set) var outcome: Outcome?\n        // Latches change before publishing UI state, including synchronous\n        // observers of @Published willSet. Never reset these ticket latches.\n        private var submitted = false\n        private var retired = false\n        private var closeRequested = false\n        private var cancellationSent = false\n        private var publishing = false\n\n        init(bookTitle: String, paragraph: Int, fullRow: String, subject: String?,\n             initial: ReadingAnnotation?,\n             onRetired: @escaping Retirement, onSettled: @escaping Settlement,\n             onClose: @escaping Close,\n             submit: @escaping Submit) {\n            self.bookTitle = bookTitle\n            self.paragraph = paragraph\n            self.fullRow = fullRow\n            self.subject = subject\n            self.existing = initial != nil\n            self.text = initial?.text ?? \"\"\n            self.important = initial?.important ?? false\n            self.onRetired = onRetired\n            self.onSettled = onSettled\n            self.onClose = onClose\n            self.submit = submit\n        }\n\n        var isPending: Bool { pending != nil }\n        var canWrite: Bool {\n            appearanceID != nil && !retired && !closeRequested && !publishing &&\n                !submitted && !requiresRevalidation && pending == nil\n        }\n        var validSave: Bool {\n            important || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty\n        }\n        // Retain a failed draft for copying; no write is possible after retirement.\n        var canEditText: Bool {\n            appearanceID != nil && !closeRequested && !publishing && pending == nil && outcome != .committed\n        }\n        var blocksInteractiveDismiss: Bool {\n            pending != nil || requiresRevalidation\n        }\n\n        private func matchesAppearance(_ appearance: UUID?) -> Bool {\n            guard let appearance else { return false }\n            return appearanceID == appearance && !closeRequested && !publishing\n        }\n\n        func appear() {\n            guard appearanceID == nil, !closeRequested else { return }\n            appearanceID = UUID()\n            if retired && message == nil && pending == nil {\n                message = \"此编辑已退出。草稿保留；请重新核对原件再编辑。\"\n            }\n        }\n\n        private var retirementStatus: RetirementStatus {\n            if let outcome { return .settled(outcome) }\n            return submitted ? .awaitingOutcome : .unusedTicket\n        }\n\n        private func requestCancellation() {\n            guard let pending, !cancellationSent else { return }\n            cancellationSent = true\n            cancellationRequested = true\n            pending.cancel()\n        }\n\n        func disappear() {\n            let firstRetirement = !retired\n            retired = true\n            appearanceID = nil\n            requiresRevalidation = true\n            confirmRemoval = false\n            confirmDiscard = false\n            requestCancellation()\n            if firstRetirement { onRetired(id, retirementStatus) }\n        }\n\n        func editText(_ value: String, from appearance: UUID?) {\n            guard matchesAppearance(appearance), canEditText else { return }\n            text = String(value.prefix(800))\n        }\n\n        func togglePriority(from appearance: UUID?) {\n            guard matchesAppearance(appearance), canWrite else { return }\n            important.toggle()\n        }\n\n        func requestRemoval(from appearance: UUID?) {\n            guard matchesAppearance(appearance), canWrite, existing else { return }\n            confirmRemoval = true\n        }\n\n        func dismissRemoval(from appearance: UUID?) {\n            guard matchesAppearance(appearance) else { return }\n            confirmRemoval = false\n        }\n\n        func dismissDiscard(from appearance: UUID?) {\n            guard matchesAppearance(appearance) else { return }\n            confirmDiscard = false\n        }\n\n        func cancelOrLeave(from appearance: UUID?) {\n            guard matchesAppearance(appearance) else { return }\n            if pending != nil {\n                requestCancellation()\n            } else if requiresRevalidation && outcome != .committed {\n                confirmDiscard = true\n            } else {\n                finish(from: appearance)\n            }\n        }\n\n        func finish(from appearance: UUID?) {\n            guard matchesAppearance(appearance), pending == nil else { return }\n            closeRequested = true\n            let firstRetirement = !retired\n            retired = true\n            appearanceID = nil\n            if firstRetirement { onRetired(id, retirementStatus) }\n            // Owner must compare this id to its currently active presentation.\n            // No parameterless close or environment dismiss fallback.\n            onClose(id)\n        }\n\n        // The only two callers of the private submit path are the save button\n        // and the explicit destructive confirmation button.\n        func save(from appearance: UUID?) {\n            start(.save(text: text, important: important), from: appearance)\n        }\n\n        func confirmedDelete(from appearance: UUID?) {\n            start(.delete, from: appearance)\n        }\n\n        private func start(_ intent: Intent, from appearance: UUID?) {\n            guard matchesAppearance(appearance), canWrite else { return }\n            switch intent {\n            case .save(let draft, let starred):\n                guard starred || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }\n            case .delete:\n                guard existing else { return }\n            }\n            // Spend the ticket before scheduling. Never reset this latch, even\n            // after a rejection, cancellation or presentation reappearance.\n            submitted = true\n            publishing = true\n            message = nil\n            cancellationRequested = false\n            confirmRemoval = false\n            let expectedID = id\n            let operation = Task { @MainActor in\n                let result = await submit(intent)\n                receive(result, expectedID: expectedID, appearance: appearance)\n            }\n            pending = operation\n            // A disappearance while publishing UI state may precede the task\n            // registration. Retire/cancel that same operation, never resubmit.\n            if retired { requestCancellation() }\n            publishing = false\n        }\n\n        private func receive(_ result: Outcome, expectedID: UUID, appearance: UUID?) {\n            guard expectedID == id, submitted, pending != nil, outcome == nil, !publishing else { return }\n            publishing = true\n            // Always consume the typed result, including when the task was\n            // cancelled or its presentation disappeared. Submit guarantees\n            // a committed outcome only after authoritative reconciliation.\n            pending = nil\n            cancellationRequested = false\n            outcome = result\n            switch result {\n            case .committed:\n                if retired { message = \"已保存。此编辑已退出；请重新打开后查看实际记录。\" }\n            case .cancelledBeforeCommit:\n                requiresRevalidation = true\n                message = \"本次操作在写入前取消。草稿保留；请先重新核对原件再编辑。\"\n            case .rejected(let reason):\n                requiresRevalidation = true\n                switch reason {\n                case .unavailable:\n                    message = \"原件或出处已不可核对。草稿保留，尚未写入。\"\n                case .conflict:\n                    message = \"笔记或书籍已变动。草稿保留，尚未写入。\"\n                case .persistence:\n                    message = \"无法保存本机记录。草稿保留，尚未写入。\"\n                }\n            case .reconciliationRequired:\n                requiresRevalidation = true\n                message = \"写入结果待核对。草稿保留，请重新打开后查看实际记录。\"\n            }\n            // Settlement is independent of presentation and reports the exact\n            // typed outcome once. The owner must update authoritative state,\n            // retain failed drafts, and never close a different presentation.\n            publishing = false\n            onSettled(id, result)\n            if result == .committed, !retired, matchesAppearance(appearance) {\n                finish(from: appearance)\n            }\n        }\n    }\n\n    @ObservedObject private var presentation: Presentation\n\n    init(presentation: Presentation) {\n        _presentation = ObservedObject(wrappedValue: presentation)\n    }\n\n"
+    },
+    {
+      "before": "    var body: some View {\n        NavigationStack {\n            ScrollView {\n                VStack(alignment: .leading, spacing: 16) {\n                    Text(\"《\\(bookTitle)》 · 第 \\(paragraph + 1) 段\")\n                        .font(.subheadline).foregroundStyle(AtlasInk.ice)\n                        .accessibilityIdentifier(\"verified-note-heading\")\n                    if let subject {\n                        Text(\"主题：\\(subject)\").font(.caption).foregroundStyle(AtlasInk.ice)\n                    }\n                    // Display the full immutable row, not a selected topic sentence.\n                    Text(fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver)\n                        .fixedSize(horizontal: false, vertical: true)\n                        .textSelection(.enabled)\n                        .accessibilityIdentifier(\"verified-note-full-row\")\n                    Button {\n                        important.toggle()\n                    } label: {\n                        Label(important ? \"已标为重点\" : \"标为重点\", systemImage: important ? \"star.fill\" : \"star\")\n                            .foregroundStyle(AtlasInk.gold)\n                            .frame(minHeight: 44)\n                    }\n                    .disabled(!canWrite)\n                    .accessibilityIdentifier(\"verified-note-priority\")\n                    TextEditor(text: $text)\n                        .scrollContentBackground(.hidden)\n                        .foregroundStyle(.white)\n                        .frame(minHeight: 155)\n                        .padding(10)\n                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))\n                        .accessibilityLabel(\"笔记内容\")\n                        .accessibilityIdentifier(\"verified-note-text\")\n                        .disabled(pending != nil)\n                        .onChange(of: text) { if text.count > 800 { text = String(text.prefix(800)) } }\n                    HStack {\n                        if existing {\n                            Button(\"删除笔记\", role: .destructive) { confirmRemoval = true }\n                                .disabled(!canWrite)\n                                .accessibilityIdentifier(\"verified-note-delete\")\n                        }\n                        Spacer()\n                        Text(\"\\(text.count) / 800\").monospacedDigit()\n                    }\n                    .font(.caption).foregroundStyle(AtlasInk.silver)\n                    if pending != nil {\n                        ProgressView(cancellationRequested ? \"正在核对取消结果\" : \"正在核对并保存\")\n                            .accessibilityIdentifier(\"verified-note-pending\")\n                    }\n                    if let message {\n                        Text(message).foregroundStyle(AtlasInk.silver)\n                            .accessibilityIdentifier(\"verified-note-result\")\n                    }\n                }.padding(22)\n            }\n            .background(AtlasInk.night.ignoresSafeArea())\n            .navigationTitle(\"我的笔记\")\n            .navigationBarTitleDisplayMode(.inline)\n            .toolbar {\n                ToolbarItem(placement: .cancellationAction) {\n                    Button(pending == nil ? \"取消\" : \"请求取消\", action: cancelOrLeave)\n                        .disabled(cancellationRequested)\n                        .accessibilityIdentifier(\"verified-note-cancel\")\n                }\n                ToolbarItem(placement: .confirmationAction) {\n                    Button(\"保存\") { start(.save(text: text, important: important)) }\n                        .disabled(!canWrite || !validSave)\n                        .accessibilityIdentifier(\"verified-note-save\")\n                }\n            }\n            .confirmationDialog(\"删除这条笔记？\", isPresented: $confirmRemoval, titleVisibility: .visible) {\n                Button(\"删除笔记\", role: .destructive) { start(.delete) }\n                    .accessibilityIdentifier(\"verified-note-confirm-delete\")\n            }\n            .alert(\"放弃当前草稿？\", isPresented: $confirmDiscard) {\n                Button(\"保留草稿\", role: .cancel) {}\n                Button(\"离开编辑\", role: .destructive) { finish() }\n            } message: {\n                Text(\"请先复制需要保留的笔记内容。离开不会更改已保存记录。\")\n            }\n        }\n        .interactiveDismissDisabled(pending != nil || requiresRevalidation)\n        .onAppear { visible = true }\n        .onDisappear {\n            visible = false\n            pending?.cancel()\n        }\n        .preferredColorScheme(.dark)\n    }\n}\n",
+      "after": "    var body: some View {\n        let p = presentation\n        // Action callbacks capture this appearance, rather than consulting a\n        // newly visible view when an old action or asynchronous result arrives.\n        let appearance = p.appearanceID\n        NavigationStack {\n            ScrollView {\n                VStack(alignment: .leading, spacing: 16) {\n                    Text(\"《\\(p.bookTitle)》 · 第 \\(p.paragraph + 1) 段\")\n                        .font(.subheadline).foregroundStyle(AtlasInk.ice)\n                        .accessibilityIdentifier(\"verified-note-heading\")\n                    if let subject = p.subject {\n                        Text(\"主题：\\(subject)\").font(.caption).foregroundStyle(AtlasInk.ice)\n                    }\n                    // Display the full immutable row, not a selected topic sentence.\n                    Text(p.fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver)\n                        .fixedSize(horizontal: false, vertical: true)\n                        .textSelection(.enabled)\n                        .accessibilityIdentifier(\"verified-note-full-row\")\n                    Button {\n                        p.togglePriority(from: appearance)\n                    } label: {\n                        Label(p.important ? \"已标为重点\" : \"标为重点\", systemImage: p.important ? \"star.fill\" : \"star\")\n                            .foregroundStyle(AtlasInk.gold)\n                            .frame(minHeight: 44)\n                    }\n                    .disabled(!p.canWrite)\n                    .accessibilityIdentifier(\"verified-note-priority\")\n                    TextEditor(text: Binding(get: { p.text }, set: { p.editText($0, from: appearance) }))\n                        .scrollContentBackground(.hidden)\n                        .foregroundStyle(.white)\n                        .frame(minHeight: 155)\n                        .padding(10)\n                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))\n                        .accessibilityLabel(\"笔记内容\")\n                        .accessibilityIdentifier(\"verified-note-text\")\n                        .disabled(!p.canEditText)\n                    HStack {\n                        if p.existing {\n                            Button(\"删除笔记\", role: .destructive) { p.requestRemoval(from: appearance) }\n                                .disabled(!p.canWrite)\n                                .accessibilityIdentifier(\"verified-note-delete\")\n                        }\n                        Spacer()\n                        Text(\"\\(p.text.count) / 800\").monospacedDigit()\n                    }\n                    .font(.caption).foregroundStyle(AtlasInk.silver)\n                    if p.isPending {\n                        ProgressView(p.cancellationRequested ? \"正在核对取消结果\" : \"正在核对并保存\")\n                            .accessibilityIdentifier(\"verified-note-pending\")\n                    }\n                    if let message = p.message {\n                        Text(message).foregroundStyle(AtlasInk.silver)\n                            .accessibilityIdentifier(\"verified-note-result\")\n                    }\n                }.padding(22)\n            }\n            .background(AtlasInk.night.ignoresSafeArea())\n            .navigationTitle(\"我的笔记\")\n            .navigationBarTitleDisplayMode(.inline)\n            .toolbar {\n                ToolbarItem(placement: .cancellationAction) {\n                    Button(p.isPending ? \"请求取消\" : \"取消\") { p.cancelOrLeave(from: appearance) }\n                        .disabled(p.cancellationRequested)\n                        .accessibilityIdentifier(\"verified-note-cancel\")\n                }\n                ToolbarItem(placement: .confirmationAction) {\n                    Button(\"保存\") { p.save(from: appearance) }\n                        .disabled(!p.canWrite || !p.validSave)\n                        .accessibilityIdentifier(\"verified-note-save\")\n                }\n            }\n            .confirmationDialog(\"删除这条笔记？\", isPresented: Binding(\n                get: { p.confirmRemoval },\n                set: { if !$0 { p.dismissRemoval(from: appearance) } }), titleVisibility: .visible) {\n                Button(\"删除笔记\", role: .destructive) { p.confirmedDelete(from: appearance) }\n                    .accessibilityIdentifier(\"verified-note-confirm-delete\")\n            }\n            .alert(\"放弃当前草稿？\", isPresented: Binding(\n                get: { p.confirmDiscard },\n                set: { if !$0 { p.dismissDiscard(from: appearance) } })) {\n                Button(\"保留草稿\", role: .cancel) {}\n                Button(\"离开编辑\", role: .destructive) { p.finish(from: appearance) }\n            } message: {\n                Text(\"请先复制需要保留的笔记内容。离开不会更改已保存记录。\")\n            }\n        }\n        .interactiveDismissDisabled(p.blocksInteractiveDismiss)\n        .onAppear { p.appear() }\n        .onDisappear { p.disappear() }\n        .preferredColorScheme(.dark)\n    }\n}\n"
+    }
+  ],
+  "controls": [
+    [
+      "unique caller-owned presentation",
+      "let id = UUID()",
+      1
+    ],
+    [
+      "observed external presentation, not locally recreated",
+      "_presentation = ObservedObject(wrappedValue: presentation)",
+      1
+    ],
+    [
+      "typed no-proof save intent",
+      "case save(text: String, important: Bool)",
+      1
+    ],
+    [
+      "explicit delete intent",
+      "case delete\n",
+      1
+    ],
+    [
+      "submit typed nonthrowing",
+      "typealias Submit = @MainActor (Intent) async -> Outcome",
+      1
+    ],
+    [
+      "mandatory identity-qualified settlement",
+      "typealias Settlement = @MainActor (UUID, Outcome) -> Void",
+      1
+    ],
+    [
+      "mandatory identity-qualified close",
+      "typealias Close = @MainActor (UUID) -> Void",
+      1
+    ],
+    [
+      "single-flight lifetime gate",
+      "appearanceID != nil && !retired && !closeRequested && !publishing &&\n                !submitted && !requiresRevalidation && pending == nil",
+      1
+    ],
+    [
+      "exact appearance identity",
+      "return appearanceID == appearance && !closeRequested && !publishing",
+      1
+    ],
+    [
+      "appearance changes only when newly visible",
+      "guard appearanceID == nil, !closeRequested else { return }\n            appearanceID = UUID()",
+      1
+    ],
+    [
+      "disappearance irrevocable before cancellation",
+      "let firstRetirement = !retired\n            retired = true\n            appearanceID = nil\n            requiresRevalidation = true\n            confirmRemoval = false\n            confirmDiscard = false\n            requestCancellation()\n            if firstRetirement { onRetired(id, retirementStatus) }",
+      1
+    ],
+    [
+      "draft edit only matching visible and nonpending",
+      "guard matchesAppearance(appearance), canEditText else { return }",
+      1
+    ],
+    [
+      "draft copy without enabling writer",
+      "appearanceID != nil && !closeRequested && !publishing && pending == nil && outcome != .committed",
+      1
+    ],
+    [
+      "priority and start exact visible write gate",
+      "guard matchesAppearance(appearance), canWrite else { return }",
+      2
+    ],
+    [
+      "deletion request existing verified note only",
+      "guard matchesAppearance(appearance), canWrite, existing else { return }\n            confirmRemoval = true",
+      1
+    ],
+    [
+      "request cancel not dismiss while pending",
+      "if pending != nil {\n                requestCancellation()\n            } else if requiresRevalidation && outcome != .committed",
+      1
+    ],
+    [
+      "close only matching visible nonpending",
+      "guard matchesAppearance(appearance), pending == nil else { return }\n            closeRequested = true\n            let firstRetirement = !retired\n            retired = true\n            appearanceID = nil",
+      1
+    ],
+    [
+      "identity passed on close",
+      "onClose(id)",
+      1
+    ],
+    [
+      "save only nonempty or important",
+      "guard starred || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }",
+      1
+    ],
+    [
+      "delete separate and existing",
+      "case .delete:\n                guard existing else { return }",
+      1
+    ],
+    [
+      "spend before scheduling",
+      "submitted = true\n            publishing = true\n            message = nil\n            cancellationRequested = false\n            confirmRemoval = false\n            let expectedID = id\n            let operation = Task { @MainActor in",
+      1
+    ],
+    [
+      "all task outcomes delivered without filtering",
+      "let result = await submit(intent)\n                receive(result, expectedID: expectedID, appearance: appearance)",
+      1
+    ],
+    [
+      "settle exact model once while task exists",
+      "guard expectedID == id, submitted, pending != nil, outcome == nil, !publishing else { return }\n            publishing = true",
+      1
+    ],
+    [
+      "clear pending only during settlement",
+      "pending = nil\n            cancellationRequested = false\n            outcome = result",
+      1
+    ],
+    [
+      "settlement even hidden and no stale auto-close",
+      "publishing = false\n            onSettled(id, result)\n            if result == .committed, !retired, matchesAppearance(appearance) {\n                finish(from: appearance)",
+      1
+    ],
+    [
+      "failed outcome retains draft and requires refresh",
+      "case .cancelledBeforeCommit:\n                requiresRevalidation = true\n                message = \"本次操作在写入前取消。草稿保留；请先重新核对原件再编辑。\"",
+      1
+    ],
+    [
+      "uncertain outcome not no-write assertion",
+      "case .reconciliationRequired:\n                requiresRevalidation = true\n                message = \"写入结果待核对。草稿保留，请重新打开后查看实际记录。\"",
+      1
+    ],
+    [
+      "body captures current appearance once",
+      "let appearance = p.appearanceID",
+      1
+    ],
+    [
+      "save UI exact appearance",
+      "Button(\"保存\") { p.save(from: appearance) }",
+      1
+    ],
+    [
+      "actual confirmation route explicit delete",
+      "Button(\"删除笔记\", role: .destructive) { p.confirmedDelete(from: appearance) }",
+      1
+    ],
+    [
+      "no direct delete from initial button",
+      "Button(\"删除笔记\", role: .destructive) { p.requestRemoval(from: appearance) }",
+      1
+    ],
+    [
+      "full immutable row no truncation",
+      "Text(p.fullRow).font(.system(.body, design: .serif))",
+      1
+    ],
+    [
+      "lifecycle wired",
+      " .onAppear { p.appear() }",
+      1
+    ],
+    [
+      "lifecycle retirement wired",
+      ".onDisappear { p.disappear() }",
+      1
+    ],
+    [
+      "interactive dismissal gate",
+      ".interactiveDismissDisabled(p.blocksInteractiveDismiss)",
+      1
+    ],
+    [
+      "stale draft binding mediated",
+      "TextEditor(text: Binding(get: { p.text }, set: { p.editText($0, from: appearance) }))",
+      1
+    ],
+    [
+      "explicit leave after draft alert",
+      "Button(\"离开编辑\", role: .destructive) { p.finish(from: appearance) }",
+      1
+    ],
+    [
+      "confirm discard keeps draft",
+      "Button(\"保留草稿\", role: .cancel) {}",
+      1
+    ],
+    [
+      "identity-qualified retirement callback",
+      "typealias Retirement = @MainActor (UUID, RetirementStatus) -> Void",
+      1
+    ],
+    [
+      "retirement discriminates spent from unused",
+      "if let outcome { return .settled(outcome) }\n            return submitted ? .awaitingOutcome : .unusedTicket",
+      1
+    ],
+    [
+      "retirement callback one first-retirement branch per exit",
+      "if firstRetirement { onRetired(id, retirementStatus) }",
+      2
+    ],
+    [
+      "plain latches before published UI state",
+      "private var submitted = false\n        private var retired = false\n        private var closeRequested = false\n        private var cancellationSent = false\n        private var publishing = false",
+      1
+    ],
+    [
+      "one cancellation exact registered task",
+      "guard let pending, !cancellationSent else { return }\n            cancellationSent = true\n            cancellationRequested = true\n            pending.cancel()",
+      1
+    ],
+    [
+      "disappearance during task registration caught",
+      "pending = operation\n            // A disappearance while publishing UI state may precede the task\n            // registration. Retire/cancel that same operation, never resubmit.\n            if retired { requestCancellation() }\n            publishing = false",
+      1
+    ]
+  ],
+  "forbidden": [
+    "Task.isCancelled",
+    "@Environment(\\.dismiss)",
+    "var onClose: (() -> Void)",
+    "onClose()",
+    "UserDefaults",
+    ".annotate(",
+    ".remember(",
+    ".visit(",
+    ".save(key:",
+    "ReadingRecord.load",
+    "CollectionStore",
+    "@StateObject",
+    "@State private var",
+    "lineLimit(",
+    "submit(.delete)",
+    "@Published private var submitted",
+    "@Published private var retired",
+    "@Published private var closeRequested",
+    "@Published private var cancellationSent"
+  ]
+}

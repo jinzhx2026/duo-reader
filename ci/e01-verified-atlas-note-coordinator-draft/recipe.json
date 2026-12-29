@@ -1,0 +1,580 @@
+{
+  "base_commit": "afad66d22a568a67947a7e8d8e61f9b677cfb795",
+  "context_pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/pdf-typed-writer-wrapper-draft/recipe.json": "80222d9328044e0422d79cffde64d0161f8d56ae",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift": "0ef1298db55b8e5f19a2617653898a981206ec6d",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8"
+  },
+  "prior": {
+    "bundle": "ci/e01-verified-atlas-bundle-swift-draft/recipe.json",
+    "pdf": "ci/pdf-typed-writer-wrapper-draft/recipe.json",
+    "strict": "ci/e01-record-json-admission-draft/recipe.json",
+    "graph": "ci/e01-verified-atlas-graph-adapter-draft/recipe.json",
+    "combined_store_sha": "85e6b303b213e7b658e7d33dd727c985a7907208",
+    "graph_atlas_sha": "915dd77e745f60c2fef8b42263d52d8ad52602e1"
+  },
+  "files": [
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "input_sha": "85e6b303b213e7b658e7d33dd727c985a7907208",
+      "output_sha": "b4f907ef2c33c1cd8efe4d1313f11cb81772b24a",
+      "edits": [
+        {
+          "before": "        pdfOpenings.removeValue(forKey: key)\n    }\n\n    private func requireLivePDF",
+          "after": "        pdfOpenings.removeValue(forKey: key)\n        verifiedNoteCurrent.removeValue(forKey: key)\n        verifiedNoteReady.removeValue(forKey: key)\n    }\n\n    private func requireLivePDF"
+        },
+        {
+          "before": "    func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }",
+          "after": "\n    // DORMANT verified Atlas-note coordinator. Only explicit text/importance or\n    // confirmed deletion is submitted. Source bytes and record versions are never\n    // accepted from the presentation layer as proof.\n    struct VerifiedNoteTicket {\n        fileprivate let owner: UUID\n        fileprivate let nonce: UUID\n        fileprivate let key: String\n    }\n\n    struct VerifiedNoteOpening {\n        let ticket: VerifiedNoteTicket\n        let bookTitle: String\n        let paragraph: Int\n        let fullRow: String\n        let subject: String?\n        let initial: ReadingAnnotation?\n    }\n\n    enum VerifiedNoteIntent {\n        case save(text: String, important: Bool)\n        case delete\n    }\n\n    enum VerifiedNoteRejection: Error {\n        case unavailable, conflict, persistence\n        case cancelled\n    }\n\n    enum VerifiedNoteOutcome {\n        // Observed source and primary record reloaded in this process. A\n        // caller must refresh the authoritative graph before publishing it.\n        case committed(VerifiedAtlasBundle)\n        case cancelledBeforeCommit\n        case rejected(VerifiedNoteRejection)\n        case reconciliationRequired\n    }\n\n    private struct VerifiedNoteAdmission {\n        let row: CitationReview.Evidence\n        let old: ReadingAnnotation?\n        let subject: String?\n    }\n\n    private struct VerifiedNoteState {\n        let ticket: VerifiedNoteTicket\n        let volume: OwnedVolume\n        let storeRevision: Int\n        let count: Int\n        let version: ImportedRecordAuthority.Version\n        let admission: VerifiedNoteAdmission\n        let requestedSubject: String?\n    }\n\n    private let verifiedNoteOwner = UUID()\n    // One current opening (including a consumed in-flight submission) per\n    // book. Ready tickets are removed before the second source await.\n    private var verifiedNoteCurrent: [String: UUID] = [:]\n    private var verifiedNoteReady: [String: VerifiedNoteState] = [:]\n\n    private func requireLiveVerifiedNote(_ book: OwnedVolume) throws {\n        guard !locked, !importedManifestTransition, !importedPurgeInFlight,\n              book.id.utf8.count == 64,\n              book.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              book.file == book.id + \".epub\" || book.file == book.id + \".txt\",\n              book.file == url(book).lastPathComponent,\n              index.volumes.filter({ $0.storageKey == book.storageKey }) == [book],\n              !index.bin.contains(where: { $0.book.storageKey == book.storageKey })\n        else { throw VerifiedNoteRejection.unavailable }\n    }\n\n    private func verifiedNoteIsCurrent(_ ticket: VerifiedNoteTicket) -> Bool {\n        ticket.owner == verifiedNoteOwner &&\n            verifiedNoteCurrent[ticket.key] == ticket.nonce\n    }\n\n    // Retire only this sheet's ticket. Closing an older sheet cannot cancel a\n    // newer opening. A consumed, suspended submission can still be retired.\n    func endVerifiedAtlasNote(_ ticket: VerifiedNoteTicket) {\n        guard verifiedNoteIsCurrent(ticket) else { return }\n        verifiedNoteCurrent.removeValue(forKey: ticket.key)\n        verifiedNoteReady.removeValue(forKey: ticket.key)\n    }\n\n    private func exactVerifiedNote(_ a: String, _ b: String) -> Bool {\n        a.utf8.elementsEqual(b.utf8)\n    }\n\n    private func exactVerifiedNoteOptional(_ a: String?, _ b: String?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (a?, b?): return exactVerifiedNote(a, b)\n        default: return false\n        }\n    }\n\n    private func exactVerifiedAnnotation(_ a: ReadingAnnotation?, _ b: ReadingAnnotation?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (a?, b?):\n            let termsMatch: Bool\n            switch (a.evidenceTerms, b.evidenceTerms) {\n            case (nil, nil): termsMatch = true\n            case let (a?, b?):\n                termsMatch = a.count == b.count &&\n                    zip(a, b).allSatisfy { exactVerifiedNote($0.0, $0.1) }\n            default: termsMatch = false\n            }\n            return exactVerifiedNote(a.text, b.text) && a.important == b.important &&\n                exactVerifiedNote(a.quote, b.quote) &&\n                exactVerifiedNoteOptional(a.subject, b.subject) &&\n                exactVerifiedNoteOptional(a.capturedRevision, b.capturedRevision) && termsMatch\n        default: return false\n        }\n    }\n\n    private func exactVerifiedEvidence(_ a: CitationReview.Evidence, _ b: CitationReview.Evidence) -> Bool {\n        a.paragraph == b.paragraph && exactVerifiedNote(a.key, b.key) &&\n            exactVerifiedNote(a.title, b.title) && exactVerifiedNote(a.revision, b.revision) &&\n            exactVerifiedNote(a.sentence, b.sentence)\n    }\n\n    private func exactVerifiedNoteVersion(_ a: ImportedRecordAuthority.Version,\n                                         _ b: ImportedRecordAuthority.Version) -> Bool {\n        a.session.owner == b.session.owner && a.session.key == b.session.key &&\n            a.session.lifetime == b.session.lifetime && a.mutation == b.mutation && a.data == b.data\n    }\n\n    private func requireVerifiedNoteCurrent(_ state: VerifiedNoteState) throws {\n        guard verifiedNoteIsCurrent(state.ticket), revision == state.storeRevision else {\n            throw VerifiedNoteRejection.conflict\n        }\n        try requireLiveVerifiedNote(state.volume)\n    }\n\n    // Accept a newly created note only from an independent, complete,\n    // versioned extract tied to a committed visit. A legacy or invalid\n    // existing note is not an absent note, even if its words happen to match.\n    private func hasIndependentVerifiedNoteExtract(_ row: CitationReview.Evidence,\n                                                    in record: ReadingRecord) -> Bool {\n        (record.extracts ?? []).contains { extract in\n            extract.index == row.paragraph &&\n                exactVerifiedNoteOptional(extract.capturedRevision, row.revision) &&\n                exactVerifiedNote(extract.text, row.sentence) &&\n                (record.seen.contains(row.paragraph) ||\n                 exactVerifiedNoteOptional(extract.dwellRevision, row.revision))\n        }\n    }\n\n    private func admitVerifiedNote(_ bundle: VerifiedAtlasBundle, count: Int,\n                                   address: PageAddress, requestedSubject: String?) throws -> VerifiedNoteAdmission {\n        let matching = bundle.rows.filter { $0.paragraph == address.page }\n        guard matching.count == 1, let row = matching.first,\n              exactVerifiedNote(row.key, address.book),\n              exactVerifiedNote(bundle.key, row.key),\n              exactVerifiedNote(row.title, bundle.title),\n              exactVerifiedNote(row.revision, bundle.revision),\n              !row.sentence.isEmpty, (0..<count).contains(row.paragraph),\n              bundle.record.paragraphCount == count, !bundle.record.seen.isEmpty\n        else { throw VerifiedNoteRejection.unavailable }\n        // The topic selector is a request, not proof. Reconstruct admitted\n        // subject terms from this fresh canonical row and the fixed vocabulary.\n        if let requestedSubject {\n            let verified = KnowledgeMap.VerifiedRow(address: address, title: row.title,\n                revision: row.revision, fullRow: row.sentence,\n                bookmarked: bundle.record.bookmarks.contains(row.paragraph), note: nil)\n            guard let passage = KnowledgeMap.verifiedPassage(verified),\n                  passage.subjects.contains(where: { exactVerifiedNote($0, requestedSubject) }),\n                  row.sentence.range(of: requestedSubject, options: .literal) != nil\n            else { throw VerifiedNoteRejection.unavailable }\n        }\n        if let old = bundle.record.notes[row.paragraph] {\n            guard exactVerifiedNoteOptional(old.capturedRevision, row.revision),\n                  exactVerifiedNote(old.quote, row.sentence),\n                  old.important || !old.text.isEmpty else { throw VerifiedNoteRejection.unavailable }\n            // An old nil subject is significant. Never replace it with the\n            // current selection, and retain the exact old stored subject.\n            return VerifiedNoteAdmission(row: row, old: old, subject: old.subject)\n        }\n        guard hasIndependentVerifiedNoteExtract(row, in: bundle.record) else {\n            throw VerifiedNoteRejection.unavailable\n        }\n        return VerifiedNoteAdmission(row: row, old: nil, subject: requestedSubject)\n    }\n\n    // The caller supplies only an address and requested optional subject.\n    // No quote, provenance, record or old note is accepted as authority.\n    func beginVerifiedAtlasNote(at address: PageAddress, requestedSubject: String?) async throws -> VerifiedNoteOpening {\n        guard !Task.isCancelled else { throw VerifiedNoteRejection.cancelled }\n        guard !importedPDFWriting else { throw VerifiedNoteRejection.conflict }\n        let books = index.volumes.filter { $0.storageKey == address.book }\n        guard books.count == 1, let book = books.first else { throw VerifiedNoteRejection.unavailable }\n        try requireLiveVerifiedNote(book)\n        guard let raw = UserDefaults.standard.object(forKey: book.storageKey) as? Data else {\n            throw VerifiedNoteRejection.unavailable\n        }\n        let original: ReadingRecord\n        do { original = try StrictReadingRecordJSON.readingRecord(from: raw) }\n        catch { throw VerifiedNoteRejection.persistence }\n        guard let count = original.paragraphCount, count > 0, (0..<count).contains(address.page) else {\n            throw VerifiedNoteRejection.unavailable\n        }\n        let session = importedRecordAuthority.begin(book.storageKey)\n        // Capture the current writer version BEFORE awaiting source. A->B->A\n        // while the first source read is suspended must not mint a ticket.\n        let start = try importedRecordAuthority.snapshot(session, count: count, store: .standard)\n        guard start.version.data == raw else { throw VerifiedNoteRejection.conflict }\n        let epoch = revision\n        let ticket = VerifiedNoteTicket(owner: verifiedNoteOwner, nonce: UUID(), key: book.storageKey)\n        verifiedNoteReady.removeValue(forKey: ticket.key)\n        verifiedNoteCurrent[ticket.key] = ticket.nonce\n        var opened = false\n        defer { if !opened { endVerifiedAtlasNote(ticket) } }\n        let checked = await AtlasSourceCheck.loadBundle(book, in: self)\n        guard !Task.isCancelled else { throw VerifiedNoteRejection.cancelled }\n        guard verifiedNoteIsCurrent(ticket), revision == epoch, !importedPDFWriting else {\n            throw VerifiedNoteRejection.conflict\n        }\n        try requireLiveVerifiedNote(book)\n        let current = try importedRecordAuthority.snapshot(session, count: count, store: .standard)\n        guard exactVerifiedNoteVersion(start.version, current.version) else { throw VerifiedNoteRejection.conflict }\n        guard let checked, checked.volume == book, checked.storeRevision == epoch,\n              checked.persistedData == raw else { throw VerifiedNoteRejection.unavailable }\n        let admission = try admitVerifiedNote(checked, count: count, address: address, requestedSubject: requestedSubject)\n        guard exactVerifiedAnnotation(admission.old, current.record.notes[address.page]) else {\n            throw VerifiedNoteRejection.conflict\n        }\n        guard !Task.isCancelled else { throw VerifiedNoteRejection.cancelled }\n        verifiedNoteReady[ticket.key] = VerifiedNoteState(ticket: ticket, volume: book, storeRevision: epoch,\n            count: count, version: start.version, admission: admission, requestedSubject: requestedSubject)\n        opened = true\n        return VerifiedNoteOpening(ticket: ticket, bookTitle: admission.row.title, paragraph: admission.row.paragraph,\n            fullRow: admission.row.sentence, subject: admission.subject, initial: admission.old)\n    }\n\n    private func normalizedVerifiedNoteIntent(_ intent: VerifiedNoteIntent,\n                                              old: ReadingAnnotation?) throws -> VerifiedNoteIntent {\n        switch intent {\n        case .delete:\n            guard old != nil else { throw VerifiedNoteRejection.conflict }\n            return .delete\n        case .save(let text, let important):\n            let content = text.trimmingCharacters(in: .whitespacesAndNewlines)\n            // No implicit delete or silently shortened user intent.\n            guard content.count <= 800, important || !content.isEmpty else {\n                throw VerifiedNoteRejection.unavailable\n            }\n            return .save(text: content, important: important)\n        }\n    }\n\n    private func commitVerifiedNote(_ state: VerifiedNoteState, intent: VerifiedNoteIntent) throws -> ImportedRecordAuthority.Snapshot {\n        guard !importedPDFWriting else { throw VerifiedNoteRejection.conflict }\n        // Existing shared synchronous imported-write guard; manifest, PDF and\n        // future text writers use this same fence. No await inside this scope.\n        importedPDFWriting = true\n        defer { importedPDFWriting = false }\n        try requireVerifiedNoteCurrent(state)\n        let row = state.admission.row\n        return try importedRecordAuthority.mutate(state.version.session, count: state.count,\n            expected: state.version, store: .standard) { latest in\n            let prior = latest.notes[row.paragraph]\n            guard exactVerifiedAnnotation(prior, state.admission.old) else { throw VerifiedNoteRejection.conflict }\n            if prior == nil {\n                guard hasIndependentVerifiedNoteExtract(row, in: latest) else { throw VerifiedNoteRejection.conflict }\n            }\n            switch intent {\n            case .delete:\n                guard let prior else { throw VerifiedNoteRejection.conflict }\n                latest.annotate(row.paragraph, ReadingAnnotation(text: \"\", important: false,\n                    quote: row.sentence, subject: prior.subject))\n                guard latest.notes[row.paragraph] == nil else { throw VerifiedNoteRejection.persistence }\n            case .save(let text, let important):\n                // Provenance is issued only for a fresh independently admitted\n                // extract. Existing notes keep their exact source and optional\n                // subject using annotate's existing exact-old-quote preservation.\n                latest.annotate(row.paragraph, ReadingAnnotation(text: text, important: important,\n                    quote: row.sentence, subject: state.admission.subject),\n                    verifiedRevision: prior == nil ? row.revision : nil)\n                guard let saved = latest.notes[row.paragraph],\n                      exactVerifiedNote(saved.text, text), saved.important == important,\n                      exactVerifiedNote(saved.quote, row.sentence),\n                      exactVerifiedNoteOptional(saved.capturedRevision, row.revision),\n                      exactVerifiedNoteOptional(saved.subject, state.admission.subject)\n                else { throw VerifiedNoteRejection.persistence }\n            }\n        }\n    }\n\n    // Consume before the second await. No caller can resubmit the same ticket,\n    // including after cancellation. A newer opening or retirement revokes it.\n    func submitVerifiedAtlasNote(_ ticket: VerifiedNoteTicket, intent: VerifiedNoteIntent) async -> VerifiedNoteOutcome {\n        guard verifiedNoteIsCurrent(ticket),\n              let state = verifiedNoteReady[ticket.key], state.ticket.nonce == ticket.nonce else {\n            return .rejected(.conflict)\n        }\n        verifiedNoteReady.removeValue(forKey: ticket.key)\n        defer { endVerifiedAtlasNote(ticket) }\n        guard !Task.isCancelled else { return .cancelledBeforeCommit }\n        let submitted: VerifiedNoteIntent\n        let written: ImportedRecordAuthority.Snapshot\n        do {\n            submitted = try normalizedVerifiedNoteIntent(intent, old: state.admission.old)\n            try requireVerifiedNoteCurrent(state)\n            let before = try importedRecordAuthority.snapshot(state.version.session, count: state.count, store: .standard)\n            guard exactVerifiedNoteVersion(before.version, state.version) else { return .rejected(.conflict) }\n            // Second independent full source read; never use the editor's\n            // visible quote or an open-time parsed source as a write witness.\n            let checked = await AtlasSourceCheck.loadBundle(state.volume, in: self)\n            guard !Task.isCancelled else { return .cancelledBeforeCommit }\n            try requireVerifiedNoteCurrent(state)\n            let current = try importedRecordAuthority.snapshot(state.version.session, count: state.count, store: .standard)\n            guard exactVerifiedNoteVersion(current.version, state.version) else { return .rejected(.conflict) }\n            guard let checked, checked.volume == state.volume, checked.storeRevision == state.storeRevision,\n                  checked.persistedData == state.version.data else { return .rejected(.unavailable) }\n            let row = state.admission.row\n            let fresh = try admitVerifiedNote(checked, count: state.count,\n                address: PageAddress(book: row.key, page: row.paragraph), requestedSubject: state.requestedSubject)\n            guard exactVerifiedEvidence(fresh.row, row),\n                  exactVerifiedAnnotation(fresh.old, state.admission.old),\n                  exactVerifiedNoteOptional(fresh.subject, state.admission.subject),\n                  exactVerifiedAnnotation(fresh.old, current.record.notes[row.paragraph]) else {\n                return .rejected(.conflict)\n            }\n            // No await after the final source/record gate and before mutation.\n            written = try commitVerifiedNote(state, intent: submitted)\n        } catch ImportedRecordAuthority.Failure.writeUnconfirmed {\n            return .reconciliationRequired\n        } catch ImportedRecordAuthority.Failure.cancelled {\n            return .cancelledBeforeCommit\n        } catch ImportedRecordAuthority.Failure.staleSession {\n            return .rejected(.conflict)\n        } catch ImportedRecordAuthority.Failure.staleTicket {\n            return .rejected(.conflict)\n        } catch let rejection as VerifiedNoteRejection {\n            if case .cancelled = rejection { return .cancelledBeforeCommit }\n            return .rejected(rejection)\n        } catch {\n            // Core's only post-set throw is writeUnconfirmed, handled above.\n            return .rejected(.persistence)\n        }\n\n        // The commit boundary has passed. Cancellation of the submitting\n        // Task cannot relabel this as no write. An unstructured MainActor\n        // reconciliation task is not cancelled by its caller's cancellation.\n        let deleting: Bool\n        switch submitted {\n        case .delete: deleting = true\n        case .save: deleting = false\n        }\n        let reconcile = Task<VerifiedAtlasBundle?, Never> { @MainActor in\n            guard let expectedData = written.version.data else { return nil }\n            let checked = await AtlasSourceCheck.reloadAfterVerifiedNote(state.volume, in: self,\n                expected: state.admission.row, committedData: expectedData, deleting: deleting)\n            do { try self.requireLiveVerifiedNote(state.volume) }\n            catch { return nil }\n            guard let checked, checked.storeRevision == state.storeRevision,\n                  checked.volume == state.volume, checked.persistedData == expectedData,\n                  self.revision == state.storeRevision,\n                  let current = try? self.importedRecordAuthority.snapshot(state.version.session,\n                      count: state.count, store: .standard),\n                  self.exactVerifiedNoteVersion(current.version, written.version),\n                  self.exactVerifiedAnnotation(checked.record.notes[state.admission.row.paragraph],\n                      written.record.notes[state.admission.row.paragraph]) else { return nil }\n            return checked\n        }\n        guard let reloaded = await reconcile.value else { return .reconciliationRequired }\n        return .committed(reloaded)\n    }\n\n    func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/AtlasBookDirectory.swift",
+      "input_sha": "915dd77e745f60c2fef8b42263d52d8ad52602e1",
+      "output_sha": "289a829bc6e79242c0d07a968e1ce42f519a50d2",
+      "edits": [
+        {
+          "before": "    }\n}\n\n// Read-only bridge between verified source bundles",
+          "after": "    }\n\n    // Post-commit-only reconstruction. An actual deleted note may have been\n    // the last independent admitted source row. Return a checked EMPTY bundle\n    // only after verifying the same source bytes, row, strict record, and\n    // explicit absence of the deleted annotation. Never make an unseen row\n    // eligible merely to acknowledge deletion. The normal loadBundle stays\n    // unchanged, including its nil-on-empty semantics.\n    @MainActor static func reloadAfterVerifiedNote(_ volume: OwnedVolume, in store: CollectionStore,\n        expected row: CitationReview.Evidence, committedData: Data, deleting: Bool) async -> VerifiedAtlasBundle? {\n        guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              volume.id.utf8.count == 64,\n              volume.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\",\n              volume.file == store.url(volume).lastPathComponent else { return nil }\n        let epoch = store.revision\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard source.key.utf8.elementsEqual(row.key.utf8),\n              source.revision.utf8.elementsEqual(row.revision.utf8),\n              volume.title.utf8.elementsEqual(row.title.utf8), !volume.title.isEmpty,\n              !row.sentence.isEmpty, row.paragraph >= 0,\n              let data = UserDefaults.standard.object(forKey: source.key) as? Data,\n              data == committedData else { return nil }\n        let work = Task.detached(priority: .userInitiated) { () -> (ReadingRecord, [CitationReview.Evidence])? in\n            guard let record = try? StrictReadingRecordJSON.readingRecord(from: data),\n                  !record.seen.isEmpty, !Task.isCancelled,\n                  let opened = try? VolumeSnapshot.open(source),\n                  record.paragraphCount == opened.paragraphs.count,\n                  opened.paragraphs.indices.contains(row.paragraph),\n                  opened.paragraphs[row.paragraph].utf8.elementsEqual(row.sentence.utf8)\n            else { return nil }\n            if deleting {\n                guard record.notes[row.paragraph] == nil else { return nil }\n            } else {\n                guard let note = record.notes[row.paragraph],\n                      note.capturedRevision?.utf8.elementsEqual(source.revision.utf8) == true,\n                      note.quote.utf8.elementsEqual(row.sentence.utf8) else { return nil }\n            }\n            let snapshot = CitationReview.Snapshot(key: source.key, revision: source.revision,\n                title: volume.title, paragraphs: opened.paragraphs)\n            var rows = [CitationReview.Evidence]()\n            if let book = CitationReview.eligible(record, storedKey: source.key, current: snapshot) {\n                var visits = record.seen\n                for excerpt in record.extracts ?? [] where excerpt.dwellRevision == source.revision &&\n                    excerpt.capturedRevision == source.revision && book.paragraphs.indices.contains(excerpt.index) &&\n                    book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8) {\n                    visits.insert(excerpt.index)\n                }\n                rows = visits.sorted().compactMap { index -> CitationReview.Evidence? in\n                    guard book.paragraphs.indices.contains(index), !book.paragraphs[index].isEmpty else { return nil }\n                    return CitationReview.Evidence(key: source.key, title: book.title, revision: book.revision,\n                        sentence: book.paragraphs[index], paragraph: index)\n                }\n            }\n            // Saving must still admit the same source row. Deleting need\n            // not: a note-only capture is allowed to vanish from the graph.\n            guard deleting || rows.contains(where: {\n                $0.paragraph == row.paragraph && $0.sentence.utf8.elementsEqual(row.sentence.utf8)\n            }) else { return nil }\n            return (record, rows)\n        }\n        let checked = await withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })\n        guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              let latest = UserDefaults.standard.object(forKey: source.key) as? Data,\n              latest == committedData, let (record, rows) = checked else { return nil }\n        return VerifiedAtlasBundle(volume: volume, key: source.key, revision: source.revision,\n            storeRevision: epoch, rows: rows, persistedData: data, record: record)\n    }\n}\n\n// Read-only bridge between verified source bundles"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    [
+      "invalidation",
+      "manifest/per-book retirement",
+      "        verifiedNoteCurrent.removeValue(forKey: key)\n        verifiedNoteReady.removeValue(forKey: key)",
+      "        // no ticket retirement"
+    ],
+    [
+      "ticket",
+      "opaque owner/nonce/key",
+      "        fileprivate let owner: UUID\n        fileprivate let nonce: UUID\n        fileprivate let key: String",
+      "        let owner: UUID\n        let nonce: UUID\n        let key: String"
+    ],
+    [
+      "ticket",
+      "no caller proof intent",
+      "    enum VerifiedNoteIntent {\n        case save(text: String, important: Bool)\n        case delete\n    }",
+      "    enum VerifiedNoteIntent { case save(text: String, important: Bool, quote: String) }"
+    ],
+    [
+      "ticket",
+      "correct owner and current nonce",
+      "ticket.owner == verifiedNoteOwner &&\n            verifiedNoteCurrent[ticket.key] == ticket.nonce",
+      "true"
+    ],
+    [
+      "ticket",
+      "old end cannot retire new ticket",
+      "        guard verifiedNoteIsCurrent(ticket) else { return }",
+      "        // stale end bypass"
+    ],
+    [
+      "live",
+      "manifest/purge lock",
+      "guard !locked, !importedManifestTransition, !importedPurgeInFlight,",
+      "guard !locked,"
+    ],
+    [
+      "live",
+      "canonical digest",
+      "book.id.utf8.count == 64,\n              book.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),",
+      "!book.id.isEmpty,"
+    ],
+    [
+      "live",
+      "only TXT EPUB canonical file",
+      "book.file == book.id + \".epub\" || book.file == book.id + \".txt\",\n              book.file == url(book).lastPathComponent,",
+      "!book.file.isEmpty,"
+    ],
+    [
+      "live",
+      "exact unique live membership",
+      "index.volumes.filter({ $0.storageKey == book.storageKey }) == [book],\n              !index.bin.contains(where: { $0.book.storageKey == book.storageKey })",
+      "index.volumes.contains(book)"
+    ],
+    [
+      "exact",
+      "UTF8 not normalization",
+      "a.utf8.elementsEqual(b.utf8)",
+      "a == b"
+    ],
+    [
+      "exact",
+      "optional nil identity",
+      "case (nil, nil): return true\n        case let (a?, b?): return exactVerifiedNote(a, b)",
+      "default: return true"
+    ],
+    [
+      "exact",
+      "all old annotation fields",
+      "exactVerifiedNote(a.quote, b.quote) &&\n                exactVerifiedNoteOptional(a.subject, b.subject) &&\n                exactVerifiedNoteOptional(a.capturedRevision, b.capturedRevision) && termsMatch",
+      "true"
+    ],
+    [
+      "exact",
+      "version includes lifecycle mutation raw",
+      "a.session.lifetime == b.session.lifetime && a.mutation == b.mutation && a.data == b.data",
+      "a.data == b.data"
+    ],
+    [
+      "exact",
+      "source evidence entire row",
+      "exactVerifiedNote(a.sentence, b.sentence)",
+      "a.paragraph == b.paragraph"
+    ],
+    [
+      "admit",
+      "independent complete exact revision and extract",
+      "exactVerifiedNoteOptional(extract.capturedRevision, row.revision) &&\n                exactVerifiedNote(extract.text, row.sentence)",
+      "true"
+    ],
+    [
+      "admit",
+      "independent visited or exact dwell",
+      "(record.seen.contains(row.paragraph) ||\n                 exactVerifiedNoteOptional(extract.dwellRevision, row.revision))",
+      "true"
+    ],
+    [
+      "admit",
+      "one canonical target row",
+      "let matching = bundle.rows.filter { $0.paragraph == address.page }\n        guard matching.count == 1, let row = matching.first,",
+      "guard let row = bundle.rows.first,"
+    ],
+    [
+      "admit",
+      "actual admitted subject",
+      "passage.subjects.contains(where: { exactVerifiedNote($0, requestedSubject) }),\n                  row.sentence.range(of: requestedSubject, options: .literal) != nil",
+      "row.sentence.contains(requestedSubject)"
+    ],
+    [
+      "admit",
+      "stored old exact provenance",
+      "exactVerifiedNoteOptional(old.capturedRevision, row.revision),\n                  exactVerifiedNote(old.quote, row.sentence),",
+      "!old.quote.isEmpty,"
+    ],
+    [
+      "admit",
+      "preserve nil subject exactly",
+      "VerifiedNoteAdmission(row: row, old: old, subject: old.subject)",
+      "VerifiedNoteAdmission(row: row, old: old, subject: old.subject ?? requestedSubject)"
+    ],
+    [
+      "admit",
+      "fresh does not recertify",
+      "guard hasIndependentVerifiedNoteExtract(row, in: bundle.record) else",
+      "guard true else"
+    ],
+    [
+      "begin",
+      "no caller quote/revision proof",
+      "func beginVerifiedAtlasNote(at address: PageAddress, requestedSubject: String?) async throws -> VerifiedNoteOpening",
+      "func beginVerifiedAtlasNote(at address: PageAddress, callerQuote: String) async throws -> VerifiedNoteOpening"
+    ],
+    [
+      "begin",
+      "strict raw admission",
+      "do { original = try StrictReadingRecordJSON.readingRecord(from: raw) }",
+      "do { original = ReadingRecord() }"
+    ],
+    [
+      "begin",
+      "initial authenticated primary version",
+      "let start = try importedRecordAuthority.snapshot(session, count: count, store: .standard)\n        guard start.version.data == raw else",
+      "let start = try importedRecordAuthority.snapshot(session, count: count, store: .standard)\n        guard true else"
+    ],
+    [
+      "begin",
+      "same-book replacement",
+      "verifiedNoteReady.removeValue(forKey: ticket.key)\n        verifiedNoteCurrent[ticket.key] = ticket.nonce",
+      "// no supersession"
+    ],
+    [
+      "begin",
+      "cleanup only unfinished opening",
+      "defer { if !opened { endVerifiedAtlasNote(ticket) } }",
+      "defer {}"
+    ],
+    [
+      "begin",
+      "first actual source rehash",
+      "let checked = await AtlasSourceCheck.loadBundle(book, in: self)",
+      "let checked = cached"
+    ],
+    [
+      "begin",
+      "after await owner/store revision",
+      "guard verifiedNoteIsCurrent(ticket), revision == epoch, !importedPDFWriting else",
+      "guard true else"
+    ],
+    [
+      "begin",
+      "after await writer ABA",
+      "guard exactVerifiedNoteVersion(start.version, current.version) else",
+      "guard start.version.data == current.version.data else"
+    ],
+    [
+      "begin",
+      "exact bundle data",
+      "checked.persistedData == raw else",
+      "true else"
+    ],
+    [
+      "begin",
+      "fresh source admission and old identity",
+      "guard exactVerifiedAnnotation(admission.old, current.record.notes[address.page]) else",
+      "guard true else"
+    ],
+    [
+      "begin",
+      "final cancellation before issuing ready ticket",
+      "guard !Task.isCancelled else { throw VerifiedNoteRejection.cancelled }\n        verifiedNoteReady[ticket.key]",
+      "verifiedNoteReady[ticket.key]"
+    ],
+    [
+      "intent",
+      "delete requires actual old",
+      "guard old != nil else { throw VerifiedNoteRejection.conflict }",
+      "guard true else { throw VerifiedNoteRejection.conflict }"
+    ],
+    [
+      "intent",
+      "no implicit delete or truncation",
+      "guard content.count <= 800, important || !content.isEmpty else",
+      "guard content.count <= 800 else"
+    ],
+    [
+      "commit",
+      "shared synchronous guard",
+      "guard !importedPDFWriting else { throw VerifiedNoteRejection.conflict }",
+      "guard true else { throw VerifiedNoteRejection.conflict }"
+    ],
+    [
+      "commit",
+      "hold shared guard through compare set",
+      "importedPDFWriting = true\n        defer { importedPDFWriting = false }",
+      "// no shared guard"
+    ],
+    [
+      "commit",
+      "expected version no rebase",
+      "expected: state.version, store: .standard",
+      "expected: nil, store: .standard"
+    ],
+    [
+      "commit",
+      "check latest actual old annotation",
+      "guard exactVerifiedAnnotation(prior, state.admission.old) else",
+      "guard true else"
+    ],
+    [
+      "commit",
+      "fresh independent proof at sync delta",
+      "guard hasIndependentVerifiedNoteExtract(row, in: latest) else",
+      "guard true else"
+    ],
+    [
+      "commit",
+      "explicit delete target only",
+      "latest.annotate(row.paragraph, ReadingAnnotation(text: \"\", important: false,\n                    quote: row.sentence, subject: prior.subject))",
+      "latest.notes = [:]"
+    ],
+    [
+      "commit",
+      "fresh-only revision issue",
+      "verifiedRevision: prior == nil ? row.revision : nil",
+      "verifiedRevision: row.revision"
+    ],
+    [
+      "commit",
+      "saved canonical quote/revision/optional subject",
+      "exactVerifiedNote(saved.quote, row.sentence),\n                      exactVerifiedNoteOptional(saved.capturedRevision, row.revision),\n                      exactVerifiedNoteOptional(saved.subject, state.admission.subject)",
+      "true"
+    ],
+    [
+      "submit",
+      "consume prior to await",
+      "verifiedNoteReady.removeValue(forKey: ticket.key)\n        defer { endVerifiedAtlasNote(ticket) }",
+      "defer {}"
+    ],
+    [
+      "submit",
+      "only current ready nonce",
+      "guard verifiedNoteIsCurrent(ticket),\n              let state = verifiedNoteReady[ticket.key], state.ticket.nonce == ticket.nonce else",
+      "guard let state = verifiedNoteReady[ticket.key] else"
+    ],
+    [
+      "submit",
+      "initial writer version exact",
+      "guard exactVerifiedNoteVersion(before.version, state.version) else",
+      "guard before.version.data == state.version.data else"
+    ],
+    [
+      "submit",
+      "second independent source rehash",
+      "let checked = await AtlasSourceCheck.loadBundle(state.volume, in: self)",
+      "let checked = cached"
+    ],
+    [
+      "submit",
+      "second read cancellation",
+      "guard !Task.isCancelled else { return .cancelledBeforeCommit }\n            try requireVerifiedNoteCurrent(state)",
+      "try requireVerifiedNoteCurrent(state)"
+    ],
+    [
+      "submit",
+      "second read writer ABA",
+      "guard exactVerifiedNoteVersion(current.version, state.version) else",
+      "guard current.version.data == state.version.data else"
+    ],
+    [
+      "submit",
+      "second exact bundle identity",
+      "checked.persistedData == state.version.data else",
+      "true else"
+    ],
+    [
+      "submit",
+      "source old and subject compare",
+      "guard exactVerifiedEvidence(fresh.row, row),\n                  exactVerifiedAnnotation(fresh.old, state.admission.old),\n                  exactVerifiedNoteOptional(fresh.subject, state.admission.subject),",
+      "guard true,"
+    ],
+    [
+      "submit",
+      "actual latest old identity",
+      "exactVerifiedAnnotation(fresh.old, current.record.notes[row.paragraph]) else",
+      "true else"
+    ],
+    [
+      "submit",
+      "unconfirmed write not cancellation",
+      "} catch ImportedRecordAuthority.Failure.writeUnconfirmed {\n            return .reconciliationRequired",
+      "} catch ImportedRecordAuthority.Failure.writeUnconfirmed {\n            return .cancelledBeforeCommit"
+    ],
+    [
+      "submit",
+      "explicit cancellation from core pre-set",
+      "} catch ImportedRecordAuthority.Failure.cancelled {\n            return .cancelledBeforeCommit",
+      "} catch ImportedRecordAuthority.Failure.cancelled {\n            return .committed(cached)"
+    ],
+    [
+      "post",
+      "independent actor reconciliation",
+      "let reconcile = Task<VerifiedAtlasBundle?, Never> { @MainActor in",
+      "let reconcile = Task.detached {"
+    ],
+    [
+      "post",
+      "exact committed bytes required",
+      "guard let expectedData = written.version.data else { return nil }",
+      "let expectedData = Data()"
+    ],
+    [
+      "post",
+      "actual post source reload",
+      "let checked = await AtlasSourceCheck.reloadAfterVerifiedNote(state.volume, in: self,\n                expected: state.admission.row, committedData: expectedData, deleting: deleting)",
+      "let checked = cached"
+    ],
+    [
+      "post",
+      "post store version proof",
+      "self.exactVerifiedNoteVersion(current.version, written.version),",
+      "current.version.data == written.version.data,"
+    ],
+    [
+      "post",
+      "post strict actual result",
+      "self.exactVerifiedAnnotation(checked.record.notes[state.admission.row.paragraph],\n                      written.record.notes[state.admission.row.paragraph]) else",
+      "true else"
+    ],
+    [
+      "post",
+      "only successful reload reports committed",
+      "guard let reloaded = await reconcile.value else { return .reconciliationRequired }\n        return .committed(reloaded)",
+      "return .committed(cached)"
+    ],
+    [
+      "reload",
+      "exact canonical live volume",
+      "guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),",
+      "guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.index.volumes.contains(volume),"
+    ],
+    [
+      "reload",
+      "exact persisted committed bytes preawait",
+      "data == committedData else { return nil }",
+      "true else { return nil }"
+    ],
+    [
+      "reload",
+      "strict source rehash + parsed row exact",
+      "let opened = try? VolumeSnapshot.open(source),\n                  record.paragraphCount == opened.paragraphs.count,\n                  opened.paragraphs.indices.contains(row.paragraph),\n                  opened.paragraphs[row.paragraph].utf8.elementsEqual(row.sentence.utf8)",
+      "let opened = try? VolumeSnapshot.open(source)"
+    ],
+    [
+      "reload",
+      "delete must be truly absent",
+      "guard record.notes[row.paragraph] == nil else { return nil }",
+      "guard true else { return nil }"
+    ],
+    [
+      "reload",
+      "saved old proof actual",
+      "note.capturedRevision?.utf8.elementsEqual(source.revision.utf8) == true,\n                      note.quote.utf8.elementsEqual(row.sentence.utf8) else",
+      "true else"
+    ],
+    [
+      "reload",
+      "normal existing eligibility",
+      "if let book = CitationReview.eligible(record, storedKey: source.key, current: snapshot)",
+      "if let book = guessed"
+    ],
+    [
+      "reload",
+      "only independent exact dwell visit",
+      "excerpt.dwellRevision == source.revision &&\n                    excerpt.capturedRevision == source.revision && book.paragraphs.indices.contains(excerpt.index) &&\n                    book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8)",
+      "true"
+    ],
+    [
+      "reload",
+      "normal admitted row only",
+      "guard book.paragraphs.indices.contains(index), !book.paragraphs[index].isEmpty else",
+      "guard book.paragraphs.indices.contains(index) else"
+    ],
+    [
+      "reload",
+      "save must remain admitted; delete may yield empty",
+      "guard deleting || rows.contains(where: {\n                $0.paragraph == row.paragraph && $0.sentence.utf8.elementsEqual(row.sentence.utf8)\n            }) else",
+      "guard true else"
+    ],
+    [
+      "reload",
+      "exact raw data after rehash",
+      "latest == committedData, let (record, rows) = checked else",
+      "let (record, rows) = checked else"
+    ],
+    [
+      "exact",
+      "active nonce and store revision",
+      "guard verifiedNoteIsCurrent(state.ticket), revision == state.storeRevision else",
+      "guard verifiedNoteIsCurrent(state.ticket) else"
+    ],
+    [
+      "admit",
+      "same target extract index",
+      "extract.index == row.paragraph &&",
+      "true &&"
+    ],
+    [
+      "begin",
+      "read exact typed raw primary",
+      "guard let raw = UserDefaults.standard.object(forKey: book.storageKey) as? Data else",
+      "guard let raw = UserDefaults.standard.data(forKey: book.storageKey) else"
+    ],
+    [
+      "reload",
+      "source identity not arbitrary row",
+      "source.key.utf8.elementsEqual(row.key.utf8),\n              source.revision.utf8.elementsEqual(row.revision.utf8),\n              volume.title.utf8.elementsEqual(row.title.utf8), !volume.title.isEmpty,",
+      "!volume.title.isEmpty,"
+    ]
+  ],
+  "forbidden": [
+    [
+      "coordinator",
+      ".remember("
+    ],
+    [
+      "coordinator",
+      ".visit("
+    ],
+    [
+      "coordinator",
+      ".capture("
+    ],
+    [
+      "coordinator",
+      "ReadingRecord.load("
+    ],
+    [
+      "coordinator",
+      "UserDefaults.standard.set("
+    ],
+    [
+      "coordinator",
+      "UserDefaults.standard.removeObject("
+    ],
+    [
+      "coordinator",
+      ".save(key:"
+    ],
+    [
+      "coordinator",
+      "edition(for:"
+    ],
+    [
+      "coordinator",
+      "flowPosition ="
+    ],
+    [
+      "coordinator",
+      ".paragraphCount = "
+    ],
+    [
+      "coordinator",
+      ".page = "
+    ],
+    [
+      "reload",
+      ".annotate("
+    ],
+    [
+      "reload",
+      ".remember("
+    ],
+    [
+      "reload",
+      ".visit("
+    ],
+    [
+      "reload",
+      ".capture("
+    ],
+    [
+      "reload",
+      "UserDefaults.standard.set("
+    ],
+    [
+      "reload",
+      "ReadingRecord.load("
+    ],
+    [
+      "post",
+      "Task.isCancelled"
+    ],
+    [
+      "post",
+      "cancelledBeforeCommit"
+    ],
+    [
+      "commit",
+      "await "
+    ]
+  ]
+}

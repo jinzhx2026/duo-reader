@@ -1,5 +1,18 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 09:45 CST · 四路导入记录／笔记独立候选（未启用）
+
+冻结 afad66d 精确源，847713e2 只更新测试手册。四个同步开发包均在隔离 Python/Node 复跑，无产品源码、target 或 workflow 改动：
+
+- `ci/owned-text-writer-wrapper-draft/`：TXT/EPUB/DOCX 阅读器现有位置、归架、驻留和听书翻段不再整条回写旧快照的候选；同一馆藏 lease、严格 .paragraph 整数及主记录版本配对，真实原件哈希在后台核验、返回后严格比对当前身份，1400ms 和原 visible/idle gate、原 capture/NLTagger 保留，过期 dwell 不能找回已删笔记。62源码＋72变体拒绝＋45合成。旧 reader note 回调仍字节不变明确阻塞，未关闭笔记功能。有效旧数据与缺键需明确只读核对/迁移，不以缺键推断损坏，需实际 SwiftUI 回调时序及冷启。
+- `ci/e01-verified-atlas-note-coordinator-draft/`：直接星图编辑单次凭据，两次独立原件复核，明确保存/确认删除，仅授权完整原段和当前有效注释；旧 partial/legacy 不重新认证，既有 nil subject 保留；写前取消与写后待核对独立，写后重新核验 source/实际 Data/代次，即使已取消；删除最后 note-only 行可得到已核对空集合，不虚构行。73源码＋93变体拒绝＋47合成。实际 StarAtlas 与 reader-note 接入、冷过程、跨进程/外部文件 TOCTOU 仍待。
+- `ci/pdf-anchor-lexical-admission-draft/`：重用严格 UTF8 词法树，PDF sidecar 固定 Int/Bool/可选 line 精确 schema，拒绝重复/转义别名/未知字段；候选先核对新编码再写主或边记录。有效单键/页码冲突与损坏分开归类，不自动修复；独立只读历史入口、确证来源或非破坏性恢复决定及真实 PDFKit line count 待实施。37源码＋56变体拒绝＋67合成；准备30例 Swift fixture 未运行。
+- `ci/e01-verified-atlas-note-editor-lifetime-draft/` V2：单 presentation UUID + appearance UUID、一次票据、原 pending 退休/取消仍消费真正 typed 结果，旧弹窗不能关闭新弹窗；失败保留草稿，显式删除区分。44源码＋63变体拒绝＋11额外不变量＋31合成。未来 owner 必须保留未结算会话、仅撤未用票据、按 active UUID 关闭并保证权威刷新，不把 UI 消失当未写入。
+
+共701项离线源码、故意破坏拒绝和合成检查（含11项额外不变量），不计固定 blob、正反应用等。实际 exact 组合核对：CollectionStore text+coordinator 共享失效与插入锚点精确重绑 → `d1fcdf6961d71f34192c6785b97b7587e391987f`，再加 PDF strict sidecar → `ba679c0a2ac3eef6ef2fb1e738f1facaccd4cfd4`，两种重绑顺序同一后像并反回原组合，单共享 guard。仍不是可启动项目、编译或实际存储；必须先迁移旧 reader note 和所有正式 PDF/Atlas 入口，再审查合法旧数据及整套组合，原生需确证宿主授权。
+
+两库公开队列无新分配，独立免费权限预检 52421418474 已零步骤取消，非 27.3 或产品问题，Duo自然开书实际 UI/原片仍未执行；不原样重排。main 不动。
+
 ## 2026-12-29 09:19 CST · A09 独立左页布局候选及免费机预检终态
 
 独立 A09 `ci/a09-fixed-trail-actual-fit-draft/`（冻结9890e4a精确源）：以前固定左页装饰带只检查原 Spacer 剩余高度 >90，较大系统动态字体、完整长标签与真实宽度是否 fit 未受门槛验证，不代表真实 Duo 已出现截断。候选保留左页/双页/非紧凑及 >90 门槛，在同一个 overlay 内以真实宽高提案使用双维 ViewThatFits，完整文本 ideal size（不压缩、不截断）与原 Canvas 保持，否则零尺寸不可交互、不可访问 fallback。正文、页脚、手势、记录与连续排版均不改。独立 Python/Node 复验11个精确上下文、12项源码谓词、18个破坏拒绝、20个合成 fit 控制；stock 744cebd3→824c0805，先原重点计数补丁→7e354864 再 fit→a16e2621，双向准确、Canvas不变，未进行 Swift/UI、Duo内屏视觉、大字体或移动纹理验收。真实 fit 必须证明实际理想尺寸与实际空余空间，不能按模型猜测。

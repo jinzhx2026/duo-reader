@@ -1,0 +1,467 @@
+{
+  "base_commit": "afad66d22a568a67947a7e8d8e61f9b677cfb795",
+  "context_pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/pdf-typed-writer-wrapper-draft/recipe.json": "80222d9328044e0422d79cffde64d0161f8d56ae",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "ci/pdf-dual-d09/test_pdf_dual_d09.py": "718ecd38e7ed3a0342a677f7a7be1ceb6b1961c2",
+    "ci/pdf-dual-final-record-draft/test_final_record.py": "b1904c5936c1cd6a3b06c7c5ad086730d55a2720",
+    "ci/pdf-dual-final-record-draft/final_record.py": "d8da59ed04395238f8212ae2299f03c1b5f2ff4e"
+  },
+  "prior": {
+    "pdf": "ci/pdf-typed-writer-wrapper-draft/recipe.json",
+    "schema": "ci/e01-record-json-admission-draft/recipe.json",
+    "bundle": "ci/e01-verified-atlas-bundle-swift-draft/recipe.json",
+    "combined_sha": "85e6b303b213e7b658e7d33dd727c985a7907208"
+  },
+  "helper": {
+    "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+    "input_sha": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "edits": [
+      {
+        "before": "    private static func normalForm(_ data: Data) throws -> Node {",
+        "after": "    /// Strict PDF .pdf-v1 sidecar projection, not a ReadingRecord.\n    /// Unlike the primary record, this schema has no Set or optional-null\n    /// normalization. A missing line is the only nil encoding accepted.\n    struct PDFAnchorFields: Equatable {\n        let page: Int\n        let reflow: Bool\n        let line: Int?\n        let points: Int\n    }\n\n    static func pdfAnchorFields(from data: Data) throws -> PDFAnchorFields {\n        // A four-scalar object from the real encoder is tiny. These are\n        // admission bounds only; preserve rejected bytes and never truncate.\n        guard data.count <= (16 << 10) else { throw Failure.resourceLimit }\n        var parser = Parser(bytes: Array(data))\n        parser.remaining = 16\n        let value = try parser.value(depth: 0)\n        parser.space()\n        guard parser.peek == nil else { throw Failure.malformed }\n        guard case .object(let fields) = value else { throw Failure.schemaMismatch }\n        let lineKey = Data(\"line\".utf8)\n        guard fields.count == 3 || (fields.count == 4 && fields[lineKey] != nil),\n              case .integer(let page)? = fields[Data(\"page\".utf8)],\n              case .boolean(let reflow)? = fields[Data(\"reflow\".utf8)],\n              case .integer(let points)? = fields[Data(\"points\".utf8)]\n        else { throw Failure.schemaMismatch }\n        let line: Int?\n        if let stored = fields[lineKey] {\n            // Explicit null is not what synthesized encodeIfPresent writes.\n            guard case .integer(let index) = stored else { throw Failure.schemaMismatch }\n            line = index\n        } else {\n            line = nil\n        }\n        return PDFAnchorFields(page: page, reflow: reflow, line: line, points: points)\n    }\n\n    private static func normalForm(_ data: Data) throws -> Node {"
+      }
+    ],
+    "output_sha": "229c15a29f4279166b3c94d713381af28ce75b0f"
+  },
+  "wrapper": {
+    "path": "DuoReader/CollectionStore.swift",
+    "input_sha": "85e6b303b213e7b658e7d33dd727c985a7907208",
+    "edits": [
+      {
+        "before": "        case unavailable, staleLease, staleTicket, invalidAnchor, inconsistentPair\n",
+        "after": "        case unavailable, staleLease, staleTicket, invalidAnchor, inconsistentPair\n        // Structurally valid existing values with incompatible pair presence\n        // or page. None authorizes a repair or implies a newest value.\n        case primaryOnly, sidecarOnly, pageMismatch\n"
+      },
+      {
+        "before": "    private func canonicalAnchor(_ data: Data) throws -> Data {\n        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {\n            throw PDFReadingFailure.invalidAnchor\n        }\n        return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])\n    }",
+        "after": "    private func strictPDFAnchor(_ data: Data) throws -> PDFReadingAnchor {\n        do {\n            let fields = try StrictReadingRecordJSON.pdfAnchorFields(from: data)\n            return PDFReadingAnchor(page: fields.page, reflow: fields.reflow,\n                                    line: fields.line, points: fields.points)\n        } catch {\n            throw PDFReadingFailure.invalidAnchor\n        }\n    }\n\n    // Check the prospective bytes using the same lexical/shape admission as\n    // stored data, BEFORE the caller commits any primary or sidecar write.\n    private func encodePDFAnchor(_ anchor: PDFReadingAnchor) throws -> Data {\n        do {\n            let encoded = try JSONEncoder().encode(anchor)\n            guard try strictPDFAnchor(encoded) == anchor else { throw PDFReadingFailure.invalidAnchor }\n            return encoded\n        } catch {\n            throw PDFReadingFailure.invalidAnchor\n        }\n    }"
+      },
+      {
+        "before": "        // Never silently overwrite a primary-only or sidecar-only record after a\n        // partial write. Historical one-key records require their own migration.\n        guard (record.version.data == nil) == (raw == nil) else {\n            throw PDFReadingFailure.inconsistentPair\n        }\n        guard let raw else { return PDFRecordPair(record: record, anchor: PDFReadingAnchor(), raw: nil) }\n        guard let anchor = try? JSONDecoder().decode(PDFReadingAnchor.self, from: raw),\n              try canonicalAnchor(raw) == canonicalAnchor(JSONEncoder().encode(anchor))\n        else { throw PDFReadingFailure.invalidAnchor }\n        try validatePDFAnchor(anchor, count: count, lineCount: nil)\n        guard anchor.page == record.record.page else { throw PDFReadingFailure.inconsistentPair }\n        return PDFRecordPair(record: record, anchor: anchor, raw: raw)",
+        "after": "        // Validate both present inputs BEFORE classifying the pair. Malformed\n        // bytes are not a valid legacy one-key or page-conflict state.\n        let anchor = try raw.map { try strictPDFAnchor($0) }\n        if let anchor { try validatePDFAnchor(anchor, count: count, lineCount: nil) }\n        switch (record.version.data, anchor) {\n        case (nil, nil):\n            // The only fresh default; still no write here.\n            return PDFRecordPair(record: record, anchor: PDFReadingAnchor(), raw: nil)\n        case (.some(_), nil):\n            throw PDFReadingFailure.primaryOnly\n        case (nil, .some(_)):\n            throw PDFReadingFailure.sidecarOnly\n        case (.some(_), .some(let anchor)):\n            guard anchor.page == record.record.page else { throw PDFReadingFailure.pageMismatch }\n            return PDFRecordPair(record: record, anchor: anchor, raw: raw)\n        }"
+      },
+      {
+        "before": "        let encoded = try JSONEncoder().encode(anchor)\n        _ = try pdfOpening(lease)",
+        "after": "        let encoded = try encodePDFAnchor(anchor)\n        _ = try pdfOpening(lease)"
+      },
+      {
+        "before": "        let encoded = try JSONEncoder().encode(anchor)\n        try Task.checkCancellation()\n        return finishPDFSidecar",
+        "after": "        let encoded = try encodePDFAnchor(anchor)\n        try Task.checkCancellation()\n        return finishPDFSidecar"
+      }
+    ],
+    "output_sha": "1953fb0e31ceb0f7bbeb5918e95bafbd9f933a6e"
+  },
+  "scopes": {
+    "helper": [
+      "    /// Strict PDF .pdf-v1 sidecar projection",
+      "    private static func normalForm("
+    ],
+    "raw": [
+      "    private func pdfAnchorRaw(",
+      "    private func strictPDFAnchor("
+    ],
+    "decode": [
+      "    private func strictPDFAnchor(",
+      "    // Check the prospective bytes"
+    ],
+    "encode": [
+      "    private func encodePDFAnchor(",
+      "    private func validatePDFAnchor("
+    ],
+    "bounds": [
+      "    private func validatePDFAnchor(",
+      "    private func pdfPair("
+    ],
+    "pair": [
+      "    private func pdfPair(",
+      "    private func pdfState("
+    ],
+    "select": [
+      "    func selectPDFPage(",
+      "    // Reflow/font/line/close"
+    ],
+    "presentation": [
+      "    func savePDFPresentation(",
+      "    func url(_ volume:"
+    ],
+    "failure": [
+      "    enum PDFReadingFailure: Error {",
+      "    enum PDFWriteOutcome {"
+    ]
+  },
+  "controls": [
+    [
+      "helper",
+      "sidecar-specific admission size",
+      "guard data.count <= (16 << 10) else { throw Failure.resourceLimit }",
+      1
+    ],
+    [
+      "helper",
+      "sidecar-specific parsed node bound",
+      "parser.remaining = 16",
+      1
+    ],
+    [
+      "helper",
+      "shared lexical parser",
+      "var parser = Parser(bytes: Array(data))",
+      1
+    ],
+    [
+      "helper",
+      "parse entire raw data",
+      "let value = try parser.value(depth: 0)",
+      1
+    ],
+    [
+      "helper",
+      "reject trailing tokens",
+      "guard parser.peek == nil else { throw Failure.malformed }",
+      1
+    ],
+    [
+      "helper",
+      "object root only",
+      "guard case .object(let fields) = value",
+      1
+    ],
+    [
+      "helper",
+      "exact field count and optional key",
+      "fields.count == 3 || (fields.count == 4 && fields[lineKey] != nil)",
+      1
+    ],
+    [
+      "helper",
+      "page integer typed",
+      "case .integer(let page)? = fields[Data(\"page\".utf8)]",
+      1
+    ],
+    [
+      "helper",
+      "mode Boolean typed",
+      "case .boolean(let reflow)? = fields[Data(\"reflow\".utf8)]",
+      1
+    ],
+    [
+      "helper",
+      "font integer typed",
+      "case .integer(let points)? = fields[Data(\"points\".utf8)]",
+      1
+    ],
+    [
+      "helper",
+      "line omitted vs present",
+      "if let stored = fields[lineKey] {",
+      1
+    ],
+    [
+      "helper",
+      "line integer typed, null refused",
+      "guard case .integer(let index) = stored else { throw Failure.schemaMismatch }",
+      1
+    ],
+    [
+      "helper",
+      "missing line only nil",
+      "} else {\n            line = nil\n        }",
+      1
+    ],
+    [
+      "helper",
+      "projection unchanged",
+      "PDFAnchorFields(page: page, reflow: reflow, line: line, points: points)",
+      1
+    ],
+    [
+      "raw",
+      "actual optional object not default Data",
+      "guard let object = UserDefaults.standard.object(forKey: key + \".pdf-v1\") else { return nil }",
+      1
+    ],
+    [
+      "raw",
+      "wrong type refused",
+      "guard let data = object as? Data else { throw PDFReadingFailure.invalidAnchor }",
+      1
+    ],
+    [
+      "decode",
+      "shared strict helper called",
+      "let fields = try StrictReadingRecordJSON.pdfAnchorFields(from: data)",
+      1
+    ],
+    [
+      "decode",
+      "fields-to-actual-anchor exact",
+      "return PDFReadingAnchor(page: fields.page, reflow: fields.reflow,\n                                    line: fields.line, points: fields.points)",
+      1
+    ],
+    [
+      "encode",
+      "prospective JSONEncoder actual type",
+      "let encoded = try JSONEncoder().encode(anchor)",
+      1
+    ],
+    [
+      "encode",
+      "preflight exact typed roundtrip",
+      "guard try strictPDFAnchor(encoded) == anchor else { throw PDFReadingFailure.invalidAnchor }",
+      1
+    ],
+    [
+      "bounds",
+      "existing actual count/page/font bounds",
+      "guard count > 0, (0..<count).contains(anchor.page), (16...34).contains(anchor.points),",
+      1
+    ],
+    [
+      "bounds",
+      "nonnegative optional line",
+      "anchor.line.map({ $0 >= 0 }) ?? true",
+      1
+    ],
+    [
+      "bounds",
+      "actual supplied line count bounds",
+      "anchor.line.map({ (0..<lineCount).contains($0) }) ?? true",
+      1
+    ],
+    [
+      "pair",
+      "strict current primary first",
+      "let record = try importedRecordAuthority.snapshot(opening.lifetime, count: count, store: .standard)",
+      1
+    ],
+    [
+      "pair",
+      "strict raw sidecar",
+      "let raw = try pdfAnchorRaw(opening.lease.book.storageKey)",
+      1
+    ],
+    [
+      "pair",
+      "decode before classification",
+      "let anchor = try raw.map { try strictPDFAnchor($0) }",
+      1
+    ],
+    [
+      "pair",
+      "validate decoded ranges before classification",
+      "if let anchor { try validatePDFAnchor(anchor, count: count, lineCount: nil) }",
+      1
+    ],
+    [
+      "pair",
+      "fresh only both absent",
+      "case (nil, nil):\n            // The only fresh default; still no write here.\n            return PDFRecordPair(record: record, anchor: PDFReadingAnchor(), raw: nil)",
+      1
+    ],
+    [
+      "pair",
+      "valid primary only decision",
+      "case (.some(_), nil):\n            throw PDFReadingFailure.primaryOnly",
+      1
+    ],
+    [
+      "pair",
+      "valid sidecar only decision",
+      "case (nil, .some(_)):\n            throw PDFReadingFailure.sidecarOnly",
+      1
+    ],
+    [
+      "pair",
+      "valid paired mismatch decision",
+      "case (.some(_), .some(let anchor)):\n            guard anchor.page == record.record.page else { throw PDFReadingFailure.pageMismatch }",
+      1
+    ],
+    [
+      "pair",
+      "accepted original sidecar bytes retained",
+      "return PDFRecordPair(record: record, anchor: anchor, raw: raw)",
+      1
+    ],
+    [
+      "select",
+      "preflight before primary mutation",
+      "let encoded = try encodePDFAnchor(anchor)\n        _ = try pdfOpening(lease)",
+      1
+    ],
+    [
+      "select",
+      "current primary mutation delta",
+      "changed = try importedRecordAuthority.mutate(opening.lifetime, count: count,",
+      1
+    ],
+    [
+      "presentation",
+      "preflight before sole sidecar operation",
+      "let encoded = try encodePDFAnchor(anchor)\n        try Task.checkCancellation()\n        return finishPDFSidecar",
+      1
+    ],
+    [
+      "presentation",
+      "no first sidecar or page change",
+      "guard before.raw != nil, anchor.page == before.anchor.page,\n              anchor.page == before.record.record.page",
+      1
+    ],
+    [
+      "failure",
+      "distinct legacy conflict cases",
+      "case primaryOnly, sidecarOnly, pageMismatch",
+      1
+    ]
+  ],
+  "forbidden": [
+    [
+      "helper",
+      "JSONSerialization."
+    ],
+    [
+      "helper",
+      "JSONDecoder."
+    ],
+    [
+      "helper",
+      "UserDefaults."
+    ],
+    [
+      "helper",
+      "ReadingRecord.load("
+    ],
+    [
+      "helper",
+      ".set("
+    ],
+    [
+      "helper",
+      "removeObject("
+    ],
+    [
+      "decode",
+      "JSONSerialization."
+    ],
+    [
+      "decode",
+      "JSONDecoder."
+    ],
+    [
+      "decode",
+      "UserDefaults."
+    ],
+    [
+      "pair",
+      "UserDefaults.standard.set("
+    ],
+    [
+      "pair",
+      "removeObject("
+    ],
+    [
+      "pair",
+      "ReadingRecord.load("
+    ],
+    [
+      "pair",
+      "importedRecordAuthority.mutate("
+    ],
+    [
+      "pair",
+      "JSONSerialization."
+    ],
+    [
+      "pair",
+      "JSONDecoder."
+    ],
+    [
+      "encode",
+      "UserDefaults."
+    ],
+    [
+      "encode",
+      "importedRecordAuthority.mutate("
+    ],
+    [
+      "select",
+      "JSONEncoder().encode(anchor)"
+    ],
+    [
+      "presentation",
+      "JSONEncoder().encode(anchor)"
+    ]
+  ],
+  "facts": [
+    [
+      "DuoReader/PDFVolume.swift",
+      "private struct Anchor: Codable, Equatable {\n        var page = 0\n        var reflow = false\n        var line: Int?\n        var points = 20\n    }",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "private var key: String { volume.storageKey + \".pdf-v1\" }",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "record.save(key: volume.storageKey, store: .standard)\n        save()",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "guard document != nil, let data = try? JSONEncoder().encode(anchor) else { return }\n        UserDefaults.standard.set(data, forKey: key)",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "if let saved = UserDefaults.standard.data(forKey: key),\n               let prior = try? JSONDecoder().decode(Anchor.self, from: saved)",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "anchor.points = min(34, max(16, anchor.points))",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      ".onChange(of: anchor) { save() }",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "if let line = anchor.line, !lines.indices.contains(line) { anchor.line = nil }",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "Button(\"原版\") { anchor.reflow = false }",
+      1
+    ],
+    [
+      "ci/pdf-dual-d09/test_pdf_dual_d09.py",
+      "self.a = dict(page=2, reflow=False, points=22)",
+      1
+    ],
+    [
+      "ci/pdf-dual-d09/test_pdf_dual_d09.py",
+      "self.b = dict(page=1, reflow=True, points=26)",
+      1
+    ],
+    [
+      "ci/pdf-dual-final-record-draft/test_final_record.py",
+      "json.dumps(dict(page=0,reflow=True,points=16)).encode()",
+      1
+    ],
+    [
+      "ci/pdf-dual-final-record-draft/final_record.py",
+      "(anchor.get(\"line\") is None or type(anchor[\"line\"]) is int and anchor[\"line\"]>=0)",
+      1
+    ]
+  ]
+}
