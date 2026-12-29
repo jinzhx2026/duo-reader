@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 01:05（UTC+8）· 交接入口与独立复核
+
+- 接手先读[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)，再读[当前原生验收队列](docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)。唯一产品开发分支 `codex/shelf-atlas-273`；独立公开 CI 只承载预检。先核准产品、工作流和获机作业的精确版本。
+- 免费独立 CI [52559710043](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52559710043) 已实际获机，独立 Swift 前端生成固定 ARM64 对象，但没有链接或启动 App。01:05 两条批准的分支均无活跃作业；官方镜像仍为 `20261216.0451.1`，没有新增完整 Xcode 合格环境。不能用独立 CLT 或普通 iPhone 替代原生 Duo。
+- [P0 Python 复核](ci/p0-page2-font-unfold-draft/RECORDER_RELEASE_REVIEW.py) 8 项通过，执行的是固定录制函数加候选改动，只有模拟子进程。[EPUB §8 帧检查](ci/epub8-cold-alternate-draft/OPTICAL_FRAME_WITNESS_REVIEW.js) 12 项合成对照通过；真实原片仍无新证据。优先确认同一台闭合 Duo 的内屏录制可用性，再做字号 20→22、原句折展与冷重开；纸张视觉和 Canvas 引文覆盖各自记录，不归并判定。
+
 ## 2026-12-30 00:06（UTC+8）：免费云机替补与原生门槛
 
 - [52554082400](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52554082400) 作业 162603740515 在 23:51:18 获机前取消；[自然开书/屏幕映射 52553091040](https://github.com/jinzhx2026/duo-reader/actions/runs/52553091040) 作业 162600282509 同样在 23:46:05 获机前取消。两项均为 runner 0、零步骤，不能判断产品或 27.3 失败。
