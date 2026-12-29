@@ -1,0 +1,16 @@
+--- a/ci/pdf-dual-d09/PDFDualRootTests.swift
++++ b/ci/pdf-dual-d09/PDFDualRootTests.swift
+@@ -313,3 +313,5 @@
+         flowing(2, 2, 26)
+         mark("dual-b-2-reflow-26")
++        tap(fixed, "b-original-before-close")
++        original(2, 2)
+         closeToInventory("b")
+@@ -326,5 +328,7 @@
+ 
+         tap(b, "reopen-b")
++        original(2, 2)
++        tap(reflow, "b-reflow-after-original-reopen")
+         flowing(2, 2, 26)
+         mark("dual-b-reopened-26")
+         closeToInventory("b-reopen")
