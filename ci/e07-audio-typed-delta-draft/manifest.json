@@ -1,0 +1,147 @@
+{
+  "base": "07aff1cfc1ee1b059976707118563d4ca5f8a2c2",
+  "scope": "Narrow E07 and audio intent + actual typed turn acknowledgement source delta over pinned final E01 available source manifest; not app activation or all-app closure.",
+  "pins": {
+    "DuoReader/AtlasCard.swift": "d233aa56c661ebe9c81fe0f960fc87a4f18713b8",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "ci/local-model-consent-draft/local-model-consent.patch": "511be169fc587a27be0511e9b9a3e1bea638af8b",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-citation-character-boundary-draft/citation-character-boundary.patch": "7b6d57edc97e65d273d18d811af0f089f573b57f",
+    "ci/e07-prompt-admission-draft/prompt-admission.patch": "94a14dbefe0f211e41189cf25449508ec043a5f2",
+    "ci/e07-observed-readiness-draft/observed-readiness.patch": "f5141168f0ee0b3fab5a6cd2c61c750cfe8e41e2",
+    "ci/e07-observed-source-readiness-draft/SOURCE_READINESS.review.diff": "76ce0937c4d9204323cea58090f6694ea3f31c9f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad",
+    "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "DuoReader/ImportListening.swift": "c261b4a622199dcef41bfa887ba884891f511936",
+    "DuoReader/ParallelReading.swift": "665e983961f3af3b98982fe3c9e5dc64d075eefd",
+    "DuoReader/StudioPlayer.swift": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/audio-session-intent-draft/listening-intent.patch": "ad3a3857e2396d28f564d110f4a5c4eef16a7947",
+    "ci/audio-terminal-exact-inert/ReadingLamp.swift.patch": "c19ad6abe5f4fe5835829da9a5f51abc8bfc4ea1",
+    "ci/c-completed-settings-draft/completed-settings.patch": "91cc31ead5c35112ff148bce2fb0d171fc860fe0",
+    "ci/c-preview-lifecycle-draft/preview-route-loss.patch": "cae40aa67bd57c94131a95d794dea0c05b8c2d00",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/b10-opening-session-quiet-draft/recipe.json": "e7efb59c4603c7d97f7abc07fe699caadd4c42e4",
+    "ci/owned-opening-preview-draft/recipe.json": "6fcb10486709a3cb9f4535c25a7450cba5eae764",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "ci/owned-shelf-display-admission-draft/recipe.json": "d5b5205a33352194f070c3b3ca9979bdee089960",
+    "ci/owned-pdf-shelf-display-draft/recipe.json": "ed668ba4868566946fad565daa772643ba22b743",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/c-audio-intent-joint-draft/recipe.json": "ea3792e31c63f671125352409f5394d8b7fd3e83",
+    "DuoReader/LampText.swift": "d21dc5115718a258a48e4c1dd0042a0b2a1669ea",
+    "ci/audio-session-intent-draft/IntentCheck.swift": "f70adedcbc4572d07d9058be7dab5d64b005ee82",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221"
+  },
+  "baselineManifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "baselineSubset": [
+    "DuoReader/PersonalShelf.swift",
+    "DuoReader/ReaderScreen.swift",
+    "DuoReader/ShelfView.swift",
+    "DuoReader/StarAtlas.swift",
+    "DuoReader/AtlasTopicCheck.swift",
+    "DuoReader/AtlasBookDirectory.swift",
+    "DuoReader/LibraryView.swift",
+    "DuoReader/ReadingNote.swift",
+    "DuoReader/KnowledgeMap.swift"
+  ],
+  "baselinePostHashes": {
+    "DuoReader/PersonalShelf.swift": "50a2f24e5bcb36b69dce25c3df6127db012baab4",
+    "DuoReader/ReaderScreen.swift": "2bc947098cb9ec6db7115110d6d47bbe32a3055f",
+    "DuoReader/ShelfView.swift": "d6b5cc99fb3415a0b8b33ac2fe4f5e6894499a03",
+    "DuoReader/StarAtlas.swift": "01e7bbc7253a215a2cc5737beccd52be59d31f93",
+    "DuoReader/AtlasTopicCheck.swift": "c97779670fece1f9df5f0b382474e981353a3494",
+    "DuoReader/AtlasBookDirectory.swift": "de3c2315ba3874899ec6fe338d0e40252dd5853a",
+    "DuoReader/LibraryView.swift": "cdac97356477b430d87218e47353ae580a37855a",
+    "DuoReader/ReadingNote.swift": "881e61efee01d232ee11282cdc20bd29d448bab2",
+    "DuoReader/KnowledgeMap.swift": "1c5ac213906a6361328b40e07a722665d2138ac1"
+  },
+  "recipes": {
+    "e07": "ci/e07-final-strict-rebind-draft/recipe.json",
+    "audio": "ci/c-audio-intent-joint-draft/recipe.json",
+    "repair": "ci/lamp-turn-ack-draft/recipe.json"
+  },
+  "postHashes": {
+    "DuoReader/AtlasCard.swift": "d6c0b43891655ee10d9c6c146049d90c0318217d",
+    "DuoReader/LampSettings.swift": "e28b58f122b8d7e559c29792cbc664a6ed2881e3",
+    "DuoReader/LocalInsightRequest.swift": "689f17c72ee522a244818a0990eae6cd2737d4b7",
+    "DuoReader/StarAtlas.swift": "f185f4bb395bef6c48f74791cbcf80a1226aec6f",
+    "DuoReader/ReadingLamp.swift": "9c3f044333434dd647f27b7ae46ac9ca00d81b6e",
+    "DuoReader/ImportListening.swift": "84472bad179e7a5701a2c7ff9bf60950b7a49520",
+    "DuoReader/ParallelReading.swift": "f81518d69aa3f15c0de0fe2cd434a98d2ea32cc0",
+    "DuoReader/StudioPlayer.swift": "5acc59b6d3b7cc5cf867c52daff735eb7e711089",
+    "DuoReader/ListeningIntent.swift": "71019be6146a1bd23f02d13119ff19970200c2c1",
+    "DuoReader/ReaderScreen.swift": "12139f4fb18d683a066e87b60b0578c164f815fb",
+    "DuoReader/PersonalShelf.swift": "65e168f509e26b180ebef6653d0bc78685ad0e16"
+  },
+  "sharedLampOrders": "e28b58f122b8d7e559c29792cbc664a6ed2881e3",
+  "futureHelpers": [
+    "DuoReader/LocalInsightRequest.swift",
+    "DuoReader/ListeningIntent.swift"
+  ],
+  "status": {
+    "e07": "Exact textual source closure; actual SDK/model/permission/UI unverified",
+    "audio": "Exact source delta + typed caller acknowledgement repair; actual Swift, state/UI and audio unverified"
+  },
+  "priorPostHashes": {
+    "DuoReader/AtlasCard.swift": "d6c0b43891655ee10d9c6c146049d90c0318217d",
+    "DuoReader/LampSettings.swift": "e28b58f122b8d7e559c29792cbc664a6ed2881e3",
+    "DuoReader/LocalInsightRequest.swift": "689f17c72ee522a244818a0990eae6cd2737d4b7",
+    "DuoReader/StarAtlas.swift": "f185f4bb395bef6c48f74791cbcf80a1226aec6f",
+    "DuoReader/ReadingLamp.swift": "73157c0e906336c98ceabc76f2c8c0c4128aeb55",
+    "DuoReader/ImportListening.swift": "84472bad179e7a5701a2c7ff9bf60950b7a49520",
+    "DuoReader/ParallelReading.swift": "f81518d69aa3f15c0de0fe2cd434a98d2ea32cc0",
+    "DuoReader/StudioPlayer.swift": "5acc59b6d3b7cc5cf867c52daff735eb7e711089",
+    "DuoReader/ListeningIntent.swift": "71019be6146a1bd23f02d13119ff19970200c2c1"
+  },
+  "repairPosts": {
+    "DuoReader/ReadingLamp.swift": "9c3f044333434dd647f27b7ae46ac9ca00d81b6e",
+    "DuoReader/ReaderScreen.swift": "12139f4fb18d683a066e87b60b0578c164f815fb",
+    "DuoReader/PersonalShelf.swift": "65e168f509e26b180ebef6653d0bc78685ad0e16"
+  },
+  "unpublishedRecipePins": [
+    "ci/lamp-turn-ack-draft/recipe.json"
+  ],
+  "compilerDeltaTargets": [
+    "DuoReader/AtlasCard.swift",
+    "DuoReader/ImportListening.swift",
+    "DuoReader/LampSettings.swift",
+    "DuoReader/ListeningIntent.swift",
+    "DuoReader/LocalInsightRequest.swift",
+    "DuoReader/ParallelReading.swift",
+    "DuoReader/PersonalShelf.swift",
+    "DuoReader/ReaderScreen.swift",
+    "DuoReader/ReadingLamp.swift",
+    "DuoReader/StarAtlas.swift",
+    "DuoReader/StudioPlayer.swift"
+  ],
+  "callerCensus": {
+    "stockAppSwift": 72,
+    "metadataMatches": 72,
+    "ReadingLamp": [
+      "DuoReader/PersonalShelf.swift",
+      "DuoReader/ReaderScreen.swift"
+    ],
+    "AtlasCard": [
+      "DuoReader/StarAtlas.swift"
+    ],
+    "note": "Previously exact frozen 72 stock bytes reused against live tree metadata, not 181 rehash."
+  }
+}

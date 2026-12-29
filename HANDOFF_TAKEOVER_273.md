@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 11:43（UTC+8）
+
+- [开发交接](HANDOFF.md)：上轮实际跨 typed reader 与 ReadingLamp 的 Void turn拒绝/等待协议已收口成当前session/目标真实文本及父级同步确认。65项根实际源码/顺序/变体；新增E07/听书精确增量清单47pins、29先前阶段、3实际修复与11最终后像。ReadingLamp9c3f0443、ReaderScreen12139f4f、PersonalShelf65e168f5；共同设置 e28b58f1。旧完整 E01 清单仍是依赖。尚未启用/Swift编译；真实父级拒绝、异步/UI、原件/声音/物理及Duo纸面单独验收。无新合格免费Mac，main、签名/取证边界不动。
+
 ## 当前接手检查点 · 2026-12-29 11:38（UTC+8）
 
 - [开发交接](HANDOFF.md)：E07 实际显式同意重绑、听书完成状态与C02/C03取消精确组合、独立 F05 真实受控词汇夹具，133项根实际源码/隔离准备检查；D06已审，无新确定源码缺陷。并发 owner 灯塔/河道真实Files对照保留；番茄真实词表隔离夹具明确 synthetic，未执行XCTest/真实访问。实际跨模块 typed PersonalShelf拒绝/异步和Lamp Void turn存在未收口协议，须真正确认提交、准确目标和旧回调。E07/听书增量源依赖尚在核对，先前可用E01冻结不含此候选。无新Swift/合格Mac，Duo实际待验，不盲重发、不改main/签名取证。

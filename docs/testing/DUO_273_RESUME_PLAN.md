@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 11:43（UTC+8）
+
+实际听书转页确认65项源码控制/变体/顺序通过；跨 typed reader/Listening intent 的 exact current/source/target/persisted ack 与拒绝停、不更新、不重放候选已交接。E07/audio 实际增量47 inputs、29 prior＋3修复阶段、11最终后像精确，根Python和独立V8，基于前一完整可用E01。仅 source，不是 app/Swift/音频/设备验收。真实新/旧 reader 拒绝保留状态，F05真实Files+来源、E07实际 opt-in 设备、原速Duo内外屏/物理仍分开，免费云机合格分配无，不盲发、不改main/正式签名取证。
+
 ## 更新 · 2026-12-29 11:38（UTC+8）
 
 133项新实际离线检查、E07 consent/严格来源、C02/C03完成状态与取消精确候选、F05另一真正受控词表隔离fixture见 [开发交接](../../HANDOFF.md)。保留下面 owner 灯塔/河道实际Files双书计划，独立番茄synthetic seed 不能替代真实阅读/访问。跨 typed read + audio turn 必须处理拒绝、待提交与准确目标后再核对新依赖；未启用未 Swift，D06真实OS授权及Duo real/optical 另验。不盲排云机不改正式签名、取证或main。

@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:43 CST · 听书确认协议实际源码接续、E07/听书增量冻结（未启用）
+
+- `ci/lamp-turn-ack-draft/`：此前独立 ReadingLamp Void 回调会先停止/移动到零、等待 page change；与实际 typed PersonalShelf 的 stale lease/progress/keep refusal 组合时，挂载的灯可能无页面改变而留 pending、不可播放，任意页变化也不能当确认目标。此为源码协议冲突，不是已观察到的原生故障。新实际父级同步 Bool(source,target,next)：sample 当前 session+真实相邻文本（可跳空段）+实际页更新才 true；owned 唯一当前 mounted session/lease/progress、原件文本、目标、typed keep 实际承诺后才 true。child 单次 pending UUID/明确 accepted，拒绝清理自身并停，不重置当前位置、暂停 offset 或真实 idle completed 标记；仅确切 accepted target+1 与UTF8文本匹配才移交播放，意外/未匹配页变化不重放。现有正常设置/结束/取消/显式重试保留，未修改 writer 协议内部或历史只读。实际三源码正反 ReadingLamp9c3f044333434dd647f27b7ae46ac9ca00d81b6e、ReaderScreen12139f4f、PersonalShelf65e168f5。根Python独立重建三前像、10 pins、3正反、30源码+30变体+5顺序=65；实际SwiftUI callback、真实写拒绝、声音/姿态/冷启仍待。
+- `ci/e07-audio-typed-delta-draft/`：冻结07aff1c与既有完整可用E01清单105db046；本轮额外47精确输入（46已发布+上述1精确新recipe同提交），实际29个选定前序阶段、9初始scope后像、3实际回调修复正反与11最终后像，独立V8及根Python均通过。保留共同 LampSettings 两序 e28b58f1，E07 StarAtlas f185f4bb，新 LocalInsightRequest689f17c7/ListeningIntent71019be6 两目标候选；实际两个ReadingLamp入口及一个AtlasCard入口无其他隐藏调用（72现有源码metadata同）。只声明这11个精确新增/替代后像与真实 E01 前序，不声称全应用额外未涉及依赖或生成 target 验证。此增量不改原 F05 真词表夹具与 A09 独立验收。尚未应用/Swift编译、推理、声音或真实设备测试。
+
+上轮明确的跨 typed reader/听书拒绝协议源码已收口。下阶段优先可信 Swift /原生前的真实具体验收准备，系统授权、真实原件、F05独立真机路径、真实设置/音量/音频中断及Duo纸面实际内外屏、物理姿态分别核验。两库未获新合格Mac，不盲排，不改签名/取证或main。
+
 ## 2026-12-29 11:38 CST · E07显式同意、听书组合及独立F05夹具（未启用）
 
 冻结 `246c89d`，并发 owner `5d89ba2` 仅增实际 Files 灯塔/河道样书受控对照与 PDF shelf witness 实验方案，保留完整文档。39个当前实际源码/夹具输入 pin 均未变。本轮四路：
