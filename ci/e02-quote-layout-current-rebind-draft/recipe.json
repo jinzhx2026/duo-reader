@@ -1,0 +1,177 @@
+{
+  "base_commit": "75a1380a5acd16238b49bf88e87bc8ec37ea45d4",
+  "context_pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e02-personal-quote-full-layout-inert/LAYOUT_ONLY.review.diff": "b8cce820d6842f3ca2d8dd2a04fec69db23528da",
+    "ci/e02-note-ax-diagnostic-draft/check.py": "239472949d4c8c98808dafd9dba501c366dc39f3",
+    "ci/e02-note-quote-layout-draft/check.py": "32e71082b9f3bb99311685615e369293b15c425a",
+    "ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift": "0ef1298db55b8e5f19a2617653898a981206ec6d",
+    "ci/e01-verified-atlas-note-editor-lifetime-draft/recipe.json": "54b77cb15b753560977a8d67c24ba0cc22bcb3cb",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/b12-draft-selection-evidence-draft/draft-selection.patch": "354fec209799dcacaf440dc7caf1a8b244128a89",
+    "DuoReaderUITests/DraftTests.swift": "af8d1e0679ca5603712dcc169450d2dbbc36b21f",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "ci/e02-continuous-native-draft/E02ContinuousNoteTests.swift": "536935150ca572da3eb4707d296d3f960a881c7b",
+    "ci/e02-canvas-geometry-diagnostic-draft/geometry-diagnostic.patch": "93de0337bf57c45d7d1dc2016c541c83452a201e",
+    "ci/e02-unscaled-phone-draft/check.py": "396eee25759fc6967ea62617c335111c1b130f76",
+    "ci/e02-continuous-native-draft/prepare.py": "0bcc09f6c5821a18784cd0851d0529867df24d6b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/b12-exact-editor-evidence-draft/recipe.json": "9f841cfd16e3f5448d6cabf7ea726fb4fec2889a"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "audio_delta_manifest": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "old_layout_patch": "ci/e02-personal-quote-full-layout-inert/LAYOUT_ONLY.review.diff",
+  "direct_editor_donor": "ci/e01-verified-atlas-note-ui-draft/VerifiedAtlasNoteEditor.swift",
+  "direct_editor_recipe": "ci/e01-verified-atlas-note-editor-lifetime-draft/recipe.json",
+  "direct_editor_sha": "1498e639d1e762754693e6ed4db5bac17f0f7f81",
+  "b12_patch": "ci/b12-draft-selection-evidence-draft/draft-selection.patch",
+  "files": [
+    {
+      "path": "DuoReader/ReadingNote.swift",
+      "input_sha": "d98560a632c684df3ed3dd4b1e9ba7eb1c31fbba",
+      "edits": [
+        {
+          "before": "                    Text(passage).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(4)\n                        .padding(.leading, 14).overlay(alignment: .leading) {\n",
+          "after": "                    Text(passage).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                        .padding(.leading, 14).overlay(alignment: .leading) {\n"
+        },
+        {
+          "before": "                    // Current full reader row; it is not submitted as proof.\n                    Text(p.fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(4)\n                        .padding(.leading, 14).overlay(alignment: .leading) {\n",
+          "after": "                    // Current full reader row; it is not submitted as proof.\n                    Text(p.fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                        .padding(.leading, 14).overlay(alignment: .leading) {\n"
+        }
+      ],
+      "output_sha": "4df055116e1592c2171bb4225815d15dbf79fb03"
+    },
+    {
+      "path": "DuoReader/StarAtlas.swift",
+      "input_sha": "f185f4bb395bef6c48f74791cbcf80a1226aec6f",
+      "edits": [
+        {
+          "before": "                        checkedTopic(quote, [hit], kind: .fullRow) {\n                            sourceTitle(hit)\n                            Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)\n                            actions(hit, quote, kind: .fullRow)\n                        }\n",
+          "after": "                        checkedTopic(quote, [hit], kind: .fullRow) {\n                            sourceTitle(hit)\n                            Text(quote).font(.callout).foregroundStyle(palette.silver)\n                                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                            actions(hit, quote, kind: .fullRow)\n                        }\n"
+        }
+      ],
+      "output_sha": "e154a0f2048c0b0a5a379c68028400896f4134e3"
+    }
+  ],
+  "controls": [
+    [
+      "sample",
+      "ScrollView {"
+    ],
+    [
+      "sample",
+      "Text(passage).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)"
+    ],
+    [
+      "sample",
+      "TextEditor(text: $text)"
+    ],
+    [
+      "sample",
+      ".accessibilityIdentifier(\"note-text\")"
+    ],
+    [
+      "sample",
+      ".accessibilityIdentifier(\"note-save\")"
+    ],
+    [
+      "sample",
+      ".modifier(DraftEvidence(page: number))"
+    ],
+    [
+      "sample",
+      "onSave(text, starred, passage)"
+    ],
+    [
+      "owned",
+      "ScrollView {"
+    ],
+    [
+      "owned",
+      "Text(p.fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)"
+    ],
+    [
+      "owned",
+      ".accessibilityIdentifier(\"owned-note-full-row\")"
+    ],
+    [
+      "owned",
+      "旧笔记仅作私人记录；保存不会认证旧引文或改写其出处。"
+    ],
+    [
+      "owned",
+      "TextEditor(text: Binding(get: { p.text }, set: { p.editText($0, from: appearance) }))"
+    ],
+    [
+      "owned",
+      ".accessibilityIdentifier(\"note-text\")"
+    ],
+    [
+      "owned",
+      ".accessibilityIdentifier(\"note-save\")"
+    ],
+    [
+      "owned",
+      ".disabled(!p.canEditText)"
+    ],
+    [
+      "star",
+      "ScrollView {"
+    ],
+    [
+      "star",
+      "let quote = hit.original"
+    ],
+    [
+      "star",
+      "checkedTopic(quote, [hit], kind: .fullRow)"
+    ],
+    [
+      "star",
+      "Text(quote).font(.callout).foregroundStyle(palette.silver)\n                                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)"
+    ],
+    [
+      "star",
+      "actions(hit, quote, kind: .fullRow)"
+    ],
+    [
+      "star",
+      "个人留存 · 出处未获核对"
+    ],
+    [
+      "owned",
+      ".modifier(DraftEvidence(page: p.paragraph + 1))"
+    ]
+  ],
+  "forbidden": [
+    [
+      "sample",
+      "Text(passage).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(4)"
+    ],
+    [
+      "owned",
+      "Text(p.fullRow).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(4)"
+    ],
+    [
+      "star",
+      "Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)"
+    ]
+  ],
+  "b12_recipe": "ci/b12-exact-editor-evidence-draft/recipe.json",
+  "note_layout_standalone_sha": "9e0bd2bf54f016a25f6f3e27260afee761e0357e",
+  "note_pre_b12_sha": "881e61efee01d232ee11282cdc20bd29d448bab2",
+  "direct_editor_b12_sha": "fcc7cebb375725cdaa867bb7dd1305b2dab025c6",
+  "reader_screen_sha": "12139f4fb18d683a066e87b60b0578c164f815fb"
+}

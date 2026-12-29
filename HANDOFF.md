@@ -1,5 +1,17 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 12:31 CST · 已证 Linux Foundation 与当前阅读记录独立准备（未启用）
+
+- [独立公开 CI 52446178951](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52446178951)（commit12e142d4da078a70b162de624e73028bab656cbb，job162240841265）成功，公开 workflow `duo-isolated-swift-reading-record.yml` 60845e2b46ac22674a6de97e79a59995004d6814 的唯一实际执行步骤成功且脚本必须通过 Swift6.4.3 Linux x86_64编译及精确 marker“56 exact JSON fixtures + 1 current Codable round-trip passed”。核对其冻结6e3fcbe的**stock** ReadingRecord fd912b6e 与初版 helper823f079、原56+1测试；不等于最新 typed ReadingRecord de600115 / helper fd27fa19。该独立 owner 路径未由本轮触发，不读取原始日志/证据，也不重复同样已通过范围。
+- `ci/pure-reading-record-linux-draft/`：隔离当前阅读记录/严格 JSON 的精确公开源码准备，原 57 项测试完整保留、只更换到本轮欲实际验收的 typed 纯 Foundation后像；五 Swift +一个JSON仅在隔离临时目录准备。公开owner已验证Swift6.4.3官方固定镜像、只读/非root/断网编译的可参考条件。12 source pins，根此前实际 Python 1 exact prep＋6拒绝控制通过；当前组合的57项 Swift 尚未运行，不把独立 stock 57/57 当当前通过。无 workflow/dispatch、签名、App/真实记录持久化或iOS PDFKit。
+- `ci/share-route-item-shape-draft/`：既有系统 activation contract要求恰一typed NSExtensionItem且恰一附件，但 runtime flatten后总数1可能接受两个items。候选原地精确1+1检查、先拒后 provider load，合法UTI、原件/错误提示、staging及receipt/Done/cancel既有流程逐字保留。旧严格四路径/逆向，typed PersonalShelf picker与现有 E01/听书两序 `487acf75`，Share609a54d0→0e343bb8；10pins、10正向+3禁止=13、实际root Python 复验。不是已观察到的系统异常，无真Share/Files/Open或冷启，archive/drain/D07不动。
+- `ci/e02-quote-layout-current-rebind-draft/`：真实 sample ReadingNote 与 typed OwnedReaderNoteEditor 原文 Text .lineLimit(4)，严格 StarAtlas note列表 .lineLimit(3)；旧布局候选不覆盖typed且原action context改变。三 exact display-only edits lineLimit(nil)+fixedSize 保留原外层ScrollView、编辑器尺寸/正常手势/保存与严格source/actions，不增加坐标兜底或放宽1pt。既有B12明确编辑器诊断同序/逆序完全相同，ReadingNote `4df055116e1592c2171bb4225815d15dbf79fb03`，Star E07→e154a0f2，direct B12 fcc7cebb 不动。28pins、22正向+3禁止+25变体=50，根Python复验，真实 Canvas hit/长引文合法滚动及实际editor/save未验。布局不能补造历史sample多句来源，原有严格引用独立。
+- D01：独立 exact 当前Library cdac9735→既有 D01 一行width budget 5ce9315fec32671a99e1cf0c7894c3e2d3cbc114（唯一前后向通过），实际recent dedupe/order/scope/1–4无补位，无历史四sample规则保留。无新补丁；真实架层/44pt点击、5本打开/重复提升、同装置不同PID冷重启另验。未触/archive。
+
+本次70项根实际离线源码/隔离准备（7+13+50）通过；未启用任何新候选。以下已取消路径不恢复。
+
+- 用户取消的归档第二阶段保持暂停，无任何重试、替代或文件修改；独立其他工作继续。两库无新合格Mac，Duo原生仍未补，不盲排或改main/正式签名/取证。
+
 ## 2026-12-29 12:09 CST · F03只读模式与边界、B12证据、D04/D10阶段一（未启用）
 
 - `ci/f03-original-boundary-sticky-draft/`：实际显式原件核对此前允许 NSString literal 的半个字素范围，然而原文导航会拒绝不满足 Range(NSRange,in:) / 精确 UTF8 的选择；查询或馆藏 revision 改变也可能在用户选只读后隐式回索引（历史 worker 可能改缓存）。共用 navigation 同一 predicate，迭代合法 UTF16 scalar start 上后续 literal occurrences、每次取消/预算；只有实际可定位段入100上限，若某 literal-only段无安全定位而其他段仍可，不把该书判作完整无匹配。显式 sticky mode query/revision变化退役结果，不自动启动任一 worker，明确重查或退出含空馆/空词；正常 fast FTS 原行为精确保留。37 pins、24前序、四路径/正反、三原扫描+两新修复，38正向+12禁止+50变体=100，另顺序/caller；Worker fe22652f、View48a59cbe，Store e26b399d、Index5ca627a8原样。根Python复验；无 Swift/Unicode 实际 runtime、DB/真实扫描或原件持久化证明。

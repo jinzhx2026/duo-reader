@@ -1,5 +1,13 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 12:31（UTC+8）
+
+独立公开Linux Swift6.4.3阅读记录CI52446178951实际成功，脚本强制精确 stock 56 JSON+1 Codable marker（非当前typed后像）；当前最新 typed helper/record 同一57项的隔离源码准备见[开发交接](../../HANDOFF.md)，1+6 Python prep通过，实际Swift当前组合仍待。先保留已通过的 Foundation 范围，不重复同批/不算 App、真实存储、PDFKit、Duo。归档第二阶段因用户取消保持暂停，独立其他模块继续核对；无新免费Mac，不动main/签名取证。
+
+Share 单项单附件真实runtime guard与E02原文布局/当前B12组合为独立候选，共63项源检查；真实系统Share/Files/Open与实际Canvas/长文滚动/编辑器保存未验，D01已有修复兼容。含纯record备料70项离线，archive暂停不触碰。
+
+
+
 ## 更新 · 2026-12-29 12:09（UTC+8）
 
 189项新源码检查：[开发交接](../../HANDOFF.md) F03真实可导航范围与 sticky只读、B12明确编辑器被动证据、D04/D10阶段一history/非递归叶端。现有严格typed authority 保留；异步恢复与D07隐藏暂存/permit/queue非独立启用，真实rollback/冷进程仍待。D05源兼容无需新增候选。另[测试手册](DUO_273_TEST_RUNBOOK.md) owner 09e6ea4 记录已经获机的独立Linux Swift6.4.3 Foundation PDF 30/30实际编译通过（metadata 成功），不是PDFKit/App/Duo。只准备下一不同纯阅读记录夹具，不重跑此前批次，不盲排Mac，不改签名/取证或main。所有本轮新源码未实际Swift编译/原生。

@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 12:31（UTC+8）
+
+- 新[独立Linux Swift阅读记录CI 52446178951](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52446178951)公开成功，精确workflow强制 Swift6.4.3 Linux 编译及56+1 Foundation marker；仅stock ReadingRecord fd912b6e/初版helper823f079。当前typed后像和同一57测试的隔离源码准备 `ci/pure-reading-record-linux-draft/` 已完成1+6 prep控制；未实际编译当前组合，不混同真实App、存储、Duo。归档第二阶段用户取消，保持暂停。其他独立核对继续，无新合格Mac，不盲发、不改main/签名取证。
+
+- 另两个独立候选：Share runtime恰一typed item/一附件（13源检查），E02实际原文取消行数截断与B12诊断两序精确组合（50源检查），保留原滚动/编辑器和strict source；D01已有width fix exact兼容，实际视觉/hit/冷启仍待。连同纯record备料共70离线，不是新的App or native；归档第二阶段保持暂停。
+
+
+
 ## 当前接手检查点 · 2026-12-29 12:09（UTC+8）
 
 - [开发交接](HANDOFF.md)：F03可导航字素/UTF8同入口及只读模式不会悄悄退回索引；B12严格仅模拟器被动诊断字段身份；D04/D10阶段一 typed history/明确选择/非递归leaf保护，189项实际源码检查。F03 Workerfe22652f/View48a59cbe；B12 ReadingNoted98560a6/Editorfcc7cebb；条件阶段一 Store9f46f51c。仍未启用，async恢复、D07外层许可/队列/隐藏暂存及可靠rollback/持久化属后续联合依赖，不激活部分route。D05已审，无新确定源缺陷。另 owner公开独立 Linux Swift6.4.3 Foundation-only PDF 30/30成功（metadata核实），不是PDFKit或App/Duo；已通过批次不重复，准备不同阅读记录纯夹具。无新增合格Mac、不改main/签名取证。
