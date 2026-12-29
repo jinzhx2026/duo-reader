@@ -1,0 +1,430 @@
+{
+  "base_commit": "a622594481e9492306ef2d01b951d581f587e491",
+  "prior_recipe": "ci/e01-verified-atlas-bundle-swift-draft/recipe.json",
+  "context_pins": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/AtlasPresentation.swift": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/KnowledgeTests.swift": "2ba4d1f35bdf323ceddd67d688afe4c0cae36605",
+    "ci/k2-note-source-gate-draft/notes-source.patch": "393281ac351db9bd7f4e896bb66a473e82e65cbb",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b"
+  },
+  "files": [
+    {
+      "path": "DuoReader/KnowledgeMap.swift",
+      "input_sha": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+      "output_sha": "2e8e2b51ccbe71b34ee4a0d6758a6e703318fba0",
+      "edits": [
+        {
+          "before": "struct KnowledgeMap {\n    struct Passage: Identifiable {",
+          "after": "struct KnowledgeMap {\n    /// Canonical admitted imported rows only. No raw ReadingRecord, stored quote,\n    /// caller vocabulary, or note provenance is part of this graph-facing type.\n    struct VerifiedRow: Equatable {\n        struct Note: Equatable {\n            let text: String\n            let important: Bool\n            let rankingSubject: String?\n        }\n        let address: PageAddress\n        let title: String\n        let revision: String\n        let fullRow: String\n        let bookmarked: Bool\n        let note: Note?\n    }\n\n    // The bundled four-edition vocabulary used by LibraryView.visitAtlas.\n    // Preserve the three existing controlled display groups, but admit their\n    // endpoint terms ONLY at the six exact glossary rows from CitationReview.\n    // The union is passed to the bundle projection; graph terms are re-filtered\n    // by row. Never admit stored extract tags or user-authored subjects.\n    private static let sampleVocabulary = Array(Set([LibraryText.harbor, .river, .night, .maps]\n        .flatMap(\\.subjects))).sorted()\n    private static let glossaryTerms = [\"苹果\", \"番茄\", \"西红柿\", \"光合作用\", \"Photosynthesis\"]\n    private static let glossaryRows = [\n        \"苹果是一种水果。\", \"苹果是一家科技公司。\",\n        \"番茄又称西红柿。\", \"西红柿又称番茄。\",\n        \"光合作用的英文是 photosynthesis。\", \"Photosynthesis means 光合作用。\"\n    ]\n    static let verifiedVocabulary = Array(Set(sampleVocabulary + glossaryTerms)).sorted()\n\n    private static func literal(_ value: String, in source: String) -> Bool {\n        !value.isEmpty && source.range(of: value, options: .literal) != nil\n    }\n\n    struct Passage: Identifiable {"
+        },
+        {
+          "before": "        let annotation: ReadingAnnotation?\n        var important: Bool { annotation?.important == true }\n        var note: String { annotation?.text ?? \"\" }\n\n        var original: String {\n            if let annotation, lines.contains(annotation.quote) { return annotation.quote }\n            return lines.first ?? heading\n        }\n\n        func priority(for term: String) -> Int {\n            if let annotation, annotation.subject == term { return priority }\n            return bookmarked ? 1 : 0\n        }\n        var priority: Int { important ? 3 : (!note.isEmpty ? 2 : (bookmarked ? 1 : 0)) }\n        var id: String { address.id }\n\n        func quote(for term: String) -> String {\n            if annotation?.subject == term && original.contains(term) { return original }\n            let matches = lines.filter { $0.contains(term) }\n            return matches.first(where: { $0.count >= 12 }) ?? matches.first ?? heading\n        }",
+          "after": "        // The old annotation field remains for sample/legacy callers. A\n        // verified imported passage always has annotation == nil.\n        let annotation: ReadingAnnotation?\n        let verifiedRow: VerifiedRow?\n\n        init(address: PageAddress, book: String, heading: String, lines: [String],\n             subjects: [String], bookmarked: Bool, annotation: ReadingAnnotation?,\n             verifiedRow: VerifiedRow? = nil) {\n            self.address = address\n            self.book = book\n            self.heading = heading\n            self.lines = lines\n            self.subjects = subjects\n            self.bookmarked = bookmarked\n            self.annotation = annotation\n            self.verifiedRow = verifiedRow\n        }\n\n        var important: Bool {\n            if let verifiedRow { return verifiedRow.note?.important == true }\n            return annotation?.important == true\n        }\n        var note: String {\n            if let verifiedRow { return verifiedRow.note?.text ?? \"\" }\n            return annotation?.text ?? \"\"\n        }\n\n        var original: String {\n            if let verifiedRow { return verifiedRow.fullRow }\n            if let annotation, lines.contains(annotation.quote) { return annotation.quote }\n            return lines.first ?? heading\n        }\n\n        func priority(for term: String) -> Int {\n            if let verifiedRow {\n                if let subject = verifiedRow.note?.rankingSubject,\n                   subjects.contains(where: { $0.utf8.elementsEqual(subject.utf8) }),\n                   subject.utf8.elementsEqual(term.utf8) {\n                    return priority\n                }\n                return bookmarked ? 1 : 0\n            }\n            if let annotation, annotation.subject == term { return priority }\n            return bookmarked ? 1 : 0\n        }\n        var priority: Int { important ? 3 : (!note.isEmpty ? 2 : (bookmarked ? 1 : 0)) }\n        var id: String { address.id }\n\n        func quote(for term: String) -> String {\n            if let verifiedRow {\n                guard subjects.contains(where: { $0.utf8.elementsEqual(term.utf8) }),\n                      KnowledgeMap.literal(term, in: verifiedRow.fullRow) else { return \"\" }\n                let matches = lines.filter { KnowledgeMap.literal(term, in: $0) }\n                return matches.first(where: { $0.count >= 12 }) ?? matches.first ?? verifiedRow.fullRow\n            }\n            if annotation?.subject == term && original.contains(term) { return original }\n            let matches = lines.filter { $0.contains(term) }\n            return matches.first(where: { $0.count >= 12 }) ?? matches.first ?? heading\n        }\n\n        fileprivate func terms(in quote: String) -> [String] {\n            if verifiedRow != nil { return subjects.filter { KnowledgeMap.literal($0, in: quote) } }\n            return subjects.filter { quote.contains($0) }\n        }\n\n        fileprivate func marks(_ quote: String) -> Bool {\n            if let verifiedRow {\n                return verifiedRow.note != nil && verifiedRow.fullRow.utf8.elementsEqual(quote.utf8)\n            }\n            return annotation?.quote == quote\n        }"
+        },
+        {
+          "before": "    init(_ books: [ReadingSource], includeUnseen: Bool = false) {\n        var documents = [Passage]()",
+          "after": "    init(_ books: [ReadingSource], includeUnseen: Bool = false) {\n        self.init(documents: Self.legacyDocuments(books, includeUnseen: includeUnseen))\n    }\n\n    // The new path accepts ordinary sample/chapter ReadingSource entries and\n    // explicit admitted imported rows only. A legacy owned ReadingSource\n    // cannot smuggle raw extracts or annotations into this map.\n    init(samples: [ReadingSource], verifiedRows: [VerifiedRow], includeUnseen: Bool = false) {\n        let samples = Self.legacyDocuments(samples.filter { !$0.key.hasPrefix(\"owned.\") },\n                                           includeUnseen: includeUnseen)\n        let groups = Dictionary(grouping: verifiedRows, by: \\.address)\n        let verified = verifiedRows.compactMap { row -> Passage? in\n            guard groups[row.address]?.count == 1 else { return nil }\n            return Self.verifiedPassage(row)\n        }\n        // includeUnseen applies only to samples. It cannot admit another import.\n        self.init(documents: samples + verified)\n    }\n\n    // The gate can reconstruct the exact graph view without using a record.\n    static func verifiedPassage(_ row: VerifiedRow) -> Passage? {\n        guard row.address.book.hasPrefix(\"owned.\"), row.address.page >= 0,\n              !row.title.isEmpty, !row.fullRow.isEmpty,\n              row.address.book.dropFirst(6).utf8.count == 64,\n              row.address.book.dropFirst(6).utf8.allSatisfy({\n                  (48...57).contains($0) || (97...102).contains($0)\n              }),\n              row.revision == \"import-1:\" + String(row.address.book.dropFirst(6)) else { return nil }\n        let vocabulary = glossaryRows.contains(where: { $0.utf8.elementsEqual(row.fullRow.utf8) })\n            ? verifiedVocabulary : sampleVocabulary\n        let terms = vocabulary.filter { literal($0, in: row.fullRow) }\n        // Normalize only projected rank metadata, never the original row.\n        // A bad rank subject cannot remove otherwise admitted source evidence.\n        let note = row.note.map { note in\n            let subject = note.rankingSubject.flatMap { subject in\n                terms.first(where: { $0.utf8.elementsEqual(subject.utf8) })\n            }\n            return VerifiedRow.Note(text: note.text, important: note.important, rankingSubject: subject)\n        }\n        let admitted = VerifiedRow(address: row.address, title: row.title, revision: row.revision,\n                                   fullRow: row.fullRow, bookmarked: row.bookmarked, note: note)\n        return Passage(address: admitted.address, book: admitted.title, heading: \"\",\n                       lines: sentences(admitted.fullRow), subjects: terms,\n                       bookmarked: admitted.bookmarked, annotation: nil, verifiedRow: admitted)\n    }\n\n    private static func legacyDocuments(_ books: [ReadingSource], includeUnseen: Bool) -> [Passage] {\n        var documents = [Passage]()"
+        },
+        {
+          "before": "        passages = documents\n        var hitsByTerm",
+          "after": "        return documents\n    }\n\n    private init(documents: [Passage]) {\n        passages = documents\n        var hitsByTerm"
+        },
+        {
+          "before": "                    let terms = page.subjects.filter { quote.contains($0) }",
+          "after": "                    let terms = page.terms(in: quote)"
+        },
+        {
+          "before": "                    let marked = page.annotation?.quote == quote",
+          "after": "                    let marked = page.marks(quote)"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/AtlasBookDirectory.swift",
+      "input_sha": "95ef1f98e03ad588a302b5d5bcdb38e004f29b11",
+      "output_sha": "915dd77e745f60c2fef8b42263d52d8ad52602e1",
+      "edits": [
+        {
+          "before": "struct AtlasBookDirectory: View {",
+          "after": "// Read-only bridge between verified source bundles and the graph. Never pass a\n// ReadingRecord or a stored annotation quote to KnowledgeMap. Original note\n// values stay in private gate witnesses and are never part of graph ranking.\nstruct VerifiedAtlasGraphSnapshot {\n    // These contexts are deliberately distinct. A literal substring alone is\n    // neither an admitted topic nor an extracted line. Stock callers stay on\n    // the old gate; migrated callers must explicitly choose excerpt/fullRow.\n    enum RequestKind: Equatable {\n        case topic, excerpt, fullRow\n    }\n\n    struct PersonalNote: Identifiable {\n        let id = UUID()\n        let bookTitle: String\n        let text: String\n        let important: Bool\n        // No PageAddress, original quote, revision, source or edit action.\n    }\n\n    private enum StoredRecord: Equatable {\n        case absent, wrongType, data(Data)\n\n        static func capture(_ key: String) -> Self {\n            guard let value = UserDefaults.standard.object(forKey: key) else { return .absent }\n            guard let data = value as? Data else { return .wrongType }\n            return .data(data)\n        }\n    }\n\n    private struct Witness {\n        let row: KnowledgeMap.VerifiedRow\n        let annotation: ReadingAnnotation?\n    }\n\n    let id = UUID()\n    let personalNotes: [PersonalNote]\n    let unavailablePrivateBooks: [String]\n    private let volumes: [OwnedVolume]\n    private let revision: Int\n    private let rows: [KnowledgeMap.VerifiedRow]\n    private let witnesses: [PageAddress: Witness]\n\n    private static func exact(_ a: String, _ b: String) -> Bool {\n        a.utf8.elementsEqual(b.utf8)\n    }\n\n    private static func optionalExact(_ a: String?, _ b: String?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (a?, b?): return exact(a, b)\n        default: return false\n        }\n    }\n\n    private static func exactList(_ a: [String], _ b: [String]) -> Bool {\n        a.count == b.count && zip(a, b).allSatisfy { pair in exact(pair.0, pair.1) }\n    }\n\n    private static func optionalListExact(_ a: [String]?, _ b: [String]?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (a?, b?): return exactList(a, b)\n        default: return false\n        }\n    }\n\n    private static func exactAnnotation(_ a: ReadingAnnotation?, _ b: ReadingAnnotation?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (a?, b?):\n            return exact(a.text, b.text) && a.important == b.important &&\n                exact(a.quote, b.quote) && optionalExact(a.subject, b.subject) &&\n                optionalListExact(a.evidenceTerms, b.evidenceTerms) &&\n                optionalExact(a.capturedRevision, b.capturedRevision)\n        default: return false\n        }\n    }\n\n    private static func exactRow(_ a: KnowledgeMap.VerifiedRow, _ b: KnowledgeMap.VerifiedRow) -> Bool {\n        guard a.address == b.address, exact(a.title, b.title), exact(a.revision, b.revision),\n              exact(a.fullRow, b.fullRow), a.bookmarked == b.bookmarked else { return false }\n        switch (a.note, b.note) {\n        case (nil, nil): return true\n        case let (a?, b?):\n            return exact(a.text, b.text) && a.important == b.important &&\n                optionalExact(a.rankingSubject, b.rankingSubject)\n        default: return false\n        }\n    }\n\n    private static func witness(_ value: VerifiedAtlasProjection.Row,\n                                in bundle: VerifiedAtlasBundle) -> Witness? {\n        let evidence = value.evidence\n        guard exact(evidence.key, bundle.key), exact(evidence.title, bundle.title),\n              exact(evidence.revision, bundle.revision) else { return nil }\n        if let annotation = value.annotation {\n            guard optionalExact(annotation.capturedRevision, evidence.revision),\n                  exact(annotation.quote, evidence.sentence) else { return nil }\n        }\n        // Use ONLY canonical source evidence for original text. The graph note\n        // consists of personal words, priority and an admitted literal rank.\n        let note = value.annotation.map {\n            KnowledgeMap.VerifiedRow.Note(text: $0.text, important: $0.important,\n                                         rankingSubject: value.rankingSubject)\n        }\n        let candidate = KnowledgeMap.VerifiedRow(\n            address: PageAddress(book: evidence.key, page: evidence.paragraph),\n            title: evidence.title, revision: evidence.revision, fullRow: evidence.sentence,\n            bookmarked: value.bookmarked, note: note)\n        guard let row = KnowledgeMap.verifiedPassage(candidate)?.verifiedRow else { return nil }\n        return Witness(row: row, annotation: value.annotation)\n    }\n\n    @MainActor static func load(in store: CollectionStore) async -> Self? {\n        guard !Task.isCancelled, store.allowsVerifiedAtlasRead else { return nil }\n        let volumes = store.index.volumes\n        let revision = store.revision\n        guard Set(volumes.map(\\.storageKey)).count == volumes.count else { return nil }\n        let captures = volumes.map { (volume: $0, record: StoredRecord.capture($0.storageKey)) }\n        var rows = [KnowledgeMap.VerifiedRow]()\n        var witnesses = [PageAddress: Witness]()\n        var personal = [PersonalNote]()\n        var unavailable = [String]()\n        func keepPersonal(_ title: String, _ text: String, _ important: Bool) {\n            if important || !text.isEmpty {\n                personal.append(PersonalNote(bookTitle: title, text: text, important: important))\n            }\n        }\n\n        for capture in captures {\n            guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n                  store.revision == revision, store.index.volumes == volumes else { return nil }\n            let volume = capture.volume\n            switch capture.record {\n            case .absent: continue\n            case .wrongType:\n                unavailable.append(volume.title)\n                continue\n            case .data(let data):\n                if let bundle = await AtlasSourceCheck.loadBundle(volume, in: store) {\n                    guard capture.record == .data(bundle.persistedData),\n                          bundle.storeRevision == revision, bundle.volume == volume,\n                          exact(bundle.key, volume.storageKey) else { return nil }\n                    let projection = bundle.project(vocabulary: KnowledgeMap.verifiedVocabulary)\n                    for admitted in projection.rows {\n                        guard let current = witness(admitted, in: bundle),\n                              witnesses[current.row.address] == nil else { return nil }\n                        rows.append(current.row)\n                        witnesses[current.row.address] = current\n                    }\n                    for note in projection.privateNotes {\n                        keepPersonal(volume.title, note.text, note.important)\n                    }\n                } else {\n                    // Absence of an eligible row is not absence of personal\n                    // notes. Keep the separate display-only list even when\n                    // source is unavailable or this is PDF/DOCX. No quote,\n                    // record slot or source action leaves this projection.\n                    guard !Task.isCancelled else { return nil }\n                    guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else {\n                        unavailable.append(volume.title)\n                        continue\n                    }\n                    for slot in record.notes.keys.sorted() {\n                        if let note = record.notes[slot] {\n                            keepPersonal(volume.title, note.text, note.important)\n                        }\n                    }\n                }\n            }\n        }\n        // Each individual bundle also checked its own exact Data around await.\n        // Recheck exact Data cases across all awaits. Absent/wrongType are only\n        // classifications (distinct wrong-type objects compare the same and\n        // never qualify for the graph). No external/same-byte ABA claim.\n        guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.revision == revision, store.index.volumes == volumes,\n              captures.allSatisfy({ StoredRecord.capture($0.volume.storageKey) == $0.record })\n        else { return nil }\n        return Self(personalNotes: personal, unavailablePrivateBooks: unavailable, volumes: volumes,\n                    revision: revision, rows: rows, witnesses: witnesses)\n    }\n\n    func graph(samples: [ReadingSource], includeUnseen: Bool = false) -> KnowledgeMap {\n        KnowledgeMap(samples: samples, verifiedRows: rows, includeUnseen: includeUnseen)\n    }\n\n    private static func exactHit(_ hit: KnowledgeMap.Passage, _ witness: Witness) -> Bool {\n        guard let row = hit.verifiedRow, exactRow(row, witness.row),\n              hit.annotation == nil, hit.address == row.address,\n              let expected = KnowledgeMap.verifiedPassage(witness.row) else { return false }\n        return exact(hit.book, expected.book) && exact(hit.heading, expected.heading) &&\n            exactList(hit.lines, expected.lines) && exactList(hit.subjects, expected.subjects) &&\n            hit.bookmarked == expected.bookmarked\n    }\n\n    private static func exactContext(_ value: String, kind: RequestKind,\n                                     row: KnowledgeMap.VerifiedRow) -> Bool {\n        guard !value.isEmpty, let passage = KnowledgeMap.verifiedPassage(row) else { return false }\n        switch kind {\n        case .topic:\n            return passage.subjects.contains(where: { exact($0, value) }) &&\n                row.fullRow.range(of: value, options: .literal) != nil\n        case .excerpt:\n            return passage.lines.contains(where: { exact($0, value) }) &&\n                row.fullRow.range(of: value, options: .literal) != nil\n        case .fullRow:\n            return exact(row.fullRow, value)\n        }\n    }\n\n    // Future checkedTopic/K2 routes use this gate for verified imported hits,\n    // never the legacy graph record. Source checks are fresh at entry only;\n    // coordinator generation/durability and actual mounted UI gating remain separate.\n    @MainActor func matches(_ hits: [KnowledgeMap.Passage], topic: String,\n                            kind: RequestKind = .topic, in store: CollectionStore) async -> Bool {\n        guard hits.contains(where: { $0.address.book.hasPrefix(\"owned.\") }),\n              !topic.isEmpty, kind == .topic || hits.count == 1,\n              !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.revision == revision, store.index.volumes == volumes else { return false }\n        var fresh = [String: VerifiedAtlasBundle]()\n        for hit in hits where hit.address.book.hasPrefix(\"owned.\") {\n            let address = hit.address\n            guard let expected = witnesses[address], Self.exactHit(hit, expected),\n                  let volume = volumes.first(where: { $0.storageKey == address.book }),\n                  Self.exact(volume.title, hit.book) else { return false }\n            let bundle: VerifiedAtlasBundle\n            if let checked = fresh[address.book] {\n                bundle = checked\n            } else {\n                guard let checked = await AtlasSourceCheck.loadBundle(volume, in: store),\n                      !Task.isCancelled, checked.storeRevision == revision,\n                      checked.volume == volume, Self.exact(checked.key, address.book) else { return false }\n                fresh[address.book] = checked\n                bundle = checked\n            }\n            let projection = bundle.project(vocabulary: KnowledgeMap.verifiedVocabulary)\n            guard let admitted = projection.rows.first(where: { $0.evidence.paragraph == address.page }),\n                  let current = Self.witness(admitted, in: bundle),\n                  Self.exactRow(expected.row, current.row),\n                  Self.exactAnnotation(expected.annotation, current.annotation),\n                  Self.exactContext(topic, kind: kind, row: current.row) else { return false }\n        }\n        // Do not admit a synthetic verified row with a non-owned address.\n        guard hits.allSatisfy({ $0.address.book.hasPrefix(\"owned.\") || $0.verifiedRow == nil }),\n              !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.revision == revision, store.index.volumes == volumes,\n              fresh.allSatisfy({ StoredRecord.capture($0.key) == .data($0.value.persistedData) })\n        else { return false }\n        return true\n    }\n}\n\nstruct AtlasBookDirectory: View {"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/AtlasTopicCheck.swift",
+      "input_sha": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+      "output_sha": "64379eb9fbd1ff5385f0d7f15add432b846b17a3",
+      "edits": [
+        {
+          "before": "    let leavePair: (() -> Void)?\n    @ViewBuilder let content: () -> Content",
+          "after": "    let leavePair: (() -> Void)?\n    // Unwired until StarAtlas refresh/notes/actions migrate as a single unit.\n    // The default preserves all currently existing call sites.\n    var verifiedSnapshot: VerifiedAtlasGraphSnapshot? = nil\n    var verifiedKind: VerifiedAtlasGraphSnapshot.RequestKind = .topic\n    @ViewBuilder let content: () -> Content"
+        },
+        {
+          "before": "    @Environment(\\.scenePhase) private var phase\n    private struct Request: Equatable {",
+          "after": "    @Environment(\\.scenePhase) private var phase\n\n    // A retained checked view must not reuse an accepted request when a graph\n    // hit's actual displayed source bytes changed but its address did not.\n    // Source and note metadata are graph-facing only; no raw record is here.\n    private struct VerifiedHitIdentity: Equatable {\n        let rowAddress: PageAddress\n        let rowTitle, revision, fullRow, book, heading: Data\n        let lines, subjects: [Data]\n        let noteText, rankSubject: Data?\n        let noteImportant: Bool?\n        let rowBookmarked, hitBookmarked: Bool\n\n        init?(_ hit: KnowledgeMap.Passage) {\n            guard let row = hit.verifiedRow else { return nil }\n            rowAddress = row.address\n            rowTitle = Data(row.title.utf8)\n            revision = Data(row.revision.utf8)\n            fullRow = Data(row.fullRow.utf8)\n            book = Data(hit.book.utf8)\n            heading = Data(hit.heading.utf8)\n            lines = hit.lines.map { Data($0.utf8) }\n            subjects = hit.subjects.map { Data($0.utf8) }\n            noteText = row.note.map { Data($0.text.utf8) }\n            rankSubject = row.note.flatMap { $0.rankingSubject }.map { Data($0.utf8) }\n            noteImportant = row.note?.important\n            rowBookmarked = row.bookmarked\n            hitBookmarked = hit.bookmarked\n        }\n    }\n\n    private struct Request: Equatable {"
+        },
+        {
+          "before": "        let annotations: [ReadingAnnotation?]\n        let volumes: [OwnedVolume]",
+          "after": "        let annotations: [ReadingAnnotation?]\n        let verifiedID: UUID?\n        let verifiedKind: VerifiedAtlasGraphSnapshot.RequestKind\n        let verifiedContextBytes: Data?\n        let verifiedHits: [VerifiedHitIdentity?]\n        let volumes: [OwnedVolume]"
+        },
+        {
+          "before": "                              annotations: hits.map(\\.annotation),\n                              volumes: store.index.volumes, active: phase == .active)",
+          "after": "                              annotations: hits.map(\\.annotation),\n                              verifiedID: verifiedSnapshot?.id,\n                              verifiedKind: verifiedKind,\n                              verifiedContextBytes: verifiedSnapshot.map { _ in Data(topic.utf8) },\n                              verifiedHits: hits.map { VerifiedHitIdentity($0) },\n                              volumes: store.index.volumes, active: phase == .active)"
+        },
+        {
+          "before": "    @MainActor private func matches(_ request: Request) async -> Bool {\n        for hit in hits where hit.address.book.hasPrefix(\"owned.\") {",
+          "after": "    @MainActor private func matches(_ request: Request) async -> Bool {\n        if let verifiedSnapshot {\n            guard request.verifiedID == verifiedSnapshot.id,\n                  request.verifiedContextBytes == Data(request.topic.utf8) else { return false }\n            return await verifiedSnapshot.matches(hits, topic: request.topic, kind: request.verifiedKind, in: store)\n        }\n        // Never fall through to the record-backed gate with a new verified row.\n        guard hits.allSatisfy({ $0.verifiedRow == nil }) else { return false }\n        for hit in hits where hit.address.book.hasPrefix(\"owned.\") {"
+        }
+      ]
+    }
+  ],
+  "source_controls": [
+    {
+      "scope": "graph",
+      "name": "fixed_samples",
+      "required": "[LibraryText.harbor, .river, .night, .maps]",
+      "rejected": "callerVocabulary"
+    },
+    {
+      "scope": "graph",
+      "name": "fixed_glossary",
+      "required": "[\"苹果\", \"番茄\", \"西红柿\", \"光合作用\", \"Photosynthesis\"]",
+      "rejected": "record.notes.values.compactMap(\\.subject)"
+    },
+    {
+      "scope": "graph",
+      "name": "exact_glossary_rows",
+      "required": "glossaryRows.contains(where: { $0.utf8.elementsEqual(row.fullRow.utf8) })",
+      "rejected": "true"
+    },
+    {
+      "scope": "graph",
+      "name": "literal_filter",
+      "required": "let terms = vocabulary.filter { literal($0, in: row.fullRow) }",
+      "rejected": "let terms = vocabulary"
+    },
+    {
+      "scope": "graph",
+      "name": "literal_option",
+      "required": "source.range(of: value, options: .literal)",
+      "rejected": "source.range(of: value)"
+    },
+    {
+      "scope": "graph",
+      "name": "rank_literal",
+      "required": "subjects.contains(where: { $0.utf8.elementsEqual(subject.utf8) }),",
+      "rejected": "true,"
+    },
+    {
+      "scope": "graph",
+      "name": "rank_sanitized",
+      "required": "terms.first(where: { $0.utf8.elementsEqual(subject.utf8) })",
+      "rejected": "subject"
+    },
+    {
+      "scope": "graph",
+      "name": "full_original",
+      "required": "if let verifiedRow { return verifiedRow.fullRow }",
+      "rejected": "if let verifiedRow { return lines.first ?? \"\" }"
+    },
+    {
+      "scope": "graph",
+      "name": "quote_literal",
+      "required": "let matches = lines.filter { KnowledgeMap.literal(term, in: $0) }",
+      "rejected": "let matches = lines"
+    },
+    {
+      "scope": "graph",
+      "name": "reject_legacy_owned",
+      "required": "samples.filter { !$0.key.hasPrefix(\"owned.\") }",
+      "rejected": "samples"
+    },
+    {
+      "scope": "graph",
+      "name": "reject_duplicate",
+      "required": "guard groups[row.address]?.count == 1 else { return nil }",
+      "rejected": "guard true else { return nil }"
+    },
+    {
+      "scope": "graph",
+      "name": "owner_digest",
+      "required": "row.address.book.dropFirst(6).utf8.count == 64,",
+      "rejected": "true,"
+    },
+    {
+      "scope": "graph",
+      "name": "revision",
+      "required": "row.revision == \"import-1:\" + String(row.address.book.dropFirst(6))",
+      "rejected": "!row.revision.isEmpty"
+    },
+    {
+      "scope": "graph",
+      "name": "canonical_lines",
+      "required": "lines: sentences(admitted.fullRow), subjects: terms",
+      "rejected": "lines: [admitted.note?.text ?? \"\"], subjects: terms"
+    },
+    {
+      "scope": "graph",
+      "name": "annotation_free",
+      "required": "bookmarked: admitted.bookmarked, annotation: nil, verifiedRow: admitted",
+      "rejected": "bookmarked: admitted.bookmarked, annotation: guessed, verifiedRow: admitted"
+    },
+    {
+      "scope": "graph",
+      "name": "immutable_row",
+      "required": "let verifiedRow: VerifiedRow?",
+      "rejected": "var verifiedRow: VerifiedRow?"
+    },
+    {
+      "scope": "graph",
+      "name": "takeaway_literal",
+      "required": "if verifiedRow != nil { return subjects.filter { KnowledgeMap.literal($0, in: quote) } }",
+      "rejected": "if verifiedRow != nil { return subjects }"
+    },
+    {
+      "scope": "graph",
+      "name": "takeaway_mark",
+      "required": "verifiedRow.note != nil && verifiedRow.fullRow.utf8.elementsEqual(quote.utf8)",
+      "rejected": "verifiedRow.note != nil"
+    },
+    {
+      "scope": "adapter",
+      "name": "source_row",
+      "required": "title: evidence.title, revision: evidence.revision, fullRow: evidence.sentence,",
+      "rejected": "title: evidence.title, revision: evidence.revision, fullRow: value.annotation?.quote ?? evidence.sentence,"
+    },
+    {
+      "scope": "adapter",
+      "name": "note_proof_revision",
+      "required": "optionalExact(annotation.capturedRevision, evidence.revision),",
+      "rejected": "true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "note_proof_bytes",
+      "required": "exact(annotation.quote, evidence.sentence)",
+      "rejected": "annotation.quote == evidence.sentence"
+    },
+    {
+      "scope": "adapter",
+      "name": "note_metadata_only",
+      "required": "KnowledgeMap.VerifiedRow.Note(text: $0.text, important: $0.important,",
+      "rejected": "KnowledgeMap.VerifiedRow.Note(text: $0.quote, important: $0.important,"
+    },
+    {
+      "scope": "adapter",
+      "name": "annotation_private_witness",
+      "required": "private struct Witness {",
+      "rejected": "struct Witness {"
+    },
+    {
+      "scope": "adapter",
+      "name": "opaque_private_notes",
+      "required": "let id = UUID()\n        let bookTitle: String\n        let text: String\n        let important: Bool",
+      "rejected": "let address: PageAddress\n        let bookTitle: String\n        let text: String\n        let important: Bool"
+    },
+    {
+      "scope": "adapter",
+      "name": "strict_private_wrong_type",
+      "required": "guard let data = value as? Data else { return .wrongType }",
+      "rejected": "let data = Data()"
+    },
+    {
+      "scope": "adapter",
+      "name": "unique_volume",
+      "required": "guard Set(volumes.map(\\.storageKey)).count == volumes.count else { return nil }",
+      "rejected": "guard true else { return nil }"
+    },
+    {
+      "scope": "adapter",
+      "name": "bundle_data",
+      "required": "capture.record == .data(bundle.persistedData),",
+      "rejected": "true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "fallback_decode",
+      "required": "guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else {",
+      "rejected": "let record = ReadingRecord() ; do {"
+    },
+    {
+      "scope": "adapter",
+      "name": "fallback_personal",
+      "required": "if let note = record.notes[slot] {\n                            keepPersonal(volume.title, note.text, note.important)",
+      "rejected": "if let note = record.notes[slot] {\n                            keepPersonal(volume.title, note.quote, note.important)"
+    },
+    {
+      "scope": "adapter",
+      "name": "projected_private",
+      "required": "for note in projection.privateNotes {\n                        keepPersonal(volume.title, note.text, note.important)",
+      "rejected": "for note in projection.privateNotes {\n                        keepPersonal(volume.title, \"\", note.important)"
+    },
+    {
+      "scope": "adapter",
+      "name": "private_not_graph",
+      "required": "KnowledgeMap(samples: samples, verifiedRows: rows, includeUnseen: includeUnseen)",
+      "rejected": "KnowledgeMap(samples: samples, verifiedRows: rows + privateNotes, includeUnseen: includeUnseen)"
+    },
+    {
+      "scope": "adapter",
+      "name": "snapshot_raw_post",
+      "required": "captures.allSatisfy({ StoredRecord.capture($0.volume.storageKey) == $0.record })",
+      "rejected": "true"
+    },
+    {
+      "scope": "adapter",
+      "name": "hit_exact_graph",
+      "required": "hit.annotation == nil, hit.address == row.address,",
+      "rejected": "hit.address == row.address,"
+    },
+    {
+      "scope": "adapter",
+      "name": "display_bytes",
+      "required": "exactList(hit.lines, expected.lines) && exactList(hit.subjects, expected.subjects)",
+      "rejected": "true"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_fresh",
+      "required": "let checked = await AtlasSourceCheck.loadBundle(volume, in: store),",
+      "rejected": "let checked = cachedBundle,"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_exact_note",
+      "required": "Self.exactAnnotation(expected.annotation, current.annotation),",
+      "rejected": "true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_exact_row",
+      "required": "Self.exactRow(expected.row, current.row),",
+      "rejected": "true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_raw_post",
+      "required": "fresh.allSatisfy({ StoredRecord.capture($0.key) == .data($0.value.persistedData) })",
+      "rejected": "true"
+    },
+    {
+      "scope": "adapter",
+      "name": "exact_annotation_fields",
+      "required": "optionalListExact(a.evidenceTerms, b.evidenceTerms) &&\n                optionalExact(a.capturedRevision, b.capturedRevision)",
+      "rejected": "true"
+    },
+    {
+      "scope": "topic",
+      "name": "missing_snapshot_refusal",
+      "required": "guard hits.allSatisfy({ $0.verifiedRow == nil }) else { return false }",
+      "rejected": "guard true else { return false }"
+    },
+    {
+      "scope": "topic",
+      "name": "request_snapshot_identity",
+      "required": "verifiedID: verifiedSnapshot?.id,",
+      "rejected": "verifiedID: nil,"
+    },
+    {
+      "scope": "topic",
+      "name": "request_owns_full_bytes",
+      "required": "fullRow = Data(row.fullRow.utf8)",
+      "rejected": "fullRow = Data()"
+    },
+    {
+      "scope": "topic",
+      "name": "request_hit_identity",
+      "required": "verifiedHits: hits.map { VerifiedHitIdentity($0) },",
+      "rejected": "verifiedHits: [],"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_kind_explicit",
+      "required": "case topic, excerpt, fullRow",
+      "rejected": "case topic"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_topic_admitted",
+      "required": "return passage.subjects.contains(where: { exact($0, value) }) &&\n                row.fullRow.range(of: value, options: .literal) != nil",
+      "rejected": "return row.fullRow.range(of: value, options: .literal) != nil"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_excerpt_exact_line",
+      "required": "return passage.lines.contains(where: { exact($0, value) }) &&\n                row.fullRow.range(of: value, options: .literal) != nil",
+      "rejected": "return row.fullRow.range(of: value, options: .literal) != nil"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_full_row_exact",
+      "required": "case .fullRow:\n            return exact(row.fullRow, value)",
+      "rejected": "case .fullRow:\n            return row.fullRow.contains(value)"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_single_context",
+      "required": "kind == .topic || hits.count == 1,",
+      "rejected": "true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_owned_only",
+      "required": "guard hits.contains(where: { $0.address.book.hasPrefix(\"owned.\") }),",
+      "rejected": "guard true,"
+    },
+    {
+      "scope": "adapter",
+      "name": "gate_context_binding",
+      "required": "Self.exactContext(topic, kind: kind, row: current.row) else { return false }",
+      "rejected": "true else { return false }"
+    },
+    {
+      "scope": "topic",
+      "name": "fresh_gate_branch",
+      "required": "return await verifiedSnapshot.matches(hits, topic: request.topic, kind: request.verifiedKind, in: store)",
+      "rejected": "return true"
+    },
+    {
+      "scope": "topic",
+      "name": "request_kind_identity",
+      "required": "verifiedKind: verifiedKind,",
+      "rejected": "verifiedKind: .topic,"
+    },
+    {
+      "scope": "topic",
+      "name": "request_context_identity",
+      "required": "verifiedContextBytes: verifiedSnapshot.map { _ in Data(topic.utf8) },",
+      "rejected": "verifiedContextBytes: nil,"
+    },
+    {
+      "scope": "topic",
+      "name": "request_context_guard",
+      "required": "request.verifiedContextBytes == Data(request.topic.utf8) else { return false }",
+      "rejected": "true else { return false }"
+    }
+  ],
+  "forbidden_adapter_calls": [
+    ".save(key:",
+    "UserDefaults.standard.set(",
+    ".annotate(",
+    ".remember(",
+    ".visit(",
+    "edition(for:",
+    ".removeObject("
+  ],
+  "forbidden_graph_fields": [
+    "ReadingRecord",
+    "ReadingAnnotation",
+    "quote:",
+    "evidenceTerms",
+    "UserDefaults"
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "base_commit": "a622594481e9492306ef2d01b951d581f587e491",
+  "context_pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284"
+  },
+  "files": [
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "input_sha": "523db497f38d35e92b6376ee8553f51204928efb",
+      "output_sha": "8f63638ff010eb124ba9bfef1e61c6d288221150",
+      "edits": [
+        {
+          "before": "@MainActor\nfinal class CollectionStore: ObservableObject {",
+          "after": "// DORMANT CONTRACT IMPLEMENTATION: proposed in CollectionStore.swift, not an app source.\n// Does not authenticate a paragraph or issue capturedRevision; that is the separate source verifier.\n@MainActor\nprivate final class ImportedRecordAuthority {\n    enum Failure: Error {\n        case staleSession, invalidRecord, invalidCount, staleTicket, cancelled\n        case writeUnconfirmed\n    }\n\n    struct Session {\n        fileprivate let owner: UUID\n        fileprivate let key: String\n        fileprivate let lifetime: UUID\n    }\n\n    struct Version {\n        fileprivate let session: Session\n        fileprivate let mutation: UUID\n        fileprivate let data: Data?\n    }\n\n    struct Snapshot {\n        let record: ReadingRecord\n        let version: Version\n    }\n\n    private struct Epoch {\n        var lifetime = UUID()\n        var mutation = UUID()\n    }\n\n    private let owner = UUID()\n    private var epochs: [String: Epoch] = [:]\n\n    // CollectionStore alone supplies keys after checking the exact live volume.\n    func begin(_ key: String) -> Session {\n        let epoch = epochs[key] ?? Epoch()\n        epochs[key] = epoch\n        return Session(owner: owner, key: key, lifetime: epoch.lifetime)\n    }\n\n    // Called at a manifest membership transition before publishing the new index,\n    // and on successful permanent purge. Never invalidate only by comparing raw Data.\n    func invalidate(_ key: String) {\n        epochs[key] = Epoch()\n    }\n\n    private func epoch(_ session: Session) throws -> Epoch {\n        guard session.owner == owner, let value = epochs[session.key],\n              value.lifetime == session.lifetime else { throw Failure.staleSession }\n        return value\n    }\n\n    private func raw(_ key: String, store: UserDefaults) throws -> Data? {\n        guard let object = store.object(forKey: key) else { return nil }\n        guard let data = object as? Data else { throw Failure.invalidRecord }\n        return data\n    }\n\n    // No ReadingRecord.load here: its normal recovery/clamping would erase invalid\n    // stored evidence while a new mutation was being attempted.\n    private func validate(_ record: ReadingRecord, count: Int) throws {\n        guard count > 0 else { throw Failure.invalidCount }\n        let valid: (Int) -> Bool = { (0..<count).contains($0) }\n        guard record.paragraphCount == nil || record.paragraphCount == count,\n              valid(record.page),\n              record.bookmarks.allSatisfy(valid),\n              record.seen.allSatisfy(valid),\n              record.notes.keys.allSatisfy(valid) else { throw Failure.invalidRecord }\n        let indices = (record.extracts ?? []).map(\\.index)\n        guard indices.allSatisfy(valid), Set(indices).count == indices.count else {\n            throw Failure.invalidRecord\n        }\n    }\n\n    // Conservative round-trip screen: refuse a decodable future/unknown field,\n    // duplicate Set entry, or explicit null that would otherwise be discarded.\n    // This intentionally rejects some representable legacy encodings rather than\n    // silently deleting their bytes. JSONSerialization does not prove duplicate\n    // object-key rejection; that is a separate raw-parser/compatibility gate.\n    private func canonical(_ data: Data) throws -> Data {\n        guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {\n            throw Failure.invalidRecord\n        }\n        for key in [\"bookmarks\", \"visited\"] where object[key] != nil {\n            guard let values = object[key] as? [Int] else { throw Failure.invalidRecord }\n            object[key] = values.sorted()\n        }\n        return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])\n    }\n\n    func snapshot(_ session: Session, count: Int, store: UserDefaults) throws -> Snapshot {\n        let current = try epoch(session)\n        guard count > 0 else { throw Failure.invalidCount }\n        let data = try raw(session.key, store: store)\n        let record: ReadingRecord\n        if let data {\n            guard let decoded = try? JSONDecoder().decode(ReadingRecord.self, from: data) else {\n                throw Failure.invalidRecord\n            }\n            guard try canonical(data) == canonical(JSONEncoder().encode(decoded)) else {\n                throw Failure.invalidRecord\n            }\n            record = decoded\n        } else {\n            record = ReadingRecord()\n        }\n        try validate(record, count: count)\n        return Snapshot(record: record,\n                        version: Version(session: session, mutation: current.mutation, data: data))\n    }\n\n    private func matches(_ old: Version, _ current: Version) -> Bool {\n        old.session.owner == current.session.owner &&\n        old.session.key == current.session.key &&\n        old.session.lifetime == current.session.lifetime &&\n        old.mutation == current.mutation && old.data == current.data\n    }\n\n    // Keep this core private to the CollectionStore's narrowly typed mutation\n    // wrappers. Never accept a replacement whole record from a cached View.\n    // expected=nil: rebase a typed progress/dwell delta on the latest valid record.\n    // expected!=nil: the exact source/note editor's expected version, after its\n    // independent immutable source verification and explicit save/delete intent.\n    // No await and no user callback between final compare and the UserDefaults set.\n    func mutate(_ session: Session, count: Int, expected: Version?,\n                store: UserDefaults, delta: (inout ReadingRecord) throws -> Void) throws -> Snapshot {\n        guard !Task.isCancelled else { throw Failure.cancelled }\n        let before = try snapshot(session, count: count, store: store)\n        if let expected, !matches(expected, before.version) { throw Failure.staleTicket }\n        var record = before.record\n        try delta(&record)\n        try validate(record, count: count)\n        let encoded = try JSONEncoder().encode(record)\n        guard !Task.isCancelled else { throw Failure.cancelled }\n        let current = try epoch(session)\n        let now = Version(session: session, mutation: current.mutation,\n                          data: try raw(session.key, store: store))\n        guard matches(before.version, now) else { throw Failure.staleTicket }\n        guard !Task.isCancelled else { throw Failure.cancelled }\n\n        // Burn the prior version even if the target bytes are identical. A→B→A\n        // through this authority cannot revive an old editor ticket.\n        var next = current\n        next.mutation = UUID()\n        epochs[session.key] = next\n        store.set(encoded, forKey: session.key)\n        // This checks in-process observation only. If unconfirmed, caller must\n        // reload authoritative state, not say \"cancelled/no change\" or retry blind.\n        guard (try? epoch(session))?.mutation == next.mutation,\n              (try? raw(session.key, store: store)) == encoded else {\n            throw Failure.writeUnconfirmed\n        }\n        return Snapshot(record: record, version: Version(session: session,\n                        mutation: next.mutation, data: encoded))\n    }\n}\n\n@MainActor\nfinal class CollectionStore: ObservableObject {"
+        },
+        {
+          "before": "    @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {\n        guard !locked else { message = \"书目暂时不可写\"; return false }\n        var next = index",
+          "after": "    @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {\n        commitIndex(edit, duringPurge: false)\n    }\n\n    @discardableResult private func commitIndex(_ edit: (inout CollectionIndex) -> Void, duringPurge: Bool) -> Bool {\n        // No observer may enter a manifest transition or PDF write reentrantly.\n        guard !importedManifestTransition, !importedPDFWriting,\n              importedPurgeInFlight == duringPurge else { return false }\n        guard !locked else { message = \"书目暂时不可写\"; return false }\n        importedManifestTransition = true\n        defer { importedManifestTransition = false }\n        var next = index"
+        },
+        {
+          "before": "            let previous = index\n            let prior = display\n            index = next",
+          "after": "            let previous = index\n            let prior = display\n            invalidateImportedMembership(from: previous, to: next)\n            index = next"
+        },
+        {
+          "before": "    func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }",
+          "after": "\n    // DORMANT typed PDF wrapper stage. Do not activate without migrating all\n    // imported record writers. The token authenticates only in-process ownership.\n    struct PDFReadingLease {\n        fileprivate let owner: UUID\n        fileprivate let book: OwnedVolume\n        fileprivate let opening: UUID\n    }\n\n    struct PDFReadingAnchor: Codable, Equatable {\n        var page = 0\n        var reflow = false\n        var line: Int?\n        var points = 20\n    }\n\n    struct PDFAnchorTicket {\n        fileprivate let owner: UUID\n        fileprivate let key: String\n        fileprivate let opening: UUID\n        fileprivate let mutation: UUID\n        fileprivate let raw: Data?\n    }\n\n    struct PDFReadingState {\n        let anchor: PDFReadingAnchor\n        let ticket: PDFAnchorTicket\n    }\n\n    enum PDFReadingFailure: Error {\n        case unavailable, staleLease, staleTicket, invalidAnchor, inconsistentPair\n    }\n\n    enum PDFWriteOutcome {\n        // Observed in the current process; not an atomic/durable pair receipt.\n        case committed(PDFReadingState)\n        // Only presentation-only cancellation immediately before its sole write.\n        case cancelledBeforeWrite\n        // One or both writes may have happened; no retry or rollback implied.\n        case reconciliationRequired\n    }\n\n    private struct PDFOpening {\n        let lease: PDFReadingLease\n        let lifetime: ImportedRecordAuthority.Session\n        var pageCount: Int?\n        var sidecarMutation = UUID()\n    }\n\n    private struct PDFRecordPair {\n        let record: ImportedRecordAuthority.Snapshot\n        let anchor: PDFReadingAnchor\n        let raw: Data?\n    }\n\n    private let importedRecordAuthority = ImportedRecordAuthority()\n    private let pdfLeaseOwner = UUID()\n    private var pdfOpenings: [String: PDFOpening] = [:]\n    private var importedManifestTransition = false\n    private var importedPurgeInFlight = false\n    private var importedPDFWriting = false\n\n    // All live and archived membership changes invalidate old lifetimes before\n    // @Published index announces the new manifest, including archive/recover ABA.\n    private func invalidateImportedMembership(from old: CollectionIndex, to next: CollectionIndex) {\n        let keys = Set(old.volumes.map(\\.storageKey) + next.volumes.map(\\.storageKey) +\n                       old.bin.map { $0.book.storageKey } + next.bin.map { $0.book.storageKey })\n        for key in keys {\n            let oldLive = old.volumes.filter { $0.storageKey == key }\n            let nextLive = next.volumes.filter { $0.storageKey == key }\n            let oldBin = old.bin.filter { $0.book.storageKey == key }\n            let nextBin = next.bin.filter { $0.book.storageKey == key }\n            if oldLive != nextLive || oldBin.map(\\.book) != nextBin.map(\\.book) ||\n                oldBin.map(\\.batch) != nextBin.map(\\.batch) ||\n                oldBin.map(\\.position) != nextBin.map(\\.position) {\n                invalidateImportedLifetime(key)\n            }\n        }\n    }\n\n    private func invalidateImportedLifetime(_ key: String) {\n        importedRecordAuthority.invalidate(key)\n        pdfOpenings.removeValue(forKey: key)\n    }\n\n    private func requireLivePDF(_ book: OwnedVolume) throws {\n        guard !locked, !importedManifestTransition, !importedPurgeInFlight,\n              book.id.utf8.count == 64,\n              book.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              book.file == book.id + \".pdf\", book.file == url(book).lastPathComponent,\n              index.volumes.filter({ $0.storageKey == book.storageKey }) == [book],\n              !index.bin.contains(where: { $0.book.storageKey == book.storageKey })\n        else { throw PDFReadingFailure.unavailable }\n    }\n\n    // Acquire BEFORE awaiting VolumePDF.read. This does not verify file bytes.\n    // The caller must later bind the count from that checked same PDFDocument.\n    func beginPDFReading(_ book: OwnedVolume) throws -> PDFReadingLease {\n        guard !importedPDFWriting else { throw PDFReadingFailure.unavailable }\n        try requireLivePDF(book)\n        let lease = PDFReadingLease(owner: pdfLeaseOwner, book: book, opening: UUID())\n        pdfOpenings[book.storageKey] = PDFOpening(lease: lease,\n            lifetime: importedRecordAuthority.begin(book.storageKey), pageCount: nil)\n        return lease\n    }\n\n    // Retirement is safe even if a synchronous callback occurs during a write;\n    // post-set checks will then conservatively require reconciliation.\n    func endPDFReading(_ lease: PDFReadingLease) {\n        let key = lease.book.storageKey\n        guard lease.owner == pdfLeaseOwner,\n              pdfOpenings[key]?.lease.opening == lease.opening else { return }\n        pdfOpenings.removeValue(forKey: key)\n    }\n\n    private func pdfOpening(_ lease: PDFReadingLease) throws -> PDFOpening {\n        try requireLivePDF(lease.book)\n        guard lease.owner == pdfLeaseOwner,\n              let opening = pdfOpenings[lease.book.storageKey],\n              opening.lease.opening == lease.opening,\n              opening.lease.book == lease.book else { throw PDFReadingFailure.staleLease }\n        return opening\n    }\n\n    private func pdfAnchorRaw(_ key: String) throws -> Data? {\n        guard let object = UserDefaults.standard.object(forKey: key + \".pdf-v1\") else { return nil }\n        guard let data = object as? Data else { throw PDFReadingFailure.invalidAnchor }\n        return data\n    }\n\n    private func canonicalAnchor(_ data: Data) throws -> Data {\n        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {\n            throw PDFReadingFailure.invalidAnchor\n        }\n        return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])\n    }\n\n    private func validatePDFAnchor(_ anchor: PDFReadingAnchor, count: Int, lineCount: Int?) throws {\n        guard count > 0, (0..<count).contains(anchor.page), (16...34).contains(anchor.points),\n              anchor.line.map({ $0 >= 0 }) ?? true else { throw PDFReadingFailure.invalidAnchor }\n        if let lineCount {\n            guard lineCount >= 0, anchor.line.map({ (0..<lineCount).contains($0) }) ?? true else {\n                throw PDFReadingFailure.invalidAnchor\n            }\n        }\n    }\n\n    private func pdfPair(_ opening: PDFOpening, count: Int) throws -> PDFRecordPair {\n        let record = try importedRecordAuthority.snapshot(opening.lifetime, count: count, store: .standard)\n        let raw = try pdfAnchorRaw(opening.lease.book.storageKey)\n        // Never silently overwrite a primary-only or sidecar-only record after a\n        // partial write. Historical one-key records require their own migration.\n        guard (record.version.data == nil) == (raw == nil) else {\n            throw PDFReadingFailure.inconsistentPair\n        }\n        guard let raw else { return PDFRecordPair(record: record, anchor: PDFReadingAnchor(), raw: nil) }\n        guard let anchor = try? JSONDecoder().decode(PDFReadingAnchor.self, from: raw),\n              try canonicalAnchor(raw) == canonicalAnchor(JSONEncoder().encode(anchor))\n        else { throw PDFReadingFailure.invalidAnchor }\n        try validatePDFAnchor(anchor, count: count, lineCount: nil)\n        guard anchor.page == record.record.page else { throw PDFReadingFailure.inconsistentPair }\n        return PDFRecordPair(record: record, anchor: anchor, raw: raw)\n    }\n\n    private func pdfState(_ opening: PDFOpening, anchor: PDFReadingAnchor, raw: Data?) -> PDFReadingState {\n        PDFReadingState(anchor: anchor, ticket: PDFAnchorTicket(owner: pdfLeaseOwner,\n            key: opening.lease.book.storageKey, opening: opening.lease.opening,\n            mutation: opening.sidecarMutation, raw: raw))\n    }\n\n    private func requirePDFTicket(_ ticket: PDFAnchorTicket, opening: PDFOpening, raw: Data?) throws {\n        guard ticket.owner == pdfLeaseOwner, ticket.key == opening.lease.book.storageKey,\n              ticket.opening == opening.lease.opening, ticket.mutation == opening.sidecarMutation,\n              ticket.raw == raw else { throw PDFReadingFailure.staleTicket }\n    }\n\n    // The exact verified document's page count is bound once, after the async\n    // read returns. No fresh lease can be manufactured from a stale completion.\n    func bindPDFReading(_ lease: PDFReadingLease, verifiedPageCount: Int) throws -> PDFReadingState {\n        guard !importedPDFWriting else { throw PDFReadingFailure.unavailable }\n        importedPDFWriting = true\n        defer { importedPDFWriting = false }\n        try Task.checkCancellation()\n        var opening = try pdfOpening(lease)\n        guard opening.pageCount == nil, verifiedPageCount > 0 else { throw PDFReadingFailure.staleLease }\n        let pair = try pdfPair(opening, count: verifiedPageCount)\n        try Task.checkCancellation()\n        _ = try pdfOpening(lease)\n        opening.pageCount = verifiedPageCount\n        pdfOpenings[lease.book.storageKey] = opening\n        return pdfState(opening, anchor: pair.anchor, raw: pair.raw)\n    }\n\n    private func samePDFVersion(_ a: ImportedRecordAuthority.Version, _ b: ImportedRecordAuthority.Version) -> Bool {\n        a.session.owner == b.session.owner && a.session.key == b.session.key &&\n        a.session.lifetime == b.session.lifetime && a.mutation == b.mutation && a.data == b.data\n    }\n\n    // Shared synchronous tail. No cancellation check AFTER primary commit;\n    // a committed or uncertain write cannot be relabelled as \"cancelled\".\n    private func finishPDFSidecar(_ opening: PDFOpening, priorRaw: Data?,\n                                  primary: ImportedRecordAuthority.Snapshot,\n                                  anchor: PDFReadingAnchor, encoded: Data, count: Int,\n                                  primaryAlreadyWritten: Bool) -> PDFWriteOutcome {\n        do {\n            var current = try pdfOpening(opening.lease)\n            let key = opening.lease.book.storageKey\n            guard current.pageCount == count, current.sidecarMutation == opening.sidecarMutation,\n                  try pdfAnchorRaw(key) == priorRaw,\n                  samePDFVersion(try importedRecordAuthority.snapshot(current.lifetime, count: count,\n                    store: .standard).version, primary.version)\n            else { return .reconciliationRequired }\n            if !primaryAlreadyWritten && Task.isCancelled { return .cancelledBeforeWrite }\n            current.sidecarMutation = UUID()\n            pdfOpenings[key] = current\n            UserDefaults.standard.set(encoded, forKey: key + \".pdf-v1\")\n            let after = try pdfOpening(opening.lease)\n            let pair = try pdfPair(after, count: count)\n            guard after.sidecarMutation == current.sidecarMutation,\n                  pair.raw == encoded, samePDFVersion(pair.record.version, primary.version)\n            else { return .reconciliationRequired }\n            return .committed(pdfState(after, anchor: anchor, raw: encoded))\n        } catch { return .reconciliationRequired }\n    }\n\n    // Actual page selection is the ONLY typed PDF operation that visits a page.\n    // The UI must supply the current ticket and the actual VolumePDF.blocks count.\n    func selectPDFPage(_ lease: PDFReadingLease, expected: PDFAnchorTicket,\n                       anchor: PDFReadingAnchor, lineCount: Int) throws -> PDFWriteOutcome {\n        guard !importedPDFWriting else { throw PDFReadingFailure.unavailable }\n        importedPDFWriting = true\n        defer { importedPDFWriting = false }\n        try Task.checkCancellation()\n        let opening = try pdfOpening(lease)\n        guard let count = opening.pageCount else { throw PDFReadingFailure.staleLease }\n        try validatePDFAnchor(anchor, count: count, lineCount: lineCount)\n        let before = try pdfPair(opening, count: count)\n        try requirePDFTicket(expected, opening: opening, raw: before.raw)\n        let encoded = try JSONEncoder().encode(anchor)\n        _ = try pdfOpening(lease)\n        let changed: ImportedRecordAuthority.Snapshot\n        do {\n            changed = try importedRecordAuthority.mutate(opening.lifetime, count: count,\n                expected: before.record.version, store: .standard) { latest in\n                latest.page = anchor.page\n                latest.visit(ReadingWindow(count: count, spread: false, anchor: anchor.page))\n            }\n        } catch ImportedRecordAuthority.Failure.writeUnconfirmed { return .reconciliationRequired }\n        return finishPDFSidecar(opening, priorRaw: before.raw, primary: changed,\n                                anchor: anchor, encoded: encoded, count: count, primaryAlreadyWritten: true)\n    }\n\n    // Reflow/font/line/close may update only the existing matching PDF sidecar.\n    // No primary replacement, visit, implicit creation or page change here.\n    func savePDFPresentation(_ lease: PDFReadingLease, expected: PDFAnchorTicket,\n                             anchor: PDFReadingAnchor, lineCount: Int) throws -> PDFWriteOutcome {\n        guard !importedPDFWriting else { throw PDFReadingFailure.unavailable }\n        importedPDFWriting = true\n        defer { importedPDFWriting = false }\n        try Task.checkCancellation()\n        let opening = try pdfOpening(lease)\n        guard let count = opening.pageCount else { throw PDFReadingFailure.staleLease }\n        try validatePDFAnchor(anchor, count: count, lineCount: lineCount)\n        let before = try pdfPair(opening, count: count)\n        try requirePDFTicket(expected, opening: opening, raw: before.raw)\n        guard before.raw != nil, anchor.page == before.anchor.page,\n              anchor.page == before.record.record.page else { throw PDFReadingFailure.inconsistentPair }\n        let encoded = try JSONEncoder().encode(anchor)\n        try Task.checkCancellation()\n        return finishPDFSidecar(opening, priorRaw: before.raw, primary: before.record,\n                                anchor: anchor, encoded: encoded, count: count, primaryAlreadyWritten: false)\n    }\n\n    func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }"
+        },
+        {
+          "before": "    func purge(_ book: OwnedVolume) -> Bool {\n        guard !busy, index.bin.contains(where: { $0.book == book }),",
+          "after": "    func purge(_ book: OwnedVolume) -> Bool {\n        guard !importedManifestTransition, !importedPDFWriting, !importedPurgeInFlight,\n              !busy, index.bin.contains(where: { $0.book == book }),"
+        },
+        {
+          "before": "        let prior = index.bin\n        guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }",
+          "after": "        importedPurgeInFlight = true\n        defer { importedPurgeInFlight = false }\n        let prior = index.bin\n        guard commitIndex({ $0.removed = prior.filter { $0.id != book.id } }, duringPurge: true) else { return false }"
+        },
+        {
+          "before": "            if change({ $0.removed = prior }) { message = \"未能删除本机文件，请重试。\" }",
+          "after": "            if commitIndex({ $0.removed = prior }, duringPurge: true) { message = \"未能删除本机文件，请重试。\" }"
+        },
+        {
+          "before": "        try? FileManager.default.removeItem(at: book.jacketURL)\n        UserDefaults.standard.removeObject(forKey: book.storageKey + \".paragraph\")",
+          "after": "        try? FileManager.default.removeItem(at: book.jacketURL)\n        invalidateImportedLifetime(book.storageKey)\n        UserDefaults.standard.removeObject(forKey: book.storageKey + \".paragraph\")"
+        }
+      ]
+    }
+  ],
+  "scopes": {
+    "live": [
+      "    private func requireLivePDF",
+      "    // Acquire BEFORE"
+    ],
+    "begin": [
+      "    func beginPDFReading",
+      "    // Retirement"
+    ],
+    "end": [
+      "    func endPDFReading",
+      "    private func pdfOpening"
+    ],
+    "open": [
+      "    private func pdfOpening",
+      "    private func pdfAnchorRaw"
+    ],
+    "bind": [
+      "    func bindPDFReading",
+      "    private func samePDFVersion"
+    ],
+    "membership": [
+      "    private func invalidateImportedMembership",
+      "    private func invalidateImportedLifetime"
+    ],
+    "invalidate": [
+      "    private func invalidateImportedLifetime",
+      "    private func requireLivePDF"
+    ],
+    "manifest": [
+      "    @discardableResult private func commitIndex",
+      "    // DORMANT typed PDF wrapper"
+    ],
+    "purge": [
+      "    func purge(_ book: OwnedVolume)",
+      "    func receive(_ urls"
+    ],
+    "raw": [
+      "    private func pdfAnchorRaw",
+      "    private func canonicalAnchor"
+    ],
+    "pair": [
+      "    private func pdfPair",
+      "    private func pdfState"
+    ],
+    "validation": [
+      "    private func validatePDFAnchor",
+      "    private func pdfPair"
+    ],
+    "ticket": [
+      "    private func requirePDFTicket",
+      "    // The exact verified document"
+    ],
+    "select": [
+      "    func selectPDFPage",
+      "    // Reflow/font/line"
+    ],
+    "presentation": [
+      "    func savePDFPresentation",
+      "    func url(_ volume"
+    ],
+    "tail": [
+      "    private func finishPDFSidecar",
+      "    // Actual page selection"
+    ]
+  },
+  "source_controls": [
+    [
+      "live",
+      "locked_transition_purge",
+      "guard !locked, !importedManifestTransition, !importedPurgeInFlight,"
+    ],
+    [
+      "live",
+      "canonical_digest",
+      "book.id.utf8.count == 64,\n              book.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),"
+    ],
+    [
+      "live",
+      "canonical_pdf_file",
+      "book.file == book.id + \".pdf\", book.file == url(book).lastPathComponent,"
+    ],
+    [
+      "live",
+      "exact_one_live",
+      "index.volumes.filter({ $0.storageKey == book.storageKey }) == [book],"
+    ],
+    [
+      "live",
+      "not_archived",
+      "!index.bin.contains(where: { $0.book.storageKey == book.storageKey })"
+    ],
+    [
+      "begin",
+      "acquire_live",
+      "try requireLivePDF(book)"
+    ],
+    [
+      "begin",
+      "new_opening",
+      "PDFReadingLease(owner: pdfLeaseOwner, book: book, opening: UUID())"
+    ],
+    [
+      "begin",
+      "same_core_lifetime",
+      "lifetime: importedRecordAuthority.begin(book.storageKey), pageCount: nil)"
+    ],
+    [
+      "end",
+      "retire_exact_only",
+      "guard lease.owner == pdfLeaseOwner,\n              pdfOpenings[key]?.lease.opening == lease.opening else { return }"
+    ],
+    [
+      "open",
+      "recheck_live_after_await",
+      "try requireLivePDF(lease.book)"
+    ],
+    [
+      "open",
+      "actor_opening_identity",
+      "guard lease.owner == pdfLeaseOwner,\n              let opening = pdfOpenings[lease.book.storageKey],\n              opening.lease.opening == lease.opening,\n              opening.lease.book == lease.book else { throw PDFReadingFailure.staleLease }"
+    ],
+    [
+      "bind",
+      "one_verified_count",
+      "guard opening.pageCount == nil, verifiedPageCount > 0 else { throw PDFReadingFailure.staleLease }"
+    ],
+    [
+      "bind",
+      "post_pair_cancel_and_identity",
+      "let pair = try pdfPair(opening, count: verifiedPageCount)\n        try Task.checkCancellation()\n        _ = try pdfOpening(lease)\n        opening.pageCount = verifiedPageCount"
+    ],
+    [
+      "membership",
+      "union_live_bin",
+      "let keys = Set(old.volumes.map(\\.storageKey) + next.volumes.map(\\.storageKey) +\n                       old.bin.map { $0.book.storageKey } + next.bin.map { $0.book.storageKey })"
+    ],
+    [
+      "membership",
+      "invalidate_exact_change",
+      "if oldLive != nextLive || oldBin.map(\\.book) != nextBin.map(\\.book) ||\n                oldBin.map(\\.batch) != nextBin.map(\\.batch) ||\n                oldBin.map(\\.position) != nextBin.map(\\.position) {\n                invalidateImportedLifetime(key)"
+    ],
+    [
+      "invalidate",
+      "invalidate_both",
+      "importedRecordAuthority.invalidate(key)\n        pdfOpenings.removeValue(forKey: key)"
+    ],
+    [
+      "manifest",
+      "reentrant_guard",
+      "guard !importedManifestTransition, !importedPDFWriting,\n              importedPurgeInFlight == duringPurge else { return false }"
+    ],
+    [
+      "manifest",
+      "guard_covers_edit",
+      "importedManifestTransition = true\n        defer { importedManifestTransition = false }\n        var next = index\n        edit(&next)"
+    ],
+    [
+      "manifest",
+      "after_persist_before_publish",
+      "try JSONEncoder().encode(next).write(to: manifest, options: .atomic)\n            let previous = index\n            let prior = display\n            invalidateImportedMembership(from: previous, to: next)\n            index = next"
+    ],
+    [
+      "purge",
+      "guard_busy_purge",
+      "guard !importedManifestTransition, !importedPDFWriting, !importedPurgeInFlight,\n              !busy,"
+    ],
+    [
+      "purge",
+      "private_transition_through_cleanup",
+      "importedPurgeInFlight = true\n        defer { importedPurgeInFlight = false }\n        let prior = index.bin\n        guard commitIndex({ $0.removed = prior.filter { $0.id != book.id } }, duringPurge: true)"
+    ],
+    [
+      "purge",
+      "private_rollback",
+      "if commitIndex({ $0.removed = prior }, duringPurge: true)"
+    ],
+    [
+      "purge",
+      "lifetime_before_three_raw_removals",
+      "invalidateImportedLifetime(book.storageKey)\n        UserDefaults.standard.removeObject(forKey: book.storageKey + \".paragraph\")\n        UserDefaults.standard.removeObject(forKey: book.storageKey + \".pdf-v1\")\n        UserDefaults.standard.removeObject(forKey: book.storageKey)"
+    ],
+    [
+      "raw",
+      "strict_sidecar_type",
+      "guard let data = object as? Data else { throw PDFReadingFailure.invalidAnchor }"
+    ],
+    [
+      "pair",
+      "strict_primary_core",
+      "let record = try importedRecordAuthority.snapshot(opening.lifetime, count: count, store: .standard)"
+    ],
+    [
+      "pair",
+      "paired_presence",
+      "guard (record.version.data == nil) == (raw == nil) else"
+    ],
+    [
+      "pair",
+      "canonical_anchor",
+      "try canonicalAnchor(raw) == canonicalAnchor(JSONEncoder().encode(anchor))"
+    ],
+    [
+      "pair",
+      "same_page",
+      "guard anchor.page == record.record.page else { throw PDFReadingFailure.inconsistentPair }"
+    ],
+    [
+      "validation",
+      "page_font_valid",
+      "guard count > 0, (0..<count).contains(anchor.page), (16...34).contains(anchor.points),"
+    ],
+    [
+      "validation",
+      "line_bounds",
+      "guard lineCount >= 0, anchor.line.map({ (0..<lineCount).contains($0) }) ?? true else"
+    ],
+    [
+      "ticket",
+      "exact_ticket",
+      "guard ticket.owner == pdfLeaseOwner, ticket.key == opening.lease.book.storageKey,\n              ticket.opening == opening.lease.opening, ticket.mutation == opening.sidecarMutation,\n              ticket.raw == raw"
+    ],
+    [
+      "select",
+      "serialize",
+      "guard !importedPDFWriting else { throw PDFReadingFailure.unavailable }\n        importedPDFWriting = true\n        defer { importedPDFWriting = false }\n        try Task.checkCancellation()"
+    ],
+    [
+      "select",
+      "source_count_and_line",
+      "guard let count = opening.pageCount else { throw PDFReadingFailure.staleLease }\n        try validatePDFAnchor(anchor, count: count, lineCount: lineCount)"
+    ],
+    [
+      "select",
+      "actual_ticket",
+      "try requirePDFTicket(expected, opening: opening, raw: before.raw)"
+    ],
+    [
+      "select",
+      "typed_delta_on_latest",
+      "changed = try importedRecordAuthority.mutate(opening.lifetime, count: count,\n                expected: before.record.version, store: .standard) { latest in\n                latest.page = anchor.page\n                latest.visit(ReadingWindow(count: count, spread: false, anchor: anchor.page))"
+    ],
+    [
+      "select",
+      "unconfirmed_primary",
+      "catch ImportedRecordAuthority.Failure.writeUnconfirmed { return .reconciliationRequired }"
+    ],
+    [
+      "select",
+      "tail_committed_primary",
+      "anchor: anchor, encoded: encoded, count: count, primaryAlreadyWritten: true)"
+    ],
+    [
+      "presentation",
+      "prior_existing_same_page",
+      "guard before.raw != nil, anchor.page == before.anchor.page,\n              anchor.page == before.record.record.page else"
+    ],
+    [
+      "presentation",
+      "exact_ticket",
+      "try requirePDFTicket(expected, opening: opening, raw: before.raw)"
+    ],
+    [
+      "presentation",
+      "no_primary_then_tail",
+      "return finishPDFSidecar(opening, priorRaw: before.raw, primary: before.record,\n                                anchor: anchor, encoded: encoded, count: count, primaryAlreadyWritten: false)"
+    ],
+    [
+      "tail",
+      "current_owner_raw_and_generation",
+      "guard current.pageCount == count, current.sidecarMutation == opening.sidecarMutation,\n                  try pdfAnchorRaw(key) == priorRaw,"
+    ],
+    [
+      "tail",
+      "primary_version_recheck",
+      "samePDFVersion(try importedRecordAuthority.snapshot(current.lifetime, count: count,\n                    store: .standard).version, primary.version)"
+    ],
+    [
+      "tail",
+      "cancel_only_if_no_primary",
+      "if !primaryAlreadyWritten && Task.isCancelled { return .cancelledBeforeWrite }"
+    ],
+    [
+      "tail",
+      "generation_before_set",
+      "current.sidecarMutation = UUID()\n            pdfOpenings[key] = current\n            UserDefaults.standard.set(encoded, forKey: key + \".pdf-v1\")"
+    ],
+    [
+      "tail",
+      "post_both",
+      "guard after.sidecarMutation == current.sidecarMutation,\n                  pair.raw == encoded, samePDFVersion(pair.record.version, primary.version)"
+    ],
+    [
+      "tail",
+      "uncertainty_never_rollback",
+      "} catch { return .reconciliationRequired }"
+    ]
+  ],
+  "forbidden": {
+    "presentation": [
+      "importedRecordAuthority.mutate(",
+      ".visit(",
+      "latest.page =",
+      "UserDefaults.standard.set("
+    ],
+    "select": [
+      "ReadingRecord.load(",
+      ".save(key:",
+      "UserDefaults.standard.set("
+    ],
+    "pair": [
+      "ReadingRecord.load(",
+      "UserDefaults.standard.set(",
+      "removeObject("
+    ],
+    "begin": [
+      "Task.detached",
+      "await ",
+      "ReadingRecord.load("
+    ]
+  }
+}

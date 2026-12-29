@@ -1,0 +1,188 @@
+{
+  "base_commit": "a622594481e9492306ef2d01b951d581f587e491",
+  "context_pins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/KnowledgeTests.swift": "2ba4d1f35bdf323ceddd67d688afe4c0cae36605",
+    "ci/ReadCitationProbe.swift": "f05cade24e4548bdf664b1906e2f77d4fae77973",
+    "ci/test_reader.sh": "ed341a965c9cc110186039cee2589e7fc08dd74f",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "authority": {
+    "path": "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift",
+    "input_sha": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "edits": [
+      {
+        "before": "    // Conservative round-trip screen: refuse a decodable future/unknown field,\n    // duplicate Set entry, or explicit null that would otherwise be discarded.\n    // This intentionally rejects some representable legacy encodings rather than\n    // silently deleting their bytes. JSONSerialization does not prove duplicate\n    // object-key rejection; that is a separate raw-parser/compatibility gate.\n    private func canonical(_ data: Data) throws -> Data {\n        guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {\n            throw Failure.invalidRecord\n        }\n        for key in [\"bookmarks\", \"visited\"] where object[key] != nil {\n            guard let values = object[key] as? [Int] else { throw Failure.invalidRecord }\n            object[key] = values.sorted()\n        }\n        return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])\n    }\n\n",
+        "after": "    // StrictReadingRecordJSON owns exact raw admission; no Foundation\n    // dictionary canonicalizer or lossy fallback is allowed here.\n\n"
+      },
+      {
+        "before": "            guard let decoded = try? JSONDecoder().decode(ReadingRecord.self, from: data) else {\n                throw Failure.invalidRecord\n            }\n            guard try canonical(data) == canonical(JSONEncoder().encode(decoded)) else {\n                throw Failure.invalidRecord\n            }\n            record = decoded",
+        "after": "            do {\n                record = try StrictReadingRecordJSON.readingRecord(from: data)\n            } catch {\n                throw Failure.invalidRecord\n            }"
+      },
+      {
+        "before": "        let encoded = try JSONEncoder().encode(record)",
+        "after": "        let encoded: Data\n        do {\n            encoded = try JSONEncoder().encode(record)\n            // Do not persist newly encoded bytes that the strict reader\n            // would reject on the next access (including admission bounds).\n            _ = try StrictReadingRecordJSON.readingRecord(from: encoded)\n        } catch {\n            throw Failure.invalidRecord\n        }"
+      }
+    ],
+    "output_sha": "001de3d13df360874ae861d685542beae3c542c6"
+  },
+  "source_controls": [
+    [
+      "strict decoded-byte key identity",
+      "guard members[name] == nil else { throw Failure.duplicateMember }",
+      1
+    ],
+    [
+      "ambiguous canonical key guard",
+      "swiftKeys.insert(key).inserted else { throw Failure.ambiguousMember }",
+      1
+    ],
+    [
+      "all nesting scanned before typed decoding",
+      "let item = try value(depth: depth + 1)",
+      2
+    ],
+    [
+      "strict UTF8 validation",
+      "strict.utf8.elementsEqual(decoded) else { throw Failure.malformed }",
+      1
+    ],
+    [
+      "surrogate pair required",
+      "guard (0xDC00...0xDFFF).contains(second) else { throw Failure.malformed }",
+      1
+    ],
+    [
+      "lone low surrogate denied",
+      "guard !(0xDC00...0xDFFF).contains(first) else { throw Failure.malformed }",
+      1
+    ],
+    [
+      "literal integer canonical",
+      "let result = Int(token), String(result) == token else {",
+      1
+    ],
+    [
+      "lexical decimal exponent deny",
+      "next == 0x2E || next == 0x65 || next == 0x45",
+      1
+    ],
+    [
+      "root no trailing input",
+      "guard parser.peek == nil else { throw Failure.malformed }",
+      1
+    ],
+    [
+      "only Set fields normalized",
+      "for field in [\"bookmarks\", \"visited\"]",
+      1
+    ],
+    [
+      "Set duplicates denied",
+      "guard Set(integers).count == integers.count else { throw Failure.duplicateSetMember }",
+      1
+    ],
+    [
+      "exact data keys and values",
+      "case object([Data: Node])",
+      1
+    ],
+    [
+      "typed string exact bytes",
+      "case string(Data)",
+      1
+    ],
+    [
+      "typed integer/boolean separated",
+      "case integer(Int)\n        case boolean(Bool)",
+      1
+    ],
+    [
+      "scan before decode",
+      "let before = try normalForm(data)\n        let record: ReadingRecord",
+      1
+    ],
+    [
+      "strict encode comparison",
+      "guard before == (try normalForm(encoded)) else { throw Failure.lossyRoundTrip }",
+      1
+    ],
+    [
+      "resource byte guard",
+      "guard data.count <= maximumBytes else { throw Failure.resourceLimit }",
+      1
+    ],
+    [
+      "resource scan bounds",
+      "guard depth <= StrictReadingRecordJSON.maximumDepth, remaining > 0 else {",
+      1
+    ],
+    [
+      "typed annotation dictionary preflight",
+      "if let stored = fields[Data(\"annotations\".utf8)] {",
+      1
+    ],
+    [
+      "decimal Int key lexical canonical",
+      "let number = Int(key), String(number) == key else {",
+      1
+    ]
+  ],
+  "files": {
+    "StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "StrictReadingRecordJSONFixtures.swift": "6029930030dbb7663b5df093e163191b53df14f6",
+    "fixtures.json": "6f90b85f6aba93becd472916bda809f448482caa",
+    "model.mjs": "8f608b15f97a99661c7b3bccc1cc9473c0544c93"
+  },
+  "authority_controls": [
+    [
+      "stored data strict admission",
+      "record = try StrictReadingRecordJSON.readingRecord(from: data)",
+      1
+    ],
+    [
+      "absent-only new record",
+      "} else {\n            record = ReadingRecord()\n        }",
+      1
+    ],
+    [
+      "encoded output strict preflight",
+      "_ = try StrictReadingRecordJSON.readingRecord(from: encoded)",
+      1
+    ],
+    [
+      "source range guard retained",
+      "try validate(record, count: count)",
+      2
+    ],
+    [
+      "foreign ticket guard retained",
+      "if let expected, !matches(expected, before.version) { throw Failure.staleTicket }",
+      1
+    ],
+    [
+      "final exact version before set",
+      "guard matches(before.version, now) else { throw Failure.staleTicket }",
+      1
+    ],
+    [
+      "known actual write",
+      "store.set(encoded, forKey: session.key)",
+      1
+    ],
+    [
+      "readback uncertainty",
+      "throw Failure.writeUnconfirmed",
+      1
+    ]
+  ],
+  "results": {
+    "synthetic_fixture_controls": 56,
+    "positive_source_controls": 28,
+    "deliberate_one_anchor_mutants_rejected": 28,
+    "authority_forward_inverse": 1
+  }
+}

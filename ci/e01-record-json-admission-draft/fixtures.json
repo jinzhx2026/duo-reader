@@ -1,0 +1,463 @@
+[
+  {
+    "name": "repository-oldest",
+    "raw": "{\"page\":4,\"bookmarks\":[4]}",
+    "expected": "accept"
+  },
+  {
+    "name": "repository-legacy-note-extract",
+    "raw": "{\"page\":1,\"bookmarks\":[0],\"paragraphCount\":2,\"extracts\":[{\"index\":1,\"text\":\"番茄又称西红柿。\",\"terms\":[\"番茄\"]}],\"annotations\":{\"1\":{\"text\":\"旧笔记\",\"important\":true,\"quote\":\"番茄又称西红柿。\"}}}",
+    "expected": "accept"
+  },
+  {
+    "name": "reorder-only-top-level-sets",
+    "raw": "{\"visited\":[2,0,1],\"bookmarks\":[2,0,1],\"page\":1}",
+    "expected": "accept"
+  },
+  {
+    "name": "escaped-literal-member-name",
+    "raw": "{\"pa\\u0067e\":0,\"bookmarks\":[]}",
+    "expected": "accept"
+  },
+  {
+    "name": "escaped-nfc-nfd-values-are-literal",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"é\",\"important\":true,\"quote\":\"e\\u0301\"}}}",
+    "expected": "accept",
+    "quoteUTF8": [
+      101,
+      204,
+      129
+    ]
+  },
+  {
+    "name": "supplementary-escape-pair",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"x\",\"important\":true,\"quote\":\"\\uD83D\\uDE00\"}}}",
+    "expected": "accept",
+    "quoteUTF8": [
+      240,
+      159,
+      152,
+      128
+    ]
+  },
+  {
+    "name": "literal-escaped-slash-and-line",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"x\",\"important\":true,\"quote\":\"a\\/b\\nc\\\\d\\\"\"}}}",
+    "expected": "accept",
+    "quoteUTF8": [
+      97,
+      47,
+      98,
+      10,
+      99,
+      92,
+      100,
+      34
+    ]
+  },
+  {
+    "name": "ordered-non-set-array-duplicates-preserved",
+    "raw": "{\"page\":1,\"bookmarks\":[],\"paragraphCount\":2,\"extracts\":[{\"index\":1,\"text\":\"河流\",\"terms\":[\"水\",\"河\",\"水\"]}]}",
+    "expected": "accept"
+  },
+  {
+    "name": "known-present-empty-optionals",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"continuous\":false,\"visited\":[],\"annotations\":{},\"extracts\":[],\"savedPassages\":[],\"flowPosition\":\"\",\"flowPoints\":0}",
+    "expected": "accept"
+  },
+  {
+    "name": "duplicate-root-same-value",
+    "raw": "{\"page\":0,\"page\":0,\"bookmarks\":[]}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "duplicate-root-escaped-alias",
+    "raw": "{\"page\":0,\"pa\\u0067e\":1,\"bookmarks\":[]}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "duplicate-known-nested-note-member",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"A\",\"te\\u0078t\":\"B\",\"important\":true,\"quote\":\"X\"}}}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "duplicate-escaped-annotation-index",
+    "raw": "{\"page\":1,\"bookmarks\":[],\"annotations\":{\"1\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\"},\"\\u0031\":{\"text\":\"B\",\"important\":false,\"quote\":\"Y\"}}}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "duplicate-in-ignored-nested-object",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":[{\"x\":0,\"x\":1}]}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "literal-supplementary-and-surrogate-alias-key",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":{\"😀\":0,\"\\uD83D\\uDE00\":1}}",
+    "expected": "duplicateMember"
+  },
+  {
+    "name": "canonical-equivalent-distinct-member-ambiguous",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":{\"é\":0,\"e\\u0301\":1}}",
+    "expected": "ambiguousMember"
+  },
+  {
+    "name": "repeated-bookmark-set",
+    "raw": "{\"page\":0,\"bookmarks\":[1,1]}",
+    "expected": "duplicateSetMember"
+  },
+  {
+    "name": "repeated-visited-set",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"visited\":[1,1]}",
+    "expected": "duplicateSetMember"
+  },
+  {
+    "name": "explicit-null-discarded-field",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"paragraphCount\":null}",
+    "expected": "lossyRoundTrip"
+  },
+  {
+    "name": "explicit-null-discarded-note-subject",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\",\"subject\":null}}}",
+    "expected": "lossyRoundTrip"
+  },
+  {
+    "name": "unknown-root-field",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":true}",
+    "expected": "lossyRoundTrip"
+  },
+  {
+    "name": "unknown-nested-field",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"0\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\",\"future\":\"留\"}}}",
+    "expected": "lossyRoundTrip"
+  },
+  {
+    "name": "bool-page",
+    "raw": "{\"page\":true,\"bookmarks\":[]}",
+    "expected": "reject"
+  },
+  {
+    "name": "bool-bookmark",
+    "raw": "{\"page\":0,\"bookmarks\":[true]}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "string-visited",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"visited\":[\"1\"]}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "not-an-array-set",
+    "raw": "{\"page\":0,\"bookmarks\":{}}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "decimal-int",
+    "raw": "{\"page\":1.0,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "exponent-int",
+    "raw": "{\"page\":1e0,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "negative-zero-int",
+    "raw": "{\"page\":-0,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "leading-zero-int",
+    "raw": "{\"page\":01,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "int64-overflow",
+    "raw": "{\"page\":9223372036854775808,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "int64-underflow",
+    "raw": "{\"page\":-9223372036854775809,\"bookmarks\":[]}",
+    "expected": "unsupportedInteger"
+  },
+  {
+    "name": "wrong-root-shape",
+    "raw": "[]",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "json-bom",
+    "raw": "﻿{\"page\":0,\"bookmarks\":[]}",
+    "expected": "malformed"
+  },
+  {
+    "name": "lone-high-surrogate",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"\\uD800\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "lone-low-surrogate",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"\\uDC00\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "wrong-surrogate-second-half",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"\\uD800\\u0041\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "bad-hex-escape",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"\\u00G1\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "bad-backslash-escape",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"\\q\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "unescaped-tab",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":\"a\tb\"}",
+    "expected": "malformed"
+  },
+  {
+    "name": "trailing-comma-object",
+    "raw": "{\"page\":0,\"bookmarks\":[],}",
+    "expected": "malformed"
+  },
+  {
+    "name": "trailing-comma-array",
+    "raw": "{\"page\":0,\"bookmarks\":[1,]}",
+    "expected": "malformed"
+  },
+  {
+    "name": "second-root",
+    "raw": "{\"page\":0,\"bookmarks\":[]} {}",
+    "expected": "malformed"
+  },
+  {
+    "name": "positive-sign-number",
+    "raw": "{\"page\":+1,\"bookmarks\":[]}",
+    "expected": "malformed"
+  },
+  {
+    "name": "alternate-annotation-int-key",
+    "raw": "{\"page\":1,\"bookmarks\":[],\"annotations\":{\"01\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\"}}}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "alias-annotation-int-keys",
+    "raw": "{\"page\":1,\"bookmarks\":[],\"annotations\":{\"1\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\"},\"01\":{\"text\":\"B\",\"important\":true,\"quote\":\"Y\"}}}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "root-required-field-absent",
+    "raw": "{\"page\":0}",
+    "expected": "reject"
+  },
+  {
+    "name": "ordered-nested-unknown-array-extra-field",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"extracts\":[{\"index\":1,\"text\":\"X\",\"terms\":[\"Y\"],\"extra\":0}]}",
+    "expected": "lossyRoundTrip"
+  },
+  {
+    "name": "excessive-structure-depth",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"future\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+    "expected": "resourceLimit"
+  },
+  {
+    "name": "overlong-utf8",
+    "bytes": [
+      123,
+      34,
+      112,
+      97,
+      103,
+      101,
+      34,
+      58,
+      48,
+      44,
+      34,
+      98,
+      111,
+      111,
+      107,
+      109,
+      97,
+      114,
+      107,
+      115,
+      34,
+      58,
+      91,
+      93,
+      44,
+      34,
+      102,
+      117,
+      116,
+      117,
+      114,
+      101,
+      34,
+      58,
+      34,
+      192,
+      175,
+      34,
+      125
+    ],
+    "expected": "malformed"
+  },
+  {
+    "name": "raw-utf8-surrogate",
+    "bytes": [
+      123,
+      34,
+      112,
+      97,
+      103,
+      101,
+      34,
+      58,
+      48,
+      44,
+      34,
+      98,
+      111,
+      111,
+      107,
+      109,
+      97,
+      114,
+      107,
+      115,
+      34,
+      58,
+      91,
+      93,
+      44,
+      34,
+      102,
+      117,
+      116,
+      117,
+      114,
+      101,
+      34,
+      58,
+      34,
+      237,
+      160,
+      128,
+      34,
+      125
+    ],
+    "expected": "malformed"
+  },
+  {
+    "name": "truncated-utf8",
+    "bytes": [
+      123,
+      34,
+      112,
+      97,
+      103,
+      101,
+      34,
+      58,
+      48,
+      44,
+      34,
+      98,
+      111,
+      111,
+      107,
+      109,
+      97,
+      114,
+      107,
+      115,
+      34,
+      58,
+      91,
+      93,
+      44,
+      34,
+      102,
+      117,
+      116,
+      117,
+      114,
+      101,
+      34,
+      58,
+      34,
+      240,
+      159,
+      34,
+      125
+    ],
+    "expected": "malformed"
+  },
+  {
+    "name": "raw-null-byte",
+    "bytes": [
+      123,
+      34,
+      112,
+      97,
+      103,
+      101,
+      34,
+      58,
+      48,
+      44,
+      34,
+      98,
+      111,
+      111,
+      107,
+      109,
+      97,
+      114,
+      107,
+      115,
+      34,
+      58,
+      91,
+      93,
+      44,
+      34,
+      102,
+      117,
+      116,
+      117,
+      114,
+      101,
+      34,
+      58,
+      34,
+      0,
+      34,
+      125
+    ],
+    "expected": "malformed"
+  },
+  {
+    "name": "negative-zero-annotation-index",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":{\"-0\":{\"text\":\"A\",\"important\":true,\"quote\":\"X\"}}}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "unkeyed-annotation-map-refused-before-decoder",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":[0,{\"text\":\"A\",\"important\":true,\"quote\":\"X\"}]}",
+    "expected": "schemaMismatch"
+  },
+  {
+    "name": "null-annotation-map-not-silently-dropped",
+    "raw": "{\"page\":0,\"bookmarks\":[],\"annotations\":null}",
+    "expected": "lossyRoundTrip"
+  }
+]
