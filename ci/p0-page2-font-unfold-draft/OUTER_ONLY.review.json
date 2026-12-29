@@ -1,0 +1,48 @@
+{
+  "DuoReaderUITests/ShelfAtlasTests.swift": {
+    "baseBlob": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "replacements": [
+      [
+        "    func testShelfTurn76() throws {",
+        "    #if P0_P2_FONT_OUTER\n    func testShelfPage2FontOuter() throws {\n        try exerciseShelf(recordTurnOnly: false, fontOuterOnly: true)\n    }\n    #endif\n\n    func testShelfTurn76() throws {"
+      ],
+      [
+        "paperStack: Bool = false) throws {\n        // Runner sandbox only.",
+        "paperStack: Bool = false, fontOuterOnly: Bool = false) throws {\n        // Runner sandbox only."
+      ],
+      [
+        "            guard recordTurnOnly || (innerAtlas && name == \"12-atlas-inner\")",
+        "            guard (fontOuterOnly && name == \"p0-font-cover\") || recordTurnOnly || (innerAtlas && name == \"12-atlas-inner\")"
+      ],
+      [
+        "        tool(\"reading-appearance\")\n        let font = app.buttons[\"desk-font\"]",
+        "        if fontOuterOnly {\n            verifyText(\"字号调整前\")\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n            try signal(\"p0-font-cover\", \"start\")\n        }\n        tool(\"reading-appearance\")\n        let font = app.buttons[\"desk-font\"]"
+      ],
+      [
+        "        verifyText(\"字号调整后\")\n\n        tool(\"星图\")",
+        "        verifyText(\"字号调整后\")\n        if fontOuterOnly {\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n            try signal(\"p0-font-cover\", \"end\")\n            return\n        }\n\n        tool(\"星图\")"
+      ]
+    ]
+  },
+  "ci/record_shelf76.py": {
+    "baseBlob": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "replacements": [
+      [
+        "    if only == [prefix + \"testShelfNaturalOpen\"]:\n        return (\"02-book\",)",
+        "    if only == [prefix + \"testShelfPage2FontOuter\"]:\n        return (\"p0-font-cover\",)\n    if only == [prefix + \"testShelfNaturalOpen\"]:\n        return (\"02-book\",)"
+      ],
+      [
+        "    if inner_open:\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):",
+        "    if inner_open or names == (\"p0-font-cover\",):\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):"
+      ],
+      [
+        "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):",
+        "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",), (\"p0-font-cover\",)):"
+      ],
+      [
+        "        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"",
+        "        evidence = (\"font-device.json\" if names == (\"p0-font-cover\",) else\n                    \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")"
+      ]
+    ]
+  }
+}
