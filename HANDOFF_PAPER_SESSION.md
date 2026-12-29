@@ -8,3 +8,7 @@ fc3feb121cc97ec425d437fa25ca6dc3597f0c7f / 52401892421 三次 162092164182、162
 ## 2026-12-29 18:46 UTC+8 单次新分配
 独立仓库 52475415760、52475570640 仅为此前托管机分配信号，正式 /Applications GROUP_WRITE_HOLD 未解除。两仓此前无同项在途。8d4d78fe730ea3829b249780d3beed3a85335ba4 保持冻结产品、原生测试及唯一计划检查，新增原片 packets.csv（PTS、DTS、时长、缺失与倒序统计），不修改视频。
 [52501563354 / 162424507586](https://github.com/jinzhx2026/duo-reader/actions/runs/52501563354/job/162424507586) attempt 1，10:31:11–10:46:13 UTC，cancelled，runner_id=0，steps=[]。未分到机器，未执行任何步骤，无法判断当前机 Xcode、SDK、24C64、铰链或 UI。无 xcresult、原片、时间戳或目检结果；未补排本次或 52401892421。暂停，待新的有效标准 Mac 容量及执行条件再核同机唯一 testShelfNaturalOpen、五阶段与原片。落页、纸厚、P1 同句双屏与冷重开未执行。正式验收与归档第二阶段未推进。
+
+## 2026-12-29 22:47 UTC+8 新获机信号后的独立实验
+独立 52534785381 / 52537455425 为不同机器的 OS 与 CLT 元数据，未证本机准入。正式 GROUP_WRITE_HOLD / SWIFTC SYMLINK_HOLD 不变。对照 ec0e9da 手册；两仓核对无在途任务。a469974a40948c52acc70960372c304e76162bf2 只改隔离工作流，同机启动后增加限时只读 simctl io help 与 enumerate，原生铰链控制前的枚举不证明闭合或录制就绪。保留 stock 测试和五阶段、唯一用例及原片要求。
+[52542248162 / 162562768124](https://github.com/jinzhx2026/duo-reader/actions/runs/52542248162/job/162562768124) attempt 1，14:32:46–14:47:48 UTC，run failure、job cancelled、runner_id=0、steps=[]。本机未分配，未执行任何环境检查、显示观测、测试或录屏，不能归因产品。按单次约束停止，不补排。需新的有效机器条件再续同机 27.3 24C64 testShelfNaturalOpen。独立落页、纸厚、双屏同句与字号仍未验，分段不作连续证据，归档第二阶段暂停。
