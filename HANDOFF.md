@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 20:05（UTC+8）· 复核与接手入口
+
+先读[现行测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)与[接手记录](HANDOFF_TAKEOVER_273.md)。20:00 独立简报复核一致：验证分支近期只有测试草案和文档，无新增产品编译、云 Mac 分配或模拟器原片。公开 GitHub 两库目前无排队或在途；自然开书和 27.3 路径预检均在获机前取消，不能推断版本或产品失败。
+
+下一台合格 Mac 先按手册验证**折叠状态下**的两块显示器清单。能枚举内屏不等于能启动内屏录制；只有真实录制就绪才放行展开，失败保留已经验过的外屏独立段。折回、冷启动保持同句另排，不能借用展开证据。[星图、PDF、Word 草案](HANDOFF_TAKEOVER_273.md)继续按各自验收规则，离线对照不替代原片。
+
 ## 2026-12-29 14:10 CST · 新两项真实 Swift 验证以及四条独立测试准备（未启用）
 
 **实际新增**：[独立公开 CI 52461684144](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52461684144) attempt1/job162291859140、CI commit a70f6c5df5b7317162ee55a9684388db407d94ce / workflow af9a07060b3a3f09532fffc69b8a0b69cf6a7581，实际官方 Swift6.4.3 Linux x86_64 在14:07:44成功完成。固定 b0a0385 测试包和4108f33冻结源，E05六文件真实编译运行（当前 KnowledgeMap4db49dfd、typed ReadingRecord de6001158、fixture604923dc，marker E05_VERIFIED_ROWS_SCOPE_OK），实际严格导入rows为阅读线索而非已读、无效与重复剔除、样书真访与legacy伪源隔离；F03两文件真实编译运行（当前提取真实两个helper投影2dbc7f29/fixture94f02641，marker F03_ACTUAL_ORIGINAL_SELECTION_CHECK_OK cases=16），组合字素内部分匹配跳过后续合法匹配、只未对齐而未完成、重叠、astral／ZWJ、精确UTF8、超时和取消16项。两个独立二进制均强制marker，任一失败aggregate非零；公开14:07手册另复核。不同先前standalone Unicode9，不重复。仅Foundation合成/真实源逻辑，非实际Files/全worker/SQLite/真实星图行为或Duo。
