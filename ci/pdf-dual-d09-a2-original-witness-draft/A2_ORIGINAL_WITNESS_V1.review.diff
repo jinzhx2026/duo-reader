@@ -1,0 +1,98 @@
+--- a/ci/pdf-dual-d09/PDFDualRootTests.swift
++++ b/ci/pdf-dual-d09/PDFDualRootTests.swift
+@@ -177,7 +177,7 @@
+         XCTFail("PDF point size not observed")
+     }
+ 
+-    func testTwoBooksRemainIndependent() throws {
++    func testTwoBooksRemainIndependentA2OriginalWitnessV1() throws {
+         continueAfterFailure = false
+         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+             .appendingPathComponent("phone-layout-" + UUID().uuidString, isDirectory: true)
+@@ -245,6 +245,7 @@
+         let reflow = reader.buttons["pdf-reflow"]
+         let fixed = reader.buttons["pdf-fixed"]
+         let only = reader.staticTexts["pdf-original-only"]
++        let renderedOriginal = reader.descendants(matching: .any).matching(identifier: "pdf-original")
+         let plus = reader.buttons["pdf-increase"]
+         let next = reader.buttons["pdf-next"]
+         func original(_ n: Int, _ total: Int) {
+@@ -252,12 +253,15 @@
+             ready(reflow, "original-reflow-available")
+             XCTAssertFalse(fixed.isEnabled)
+             XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
++            XCTAssertTrue(renderedOriginal.firstMatch.waitForExistence(timeout: 15), "原版 PDF 视图未挂载")
++            XCTAssertEqual(renderedOriginal.count, 1, "原版 PDF 视图未唯一挂载")
+         }
+         func flowing(_ n: Int, _ total: Int, _ font: Int) {
+             page(reader, n, of: total)
+             XCTAssertTrue(only.waitForNonExistence(timeout: 10))
+             XCTAssertTrue(fixed.wait(for: \.isEnabled, toEqual: true, timeout: 15))
+             XCTAssertFalse(reflow.isEnabled)
++            XCTAssertTrue(renderedOriginal.firstMatch.waitForNonExistence(timeout: 15), "自适应阅读仍挂载原版 PDF 视图")
+             text(reader, "三处记录合计")
+             points(reader, font)
+         }
+@@ -276,6 +280,10 @@
+         page(reader, 2, of: 3)
+         ready(only, "a-scan-only")
+         XCTAssertFalse(reflow.isEnabled)
++        XCTAssertTrue(renderedOriginal.firstMatch.waitForExistence(timeout: 15), "原版 PDF 视图未挂载")
++        XCTAssertEqual(renderedOriginal.count, 1, "原版 PDF 视图未唯一挂载")
++        XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
++        mark("dual-a-2-original-mounted")
+         tap(next, "a-page3")
+         flowing(3, 3, 22)
+         mark("dual-a-3-reflow-22")
+--- a/ci/pdf-dual-d09/pdf_dual_d09.py
++++ b/ci/pdf-dual-d09/pdf_dual_d09.py
+@@ -6,6 +6,8 @@
+ from pathlib import Path
+ import plistlib
+ import shutil
++import math
++import re
+ import subprocess as sp
+ import sys
+ 
+@@ -13,10 +15,11 @@
+ import pdf_d09 as p
+ d09 = p.d09
+ OUT = p.OUT
+-CASE = "DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependent"
++CASE = "DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependentA2OriginalWitnessV1"
+ B_DIGEST = "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+ MARKS = ("dual-export-HarborMixed", "dual-export-Harbor-text",
+-         "dual-import-HarborMixed", "dual-import-Harbor-text", "dual-a-3-reflow-22",
++         "dual-import-HarborMixed", "dual-import-Harbor-text", "a-scan",
++         "dual-a-2-original-mounted", "a-page3", "dual-a-3-reflow-22",
+          "dual-b-1-original", "dual-b-2-default-20", "dual-b-2-reflow-26",
+          "dual-a-reopened-22", "dual-a-3-original", "dual-b-reopened-26",
+          "dual-a-reopened-original")
+@@ -124,9 +127,26 @@
+     p.successful_checks(checks)
+ 
+ 
++def a2_witness_window(log):
++    # Structural runner-wall-clock bounds only, never media-time or optical evidence.
++    order = ("a-scan", "dual-a-2-original-mounted", "a-page3")
++    group = "|".join(map(re.escape, order))
++    rows = re.findall(r"^D09 (" + group + r") ([^\r\n]+)$", log, re.M)
++    p.require(tuple(name for name, _ in rows) == order, "A2 exact unique stage order")
++    p.require(all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value)
++                  for _, value in rows), "A2 stage timestamp")
++    times = [float(value) for _, value in rows]
++    p.require(all(math.isfinite(t) and t > 0 for t in times)
++              and times[0] < times[1] < times[2], "A2 invalid stage bounds")
++    return times[1], times[2]
++
++
+ def validate(hevc=False):
++    p.require(hevc, "A2 original HEVC witness required")
+     p.CASE, p.MARKS = CASE, MARKS
+     p.validate(hevc=hevc)
++    log = d09.evidence_file(OUT / "run.log", 8 << 20).decode("utf-8", "strict")
++    a2_witness_window(log)
+ 
+ 
+ if __name__ == "__main__":
