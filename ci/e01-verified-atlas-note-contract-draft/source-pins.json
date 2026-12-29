@@ -1,0 +1,14 @@
+{
+  "baseline": "d1718f8f2e13a3acc1d662e35d49d98f90da9a96",
+  "files": {
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d"
+  }
+}
