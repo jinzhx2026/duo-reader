@@ -1,0 +1,15 @@
+diff --git a/DuoReaderUITests/ShelfAtlasTests.swift b/DuoReaderUITests/ShelfAtlasTests.swift
+--- a/DuoReaderUITests/ShelfAtlasTests.swift
++++ b/DuoReaderUITests/ShelfAtlasTests.swift
+@@ -671,1 +671,5 @@
++            if coldStart {
++                verifyText("冷重开前")
++                XCTAssertEqual(ink.label, sentence)
++            }
+             let pageBefore = second.label
+@@ -716,1 +720,5 @@
++            if coldStart {
++                // XCTest alone does not attest new PID, install, or durable store.
++                print("COLD_INDEPENDENT_ATTESTATION_PENDING")
++            }
+             try signal("06-reopen", "end")
