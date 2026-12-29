@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 23:05（UTC+8）· Mac 实编译合成对照与录制验证接续
+
+- 23:00 独立简报提到的 [52542248162](https://github.com/jinzhx2026/duo-reader/actions/runs/52542248162) 及 [52542953044](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52542953044) 已核实分别于 22:47:48、22:51:35 在分配前取消，runner 0、零步骤，不能认定产品或工具失败。
+- 替补 [52548378057](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52548378057) attempt 1 / job 162583920312、runner 1000001764，23:06:17 完成。经同机物理保护与 Apple 签名检查，Swift 6.4.4 前端对固定无导入函数实际生成中间表示；重复声明反例拒绝且不生成产物。未链接、未导入 Foundation、未执行产品或 iOS/Duo。正式 Xcode 宿主准入仍单独处理。
+- [PDF 录制标记 52548551999](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52548551999) attempt 1 / job 162584522798、runner 1000001765，23:07:12 完成。实际 Python 3.12.3 运行锁定的标记解析函数，13 项通过（含同名无时间戳、重复、时间倒序）。这是解析函数测试，非 PDF 扫描页原片目视验收。
+- [Duo 显示映射解析草案](ci/p0-page2-font-unfold-draft/DISPLAY_MAPPING_REVIEW.js) 的 8 项合成对照通过，拒绝复用编号和区块内互相冲突的屏幕编号/尺寸字段；未读取真实 27.3 输出。下一次仍按[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)先证明确实是独占闭合的 Duo，再区分识别显示器、实际录制就绪和真实铰链动作。没有新增正式原片或原生通过。
+
 ## 2026-12-29 20:05（UTC+8）· 复核与接手入口
 
 先读[现行测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)与[接手记录](HANDOFF_TAKEOVER_273.md)。20:00 独立简报复核一致：验证分支近期只有测试草案和文档，无新增产品编译、云 Mac 分配或模拟器原片。公开 GitHub 两库目前无排队或在途；自然开书和 27.3 路径预检均在获机前取消，不能推断版本或产品失败。
