@@ -1,0 +1,59 @@
+{
+  "title": "Bundled verified note typed-save draft retention",
+  "base": {
+    "StarAtlas": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ReadingNote": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "literalRoute": "6830d1e17f7b035af70c5f75ba268620c64149ae",
+    "unchangedSave": "612238474e49ee61c32e6566a93ed3be2e85567c"
+  },
+  "scope": "DORMANT_REVIEW_ONLY",
+  "starChanges": [
+    [
+      "            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                if draft.verifiedBundledNote {\n                    let owners = sources.filter { $0.key == hit.address.book }\n                    guard owners.count == 1, let owner = owners.first,\n                          owner.paragraphIDs == nil,\n                          let opened = hit.annotation,\n                          let current = owner.record.notes[hit.address.page],\n                          exactAnnotationSnapshot(opened, current),\n                          let verified = verifiedBundledNoteQuote(hit),\n                          quote.utf8.elementsEqual(verified.utf8) else { return }\n                    if text.utf8.elementsEqual(current.text.utf8),\n                       star == current.important { return }\n                }\n                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                sources[i].record.annotate(hit.address.page, annotation)\n                save(hit.address, annotation)\n                refresh(all: whole, term: topic, address: hit.address)\n            }",
+      "            if draft.verifiedBundledNote {\n                ReadingNote(title: hit.book, page: hit.address.page, unit: \"页\",\n                            passage: draft.sentence, initial: hit.note, starred: hit.important,\n                            onTypedSave: { text, star, quote in\n                    commitAtlasDraft(draft, text, star, quote)\n                }) { _, _, _ in }\n            } else {\n                ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                            passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                    _ = commitAtlasDraft(draft, text, star, quote)\n                }\n            }"
+    ],
+    [
+      "    private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {",
+      "    private func commitAtlasDraft(_ draft: Draft, _ text: String, _ star: Bool, _ quote: String) -> ReadingNote.SaveOutcome {\n        let hit = draft.hit\n        if draft.verifiedBundledNote {\n            let owners = sources.filter { $0.key == hit.address.book }\n            guard owners.count == 1, let owner = owners.first,\n                  owner.paragraphIDs == nil,\n                  let opened = hit.annotation,\n                  let current = owner.record.notes[hit.address.page],\n                  exactAnnotationSnapshot(opened, current),\n                  let verified = verifiedBundledNoteQuote(hit),\n                  quote.utf8.elementsEqual(verified.utf8) else { return .rejected }\n            if text.utf8.elementsEqual(current.text.utf8),\n               star == current.important { return .unchanged }\n        }\n        let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n        let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n        guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return .rejected }\n        sources[i].record.annotate(hit.address.page, annotation)\n        save(hit.address, annotation)\n        refresh(all: whole, term: topic, address: hit.address)\n        return .submitted\n    }\n\n    private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {"
+    ]
+  ],
+  "noteChanges": [
+    [
+      "struct ReadingNote: View {",
+      "struct ReadingNote: View {\n    enum SaveOutcome { case submitted, unchanged, rejected }"
+    ],
+    [
+      "    let onSave: (String, Bool, String) -> Void",
+      "    let onSave: (String, Bool, String) -> Void\n    private let onTypedSave: ((String, Bool, String) -> SaveOutcome)?\n    @State private var saveRejected = false"
+    ],
+    [
+      "         onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {",
+      "         onClose: (() -> Void)? = nil, onTypedSave: ((String, Bool, String) -> SaveOutcome)? = nil,\n         onSave: @escaping (String, Bool, String) -> Void) {"
+    ],
+    [
+      "        self.onSave = onSave",
+      "        self.onSave = onSave\n        self.onTypedSave = onTypedSave"
+    ],
+    [
+      "    private func finish() {",
+      "    private func submit(_ text: String, _ starred: Bool, _ passage: String) {\n        if let onTypedSave {\n            switch onTypedSave(text, starred, passage) {\n            case .submitted, .unchanged: finish()\n            case .rejected: saveRejected = true\n            }\n        } else {\n            onSave(text, starred, passage)\n            finish()\n        }\n    }\n\n    private func finish() {"
+    ],
+    [
+      "                    Text(\"《\\(title)》  ·  第 \\(number) \\(unit)\").font(.subheadline).foregroundStyle(AtlasInk.ice)",
+      "                    Text(\"《\\(title)》  ·  第 \\(number) \\(unit)\").font(.subheadline).foregroundStyle(AtlasInk.ice)\n                    if saveRejected { Text(\"笔记已变化，本次未保存。当前草稿仍在编辑器中。\") }"
+    ],
+    [
+      "                        onSave(text, starred, passage)\n                        finish()",
+      "                        submit(text, starred, passage)"
+    ],
+    [
+      "                    onSave(\"\", false, passage)\n                    finish()",
+      "                    submit(\"\", false, passage)"
+    ]
+  ],
+  "limitations": [
+    "Exact forward and inverse 10 replacements only. No Swift compile or native UI.",
+    "Submitted means writer invoked; not durable commit, CAS, or cross-process proof.",
+    "Verify changed/save/delete/unchanged/stale both correct and wrong ownership; ordinary/imported controls unchanged."
+  ]
+}
