@@ -4,3 +4,7 @@ c36da19fdf50d235d8dfa0ad3417f763edf6d125 / 52387577914 三次 162043642802、162
 后继按 ci/verify_natural_open.sh L59 添加 SHELF76，绑定唯一计划摘要、完整 selector、flat JSON 枚举和 xcresult 单项身份，零/重复/未知拒绝。YAML 解析与合成 2 正 7 负已过，真实 Xcode 输出待核。仅当外屏自然开书和原片核对完成再分别测落页、纸厚及双屏折展，不复用同名输出。
 261af7c67d7af0dfa32519f71ac4c5c1a5bceb50 / 52395586484 / 162070813901 获机，冻结检查只差新增 ci/paper_case.py。1dc797285435b259fe1a634bcd37f9b6a6e00cd8 独立绑定新增文件、原有 CI 仍全量核对。52396566972 首次162074133806零步骤未获机，第二次162082689177 同机27.3 24C64构建通过，枚举检查器误认 name，未执行 UI。原件18095185366 实解为单一 DuoReader 计划、101 disabled 与唯一 enabledTests identifier DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpen()，新检查器已用原件通过。
 fc3feb121cc97ec425d437fa25ca6dc3597f0c7f / 52401892421 三次 162092164182、162100176129、162108291491 均 hosted 未获机、runner_id 0、steps=[]，停止补排。修正后仅回放上轮原始枚举，尚无同机原生执行、xcresult 通过或影片。下次先核独立新容量，执行同一唯一选择器，保持计划绑定、五阶段和原片检查。正式签名未验，落页/纸厚/P1双屏同句均不计通过。
+
+## 2026-12-29 18:46 UTC+8 单次新分配
+独立仓库 52475415760、52475570640 仅为此前托管机分配信号，正式 /Applications GROUP_WRITE_HOLD 未解除。两仓此前无同项在途。8d4d78fe730ea3829b249780d3beed3a85335ba4 保持冻结产品、原生测试及唯一计划检查，新增原片 packets.csv（PTS、DTS、时长、缺失与倒序统计），不修改视频。
+[52501563354 / 162424507586](https://github.com/jinzhx2026/duo-reader/actions/runs/52501563354/job/162424507586) attempt 1，10:31:11–10:46:13 UTC，cancelled，runner_id=0，steps=[]。未分到机器，未执行任何步骤，无法判断当前机 Xcode、SDK、24C64、铰链或 UI。无 xcresult、原片、时间戳或目检结果；未补排本次或 52401892421。暂停，待新的有效标准 Mac 容量及执行条件再核同机唯一 testShelfNaturalOpen、五阶段与原片。落页、纸厚、P1 同句双屏与冷重开未执行。正式验收与归档第二阶段未推进。
