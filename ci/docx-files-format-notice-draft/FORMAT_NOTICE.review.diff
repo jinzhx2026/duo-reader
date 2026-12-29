@@ -1,0 +1,17 @@
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -208,3 +208,12 @@
+                     .padding(.horizontal).padding(.vertical, 8)
+-                    if filter == .all { actions }
++                    if filter == .all {
++                        actions
++                        Text("旧版 .doc 不支持，请先在本机另存为 .docx。\n.docx 导入后保留原件，应用内仅支持自适应阅读，不提供原版预览。")
++                            .font(.footnote)
++                            .foregroundStyle(.secondary)
++                            .frame(maxWidth: .infinity, alignment: .leading)
++                            .padding(.horizontal, 22)
++                            .padding(.bottom, 6)
++                            .accessibilityIdentifier("collection-local-format-note")
++                    }
+                 }
