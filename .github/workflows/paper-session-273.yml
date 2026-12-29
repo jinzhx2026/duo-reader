@@ -101,6 +101,26 @@ jobs:
           }
           precondition(reader.status == .completed && n > 0)
           print("RAW_DECODE frames", n, "lastPTS", last, "maxGap", gap, "duration", asset.duration.seconds, "audioTracks", asset.tracks(withMediaType: .audio).count)
+          let compressed = try AVAssetReader(asset: asset)
+          let packets = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+          compressed.add(packets)
+          precondition(compressed.startReading())
+          var log = "packet,pts_seconds,dts_seconds,duration_seconds\n"
+          var count = 0, absent = 0, backwards = 0
+          var prev = -Double.infinity
+          while let sample = packets.copyNextSampleBuffer() {
+              let pts = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+              let dts = CMSampleBufferGetDecodeTimeStamp(sample).seconds
+              if dts.isFinite {
+                  if dts < prev { backwards += 1 }
+                  prev = dts
+              } else { absent += 1 }
+              log += "\(count),\(pts),\(dts),\(CMSampleBufferGetDuration(sample).seconds)\n"
+              count += 1
+          }
+          try log.write(toFile: "citation-proof/packets.csv", atomically: true, encoding: .utf8)
+          print("PACKETS", count, "missingDTS", absent, "DTSReversals", backwards)
+          precondition(compressed.status == .completed && count > 0 && backwards == 0)
           SWIFT
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('enumerated.json', 'citation-proof/**', 'opening.xcresult/**') != ''
@@ -109,6 +129,7 @@ jobs:
           compression-level: 0
           path: |
             citation-proof/*.mp4
+            citation-proof/packets.csv
             citation-proof/clips.jsonl
             citation-proof/opening-events.tsv
             citation-proof/*.log
