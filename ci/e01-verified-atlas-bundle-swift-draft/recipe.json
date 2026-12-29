@@ -1,0 +1,283 @@
+{
+  "base_commit": "0e15e499ed8f68b2a7905c5bb4c4970665b5d682",
+  "context_pins": {
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "files": [
+    {
+      "path": "DuoReader/AtlasBookDirectory.swift",
+      "input_sha": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+      "output_sha": "95ef1f98e03ad588a302b5d5bcdb38e004f29b11",
+      "edits": [
+        {
+          "before": "import SwiftUI\n\n",
+          "after": "import SwiftUI\n\n// Read-only stage: only AtlasSourceCheck can mint a bundle. Do not treat\n// its captured bytes as a current edit ticket or a persistence receipt.\nstruct VerifiedAtlasProjection {\n    struct Row {\n        let evidence: CitationReview.Evidence\n        let subjects: [String]\n        let bookmarked: Bool\n        let annotation: ReadingAnnotation?\n        // A stored subject is not a source term unless it is literally present\n        // in this row and included in the controlled vocabulary.\n        let rankingSubject: String?\n\n        fileprivate init(evidence: CitationReview.Evidence, subjects: [String], bookmarked: Bool,\n                         annotation: ReadingAnnotation?, rankingSubject: String?) {\n            self.evidence = evidence\n            self.subjects = subjects\n            self.bookmarked = bookmarked\n            self.annotation = annotation\n            self.rankingSubject = rankingSubject\n        }\n    }\n\n    // Personal words that lack current evidence are not source addresses.\n    struct PrivateNote {\n        let recordSlot: Int\n        let text: String\n        let important: Bool\n\n        fileprivate init(recordSlot: Int, text: String, important: Bool) {\n            self.recordSlot = recordSlot\n            self.text = text\n            self.important = important\n        }\n    }\n\n    let rows: [Row]\n    let privateNotes: [PrivateNote]\n\n    fileprivate init(rows: [Row], privateNotes: [PrivateNote]) {\n        self.rows = rows\n        self.privateNotes = privateNotes\n    }\n}\n\nstruct VerifiedAtlasBundle {\n    let volume: OwnedVolume\n    let key: String\n    let title: String\n    let revision: String\n    let storeRevision: Int\n    let rows: [CitationReview.Evidence]\n    let persistedData: Data\n    // Preserve the real decoded record, never a reduced graph/writeback copy.\n    let record: ReadingRecord\n\n    fileprivate init(volume: OwnedVolume, key: String, revision: String,\n                     storeRevision: Int, rows: [CitationReview.Evidence],\n                     persistedData: Data, record: ReadingRecord) {\n        self.volume = volume\n        self.key = key\n        self.title = volume.title\n        self.revision = revision\n        self.storeRevision = storeRevision\n        self.rows = rows\n        self.persistedData = persistedData\n        self.record = record\n    }\n\n    // A read-only adapter, not a ReadingSource imported() fallback.\n    // Canonical original text always comes from the admitted full row.\n    func project(vocabulary: [String]) -> VerifiedAtlasProjection {\n        let words = Set(vocabulary.filter { !$0.isEmpty }).sorted()\n        let projected = rows.map { row -> VerifiedAtlasProjection.Row in\n            let subjects = words.filter { row.sentence.range(of: $0, options: .literal) != nil }\n            let annotation: ReadingAnnotation?\n            if let note = record.notes[row.paragraph],\n               note.capturedRevision == row.revision,\n               note.quote.utf8.elementsEqual(row.sentence.utf8) {\n                annotation = note\n            } else {\n                annotation = nil\n            }\n            let rankingSubject: String?\n            if let subject = annotation?.subject,\n               subjects.contains(where: { $0.utf8.elementsEqual(subject.utf8) }) {\n                rankingSubject = subject\n            } else {\n                rankingSubject = nil\n            }\n            return VerifiedAtlasProjection.Row(evidence: row, subjects: subjects,\n                bookmarked: record.bookmarks.contains(row.paragraph), annotation: annotation,\n                rankingSubject: rankingSubject)\n        }\n        let admitted = Set(projected.compactMap { row in\n            row.annotation == nil ? nil : row.evidence.paragraph\n        })\n        let privateNotes = record.notes.keys.sorted().compactMap { index -> VerifiedAtlasProjection.PrivateNote? in\n            guard !admitted.contains(index), let note = record.notes[index] else { return nil }\n            return VerifiedAtlasProjection.PrivateNote(recordSlot: index, text: note.text, important: note.important)\n        }\n        return VerifiedAtlasProjection(rows: projected, privateNotes: privateNotes)\n    }\n}\n\n"
+        },
+        {
+          "before": "        return rows\n    }\n}\n\nstruct AtlasBookDirectory",
+          "after": "        return rows\n    }\n\n    // Dormant canonical path. Keep the existing [Evidence]? compatibility\n    // entry unchanged until all consumers have been migrated and tested.\n    @MainActor static func loadBundle(_ volume: OwnedVolume, in store: CollectionStore) async -> VerifiedAtlasBundle? {\n        guard store.allowsVerifiedAtlasRead,\n              store.index.volumes.contains(volume),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\" else { return nil }\n        let epoch = store.revision\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard let data = UserDefaults.standard.data(forKey: source.key) else { return nil }\n        let work = Task.detached(priority: .userInitiated) { () -> (ReadingRecord, [CitationReview.Evidence])? in\n            guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else { return nil }\n            guard !record.seen.isEmpty else { return nil }\n            guard !Task.isCancelled, let opened = try? VolumeSnapshot.open(source) else { return nil }\n            let snapshot = CitationReview.Snapshot(key: source.key, revision: source.revision,\n                title: volume.title, paragraphs: opened.paragraphs)\n            guard let book = CitationReview.eligible(record, storedKey: source.key, current: snapshot) else { return nil }\n            // Same exact eligibility and independent dwell gates as load().\n            var visits = record.seen\n            for excerpt in record.extracts ?? [] where excerpt.dwellRevision == source.revision &&\n                excerpt.capturedRevision == source.revision && book.paragraphs.indices.contains(excerpt.index) &&\n                book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8) {\n                visits.insert(excerpt.index)\n            }\n            let rows = visits.sorted().compactMap { index -> CitationReview.Evidence? in\n                guard book.paragraphs.indices.contains(index), !book.paragraphs[index].isEmpty else { return nil }\n                return CitationReview.Evidence(key: source.key, title: book.title, revision: book.revision,\n                    sentence: book.paragraphs[index], paragraph: index)\n            }\n            guard !rows.isEmpty else { return nil }\n            return (record, rows)\n        }\n        let checked = await withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })\n        guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,\n              store.index.volumes.contains(volume),\n              UserDefaults.standard.data(forKey: source.key) == data,\n              let (record, rows) = checked else { return nil }\n        return VerifiedAtlasBundle(volume: volume, key: source.key, revision: source.revision,\n            storeRevision: epoch, rows: rows, persistedData: data, record: record)\n    }\n}\n\nstruct AtlasBookDirectory"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "input_sha": "523db497f38d35e92b6376ee8553f51204928efb",
+      "output_sha": "4931662b0c5d70a763c0c037060704b9e0200de1",
+      "edits": [
+        {
+          "before": "    private var locked = false\n",
+          "after": "    private var locked = false\n    // Current in-process read gate only; not a mutation-generation guarantee.\n    var allowsVerifiedAtlasRead: Bool { !locked }\n"
+        }
+      ]
+    }
+  ],
+  "source_controls": [
+    {
+      "scope": "loader",
+      "name": "pre_lock",
+      "required": "guard store.allowsVerifiedAtlasRead,",
+      "rejected": "guard true,"
+    },
+    {
+      "scope": "loader",
+      "name": "membership_before",
+      "required": "store.index.volumes.contains(volume),\n              volume.file",
+      "rejected": "true,\n              volume.file"
+    },
+    {
+      "scope": "loader",
+      "name": "txt_epub_only",
+      "required": "volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\"",
+      "rejected": "!volume.file.isEmpty"
+    },
+    {
+      "scope": "loader",
+      "name": "capture_epoch",
+      "required": "let epoch = store.revision",
+      "rejected": "let epoch = 0"
+    },
+    {
+      "scope": "loader",
+      "name": "read_data",
+      "required": "guard let data = UserDefaults.standard.data(forKey: source.key)",
+      "rejected": "guard let data = UserDefaults.standard.data(forKey: volume.title)"
+    },
+    {
+      "scope": "loader",
+      "name": "strict_decode",
+      "required": "JSONDecoder().decode(ReadingRecord.self, from: data)",
+      "rejected": "ReadingRecord.load(key: source.key, count: Int.max, store: .standard)"
+    },
+    {
+      "scope": "loader",
+      "name": "seen_nonempty",
+      "required": "guard !record.seen.isEmpty else { return nil }",
+      "rejected": "guard true else { return nil }"
+    },
+    {
+      "scope": "loader",
+      "name": "actual_snapshot",
+      "required": "let opened = try? VolumeSnapshot.open(source)",
+      "rejected": "let opened = guessedSnapshot"
+    },
+    {
+      "scope": "loader",
+      "name": "strict_eligibility",
+      "required": "CitationReview.eligible(record, storedKey: source.key, current: snapshot)",
+      "rejected": "uncheckedBook"
+    },
+    {
+      "scope": "loader",
+      "name": "visit_from_record",
+      "required": "var visits = record.seen",
+      "rejected": "var visits = Set(book.paragraphs.indices)"
+    },
+    {
+      "scope": "loader",
+      "name": "dwell_revision",
+      "required": "excerpt.dwellRevision == source.revision &&",
+      "rejected": "true &&"
+    },
+    {
+      "scope": "loader",
+      "name": "capture_revision",
+      "required": "excerpt.capturedRevision == source.revision &&",
+      "rejected": "true &&"
+    },
+    {
+      "scope": "loader",
+      "name": "exact_dwell_bytes",
+      "required": "book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8)",
+      "rejected": "book.paragraphs[excerpt.index] == excerpt.text"
+    },
+    {
+      "scope": "loader",
+      "name": "row_admitted",
+      "required": "guard book.paragraphs.indices.contains(index), !book.paragraphs[index].isEmpty else { return nil }",
+      "rejected": "guard book.paragraphs.indices.contains(index) else { return nil }"
+    },
+    {
+      "scope": "loader",
+      "name": "canonical_full_row",
+      "required": "sentence: book.paragraphs[index], paragraph: index",
+      "rejected": "sentence: record.notes[index]?.quote ?? book.paragraphs[index], paragraph: index"
+    },
+    {
+      "scope": "loader",
+      "name": "bundle_rows_nonempty",
+      "required": "guard !rows.isEmpty else { return nil }",
+      "rejected": "guard true else { return nil }"
+    },
+    {
+      "scope": "loader",
+      "name": "actual_record_result",
+      "required": "return (record, rows)",
+      "rejected": "return (ReadingRecord(), rows)"
+    },
+    {
+      "scope": "loader",
+      "name": "cancel_handler",
+      "required": "onCancel: { work.cancel() }",
+      "rejected": "onCancel: {}"
+    },
+    {
+      "scope": "loader",
+      "name": "post_cancel_lock_epoch",
+      "required": "guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,",
+      "rejected": "guard !Task.isCancelled,"
+    },
+    {
+      "scope": "loader",
+      "name": "post_membership",
+      "required": "store.index.volumes.contains(volume),\n              UserDefaults",
+      "rejected": "true,\n              UserDefaults"
+    },
+    {
+      "scope": "loader",
+      "name": "post_raw_data",
+      "required": "UserDefaults.standard.data(forKey: source.key) == data",
+      "rejected": "true"
+    },
+    {
+      "scope": "loader",
+      "name": "bound_result",
+      "required": "let (record, rows) = checked else { return nil }",
+      "rejected": "let (record, rows) = guessed else { return nil }"
+    },
+    {
+      "scope": "loader",
+      "name": "retained_exact_data_record",
+      "required": "rows: rows, persistedData: data, record: record",
+      "rejected": "rows: rows, persistedData: Data(), record: ReadingRecord()"
+    },
+    {
+      "scope": "projection",
+      "name": "mint_fenced",
+      "required": "fileprivate init(volume: OwnedVolume, key: String, revision: String,",
+      "rejected": "init(volume: OwnedVolume, key: String, revision: String,"
+    },
+    {
+      "scope": "projection",
+      "name": "projection_fenced",
+      "required": "fileprivate init(rows: [Row], privateNotes: [PrivateNote])",
+      "rejected": "init(rows: [Row], privateNotes: [PrivateNote])"
+    },
+    {
+      "scope": "projection",
+      "name": "literal_terms",
+      "required": "row.sentence.range(of: $0, options: .literal) != nil",
+      "rejected": "row.sentence.contains($0)"
+    },
+    {
+      "scope": "projection",
+      "name": "fixed_vocabulary",
+      "required": "let words = Set(vocabulary.filter { !$0.isEmpty }).sorted()",
+      "rejected": "let words = Set(record.notes.values.flatMap { $0.evidenceTerms ?? [] }).sorted()"
+    },
+    {
+      "scope": "projection",
+      "name": "same_record_note",
+      "required": "if let note = record.notes[row.paragraph],",
+      "rejected": "if let note = guessedNote,"
+    },
+    {
+      "scope": "projection",
+      "name": "note_provenance",
+      "required": "note.capturedRevision == row.revision,",
+      "rejected": "true,"
+    },
+    {
+      "scope": "projection",
+      "name": "note_full_utf8",
+      "required": "note.quote.utf8.elementsEqual(row.sentence.utf8)",
+      "rejected": "note.quote == row.sentence"
+    },
+    {
+      "scope": "projection",
+      "name": "note_fail_closed",
+      "required": "annotation = nil\n            }\n            let rankingSubject",
+      "rejected": "annotation = record.notes[row.paragraph]\n            }\n            let rankingSubject"
+    },
+    {
+      "scope": "projection",
+      "name": "literal_rank",
+      "required": "subjects.contains(where: { $0.utf8.elementsEqual(subject.utf8) })",
+      "rejected": "true"
+    },
+    {
+      "scope": "projection",
+      "name": "rank_fail_closed",
+      "required": "rankingSubject = nil\n            }\n            return VerifiedAtlasProjection.Row",
+      "rejected": "rankingSubject = annotation?.subject\n            }\n            return VerifiedAtlasProjection.Row"
+    },
+    {
+      "scope": "projection",
+      "name": "row_evidence_unchanged",
+      "required": "return VerifiedAtlasProjection.Row(evidence: row, subjects: subjects,",
+      "rejected": "return VerifiedAtlasProjection.Row(evidence: fabricated, subjects: subjects,"
+    },
+    {
+      "scope": "projection",
+      "name": "private_separation",
+      "required": "guard !admitted.contains(index), let note = record.notes[index] else { return nil }",
+      "rejected": "guard let note = record.notes[index] else { return nil }"
+    },
+    {
+      "scope": "projection",
+      "name": "private_words_only",
+      "required": "return VerifiedAtlasProjection.PrivateNote(recordSlot: index, text: note.text, important: note.important)",
+      "rejected": "return VerifiedAtlasProjection.PrivateNote(recordSlot: index, text: note.quote, important: note.important)"
+    },
+    {
+      "scope": "projection",
+      "name": "real_record_retention",
+      "required": "self.record = record",
+      "rejected": "self.record = ReadingRecord()"
+    },
+    {
+      "scope": "store",
+      "name": "lock_accessor",
+      "required": "var allowsVerifiedAtlasRead: Bool { !locked }",
+      "rejected": "var allowsVerifiedAtlasRead: Bool { true }"
+    }
+  ],
+  "forbidden_read_only_calls": [
+    "UserDefaults.standard.set(",
+    ".save(key:",
+    ".annotate(",
+    ".remember(",
+    ".visit(",
+    ".capture(",
+    "edition(for:",
+    ".removeObject("
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "pins": {
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/CitationBrowser.swift": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "DuoReader/CitationDecision.swift": "7c6a635c9510b3923a0820953790599485fa18ee",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284"
+  },
+  "anchors": [
+    [
+      "reader keep full cached write",
+      "PersonalShelf",
+      "reading.save(key: volume.storageKey, store: .standard)",
+      3
+    ],
+    [
+      "reader position sidecar",
+      "PersonalShelf",
+      "UserDefaults.standard.set(i, forKey: key)",
+      1
+    ],
+    [
+      "reader close funnels keep",
+      "PersonalShelf",
+      "keep(requestedParagraph ?? readingAnchor ?? reading.page)",
+      1
+    ],
+    [
+      "reader scroll funnels keep",
+      "PersonalShelf",
+      "if let i = readingAnchor, !closing, lamp == nil { keep(i) }",
+      1
+    ],
+    [
+      "reader lamp funnels keep",
+      "PersonalShelf",
+      "keep(target)",
+      1
+    ],
+    [
+      "reader open funnels keep",
+      "PersonalShelf",
+      "if let position { keep(position) }",
+      1
+    ],
+    [
+      "reader dwell source verify",
+      "PersonalShelf",
+      "return source.matchesFile(url) ? terms : nil",
+      1
+    ],
+    [
+      "reader note captures",
+      "PersonalShelf",
+      "snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)",
+      1
+    ],
+    [
+      "atlas untyped writer",
+      "LibraryView",
+      "record.save(key: id.book, store: .standard)",
+      1
+    ],
+    [
+      "pdf primary writer",
+      "PDFVolume",
+      "record.save(key: volume.storageKey, store: .standard)",
+      1
+    ],
+    [
+      "pdf anchor writes",
+      "PDFVolume",
+      "UserDefaults.standard.set(data, forKey: key)",
+      1
+    ],
+    [
+      "purge primary clears",
+      "CollectionStore",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey)",
+      1
+    ],
+    [
+      "purge text sidecar clears",
+      "CollectionStore",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey + \".paragraph\")",
+      1
+    ],
+    [
+      "purge pdf sidecar clears",
+      "CollectionStore",
+      "UserDefaults.standard.removeObject(forKey: book.storageKey + \".pdf-v1\")",
+      1
+    ],
+    [
+      "manifest publish",
+      "CollectionStore",
+      "            index = next\n",
+      1
+    ],
+    [
+      "seed writer",
+      "CollectionStore",
+      "record.save(key: key, store: .standard)",
+      1
+    ],
+    [
+      "owned PDF dispatched separately",
+      "ShelfView",
+      "else if let volume = book.owned, volume.file.hasSuffix(\".pdf\")",
+      1
+    ],
+    [
+      "all other owned dispatched to VolumeText",
+      "ShelfView",
+      "else if let volume = book.owned {",
+      1
+    ],
+    [
+      "sample separate ReaderScreen",
+      "ShelfView",
+      "ReaderScreen(book: book, destination: destination,",
+      1
+    ],
+    [
+      "decode fallback",
+      "ReadingRecord",
+      "else { return Self() }",
+      1
+    ],
+    [
+      "lossy clamp",
+      "ReadingRecord",
+      "record.annotations = record.annotations?.filter",
+      1
+    ],
+    [
+      "void encode write",
+      "ReadingRecord",
+      "if let data = try? JSONEncoder().encode(self) { store.set(data, forKey: key) }",
+      1
+    ],
+    [
+      "one production store",
+      "DuoReaderApp",
+      "@StateObject private var collection = CollectionStore()",
+      1
+    ]
+  ]
+}
