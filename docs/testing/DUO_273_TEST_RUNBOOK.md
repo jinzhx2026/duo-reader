@@ -1,5 +1,12 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-29 18:35（UTC+8）：云机分配与原片用例
+
+- macOS 26 固定合成编译 [52492528736](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52492528736) 与同配置替补 [52497520449](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52497520449) 均分配前取消；后者 attempt 1/job 162410786240 于 18:21:38 结束，runner 0、零步骤。不能据此判断 Swift 编译结果或 27.3 不可用。
+- 已切换至免费公开标准 `xcode-27` 的 Apple 独立 CLT 27.3 物理路径只读预检 [52502295344](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52502295344)：固定包收据、路径和权限，不进 `/Applications`，不执行工具、不编译产品。它不能解除正式 Xcode 验收限制或证明 Duo 支持。此配置较早的 [52477569660](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52477569660) 亦未获机；不把本次提交当获机。
+- E02 已实际执行 11 个合成回执对照，仅模型：顺序要求同一真实操作的点按→实际跳转→样式合并前引文匹配；旧操作、重复采样、同页错句、同形异字节、错版本、无/多匹配、截断字形各自拒收。生产诊断若启用只输出固定结果；没有运行真实点按。
+- PDF 双书隔离：候选另立名 `DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependentA2OriginalWitnessV1`，稳定标记 `dual-a-2-original-mounted` 应位于 `a-scan` 与 `a-page3` 之间。原片须验证 02-import 与 XCTest 同一个时钟映射，区间内若没有稳定可见的 A2 扫描图案就不通过，不延长等待来补画面。仅复核过可逆插入点，旧用例不变，未运行。
+
 ## 2026-12-29 17:21（UTC+8）：独立前端版本已核验 52487751581
 
 - [独立 CI 52487751581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52487751581) attempt 1/job 162377921729，runner 1000001739，CI `b6683cb1b2f9b9f5e6a2639a62b874a94d01370d`。15 分钟不是分配预期：本次 17:06:41 创建，17:11:45 获机，17:11:51 完成。实际 `macos-26-arm64 20261215.0569.1`。
