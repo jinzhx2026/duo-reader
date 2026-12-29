@@ -1,0 +1,37 @@
+{
+  "formal": "6e3fcbe0c6568b5fcddaf468a564ef3cb353919f",
+  "algorithm": "Git blob SHA1",
+  "path": "DuoReader/CollectionStore.swift",
+  "pre": "e26b399d836e9adc1217aef570cced0d6c1d44b9",
+  "post": "9f46f51c00a66ae9e4b5a023750a940f9b9c3f1a",
+  "support": {
+    "DuoReader/ArchiveFileCheck.swift": "04c2a53df9a92049bb4a66a99f77076f7eee267a",
+    "DuoReader/ArchiveRecoveryPlan.swift": "a96528466675b9643ddbae412b8ab050be9b349c"
+  },
+  "edits": [
+    {
+      "before": "import CoreFoundation\nimport SwiftUI\nimport CryptoKit\n",
+      "after": "import CoreFoundation\nimport SwiftUI\nimport CryptoKit\nimport Darwin\n"
+    },
+    {
+      "before": "                index = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))\n                let existing = index.volumes + index.bin.map(\\.book)\n",
+      "after": "                let decoded = try JSONDecoder().decode(CollectionIndex.self, from: Data(contentsOf: manifest))\n                // An ambiguous history must stay byte-for-byte on disk.\n                guard ArchiveRecoveryPlan.validHistory(decoded) else {\n                    locked = true\n                    message = \"书目记录存在重复或冲突，已停止写入以保护原文件。\"\n                    return\n                }\n                index = decoded\n                let existing = index.volumes + index.bin.map(\\.book)\n"
+    },
+    {
+      "before": "        importedManifestTransition = true\n        defer { importedManifestTransition = false }\n        var next = index\n        edit(&next)\n        do {\n            try JSONEncoder().encode(next).write(to: manifest, options: .atomic)\n",
+      "after": "        importedManifestTransition = true\n        defer { importedManifestTransition = false }\n        guard ArchiveRecoveryPlan.validHistory(index) else {\n            locked = true\n            message = \"书目记录存在重复或冲突，已停止写入以保护原文件。\"\n            return false\n        }\n        var next = index\n        edit(&next)\n        guard ArchiveRecoveryPlan.validHistory(next) else {\n            message = \"书目记录存在重复或冲突，未保存本次修改。\"\n            return false\n        }\n        do {\n            try JSONEncoder().encode(next).write(to: manifest, options: .atomic)\n"
+    },
+    {
+      "before": "    func archive(_ ids: Set<String>) -> Bool {\n        guard index.volumes.contains(where: { ids.contains($0.id) }),\n              change({ $0.archive(ids) }) else { return false }\n",
+      "after": "    func archive(_ ids: Set<String>) -> Bool {\n        guard ArchiveRecoveryPlan.canArchive(ids, in: index) else {\n            message = \"书目发生变化，未移除任何图书，请重新选择。\"\n            return false\n        }\n        guard change({ $0.archive(ids) }) else { return false }\n"
+    },
+    {
+      "before": "    func purge(_ book: OwnedVolume) -> Bool {\n        guard !importedManifestTransition, !importedPDFWriting, !importedPurgeInFlight,\n",
+      "after": "    // Unlink only the selected leaf, never recurse into a directory.\n    private static func unlinkPurgeLeaf(_ file: URL) -> Bool {\n        file.withUnsafeFileSystemRepresentation { path -> Bool in\n            guard let path else { return false }\n            if Darwin.unlink(path) == 0 { return true }\n            return errno == ENOENT\n        }\n    }\n\n    func purge(_ book: OwnedVolume) -> Bool {\n        guard !importedManifestTransition, !importedPDFWriting, !importedPurgeInFlight,\n"
+    },
+    {
+      "before": "        do {\n            if FileManager.default.fileExists(atPath: url(book).path) {\n                try FileManager.default.removeItem(at: url(book))\n            }\n        } catch {\n            if commitIndex({ $0.removed = prior }, duringPurge: true) { message = \"未能删除本机文件，请重试。\" }\n            return false\n        }\n        try? FileManager.default.removeItem(at: book.jacketURL)\n        invalidateImportedLifetime(book.storageKey)\n",
+      "after": "        guard Self.unlinkPurgeLeaf(url(book)) else {\n            if commitIndex({ $0.removed = prior }, duringPurge: true) { message = \"未能删除本机文件，请重试。\" }\n            return false\n        }\n        _ = Self.unlinkPurgeLeaf(book.jacketURL)\n        invalidateImportedLifetime(book.storageKey)\n"
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 12:09（UTC+8）
+
+- [开发交接](HANDOFF.md)：F03可导航字素/UTF8同入口及只读模式不会悄悄退回索引；B12严格仅模拟器被动诊断字段身份；D04/D10阶段一 typed history/明确选择/非递归leaf保护，189项实际源码检查。F03 Workerfe22652f/View48a59cbe；B12 ReadingNoted98560a6/Editorfcc7cebb；条件阶段一 Store9f46f51c。仍未启用，async恢复、D07外层许可/队列/隐藏暂存及可靠rollback/持久化属后续联合依赖，不激活部分route。D05已审，无新确定源缺陷。另 owner公开独立 Linux Swift6.4.3 Foundation-only PDF 30/30成功（metadata核实），不是PDFKit或App/Duo；已通过批次不重复，准备不同阅读记录纯夹具。无新增合格Mac、不改main/签名取证。
+
 ## 当前接手检查点 · 2026-12-29 11:53（UTC+8）
 
 - [开发交接](HANDOFF.md)：独立 F03 逐册原件只读显式查全候选（默认快速不变、无SQLite/修复、未完成不算无匹配），45项实际源码控制，4前序精确重建3新正反。Storee26b399d、Worker d1843365、Viewa848bbc8；须明确加入独立依赖而非默认激活。A09 已有顺序精确不冲突，E06 旧 R1 钩子不匹配当前 typed source，须实际布局/renderer 源位置而不伪触发章节建议。仍未启用/Swift编译；Duo、真实原件检索/冷启与索引修复授权分开验。两库无新免费Mac，不盲排、不改正式签名/取证及main。

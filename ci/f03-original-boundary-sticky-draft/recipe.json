@@ -1,0 +1,386 @@
+{
+  "base_commit": "6e3fcbe0c6568b5fcddaf468a564ef3cb353919f",
+  "context_pins": {
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/f02-f03-minimal-integration-draft/minimal-integration.patch": "f4c1da82ae88dd422f90a07b41c06f7578b0f70e",
+    "ci/f03-position-domain-draft/position-domain.patch": "c4b3c24d3061a0154f2511f3c1035356c6ea259f",
+    "ci/f03-original-utf8-identity-draft/selected.patch": "2cef81e49c1b8cdf17c4d5d360545130a0d010b2",
+    "ci/f03-original-mismatch-admission-draft/admission.patch": "a345af184ac6c8d9bc671bbdf0518edbd7dd4747",
+    "ci/f03-query-byte-request-draft/recipe.json": "e89f08cc6e5537c5a843992f607e43eebb42728f",
+    "ci/f03-query-generation-v2-draft/delta.json": "7708257a677a70f25a0a738089eeaefb1275aa04",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/f03-explicit-original-scan-draft/recipe.json": "901b1da7090cf9a1aeb8991427752557d71e8b67",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/PassageIndex.swift": "72e472042c6e72a7266eca34df66e2693b980120",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/pdf-typed-writer-wrapper-draft/recipe.json": "80222d9328044e0422d79cffde64d0161f8d56ae",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/pdf-typed-actual-caller-draft/recipe.json": "c8a64f39fab3310f8b06af972b677642eb879641",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/owned-opening-preview-draft/recipe.json": "6fcb10486709a3cb9f4535c25a7450cba5eae764",
+    "ci/owned-pdf-shelf-display-draft/recipe.json": "ed668ba4868566946fad565daa772643ba22b743",
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/owned-shelf-display-admission-draft/recipe.json": "d5b5205a33352194f070c3b3ca9979bdee089960",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/b10-opening-session-quiet-draft/recipe.json": "e7efb59c4603c7d97f7abc07fe699caadd4c42e4",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "audio_delta_manifest": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "explicit_scan_recipe": "ci/f03-explicit-original-scan-draft/recipe.json",
+  "prerequisite_patch_order": [
+    "ci/f02-f03-minimal-integration-draft/minimal-integration.patch",
+    "ci/f03-position-domain-draft/position-domain.patch",
+    "ci/f03-original-utf8-identity-draft/selected.patch",
+    "ci/f03-original-mismatch-admission-draft/admission.patch"
+  ],
+  "query_order": [
+    "ci/f03-query-byte-request-draft/recipe.json",
+    "ci/f03-query-generation-v2-draft/delta.json"
+  ],
+  "prior_preimage_hashes": {
+    "DuoReader/CollectionPassages.swift": "1f2f3a4bf973ff5634cab89ae0260034c9333f69",
+    "DuoReader/PassageIndex.swift": "5ca627a8f590a21c5e2359d297072d705ed7ad1d",
+    "DuoReader/CollectionStore.swift": "a7ab593cc6b828b80f3c0e53dfc71767d390372b",
+    "DuoReader/PassageSearchView.swift": "02b7d484a2d299c7f3f4d2c5c007aec9f315daf7"
+  },
+  "prior_stage_hashes": {
+    "DuoReader/CollectionPassages.swift": [
+      "de1cdb92983aacc7f6957a7754b08727a75b25a9",
+      "071a61afa592c49e74c4860588c0ba322ebca2a3",
+      "1f2f3a4bf973ff5634cab89ae0260034c9333f69"
+    ],
+    "DuoReader/PassageIndex.swift": [
+      "1b4bb3e30699be28f9fe5886dc796ff2628b9ace",
+      "efbc4930d23aae7382e41eaff2bf54077f3ac63f",
+      "5ca627a8f590a21c5e2359d297072d705ed7ad1d"
+    ],
+    "DuoReader/CollectionStore.swift": [
+      "8f63638ff010eb124ba9bfef1e61c6d288221150",
+      "672cd05d3ae76a0012cacb379ccd603e61b3564f",
+      "85e6b303b213e7b658e7d33dd727c985a7907208",
+      "1aad0866b22f3baaf2e421986a6c10550b26a127",
+      "d1fcdf6961d71f34192c6785b97b7587e391987f",
+      "ba679c0a2ac3eef6ef2fb1e738f1facaccd4cfd4",
+      "0a8fea24a1a41bcad6da538161b6905fb0f63e2e",
+      "4de2cd37d15b34a77b71b39f6327d9ee084aa57c",
+      "5fa464f1dc6e6d497cbf4049d52fc17a74abbde8",
+      "337811c8c233c879b447668dafd68bf5c84c5511",
+      "4694569c8a5d4ed58a585cdeb0f836361a33449e",
+      "a7ab593cc6b828b80f3c0e53dfc71767d390372b"
+    ],
+    "DuoReader/PassageSearchView.swift": [
+      "e5f1297861150108e46379fb59f92656eff56ebd",
+      "9d82d413d41eecf51918c7a808ad6fc4296282d4",
+      "02b7d484a2d299c7f3f4d2c5c007aec9f315daf7"
+    ]
+  },
+  "prior_final_hashes": {
+    "DuoReader/PersonalShelf.swift": "65e168f509e26b180ebef6653d0bc78685ad0e16",
+    "DuoReader/LibraryView.swift": "cdac97356477b430d87218e47353ae580a37855a",
+    "DuoReader/ShelfView.swift": "d6b5cc99fb3415a0b8b33ac2fe4f5e6894499a03",
+    "DuoReader/DuoReaderApp.swift": "9db00cf572c82d83ff6384150927c7348976ca77",
+    "DuoReader/ReadingRecord.swift": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/CollectionPassages.swift": "d1843365d4bc398c2e98227637cdd363263dbf52",
+    "DuoReader/CollectionStore.swift": "e26b399d836e9adc1217aef570cced0d6c1d44b9",
+    "DuoReader/PassageSearchView.swift": "a848bbc83284709e68358c64b3e03c0f62e2250f",
+    "DuoReader/PassageIndex.swift": "5ca627a8f590a21c5e2359d297072d705ed7ad1d"
+  },
+  "caller_paths": [
+    "DuoReader/PersonalShelf.swift",
+    "DuoReader/LibraryView.swift",
+    "DuoReader/ShelfView.swift",
+    "DuoReader/DuoReaderApp.swift",
+    "DuoReader/ReadingRecord.swift",
+    "DuoReader/ImportedBook.swift"
+  ],
+  "files": [
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "edits": [
+        {
+          "before": "    // Explicit source-only check. Never open or mutate the derived SQLite cache.\n",
+          "after": "    // Use the same exact selection contract as original(_:source:). A literal\n    // UTF16 range need not be a navigable Swift String range.\n    private static func admittedSelection(_ range: NSRange, in text: String, phrase: String) -> Bool {\n        guard !phrase.isEmpty, let selection = Range(range, in: text) else { return false }\n        return text[selection].utf8.elementsEqual(phrase.utf8)\n    }\n\n    // A matching paragraph is represented by its first navigable literal\n    // occurrence. If literal occurrences exist but none qualify, do not turn\n    // the paragraph into a verified negative. Search overlaps past rejected\n    // matches using UTF16 scalar starts, never split a surrogate pair.\n    private static func originalSelection(in text: String, phrase: String,\n                                          deadline: ContinuousClock.Instant) throws -> (NSRange?, Bool) {\n        let utf16 = text as NSString\n        var start = 0\n        var sawLiteral = false\n        while start < utf16.length {\n            try Task.checkCancellation()\n            guard ContinuousClock.now < deadline else { throw PassageIndex.Failure.invalidInput }\n            let found = utf16.range(of: phrase, options: .literal,\n                                    range: NSRange(location: start, length: utf16.length - start))\n            if found.location == NSNotFound { break }\n            guard found.location >= start, found.location < utf16.length, found.length > 0,\n                  found.length <= utf16.length - found.location else {\n                throw PassageIndex.Failure.invalidInput\n            }\n            sawLiteral = true\n            if admittedSelection(found, in: text, phrase: phrase) { return (found, false) }\n\n            let first = utf16.character(at: found.location)\n            if (0xD800...0xDBFF).contains(first) {\n                let next = found.location + 1\n                guard next < utf16.length, (0xDC00...0xDFFF).contains(utf16.character(at: next))\n                else { throw PassageIndex.Failure.invalidInput }\n                start = next + 1\n            } else {\n                guard !(0xDC00...0xDFFF).contains(first) else { throw PassageIndex.Failure.invalidInput }\n                start = found.location + 1\n            }\n        }\n        return (nil, sawLiteral)\n    }\n\n    // Explicit source-only check. Never open or mutate the derived SQLite cache.\n"
+        },
+        {
+          "before": "                let rows: [Match] = try autoreleasepool {\n",
+          "after": "                let scanned: ([Match], Bool) = try autoreleasepool {\n"
+        },
+        {
+          "before": "                    var local: [Match] = []\n                    for (position, line) in lines.enumerated() {\n                        try Task.checkCancellation()\n                        guard ContinuousClock.now < deadline else { throw PassageIndex.Failure.invalidInput }\n                        let range = (line as NSString).range(of: phrase, options: .literal)\n                        if range.location != NSNotFound, matches.count + local.count < 100 {\n                            let hit = PassageIndex.Hit(book: key, revision: source.revision,\n                                                       paragraph: position, selection: range)\n                            local.append(Match(hit: hit, text: line, phrase: phrase))\n                        }\n                    }\n",
+          "after": "                    var local: [Match] = []\n                    var incomplete = false\n                    for (position, line) in lines.enumerated() {\n                        try Task.checkCancellation()\n                        guard ContinuousClock.now < deadline else { throw PassageIndex.Failure.invalidInput }\n                        let (selection, unresolved) = try Self.originalSelection(in: line, phrase: phrase,\n                                                                                 deadline: deadline)\n                        if unresolved { incomplete = true }\n                        if let range = selection, matches.count + local.count < 100 {\n                            let hit = PassageIndex.Hit(book: key, revision: source.revision,\n                                                       paragraph: position, selection: range)\n                            local.append(Match(hit: hit, text: line, phrase: phrase))\n                        }\n                    }\n"
+        },
+        {
+          "before": "                    return local\n                }\n                try Task.checkCancellation()\n                admitted.append((source, stamp))\n                matches.append(contentsOf: rows)\n",
+          "after": "                    return (local, incomplete)\n                }\n                try Task.checkCancellation()\n                admitted.append((source, stamp))\n                matches.append(contentsOf: scanned.0)\n                if scanned.1 { unavailable += 1 }\n"
+        },
+        {
+          "before": "              !match.phrase.isEmpty,\n              let cachedRange = Range(hit.selection, in: match.text),\n              match.text[cachedRange].utf8.elementsEqual(match.phrase.utf8)\n",
+          "after": "              Self.admittedSelection(hit.selection, in: match.text, phrase: match.phrase)\n"
+        },
+        {
+          "before": "        guard let range = Range(hit.selection, in: lines[i]),\n              lines[i][range].utf8.elementsEqual(match.phrase.utf8)\n",
+          "after": "        guard Self.admittedSelection(hit.selection, in: lines[i], phrase: match.phrase)\n"
+        }
+      ],
+      "input_sha": "d1843365d4bc398c2e98227637cdd363263dbf52",
+      "output_sha": "fe22652fcd33cc47bdc5536b28d3577f2b17fd45"
+    },
+    {
+      "path": "DuoReader/PassageSearchView.swift",
+      "edits": [
+        {
+          "before": "    @State private var completeBasis: Request?\n",
+          "after": "    @State private var originalMode = false\n    @State private var completeBasis: Request?\n"
+        },
+        {
+          "before": "        base.complete = completeBasis == base\n        return base\n    }\n\n    var body: some View {",
+          "after": "        base.complete = originalMode\n        return base\n    }\n\n    private func beginOriginalCheck(_ request: Request) {\n        guard self.request == request, !request.phraseUTF8.isEmpty,\n              !store.index.volumes.isEmpty else { return }\n        let next = attempt + 1\n        originalMode = true\n        completeBasis = Request(revision: request.revision, attempt: next,\n                                generation: request.generation, phraseUTF8: request.phraseUTF8,\n                                complete: true)\n        attempt = next\n    }\n\n    var body: some View {"
+        },
+        {
+          "before": "                if !request.phraseUTF8.isEmpty, !store.index.volumes.isEmpty {\n                    Section {\n                        if request.complete {\n                            Button(waiting ? \"取消核对并返回索引检索\" : \"返回索引检索\") {\n                                completeBasis = nil\n                                attempt += 1\n                            }\n                                .accessibilityIdentifier(\"passage-original-cancel\")\n                            Text(\"本次只读核对当前 TXT／EPUB 原件，不修复索引；累计读取最多 256 MB，约 30 秒协作预算（单次解析须先结束）。未完成的书不会被视为无匹配。\")\n                                .font(.footnote)\n                            if completed == request, warning == nil {\n                                Text(\"本次原件核对已完成，最多显示 100 段。\").font(.footnote)\n                                    .accessibilityIdentifier(\"passage-original-complete\")\n                            }\n                        } else {\n                            Button(\"逐册核对原件（只读）\") {\n                                let next = attempt + 1\n                                completeBasis = Request(revision: request.revision, attempt: next,\n                                                        generation: request.generation, phraseUTF8: request.phraseUTF8)\n                                attempt = next\n                            }\n                                .accessibilityIdentifier(\"passage-original-check\")\n                        }\n                    }\n                }\n",
+          "after": "                if request.complete || (!request.phraseUTF8.isEmpty && !store.index.volumes.isEmpty) {\n                    Section {\n                        if request.complete {\n                            Button(waiting && completeBasis == request ? \"取消核对并返回索引检索\" : \"返回索引检索\") {\n                                guard self.request == request else { return }\n                                originalMode = false\n                                completeBasis = nil\n                                attempt += 1\n                            }\n                                .accessibilityIdentifier(\"passage-original-cancel\")\n                            Text(\"本次只读核对当前 TXT／EPUB 原件，不修复索引；累计读取最多 256 MB，约 30 秒协作预算（单次解析须先结束）。未完成的书不会被视为无匹配。\")\n                                .font(.footnote)\n                            if completeBasis != request {\n                                Text(\"检索条件或馆藏已变化，本次核对已失效。请按当前条件重新核对原件，或明确返回索引检索。\")\n                                    .font(.footnote)\n                                    .accessibilityIdentifier(\"passage-original-invalidated\")\n                            }\n                            if !request.phraseUTF8.isEmpty, !store.index.volumes.isEmpty,\n                               !waiting || completeBasis != request {\n                                Button(\"按当前条件重新核对原件（只读）\") { beginOriginalCheck(request) }\n                                    .accessibilityIdentifier(\"passage-original-recheck\")\n                            }\n                            if completeBasis == request, completed == request, warning == nil {\n                                Text(\"本次原件核对已完成，最多显示 100 段。\").font(.footnote)\n                                    .accessibilityIdentifier(\"passage-original-complete\")\n                            }\n                        } else {\n                            Button(\"逐册核对原件（只读）\") { beginOriginalCheck(request) }\n                                .accessibilityIdentifier(\"passage-original-check\")\n                        }\n                    }\n                }\n"
+        },
+        {
+          "before": "                } else if waiting || completed != request {\n                    ProgressView(request.complete ? \"正在逐册核对原件…\" : \"正在核对索引并检索…\").accessibilityIdentifier(\"passage-pending\")\n",
+          "after": "                } else if request.complete && completeBasis != request {\n                    EmptyView()\n                } else if waiting || completed != request {\n                    ProgressView(request.complete ? \"正在逐册核对原件…\" : \"正在核对索引并检索…\").accessibilityIdentifier(\"passage-pending\")\n"
+        },
+        {
+          "before": "            guard !term.isEmpty, !store.index.volumes.isEmpty else { return }\n            waiting = true\n",
+          "after": "            guard !term.isEmpty, !store.index.volumes.isEmpty else { return }\n            // A changed query or catalog retires the current check, never\n            // implicitly enters the pre-existing index path while in read-only mode.\n            guard !request.complete || completeBasis == request else { return }\n            waiting = true\n"
+        },
+        {
+          "before": "                    warning = request.complete ? \"有 \\(failed) 册未完成原件核对，不能视为无匹配。\" : \"有 \\(failed) 册暂时无法索引，结果可能不完整。\"\n",
+          "after": "                    warning = request.complete ? \"有 \\(failed) 册未完成原件核对，或存在不能安全定位的原文匹配；不能视为无匹配。\" : \"有 \\(failed) 册暂时无法索引，结果可能不完整。\"\n"
+        }
+      ],
+      "input_sha": "a848bbc83284709e68358c64b3e03c0f62e2250f",
+      "output_sha": "48a59cbe6ac15414af1602a97b4dd4cbf3f2c0a5"
+    }
+  ],
+  "finalF03": {
+    "DuoReader/CollectionPassages.swift": "fe22652fcd33cc47bdc5536b28d3577f2b17fd45",
+    "DuoReader/CollectionStore.swift": "e26b399d836e9adc1217aef570cced0d6c1d44b9",
+    "DuoReader/PassageSearchView.swift": "48a59cbe6ac15414af1602a97b4dd4cbf3f2c0a5",
+    "DuoReader/PassageIndex.swift": "5ca627a8f590a21c5e2359d297072d705ed7ad1d"
+  },
+  "controls": [
+    [
+      "workerHelper",
+      "let selection = Range(range, in: text)"
+    ],
+    [
+      "workerHelper",
+      "text[selection].utf8.elementsEqual(phrase.utf8)"
+    ],
+    [
+      "workerHelper",
+      "try Task.checkCancellation()"
+    ],
+    [
+      "workerHelper",
+      "guard ContinuousClock.now < deadline"
+    ],
+    [
+      "workerHelper",
+      "range: NSRange(location: start, length: utf16.length - start)"
+    ],
+    [
+      "workerHelper",
+      "if found.location == NSNotFound { break }"
+    ],
+    [
+      "workerHelper",
+      "found.location >= start"
+    ],
+    [
+      "workerHelper",
+      "found.length <= utf16.length - found.location"
+    ],
+    [
+      "workerHelper",
+      "if admittedSelection(found, in: text, phrase: phrase) { return (found, false) }"
+    ],
+    [
+      "workerHelper",
+      "let first = utf16.character(at: found.location)"
+    ],
+    [
+      "workerHelper",
+      "(0xDC00...0xDFFF).contains(utf16.character(at: next))"
+    ],
+    [
+      "workerHelper",
+      "start = next + 1"
+    ],
+    [
+      "workerHelper",
+      "guard !(0xDC00...0xDFFF).contains(first)"
+    ],
+    [
+      "workerHelper",
+      "start = found.location + 1"
+    ],
+    [
+      "workerHelper",
+      "return (nil, sawLiteral)"
+    ],
+    [
+      "workerScan",
+      "try Self.originalSelection(in: line, phrase: phrase,"
+    ],
+    [
+      "workerScan",
+      "if unresolved { incomplete = true }"
+    ],
+    [
+      "workerScan",
+      "if let range = selection, matches.count + local.count < 100"
+    ],
+    [
+      "workerScan",
+      "try Stamp(source.file) == stamp"
+    ],
+    [
+      "workerScan",
+      "admitted.append((source, stamp))"
+    ],
+    [
+      "workerScan",
+      "if scanned.1 { unavailable += 1 }"
+    ],
+    [
+      "workerOriginal",
+      "Self.admittedSelection(hit.selection, in: match.text, phrase: match.phrase)"
+    ],
+    [
+      "workerOriginal",
+      "Self.admittedSelection(hit.selection, in: lines[i], phrase: match.phrase)"
+    ],
+    [
+      "ui",
+      "@State private var originalMode = false"
+    ],
+    [
+      "ui",
+      "generation: phrase == current.phraseUTF8 ? current.generation : UUID()"
+    ],
+    [
+      "ui",
+      "base.complete = originalMode"
+    ],
+    [
+      "ui",
+      "guard self.request == request, !request.phraseUTF8.isEmpty"
+    ],
+    [
+      "ui",
+      "complete: true)"
+    ],
+    [
+      "ui",
+      "originalMode = false"
+    ],
+    [
+      "ui",
+      "guard self.request == request else { return }"
+    ],
+    [
+      "ui",
+      "accessibilityIdentifier(\"passage-original-invalidated\")"
+    ],
+    [
+      "ui",
+      "accessibilityIdentifier(\"passage-original-recheck\")"
+    ],
+    [
+      "ui",
+      "completeBasis == request, completed == request, warning == nil"
+    ],
+    [
+      "ui",
+      "else if request.complete && completeBasis != request"
+    ],
+    [
+      "ui",
+      "guard !request.complete || completeBasis == request else { return }"
+    ],
+    [
+      "ui",
+      "if request.complete {\n                    result = try await store.searchOriginalPassages(term)"
+    ],
+    [
+      "ui",
+      "guard self.request == request else { return }\n                matches = rows"
+    ],
+    [
+      "ui",
+      "或存在不能安全定位的原文匹配；不能视为无匹配"
+    ]
+  ],
+  "forbidden": [
+    [
+      "workerHelper",
+      "options: .caseInsensitive"
+    ],
+    [
+      "workerHelper",
+      "precomposedString"
+    ],
+    [
+      "workerHelper",
+      "lowercased()"
+    ],
+    [
+      "workerHelper",
+      "NSMaxRange(found)"
+    ],
+    [
+      "workerScan",
+      "PassageIndex(file:"
+    ],
+    [
+      "workerScan",
+      "db.remove"
+    ],
+    [
+      "workerScan",
+      "repairTermsOnRetry"
+    ],
+    [
+      "workerScan",
+      "verified[key] ="
+    ],
+    [
+      "workerScan",
+      "range.location != NSNotFound"
+    ],
+    [
+      "ui",
+      "base.complete = completeBasis == base"
+    ],
+    [
+      "ui",
+      "originalMode = completeBasis"
+    ],
+    [
+      "ui",
+      "store.retryPassages(); attempt += 1 }.accessibilityIdentifier(\"passage-original"
+    ]
+  ]
+}
