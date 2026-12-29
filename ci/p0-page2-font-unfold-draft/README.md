@@ -1,0 +1,5 @@
+# P0 fixed page 2 / font / unfold (dormant test patch)
+
+Exact stock input `8d2dc2af7d5558e26c42a3a796fb098924d8681f`, tested four unique forward/reverse source replacements. No App changes, compiled XCTest or recorder activation. Target `DuoReaderUITests/ShelfAtlasTests/testShelfPage2FontNativeUnfold()`, within SHELF76 and explicitly simulator / HAS_XCUI_HINGE / P0_P2_FONT_HINGE. Future enumeration must separately prove the exact one enabled method. Existing calls default to the old test behavior. The test closes the appearance panel and demands the unique active anchor and original sentence prior to unfolding; it does not prove effective glyph changes by itself.
+
+The stock `07-inner` signal starts after the font action, not before it. Existing cover attachment/inner recorder cannot establish original external recording of the font action; do not launch this draft via the existing allowlist or call it accepted. Provide an exact owned recording stem/lifecycle and independently observed cover/inner mapping, plus original clip review through the actual font change and native unfolding. Cold reopen, fold-back and half-fold remain separate.

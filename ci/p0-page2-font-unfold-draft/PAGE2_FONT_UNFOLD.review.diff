@@ -1,0 +1,66 @@
+diff --git a/DuoReaderUITests/ShelfAtlasTests.swift b/DuoReaderUITests/ShelfAtlasTests.swift
+--- a/DuoReaderUITests/ShelfAtlasTests.swift
++++ b/DuoReaderUITests/ShelfAtlasTests.swift
+@@ -202,5 +202,14 @@
+     }
+ 
+-    func testShelfInnerAtlasPage2() throws {
++    #if targetEnvironment(simulator) && HAS_XCUI_HINGE && P0_P2_FONT_HINGE
++    func testShelfPage2FontNativeUnfold() throws {
++        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Requires a native Duo hinge")
++        hinge.angle = 0
++        try exerciseShelf(recordTurnOnly: false, unfold: true, fontBeforeUnfold: true)
++        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)
++    }
++    #endif
++
++    func testShelfInnerAtlasPage2() throws {
+         #if targetEnvironment(simulator) && HAS_XCUI_HINGE
+         let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+@@ -255,6 +264,6 @@
+ 
+     private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
+-                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {
+-        // Runner sandbox only. No changes to the application under test.
++                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false, fontBeforeUnfold: Bool = false) throws {
++        // Runner sandbox only. No changes to the application under test.
+         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
+@@ -481,6 +490,7 @@
+                       let value = controls.value as? String else { return false }
+                 let tokens = value.split(separator: " ")
+-                let fields = Set(tokens.map(String.init))
+-                let expected: Set<String> = [
++                let fields = Set(tokens.map(String.init))
++                if fontBeforeUnfold && tokens.filter({ $0.hasPrefix("anchor=") }).count != 1 { return false }
++                let expected: Set<String> = [
+                     "source=api", "mode=book", "anchor=2",
+                     half ? "status=partial" : (open ? "status=open" : "status=closed"),
+@@ -555,6 +565,25 @@
+                 return
+             }
+-            if innerAtlas {
+-                hinge.angle = .pi
++            if fontBeforeUnfold {
++                tool("reading-appearance")
++                let font = app.buttons["desk-font"]
++                XCTAssertTrue(font.waitForExistence(timeout: 15), "字号按钮未出现")
++                let old = try XCTUnwrap(font.value as? String, "字号没有暴露字符串值")
++                XCTAssertEqual(old, "20", "需要默认字号 20 磅")
++                tap("desk-font")
++                let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "22"),
++                                                        object: font)
++                XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed,
++                               "字号未变为 22 磅：\(String(describing: font.value))")
++                tap("appearance-done")
++                XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 15),
++                              "阅读设置未关闭")
++                guard settled(false) else {
++                    XCTFail("字号调整后外屏锚点或原句未稳定")
++                    return
++                }
++            }
++            if innerAtlas {
++                hinge.angle = .pi
+                 guard settled(true) else { XCTFail("展开后的原始双页未就绪"); return }
+                 let close = app.buttons["atlas-close"]
