@@ -34,7 +34,7 @@
 |---|---|---|
 | C 听书 typed ACK | [当前纯源25例](../../ci/c-lamp-turn-ack-pure-draft/README.md)，真实 LampText/ListeningIntent/请求 helper；不是早前 audio14 | 独立纯 Swift 编译运行本次 exact25；然后真实父级接受/拒绝、一次性写入、暂停/退出、恢复、实际声音分开 |
 | F04 成组引文语义 | [组释放](../../ci/f04-group-release-current-rebind-draft/)，[纯源 stage](../../ci/f04-decision-semantic-host-draft/STAGE_INPUTS.md) 实际 Python7 | 现有两个精确输出的真实纯 Swift，不再创建第三版 stage；之后当前双侧真实段落、确认/真实冲突/异常清除与持久记录 |
-| EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先既有暖归架首完整句和原速片，另真正新 PID 同设备/容器/原件/位置 index7、普通 recent 入口，无重导入/补滚；字号变化另测 |
+| EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先核暖归架首完整句和原速片；另证实同一模拟器启动周期内 App 正常退出、以新 PID 启动，核对同一二进制、容器、原件和 index7。核对「最近阅读」标题后，从真实馆藏入口点开，全程无重导入或补滚；恢复标记必须来自新 PID，不得沿用旧标记。暖、冷原片分别核对首个完整可读句；字号另测 |
 | E02/A08/B12 | [实际 Canvas→星图回原文](../../ci/e02-canvas-atlas-return-review-draft/README.md)，[样书保存准入](../../ci/a08-curated-source-current-rebind-draft/) | 保留 1pt 实际双击、同次笔记和字号/冷重开；先移到不同页再星图实际滚动到唯一来源，核完整原文/正确页；真实中文 IME 另验，无坐标替代 |
 | F03 全 worker | [原件只读](../../ci/f03-explicit-original-scan-draft/) 和 [原文边界/sticky](../../ci/f03-original-boundary-sticky-draft/) | 真实原件读取、字节合法可跳转、部分匹配/未完成不报零、取消换代、显式退出前不回索引；独立观察 SQLite/持有者/写入事件而非单凭摘要 |
 | E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出 |
