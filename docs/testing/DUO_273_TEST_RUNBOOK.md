@@ -1,5 +1,10 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-29 17:05（UTC+8）：CLT 物理组件及 PDF 时序
+
+- [独立 CLT 物理预检 52485854455](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52485854455) attempt 1 / job 162371533313，runner 1000001737，16:59:44 获机；Apple Silicon macOS 26 镜像 `20261215.0569.1`。Apple 26.6 CLT 收据与物理 `swift-driver` 的权限、静态 Apple 签名是实测；`swiftc` 指向同目录 `swift-frontend`，仅观察链接未跟随，`swift` 也未跟随。预检不执行工具。已另排[版本预检 52487751581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52487751581)，只在同台严格检查通过时读取物理前端版本，不编译或启动 App。此路不能替代 iOS 27.3 或 Duo 验收。
+- [PDF 原件二次核对时序草案](../../ci/pdf-initial-source-reverify-draft/ORDER_REVIEW.js)已在隔离脚本环境实际跑过 14 项合成对照。拒绝替换时点错序、旧令牌、动用户原件、异常进度写入和未知字段；正常和原件变更应走不同路径。没有接入 App、没有读写文件，不能算原生复现或验收。
+
 ## 2026-12-29 16:35（UTC+8）：替补预检与下一批原生用例
 
 - 独立 CI [52477569660](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52477569660) attempt 1 / job 162343960992，16:15:25 在分配前取消，runner 0、零步骤；未检查到 CLT 或路径结果。16:35:39 用 [macOS 26 替补 52482945499](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52482945499) 重新申请，只读系统 CLT 元数据，不运行工具或产品。这个通道不具备 iOS 27.2/27.3 的替代验收资格。
