@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 10:16（UTC+8）
+
+- **四个实际源码接续（均休眠未启用）**：上一轮 reader note 阻塞的缓存整条写入回调在精确候选后像中已替换；PDFVolume 原地读写候选亦已迁移 typed owner 并为有效一键或冲突历史保留真实原件只读预览；全馆星图只读 owner 接续精确来源/私人列表/F05/K2，暂不直接编辑；独立 B10 实际减动效路径与旧同书动画回调隔离。详见 [开发交接](HANDOFF.md) 与各 `ci/*-draft` README，实际847项离线检查，完整 CollectionStore 精确组合 4de2cd37d15b34a77b71b39f6327d9ee084aa57c，未应用、未 Swift 编译。仍需严格旧数据和 text 历史可读、直接 Atlas presentation owner、整套实际项目结合及可信编译/测试。不得因源重放就宣称验收。
+- **原生没有新增。** 两库无新排队/执行，独立权限预检已两次零步骤未分配，纸面保留真实27.3 Duo启动/编译/唯一用例发现（清单修订后无开书实测），不重复相同未分配任务。免费、正式签名、原始取证门槛与 main 保持。
+
 ## 当前接手检查点 · 2026-12-29 09:45（UTC+8）
 
 - **以本检查点和 [最新开发交接](HANDOFF.md) 为准。** 新增四个冻结 afad66d 的休眠 Swift/工具包：`ci/owned-text-writer-wrapper-draft/`、`ci/e01-verified-atlas-note-coordinator-draft/`、`ci/pdf-anchor-lexical-admission-draft/`、`ci/e01-verified-atlas-note-editor-lifetime-draft/`。实际本地 Python/Node 701项正负及合成/不变量检查通过，精确重绑组合输出 CollectionStore `ba679c0a2ac3eef6ef2fb1e738f1facaccd4cfd4`，未应用或编译。依赖与验收见各 README：整套 writer 必须全部收口（尤其旧阅读笔记、PDF 调用点、StarAtlas/K2 及实际 UI owner），有效旧数据只读核对/明确恢复策略，不能仅开启某一路。此前 A09 真实尺寸适配仍独立候选。

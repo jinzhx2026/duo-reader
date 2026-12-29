@@ -1,5 +1,18 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 10:16 CST · 阅读器调用迁移、星图只读 owner 与独立 B10（未启用）
+
+冻结 e7dba0c 精确公开源，四个并行源码包实际在隔离 Python/Node 完整复跑，未修改产品文件、target 或 workflow：
+
+- `ci/owned-reader-note-typed-draft/`：前一 TXT/EPUB/DOCX 休眠 reader 的旧整条记录 note callback 在重构后像中已移除，双击正式段落入口仍保留。真实已打开的 reader lease＋一次票据、原件两次后台哈希和提交后独立核对、明确保存/确认删除；新/真实现行全段笔记沿用实际原 capture，旧部分/过期私人笔记只改个人文字和重点，原 quote、subject、terms、revision 保留且不重新认证，删除只删该注释不制造摘录。失败草稿由 reader host 内存保留，过期关闭回调不能关闭新会话；实际旧单键只读兼容、全套调用及原生冷启仍待。88源码＋107变体拒绝＋42合成＋8不变量=245。
+- `ci/pdf-typed-actual-caller-draft/`：重构真实 PDFVolume 移除直接读写记录和隐式 close/onChange 写入，真实原件校验＋PDFKit count/blocks、每次持久操作独立后台复核原件；当前 UIKit PDFView mount/document/render/actual page 事件和重排真实交互→idle 行锚，旧回调不覆盖新。有效主键/侧车单键或页冲突提供原件只读预览，不推定新旧、不修复或写缺键；错误行锚不清零。实际 PDFKit/SwiftUI 回调先后、辅助功能滚动、性能、两份 PDF 独立冷启及未知写入状态仍待。94源码＋115变体拒绝＋14顺序不变量＋43合成=266。
+- `ci/e01-verified-atlas-read-owner-draft/`：全馆只读 owner 以已核验的原段投影（非旧摘录/笔记）生成图谱，场景/版本/请求代次防旧结果；空图仍显示独立私人留存，有效主题/原句/完整原段三类 K2 入口及实际导航再核对，导入笔记仍临时转真实阅读页不写，样书原编辑保留。精确接续 paired/star/unscoped/F05 源；直接编辑 presentation owner、严格旧数据读准入和真实组图/导航仍待。59源码＋77变体拒绝＋28合成=164。
+- 独立 B10 `ci/b10-opening-session-quiet-draft/`：源码发现 system Reduce Motion 与 desk.quiet 已 OR，但非循环开书仍走旋转、缩放、光泽时间线；候选有效减动效使用完整静止预览，实时开启撤销旧动画代次并不在本轮重启；每次开书选择独立身份，旧同书打开/关闭/归架回调不能覆盖新选择。正常动效/原锚路由保留，A06 默认流动字号精确双向组合。实际 library 提取、合盖、系统真实设置、内外屏连续原片与物理仍分开验。59源码＋79变体拒绝＋34合成=172。
+
+合计847项离线源码、故意破坏拒绝、合成及不变量（不含固定 blob/正反）。实际精确 CollectionStore 上次组合 ba679c0 → 加 reader note 0a8fea24 → 加 PDF 只读历史检查 `4de2cd37d15b34a77b71b39f6327d9ee084aa57c`，两种顺序相同后像及逆向，单共享 writer guard，不是编译产物。下一阶段优先导入旧数据可读性与严格图谱读入口、完整直接 owner、冻结一次完整源码集合和可信 Swift 纯夹具/实际编译，而非单独开启某路线。
+
+两库当前无新排队/执行或合格免费 Mac 分配，Duo 纸面仍无校正后的实际开书/原片。已知真实启动及编译范围保留，不盲重发；main、正式签名/取证政策不变。
+
 ## 2026-12-29 09:45 CST · 四路导入记录／笔记独立候选（未启用）
 
 冻结 afad66d 精确源，847713e2 只更新测试手册。四个同步开发包均在隔离 Python/Node 复跑，无产品源码、target 或 workflow 改动：

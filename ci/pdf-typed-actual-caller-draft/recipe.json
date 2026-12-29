@@ -1,0 +1,847 @@
+{
+  "base_commit": "e7dba0cc8f5e922328762031cc2ee2285cc93738",
+  "context_pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/pdf-typed-writer-wrapper-draft/recipe.json": "80222d9328044e0422d79cffde64d0161f8d56ae",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ci/pdf-dual-d09/PDFDualRootTests.swift": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "docs/testing/DUO_273_TEST_RUNBOOK.md": "6a5433bbcac4b6bcbbf6cc1eec8aaaa25fe6f973",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad"
+  },
+  "prior": {
+    "pdf": "ci/pdf-typed-writer-wrapper-draft/recipe.json",
+    "schema": "ci/e01-record-json-admission-draft/recipe.json",
+    "bundle": "ci/e01-verified-atlas-bundle-swift-draft/recipe.json",
+    "anchor": "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+    "combined_sha": "85e6b303b213e7b658e7d33dd727c985a7907208",
+    "strict_sha": "1953fb0e31ceb0f7bbeb5918e95bafbd9f933a6e"
+  },
+  "files": [
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "input_sha": "1953fb0e31ceb0f7bbeb5918e95bafbd9f933a6e",
+      "output_sha": "a8cd29bfa745eac10c0a1d1ab62e9097ffc2b216",
+      "edits": [
+        {
+          "before": "    private func pdfState(_ opening: PDFOpening, anchor: PDFReadingAnchor, raw: Data?) -> PDFReadingState {",
+          "after": "    // DORMANT read-only legacy/conflict projection. This cannot mint a writer\n    // ticket or select which record is newer; it never fills a missing key.\n    struct PDFHistoricalReading {\n        enum Kind {\n            case primaryOnly, sidecarOnly, pageMismatch\n        }\n        let kind: Kind\n        let primaryPage: Int?\n        let sidecar: PDFReadingAnchor?\n    }\n\n    // Use only after bindPDFReading classifies an incompatible valid pair,\n    // on the same checked document, count and still-current unbound lease.\n    func inspectPDFHistory(_ lease: PDFReadingLease, verifiedPageCount: Int) throws -> PDFHistoricalReading {\n        guard !importedPDFWriting, verifiedPageCount > 0 else { throw PDFReadingFailure.unavailable }\n        try Task.checkCancellation()\n        let opening = try pdfOpening(lease)\n        guard opening.pageCount == nil else { throw PDFReadingFailure.staleLease }\n        let key = opening.lease.book.storageKey\n        let record = try importedRecordAuthority.snapshot(opening.lifetime, count: verifiedPageCount, store: .standard)\n        let raw = try pdfAnchorRaw(key)\n        let anchor = try raw.map { try strictPDFAnchor($0) }\n        if let anchor { try validatePDFAnchor(anchor, count: verifiedPageCount, lineCount: nil) }\n\n        // Do not report a conflicting history from a now-changed record.\n        try Task.checkCancellation()\n        let current = try pdfOpening(lease)\n        guard current.pageCount == nil,\n              current.sidecarMutation == opening.sidecarMutation,\n              try pdfAnchorRaw(key) == raw,\n              samePDFVersion(try importedRecordAuthority.snapshot(current.lifetime,\n                  count: verifiedPageCount, store: .standard).version, record.version)\n        else { throw PDFReadingFailure.staleTicket }\n        switch (record.version.data, anchor) {\n        case (.some(_), nil):\n            return PDFHistoricalReading(kind: .primaryOnly, primaryPage: record.record.page, sidecar: nil)\n        case (nil, .some(let sidecar)):\n            return PDFHistoricalReading(kind: .sidecarOnly, primaryPage: nil, sidecar: sidecar)\n        case (.some(_), .some(let sidecar)) where sidecar.page != record.record.page:\n            return PDFHistoricalReading(kind: .pageMismatch, primaryPage: record.record.page, sidecar: sidecar)\n        default:\n            // A fresh or now compatible pair must go through a new opening,\n            // not an implicit retry or a manufactured historical projection.\n            throw PDFReadingFailure.staleTicket\n        }\n    }\n\n    private func pdfState(_ opening: PDFOpening, anchor: PDFReadingAnchor, raw: Data?) -> PDFReadingState {"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/PDFVolume.swift",
+      "input_sha": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+      "output_sha": "9c60f1a69a52fca66435176a4aa23fc50597a484",
+      "edits": [
+        {
+          "before": "private struct PDFOriginal: UIViewRepresentable {\n    let pdf: PDFDocument\n    let index: Int\n    func makeUIView(context: Context) -> PDFView {\n        let view = PDFView()\n        view.displayMode = .singlePage\n        view.displayBox = .cropBox\n        view.autoScales = true\n        view.document = pdf\n        if let page = pdf.page(at: index) { view.go(to: page) }\n        view.accessibilityIdentifier = \"pdf-original\"\n        return view\n    }\n    func updateUIView(_ view: PDFView, context: Context) {\n        if let page = pdf.page(at: index), view.currentPage !== page { view.go(to: page) }\n    }\n}\n\nstruct PDFVolume: View {\n    let volume: OwnedVolume\n    let insets: EdgeInsets\n    let close: () -> Void\n\n    @EnvironmentObject private var store: CollectionStore\n    @State private var document: PDFDocument?\n    @State private var error: String?\n    @State private var anchor = Anchor()\n    @State private var lines: [String] = []\n    private struct Anchor: Codable, Equatable {\n        var page = 0\n        var reflow = false\n        var line: Int?\n        var points = 20\n    }\n    private var key: String { volume.storageKey + \".pdf-v1\" }\n    private var flowing: Bool { anchor.reflow && !lines.isEmpty }\n\n    private func select(_ page: Int, in pdf: PDFDocument) {\n        guard (0..<pdf.pageCount).contains(page) else { return }\n        if page != anchor.page { anchor.line = nil }\n        anchor.page = page\n        lines = VolumePDF.blocks(pdf, page: page)\n        if let line = anchor.line, !lines.indices.contains(line) { anchor.line = nil }\n        var record = ReadingRecord.load(key: volume.storageKey, count: pdf.pageCount, store: .standard)\n        record.page = page\n        record.visit(ReadingWindow(count: pdf.pageCount, spread: false, anchor: page))\n        record.save(key: volume.storageKey, store: .standard)\n        save()\n    }\n\n    private func save() {\n        guard document != nil, let data = try? JSONEncoder().encode(anchor) else { return }\n        UserDefaults.standard.set(data, forKey: key)\n    }\n\n    private func load() async {\n        do {\n            let url = store.url(volume)\n            let digest = volume.id\n            let data = try await Task.detached(priority: .userInitiated) {\n                try VolumePDF.read(url, id: digest)\n            }.value\n            try Task.checkCancellation()\n            let pdf = try VolumePDF.checked(data)\n            if let saved = UserDefaults.standard.data(forKey: key),\n               let prior = try? JSONDecoder().decode(Anchor.self, from: saved) {\n                anchor = prior\n                anchor.points = min(34, max(16, anchor.points))\n            }\n            document = pdf\n            select(min(max(0, anchor.page), pdf.pageCount - 1), in: pdf)\n        } catch is CancellationError {\n            return\n        } catch VolumePDF.Failure.changed {\n            error = \"馆内文件已变化，请重新导入。\"\n        } catch {\n            self.error = \"无法打开这份 PDF，请检查文件是否损坏或受保护。\"\n        }\n    }\n\n    var body: some View {\n        VStack(spacing: 0) {\n            HStack {\n                Button { save(); close() } label: {\n                    Label(\"书架\", systemImage: \"chevron.backward\").frame(minHeight: 44)\n                }.accessibilityIdentifier(\"owned-close\")\n                Spacer()\n                if document != nil {\n                    Button(\"原版\") { anchor.reflow = false }\n                        .disabled(!anchor.reflow).accessibilityIdentifier(\"pdf-fixed\")\n                    Button(\"重排\") { anchor.reflow = true }\n                        .disabled(lines.isEmpty || flowing).accessibilityIdentifier(\"pdf-reflow\")\n                }\n            }.buttonStyle(.bordered).padding(.horizontal, 12)\n            if let pdf = document {\n                if flowing {\n                    ScrollView {\n                        LazyVStack(alignment: .leading, spacing: 12) {\n                            ForEach(lines.indices, id: \\.self) { i in\n                                Text(lines[i]).font(.system(size: CGFloat(anchor.points), design: .serif))\n                                    .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)\n                                    .accessibilityIdentifier(\"pdf-line-\\(i)\").id(i)\n                            }\n                        }.scrollTargetLayout().padding(20)\n                    }\n                    .scrollPosition(id: $anchor.line, anchor: .top)\n                    .id(anchor.page)\n                } else {\n                    PDFOriginal(pdf: pdf, index: anchor.page)\n                        .onReceive(NotificationCenter.default.publisher(for: .PDFViewPageChanged).receive(on: RunLoop.main)) { note in\n                            guard let view = note.object as? PDFView, view.document === pdf,\n                                  let current = view.currentPage else { return }\n                            let target = pdf.index(for: current)\n                            if target != anchor.page { select(target, in: pdf) }\n                        }\n                }\n                if lines.isEmpty {\n                    Text(\"本页无可靠文字层，仅可查看原版，未进行 OCR。\")\n                        .font(.footnote).padding(6).accessibilityIdentifier(\"pdf-original-only\")\n                } else if flowing {\n                    HStack {\n                        Text(\"仅重排文字，图表请看原版\").font(.footnote)\n                        Spacer()\n                        Text(\"\\(anchor.points) 磅\")\n                            .font(.subheadline).monospacedDigit()\n                            .accessibilityIdentifier(\"pdf-size\")\n                        HStack(spacing: 0) {\n                            Button { anchor.points = max(16, anchor.points - 2) } label: {\n                                Image(systemName: \"minus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"减小字号\").accessibilityIdentifier(\"pdf-decrease\")\n                            .disabled(anchor.points <= 16)\n                            Divider().frame(height: 20)\n                            Button { anchor.points = min(34, anchor.points + 2) } label: {\n                                Image(systemName: \"plus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"增大字号\").accessibilityIdentifier(\"pdf-increase\")\n                            .disabled(anchor.points >= 34)\n                        }\n                        .buttonStyle(.plain)\n                        .background(.quaternary, in: Capsule())\n                    }.padding(.horizontal, 12)\n                }\n                HStack {\n                    Button(\"上一页\") { select(anchor.page - 1, in: pdf) }\n                        .disabled(anchor.page == 0).accessibilityIdentifier(\"pdf-back\")\n                    Spacer()\n                    Text(\"第 \\(anchor.page + 1) / \\(pdf.pageCount) 页\")\n                        .monospacedDigit().accessibilityIdentifier(\"pdf-page\")\n                    Spacer()\n                    Button(\"下一页\") { select(anchor.page + 1, in: pdf) }\n                        .disabled(anchor.page + 1 >= pdf.pageCount).accessibilityIdentifier(\"pdf-next\")\n                }.frame(minHeight: 48).padding(.horizontal, 20)\n            } else if let error {\n                ContentUnavailableView(error, systemImage: \"doc.badge.ellipsis\")\n            } else {\n                Spacer()\n                ProgressView(\"正在校验原件\")\n                Spacer()\n            }\n        }\n        .padding(insets)\n        .background(Color(uiColor: .systemBackground))\n        .task(id: volume.id) { await load() }\n        .onChange(of: anchor) { save() }\n    }\n}\n",
+          "after": "// DORMANT caller: the checked source, mounted UIKit view, and rendered event\n// generation are different identities. None may substitute for another.\n@MainActor\nprivate struct PDFOriginal: UIViewRepresentable {\n    let pdf: PDFDocument\n    let index: Int\n    let render: UUID\n    let changed: (Int, UUID) -> Void\n\n    func makeCoordinator() -> Coordinator { Coordinator() }\n\n    func makeUIView(context: Context) -> PDFView {\n        let view = PDFView()\n        view.displayMode = .singlePage\n        view.displayBox = .cropBox\n        view.autoScales = true\n        view.accessibilityIdentifier = \"pdf-original\"\n        context.coordinator.attach(view, pdf: pdf, index: index, render: render, changed: changed)\n        return view\n    }\n\n    func updateUIView(_ view: PDFView, context: Context) {\n        context.coordinator.sync(view, pdf: pdf, index: index, render: render, changed: changed)\n    }\n\n    static func dismantleUIView(_ view: PDFView, coordinator: Coordinator) {\n        coordinator.detach(view)\n    }\n\n    @MainActor\n    final class Coordinator: NSObject {\n        private let mount = UUID()\n        private weak var view: PDFView?\n        private var document: PDFDocument?\n        private var render: UUID?\n        private var renderedPage: Int?\n        private var changed: ((Int, UUID) -> Void)?\n        private var synchronizing = false\n        private var retired = false\n\n        func attach(_ view: PDFView, pdf: PDFDocument, index: Int, render: UUID,\n                    changed: @escaping (Int, UUID) -> Void) {\n            guard self.view == nil, !retired else { return }\n            self.view = view\n            NotificationCenter.default.addObserver(self, selector: #selector(pageChanged(_:)),\n                name: .PDFViewPageChanged, object: view)\n            sync(view, pdf: pdf, index: index, render: render, changed: changed)\n        }\n\n        func sync(_ view: PDFView, pdf: PDFDocument, index: Int, render: UUID,\n                  changed: @escaping (Int, UUID) -> Void) {\n            guard self.view === view, !retired else { return }\n            self.changed = changed\n            // Pending status publishes without changing render. Do not bounce\n            // a real user page turn back to its prior page during verification.\n            guard self.render != render || document !== pdf else { return }\n            synchronizing = true\n            defer { synchronizing = false }\n            self.render = render\n            renderedPage = index\n            document = pdf\n            if view.document !== pdf { view.document = pdf }\n            if let page = pdf.page(at: index), view.currentPage !== page { view.go(to: page) }\n        }\n\n        func detach(_ view: PDFView) {\n            guard self.view === view else { return }\n            retired = true\n            NotificationCenter.default.removeObserver(self, name: .PDFViewPageChanged, object: view)\n            self.view = nil\n            document = nil\n            render = nil\n            changed = nil\n        }\n\n        // Observe the actual mounted view, not a book-wide notification stream.\n        // UIKit access is main-thread only; no off-main page guessing.\n        @objc nonisolated func pageChanged(_ notification: Notification) {\n            guard Thread.isMainThread else { return }\n            MainActor.assumeIsolated { self.observed(notification) }\n        }\n\n        private func observed(_ notification: Notification) {\n            guard !retired, !synchronizing, let view,\n                  let sender = notification.object as? PDFView, sender === view,\n                  view.window != nil, let pdf = document, view.document === pdf,\n                  let token = render, let page = view.currentPage else { return }\n            let target = pdf.index(for: page)\n            guard (0..<pdf.pageCount).contains(target), target != renderedPage else { return }\n            let identity = mount\n            // Even an actual event can queue behind a mode switch or a newer\n            // page. Recheck both its mounted sender and the current UIKit page.\n            Task { @MainActor [weak self, weak view] in\n                guard let self, let view, !self.retired, !self.synchronizing,\n                      self.mount == identity, self.view === view, view.window != nil,\n                      self.render == token, self.document === pdf, view.document === pdf,\n                      let current = view.currentPage, pdf.index(for: current) == target,\n                      self.renderedPage != target else { return }\n                self.changed?(target, token)\n            }\n        }\n    }\n}\n\n// Restore an exact admitted stored line. Layout/programmatic nil or position\n// callbacks never write an anchor. A real interaction may submit its settled\n// nonnil line, with the render token from the start of that interaction.\n@MainActor\nprivate struct PDFReflow: View {\n    let lines: [String]\n    let anchor: CollectionStore.PDFReadingAnchor\n    let render: UUID\n    let begin: (UUID) -> Void\n    let finished: (Int?, UUID) -> Void\n    let discarded: (UUID) -> Void\n    @State private var position: Int?\n    @State private var interaction: UUID?\n\n    init(lines: [String], anchor: CollectionStore.PDFReadingAnchor, render: UUID,\n         begin: @escaping (UUID) -> Void, finished: @escaping (Int?, UUID) -> Void,\n         discarded: @escaping (UUID) -> Void) {\n        self.lines = lines\n        self.anchor = anchor\n        self.render = render\n        self.begin = begin\n        self.finished = finished\n        self.discarded = discarded\n        _position = State(initialValue: anchor.line)\n    }\n\n    var body: some View {\n        ScrollView {\n            LazyVStack(alignment: .leading, spacing: 12) {\n                ForEach(lines.indices, id: \\.self) { i in\n                    Text(lines[i]).font(.system(size: CGFloat(anchor.points), design: .serif))\n                        .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)\n                        .accessibilityIdentifier(\"pdf-line-\\(i)\").id(i)\n                }\n            }.scrollTargetLayout().padding(20)\n        }\n        .scrollPosition(id: $position, anchor: .top)\n        .onChange(of: render) {\n            interaction = nil\n            if position != anchor.line { position = anchor.line }\n        }\n        .onScrollPhaseChange { _, phase in\n            if phase == .interacting, interaction == nil {\n                interaction = render\n                begin(render)\n            }\n            if phase == .idle {\n                let token = interaction\n                interaction = nil\n                if let token, token == render {\n                    let line = position.flatMap { lines.indices.contains($0) ? $0 : nil }\n                    finished(line, token)\n                }\n            }\n        }\n        .onDisappear { if let interaction { discarded(interaction) } }\n    }\n}\n\n@MainActor\nprivate final class PDFReaderSession: ObservableObject {\n    typealias Anchor = CollectionStore.PDFReadingAnchor\n    typealias History = CollectionStore.PDFHistoricalReading\n\n    struct Surface {\n        let document: PDFDocument\n        let anchor: Anchor\n        let lines: [String]\n        let render: UUID\n        let writable: Bool\n        let history: History?\n        var flowing: Bool { anchor.reflow && !lines.isEmpty }\n    }\n\n    struct Screen {\n        let opening: UUID\n        var surface: Surface?\n        var busy = false\n        var scrolling = false\n        var cancellationRequested = false\n        var notice: String?\n        var error: String?\n    }\n\n    enum Intent {\n        case page(Int), mode(Bool), font(Int), line(Int)\n    }\n\n    private struct Source {\n        let url: URL\n        let digest: String\n        let bytes: Data\n        let document: PDFDocument\n    }\n\n    // Plain identity/operation latches change before any observed publishing.\n    private var ownerID: UUID\n    private var opening: UUID?\n    private var ownerClosed = false\n    private var render: UUID?\n    private var operation: UUID?\n    private var activeScroll: UUID?\n    private var cancellationSent = false\n    private var action: Task<Void, Never>?\n    private var lease: CollectionStore.PDFReadingLease?\n    private var ticket: CollectionStore.PDFAnchorTicket?\n    private var source: Source?\n    private var ownerStore: CollectionStore?\n    @Published private(set) var screen: Screen\n\n    init() {\n        let id = UUID()\n        ownerID = id\n        screen = Screen(opening: id)\n    }\n\n    private func isCurrent(_ id: UUID) -> Bool {\n        opening == id && ownerID == id && !ownerClosed\n    }\n\n    private func releaseWriter() {\n        let prior = lease\n        lease = nil\n        ticket = nil\n        source = nil\n        if let prior { ownerStore?.endPDFReading(prior) }\n    }\n\n    private func retire(_ id: UUID) {\n        guard opening == id else { return }\n        opening = nil\n        render = nil\n        operation = nil\n        activeScroll = nil\n        cancellationSent = false\n        let pending = action\n        action = nil\n        pending?.cancel()\n        releaseWriter()\n        ownerStore = nil\n    }\n\n    func requestClose(_ id: UUID) -> Bool {\n        // Normal close waits for a submitted action's typed outcome; it never\n        // performs an implicit second save. A forced unmount retires its lease.\n        guard isCurrent(id), operation == nil, activeScroll == nil else { return false }\n        ownerClosed = true\n        retire(id)\n        return true\n    }\n\n    private static func actualBlocks(_ pdf: PDFDocument, page: Int) throws -> [String] {\n        guard (0..<pdf.pageCount).contains(page), pdf.page(at: page) != nil else {\n            throw VolumePDF.Failure.malformed\n        }\n        return VolumePDF.blocks(pdf, page: page)\n    }\n\n    private static func originalBytes(_ url: URL, digest: String) async throws -> Data {\n        let work = Task.detached(priority: .userInitiated) { try VolumePDF.read(url, id: digest) }\n        return try await withTaskCancellationHandler(operation: { try await work.value },\n                                                      onCancel: { work.cancel() })\n    }\n\n    // Re-read and compare exact bytes off-main for EVERY persistent intent.\n    // The bound PDFDocument was created from these same immutable Data bytes.\n    // This does not claim a filesystem lock or eliminate post-read TOCTOU.\n    private static func reverify(_ url: URL, digest: String, expectedBytes: Data) async throws {\n        let work = Task.detached(priority: .userInitiated) {\n            let bytes = try VolumePDF.read(url, id: digest)\n            guard bytes == expectedBytes else { throw VolumePDF.Failure.changed }\n        }\n        try await withTaskCancellationHandler(operation: { try await work.value },\n                                              onCancel: { work.cancel() })\n    }\n\n    private func show(_ id: UUID, pdf: PDFDocument, anchor: Anchor, lines: [String],\n                      writable: Bool, history: History? = nil, notice: String? = nil) {\n        guard isCurrent(id) else { return }\n        let generation = UUID()\n        render = generation\n        activeScroll = nil\n        cancellationSent = false\n        screen = Screen(opening: id, surface: Surface(document: pdf, anchor: anchor,\n            lines: lines, render: generation, writable: writable, history: history),\n            notice: notice)\n    }\n\n    private func fail(_ id: UUID, _ message: String) {\n        guard isCurrent(id) else { return }\n        render = nil\n        activeScroll = nil\n        releaseWriter()\n        screen = Screen(opening: id, error: message)\n    }\n\n    private func historicalNotice(_ history: History, previewPage: Int) -> String {\n        let reason: String\n        switch history.kind {\n        case .primaryOnly: reason = \"仅有主阅读记录（有效历史，缺少设置副记录）。\"\n        case .sidecarOnly: reason = \"仅有阅读设置副记录（有效历史，缺少主记录）。\"\n        case .pageMismatch: reason = \"主阅读页与设置副记录页不同，无法判断哪一份更新。\"\n        }\n        var details = reason\n        if let page = history.primaryPage { details += \" 主记录第 \\(page + 1) 页。\" }\n        if let anchor = history.sidecar {\n            details += \" 副记录第 \\(anchor.page + 1) 页，\\(anchor.reflow ? \"重排\" : \"原版\")，\\(anchor.points) 磅\"\n            if let line = anchor.line { details += \"，保存的行索引 \\(line)（预览不恢复该行）\" }\n            details += \"。\"\n        }\n        return details + \" 当前仅预览此前已校验原版副本第 \\(previewPage + 1) 页，不保存位置或设置，不修复记录。\"\n    }\n\n    private func preview(_ id: UUID, pdf: PDFDocument, page: Int,\n                         history: History? = nil, notice: String) {\n        guard isCurrent(id) else { return }\n        // This is an explicit local original-page preview, not a restored or\n        // newly invented persistent anchor. Both original stored keys remain.\n        releaseWriter()\n        do {\n            let lines = try Self.actualBlocks(pdf, page: page)\n            show(id, pdf: pdf, anchor: Anchor(page: page, reflow: false, line: nil, points: 20),\n                 lines: lines, writable: false, history: history, notice: notice)\n        } catch { fail(id, \"当前原版页无法读取；原有阅读记录未被此预览修改。\") }\n    }\n\n    private func openHistory(_ id: UUID, store: CollectionStore,\n                             lease: CollectionStore.PDFReadingLease,\n                             pdf: PDFDocument) {\n        do {\n            let history = try store.inspectPDFHistory(lease, verifiedPageCount: pdf.pageCount)\n            guard isCurrent(id) else { return }\n            // In a conflict, the first preview is explicitly the main-record page;\n            // there is no claim of recency. Both known pages remain selectable.\n            guard let page = history.primaryPage ?? history.sidecar?.page else {\n                throw CollectionStore.PDFReadingFailure.staleTicket\n            }\n            preview(id, pdf: pdf, page: page, history: history, notice: historicalNotice(history, previewPage: page))\n        } catch {\n            // The original was checked, but the historical pair can no longer\n            // be classified. Do not restore any stored page or manufacture a\n            // repair; the first original page is explicitly a local preview.\n            preview(id, pdf: pdf, page: 0,\n                notice: \"历史记录已变化或无法核对；未恢复任何保存状态。仅原版预览第一页，不保存或修复记录。\")\n        }\n    }\n\n    // Keep the SwiftUI task alive solely for lifetime cancellation, not as a\n    // timing/acceptance witness. Its exact id retires only this opening.\n    func run(_ volume: OwnedVolume, store: CollectionStore) async {\n        guard !Task.isCancelled else { return }\n        if let old = opening { retire(old) }\n        let id = UUID()\n        ownerID = id\n        ownerClosed = false\n        opening = id\n        ownerStore = store\n        screen = Screen(opening: id)\n        defer { retire(id) }\n        do {\n            guard isCurrent(id) else { return }\n            // Acquire the opaque live lease before awaiting any source work.\n            let token = try store.beginPDFReading(volume)\n            lease = token\n            let url = store.url(volume)\n            let digest = volume.id\n            let data = try await Self.originalBytes(url, digest: digest)\n            try Task.checkCancellation()\n            guard isCurrent(id) else { return }\n            let pdf = try VolumePDF.checked(data)\n            source = Source(url: url, digest: digest, bytes: data, document: pdf)\n            do {\n                let state = try store.bindPDFReading(token, verifiedPageCount: pdf.pageCount)\n                let anchor = state.anchor\n                let lines = try Self.actualBlocks(pdf, page: anchor.page)\n                if let line = anchor.line, !lines.indices.contains(line) {\n                    preview(id, pdf: pdf, page: anchor.page,\n                        notice: \"原有行索引 \\(line) 不在本页可靠文字块中。仅原版预览；未清除行号或修改记录。\")\n                } else {\n                    try Task.checkCancellation()\n                    guard isCurrent(id) else { return }\n                    // Stock opening selects/visits its actual page. Only this\n                    // typed path may create a fresh pair or record that visit.\n                    let outcome = try store.selectPDFPage(token, expected: state.ticket,\n                        anchor: anchor, lineCount: lines.count)\n                    // Interpret the typed outcome even if cancellation was\n                    // signalled during commit; do not turn uncertainty into no write.\n                    settle(id, outcome: outcome, pdf: pdf, offered: anchor,\n                           offeredLines: lines, prior: anchor)\n                }\n            } catch CollectionStore.PDFReadingFailure.primaryOnly {\n                openHistory(id, store: store, lease: token, pdf: pdf)\n            } catch CollectionStore.PDFReadingFailure.sidecarOnly {\n                openHistory(id, store: store, lease: token, pdf: pdf)\n            } catch CollectionStore.PDFReadingFailure.pageMismatch {\n                openHistory(id, store: store, lease: token, pdf: pdf)\n            } catch is CancellationError {\n                return\n            } catch {\n                // The original has been checked. Do not classify all record\n                // refusals as a damaged PDF or silently repair the record.\n                preview(id, pdf: pdf, page: 0,\n                    notice: \"阅读记录无法核对；未恢复任何保存状态。仅预览已校验原版第一页，不自动清除或修复记录。\")\n            }\n        } catch is CancellationError {\n            return\n        } catch VolumePDF.Failure.changed {\n            fail(id, \"馆内文件已变化，请重新导入。\")\n        } catch {\n            fail(id, \"无法打开这份 PDF，请检查文件或馆藏状态。\")\n        }\n        // Cancellation of the owning .task is our explicit retirement signal.\n        // No write or automatic retry occurs when that task ends.\n        do {\n            while !Task.isCancelled { try await Task.sleep(for: .seconds(3600)) }\n        } catch { }\n    }\n\n    private func settle(_ id: UUID, outcome: CollectionStore.PDFWriteOutcome,\n                        pdf: PDFDocument, offered: Anchor, offeredLines: [String], prior: Anchor) {\n        guard isCurrent(id) else { return }\n        switch outcome {\n        case .committed(let state):\n            // No optimistic publication or extra visit on presentation writes.\n            guard state.anchor == offered else {\n                preview(id, pdf: pdf, page: prior.page,\n                    notice: \"写入结果待核对；仅原版预览，不代表当前保存状态。\")\n                return\n            }\n            ticket = state.ticket\n            show(id, pdf: pdf, anchor: state.anchor, lines: offeredLines, writable: true)\n        case .cancelledBeforeWrite:\n            // This outcome is explicitly before the single presentation write.\n            // Initial open uses selectPDFPage, so it should not arrive there.\n            if let old = screen.surface, old.writable {\n                show(id, pdf: pdf, anchor: old.anchor, lines: old.lines, writable: true,\n                     notice: \"本次设置写入在写入前取消。\")\n            } else {\n                preview(id, pdf: pdf, page: prior.page, notice: \"打开时的记录写入未完成；仅原版预览。\")\n            }\n        case .reconciliationRequired:\n            preview(id, pdf: pdf, page: prior.page,\n                notice: \"阅读记录写入结果待核对；仅原版预览，不代表当前保存状态。请返回书架。\")\n        }\n    }\n\n    private func proposal(_ intent: Intent, for surface: Surface) throws -> (Anchor, [String], Bool)? {\n        var anchor = surface.anchor\n        var lines = surface.lines\n        let selection: Bool\n        switch intent {\n        case .page(let page):\n            guard page != anchor.page, (0..<surface.document.pageCount).contains(page) else { return nil }\n            anchor.page = page\n            anchor.line = nil\n            lines = try Self.actualBlocks(surface.document, page: page)\n            selection = true\n        case .mode(let reflow):\n            guard reflow != anchor.reflow, !reflow || !lines.isEmpty else { return nil }\n            anchor.reflow = reflow\n            selection = false\n        case .font(let points):\n            guard surface.flowing, points != anchor.points, (16...34).contains(points) else { return nil }\n            anchor.points = points\n            selection = false\n        case .line(let line):\n            guard surface.flowing, lines.indices.contains(line), line != anchor.line else { return nil }\n            anchor.line = line\n            selection = false\n        }\n        if let line = anchor.line, !lines.indices.contains(line) {\n            throw CollectionStore.PDFReadingFailure.invalidAnchor\n        }\n        return (anchor, lines, selection)\n    }\n\n    // Do not close or change settings while a genuine scroll gesture is still\n    // settling. A stale gesture cannot submit a line using a newer render.\n    func beginScroll(_ token: UUID) {\n        guard let id = opening, isCurrent(id), render == token, operation == nil,\n              activeScroll == nil, let surface = screen.surface, surface.render == token,\n              surface.writable, surface.flowing else { return }\n        activeScroll = token\n        var current = screen\n        current.scrolling = true\n        screen = current\n    }\n\n    func finishScroll(_ line: Int?, from token: UUID) {\n        guard activeScroll == token, render == token, let id = opening,\n              isCurrent(id), let surface = screen.surface, surface.render == token else { return }\n        activeScroll = nil\n        if let line, surface.lines.indices.contains(line), line != surface.anchor.line {\n            perform(.line(line), from: token)\n            if operation != nil || render != token { return }\n        }\n        var current = screen\n        current.scrolling = false\n        screen = current\n    }\n\n    func discardScroll(_ token: UUID) {\n        guard activeScroll == token, render == token else { return }\n        activeScroll = nil\n        var current = screen\n        current.scrolling = false\n        screen = current\n    }\n\n    func cancelAction(from token: UUID) {\n        guard render == token, operation != nil, !cancellationSent, let action else { return }\n        cancellationSent = true\n        action.cancel()\n        var pending = screen\n        pending.cancellationRequested = true\n        pending.notice = \"已请求取消，正在等待实际写入结果。\"\n        screen = pending\n    }\n\n    func perform(_ intent: Intent, from token: UUID) {\n        guard let id = opening, isCurrent(id), operation == nil, activeScroll == nil,\n              render == token, let previous = screen.surface, previous.render == token else { return }\n        // Historical and uncertain states permit explicitly local original-page\n        // browsing only; page controls never silently reinstate a writer.\n        if !previous.writable {\n            guard case .page(let page) = intent,\n                  page != previous.anchor.page, (0..<previous.document.pageCount).contains(page) else { return }\n            let notice = previous.history.map { historicalNotice($0, previewPage: page) } ??\n                (screen.notice ?? \"仅原版预览；不保存阅读位置或设置。\")\n            preview(id, pdf: previous.document, page: page, history: previous.history, notice: notice)\n            return\n        }\n        guard let store = ownerStore, let lease, let expected = ticket, let bound = source,\n              previous.document === bound.document else { return }\n        let next: (Anchor, [String], Bool)\n        do {\n            guard let candidate = try proposal(intent, for: previous) else { return }\n            next = candidate\n        } catch {\n            preview(id, pdf: previous.document, page: previous.anchor.page,\n                notice: \"目标原版页或文字位置无法核对；仅原版预览，未自动修复记录。\")\n            return\n        }\n        let (proposed, lines, selection) = next\n        let request = UUID()\n        operation = request\n        cancellationSent = false\n        let job = Task { @MainActor [weak self] in\n            guard let self else { return }\n            var enteredWriter = false\n            do {\n                try await Self.reverify(bound.url, digest: bound.digest, expectedBytes: bound.bytes)\n                try Task.checkCancellation()\n                guard self.isCurrent(id), self.operation == request,\n                      self.render == token, self.source?.document === bound.document else { return }\n                let result: CollectionStore.PDFWriteOutcome\n                enteredWriter = true\n                if selection {\n                    result = try store.selectPDFPage(lease, expected: expected,\n                        anchor: proposed, lineCount: lines.count)\n                } else {\n                    result = try store.savePDFPresentation(lease, expected: expected,\n                        anchor: proposed, lineCount: lines.count)\n                }\n                // No Task.checkCancellation after entering a typed write.\n                // An uncertain committed pair is not a pre-write cancellation.\n                guard self.isCurrent(id), self.operation == request else { return }\n                self.operation = nil\n                self.action = nil\n                self.settle(id, outcome: result, pdf: bound.document, offered: proposed,\n                            offeredLines: lines, prior: previous.anchor)\n            } catch {\n                guard self.isCurrent(id), self.operation == request else { return }\n                self.operation = nil\n                self.action = nil\n                if !enteredWriter, error is CancellationError {\n                    // No typed writer was entered. The prior ticket was not spent.\n                    self.show(id, pdf: bound.document, anchor: previous.anchor,\n                              lines: previous.lines, writable: true,\n                              notice: \"本次操作在写入前取消。\")\n                    return\n                }\n                // No automatic retry. A stale source/ticket/opening, invalid\n                // history or failure cannot publish the requested new setting.\n                self.preview(id, pdf: bound.document, page: previous.anchor.page,\n                    notice: \"原件或阅读记录无法再核对；仅预览之前已校验的原版副本，不保存位置或设置。请返回书架。\")\n            }\n        }\n        action = job\n        var pending = screen\n        pending.busy = true\n        pending.scrolling = false\n        pending.cancellationRequested = false\n        pending.notice = \"正在核对原件和阅读记录\"\n        screen = pending\n    }\n}\n\n@MainActor\nstruct PDFVolume: View {\n    let volume: OwnedVolume\n    let insets: EdgeInsets\n    let close: () -> Void\n\n    @EnvironmentObject private var store: CollectionStore\n    @StateObject private var reader = PDFReaderSession()\n\n    var body: some View {\n        let screen = reader.screen\n        VStack(spacing: 0) {\n            HStack {\n                Button {\n                    if reader.requestClose(screen.opening) { close() }\n                } label: {\n                    Label(\"书架\", systemImage: \"chevron.backward\").frame(minHeight: 44)\n                }.disabled(screen.busy || screen.scrolling).accessibilityIdentifier(\"owned-close\")\n                Spacer()\n                if let surface = screen.surface {\n                    Button(\"原版\") { reader.perform(.mode(false), from: surface.render) }\n                        .disabled(screen.busy || screen.scrolling || !surface.writable || !surface.anchor.reflow)\n                        .accessibilityIdentifier(\"pdf-fixed\")\n                    Button(\"重排\") { reader.perform(.mode(true), from: surface.render) }\n                        .disabled(screen.busy || screen.scrolling || !surface.writable || surface.lines.isEmpty || surface.flowing)\n                        .accessibilityIdentifier(\"pdf-reflow\")\n                }\n            }.buttonStyle(.bordered).padding(.horizontal, 12)\n            if let surface = screen.surface {\n                if let notice = screen.notice {\n                    Text(notice).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)\n                        .padding(8).accessibilityIdentifier(\"pdf-reading-status\")\n                }\n                if screen.busy {\n                    Button(\"取消核对\") { reader.cancelAction(from: surface.render) }\n                        .disabled(screen.cancellationRequested)\n                        .accessibilityIdentifier(\"pdf-cancel-verification\")\n                }\n                if let history = surface.history {\n                    HStack {\n                        if let page = history.primaryPage {\n                            Button(\"预览主记录页\") { reader.perform(.page(page), from: surface.render) }\n                                .disabled(page == surface.anchor.page)\n                                .accessibilityIdentifier(\"pdf-preview-primary\")\n                        }\n                        if let anchor = history.sidecar {\n                            Button(\"预览副记录页\") { reader.perform(.page(anchor.page), from: surface.render) }\n                                .disabled(anchor.page == surface.anchor.page)\n                                .accessibilityIdentifier(\"pdf-preview-sidecar\")\n                        }\n                    }.buttonStyle(.bordered).padding(.horizontal, 12)\n                }\n                Group {\n                    if surface.flowing {\n                        PDFReflow(lines: surface.lines, anchor: surface.anchor, render: surface.render,\n                                  begin: { reader.beginScroll($0) },\n                                  finished: { line, token in reader.finishScroll(line, from: token) },\n                                  discarded: { reader.discardScroll($0) })\n                            .id(surface.anchor.page)\n                    } else {\n                        PDFOriginal(pdf: surface.document, index: surface.anchor.page, render: surface.render,\n                                    changed: { page, token in reader.perform(.page(page), from: token) })\n                    }\n                }.allowsHitTesting(!screen.busy)\n                if surface.lines.isEmpty {\n                    Text(\"本页无可靠文字层，仅可查看原版，未进行 OCR。\")\n                        .font(.footnote).padding(6).accessibilityIdentifier(\"pdf-original-only\")\n                } else if surface.flowing {\n                    HStack {\n                        Text(\"仅重排文字，图表请看原版\").font(.footnote)\n                        Spacer()\n                        Text(\"\\(surface.anchor.points) 磅\")\n                            .font(.subheadline).monospacedDigit()\n                            .accessibilityIdentifier(\"pdf-size\")\n                        HStack(spacing: 0) {\n                            Button { reader.perform(.font(max(16, surface.anchor.points - 2)), from: surface.render) } label: {\n                                Image(systemName: \"minus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"减小字号\").accessibilityIdentifier(\"pdf-decrease\")\n                            .disabled(screen.busy || screen.scrolling || surface.anchor.points <= 16)\n                            Divider().frame(height: 20)\n                            Button { reader.perform(.font(min(34, surface.anchor.points + 2)), from: surface.render) } label: {\n                                Image(systemName: \"plus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"增大字号\").accessibilityIdentifier(\"pdf-increase\")\n                            .disabled(screen.busy || screen.scrolling || surface.anchor.points >= 34)\n                        }\n                        .buttonStyle(.plain)\n                        .background(.quaternary, in: Capsule())\n                    }.padding(.horizontal, 12)\n                }\n                HStack {\n                    Button(\"上一页\") { reader.perform(.page(surface.anchor.page - 1), from: surface.render) }\n                        .disabled(screen.busy || screen.scrolling || surface.anchor.page == 0).accessibilityIdentifier(\"pdf-back\")\n                    Spacer()\n                    Text(\"第 \\(surface.anchor.page + 1) / \\(surface.document.pageCount) 页\")\n                        .monospacedDigit().accessibilityIdentifier(\"pdf-page\")\n                    Spacer()\n                    Button(\"下一页\") { reader.perform(.page(surface.anchor.page + 1), from: surface.render) }\n                        .disabled(screen.busy || screen.scrolling || surface.anchor.page + 1 >= surface.document.pageCount)\n                        .accessibilityIdentifier(\"pdf-next\")\n                }.frame(minHeight: 48).padding(.horizontal, 20)\n            } else if let error = screen.error {\n                ContentUnavailableView(error, systemImage: \"doc.badge.ellipsis\")\n            } else {\n                Spacer()\n                ProgressView(\"正在校验原件\")\n                Spacer()\n            }\n        }\n        .padding(insets)\n        .background(Color(uiColor: .systemBackground))\n        .task(id: volume) { await reader.run(volume, store: store) }\n    }\n}\n"
+        }
+      ]
+    }
+  ],
+  "scopes": {
+    "history": {
+      "file": "store",
+      "first": "    // DORMANT read-only legacy/conflict projection.",
+      "last": "    private func pdfState("
+    },
+    "original": {
+      "file": "pdf",
+      "first": "@MainActor\nprivate struct PDFOriginal:",
+      "last": "// Restore an exact admitted stored line."
+    },
+    "reflow": {
+      "file": "pdf",
+      "first": "@MainActor\nprivate struct PDFReflow:",
+      "last": "@MainActor\nprivate final class PDFReaderSession:"
+    },
+    "session": {
+      "file": "pdf",
+      "first": "@MainActor\nprivate final class PDFReaderSession:",
+      "last": "@MainActor\nstruct PDFVolume:"
+    },
+    "run": {
+      "file": "pdf",
+      "first": "    func run(_ volume:",
+      "last": "    private func settle("
+    },
+    "settle": {
+      "file": "pdf",
+      "first": "    private func settle(",
+      "last": "    private func proposal("
+    },
+    "proposal": {
+      "file": "pdf",
+      "first": "    private func proposal(",
+      "last": "    // Do not close or change settings"
+    },
+    "gesture": {
+      "file": "pdf",
+      "first": "    func beginScroll(",
+      "last": "    func cancelAction("
+    },
+    "request": {
+      "file": "pdf",
+      "first": "    func perform(_ intent:",
+      "last": "\n}\n\n@MainActor\nstruct PDFVolume:"
+    },
+    "reverify": {
+      "file": "pdf",
+      "first": "    private static func reverify(",
+      "last": "    private func show("
+    },
+    "close": {
+      "file": "pdf",
+      "first": "    func requestClose(",
+      "last": "    private static func actualBlocks("
+    },
+    "historyUI": {
+      "file": "pdf",
+      "first": "    private func historicalNotice(",
+      "last": "    // Keep the SwiftUI task alive"
+    },
+    "ui": {
+      "file": "pdf",
+      "first": "@MainActor\nstruct PDFVolume:",
+      "last": null
+    },
+    "full": {
+      "file": "pdf",
+      "first": "import SwiftUI",
+      "last": null
+    }
+  },
+  "controls": [
+    [
+      "history",
+      "valid unbound opening",
+      "guard opening.pageCount == nil else",
+      1
+    ],
+    [
+      "history",
+      "strict actual primary snapshot",
+      "let record = try importedRecordAuthority.snapshot(opening.lifetime, count: verifiedPageCount, store: .standard)",
+      1
+    ],
+    [
+      "history",
+      "strict sidecar parser",
+      "let anchor = try raw.map { try strictPDFAnchor($0) }",
+      1
+    ],
+    [
+      "history",
+      "sidecar actual page-count validation",
+      "try validatePDFAnchor(anchor, count: verifiedPageCount, lineCount: nil)",
+      1
+    ],
+    [
+      "history",
+      "raw exact recheck",
+      "try pdfAnchorRaw(key) == raw",
+      1
+    ],
+    [
+      "history",
+      "primary exact version recheck",
+      "samePDFVersion(try importedRecordAuthority.snapshot(current.lifetime,",
+      1
+    ],
+    [
+      "history",
+      "sidecar generation check",
+      "current.sidecarMutation == opening.sidecarMutation",
+      1
+    ],
+    [
+      "history",
+      "primary-only separate",
+      "return PDFHistoricalReading(kind: .primaryOnly, primaryPage: record.record.page, sidecar: nil)",
+      1
+    ],
+    [
+      "history",
+      "sidecar-only separate",
+      "return PDFHistoricalReading(kind: .sidecarOnly, primaryPage: nil, sidecar: sidecar)",
+      1
+    ],
+    [
+      "history",
+      "explicit mismatch classification",
+      "case (.some(_), .some(let sidecar)) where sidecar.page != record.record.page:",
+      1
+    ],
+    [
+      "history",
+      "fresh incompatible reclassification refuses",
+      "throw PDFReadingFailure.staleTicket",
+      2
+    ],
+    [
+      "original",
+      "unique UIKit mount",
+      "private let mount = UUID()",
+      1
+    ],
+    [
+      "original",
+      "register exact actual view",
+      "name: .PDFViewPageChanged, object: view)",
+      2
+    ],
+    [
+      "original",
+      "dismantle exact coordinator",
+      "coordinator.detach(view)",
+      1
+    ],
+    [
+      "original",
+      "retire view before unregister",
+      "retired = true\n            NotificationCenter.default.removeObserver",
+      1
+    ],
+    [
+      "original",
+      "programmatic guard",
+      "synchronizing = true\n            defer { synchronizing = false }",
+      1
+    ],
+    [
+      "original",
+      "pending same render avoids bounce",
+      "guard self.render != render || document !== pdf else { return }",
+      1
+    ],
+    [
+      "original",
+      "thread gate",
+      "guard Thread.isMainThread else { return }",
+      1
+    ],
+    [
+      "original",
+      "actual mounted sender",
+      "let sender = notification.object as? PDFView, sender === view,",
+      1
+    ],
+    [
+      "original",
+      "actual current document and page",
+      "view.window != nil, let pdf = document, view.document === pdf,",
+      1
+    ],
+    [
+      "original",
+      "queued actual mount",
+      "self.mount == identity, self.view === view, view.window != nil,",
+      1
+    ],
+    [
+      "original",
+      "queued exact render/document",
+      "self.render == token, self.document === pdf, view.document === pdf,",
+      1
+    ],
+    [
+      "original",
+      "queued actual target still current",
+      "let current = view.currentPage, pdf.index(for: current) == target,",
+      1
+    ],
+    [
+      "original",
+      "queued no programmatic target",
+      "self.renderedPage != target else",
+      1
+    ],
+    [
+      "original",
+      "exact captured event token",
+      "self.changed?(target, token)",
+      1
+    ],
+    [
+      "reflow",
+      "restore admitted initial line",
+      "_position = State(initialValue: anchor.line)",
+      1
+    ],
+    [
+      "reflow",
+      "line binding local",
+      "scrollPosition(id: $position, anchor: .top)",
+      1
+    ],
+    [
+      "reflow",
+      "reset only current committed render",
+      "if position != anchor.line { position = anchor.line }",
+      1
+    ],
+    [
+      "reflow",
+      "interaction starts only actual phase",
+      "if phase == .interacting, interaction == nil",
+      1
+    ],
+    [
+      "reflow",
+      "settled phase",
+      "if phase == .idle",
+      1
+    ],
+    [
+      "reflow",
+      "gesture exact render",
+      "if let token, token == render",
+      1
+    ],
+    [
+      "reflow",
+      "actual nonnil line bounds",
+      "position.flatMap { lines.indices.contains($0) ? $0 : nil }",
+      1
+    ],
+    [
+      "reflow",
+      "discard unmounted gesture",
+      "if let interaction { discarded(interaction) }",
+      1
+    ],
+    [
+      "session",
+      "opaque owner state",
+      "private var ownerID: UUID",
+      1
+    ],
+    [
+      "session",
+      "consume exact lease",
+      "if let prior { ownerStore?.endPDFReading(prior) }",
+      1
+    ],
+    [
+      "session",
+      "retire only exact opening",
+      "guard opening == id else { return }",
+      1
+    ],
+    [
+      "session",
+      "actual PDFKit page guard",
+      "(0..<pdf.pageCount).contains(page), pdf.page(at: page) != nil",
+      1
+    ],
+    [
+      "session",
+      "actual original blocks",
+      "return VolumePDF.blocks(pdf, page: page)",
+      1
+    ],
+    [
+      "session",
+      "no optimistic committed view",
+      "ticket = state.ticket\n            show(id, pdf: pdf, anchor: state.anchor",
+      1
+    ],
+    [
+      "close",
+      "normal close gate",
+      "guard isCurrent(id), operation == nil, activeScroll == nil else { return false }",
+      1
+    ],
+    [
+      "close",
+      "retire without save",
+      "ownerClosed = true\n        retire(id)",
+      1
+    ],
+    [
+      "reverify",
+      "off-main original rehash",
+      "let bytes = try VolumePDF.read(url, id: digest)",
+      1
+    ],
+    [
+      "reverify",
+      "exact bytes compare",
+      "guard bytes == expectedBytes else { throw VolumePDF.Failure.changed }",
+      1
+    ],
+    [
+      "reverify",
+      "cancel propagates worker",
+      "onCancel: { work.cancel() })",
+      1
+    ],
+    [
+      "run",
+      "before source acquire",
+      "let token = try store.beginPDFReading(volume)",
+      1
+    ],
+    [
+      "run",
+      "read exact actual original",
+      "let data = try await Self.originalBytes(url, digest: digest)",
+      1
+    ],
+    [
+      "run",
+      "checked PDF document",
+      "let pdf = try VolumePDF.checked(data)",
+      1
+    ],
+    [
+      "run",
+      "bind actual checked count",
+      "let state = try store.bindPDFReading(token, verifiedPageCount: pdf.pageCount)",
+      1
+    ],
+    [
+      "run",
+      "restore actual line admission",
+      "if let line = anchor.line, !lines.indices.contains(line)",
+      1
+    ],
+    [
+      "run",
+      "invalid line explicit read-only",
+      "未清除行号或修改记录。",
+      1
+    ],
+    [
+      "run",
+      "actual first page typed select",
+      "let outcome = try store.selectPDFPage(token, expected: state.ticket,",
+      1
+    ],
+    [
+      "run",
+      "source exact bytes retained",
+      "Source(url: url, digest: digest, bytes: data, document: pdf)",
+      1
+    ],
+    [
+      "run",
+      "exact lifetime defer",
+      "defer { retire(id) }",
+      1
+    ],
+    [
+      "run",
+      "all three valid conflict classes",
+      "openHistory(id, store: store, lease: token, pdf: pdf)",
+      3
+    ],
+    [
+      "run",
+      "no repair on generic metadata failure",
+      "未恢复任何保存状态。仅预览已校验原版第一页",
+      1
+    ],
+    [
+      "historyUI",
+      "history inspector exact checked count",
+      "store.inspectPDFHistory(lease, verifiedPageCount: pdf.pageCount)",
+      1
+    ],
+    [
+      "historyUI",
+      "unknown recency explicit",
+      "无法判断哪一份更新。",
+      1
+    ],
+    [
+      "historyUI",
+      "sidecar exact metadata displayed",
+      "副记录第 \\(anchor.page + 1) 页",
+      1
+    ],
+    [
+      "historyUI",
+      "no stored line restored in preview",
+      "（预览不恢复该行）",
+      1
+    ],
+    [
+      "historyUI",
+      "known page preview not chronology",
+      "let page = history.primaryPage ?? history.sidecar?.page",
+      1
+    ],
+    [
+      "historyUI",
+      "preview releases writer",
+      "releaseWriter()\n        do {",
+      1
+    ],
+    [
+      "historyUI",
+      "local original only",
+      "Anchor(page: page, reflow: false, line: nil, points: 20)",
+      1
+    ],
+    [
+      "settle",
+      "typed commitment exact anchor",
+      "guard state.anchor == offered else",
+      1
+    ],
+    [
+      "settle",
+      "prewrite cancel distinct",
+      "case .cancelledBeforeWrite:",
+      1
+    ],
+    [
+      "settle",
+      "uncertain distinct",
+      "case .reconciliationRequired:",
+      1
+    ],
+    [
+      "proposal",
+      "actual page selection clears prior line",
+      "anchor.page = page\n            anchor.line = nil",
+      1
+    ],
+    [
+      "proposal",
+      "actual new block count",
+      "lines = try Self.actualBlocks(surface.document, page: page)",
+      1
+    ],
+    [
+      "proposal",
+      "mode only allowed real text",
+      "guard reflow != anchor.reflow, !reflow || !lines.isEmpty else",
+      1
+    ],
+    [
+      "proposal",
+      "font valid current flow",
+      "guard surface.flowing, points != anchor.points, (16...34).contains(points) else",
+      1
+    ],
+    [
+      "proposal",
+      "line valid current flow",
+      "guard surface.flowing, lines.indices.contains(line), line != anchor.line else",
+      1
+    ],
+    [
+      "gesture",
+      "actual active gesture gate",
+      "activeScroll == nil, let surface = screen.surface, surface.render == token,",
+      1
+    ],
+    [
+      "gesture",
+      "settled gesture exact token",
+      "guard activeScroll == token, render == token, let id = opening,",
+      1
+    ],
+    [
+      "gesture",
+      "only settled line action",
+      "perform(.line(line), from: token)",
+      1
+    ],
+    [
+      "gesture",
+      "discard exact gesture",
+      "guard activeScroll == token, render == token else",
+      1
+    ],
+    [
+      "request",
+      "stale render and active operation gate",
+      "render == token, let previous = screen.surface, previous.render == token",
+      1
+    ],
+    [
+      "request",
+      "read-only explicitly local browse",
+      "if !previous.writable {\n            guard case .page(let page) = intent,",
+      1
+    ],
+    [
+      "request",
+      "actual same bound PDFDocument",
+      "previous.document === bound.document else",
+      1
+    ],
+    [
+      "request",
+      "single pending plain latch",
+      "operation = request",
+      1
+    ],
+    [
+      "request",
+      "exact bytes reverify before every intent",
+      "try await Self.reverify(bound.url, digest: bound.digest, expectedBytes: bound.bytes)",
+      1
+    ],
+    [
+      "request",
+      "post-await opening, request, render, doc recheck",
+      "self.render == token, self.source?.document === bound.document",
+      1
+    ],
+    [
+      "request",
+      "branch typed page operation",
+      "result = try store.selectPDFPage(lease, expected: expected,",
+      1
+    ],
+    [
+      "request",
+      "branch typed setting operation",
+      "result = try store.savePDFPresentation(lease, expected: expected,",
+      1
+    ],
+    [
+      "request",
+      "actual line count each typed writer",
+      "anchor: proposed, lineCount: lines.count)",
+      2
+    ],
+    [
+      "request",
+      "no typed writer before prewrite cancel claim",
+      "if !enteredWriter, error is CancellationError",
+      1
+    ],
+    [
+      "request",
+      "settle only exact owner operation",
+      "guard self.isCurrent(id), self.operation == request else",
+      2
+    ],
+    [
+      "request",
+      "pending gate before observed publishing",
+      "action = job\n        var pending = screen",
+      1
+    ],
+    [
+      "ui",
+      "close identity qualified",
+      "if reader.requestClose(screen.opening) { close() }",
+      1
+    ],
+    [
+      "ui",
+      "pending cancel explicit",
+      "reader.cancelAction(from: surface.render)",
+      1
+    ],
+    [
+      "ui",
+      "preview primary control",
+      "reader.perform(.page(page), from: surface.render)",
+      1
+    ],
+    [
+      "ui",
+      "preview sidecar control",
+      "reader.perform(.page(anchor.page), from: surface.render)",
+      1
+    ],
+    [
+      "ui",
+      "original PDF mount exact token",
+      "PDFOriginal(pdf: surface.document, index: surface.anchor.page, render: surface.render,",
+      1
+    ],
+    [
+      "ui",
+      "real body reflow line routes",
+      "finished: { line, token in reader.finishScroll(line, from: token) }",
+      1
+    ],
+    [
+      "ui",
+      "actual source owner identity task",
+      ".task(id: volume) { await reader.run(volume, store: store) }",
+      1
+    ],
+    [
+      "ui",
+      "normal close blocked pending and scroll",
+      "}.disabled(screen.busy || screen.scrolling).accessibilityIdentifier(\"owned-close\")",
+      1
+    ]
+  ],
+  "forbidden": [
+    [
+      "history",
+      "UserDefaults.standard.set("
+    ],
+    [
+      "history",
+      "removeObject("
+    ],
+    [
+      "history",
+      "importedRecordAuthority.mutate("
+    ],
+    [
+      "history",
+      "pdfOpenings["
+    ],
+    [
+      "history",
+      "pdfState("
+    ],
+    [
+      "history",
+      "PDFAnchorTicket("
+    ],
+    [
+      "full",
+      "UserDefaults"
+    ],
+    [
+      "full",
+      "ReadingRecord.load("
+    ],
+    [
+      "full",
+      "record.save("
+    ],
+    [
+      "full",
+      "JSONDecoder"
+    ],
+    [
+      "full",
+      "JSONEncoder"
+    ],
+    [
+      "full",
+      ".onChange(of: anchor)"
+    ],
+    [
+      "full",
+      ".receive(on:"
+    ],
+    [
+      "full",
+      "min(max(0, anchor.page)"
+    ],
+    [
+      "close",
+      "savePDFPresentation("
+    ],
+    [
+      "close",
+      "selectPDFPage("
+    ],
+    [
+      "settle",
+      "Task.checkCancellation()"
+    ],
+    [
+      "historyUI",
+      "savePDFPresentation("
+    ],
+    [
+      "historyUI",
+      "selectPDFPage("
+    ],
+    [
+      "reflow",
+      ".onChange(of: position)"
+    ],
+    [
+      "reflow",
+      "UserDefaults"
+    ]
+  ],
+  "facts": [
+    [
+      "DuoReader/ShelfView.swift",
+      "PDFVolume(volume: volume, insets: insets)",
+      1
+    ],
+    [
+      "DuoReader/ShelfView.swift",
+      ".id(book.id)",
+      1
+    ],
+    [
+      "DuoReader/CollectionStore.swift",
+      "struct OwnedVolume: Identifiable, Codable, Hashable",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "func read(_ url: URL, id: String) throws -> Data",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "func blocks(_ pdf: PDFDocument, page index: Int) -> [String]",
+      1
+    ],
+    [
+      "DuoReader/PDFVolume.swift",
+      "guard pdf.allowsCopying",
+      1
+    ],
+    [
+      "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "flowing(3, 3, 22)",
+      2
+    ],
+    [
+      "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "flowing(2, 2, 26)",
+      2
+    ],
+    [
+      "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "original(3, 3)",
+      2
+    ],
+    [
+      "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "for size in [22, 24, 26]",
+      1
+    ],
+    [
+      "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "let only = reader.staticTexts[\"pdf-original-only\"]",
+      1
+    ],
+    [
+      "docs/testing/DUO_273_TEST_RUNBOOK.md",
+      "有效旧版单键记录不应被拒，缺失副记录也不证明写入中断",
+      1
+    ]
+  ],
+  "fullComposition": {
+    "input_sha": "ba679c0a2ac3eef6ef2fb1e738f1facaccd4cfd4",
+    "output_sha": "59215297dd285a3da50d1032af2f6e347947f4fb",
+    "text": "ci/owned-text-writer-wrapper-draft/recipe.json",
+    "text_sha": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "coord": "ci/e01-verified-atlas-note-coordinator-draft/recipe.json",
+    "coord_sha": "78b345d7e025bdb0010907d0427edf6016e392ad"
+  }
+}
