@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 接手检查点 · 2026-12-29 18:05（UTC+8）
+
+- 独立免费公开 CI [52492528736](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52492528736) attempt 1 / job 162393984836 在 17:51 排队取消，runner 0、零步骤，未运行 Swift。已复核独立 CI 无其他活跃同类任务并提交一次替补 [52497520449](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52497520449)，只改触发锚点，不改受保护 macOS 26 的同机校验或固定合成编译输入；不链接、不运行 App、不提供 iOS/Duo 验收。正式 Xcode 主机门槛和原片要求不变。
+- E02 星图回引文：真实按钮 → ReaderScreen 接收同一次跳转 → SpreadReader 实际决定匹配范围，在已有笔记高亮覆盖前核验。测试限定预置原句，用一次性点按序号关联版次/页码/精确 UTF-8 与实际匹配范围；只输出固定结果，不输出原文或指纹。错版本、同页错句、同形不同字节分别拒收。仅源码复核，未启用。
+- PDF 双书隔离：A 第 2 页确认原版渲染器已挂载后、点第 3 页前另设稳定标记，原片里需独立看到 A 第 2 页的扫描图案，不能只认容器或模式标签。没有落在区间内的稳定画面就记未证实，勿改旧回执。7 项隔离合成判定对照通过；没运行 PDFKit 或模拟器。
+- [P0 外屏字号及展开取证草案](ci/p0-page2-font-unfold-draft/RECORDER_REVIEW.md)和[顺序校验](ci/p0-page2-font-unfold-draft/ORDER_REVIEW.js)：21 个合成对照已跑，先外屏完整记录调字号并结束，再验证闭合状态的内屏录制就绪，随后才发真实 hinge；顺序分段不是跨屏同步或过渡连续性证据。18:00 独立简报没有新增结果。下一轮先读[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)。
+
 ## 接手检查点 · 2026-12-29 15:05（UTC+8）
 
 - 先读[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)和[验收矩阵](docs/testing/DUO_273_READINESS_MATRIX.md)。14:10 条目里的待测状态后来已部分更新：听书翻页确认 [25 项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799)、星图分组冲突 [语义夹具](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160)实际 Swift 已通过。仅隔离 Foundation，不是 App 持久化、用户点按、连续播放或首声。
