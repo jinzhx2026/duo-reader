@@ -1,5 +1,10 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 已复核：星图分组冲突 · 2026-12-29 14:58（UTC+8）
+
+- [独立 CI 52468622160](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160) attempt 1 / job 162314629107，CI `8b42abf7311c90d97d5304361e7f5c5062b8791b` 。实际 Ubuntu x86_64 Swift 6.4.3，两个固定 Foundation 输入，14:58:16 编译、夹具通过，14:58:17 完成。区分已损坏／重复的合法 JSON 分组记录与合法记录上的新增冲突；同一出处的不同段落不误报。仅内存中的原逻辑切片，没有运行真实存储、解除分组写入或星图界面。
+- EPUB 第 8 段冷重开的[宿主回执草案](../../ci/epub8-cold-alternate-draft/RECEIPT_REVIEW.md)与暖重开原片合同分开；包含六阶段及十种拒收情形，未启用或实跑。
+
 ## 已复核：听书翻页确认 · 2026-12-29 14:36（UTC+8）
 
 - [独立 CI 52465680799](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799) attempt 1 / job 162304972385，CI `033c9374b87297952313a37d8974bd4a5fd6c4d3`。实际 Ubuntu x86_64 官方 Swift 6.4.3：15 个固定公开输入，独立编译 3 个 Foundation 文件；25 项在 14:36:55 通过，作业 14:36:56 完成。
