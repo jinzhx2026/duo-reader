@@ -1,0 +1,75 @@
+{
+  "base": "345eb9fe96e4e86c27230a0d353cad769f77cd56",
+  "path": "DuoReader/StarAtlas.swift",
+  "pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e05-current-verified-scope-draft/manifest.json": "adcaa096295f960adf41f1c7034dddbfaa34ba5b",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732"
+  },
+  "manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "scopeManifest": "ci/e05-current-verified-scope-draft/manifest.json",
+  "follow": [
+    "ci/e07-final-strict-rebind-draft/recipe.json",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json"
+  ],
+  "scope": "ci/e05-scope-caption-draft/scope-caption.patch",
+  "before": "        let prior = verifiedEverResolved ? currentFocus : nil\n        verifiedSnapshot = checked\n        refresh(all: whole, term: prior?.topic, address: prior?.address)\n        if let prior { restore(prior) }\n",
+  "after": "        let prior = verifiedEverResolved ? currentFocus : nil\n        // A failed exact restore is a distinct state from an initial/default\n        // selection. Do not silently choose a different source on a later load.\n        let keepUnavailable = verifiedEverResolved && selection == -1\n        verifiedSnapshot = checked\n        refresh(all: whole, term: prior?.topic, address: prior?.address)\n        if let prior { restore(prior) }\n        else if keepUnavailable { selection = -1; offset = 0 }\n",
+  "input": "49499c4492e36252eae343c9a026fb5c2e4eed1f",
+  "output": "fca0004ea233873e2e68edda3aaa9071c8ae6b0f",
+  "controls": [
+    [
+      "        guard !Task.isCancelled, verifiedLoadID == loadID,",
+      1
+    ],
+    [
+      "verifiedReadRequest == request, citationStore.revision == request.revision",
+      1
+    ],
+    [
+      "let prior = verifiedEverResolved ? currentFocus : nil",
+      1
+    ],
+    [
+      "        let index = new.topics.firstIndex { $0.name == term } ?? 0",
+      1
+    ],
+    [
+      "guard graph.topics.indices.contains(selection) else { return nil }",
+      1
+    ],
+    [
+      "guard let index = graph.topics.firstIndex(where: { $0.name == focus.topic }),",
+      1
+    ],
+    [
+      "let source = graph.topics[index].sources.firstIndex(where: { $0.address == focus.address }) else {",
+      1
+    ],
+    [
+      "            selection = -1\n            offset = 0\n            return",
+      1
+    ],
+    [
+      "        selection = index\n        offset = source",
+      1
+    ],
+    [
+      "        graph.focus(on: name)\n        selection = 0\n        offset = 0",
+      1
+    ],
+    [
+      "                            selection = i",
+      1
+    ]
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "base": "345eb9fe96e4e86c27230a0d353cad769f77cd56",
+  "scope": "dormant actual source-only; no runner or product activation",
+  "pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/local-model-consent-draft/local-model-consent.patch": "511be169fc587a27be0511e9b9a3e1bea638af8b",
+    "ci/c-preview-lifecycle-draft/preview-route-loss.patch": "cae40aa67bd57c94131a95d794dea0c05b8c2d00",
+    "ci/a06-owned-appearance-draft/owned-appearance.patch": "3abd5b84c3b622d89ada9334ed896a7e0179b76c",
+    "ci/a07-current-preview-rebind-draft/recipe.json": "17a99b75dd2004165f741e3bb21befd48848eb5f",
+    "ci/a09-composed-current-draft/manifest.json": "f0c30c35bb7eb1e9af1db12f64cc74b65887f2ab"
+  },
+  "files": [
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "input_sha": "65e168f509e26b180ebef6653d0bc78685ad0e16",
+      "output_sha": "ab5f8621a9b7df6476b93b78f6b737677c618dbf",
+      "stageHashes": [
+        "4a559f3ad61b9ef60194ccfad82df1fe691056e8",
+        "3ef71c074576d2f2f77bd797e0be5dd689341a38",
+        "1cf641f515b5698ef2876349e1fd7368326d90fc",
+        "ba51f3c789d59089688ab236f06183883b528a3c",
+        "e76c72f39edecb724c665ab3375f39f4f9b74c41",
+        "e71b6d8e798437b68a6fdb8b482cea6599862340",
+        "abbbf71a9e2abf3c98b526e8e1057a77a558d39f",
+        "b63f9d9bb6cf34bb697a3be5e0cd7c5710e35452",
+        "f34938a4868ed20718aa3102f16affd823c4ce7a",
+        "63c2a30b4a7c257c26c4ef25d1942ccef50f1e33",
+        "6902946eaf3e5a863c5b4b286c8a8fb44a182bfb",
+        "6e7b22c515b3ad3387c965d28094798f66d1ed19",
+        "ab5f8621a9b7df6476b93b78f6b737677c618dbf"
+      ],
+      "edits": [
+        {
+          "before": "    @Environment(\\.scenePhase) private var readerScene\n    // Default .title3 is 20pt at Large, scaled with the paragraph font.\n    @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20\n    @State private var readingBounds = CGRect.zero\n    @State private var rowBounds: [Int: CGRect] = [:]\n    @State private var requestedParagraph: Int?\n    @State private var isStill = true\n\n    private var readingAnchor: Int? {\n        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)\n    }\n    private struct Dwell: Equatable {\n        let index: Int\n",
+          "after": "    @Environment(\\.scenePhase) private var readerScene\n    // Default .title3 is 20pt at Large, scaled with the paragraph font.\n    @ScaledMetric(relativeTo: .title3) private var paragraphEm: CGFloat = 20\n    @ScaledMetric(relativeTo: .title) private var headingEm: CGFloat = 28\n    @AppStorage(\"desk.points\") private var deskPoints = 20\n    @AppStorage(\"desk.stock\") private var deskPaper = PaperTone.white\n    @AppStorage(\"desk.dim\") private var deskDim = 0.0\n    private var appearance: OwnedReadingAppearance { .init(points: deskPoints, dim: deskDim) }\n    @State private var showReadingSettings = false\n    private struct SettingsAnchor {\n        let id = UUID()\n        let page: Int\n        let lease: CollectionStore.TextReadingLease\n        let progress: CollectionStore.TextProgressTicket\n    }\n    @State private var settingsAnchor: SettingsAnchor?\n    @State private var readingBounds = CGRect.zero\n    @State private var rowBounds: [Int: CGRect] = [:]\n    @State private var requestedParagraph: Int?\n    @State private var isStill = true\n\n    private var readingAnchor: Int? {\n        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: appearance.scaled(paragraphEm))\n    }\n    private struct Dwell: Equatable {\n        let index: Int\n"
+        },
+        {
+          "before": "                  isStill, closing || noteHost.blocksReader || lamp != nil,\n",
+          "after": "                  isStill, closing || noteHost.blocksReader || lamp != nil || showReadingSettings || settingsAnchor != nil,\n"
+        },
+        {
+          "before": "        guard !closing, readingLease == lease else { return }\n        if noteHost.blocksReader",
+          "after": "        guard !closing, readingLease == lease, !showReadingSettings, settingsAnchor == nil else { return }\n        if noteHost.blocksReader"
+        },
+        {
+          "before": "    @State private var visibleTools = false\n    var body: some View {\n        let renderedLease = readingLease",
+          "after": "    @State private var visibleTools = false\n    private func openReadingSettings(lease: CollectionStore.TextReadingLease?, expected: CollectionStore.TextProgressTicket?) {\n        guard let lease, let expected, readingLease == lease, readingProgress == expected,\n              !closing, !failed, historical == nil, lamp == nil, lampOpening == nil,\n              !noteHost.blocksReader, !showReadingSettings, settingsAnchor == nil,\n              let anchor = readingAnchor, reading.page == anchor, paragraphs.indices.contains(anchor) else { return }\n        settingsAnchor = SettingsAnchor(page: anchor, lease: lease, progress: expected)\n        // The current authoritative paragraph remains the preferred visible anchor while reflowing.\n        requestedParagraph = anchor\n        showReadingSettings = true\n    }\n    private func finishReadingSettings(_ id: UUID) {\n        guard let anchor = settingsAnchor, anchor.id == id else { return }\n        if readingLease == anchor.lease, readingProgress == anchor.progress, readerScene == .active,\n           !failed, !closing, historical == nil, !noteHost.blocksReader, lamp == nil,\n           reading.page == anchor.page, paragraphs.indices.contains(anchor.page) {\n            requestedParagraph = anchor.page\n            position = anchor.page\n        }\n        showReadingSettings = false\n        settingsAnchor = nil\n        visibleTools = false\n    }\n    var body: some View {\n        let renderedLease = readingLease"
+        },
+        {
+          "before": "        ZStack(alignment: .bottom) {\n            BookPaper(tone: .white).ignoresSafeArea()\n            Group {\n                if failed {\n                    ContentUnavailableView(storageFailure",
+          "after": "        ZStack(alignment: .bottom) {\n            BookPaper(tone: deskPaper).ignoresSafeArea()\n            Group {\n                if failed {\n                    ContentUnavailableView(storageFailure"
+        },
+        {
+          "before": "                            ForEach(paragraphs.indices, id: \\.self) { i in\n                                let heading = snapshot?.wordHeadings[i]\n                                Text(paragraphs[i])\n                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,\n                                                  weight: heading == nil ? .regular : .bold))\n                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)\n                                    .lineSpacing(6)\n                                    .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))\n",
+          "after": "                            ForEach(paragraphs.indices, id: \\.self) { i in\n                                let heading = snapshot?.wordHeadings[i]\n                                Text(paragraphs[i])\n                                    .font(.system(size: appearance.scaled(heading == 1 ? headingEm : paragraphEm),\n                                                  weight: heading == nil ? .regular : .bold, design: .serif))\n                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)\n                                    .lineSpacing(6)\n                                    .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))\n"
+        },
+        {
+          "before": "                                              !closing, !failed, lamp == nil,\n                                              paragraphs.indices.contains(i)",
+          "after": "                                              !closing, !failed, lamp == nil, !showReadingSettings, settingsAnchor == nil,\n                                              paragraphs.indices.contains(i)"
+        },
+        {
+          "before": "                    .scrollDisabled(noteHost.blocksReader)\n                    .onGeometryChange",
+          "after": "                    .scrollDisabled(noteHost.blocksReader || showReadingSettings || settingsAnchor != nil)\n                    .onGeometryChange"
+        },
+        {
+          "before": "                        if phase == .interacting { requestedParagraph = nil }\n                    }\n                    .onChange(of: readingAnchor) {\n                        if let i = readingAnchor, !closing, lamp == nil, !noteHost.blocksReader {",
+          "after": "                        if phase == .interacting && !showReadingSettings && settingsAnchor == nil { requestedParagraph = nil }\n                    }\n                    .onChange(of: readingAnchor) {\n                        if let i = readingAnchor, readerScene == .active, !closing, lamp == nil, !noteHost.blocksReader,\n                           !showReadingSettings, settingsAnchor == nil {"
+        },
+        {
+          "before": "                                      lampOpening == nil, !noteHost.blocksReader else { return }\n                                let i = requestedParagraph",
+          "after": "                                      lampOpening == nil, !noteHost.blocksReader,\n                                      !showReadingSettings, settingsAnchor == nil else { return }\n                                let i = requestedParagraph"
+        },
+        {
+          "before": "                            .accessibilityIdentifier(\"listen-now\").disabled(paragraphs.isEmpty)\n                        }\n                        if let source = volume.source {",
+          "after": "                            .accessibilityIdentifier(\"listen-now\").disabled(paragraphs.isEmpty)\n                            Button { openReadingSettings(lease: renderedLease, expected: renderedProgress) } label: {\n                                PaperCommand(icon: \"person.text.rectangle\", title: \"设置\")\n                            }\n                            .accessibilityLabel(\"阅读设置\").accessibilityIdentifier(\"owned-reading-appearance\")\n                            .accessibilityValue(\"\\(appearance.points) 磅 · \\(deskPaper.rawValue) · \\(appearance.brightnessPercent)%\")\n                            .disabled(readingAnchor != reading.page || readingLease == nil || readingProgress == nil || noteHost.blocksReader)\n                        }\n                        if let source = volume.source {"
+        },
+        {
+          "before": "        .persistentSystemOverlays(.hidden)\n        .allowsHitTesting(!closing && lamp == nil)\n        .overlay {\n            if let lamp, let renderedLamp {",
+          "after": "        .persistentSystemOverlays(.hidden)\n        .allowsHitTesting(!closing && lamp == nil)\n        .overlay(Color.black.opacity(appearance.dim).allowsHitTesting(false).accessibilityHidden(true))\n        .overlay {\n            if let lamp, let renderedLamp {"
+        },
+        {
+          "before": "        .sheet(item: Binding(get: { noteHost.active }, set: { value in",
+          "after": "        .sheet(isPresented: $showReadingSettings) {\n            if let presented = settingsAnchor {\n                ReaderServiceDesk(start: .page, readingScope: .ownedText)\n                    .id(presented.id)\n                    .onDisappear { finishReadingSettings(presented.id) }\n            }\n        }\n        .sheet(item: Binding(get: { noteHost.active }, set: { value in"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/LampSettings.swift",
+      "input_sha": "e28b58f122b8d7e559c29792cbc664a6ed2881e3",
+      "output_sha": "9fe19de143416e550abfc289c3da2fc0bc06880f",
+      "stageHashes": [
+        "a07fd56023bd704cfa8e528f22a334567efe9889",
+        "ac93f4bd93919d257b8ec5cbf00ee876c6e72a6b",
+        "9fe19de143416e550abfc289c3da2fc0bc06880f"
+      ],
+      "edits": [
+        {
+          "before": "    var returnToBook: (() -> Void)? = nil\n    private let currentMode: Binding<Bool>?\n    private let existingPoints: Int?\n    @AppStorage(\"desk.points\") private var points = 20\n    @AppStorage(\"desk.flowPoints\") private var flowPoints = 0\n    @AppStorage(\"desk.stock\") private var stock = PaperTone.white\n",
+          "after": "    var returnToBook: (() -> Void)? = nil\n    private let currentMode: Binding<Bool>?\n    private let existingPoints: Int?\n    private let readingScope: ReaderAppearanceScope\n    @AppStorage(\"desk.points\") private var points = 20\n    @AppStorage(\"desk.flowPoints\") private var flowPoints = 0\n    @AppStorage(\"desk.stock\") private var stock = PaperTone.white\n"
+        },
+        {
+          "before": "    private let brass = Color(red: 0.94, green: 0.79, blue: 0.51)\n    private let vellum = Color(red: 0.973, green: 0.95, blue: 0.878)\n\n    init(start: Drawer, voice: LampVoice? = nil, returnToBook: (() -> Void)? = nil, currentMode: Binding<Bool>? = nil, existingPoints: Int? = nil) {\n        self.existingPoints = existingPoints\n        initial = start\n        self.returnToBook = returnToBook\n        self.currentMode = currentMode\n",
+          "after": "    private let brass = Color(red: 0.94, green: 0.79, blue: 0.51)\n    private let vellum = Color(red: 0.973, green: 0.95, blue: 0.878)\n\n    init(start: Drawer, voice: LampVoice? = nil, returnToBook: (() -> Void)? = nil, currentMode: Binding<Bool>? = nil,\n         existingPoints: Int? = nil, readingScope: ReaderAppearanceScope = .full) {\n        self.existingPoints = existingPoints\n        self.readingScope = readingScope\n        initial = start\n        self.returnToBook = returnToBook\n        self.currentMode = currentMode\n"
+        },
+        {
+          "before": "                        .accessibilityLabel(\"亮度\")\n                }\n            }\n            Section(\"排版\") {\n                if let currentMode { deskSwitch(\"本书连续排版\", currentMode, \"desk-current-flow\") }\n                deskSwitch(\"新书默认连续排版\", $newFlow, \"desk-default-flow\")\n                Stepper(\"连续排版字号  \\(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅\",\n                        value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },\n                                       set: { flowPoints = $0 }), in: 16...28, step: 2)\n            }\n            Button(\"恢复阅读默认值\") { points = 20; stock = .white; dim = 0; newFlow = false; flowPoints = 20 }\n        }\n        .scrollContentBackground(.hidden)\n    }\n",
+          "after": "                        .accessibilityLabel(\"亮度\")\n                }\n            }\n            if readingScope.allowsLayout {\n                Section(\"排版\") {\n                    if let currentMode { deskSwitch(\"本书连续排版\", currentMode, \"desk-current-flow\") }\n                    deskSwitch(\"新书默认连续排版\", $newFlow, \"desk-default-flow\")\n                    Stepper(\"连续排版字号  \\(flowPoints == 0 ? (existingPoints ?? points) : flowPoints) 磅\",\n                            value: Binding(get: { flowPoints == 0 ? (existingPoints ?? points) : flowPoints },\n                                           set: { flowPoints = $0 }), in: 16...28, step: 2)\n                }\n            }\n            Button(\"恢复阅读默认值\") {\n                points = 20; stock = .white; dim = 0\n                if readingScope.allowsLayout { newFlow = false; flowPoints = 20 }\n            }\n        }\n        .scrollContentBackground(.hidden)\n    }\n"
+        }
+      ]
+    }
+  ],
+  "helper": {
+    "donor": "ci/a06-owned-appearance-draft/owned-appearance.patch",
+    "target": "DuoReader/OwnedReadingAppearance.swift",
+    "sha": "54bb85dc74dabfefb60a7ecdb58dc1fc25b24a05"
+  }
+}

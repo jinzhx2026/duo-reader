@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 15:36（UTC+8）
+
+[当前验收矩阵](DUO_273_READINESS_MATRIX.md)：真实源码新增两个独立最窄休眠修正：[A06 导入阅读普通外观](../../ci/a06-typed-appearance-current-draft/README.md) V3，14 精确输入、13+3正反、旧 helper、实际设置 UUID/权威页 guard 与保留写入/笔记/听书；[F05 失焦连续刷新](../../ci/f05-verified-reload-unavailable-draft/README.md)，11 输入、77编辑正反及8抽象分支，不静默转到另一来源。根两组独立 Python 实际通过，拒绝篡改源/已有 helper（A06）；不启用App。其他两线 A07/A09 与E02 14个实际 selector 稳定、F05/E02 Atlas 14个 selector 稳定，当前笔记候选正反无需重复；A06 与旧 E06 诊断第三锚明确冲突，需另审真实布局。保持 15:00 两项真实 Swift 结果，不重跑。无新增合格 Mac 或原生、Duo 优先、归档二阶段暂停。并发 owner 新增独立 EPUB receipt object 源草案，仅保留，未运行或修改。
+
 ## 更新 · 2026-12-29 15:04（UTC+8）
 
 [当前验收矩阵](DUO_273_READINESS_MATRIX.md)：[52465680799](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799) C 当前听书 ACK 25项与 [52468622160](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160) F04 组决策语义，真实独立 Swift 6.4.3 Linux 均成功。保留父级确认/实际音频、真实成组记录和 UI 验收，不重复已通过夹具。A07 当前五 hunk+旧 helper 精确重绑 V2 与 A09 现有三修改全排列独立 Python 复验，两个休眠组合无新功能、无产品启用。EPUB 缺旧 signal 与新独立证据接口，记录待验，不修改信号/接收。无合格新 Mac 或新增原生，Duo 优先，归档第二阶段暂停。

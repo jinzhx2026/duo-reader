@@ -4,6 +4,8 @@
 
 **15:00 更新（UTC+8）**：独立 C25、F04 真实 Swift 通过，新增于下表。基线 `8a89af93173d3d6faf517511e64e05b051a46424`，前序仅文档变化，包括 EPUB 独立冷启证据说明；两库无在途或排队，Duo 原生仍独立待验。
 
+**15:30 补充（UTC+8）**：当前已通过 C25/F04 及之前实际 Swift 保持；无新增合格 Mac、无正在执行或排队的 Actions。独立排查发现 F05 第二次自动刷新会丢失不可用焦点状态、A06 普通导入阅读的外观源遗漏，源修正与真实验收分开。
+
 ## 1. 证据分级
 
 - **源准备**：精确当前候选、正反变换、源哈希和合成 Python/JS 守门。候选存放于 `ci/*-draft`，不等于已编进正式 App。
@@ -41,8 +43,9 @@
 | EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先核暖归架首完整句和原速片；另证实同一模拟器启动周期内 App 正常退出、以新 PID 启动，核对同一二进制、容器、原件和 index7。核对「最近阅读」标题后，从真实馆藏入口点开，全程无重导入或补滚；恢复标记必须来自新 PID，不得沿用旧标记。暖、冷原片分别核对首个完整可读句；字号另测。既有冷测试仍继承旧 signal 等待 ACK 文件存在，不具备新文档逐请求身份、单调发送或 ACK 内容校验；其标准未实现，不能宣称当前通过 |
 | E02/A08/B12 | [实际 Canvas→星图回原文](../../ci/e02-canvas-atlas-return-review-draft/README.md)，[样书保存准入](../../ci/a08-curated-source-current-rebind-draft/) | 保留 1pt 实际双击、同次笔记和字号/冷重开；先移到不同页再星图实际滚动到唯一来源，核完整原文/正确页；真实中文 IME 另验，无坐标替代 |
 | F03 全 worker | [原件只读](../../ci/f03-explicit-original-scan-draft/) 和 [原文边界/sticky](../../ci/f03-original-boundary-sticky-draft/) | 真实原件读取、字节合法可跳转、部分匹配/未完成不报零、取消换代、显式退出前不回索引；独立观察 SQLite/持有者/写入事件而非单凭摘要 |
-| E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出 |
-| F05 跨书主题 | [受控词表测试](../../ci/f05-controlled-topic-fixture-draft/) 和既有灯塔/河道实际 Files 方案 | 两本不同真实原件、已核整段/独立访问、唯一书身份和返回页/句，旧私人笔记不作引文；新合成源不能替代真实 Files |
+| A06 导入阅读外观 | [当前 typed 设置源重绑 V3](../../ci/a06-typed-appearance-current-draft/README.md)（旧全白/普通设置缺失，13+3精确修改，可逆、复用原 helper；真实 Python） | 正常阅读仅纸色/字号/亮度，真实同页打开与 scoped reset，普通全书布局及听书设置不串；两册不同原件/读取锚点、新 PID、动态字号及实际光学，旧 sheet callback 与新会话身份分开。未启用 |
+| E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出；A06 V3 同档源码改变真实滚动守门，旧 E06 三锚点现为 1/1/0，且旧 forbidden appearance/settings 现实际存在，不能直接组合，独立真实布局诊断需重绑 |
+| F05 跨书主题 | [受控词表测试](../../ci/f05-controlled-topic-fixture-draft/) 和既有灯塔/河道实际 Files 方案 | 两本不同真实原件、已核整段/独立访问、唯一书身份和返回页/句，旧私人笔记不作引文；新合成源不能替代真实 Files。当前新增[失焦后连续刷新](../../ci/f05-verified-reload-unavailable-draft/README.md)精确单 hunk，失效焦点后保持不可用而非静默选择另一来源；初始与显式选择、有效精确恢复原样。实际 Swift/原件/UI 尚未执行 |
 | 文件接入 | [系统真实根](../../ci/share-matrix-root-readiness-draft/) 、[有序 save-root](../../ci/share-matrix-ready-receipt-draft/) 、[恰一 item/附件](../../ci/share-route-item-shape-draft/) | Share 和 OS Open 各自独立路线，真实系统可点根/文件、中途取消、精确 UTI 与原件字节、无重复导入、新进程真正重开。当前三格式为首冷端正例；二次冷保存、重复导入、取消/错型/多项拒绝另验，不能沿用 TXT 已有 persistence/span。旧 matrix runner 的 POST 仍锁原四路径，不能直接用于当前 typed + 单附件组合；须先审查精确当前依赖，保留旧 gate。产品显式已知后缀优先的合同与诊断 strict UTI 拒绝不是同一件事 |
 | D01/A05 最近书籍、返回书架 | [现有宽度与叠屏恢复候选](../../ci/d01-a05-library-integration-draft/README.md)可两序精确合并（当前 Library 后像 `cdac9735` → `76398c54`），无新增确定缺陷 | 普通机正常 Files 导入一册但先不打开，首/二层空历史四样书；真实依次开 4 样书+导入书，1–4 不补位、第五挤出、重复置顶、各 44pt 命中与无重叠，实际五键与新 PID 冷启；不调用旧测试的归档/恢复路径。随后 Duo 实际折展/换边/叠屏返回 |
 | 书架及阅读权威 | [整合冻结](../../ci/e01-final-available-dependency-draft/)，[阅读写入](../../ci/owned-text-writer-wrapper-draft/)，[只读旧记录](../../ci/owned-text-historical-preview-draft/) | 完整组合精确来源/依赖复核，正常健康恢复与合法旧冲突只读分离；读写票据、旧回调不写、真实原件和新 PID、PDF 主/侧车分别测 |
@@ -58,6 +61,13 @@
 - A07：13 exact pins，现有前序3阶段、旧五 hunk 正反及完整逆向，旧 helper 保留。V2 原样输出 `c201fd8e`；根独立 Python 找到并修复校验器缺少实际 `@ViewBuilder` 区段锚，并实测五完整区段 byte-equal、拒现有 helper/篡改源。旧实际 pure display 与 compile 不重复，不计当前 UI。
 - A09：6 exact pins，现有三个修改的 6 全排列，3 合法完整逆向、3 在同一确切 caption 锚拒收；连续布局两实际 hunk 独立逆向及 donor helper 精确。根实际 Python 两次复验、拒现有 helper/篡改源，未执行原生或布局测量。
 - EPUB 文档审计与源码一致：冷后比对不可变暖 app/scroll frame、不会把同一次动态对象查询当旧值，ink frame 跨进程不推定相同。旧 signal 缺逐请求身份与单调发送/ACK 内容守门，新要求未实现，保留待验，不动实际信号或接收。
+
+### 15:30 独立源交叉核验
+
+- A07/A09 当前组合与旧 E02 测试的 ReaderScreen、SpreadReader、ContinuousReader 三影响源中 14 个实际入口/页码/原版 source selector 出现数完全一致（19 个冻结公开源，真实 Python）。旧整包哈希仍需将新组合另行明确绑定；不推断真实几何或录屏，不重复旧测试。
+- A06 当前 typed 导入阅读器缺原有 appearance 入场（全白、只有系统动态字号）。V3 13+3 精确源码修改、14 pins、旧 helper 与四完整权威/笔记/听书区段原字节保持。源只新增 scoped 道具、当前 lease/progress/page UI 会话和 UUID 挂载回调身份，不加入新的持久化写入。根 Python 实际通过且拒旧 helper/篡改；E06旧诊断第三锚点冲突，不直接叠。实际 UI、冷启同页、设置持久化、光学独立。
+- F05 当前一次新的精确源修改只保留 verified reload 的既有 -1 不可用状态。11 pins、77 次原有/新增编辑正反与完整逆向、8抽象条件，根实际 Python；篡改源拒绝，另14个 E02 Atlas selector 出现数前后相同。实际正常进入、显式选择另一有效来源、真实原件失效与再次刷新仍待。
+- 当前独立笔记组实际精确复重建（CollectionStore4694569c、ReadingRecordde6001158、PersonalShelf65e168f5、ReadingNote9cb9e416、ReaderScreen16d44ce2、VerifiedAtlasNoteEditorfcc7cebb），现有 42/31 抽象控制保持，未发现新确定缺陷，不重复造候选。真实两句两主题旧私人笔记编辑不改变原有出处字节/元数据，显式删除只删该笔记、不同 PID、取消前后提交以及旧回调不关闭新编辑器另测。
 
 ## 4. 合格原生环境出现后的优先链（不是执行授权或派发）
 
