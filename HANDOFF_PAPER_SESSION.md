@@ -12,3 +12,7 @@ fc3feb121cc97ec425d437fa25ca6dc3597f0c7f / 52401892421 三次 162092164182、162
 ## 2026-12-29 22:47 UTC+8 新获机信号后的独立实验
 独立 52534785381 / 52537455425 为不同机器的 OS 与 CLT 元数据，未证本机准入。正式 GROUP_WRITE_HOLD / SWIFTC SYMLINK_HOLD 不变。对照 ec0e9da 手册；两仓核对无在途任务。a469974a40948c52acc70960372c304e76162bf2 只改隔离工作流，同机启动后增加限时只读 simctl io help 与 enumerate，原生铰链控制前的枚举不证明闭合或录制就绪。保留 stock 测试和五阶段、唯一用例及原片要求。
 [52542248162 / 162562768124](https://github.com/jinzhx2026/duo-reader/actions/runs/52542248162/job/162562768124) attempt 1，14:32:46–14:47:48 UTC，run failure、job cancelled、runner_id=0、steps=[]。本机未分配，未执行任何环境检查、显示观测、测试或录屏，不能归因产品。按单次约束停止，不补排。需新的有效机器条件再续同机 27.3 24C64 testShelfNaturalOpen。独立落页、纸厚、双屏同句与字号仍未验，分段不作连续证据，归档第二阶段暂停。
+
+## 2026-12-29 23:46 UTC+8 独立 CLT 信号后的单次实验
+两仓核查无在途。正式交接 d5b0599 中 52548378057 仅 Apple CLT 前端生成 SIL，52548551999 仅 Linux 标记解析。eb8c581943eba3b74ddf2a69ef566efba27b16a2 仅改隔离工作流，辅助映射增加逐区块编号、尺寸、重复/歧义检查与八个合成对照，枚举不判录制就绪。冻结产品、stock XCTest 与原片检查不变。
+[52553091040 / 162600282509](https://github.com/jinzhx2026/duo-reader/actions/runs/52553091040/job/162600282509) attempt 1，15:31:03–15:46:05 UTC，run failure，job cancelled，runner_id=0，steps=[]。未分配机器，无环境、映射、UI、xcresult 或视频证据。未补排。停止仅基于短时 CLT 或 OS 作业获机重复触发；等直接 Xcode/iOS 新实证或合格新环境后再核同机 27.3 24C64、唯一 naturalOpen、五阶段与原片。落页、纸厚及双屏同句均未验。正式保护不变，归档第二阶段暂停。
