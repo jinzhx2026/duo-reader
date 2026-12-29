@@ -1,5 +1,16 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 10:41 CST · 合法历史阅读、严格星图读取、直接编辑及整合审计（未启用）
+
+冻结 61747d4 公开源码；此后 ef61007 仅独立测试文档增补，根核对全部110个不同上下文 pin 未变。四路独立工作：
+
+- `ci/owned-text-historical-preview-draft/`：实际 TXT/EPUB/DOCX reader 的严格 bind 已区分可写一致状态与有效旧单键/位置冲突/缺旧计数。历史仅显示已核验原件的真实段落、独立明确跳转和已有私人笔记文字/重点，不推定新旧或当前页，不选择默认进度；退役 lease 无写票据，返回不改数据。无效/未知/计数不符继续拒绝、不修复。55源码＋79变体拒绝＋3顺序＋96合成=233，另有24个明确禁止项。完整 Store 4de2cd37 → `5fa464f1dc6e6d497cbf4049d52fc17a74abbde8` 双序/逆向一致；PersonalShelf `50a2f24e5bcb36b69dce25c3df6127db012baab4`。
+- `ci/e01-strict-atlas-read-draft/`：实际 Atlas directory/bundle 从宽松解码改用同一严格原始 Data 校验、真实原件与成员/代次核对；旧合法个人内容独立保留，明确已知 optional-null 例外仅显示文字/重点，不给来源、导航或写资格；歧义/未知不可用但原记录未动。157源码/禁止控制＋157变体＋10等价＋117合成=441。新 strict helper fd27fa19、AtlasBookDirectory de3c2315。另一个 CitationReview.review 真正成组引文分支仍用宽松解码，不能宣称全覆盖。
+- `ci/e01-direct-atlas-note-owner-draft/`：实际 Library→StarAtlas 完整核验入口两次 K2 检查和一次票据，owner 在 cover 外保留未结算/失败草稿，旧 sheet 或 cover 回调不能覆盖新会话，取消请求与真正 typed 结果区分；后台结果使用新鲜全馆核对，不装旧 bundle。不确定写入需单独用户明确确认当前基线之后再次核对，不重试旧写入。107源码/上游＋91变体＋37合成=235。LibraryView 4c386aa3；严格 read 与 direct owner 的 StarAtlas 双序/逆向 exact `1efbdf8bcb70c7df80abf907c7438f31bcbb0e81`。真实持久、SwiftUI/IME、冷启待验。
+- `ci/e01-integration-dependency-draft/`：此前完整依赖基线的独立 V8 实际审计109 blob（72应用Swift），158引用 pin /58上下文、28正反阶段；根也核对109 metadata pin。10个已有源码替代、两个待添加目标 Swift 文件（strict helper/editor），inline authority 不复制重复声明。该 manifest 冻结于本轮新增三候选之前，仅源，Python 复验器尚未执行。另确认 stock ShelfView L222–237 原始记录/侧车宽松预览可能与合法历史只读 reader 矛盾；需新鲜真实原件＋共享严格 pair 的独立只读 resolver，保留健康正常开书预览，不早绑定写 lease、不自动选择历史、更不把源码问题当光学实测。Library 旧 shelf display 也须区别可信进度。下一步先收口这两个实际读入口、重新冻结所有源码依赖，才可进入可信 Swift/真实原生。
+
+三项实际候选根复跑 Python/Node 合计909项（233+441+235），另独立依赖审计范围如上；无产品、target/workflow 激活、未 Swift 编译。两库无活跃作业、无新合格免费 Mac 分配、Duo 纸面仍无清单修正后实际开书原片；不重复未分配作业。main 与签名/取证门槛不变。
+
 ## 2026-12-29 10:16 CST · 阅读器调用迁移、星图只读 owner 与独立 B10（未启用）
 
 冻结 e7dba0c 精确公开源，四个并行源码包实际在隔离 Python/Node 完整复跑，未修改产品文件、target 或 workflow：

@@ -1,0 +1,423 @@
+{
+  "base_commit": "61747d44663db156fe8ee5c7cac2a4d8a71a93bc",
+  "context_pins": {
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-record-json-admission-draft/model.mjs": "8f608b15f97a99661c7b3bccc1cc9473c0544c93",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e"
+  },
+  "predecessors": {
+    "atlas": [
+      "ci/e01-verified-atlas-bundle-swift-draft/recipe.json",
+      "ci/e01-verified-atlas-graph-adapter-draft/recipe.json",
+      "ci/e01-verified-atlas-note-coordinator-draft/recipe.json"
+    ],
+    "helper": "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+    "star": "ci/e01-verified-atlas-read-owner-draft/recipe.json"
+  },
+  "files": [
+    {
+      "path": "DuoReader/AtlasBookDirectory.swift",
+      "input_sha": "289a829bc6e79242c0d07a968e1ce42f519a50d2",
+      "edits": [
+        {
+          "before": "        guard store.index.volumes.contains(volume),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\" else { return nil }\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard let data = UserDefaults.standard.data(forKey: source.key) else { return [] }\n        let work = Task.detached(priority: .userInitiated) { () -> [CitationReview.Evidence]? in\n            guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else { return nil }",
+          "after": "        guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              volume.id.utf8.count == 64,\n              volume.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\",\n              volume.file == store.url(volume).lastPathComponent else { return nil }\n        let epoch = store.revision\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard let stored = UserDefaults.standard.object(forKey: source.key) else { return [] }\n        guard let data = stored as? Data else { return nil }\n        let work = Task.detached(priority: .userInitiated) { () -> [CitationReview.Evidence]? in\n            guard !Task.isCancelled,\n                  let record = try? StrictReadingRecordJSON.readingRecord(from: data) else { return nil }"
+        },
+        {
+          "before": "        guard !Task.isCancelled, store.index.volumes.contains(volume),\n              UserDefaults.standard.data(forKey: source.key) == data else { return nil }\n        return rows\n    }\n\n    // Dormant canonical path. Keep the existing [Evidence]? compatibility\n    // entry unchanged until all consumers have been migrated and tested.",
+          "after": "        guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              let latest = UserDefaults.standard.object(forKey: source.key) as? Data,\n              latest == data else { return nil }\n        return rows\n    }\n\n    // Canonical bundle and the directory's [Evidence]? compatibility entry\n    // both require the same strict primary record. No legacy fallback here."
+        },
+        {
+          "before": "        guard store.allowsVerifiedAtlasRead,\n              store.index.volumes.contains(volume),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\" else { return nil }\n        let epoch = store.revision\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard let data = UserDefaults.standard.data(forKey: source.key) else { return nil }\n        let work = Task.detached(priority: .userInitiated) { () -> (ReadingRecord, [CitationReview.Evidence])? in\n            guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else { return nil }",
+          "after": "        guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              volume.id.utf8.count == 64,\n              volume.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              volume.file == volume.id + \".epub\" || volume.file == volume.id + \".txt\",\n              volume.file == store.url(volume).lastPathComponent else { return nil }\n        let epoch = store.revision\n        let source = CollectionPassages.Source(digest: volume.id, file: store.url(volume))\n        guard let data = UserDefaults.standard.object(forKey: source.key) as? Data else { return nil }\n        let work = Task.detached(priority: .userInitiated) { () -> (ReadingRecord, [CitationReview.Evidence])? in\n            guard !Task.isCancelled,\n                  let record = try? StrictReadingRecordJSON.readingRecord(from: data) else { return nil }"
+        },
+        {
+          "before": "        guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,\n              store.index.volumes.contains(volume),\n              UserDefaults.standard.data(forKey: source.key) == data,\n              let (record, rows) = checked else { return nil }",
+          "after": "        guard !Task.isCancelled, store.allowsVerifiedAtlasRead, store.revision == epoch,\n              store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume],\n              !store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey }),\n              let latest = UserDefaults.standard.object(forKey: source.key) as? Data,\n              latest == data, let (record, rows) = checked else { return nil }"
+        },
+        {
+          "before": "    let personalNotes: [PersonalNote]\n    let unavailablePrivateBooks: [String]",
+          "after": "    let personalNotes: [PersonalNote]\n    // Known Codable optional-null compatibility only; no canonical source\n    // admission or mutation permission is implied by successful display.\n    let legacyPrivateBooks: [String]\n    let unavailablePrivateBooks: [String]"
+        },
+        {
+          "before": "        var personal = [PersonalNote]()\n        var unavailable = [String]()",
+          "after": "        var personal = [PersonalNote]()\n        var legacyPrivate = [String]()\n        var unavailable = [String]()"
+        },
+        {
+          "before": "                    guard !Task.isCancelled else { return nil }\n                    guard let record = try? JSONDecoder().decode(ReadingRecord.self, from: data) else {\n                        unavailable.append(volume.title)\n                        continue\n                    }\n                    for slot in record.notes.keys.sorted() {\n                        if let note = record.notes[slot] {\n                            keepPersonal(volume.title, note.text, note.important)\n                        }\n                    }",
+          "after": "                    guard !Task.isCancelled else { return nil }\n                    let work = Task.detached(priority: .userInitiated) { () -> StrictReadingRecordJSON.AtlasPrivateProjection? in\n                        guard !Task.isCancelled else { return nil }\n                        return try? StrictReadingRecordJSON.atlasPrivateProjection(from: data)\n                    }\n                    let checked = await withTaskCancellationHandler(operation: { await work.value },\n                                                                     onCancel: { work.cancel() })\n                    guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n                          store.revision == revision, store.index.volumes == volumes,\n                          StoredRecord.capture(volume.storageKey) == capture.record else { return nil }\n                    guard let projection = checked else {\n                        unavailable.append(volume.title)\n                        continue\n                    }\n                    if projection.usedLegacyOptionalNulls {\n                        legacyPrivate.append(volume.title)\n                    }\n                    for note in projection.notes {\n                        keepPersonal(volume.title, note.text, note.important)\n                    }"
+        },
+        {
+          "before": "        return Self(personalNotes: personal, unavailablePrivateBooks: unavailable, volumes: volumes,\n                    revision: revision, rows: rows, witnesses: witnesses)",
+          "after": "        return Self(personalNotes: personal, legacyPrivateBooks: legacyPrivate,\n                    unavailablePrivateBooks: unavailable, volumes: volumes,\n                    revision: revision, rows: rows, witnesses: witnesses)"
+        },
+        {
+          "before": "        guard Set(volumes.map(\\.storageKey)).count == volumes.count else { return nil }\n        let captures = volumes.map",
+          "after": "        let keys = Set(volumes.map(\\.storageKey))\n        guard keys.count == volumes.count,\n              !store.index.bin.contains(where: { keys.contains($0.book.storageKey) }) else { return nil }\n        let captures = volumes.map"
+        },
+        {
+          "before": "              store.revision == revision, store.index.volumes == volumes,\n              captures.allSatisfy({ StoredRecord.capture($0.volume.storageKey) == $0.record })",
+          "after": "              store.revision == revision, store.index.volumes == volumes,\n              !store.index.bin.contains(where: { keys.contains($0.book.storageKey) }),\n              captures.allSatisfy({ StoredRecord.capture($0.volume.storageKey) == $0.record })"
+        },
+        {
+          "before": "        let active: Bool\n        let volume: OwnedVolume\n    }\n    @State private var loaded: Request?",
+          "after": "        let active: Bool\n        let volume: OwnedVolume\n        let revision: Int\n    }\n    @State private var loaded: Request?"
+        },
+        {
+          "before": "        let request = Request(available: store.index.volumes.contains(volume), active: phase == .active, volume: volume)",
+          "after": "        let request = Request(available: store.allowsVerifiedAtlasRead && store.index.volumes.contains(volume),\n                              active: phase == .active, volume: volume, revision: store.revision)"
+        },
+        {
+          "before": "            let checked = await AtlasSourceCheck.load(volume, in: store)\n            guard !Task.isCancelled else { return }\n            rows = checked",
+          "after": "            let checked = await AtlasSourceCheck.load(volume, in: store)\n            guard !Task.isCancelled, store.allowsVerifiedAtlasRead,\n                  store.revision == request.revision,\n                  store.index.volumes.contains(request.volume) else { return }\n            rows = checked"
+        }
+      ],
+      "output_sha": "de3c2315ba3874899ec6fe338d0e40252dd5853a"
+    },
+    {
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "input_sha": "229c15a29f4279166b3c94d713381af28ce75b0f",
+      "edits": [
+        {
+          "before": "    private static func normalForm(_ data: Data) throws -> Node {\n        guard data.count <= maximumBytes else { throw Failure.resourceLimit }\n        var parser = Parser(bytes: Array(data))\n        let value = try parser.value(depth: 0)\n        parser.space()\n        guard parser.peek == nil else { throw Failure.malformed }\n        guard case .object(var fields) = value else { throw Failure.schemaMismatch }",
+          "after": "    // Atlas-only compatibility. Codable accepts explicit null for these\n    // optional fields, whereas its synthesized encoder omits them. Remove\n    // only the exact documented optional nulls, after the raw lexical scan.\n    // Never accept an unknown member, a key alias, a duplicate, a changed\n    // value or a required null. This does not broaden writer/graph admission.\n    private static func removeOptionalNulls(_ fields: inout [Data: Node],\n                                            names: [String]) -> Bool {\n        var changed = false\n        for name in names {\n            let key = Data(name.utf8)\n            if case .null? = fields[key] {\n                fields.removeValue(forKey: key)\n                changed = true\n            }\n        }\n        return changed\n    }\n\n    private static func normalizeLegacyPrivateNulls(_ fields: inout [Data: Node]) -> Bool {\n        var changed = removeOptionalNulls(&fields, names: [\n            \"continuous\", \"flowPosition\", \"flowPoints\", \"paragraphCount\",\n            \"extracts\", \"savedPassages\", \"visited\", \"annotations\"\n        ])\n        let annotationKey = Data(\"annotations\".utf8)\n        if case .object(var notes)? = fields[annotationKey] {\n            for key in Array(notes.keys) {\n                guard case .object(var note)? = notes[key] else { continue }\n                if removeOptionalNulls(&note, names: [\"subject\", \"evidenceTerms\", \"capturedRevision\"]) {\n                    notes[key] = .object(note)\n                    changed = true\n                }\n            }\n            fields[annotationKey] = .object(notes)\n        }\n        let extractsKey = Data(\"extracts\".utf8)\n        if case .array(var extracts)? = fields[extractsKey] {\n            for index in extracts.indices {\n                guard case .object(var item) = extracts[index] else { continue }\n                if removeOptionalNulls(&item, names: [\"capturedRevision\", \"dwellRevision\"]) {\n                    extracts[index] = .object(item)\n                    changed = true\n                }\n            }\n            fields[extractsKey] = .array(extracts)\n        }\n        return changed\n    }\n\n    private static func recordNormalForm(_ data: Data,\n                                         legacyPrivateNulls: Bool) throws -> (Node, Bool) {\n        guard data.count <= maximumBytes else { throw Failure.resourceLimit }\n        var parser = Parser(bytes: Array(data))\n        let value = try parser.value(depth: 0)\n        parser.space()\n        guard parser.peek == nil else { throw Failure.malformed }\n        guard case .object(var fields) = value else { throw Failure.schemaMismatch }\n        let usedLegacyNulls = legacyPrivateNulls && normalizeLegacyPrivateNulls(&fields)"
+        },
+        {
+          "before": "        return .object(fields)\n    }\n\n    /// Decode only after lexically validating all members, including those\n    /// JSONDecoder would otherwise ignore. No writes, migration, or range clamp.",
+          "after": "        return (.object(fields), usedLegacyNulls)\n    }\n\n    private static func normalForm(_ data: Data) throws -> Node {\n        try recordNormalForm(data, legacyPrivateNulls: false).0\n    }\n\n    /// Separate private display value only. No record, quote, source address,\n    /// slot, revision or stored terms leaves this API.\n    struct AtlasPrivateNote: Sendable {\n        let text: String\n        let important: Bool\n    }\n\n    struct AtlasPrivateProjection: Sendable {\n        let notes: [AtlasPrivateNote]\n        let usedLegacyOptionalNulls: Bool\n    }\n\n    static func atlasPrivateProjection(from data: Data) throws -> AtlasPrivateProjection {\n        let (before, usedLegacyOptionalNulls) = try recordNormalForm(data, legacyPrivateNulls: true)\n        let record: ReadingRecord\n        let encoded: Data\n        do {\n            // Decode the original bytes, not normalized/reconstructed JSON.\n            record = try JSONDecoder().decode(ReadingRecord.self, from: data)\n            encoded = try JSONEncoder().encode(record)\n        } catch {\n            throw Failure.schemaMismatch\n        }\n        // Every non-null known field must survive the actual Codable codec,\n        // including literal UTF-8 personal words. Preserve all original Data.\n        guard before == (try normalForm(encoded)) else { throw Failure.lossyRoundTrip }\n        let notes = record.notes.keys.sorted().compactMap { index -> AtlasPrivateNote? in\n            guard let note = record.notes[index] else { return nil }\n            return AtlasPrivateNote(text: note.text, important: note.important)\n        }\n        return AtlasPrivateProjection(notes: notes, usedLegacyOptionalNulls: usedLegacyOptionalNulls)\n    }\n\n    /// Decode only after lexically validating all members, including those\n    /// JSONDecoder would otherwise ignore. No writes, migration, or range clamp."
+        }
+      ],
+      "output_sha": "fd27fa191b0fd95e23f764c434a1985371e16811"
+    },
+    {
+      "path": "DuoReader/StarAtlas.swift",
+      "input_sha": "eb0fa5c8b5cf31a41c1028f860f7f0811f71dba9",
+      "edits": [
+        {
+          "before": "                if let unavailable = verifiedSnapshot?.unavailablePrivateBooks, !unavailable.isEmpty {",
+          "after": "                if let legacy = verifiedSnapshot?.legacyPrivateBooks, !legacy.isEmpty {\n                    Text(\"以下书籍含兼容的旧版空字段；仅显示个人笔记，原记录未修改：\")\n                        .font(.caption).foregroundStyle(palette.silver)\n                    ForEach(Array(legacy.enumerated()), id: \\.offset) { _, title in\n                        Text(\"《\\(title)》\").font(.caption).foregroundStyle(palette.silver)\n                    }\n                }\n                if let unavailable = verifiedSnapshot?.unavailablePrivateBooks, !unavailable.isEmpty {"
+        }
+      ],
+      "output_sha": "9d38adab25dd096d65bfccc3d05c3d90a3df273c"
+    }
+  ],
+  "scopes": {
+    "directory": [
+      "atlas",
+      "    @MainActor static func load(_ volume",
+      "    // Canonical bundle"
+    ],
+    "bundle": [
+      "atlas",
+      "    @MainActor static func loadBundle(",
+      "    // Post-commit-only reconstruction."
+    ],
+    "postCommit": [
+      "atlas",
+      "    @MainActor static func reloadAfterVerifiedNote(",
+      "// Read-only bridge between verified source bundles"
+    ],
+    "graphLoad": [
+      "atlas",
+      "    @MainActor static func load(in store: CollectionStore)",
+      "    func graph(samples:"
+    ],
+    "gate": [
+      "atlas",
+      "    @MainActor func matches(",
+      "struct AtlasBookDirectory: View"
+    ],
+    "witness": [
+      "atlas",
+      "    private static func witness(",
+      "    @MainActor static func load(in store:"
+    ],
+    "project": [
+      "atlas",
+      "    func project(vocabulary:",
+      "// Only a local import"
+    ],
+    "checkedBook": [
+      "atlas",
+      "private struct CheckedBook<Content: View>",
+      ""
+    ],
+    "legacyNormalize": [
+      "helper",
+      "    private static func normalizeLegacyPrivateNulls(",
+      "    private static func recordNormalForm("
+    ],
+    "scan": [
+      "helper",
+      "    private static func recordNormalForm(",
+      "    private static func normalForm("
+    ],
+    "strict": [
+      "helper",
+      "    private static func normalForm(",
+      "    /// Separate private display"
+    ],
+    "private": [
+      "helper",
+      "    struct AtlasPrivateNote: Sendable {",
+      "    /// Decode only after lexically validating all members"
+    ],
+    "writer": [
+      "helper",
+      "    static func readingRecord(from data: Data)",
+      ""
+    ],
+    "lexical": [
+      "helper",
+      "    private struct Parser {",
+      "    /// Strict PDF"
+    ],
+    "optionalNull": [
+      "helper",
+      "    private static func removeOptionalNulls(",
+      "    private static func normalizeLegacyPrivateNulls("
+    ],
+    "starNotes": [
+      "star",
+      "private var notes: some View",
+      "private var excerpts:"
+    ],
+    "actualSnapshot": [
+      "stockSnapshot",
+      "struct VolumeSnapshot: Sendable",
+      "    func capture("
+    ],
+    "eligible": [
+      "stockCitation",
+      "    static func eligible(",
+      "    // Reopen both sides"
+    ]
+  },
+  "controls": {
+    "directory": [
+      "StrictReadingRecordJSON.readingRecord(from: data)",
+      "store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume]",
+      "!store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey })",
+      "volume.id.utf8.count == 64",
+      "volume.file == store.url(volume).lastPathComponent",
+      "let epoch = store.revision",
+      "guard let stored = UserDefaults.standard.object(forKey: source.key) else { return [] }",
+      "guard let data = stored as? Data else { return nil }",
+      "VolumeSnapshot.open(source)",
+      "CitationReview.eligible(record, storedKey: source.key, current: snapshot)",
+      "excerpt.dwellRevision == source.revision",
+      "book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8)",
+      "withTaskCancellationHandler",
+      "store.revision == epoch",
+      "latest == data"
+    ],
+    "bundle": [
+      "StrictReadingRecordJSON.readingRecord(from: data)",
+      "store.index.volumes.filter({ $0.storageKey == volume.storageKey }) == [volume]",
+      "!store.index.bin.contains(where: { $0.book.storageKey == volume.storageKey })",
+      "volume.id.utf8.count == 64",
+      "volume.file == store.url(volume).lastPathComponent",
+      "let epoch = store.revision",
+      "UserDefaults.standard.object(forKey: source.key) as? Data",
+      "guard !record.seen.isEmpty else { return nil }",
+      "VolumeSnapshot.open(source)",
+      "CitationReview.eligible(record, storedKey: source.key, current: snapshot)",
+      "excerpt.dwellRevision == source.revision",
+      "book.paragraphs[excerpt.index].utf8.elementsEqual(excerpt.text.utf8)",
+      "sentence: book.paragraphs[index]",
+      "guard !rows.isEmpty else { return nil }",
+      "store.revision == epoch",
+      "latest == data",
+      "persistedData: data, record: record"
+    ],
+    "postCommit": [
+      "StrictReadingRecordJSON.readingRecord(from: data)",
+      "VolumeSnapshot.open(source)",
+      "latest == committedData",
+      "record.notes[row.paragraph] == nil"
+    ],
+    "graphLoad": [
+      "guard keys.count == volumes.count",
+      "!store.index.bin.contains(where: { keys.contains($0.book.storageKey) })",
+      "case .wrongType:",
+      "capture.record == .data(bundle.persistedData)",
+      "let projection = bundle.project(vocabulary: KnowledgeMap.verifiedVocabulary)",
+      "for note in projection.privateNotes",
+      "Task.detached(priority: .userInitiated)",
+      "StrictReadingRecordJSON.atlasPrivateProjection(from: data)",
+      "await withTaskCancellationHandler(operation: { await work.value }",
+      "store.revision == revision, store.index.volumes == volumes",
+      "StoredRecord.capture(volume.storageKey) == capture.record",
+      "guard let projection = checked else",
+      "unavailable.append(volume.title)",
+      "if projection.usedLegacyOptionalNulls",
+      "legacyPrivate.append(volume.title)",
+      "for note in projection.notes",
+      "keepPersonal(volume.title, note.text, note.important)",
+      "captures.allSatisfy({ StoredRecord.capture($0.volume.storageKey) == $0.record })",
+      "legacyPrivateBooks: legacyPrivate"
+    ],
+    "gate": [
+      "await AtlasSourceCheck.loadBundle(volume, in: store)",
+      "checked.storeRevision == revision",
+      "Self.exactRow(expected.row, current.row)",
+      "Self.exactAnnotation(expected.annotation, current.annotation)",
+      "Self.exactContext(topic, kind: kind, row: current.row)",
+      "fresh.allSatisfy({ StoredRecord.capture($0.key) == .data($0.value.persistedData) })"
+    ],
+    "witness": [
+      "exact(evidence.key, bundle.key)",
+      "exact(annotation.quote, evidence.sentence)",
+      "fullRow: evidence.sentence",
+      "rankingSubject: value.rankingSubject"
+    ],
+    "project": [
+      "note.quote.utf8.elementsEqual(row.sentence.utf8)",
+      "note.capturedRevision",
+      "let privateNotes = record.notes.keys.sorted().compactMap",
+      "!admitted.contains(index)"
+    ],
+    "checkedBook": [
+      "let revision: Int",
+      "store.allowsVerifiedAtlasRead && store.index.volumes.contains(volume)",
+      "revision: store.revision",
+      "await AtlasSourceCheck.load(volume, in: store)",
+      "store.revision == request.revision"
+    ],
+    "legacyNormalize": [
+      "\"continuous\", \"flowPosition\", \"flowPoints\", \"paragraphCount\"",
+      "\"extracts\", \"savedPassages\", \"visited\", \"annotations\"",
+      "[\"subject\", \"evidenceTerms\", \"capturedRevision\"]",
+      "[\"capturedRevision\", \"dwellRevision\"]",
+      "Array(notes.keys)",
+      "extracts.indices"
+    ],
+    "optionalNull": [
+      "let key = Data(name.utf8)",
+      "if case .null? = fields[key]",
+      "fields.removeValue(forKey: key)"
+    ],
+    "scan": [
+      "guard data.count <= maximumBytes",
+      "Parser(bytes: Array(data))",
+      "guard parser.peek == nil",
+      "guard case .object(var fields) = value",
+      "legacyPrivateNulls && normalizeLegacyPrivateNulls(&fields)",
+      "String(number) == key",
+      "for field in [\"bookmarks\", \"visited\"]",
+      "Set(integers).count == integers.count"
+    ],
+    "strict": [
+      "try recordNormalForm(data, legacyPrivateNulls: false).0"
+    ],
+    "private": [
+      "let text: String",
+      "let important: Bool",
+      "let usedLegacyOptionalNulls: Bool",
+      "try recordNormalForm(data, legacyPrivateNulls: true)",
+      "JSONDecoder().decode(ReadingRecord.self, from: data)",
+      "JSONEncoder().encode(record)",
+      "guard before == (try normalForm(encoded))",
+      "record.notes.keys.sorted()",
+      "AtlasPrivateNote(text: note.text, important: note.important)"
+    ],
+    "writer": [
+      "let before = try normalForm(data)",
+      "JSONDecoder().decode(ReadingRecord.self, from: data)",
+      "guard before == (try normalForm(encoded))"
+    ],
+    "lexical": [
+      "members[name] == nil",
+      "swiftKeys.insert(key).inserted",
+      "strict.utf8.elementsEqual(decoded)",
+      "String(result) == token"
+    ],
+    "starNotes": [
+      "verifiedSnapshot?.legacyPrivateBooks",
+      "仅显示个人笔记，原记录未修改",
+      "verifiedSnapshot?.unavailablePrivateBooks",
+      "以下书籍的本机笔记无法读取；未修改记录",
+      "ForEach(privateNotes.filter"
+    ],
+    "actualSnapshot": [
+      "let bytes = try Data(contentsOf: url)",
+      "SHA256.hash(data: bytes)",
+      "guard digest == source.digest",
+      "ImportedBook.openSnapshot(bytes, named: url)"
+    ],
+    "eligible": [
+      "record.paragraphCount == current.paragraphs.count",
+      "current.paragraphs[i].utf8.elementsEqual(quote.utf8)",
+      "masked[i] = current.paragraphs[i]",
+      "for e in record.extracts ?? []",
+      "for (i, note) in record.notes"
+    ]
+  },
+  "forbidden": {
+    "directory": [
+      "JSONDecoder()",
+      "atlasPrivateProjection",
+      "UserDefaults.standard.set",
+      "record.save(",
+      "record.remember("
+    ],
+    "bundle": [
+      "JSONDecoder()",
+      "atlasPrivateProjection",
+      "UserDefaults.standard.set",
+      "record.save(",
+      "record.remember("
+    ],
+    "graphLoad": [
+      "JSONDecoder()",
+      "UserDefaults.standard.set",
+      "record.save(",
+      "record.notes",
+      "ReadingSource.imported",
+      "projection.notes.map",
+      "projectedRecord"
+    ],
+    "private": [
+      "let quote: String",
+      "let revision: String",
+      "let address: PageAddress",
+      "let recordSlot: Int",
+      "let record: ReadingRecord?",
+      "UserDefaults",
+      "record.save(",
+      "record.annotate("
+    ],
+    "writer": [
+      "legacyPrivateNulls: true",
+      "atlasPrivateProjection",
+      "UserDefaults"
+    ],
+    "gate": [
+      "atlasPrivateProjection",
+      "JSONDecoder()",
+      "UserDefaults.standard.set"
+    ],
+    "starNotes": [
+      "actions(note",
+      "checkedTopic(note",
+      "note.address",
+      "note.quote"
+    ]
+  }
+}
