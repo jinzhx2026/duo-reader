@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-30 00:06（UTC+8）：免费云机替补与原生门槛
+
+- [52554082400](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52554082400) 作业 162603740515 在 23:51:18 获机前取消；[自然开书/屏幕映射 52553091040](https://github.com/jinzhx2026/duo-reader/actions/runs/52553091040) 作业 162600282509 同样在 23:46:05 获机前取消。两项均为 runner 0、零步骤，不能判断产品或 27.3 失败。
+- [独立 CI 免费替补 52559710043](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52559710043)，提交 `115f356b`、作业 162623386591、runner 1000001772，00:06:25 完成。实际镜像 `xcode-27-arm64 20261216.0451.1`，Apple 签名独立 Swift 6.4.4 前端生成固定合成 ARM64 Mach-O 对象，反例被拒且无产物。没有链接、App 或 iOS 执行。[52548378057](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52548378057) 的 Swift 中间表示接续也已通过，不再视作待分配。
+- 完整 Xcode 27.3 准入及原生铰链未通过本轮验证。P0 字号/同句、原生折展、纸张动画和 PDF 双书 22/26pt 隔离，均须相应真实操作原片。任何模拟、日志或独立 CLI 检查不替代。
+
 ## 2026-12-29 22:35（UTC+8）：独立前端版本与两项源测试
 
 - [52537455425](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52537455425) 22:16 实际核对 27.3 独立命令行工具的目录、组件、macOS 27.3 SDK；未跟随 `swiftc` 链接。随后 [52542796376](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52542796376) attempt 1 / job 162564648502、runner 1000001758，22:35:48 获机、22:35:53 完成。实际同镜像 `20261216.0451.1`，同一作业核验 Apple 静态签名及物理文件身份，再读取 `swift-frontend` 版本 `6.4.4 arm64-macos`；未运行 Xcode、编译产品或操作模拟器。
