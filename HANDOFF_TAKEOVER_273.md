@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 03:05（UTC+8）· 云机与原生验收分开记录
+
+- 两次都实际获机，均为 `xcode-27-arm64 20261216.0451.1`：[52581940801](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52581940801) / job 162700829231 在 02:11 返回 `BRIDGE_UNKNOWN`；[52587308005](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52587308005) / job 162719416017 在 02:46 触发 `SYSTEM_STUB SYMLINK_HOLD`，在编译、链接和运行前停止。GitHub 绿色不代表图形会话或 Xcode 准入通过，也不是未获机。
+- 不重复上述两种探针，不跟随未准入链接，不改变权限。下一条仅考虑可以独立核验的云端路径。Device Hub 能呈现模拟设备姿态，但目前没有已核验的方法，能在同一个合格云端租约中独立证明指定 Duo 闭合且内屏已可录制。
+- 冷重开比较隔离同书存档、同安装/新进程及录像首个可读原句，13 项合成检查通过，尚无独立采集器运行；PDF B 两段原版分别需要实际画面，不用已挂载控件替代。自然开书首轮只执行唯一的 `testShelfNaturalOpen()` 并核对 `02-book` 原片。以上均无新增原生通过或录屏。
+
 ## 2026-12-30 01:05（UTC+8）· 交接入口与独立复核
 
 - 接手先读[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)，再读[当前原生验收队列](docs/testing/DUO_273_CURRENT_ACCEPTANCE_QUEUE.md)。唯一产品开发分支 `codex/shelf-atlas-273`；独立公开 CI 只承载预检。先核准产品、工作流和获机作业的精确版本。
