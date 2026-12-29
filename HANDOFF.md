@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:53 CST · F03 逐册原件只读核对、A09/E06专项审查（未启用）
+
+- `ci/f03-explicit-original-scan-draft/`：既有 FTS 零命中会触发 integrity 检查，正数部分命中仍可能有缺失，现有 mismatch 只核对捕获单段，不等于全量索引修复；持久修复与目录/SQLite COMMIT 缺共同原子边界，本轮不启用。独立新显式命令“逐册核对原件（只读）”，默认快速检索不变，用户主动勾选后无任何 SQLite/缓存删除/重建/修复/写入，通过真实 O_RDONLY/O_NOFOLLOW 等原件字节+摘要及描述符/名字 stamp，实际 parser 和逐段 literal 匹配，目录/原件/请求代次前后复核，改动或旧请求不能发布为当前。最多100显示结果，所有可入范围书实际检查（累计尝试读≤256MiB，约30秒协作预算、同步解析须先结束，不是强制超时）；未完成/不可访问数量明确警告，不能当无匹配，最终已核验文件 stamp 变动拒整个结果。仅当前 TXT/EPUB 范围，不宣称PDF/DOCX。正常快速路径及取消返回不变。真实原件导航仍重新核对。新源码 worker d1843365d4bc398c2e98227637cdd363263dbf52、Store e26b399d836e9adc1217aef570cced0d6c1d44b9、View a848bbc83284709e68358c64b3e03c0f62e2250f，Index 5ca627a8不变。精确先前组合见同包 COMPOSITION.md（Store a7ab593c / View02b7d484 两序、worker/index前进逆向）；根从实际public pins独立重建四前像、3新正反、31正向+14禁止=45。未 Swift 编译或运行实际扫描，真实性/大原件性能、持久存储未变、普通/Duo真实Files及检索/取消/源回跳待验。
+- A09：11个已有 pins、重点计数3 hunks 后再实际fit3 hunks 的前序/最终及逆向核对，SpreadReader a16e262178c5307862327f014b7f6a5327427bd4；逆序raw caption context 不直接兼容，保持已定义顺序。当前 E01/A06/B10/音频不触碰 SpreadReader/ContinuousReader，真实 sample/normal/preview/annotations调用复核，无新增补丁。大字体真实双页余量/四边/纸页纹理Canvas/AX/光学仍需真实测试。
+- E06：当前 typed VolumeText 是 SwiftUI Text LazyVStack 的整段/visible/dwell 1.4s 原始段落，不代表渲染字符位置、章节末尾或真实前进落点。Independent旧R1编译范围与当前源码不同，`ci/e06-r1-passive-layout-draft/prepare.py` 旧 body 框架/annotation/showReadingSettings/settingsAnchor/appearance.dim 锚点不再存在；应按实际 typed noteHost/viewport/遮挡/真实 renderer 源范围重新挂接于合格授权实验，不能启用自动章末建议或以旧编译通过代替当今布局。不新增虚构触发、模型或补丁。
+
+三路独立，45实际新源码控制，另 A09/E06实证源审计，无 Swift/native、未改变 App/target/workflow；原先181基础+47增量清单不含本轮独立F03候选，后续确切组合须明确纳入且持久修复仍未授权。两库无新合格免费Mac，Duo真实开书/内外屏/物理不虚报，不盲排或改main/正式签名/取证。
+
 ## 2026-12-29 11:43 CST · 听书确认协议实际源码接续、E07/听书增量冻结（未启用）
 
 - `ci/lamp-turn-ack-draft/`：此前独立 ReadingLamp Void 回调会先停止/移动到零、等待 page change；与实际 typed PersonalShelf 的 stale lease/progress/keep refusal 组合时，挂载的灯可能无页面改变而留 pending、不可播放，任意页变化也不能当确认目标。此为源码协议冲突，不是已观察到的原生故障。新实际父级同步 Bool(source,target,next)：sample 当前 session+真实相邻文本（可跳空段）+实际页更新才 true；owned 唯一当前 mounted session/lease/progress、原件文本、目标、typed keep 实际承诺后才 true。child 单次 pending UUID/明确 accepted，拒绝清理自身并停，不重置当前位置、暂停 offset 或真实 idle completed 标记；仅确切 accepted target+1 与UTF8文本匹配才移交播放，意外/未匹配页变化不重放。现有正常设置/结束/取消/显式重试保留，未修改 writer 协议内部或历史只读。实际三源码正反 ReadingLamp9c3f044333434dd647f27b7ae46ac9ca00d81b6e、ReaderScreen12139f4f、PersonalShelf65e168f5。根Python独立重建三前像、10 pins、3正反、30源码+30变体+5顺序=65；实际SwiftUI callback、真实写拒绝、声音/姿态/冷启仍待。
