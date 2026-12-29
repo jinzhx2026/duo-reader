@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 已复核的新版阅读记录、原文匹配及 Word 锚点 · 2026-12-29 13:05（UTC+8）
+
+- [新版阅读记录 52450390979](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52450390979) attempt 1 / job 162254823613、CI 提交 `36b886f23e74c4b6b9205e70f2cf5c9ccab74777`，12:40:28 完成。固定日志确认实际的 typed ReadingRecord `de600115` 和严格助手 `fd27fa19`，官方 Swift 6.4.3 Linux 编译成功，56 项 JSON 加 1 项 Codable 往返通过。不是沿用旧版记录通过；同一回归不覆盖新增删除、私有读取、真实写入或冷启。
+- [原文匹配 / Word 锚点 52450101357](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52450101357) attempt 1 / job 162253847364、CI 提交 `f733688282df9bbdf0e9574061d4161cf9c06a4e`，12:38:13 完成。两组 Swift/Foundation 独立编译，原文字节／字符边界 9 项、Word 同段句子锚点 14 项均通过。前者不是最新逐册扫描与 SQLite；后者只是锚点与内存记录，不是完整 Word 解析器、实际自动排版或冷重开。
+- 两项证据均不代替 App / 真机模拟器。独立简报与公开日志核对保留各阶段；校正过的 Duo 自然开书用例仍待真实获机后执行。归档第二阶段保持暂停，不随其他任务恢复。
+
 ## 已复核的主阅读记录 Swift 测试 · 2026-12-29 12:35（UTC+8）
 
 - [独立 CI 52446178951](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52446178951) attempt 1 / job 162240841265，CI 提交 `12e142d4da078a70b162de624e73028bab656cbb`。官方 Swift 6.4.3 在 Ubuntu x86_64 真实编译，11:51 的 PDF 夹具之外，本次于 **12:07:39** 成功完成 **56 项 JSON 用例与 1 项 Codable 往返**。六份输入对应冻结的 `6e3fcbe0`，独立固定日志证实源码、镜像、编译和测试。仅 Foundation，不涉及真实数据库、书内删除、版本回滚保护或不同 PID 冷启；不重复跑已通过批次。
