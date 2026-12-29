@@ -1,0 +1,136 @@
+{
+  "base_commit": "9890e4a0d6ee62bce081156d2afca4e04ff6a486",
+  "context_pins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/a09-fixed-trail-draft/fixed-trail-caption.patch": "1b33a684063463a8423f6539c3635528822af148",
+    "ci/a09-fixed-trail-draft/manifest.json": "c76b59481c95bd53a77c812f34996051acb0eba5",
+    "ci/a09-fixed-trail-ui-draft/README.md": "272e6eafd900bbdda25d0d87b7b87c7c9516aa02",
+    "ci/a09-continuous-tail-audit-draft/tail-audit.patch": "7b61c51747c949f5233eed3eb8c42f8d82f4bc1d",
+    "docs/testing/A09_SURPLUS_METADATA_DESIGN.md": "2c1a2ce5c3f0761b24333179de62506a225d5ec1",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "file": "DuoReader/SpreadReader.swift",
+  "input_sha": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+  "output_sha": "824c0805007ba27ff478f8e448f33d4c4a4a9a9f",
+  "edits": [
+    {
+      "before": "            Text(names.joined(separator: \"   ·   \")).font(.caption).tracking(1).lineLimit(1)\n",
+      "after": "            Text(names.joined(separator: \"   ·   \")).font(.caption).tracking(1)\n                .fixedSize(horizontal: true, vertical: true)\n"
+    },
+    {
+      "before": "                .font(.caption2.monospacedDigit())\n        }\n        .foregroundStyle(accent.opacity(0.78))\n",
+      "after": "                .font(.caption2.monospacedDigit())\n                .fixedSize(horizontal: true, vertical: true)\n        }\n        .foregroundStyle(accent.opacity(0.78))\n"
+    },
+    {
+      "before": "                            if available.size.height > 90 {\n                                readingTrail(i, accent: accent)\n                                    .frame(maxHeight: .infinity, alignment: .bottomLeading)\n                            }\n",
+      "after": "                            if available.size.width.isFinite, available.size.height.isFinite,\n                               available.size.width > 12, available.size.height > 90 {\n                                // This is the existing Spacer overlay only. Admit the\n                                // complete ornament at its ideal size or draw nothing.\n                                ViewThatFits(in: [.horizontal, .vertical]) {\n                                    readingTrail(i, accent: accent)\n                                        .fixedSize(horizontal: false, vertical: true)\n                                    Color.clear\n                                        .frame(width: 0, height: 0)\n                                        .accessibilityHidden(true)\n                                        .allowsHitTesting(false)\n                                }\n                                .frame(width: available.size.width, height: available.size.height,\n                                       alignment: .bottomLeading)\n                            }\n"
+    }
+  ],
+  "prior_caption_patch": "ci/a09-fixed-trail-draft/fixed-trail-caption.patch",
+  "caption_on_stock_sha": "7e3548647be22424c9c29f86e36d412b3b919010",
+  "combined_caption_then_fit_sha": "a16e262178c5307862327f014b7f6a5327427bd4",
+  "controls": [
+    [
+      "trail",
+      "full text ideal size",
+      ".fixedSize(horizontal: true, vertical: true)",
+      2
+    ],
+    [
+      "trail",
+      "unmodified Canvas height",
+      ".frame(height: 24)",
+      1
+    ],
+    [
+      "trail",
+      "unmodified title font",
+      "Text(names.joined(separator: \"   ·   \")).font(.caption).tracking(1)",
+      1
+    ],
+    [
+      "trail",
+      "unmodified caption font",
+      ".font(.caption2.monospacedDigit())",
+      1
+    ],
+    [
+      "overlay",
+      "same noncompact left gate",
+      "if sideBySide && !second && !compact {",
+      1
+    ],
+    [
+      "overlay",
+      "finite actual allocation",
+      "if available.size.width.isFinite, available.size.height.isFinite,",
+      1
+    ],
+    [
+      "overlay",
+      "retain 90pt and usable trace width",
+      "available.size.width > 12, available.size.height > 90 {",
+      1
+    ],
+    [
+      "overlay",
+      "both-axis fit",
+      "ViewThatFits(in: [.horizontal, .vertical]) {",
+      1
+    ],
+    [
+      "overlay",
+      "noncompressing complete trail",
+      "readingTrail(i, accent: accent)\n                                        .fixedSize(horizontal: false, vertical: true)",
+      1
+    ],
+    [
+      "overlay",
+      "hidden zero fallback",
+      "Color.clear\n                                        .frame(width: 0, height: 0)\n                                        .accessibilityHidden(true)\n                                        .allowsHitTesting(false)",
+      1
+    ],
+    [
+      "overlay",
+      "exact measured proposal",
+      ".frame(width: available.size.width, height: available.size.height,\n                                       alignment: .bottomLeading)",
+      1
+    ],
+    [
+      "overlay",
+      "existing noninteractive overlay",
+      "}.allowsHitTesting(false)",
+      1
+    ]
+  ],
+  "forbidden": [
+    [
+      "trail",
+      ".lineLimit("
+    ],
+    [
+      "trail",
+      ".minimumScaleFactor("
+    ],
+    [
+      "trail",
+      ".clipped("
+    ],
+    [
+      "overlay",
+      ".clipped("
+    ],
+    [
+      "overlay",
+      ".minimumScaleFactor("
+    ],
+    [
+      "overlay",
+      ".lineLimit("
+    ]
+  ]
+}
