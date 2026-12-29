@@ -1,5 +1,10 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-29 17:21（UTC+8）：独立前端版本已核验 52487751581
+
+- [独立 CI 52487751581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52487751581) attempt 1/job 162377921729，runner 1000001739，CI `b6683cb1b2f9b9f5e6a2639a62b874a94d01370d`。15 分钟不是分配预期：本次 17:06:41 创建，17:11:45 获机，17:11:51 完成。实际 `macos-26-arm64 20261215.0569.1`。
+- 同一任务通过物理路径、Apple 签名和身份一致性检查，仅直接读取物理 Swift 前端版本：`6.3.3`，`arm64-macos`。不跟随 `swiftc` 链接，没有编译、链接、运行 App、验证 Foundation 夹具或执行 iOS/Duo；下一步的最小编译须另行确认实际调用链，不替代正式云机验收。
+
 ## 2026-12-29 17:05（UTC+8）：CLT 物理组件及 PDF 时序
 
 - [独立 CLT 物理预检 52485854455](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52485854455) attempt 1 / job 162371533313，runner 1000001737，16:59:44 获机；Apple Silicon macOS 26 镜像 `20261215.0569.1`。Apple 26.6 CLT 收据与物理 `swift-driver` 的权限、静态 Apple 签名是实测；`swiftc` 指向同目录 `swift-frontend`，仅观察链接未跟随，`swift` 也未跟随。预检不执行工具。已另排[版本预检 52487751581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52487751581)，只在同台严格检查通过时读取物理前端版本，不编译或启动 App。此路不能替代 iOS 27.3 或 Duo 验收。
