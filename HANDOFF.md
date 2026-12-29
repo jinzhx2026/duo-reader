@@ -1,5 +1,16 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:38 CST · E07显式同意、听书组合及独立F05夹具（未启用）
+
+冻结 `246c89d`，并发 owner `5d89ba2` 仅增实际 Files 灯塔/河道样书受控对照与 PDF shelf witness 实验方案，保留完整文档。39个当前实际源码/夹具输入 pin 均未变。本轮四路：
+
+- `ci/e07-final-strict-rebind-draft/`：在精确严格 StarAtlas 实际比较入口重绑以前 E07 同意原则；旧 stock 默认true的设置不等于实际授权，必须新显式同意 UUID 与单独手动比较操作。owned/mixed实际核验快照、当前owner请求/快照身份/scene/revision及真实原件、raw证据在响应前后核对；原样书来源独立UTF8/Character；撤销/重新开、观察到不支持/切场景时只取消当前票据，保留实际本机模型调用路径且不增加网络、自动下载或任何实际推理。Star f185f4bb、AtlasCard d6c0b438、LampSettings896f9ecc、未来helper LocalInsightRequest689f17c7；18 pins/先前层+4正反，50控制+50变体=100。无真实泄漏证明或 actual Apple Intelligence/Swift 验收。
+- `ci/c-audio-intent-joint-draft/`：独立 C02/C03 intent 的设置入口原会无条件 stop，和此前受限实际终止/已完成页面设置 b11ba06 精确候选冲突。只在设置转场明确保留 idle completed page，保留 transfer cancel/request 的撤销并不放宽 active stop；其余 exit false。ReadingLamp73157c0e 双序与正反，5个独立兄弟源候选，其中试听 Settings27913a83 和E07同意可精确双序/反向组合 `e28b58f122b8d7e559c29792cbc664a6ed2881e3`（独立及根Python）。10 pins/13源码+13变体=26。**实际跨模块还发现 typed PersonalShelf 的拒绝/异步提交与现有 Lamp Void turn/pending transfer 可能不一致，正在收口实际确认及目标身份；不能只按文件正反就称完整整合，已有独立真实听书结果不覆盖组合。** 未运行音频/原生。
+- `ci/f05-controlled-topic-fixture-draft/`：另建独立实际受控词汇夹具、老 TopicReturnTests 不动。两个真实隔离EPUB 原件「番茄又称西红柿。」/「西红柿又称番茄。」同原受控词，旧私人苹果笔记及另一真实段无visit/dwell各自不能成来源。真实 equal-length 原件替换/恢复，完整句配对、焦点/返回、私人无来源、冷原键/字节是新验收候选。明确 synthetic seed row0，真实 Files/live reader 访问与实际导航由 owner 独立灯塔/河道方案另验。根实际Python临时 prepare 1正例+6拒绝，四真实EPUB ZIP row/byte/digest等长独立校验，21 pins；未运行任何XCTest或原生。
+- D06独立核对七份已有 SourcePolicy patch 精确正反，确认现有授权/语言/下载permit守卫范围、系统撤销与Files真实权限待验；无新确定源 defect，不把外部 link 假设当权限绕路、不新增重复候选。
+
+133项新实际源码/隔离准备（100+26+7），另独立精确组合与D06范围如上。待最后跨读页/听书回调协议收口及 E07/听书新依赖增量核对；旧可用 E01 清单不视为包含这些未启用候选。无新可信Swift或合格免费Mac，Duo 原生没有新增；main、正式签名/取证不动。
+
 ## 2026-12-29 11:24 CST · PDF 书架、两个真实夹具准备修复及完整可用源码冻结（未启用）
 
 冻结 `515b656`，三路实际候选完成根复跑，依赖最后重绑：
