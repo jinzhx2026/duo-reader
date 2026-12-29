@@ -1,0 +1,71 @@
+{
+  "base": "b0d388160952fb7709cb4bf60300d8ce75cc0b27",
+  "path": "DuoReader/LibraryView.swift",
+  "pre": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+  "post": "16c6e1a2a95e3754129497afed15e4b0196313ac",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/LibraryCatalog.swift": "3b810af6b28a4721ce1141bb4d038b622b616139",
+    "ci/d03-live-reduction-draft/live-reduction.patch": "159d98cdc89ea10aaca47251bb585284ed904afd"
+  },
+  "replacements": [
+    [
+      "        let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)\n        func nearest",
+      "        let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)\n        let title = collection.label(zone)\n        let compactTitle = String(title.prefix(2))\n        // Only real enabled siblings on this floor can cause an ambiguity.\n        let siblings = LibrarySection.allCases.compactMap { other -> (LibrarySection, String)? in\n            guard collection.racks.indices.contains(collection.floor * 4 + other.rawValue) else { return nil }\n            return (other, collection.label(other))\n        }\n        let detail = available ? CategoryStrip.distinguishingDetail(for: zone, title: title, siblings: siblings) : nil\n        func nearest"
+    ],
+    [
+      "            Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))\n                .foregroundStyle",
+      "            Group {\n                if let detail {\n                    VStack(spacing: 1) {\n                        Text(compactTitle).font(.system(size: 14, weight: .medium))\n                        Text(detail).font(.system(size: 11, weight: .medium))\n                            .lineLimit(1).minimumScaleFactor(0.8)\n                    }\n                } else {\n                    Text(compactTitle).font(.system(size: 14, weight: .medium))\n                }\n            }\n                .foregroundStyle"
+    ],
+    [
+      "        return Int((along + (vertical ? 1 : 0)) / step)\n    }\n}",
+      "        return Int((along + (vertical ? 1 : 0)) / step)\n    }\n\n    // When a long label shares its compact prefix, expose an actual unique\n    // final character when possible, and always the real A/B/C/D direction.\n    // The direction also disambiguates identical names or final characters.\n    static func distinguishingDetail(for section: LibrarySection, title: String,\n                                     siblings: [(LibrarySection, String)]) -> String? {\n        let prefix = String(title.prefix(2))\n        let collisions = siblings.filter { $0.0 != section && String($0.1.prefix(2)) == prefix }\n        guard !collisions.isEmpty else { return nil }\n        if title.count > 2, let tail = title.last,\n           !collisions.contains(where: { $0.1.last == tail }) {\n            return \"\\(tail) · \\(section.code)\"\n        }\n        return section.code\n    }\n}"
+    ]
+  ],
+  "motion": {
+    "post": "e32612bb1be844c6a0f5ccfb29d0b629921848f4",
+    "composed": "a6999e5d084796140f9b79fce8d90df7c142d1ae"
+  },
+  "checks": [
+    "let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)",
+    "if lensZone == nil { if current { stopRotation() } else { visit(zone) } }",
+    ".frame(width: 44, height: 44)",
+    ".contentShape(Rectangle())",
+    ".disabled(!available)",
+    ".zIndex(magnified ? 1 : 0)",
+    ".scaleEffect(scale)",
+    ".offset(x: shift)",
+    ".animation(lensSpring, value: magnified)",
+    ".animation(currentSpring, value: current)",
+    ".highPriorityGesture(DragGesture(minimumDistance: 7, coordinateSpace: .named(\"category-strip\"))",
+    ".updating($lensZone) { value, state, _ in state = nearest(value.location) }",
+    "if let target { visit(target) }",
+    ".accessibilityIdentifier(\"zone-\\(zone.rawValue)\")",
+    ".accessibilityLabel(collection.label(zone))",
+    ".accessibilityValue(current ? (steering == nil ? \"已到馆\" : \"转向中\") : \"前往\")",
+    ".accessibilityHint(current ? \"再次轻点显示全馆书目\" : \"转到该馆并筛选书目\")",
+    "static func index(at point: CGPoint, vertical: Bool) -> Int?",
+    "return Int((along + (vertical ? 1 : 0)) / step)",
+    "let scale: CGFloat = reduceMotion ? 1 : (magnified ? 1.42 : section == zone ? 1.06 : 1)",
+    "let shift: CGFloat = vertical && magnified && !reduceMotion ? -15 : 0"
+  ],
+  "positive": [
+    "let compactTitle = String(title.prefix(2))",
+    "guard collection.racks.indices.contains(collection.floor * 4 + other.rawValue) else { return nil }",
+    "return (other, collection.label(other))",
+    "let detail = available ? CategoryStrip.distinguishingDetail(for: zone, title: title, siblings: siblings) : nil",
+    "let collisions = siblings.filter { $0.0 != section && String($0.1.prefix(2)) == prefix }",
+    "guard !collisions.isEmpty else { return nil }",
+    "if title.count > 2, let tail = title.last,",
+    "!collisions.contains(where: { $0.1.last == tail })",
+    "return \"\\(tail) · \\(section.code)\"",
+    "return section.code",
+    "Text(detail).font(.system(size: 11, weight: .medium))",
+    ".lineLimit(1).minimumScaleFactor(0.8)"
+  ],
+  "titles": [
+    "星港深空观测与航行档案甲",
+    "星港深空观测与航行档案乙"
+  ]
+}

@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 13:08（UTC+8）
+
+- [开发交接](HANDOFF.md)：D03同前缀真实分类末字/物理方向码候选及当前E01+可选D01/A05/旧动效精确组合；A08直接样书旧引文未核对/私人保留/明确原句选择的保存准入；D02实际九层书籍结果点击、下楼/整层/折展候选；非TXT生成源和新唯一有序save-root标记耦合。157项实际源码控制、6个Python测试组、3次实际纯Swift输入准备；未启用/新Swift编译/原生。D02 live key/cue、D03真实视觉可点、A08实际原文编辑及Share真实系统选件另验。13:05 owner正式手册仅复核以前typed57/Unicode9/DOCX14，未新增原生；无新合格Mac/Duo，不重跑已过、不盲排、不改main及签名取证，归档第二阶段保持暂停。
+
 ## 当前接手检查点 · 2026-12-29 12:51（UTC+8）
 
 - [开发交接](HANDOFF.md)：样书实际多句精确原文/无效旧私人无来源/陈旧编辑会话守卫、非TXT系统Share/Open矩阵可点root配置，两源码候选215检查，另样书独立纯fixture2项来源准备及E07授权/可用性纯Swift夹具17项隔离准备（未Swift），尚未启用。Owner独立当前typed后像实际 Swift Linux57 + 独立 Unicode9/DOCX锚点14 已经成功（公开CI metadata+脚本精确marker）；仅 Foundation/合成夹具，不能宣称App/Duo或真实Files/Unicode交互。B08现有pure4pins与历史实际Swift一致不重复，真实系统/物理另验。归档第二阶段保持用户取消，无合格新Mac，不改正式签名/取证/main。

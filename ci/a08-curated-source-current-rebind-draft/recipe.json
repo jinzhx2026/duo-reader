@@ -1,0 +1,157 @@
+{
+  "base_commit": "b0d388160952fb7709cb4bf60300d8ce75cc0b27",
+  "context_pins": {
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/b12-exact-editor-evidence-draft/recipe.json": "9f841cfd16e3f5448d6cabf7ea726fb4fec2889a",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch": "c5f894571ff7aa4134e6d867e1a8b15608a5918c",
+    "ci/a07-progress-preview-draft/README.md": "a349fecf15102c7fb9bd32b4697ce7ad4cb45823",
+    "ci/a07-progress-native-v2-depth-rebind-draft/README.md": "395a705b7dfb1830983b3eba93d22d39aa593dfa",
+    "ci/a07-duo-odd-anchor-host-draft/README.md": "4f047a1d896328c8fe430fa3f3cd0ae1f29b3306",
+    "ci/a08-stale-quote-draft/stale-note-quote.patch": "71a5f3c8f16e1dbfa37992bf8d670482bfd31cc5",
+    "ci/a08-stale-quote-draft/StaleCuratedNoteTests.swift": "b60bd0b15d4a1b5cbae3ce659684afb8afb43c13",
+    "ci/a08-stale-quote-draft/README.md": "e5259a0b2c292f926ee1995c6b71eb1830df78bb",
+    "ci/a08-direct-entry-draft/direct-note-entry.patch": "ed0fa39d3d4ba67f718d5ccd0d01c7ec13438d53",
+    "ci/a09-continuous-tail-audit-draft/README.md": "cee294cfbe1daa6862ebea8e712f8ec52f8225bb",
+    "ci/b08-native-ui-draft/README.md": "ada234da54fc698dba586d1773d8917b1aa55f0b"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "audio_delta_manifest": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "b12_recipe": "ci/b12-exact-editor-evidence-draft/recipe.json",
+  "layout_recipe": "ci/e02-quote-layout-current-rebind-draft/recipe.json",
+  "sample_recipe": "ci/e02-sample-original-current-rebind-draft/recipe.json",
+  "files": [
+    {
+      "path": "DuoReader/ReaderScreen.swift",
+      "input_sha": "12139f4fb18d683a066e87b60b0578c164f815fb",
+      "output_sha": "16d44ce2fbc9e0a6efd45020678424eba004e7b5",
+      "edits": [
+        {
+          "before": "struct ReaderScreen: View {\n",
+          "after": "// Curated reader note source selection, independent from atlas navigation.\n// A saved legacy quotation is retained but never shown as current original\n// unless its exact UTF-8 bytes occur on this immutable original page.\nstruct CuratedNoteQuote {\n    let quote: String\n    let sourceUnavailable: Bool\n    let choices: [String]\n    private let originalPage: String\n\n    static func isLiteral(_ quote: String, in page: String) -> Bool {\n        guard !quote.isEmpty else { return false }\n        for start in page.indices where page[start...].utf8.starts(with: quote.utf8) {\n            guard let end = page.utf8.index(start, offsetBy: quote.utf8.count, limitedBy: page.utf8.endIndex),\n                  end == page.endIndex || page.indices.contains(end) else { continue }\n            return true\n        }\n        return false\n    }\n\n    init(page: String, tapped: String?, saved: String?, citation: String?, fallback: String?, lines: [String]) {\n        originalPage = page\n        choices = lines.filter { Self.isLiteral($0, in: page) }\n        if let tapped, Self.isLiteral(tapped, in: page) {\n            quote = tapped\n            sourceUnavailable = false\n        } else if let saved {\n            quote = saved\n            sourceUnavailable = !Self.isLiteral(saved, in: page)\n        } else if let citation, Self.isLiteral(citation, in: page) {\n            quote = citation\n            sourceUnavailable = false\n        } else if let fallback, Self.isLiteral(fallback, in: page) {\n            quote = fallback\n            sourceUnavailable = false\n        } else {\n            quote = page\n            sourceUnavailable = page.isEmpty\n        }\n    }\n\n    // The old unresolved bytes may survive a personal-only edit, never a\n    // newly asserted source. A different quote must be literal current ink.\n    static func canSave(_ quote: String, in page: String, prior: ReadingAnnotation?) -> Bool {\n        prior?.quote.utf8.elementsEqual(quote.utf8) == true || isLiteral(quote, in: page)\n    }\n\n    static func sameNote(_ captured: ReadingAnnotation?, _ current: ReadingAnnotation?) -> Bool {\n        guard captured == current else { return false }\n        switch (captured, current) {\n        case (nil, nil): return true\n        case (let a?, let b?):\n            return a.quote.utf8.elementsEqual(b.quote.utf8) &&\n                a.text.utf8.elementsEqual(b.text.utf8)\n        default: return false\n        }\n    }\n\n    func annotation(text: String, important: Bool, quote: String,\n                    prior: ReadingAnnotation?, subjects: [String]) -> ReadingAnnotation {\n        let unchanged = prior?.quote.utf8.elementsEqual(quote.utf8) == true\n        if unchanged, !Self.isLiteral(quote, in: originalPage), let prior {\n            var result = ReadingAnnotation(text: text, important: important, quote: prior.quote, subject: prior.subject)\n            result.evidenceTerms = prior.evidenceTerms\n            return result\n        }\n        let term = prior.flatMap { $0.quote.utf8.elementsEqual(quote.utf8) ? $0.subject : nil }\n            ?? subjects.first { quote.contains($0) }\n        return ReadingAnnotation(text: text, important: important, quote: quote, subject: term)\n    }\n}\n\nstruct ReaderScreen: View {\n"
+        },
+        {
+          "before": "    private func editor(_ anchor: PageAddress) -> some View {\n        let index = anchor.page\n        let passage = graph.passages.first { $0.address.page == index }\n        let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)\n        let selected = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]\n        return ReadingNote(title: book.title, page: index, passage: selected, lines: passage?.lines ?? [],\n                           initial: passage?.note ?? \"\", starred: passage?.important ?? false,\n                           onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in\n            let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }\n                ?? passage?.subjects.first { quote.contains($0) }\n            record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))\n        }\n    }\n\n",
+          "after": "    private func editor(_ anchor: PageAddress) -> some View {\n        let index = anchor.page\n        let passage = graph.passages.first { $0.address == anchor }\n        let prior = record.notes[index]\n        let canonicalPage = book.pages[index]\n        let source = CuratedNoteQuote(page: canonicalPage, tapped: tappedQuote, saved: prior?.quote,\n                                      citation: citation?.address == anchor ? citation?.quote : nil,\n                                      fallback: passage?.original, lines: passage?.lines ?? [])\n        return ReadingNote(title: book.title, page: index, passage: source.quote, lines: source.choices,\n                           initial: prior?.text ?? \"\", starred: prior?.important ?? false,\n                           sourceUnavailable: source.sourceUnavailable,\n                           onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in\n            guard writingPage == anchor, book.storageKey == anchor.book,\n                  book.pages.indices.contains(index),\n                  book.pages[index].utf8.elementsEqual(canonicalPage.utf8),\n                  CuratedNoteQuote.sameNote(prior, record.notes[index]),\n                  CuratedNoteQuote.canSave(quote, in: canonicalPage, prior: prior) else { return }\n            record.annotate(index, source.annotation(text: text, important: important, quote: quote,\n                                                     prior: prior, subjects: passage?.subjects ?? []))\n        }\n    }\n\n"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/ReadingNote.swift",
+      "input_sha": "4df055116e1592c2171bb4225815d15dbf79fb03",
+      "output_sha": "9cb9e4169f4e88970c308b52d1077aa815debda3",
+      "edits": [
+        {
+          "before": "    @State private var passage: String\n    let lines: [String]\n",
+          "after": "    @State private var passage: String\n    @State private var sourceUnavailable: Bool\n    let lines: [String]\n"
+        },
+        {
+          "before": "    init(title: String, page: Int, unit: String = \"页\", passage: String, lines: [String] = [], initial: String, starred: Bool,\n         onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {",
+          "after": "    init(title: String, page: Int, unit: String = \"页\", passage: String, lines: [String] = [], initial: String, starred: Bool,\n         sourceUnavailable: Bool = false, onClose: (() -> Void)? = nil, onSave: @escaping (String, Bool, String) -> Void) {"
+        },
+        {
+          "before": "        _passage = State(initialValue: passage)\n        self.lines = lines\n",
+          "after": "        _passage = State(initialValue: passage)\n        _sourceUnavailable = State(initialValue: sourceUnavailable)\n        self.lines = lines\n"
+        },
+        {
+          "before": "                    if lines.count > 1 {\n",
+          "after": "                    if lines.count > 1 || (sourceUnavailable && !lines.isEmpty) {\n"
+        },
+        {
+          "before": "                                Button(lines[index]) { passage = lines[index] }\n",
+          "after": "                                Button(lines[index]) { passage = lines[index]; sourceUnavailable = false }\n"
+        },
+        {
+          "before": "                    Text(passage).font(.system(.body, design: .serif))\n                        .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                        .padding(.leading, 14).overlay(alignment: .leading) {\n                            Capsule().fill(starred ? AtlasInk.gold : AtlasInk.ice).frame(width: starred ? 4 : 2)\n                        }\n                        .background(alignment: .leading) {\n                            RoundedRectangle(cornerRadius: 6).fill(AtlasInk.gold.opacity(0.14))\n                                .scaleEffect(x: starred ? 1 : 0, anchor: .leading)\n                        }\n                        .overlay(alignment: .topTrailing) {\n                            if starred {\n                                Image(systemName: \"sparkles\").foregroundStyle(AtlasInk.gold)\n                                    .offset(x: 6, y: -12)\n                                    .transition(.scale.combined(with: .opacity))\n                            }\n                        }\n",
+          "after": "                    if sourceUnavailable {\n                        Text(\"原句已无法核验。可重新选择本页原句；不选择则保留原记录。\")\n                            .font(.subheadline).foregroundStyle(AtlasInk.silver)\n                            .accessibilityIdentifier(\"note-source-unavailable\")\n                    } else {\n                        Text(passage).font(.system(.body, design: .serif))\n                            .foregroundStyle(AtlasInk.silver).lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                            .padding(.leading, 14).overlay(alignment: .leading) {\n                                Capsule().fill(starred ? AtlasInk.gold : AtlasInk.ice).frame(width: starred ? 4 : 2)\n                            }\n                            .background(alignment: .leading) {\n                                RoundedRectangle(cornerRadius: 6).fill(AtlasInk.gold.opacity(0.14))\n                                    .scaleEffect(x: starred ? 1 : 0, anchor: .leading)\n                            }\n                            .overlay(alignment: .topTrailing) {\n                                if starred {\n                                    Image(systemName: \"sparkles\").foregroundStyle(AtlasInk.gold)\n                                        .offset(x: 6, y: -12)\n                                        .transition(.scale.combined(with: .opacity))\n                                }\n                            }\n                    }\n"
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "helper": [
+      "private let originalPage: String",
+      "page[start...].utf8.starts(with: quote.utf8)",
+      "end == page.endIndex || page.indices.contains(end)",
+      "choices = lines.filter { Self.isLiteral($0, in: page) }",
+      "if let tapped, Self.isLiteral(tapped, in: page)",
+      "} else if let saved {",
+      "sourceUnavailable = !Self.isLiteral(saved, in: page)",
+      "} else if let citation, Self.isLiteral(citation, in: page)",
+      "} else if let fallback, Self.isLiteral(fallback, in: page)",
+      "prior?.quote.utf8.elementsEqual(quote.utf8) == true || isLiteral(quote, in: page)",
+      "guard captured == current else { return false }",
+      "a.quote.utf8.elementsEqual(b.quote.utf8)",
+      "a.text.utf8.elementsEqual(b.text.utf8)",
+      "if unchanged, !Self.isLiteral(quote, in: originalPage), let prior {",
+      "quote: prior.quote, subject: prior.subject",
+      "result.evidenceTerms = prior.evidenceTerms"
+    ],
+    "editor": [
+      "let passage = graph.passages.first { $0.address == anchor }",
+      "let prior = record.notes[index]",
+      "let canonicalPage = book.pages[index]",
+      "saved: prior?.quote",
+      "lines: source.choices",
+      "initial: prior?.text ?? \"\"",
+      "sourceUnavailable: source.sourceUnavailable",
+      "guard writingPage == anchor, book.storageKey == anchor.book",
+      "book.pages[index].utf8.elementsEqual(canonicalPage.utf8)",
+      "CuratedNoteQuote.sameNote(prior, record.notes[index])",
+      "CuratedNoteQuote.canSave(quote, in: canonicalPage, prior: prior) else { return }",
+      "record.annotate(index, source.annotation("
+    ],
+    "note": [
+      "@State private var sourceUnavailable: Bool",
+      "sourceUnavailable: Bool = false",
+      "_sourceUnavailable = State(initialValue: sourceUnavailable)",
+      "if lines.count > 1 || (sourceUnavailable && !lines.isEmpty)",
+      "Button(lines[index]) { passage = lines[index]; sourceUnavailable = false }",
+      "if sourceUnavailable {",
+      "note-source-unavailable",
+      ".lineLimit(nil).fixedSize(horizontal: false, vertical: true)",
+      ".modifier(DraftEvidence(page: number))",
+      "Button(\"取消\") { finish() }",
+      "onSave(\"\", false, passage)"
+    ]
+  },
+  "forbidden": {
+    "helper": [
+      "precomposedString",
+      "decomposedString",
+      "UserDefaults",
+      "record.annotate",
+      "ReadingSource.imported"
+    ],
+    "editor": [
+      "passage?.annotation?.quote",
+      "initial: passage?.note",
+      "record.page =",
+      "record.visit"
+    ],
+    "note": [
+      "lineLimit(4)",
+      "sourceUnavailable = true; onSave",
+      "note-source-unavailable\").onTapGesture"
+    ]
+  },
+  "actual_projection": {
+    "pages": 12,
+    "cases": 21,
+    "foreign": "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。",
+    "first": "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。",
+    "full": "信封上是她自己的字。收信的地址却是一座早已停用的灯塔。"
+  },
+  "unchanged_old_fixture_sha": "b60bd0b15d4a1b5cbae3ce659684afb8afb43c13"
+}

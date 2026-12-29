@@ -1,0 +1,73 @@
+{
+  "manifest": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+  "selected": "cdac97356477b430d87218e47353ae580a37855a",
+  "post": "52e62ba84aad6e22b52b926726c55685b6891266",
+  "map": {
+    "ci/a05-system-restore-draft/restore.patch": {
+      "pin": "4332a11cd054ee4dc701e4d1fe27e4d8101c4676",
+      "pre": "99f68e736d6a02abd14820d198258346d300ca19",
+      "post": "a001a77bd6af92cc7e0fb3a1d50a329c0e4ecb29",
+      "hunks": 2
+    },
+    "ci/d01-recent-layout-draft/d01-visible-fallback-after36.patch": {
+      "pin": "c1d3f290713fca5f2a4faa19d92e8b871444b4ae",
+      "pre": "5ce9315fec32671a99e1cf0c7894c3e2d3cbc114",
+      "post": "cc2b53cad2471a734752dbfc7c1a0d7af893e237",
+      "hunks": 1
+    },
+    "ci/d01-a05-library-integration-draft/combined-library-after36.patch": {
+      "pin": "13ace20b6f244337b9eac7cf63a57c1efc299508",
+      "pre": "76398c5406ccf80cc4827b78cdad99f812087d23",
+      "post": "b9ae09ba80de3f3a22ee934538b955998e1de0de",
+      "hunks": 3
+    },
+    "ci/d03-live-reduction-draft/live-reduction.patch": {
+      "pin": "159d98cdc89ea10aaca47251bb585284ed904afd",
+      "pre": "a2337b0df48c81b66d73b865573c4f382a8aad86",
+      "post": "dc69db230bd3f0135026be8d9492c42e1a3b88c8",
+      "hunks": 3
+    }
+  },
+  "allBefore": "9dbb4f8a561712dc345b190a38b25213dc580575",
+  "allAfter": "b8dbbc5f8d555af429351ab41d822c8d975608db",
+  "e07": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+  "manifestPath": "ci/e01-final-available-dependency-draft/manifest.json",
+  "e07Path": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "chain": [
+    {
+      "path": "ci/e01-verified-atlas-read-owner-draft/recipe.json",
+      "pin": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+      "before": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+      "after": "342e26717246cfd1dd83b05c89301c309ccfb007",
+      "count": 3
+    },
+    {
+      "path": "ci/e01-direct-atlas-note-owner-draft/recipe.json",
+      "pin": "427f9a78964dd59792a72fa9361962df37066ae3",
+      "before": "342e26717246cfd1dd83b05c89301c309ccfb007",
+      "after": "4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb",
+      "count": 7
+    },
+    {
+      "path": "ci/owned-opening-preview-draft/recipe.json",
+      "pin": "6fcb10486709a3cb9f4535c25a7450cba5eae764",
+      "before": "4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb",
+      "after": "b9bca0bcdfa93617424c3adf4dae3bb8e72c5d1e",
+      "count": 5
+    },
+    {
+      "path": "ci/owned-shelf-display-admission-draft/recipe.json",
+      "pin": "d5b5205a33352194f070c3b3ca9979bdee089960",
+      "before": "b9bca0bcdfa93617424c3adf4dae3bb8e72c5d1e",
+      "after": "dac56a3ee125b5c23e9cdfe93cb710ea20bf0c33",
+      "count": 10
+    },
+    {
+      "path": "ci/owned-pdf-shelf-display-draft/recipe.json",
+      "pin": "ed668ba4868566946fad565daa772643ba22b743",
+      "before": "dac56a3ee125b5c23e9cdfe93cb710ea20bf0c33",
+      "after": "cdac97356477b430d87218e47353ae580a37855a",
+      "count": 7
+    }
+  ]
+}

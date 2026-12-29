@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 13:08（UTC+8）
+
+[开发交接](../../HANDOFF.md)：D03分类同前缀显示、A08当前直达原句编辑、D02九层实际书籍结果点击及Duo折展正常导航、非TXT生成和新save-root验收记录精确同步。157项实际源码控制、6个Python测试组、3次纯Swift输入准备；未启用或Swift/真实设备验收。两套新独立Foundation夹具待实际合法编译；D02实时内部key/cue、D03动态字体和真实选中、A08旧私人保留与新原句存储/光学、真实Files/UTI/原片独立。现有owner13:05公开手册复核既有typed57/Unicode9/DOCX14，无新增原生，Duo仍优先实际27.3内外屏与折展。归档第二阶段保持暂停，免费Mac未新增合格分配、不盲排，不改签名取证或main。
+
 ## 更新 · 2026-12-29 12:51（UTC+8）
 
 两项新的独立实际 Linux Swift CI 成功：52450390979 当前typed record de6001158 + strict helper fd27fa19的57纯 Foundation；52450101357 standalone Unicode9＋DOCX anchor14合成，不能替代真实原件、原生PDFKit/App/Duo。[开发交接](../../HANDOFF.md) 样书严格实际原文/current sheet守卫及非TXT Share/Open生成矩阵root语义修复215源码/准备检查，未运行SwiftUI/XCTest。实际长引文源、边界、真实系统文件/冷启动，B08触感单独验收。用户取消归档第二阶段保持暂停，freeMac尚无合格新分配，不盲排、不改main/签名取证。
