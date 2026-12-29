@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 11:24（UTC+8）
+
+- [开发交接](HANDOFF.md)：PDF独立严格书架实际源候选、隔离 collection 抽取及新/旧成组夹具脚本准备，117项实际源码/隔离 Python 检查通过；181 blob、57正反＋13替代、146编译/夹具引用的全部可用源码精确冻结，Store4694569、Librarycdac9735、PDFVolume1342543、StarAtlas01e7bbc7。仍未应用、签名或Swift编译；F05真实受控词汇/真实来源 fixture 验收独立剩余、不以旧未核验term假装通过。合格授权原生及Duo内外屏、原速证据、冷启和实际数据不相互推断。两库无新免费Mac，不盲排，不改main。
+
 ## 当前接手检查点 · 2026-12-29 11:15（UTC+8）
 
 - [开发交接](HANDOFF.md) 新增实际书架核验/3D中性待核对标记（健康书签和样书保留，单书显式核对，PDF仍独立 pending）及 AtlasTopicCheck 唯一严格入口/隔离合成访问夹具。330项实际离线源码检查。Library dac56a3e、StarAtlas01e7bbc7，未启用/编译。下一步 PDF 独立实际 descriptor/strict pair 书架、隔离 collection fixture 临时 UI 字段、最终 source membership 及可信真实编译/实际原件验收。真实使用、不同PID冷启动、Duo内外屏/光学/物理仍分别验证；无新免费Mac、不盲发、不改正式签名/取证或main。

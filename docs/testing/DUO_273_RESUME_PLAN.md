@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 11:24（UTC+8）
+
+PDF书架与两项隔离夹具准备完成休眠实际源候选，117实际检查；可用整合依赖181原始 blob、57正反＋13替代，146编译/夹具输入引用逐项核对，见 [开发交接](../../HANDOFF.md)。最终 Store4694569 / Librarycdac9735 / PDFVolume1342543 / StarAtlas01e7bbc7。真实 F05 受控词汇/来源/双主题与返回焦点验收仍需专门真实夹具；不伪造旧语料、不更改未获授权的签名/取证或main。尚无Swift/真实 UI/optical 或持久化成果。Duo优先，免费云机合格分配仍无，不盲发。
+
 ## 更新 · 2026-12-29 11:15（UTC+8）
 
 真实书架单书核对及中性3D/AX display、旧 AtlasTopicCheck 无宽松备用路径及隔离合成引用访问夹具已作为休眠源码候选，[开发交接](../../HANDOFF.md) 330项实际离线检查通过。PDF独立书架 descriptor/严格原件与侧车、test_collection.sh 临时 Book UI 字段隔离、完整 source membership 与最终组合继续并行；不要把合成访问当真实 reader 访问或把 last-observed 当实时来源。真实 UI/Swift、原件及合法历史、保存/删改、实际冷启、Duo普通/内外屏光学及物理待验。无新免费Mac，不重复未分配任务、不动main/正式签名取证。

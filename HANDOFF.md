@@ -1,5 +1,16 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 11:24 CST · PDF 书架、两个真实夹具准备修复及完整可用源码冻结（未启用）
+
+冻结 `515b656`，三路实际候选完成根复跑，依赖最后重绑：
+
+- `ci/owned-pdf-shelf-display-draft/`：复用同一显式单书及有界 worker/cache，独立 PDF 实际后台读取非符号链接原件、SHA/真实 PDFKit count/page/blocks 行锚（最多两个请求页），第二次独立原件读；整数描述符，无 PDFDocument跨 worker，共用严格 primary/sidecar/current member/revision/raw，完全无本次写 lease/访问/记录修改。真实一致页签显示上次核对，真缺键/合法旧分歧/异常/原件不符各自区分，原 PDF 阅读器与样书/text 保持。Store4694569、PDFVolume1342543、Librarycdac9735；6 pins/3正反、40源码＋16禁止=56，PDFKit SDK/线程、内存/延时、原生视觉待验。
+- `ci/collection-extraction-draft/`：真实隔离目录抽取 test_collection.sh 在临时 Book.swift 精确剔除已知 stock 或 opening UI 字段但验证六份夹具不得使用，不添加 dummy 类型；第一次根复验真实组合 Store 因惰性声明注释被拒，V2仅从Index lexical 检查排除唯一确切整行（实际源字节不改、重复/近似拒绝），随后 root actual Python 用准确 Store337811c8 后像运行 5项隔离正例、44个反例全过。只运行 sanitizer，未运行 Swift 或产品。
+- `ci/citation-fixture-anchors-draft/`：真实 topic_return/book_sources 准备脚本仅识别完整新/旧 seed 区段，定制合成访问题意独立（23行分支排除21，另一册[0]；topic[0]）；原 tests 保留。首版复验器变量重用将 Python script 当 Swift 输入，修正**验证器**后实际隔离 Python prepare 4 个正例及8个篡改反例通过，脚本原 candidate hashes 保持2ec31291/cb8ebee6。独立 F05 真正验收仍需重新设计真实受控词汇/来源（旧夹具期待晴芒、鹭纹、旧笺，其中未经核验的 term 不可造原文或删减测试为通过）；没有 Swift 或 native fixture 执行。
+- `ci/e01-final-available-dependency-draft/`：源冻结纳入所有上述三份 exact recipe；独立 V8 和根实际 Python 181原始 blob、57 正反阶段、13替代顺序一致；146编译/夹具输入路径及 hash 引用、实际源目录清册 app75 Swift（72现有 + Config/Inbox＋两个待添加helper/editor）、Share2、UITest16、Paper.metal，17个现有app源候选、2待添加、5隔离CI候选、authority witness 不复制。最终 Store `4694569c8a5d4ed58a585cdeb0f836361a33449e`、Library cdac9735、PDFVolume1342543、StarAtlas01e7bbc7、Shelf d6b5cc99；A06/B10保留且包含 ReaderScreen A06。不包含独立 A09，生成的 Xcode target、类型/actor、SDK/真机均未核实。此为真正可重复精确源结合，不是启用或编译许可。
+
+117项实际源码/隔离准备（56+49+12）与独立完整清单通过；两次隔离执行失败均按实际范围修正/核对，不以模拟代替真机。所有候选仍休眠；下一步真实受控F05 fixture和实测路由、合格授权 Swift/原生编译、真实原件、双书PDF/冷启、Duo纸面/内外屏/物理；两库无新合格Mac，不重复未分配，main签名/取证不动。
+
 ## 2026-12-29 11:15 CST · 书架真实核验及星图备用入口/隔离夹具（未启用）
 
 在 6c93113 精确源码上继续并行，不等待云机：
