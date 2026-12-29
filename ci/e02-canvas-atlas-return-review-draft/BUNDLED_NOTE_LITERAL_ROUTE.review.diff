@@ -1,0 +1,48 @@
+--- a/DuoReader/StarAtlas.swift
++++ b/DuoReader/StarAtlas.swift
+@@ -509,1 +509,27 @@
+-    private func actions(_ hit: KnowledgeMap.Passage, _ quote: String, subject: String? = nil) -> some View {
++    // The card must not take quote text from Passage.original's display fallback.
++    private func verifiedBundledNoteQuote(_ hit: KnowledgeMap.Passage) -> String? {
++        let candidates = sources.filter { $0.key == hit.address.book }
++        guard candidates.count == 1, let owner = candidates.first, owner.paragraphIDs == nil,
++              owner.text.pages.indices.contains(hit.address.page),
++              let quote = hit.annotation?.quote, let persisted = owner.record.notes[hit.address.page]?.quote,
++              quote.utf8.elementsEqual(persisted.utf8) else { return nil }
++        let page = owner.text.pages[hit.address.page]
++        let needle = Array(quote.utf8)
++        guard !needle.isEmpty else { return nil }
++        let bytes = Array(page.utf8)
++        var offsets = [0]
++        for ch in page { offsets.append(offsets.last! + String(ch).utf8.count) }
++        let boundaries = Set(offsets)
++        var matched = false
++        for start in offsets where needle.count <= bytes.count - start {
++            let end = start + needle.count
++            if boundaries.contains(end), needle.elementsEqual(bytes[start..<end]) {
++                if matched { return nil }
++                matched = true
++            }
++        }
++        return matched ? quote : nil
++    }
++
++    private func actions(_ hit: KnowledgeMap.Passage, _ quote: String, subject: String? = nil,
++                         verifiedNoteQuote: String? = nil) -> some View {
+@@ -514,1 +540,1 @@
+-                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,
++                    editing = Draft(hit: hit, sentence: verifiedNoteQuote ?? (hit.note.isEmpty ? quote : hit.original),
+@@ -573,2 +599,11 @@
+-                        Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
+-                        actions(hit, quote)
++                        if evidence == nil, hit.address.book.hasPrefix("reader.sample."), hit.annotation != nil {
++                            if let exact = verifiedBundledNoteQuote(hit) {
++                                Text(exact).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
++                                actions(hit, exact, verifiedNoteQuote: exact)
++                            } else {
++                                Text("原文位置待确认").font(.callout).foregroundStyle(palette.silver)
++                            }
++                        } else {
++                            Text(quote).font(.callout).foregroundStyle(palette.silver).lineLimit(3)
++                            actions(hit, quote)
++                        }
