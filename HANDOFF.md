@@ -1,5 +1,21 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-29 13:38 CST · 五个真实 Linux Swift 专项结果与四条新独立源码准备（未启用）
+
+**新的实际独立 Swift 证据**：公开 CI [52454032990](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52454032990) attempt1 / job162266784229 / commit898dfe32 / workflow0014db41，精确固定 b0d3881 的E02/E07准备脚本、旧bf05f9a及owner reference，实际官方 Swift6.4.3 Linux x86_64 分别编译、执行并强制三个marker E02_BUNDLED_NOTE_SOURCE_CHECK_OK、LOCAL_INSIGHT_REQUEST_CHECKS_OK、E07_OBSERVED_READINESS_ONLY_OK。E02实际四份bundled样书、KnowledgeMap f469228b + typed Record de6001158，synthetic旧引文原文/错页/空/读取身份/陈旧比较；E07 LocalInsightRequest689f17c7 的授权/撤销/ABA及已观测可用性仅票据范围、两个独立fixture。另 [52455223721](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52455223721) attempt1 / job162270672132 / commitbc2227ee / workflowd94c2b9f，以4108f33候选及b0d3881冻结，实际D03 helper da1d78df、fixture2c2aad74 的21例及 A08 helper d23e59f9 + typed Record de6001158 + fixture1797a79b，强制两个marker。两轮实际job成功、固定脚本合并失败即退出，公开owner 13:33手册另复核；不重复已通过的五个程序。仅Foundation合成/源模型，不是SwiftUI、App、Files、实际私人笔记/模型、Duo或真机。
+
+- `ci/f04-group-release-current-rebind-draft/`：当前严格双侧 CitationReview a735ed13 与目录最新原件/完整段/最终rehash/current generation 身份原样。实际当前 Browser在确认/分组记录失效或异常后只置 confirmed=nil，仍可能残留旧分组标题；真实 competing group 错误与非法持久记录语义原先同为conflict。新增最窄 release：unknown/unavailable 清 grouped/preview/conflict，后者另清 rows；标题需 confirmed==true；既有真冲突分支、两个真实原文检查、写入和原件核对不变。非法重复basis/错误display/已占端点集合归 invalidRecords 而非合法竞争；成员标题核验用UTF8精确，不改变已精确的原句位置和两侧唯一入选。Browser248d3e02→6ec7046a，Decision7c6a635c→8fc6f295，AtlasPresentation68f49d51→fb00928b。根24pins、28正向+5禁止及21实际源码赋值/展示投影，三个正反。未改全量保守fail-closed原件核验或执行任何写入。另 `ci/f04-decision-semantic-host-draft/` 使用真实类型与实际guard（文件读取唯一透明替换为Data参数；无假Store/无文件写入），根实际两exact buffers prepared（helper06c4ae4c/fixturee5680a6a），区分结构正确JSON但语义损坏与合法竞争集合，尚未Swift；真实双书/晚端点/存储与分组界面独立。
+
+- `ci/e05-current-verified-scope-draft/`：未发现新阅读线索产品缺陷，现有E05 caption纯补丁精确适配当前E01/E07/E02严格原文、覆盖实际 verifiedRows 而非旧 legacy ReadingSource；E01 global sources仅四样书、导入由verifiedRows，旧作者记录不会被当做已阅。根18pins、17正反阶段和21源码控制，KnowledgeMap f469228b→4db49dfd、StarAtlas beddfe08→49499c44，原E05 hunk未改。独立新fixture用实际 current KnowledgeMap、typed ReadingRecord和三依赖，验证仅owned/mixed阅读线索、无效/重复严格rows、includeUnseen仅样书、伪legacy owned不进入、原Record不变；根6文件内存及新隔离目录精确prepare两次，未Swift。实际全书/已读/批注/界面仍另验。
+
+- `ci/e06-r1-typed-passive-layout-draft/`：真实历史R1曾编译未观察布局，旧hook使用当前typed VolumeText不存在的settings/annotation/appearance字段。现在仅在独立明确合成EPUB摘要与7段匹配的iOS模拟器诊断候选，PersonalShelf65e168f5→d6361fa0、helper bfd3a0b9，保留实际 Text、阅读lease/progress、scroll phase状态写回及历史预览。本次typed note阻塞/呈现、lamp/开启、历史/失败、实际lease/progress存在等只观察布尔，不输出token/原文；不存在的旧settings/appearance不得假填。独立typed schema/flag/packet与旧R1不兼容，根47源码+6禁止源检查、5组Python合成schema测试，隔离两文件准备；不接旧回执/不激活。仅原始布局矩形/scroll context，永不由此推断实际字形、源范围、遮挡、阅读或章末，不启用推荐。新helper仅供未来明确隔离模拟器诊断构建、不是生产设备目标，当前未编译/未测。
+
+- `ci/f03-actual-original-selection-host-draft/`：过往实际Unicode9只覆盖独立旧判定；最新实质Worker fe22652f 和 Index5ca627a8的原始两函数 admittedSelection/originalSelection（原helper block47fa1c93）已根实际重建16+12相关源码编辑、8阶段和完整逆向，仅投影真实方法和实际Failure枚举及透明调用，未改变worker/DB。准备新增16项 Swift runtime case，首个半字素跳过后续真实全匹配、仅半字素未完成、重叠、astral/ZWJ、原文UTF8、绝对超时与确定性取消；根两次source prep精确投影2dbc7f29+fixture94f02641。尚未执行Swift，真实扫描/SQLite/滚动导航/原件另验，不把旧9或纯helper当实际worker。
+
+**D02 owner新增源审查**：新 `STABLE_NATIVE_ANGLE.review.diff` 71e2e56c 保持上轮原替代用例；根在其精确 pre4c7ba92e 对应 hunk 独立正反复验，post1142c95d8afcca5f7e76f21f2e1c2e36e52855c0。90→180 可能共享内屏尺寸；新单调12秒内角度/真实大厅控件enabled+hittable、有限窗口尺寸、连续≥4样本且跨度≥600ms，间隔过400ms重置，重开楼层再验。仅验证未来真实指定角度下大厅可用，不证明内外LCD真实映射/原始姿态过渡/原片；不启动。保留D02实时live key与cue实际AX未证。
+
+本轮四条独立源工作，实际128源码/投影控制（54+21+53）及5个Python合成测试组，F03另28相关源编辑正反，D02 owner新hunk正反；3个新纯Swift fixture与E06诊断仍未实际运行。两仓库无进行中/排队、无合格新原生Mac；Duo内外屏/真实折展/原片仍优先，归档第二阶段保持暂停。批次仅新增19个休眠源码/测试/准备与三份交接，不改owner新文件、App、工程、工作流、main、签名或取证。
+
 ## 2026-12-29 13:08 CST · 书架分类、直达批注、楼层定位及系统入口校验并行准备（未启用）
 
 - `ci/d03-compact-collision-draft/`：实际 `LibraryView.zoneButton` 两字缩写即使放大仍无法区分现有 twin fixture 的「星港深空观测与航行档案甲／乙」。新候选只在同层真实可用馆出现同前两字时增加真实独有末字和物理 A/B/C/D 方向码；相同末字／全名用实际方向码，未冲突／空位原样。触控44pt、原手势/坐标/选择/完整AX、镜面/动效均保持。Stock LibraryView 73ee907b→16c6e1a2，实际 E01 五阶段选定 cdac9735→52e62ba8；D01/A05/旧D03动效独立两序和合组 b8dbbc5f 全源正反验证。根实际 Python 对stock和selected各21不变+12正向=66源码控制，另一次隔离生成真实分类helper da1d78df 和21待执行 Swift 断言的纯Foundation夹具。未编译；动态字体/实际视觉、可点/误选、真实动效及Duo各自另验。

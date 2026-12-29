@@ -1,0 +1,195 @@
+{
+  "base": "4108f330d3174a22f50f897bb7238f95ed3a7b83",
+  "source": "DuoReader/PersonalShelf.swift",
+  "stock": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+  "manifestPath": "ci/e01-final-available-dependency-draft/manifest.json",
+  "manifest": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+  "e07Path": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "e07": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+  "chain": [
+    [
+      "ci/owned-text-writer-wrapper-draft/recipe.json",
+      "40dd7e7be966f562e136f4f21778129b120b0a81",
+      "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "93d621fdced620f97a91fd5758f60d4eef8c3b12",
+      19
+    ],
+    [
+      "ci/owned-reader-note-typed-draft/recipe.json",
+      "ec698d56f6ab064eff8a4d0a4081955183247297",
+      "93d621fdced620f97a91fd5758f60d4eef8c3b12",
+      "fa74afb064a98ef1932b0d2ab39140f42603b2d0",
+      14
+    ],
+    [
+      "ci/owned-text-historical-preview-draft/recipe.json",
+      "91ea496af0ae41c422b591e5292b6bd9734db03b",
+      "fa74afb064a98ef1932b0d2ab39140f42603b2d0",
+      "50a2f24e5bcb36b69dce25c3df6127db012baab4",
+      7
+    ],
+    [
+      "ci/lamp-turn-ack-draft/recipe.json",
+      "7ec316b37982135f1afb3131fc3ec71203f09221",
+      "50a2f24e5bcb36b69dce25c3df6127db012baab4",
+      "65e168f509e26b180ebef6653d0bc78685ad0e16",
+      2
+    ]
+  ],
+  "selected": "65e168f509e26b180ebef6653d0bc78685ad0e16",
+  "shelfPost": "d6361fa097286357b036bc51f32ed2b46fcc2b6e",
+  "shelfEdits": [
+    [
+      "        let renderedLease = readingLease\n        let renderedProgress = readingProgress\n        let renderedLamp = lampOpening\n        let renderedNoteID = noteHost.active?.id\n        ZStack",
+      "        let renderedLease = readingLease\n        let renderedProgress = readingProgress\n        let renderedLamp = lampOpening\n        let renderedNoteID = noteHost.active?.id\n        let e06TypedObservation = volume.file.hasSuffix(\".epub\") &&\n            E06R1TypedLayoutProbe.enabled(digest: volume.id, count: paragraphs.count)\n        ZStack"
+    ],
+    [
+      "                                let heading = snapshot?.wordHeadings[i]\n                                Text(paragraphs[i])",
+      "                                let heading = snapshot?.wordHeadings[i]\n                                E06R1TypedLayoutProbe.text(paragraphs[i], paragraph: i, enabled: e06TypedObservation)"
+    ],
+    [
+      "                    .onScrollPhaseChange { _, phase in\n                        isStill = phase == .idle\n                        if phase == .interacting { requestedParagraph = nil }\n                    }\n                    .onChange(of: readingAnchor)",
+      "                    .onScrollPhaseChange { oldPhase, phase, context in\n                        isStill = phase == .idle\n                        if phase == .interacting { requestedParagraph = nil }\n                        E06R1TypedLayoutProbe.scroll(old: oldPhase, new: phase,\n                            offset: context.geometry.contentOffset, enabled: e06TypedObservation)\n                    }\n                    .modifier(E06R1TypedLayoutModifier(enabled: e06TypedObservation,\n                        context: E06R1TypedContext(readerGlobal: E06R1TypedRect(readingBounds),\n                            active: readerScene == .active, idle: isStill, closing: closing,\n                            tools: visibleTools, noteBlocked: noteHost.blocksReader,\n                            notePresented: noteHost.active != nil, lamp: lamp != nil,\n                            lampOpening: lampOpening != nil, historical: historical != nil,\n                            failed: failed, leasePresent: readingLease != nil,\n                            progressPresent: readingProgress != nil,\n                            requestedParagraph: requestedParagraph,\n                            viewportWidth: Double(viewport.layout.size.width),\n                            viewportHeight: Double(viewport.layout.size.height),\n                            foldInset: Double(viewport.layout.foldInset), revision: store.revision)))\n                    .onChange(of: readingAnchor)"
+    ]
+  ],
+  "oldPrepare": {
+    "path": "ci/e06-r1-passive-layout-draft/prepare.py",
+    "pin": "1c19f97ae1db4241a0eee9477a248b4dc3ef65a6"
+  },
+  "probe": {
+    "input": "ci/e06-r1-passive-layout-draft/E06R1LayoutProbe.swift",
+    "inputPin": "c46fd7bf20db71259bd3b8a1398968908116aa45",
+    "output": "E06R1TypedLayoutProbe.swift",
+    "outputPin": "bfd3a0b9df076f171dc5557104ba6989167b8970",
+    "newSource": "DuoReader/E06R1TypedLayoutProbe.swift",
+    "edits": [
+      [
+        "    let active, idle, closing, tools, annotation, lamp, settings, settingsAnchor: Bool",
+        "    // These are actual typed reader lifecycle flags, not effective occlusion.\n    let active, idle, closing, tools, noteBlocked, notePresented, lamp, lampOpening: Bool\n    let historical, failed, leasePresent, progressPresent: Bool"
+      ],
+      [
+        "    let foldInset: Double\n    let dim: Double\n    let points: Int\n    let revision: Int",
+        "    let foldInset: Double\n    let revision: Int"
+      ],
+      [
+        "[context.viewportWidth, context.viewportHeight, context.foldInset, context.dim]",
+        "[context.viewportWidth, context.viewportHeight, context.foldInset]"
+      ],
+      [
+        "\"-e06LayoutObserve=\"",
+        "\"-e06TypedLayoutObserve=\""
+      ],
+      [
+        "\"E06-R1-LAYOUT-OBSERVATION-1\"",
+        "\"E06-R1-TYPED-LAYOUT-OBSERVATION-1\""
+      ],
+      [
+        "\"e06-r1-\" + nonce + \".json\"",
+        "\"e06-r1-typed-\" + nonce + \".json\""
+      ]
+    ],
+    "rename": [
+      "E06R1",
+      "E06R1Typed"
+    ]
+  },
+  "validator": {
+    "input": "ci/e06-r1-passive-layout-draft/verify_observation.py",
+    "inputPin": "c85476f3c33d5b7640523c1a44bcfaa5225b4baa",
+    "output": "verify_typed_observation.py",
+    "outputPin": "1323cc61f013a3af89e7bed64a4ae0191b33cd29",
+    "edits": [
+      [
+        "\"\"\"Private raw R1 packet shape replay only; never authenticates native success.\"\"\"",
+        "\"\"\"Typed R1 diagnostic shape replay only; never authenticates native success.\"\"\""
+      ],
+      [
+        "FLAGS={'active','idle','closing','tools','annotation','lamp','settings','settingsAnchor'}\nCTX=FLAGS|{'viewportWidth','viewportHeight','foldInset','dim','points','revision'}",
+        "FLAGS={'active','idle','closing','tools','noteBlocked','notePresented','lamp','lampOpening','historical','failed','leasePresent','progressPresent'}\nCTX=FLAGS|{'viewportWidth','viewportHeight','foldInset','revision'}"
+      ],
+      [
+        "all(finite(c[k]) for k in ('viewportWidth','viewportHeight','foldInset','dim')) and all(type(c[k]) is int and 0<=c[k]<=1_000_000 for k in ('points','revision'))",
+        "all(finite(c[k]) for k in ('viewportWidth','viewportHeight','foldInset')) and type(c['revision']) is int and 0<=c['revision']<=1_000_000"
+      ],
+      [
+        "'E06-R1-LAYOUT-OBSERVATION-1'",
+        "'E06-R1-TYPED-LAYOUT-OBSERVATION-1'"
+      ],
+      [
+        "classification='layout-observations-only' if complete else 'incomplete-layout-observations'",
+        "classification='typed-layout-packet-shape-only' if complete else 'incomplete-typed-layout-packet-shape'"
+      ],
+      [
+        "sourceRangeProof=False,readingProof=False,chapterEndProof=False,authenticated=False",
+        "sourceRangeProof=False,glyphVisibilityProof=False,occlusionProof=False,readingProof=False,chapterEndProof=False,nativeProof=False,authenticated=False"
+      ]
+    ]
+  },
+  "fixture": {
+    "path": "test_typed_observation.py",
+    "pin": "532bfa551f857e14d35e706d51370877505a16c3"
+  },
+  "checks": {
+    "invariants": [
+      "let renderedLease = readingLease",
+      "let renderedProgress = readingProgress",
+      "let renderedLamp = lampOpening",
+      "let renderedNoteID = noteHost.active?.id",
+      "isStill = phase == .idle",
+      "if phase == .interacting { requestedParagraph = nil }",
+      ".scrollDisabled(noteHost.blocksReader)",
+      "keep(i, lease: renderedLease, expected: renderedProgress)",
+      "noteHost.begin(lease: renderedLease, progress: renderedProgress, index: i)",
+      "Button { closeBook(lease: renderedLease, expected: renderedProgress) }",
+      "store.endTextReading(lease)",
+      "if noteHost.blocksReader { noteHost.recover(); return }",
+      "if historical != nil || failed || paragraphs.isEmpty",
+      "OwnedTextHistoricalView(history: historical, source: snapshot",
+      "snapshot?.belongs(to: volume.storageKey) == true",
+      "store.index.volumes.contains(volume)",
+      "readingLease == lease, readingProgress == expected",
+      "store.selectTextParagraph(lease, expected: expected, paragraph: i)",
+      "Task.sleep(for: .milliseconds(1400))",
+      "guard lampOpening == renderedLamp",
+      "PaperMargin(id: \"owned-tools\"",
+      "Text(paragraphs[i])"
+    ],
+    "pos": [
+      "volume.file.hasSuffix(\".epub\") &&",
+      "E06R1TypedLayoutProbe.enabled(digest: volume.id, count: paragraphs.count)",
+      "E06R1TypedLayoutProbe.text(paragraphs[i], paragraph: i, enabled: e06TypedObservation)",
+      "offset: context.geometry.contentOffset",
+      "noteBlocked: noteHost.blocksReader",
+      "notePresented: noteHost.active != nil",
+      "lampOpening: lampOpening != nil",
+      "historical: historical != nil",
+      "leasePresent: readingLease != nil",
+      "progressPresent: readingProgress != nil",
+      "failed: failed",
+      "revision: store.revision"
+    ],
+    "ppos": [
+      "#if targetEnvironment(simulator)",
+      "nonce != nil && digest.utf8.elementsEqual(fixture.utf8) && count == 7 && !finished",
+      "let original = Text(value)",
+      "original.customAttribute(E06R1TypedParagraphTag(paragraph: paragraph))",
+      "layout.isTruncated",
+      "line.typographicBounds.rect",
+      "run.typographicBounds.rect",
+      ".allowsHitTesting(false)",
+      ".accessibilityHidden(true)",
+      "try? data.write(to: file, options: .withoutOverwriting)",
+      "E06-R1-TYPED-LAYOUT-OBSERVATION-1",
+      "-e06TypedLayoutObserve=",
+      "e06-r1-typed-"
+    ],
+    "bad": [
+      "appearance.",
+      "showReadingSettings",
+      "settingsAnchor",
+      "annotation != nil",
+      "sourceRange",
+      "ChapterSuggestionPresentation"
+    ]
+  }
+}

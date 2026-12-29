@@ -1,0 +1,56 @@
+{
+  "base": "4108f330d3174a22f50f897bb7238f95ed3a7b83",
+  "context_pins": {
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297"
+  },
+  "selected_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "extensions": {
+    "DuoReader/KnowledgeMap.swift": [
+      "ci/e02-sample-original-current-rebind-draft/recipe.json"
+    ],
+    "DuoReader/StarAtlas.swift": [
+      "ci/e07-final-strict-rebind-draft/recipe.json",
+      "ci/e02-quote-layout-current-rebind-draft/recipe.json",
+      "ci/e02-sample-original-current-rebind-draft/recipe.json"
+    ],
+    "DuoReader/ReadingRecord.swift": []
+  },
+  "before_scope": {
+    "DuoReader/KnowledgeMap.swift": "f469228bc3c89c33713e5640d4fc068603c65de2",
+    "DuoReader/StarAtlas.swift": "beddfe08dffef28ac3f33acf16c306cecf4f8fd6"
+  },
+  "scope_patch": "ci/e05-scope-caption-draft/scope-caption.patch",
+  "scope_hunks": {
+    "DuoReader/KnowledgeMap.swift": 1,
+    "DuoReader/StarAtlas.swift": 2
+  },
+  "after_scope": {
+    "DuoReader/KnowledgeMap.swift": "4db49dfdef6f5bd079000fb2ae871f79c3d7ef39",
+    "DuoReader/StarAtlas.swift": "49499c4492e36252eae343c9a026fb5c2e4eed1f"
+  },
+  "stage_outputs": {
+    "KnowledgeMap.swift": "4db49dfdef6f5bd079000fb2ae871f79c3d7ef39",
+    "ReadingRecord.swift": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "E05VerifiedRowsScopeChecks.swift": "604923dcbf1f4c5598043a406d34610663f8d8a2"
+  }
+}

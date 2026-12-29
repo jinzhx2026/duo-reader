@@ -1,0 +1,132 @@
+{
+  "base_commit": "4108f330d3174a22f50f897bb7238f95ed3a7b83",
+  "context_pins": {
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/CitationBrowser.swift": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "DuoReader/CitationDecision.swift": "7c6a635c9510b3923a0820953790599485fa18ee",
+    "DuoReader/AtlasPresentation.swift": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e01-strict-citation-group-draft/recipe.json": "aabadc00943dfdf223a7b24615e43b71407f19a1",
+    "ci/e01-strict-citation-group-draft/README.md": "31fdb25f6ce610e637bb1ffd51458ce2858ad6eb",
+    "ci/e01-verified-atlas-bundle-swift-draft/recipe.json": "01dbb4e255a9df46f7ffe9142d247d3856aa848b",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/e01-verified-atlas-note-coordinator-draft/recipe.json": "78b345d7e025bdb0010907d0427edf6016e392ad",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/f04-decision-failclosed-draft/f04-decision-failclosed.patch": "e0e42ee1c149b34757c4cc96b7e30ab47e299d0a",
+    "ci/f04-decision-failclosed-draft/README.md": "4691e8a0a8cfdc063f9b43bbb3dbd17c3a86c224",
+    "ci/f04-decision-failclosed-draft/DecisionFailClosedTests.swift": "dac22d4505addfb4e7051e5bb9a7f55d3aacc11e",
+    "ci/f04-decision-failclosed-draft/DecisionFileFaultControls.swift": "7d6ea74996e2e497fd5b9de0f289642bc025adee",
+    "ci/f04-literal-title-draft/literal-title.patch": "f4628661b985205540abe3f433bbb034bac143e1",
+    "ci/f04-literal-title-draft/README.md": "5bf463f8b2d42e6ebd511d6da148fd1899547bac",
+    "ci/f04-literal-title-draft/LiteralTitleTests.swift": "23cda308481629406424069225c2b81c62537f44",
+    "ci/f04-live-citation-recheck-draft/README.md": "9a5b2c20519658b1b1e35f953e2ed9f265a59854",
+    "ci/f04-selected37-source-draft/README.md": "3e1620390b60e5759ff38a75cc2d5479d2993cc4",
+    "ci/f04-real-late-endpoint-draft/README.md": "63ab918a69dd01e810c1a534e61bbfa5d92512de",
+    "ci/AtlasOverlayProbe.swift": "fe49a19a8f0ca8e19fd45cc9ebaa765a48f3ed26",
+    "ci/DecisionProbe.swift": "1ce335b1c0847b89e069349e7e6ea7412edf1c2c"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "files": [
+    {
+      "path": "DuoReader/CitationBrowser.swift",
+      "input_sha": "248d3e028966859aca5d72a24ab430838fdd0617",
+      "output_sha": "6ec7046a5eae82ff423d67b789eeb452d9af868d",
+      "edits": [
+        {
+          "before": "            } catch CollectionStore.CitationDecisionError.unavailable {\n                guard !Task.isCancelled, generation == id, currentRequest == request else { return }\n                confirmed = nil\n                rows = []\n            } catch {\n                guard !Task.isCancelled, generation == id, currentRequest == request else { return }\n                confirmed = nil\n                decisionError = \"无法保存本机确认记录。请重新打开建议核对。\"\n            }\n",
+          "after": "            } catch CollectionStore.CitationDecisionError.unavailable {\n                guard !Task.isCancelled, generation == id, currentRequest == request else { return }\n                confirmed = nil\n                grouped = false\n                preview = []\n                conflict = false\n                rows = []\n            } catch {\n                guard !Task.isCancelled, generation == id, currentRequest == request else { return }\n                // The persisted decision is unknown. Do not claim a group\n                // after an invalid record, failed read or failed atomic write.\n                confirmed = nil\n                grouped = false\n                preview = []\n                conflict = false\n                decisionError = \"无法保存本机确认记录。请重新打开建议核对。\"\n            }\n"
+        },
+        {
+          "before": "            if grouped && !preview.isEmpty {\n",
+          "after": "            if confirmed == true && grouped && !preview.isEmpty {\n"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/CitationDecision.swift",
+      "input_sha": "7c6a635c9510b3923a0820953790599485fa18ee",
+      "output_sha": "8fc6f295f8dfa1edf46d02e400a63222c6b53ac0",
+      "edits": [
+        {
+          "before": "    enum CitationDecisionError: Error { case unavailable, unconfirmed, conflict }\n",
+          "after": "    enum CitationDecisionError: Error { case unavailable, unconfirmed, conflict, invalidRecords }\n"
+        },
+        {
+          "before": "            guard Set(records.map(\\.basis)).count == records.count else { throw CitationDecisionError.conflict }\n",
+          "after": "            guard Set(records.map(\\.basis)).count == records.count else { throw CitationDecisionError.invalidRecords }\n"
+        },
+        {
+          "before": "                else { throw CitationDecisionError.conflict }\n",
+          "after": "                else { throw CitationDecisionError.invalidRecords }\n"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/AtlasPresentation.swift",
+      "input_sha": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+      "output_sha": "fb00928b4dff3254723772663121b338d0751a18",
+      "edits": [
+        {
+          "before": "            passage.address.page == citation.paragraph && passage.book == citation.title &&\n",
+          "after": "            passage.address.page == citation.paragraph && passage.book.utf8.elementsEqual(citation.title.utf8) &&\n"
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "browserApply": [
+      "loaded == request, let id = generation",
+      "CitationReview.exactPair($0, action.pair)",
+      "} catch CollectionStore.CitationDecisionError.conflict {",
+      "conflict = true",
+      "} catch CollectionStore.CitationDecisionError.unavailable {",
+      "confirmed = nil",
+      "grouped = false",
+      "preview = []",
+      "conflict = false",
+      "rows = []",
+      "decisionError = \"无法保存本机确认记录。请重新打开建议核对。\""
+    ],
+    "browserReview": [
+      "if let decisionError {",
+      "else if let confirmed {",
+      "if confirmed && (grouped || !preview.isEmpty)",
+      "if confirmed == true && grouped && !preview.isEmpty",
+      "original(pair, left: true)",
+      "original(pair, left: false)"
+    ],
+    "decisionRead": [
+      "case unavailable, unconfirmed, conflict, invalidRecords",
+      "Set(records.map(\\.basis)).count == records.count else { throw CitationDecisionError.invalidRecords }",
+      "else { throw CitationDecisionError.invalidRecords }",
+      "return Set(records)",
+      "error.code == .fileReadNoSuchFile"
+    ],
+    "member": [
+      "passage.address.book == citation.key",
+      "passage.address.page == citation.paragraph",
+      "passage.book.utf8.elementsEqual(citation.title.utf8)",
+      "passage.lines.count == 1",
+      "passage.lines[0].utf8.elementsEqual(citation.sentence.utf8)"
+    ],
+    "project": [
+      "left.count == 1, right.count == 1, pair.left.key != pair.right.key"
+    ]
+  },
+  "forbidden": {
+    "browserReview": [
+      "if grouped && !preview.isEmpty"
+    ],
+    "decisionRead": [
+      "throw CitationDecisionError.conflict",
+      "JSONEncoder",
+      "write(to:"
+    ],
+    "member": [
+      "passage.book == citation.title"
+    ]
+  },
+  "priorSource": "ci/e01-strict-citation-group-draft/recipe.json",
+  "projectionChecks": 21
+}
