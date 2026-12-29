@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-29 19:05（UTC+8）：独立简报复核与证据接续
+
+- 19:00 独立简报已按 GitHub 复核。自然开书 [52501563354](https://github.com/jinzhx2026/duo-reader/actions/runs/52501563354) attempt 1 / job 162424507586 于 18:46:13 取消；独立 CLT [52502295344](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52502295344) attempt 1 / job 162427007406 于 18:50:46 取消。两次 runner 0、零步骤；无原生执行或原片。只在唯一产品验证分支 `codex/shelf-atlas-273` 接续，独立 CI 不承载产品。
+- 公共 `xcode-27` 的[官方镜像清单](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)仍为 `20261216.0451.1`，没有新获机或不同的正式准入证据。GitHub `workflow_job` 不能经现有连接直接触发；已有轮询继续。此前独立 xcode-27 和 macOS 26 各两次相同范围预检未获机，不盲排第三次，发现新的合格免费条件即接续。
+- P0：现有 Swift 信号白名单需只为新用例开放两个专用段；宿主先确认外屏录制进程退出，再对同一模拟器重查内屏显示映射，只有确认闭合时内屏已真实开始录制，才允许铰链操作。若闭合时无法选录内屏，本轮只保留已查证的外屏字号段，展开记待验；不伪造就绪。
+- E02：可重跑的 [样例回执](ci/e02-canvas-atlas-return-review-draft/PRESTYLE_RECEIPT_REVIEW.js) 11 项通过，核对点按、实际跳转及样式合并前的精确 UTF-8 范围；仅固定合成样例，不读笔记。目前无真实点按或 App 渲染证据。
+- PDF：另存 [A2 扫描页取证草案](ci/pdf-dual-d09-a2-original-witness-draft/README.md)，使用专用测试名和稳定显示标记；以同次未剪辑原片里的扫描图案为准，挂载标记或模式字样不算。草案未启用。
+
 ## 接手检查点 · 2026-12-29 18:05（UTC+8）
 
 - 独立免费公开 CI [52492528736](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52492528736) attempt 1 / job 162393984836 在 17:51 排队取消，runner 0、零步骤，未运行 Swift。已复核独立 CI 无其他活跃同类任务并提交一次替补 [52497520449](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52497520449)，只改触发锚点，不改受保护 macOS 26 的同机校验或固定合成编译输入；不链接、不运行 App、不提供 iOS/Duo 验收。正式 Xcode 主机门槛和原片要求不变。
