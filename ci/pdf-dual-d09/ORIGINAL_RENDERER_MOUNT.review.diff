@@ -1,0 +1,58 @@
+diff --git a/ci/pdf-dual-d09/PDFDualRootTests.swift b/ci/pdf-dual-d09/PDFDualRootTests.swift
+--- a/ci/pdf-dual-d09/PDFDualRootTests.swift
++++ b/ci/pdf-dual-d09/PDFDualRootTests.swift
+@@ -245,21 +245,25 @@
+         let reflow = reader.buttons["pdf-reflow"]
+         let fixed = reader.buttons["pdf-fixed"]
+-        let only = reader.staticTexts["pdf-original-only"]
+-        let plus = reader.buttons["pdf-increase"]
+-        let next = reader.buttons["pdf-next"]
+-        func original(_ n: Int, _ total: Int) {
+-            page(reader, n, of: total)
+-            ready(reflow, "original-reflow-available")
+-            XCTAssertFalse(fixed.isEnabled)
+-            XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
+-        }
+-        func flowing(_ n: Int, _ total: Int, _ font: Int) {
+-            page(reader, n, of: total)
+-            XCTAssertTrue(only.waitForNonExistence(timeout: 10))
+-            XCTAssertTrue(fixed.wait(for: \.isEnabled, toEqual: true, timeout: 15))
+-            XCTAssertFalse(reflow.isEnabled)
+-            text(reader, "三处记录合计")
+-            points(reader, font)
+-        }
++        let only = reader.staticTexts["pdf-original-only"]
++        let renderedOriginal = reader.descendants(matching: .any).matching(identifier: "pdf-original")
++        let plus = reader.buttons["pdf-increase"]
++        let next = reader.buttons["pdf-next"]
++        func original(_ n: Int, _ total: Int) {
++            page(reader, n, of: total)
++            ready(reflow, "original-reflow-available")
++            XCTAssertFalse(fixed.isEnabled)
++            XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
++            XCTAssertTrue(renderedOriginal.firstMatch.waitForExistence(timeout: 15), "原版 PDF 视图未挂载")
++            XCTAssertEqual(renderedOriginal.count, 1, "原版 PDF 视图未唯一挂载")
++        }
++        func flowing(_ n: Int, _ total: Int, _ font: Int) {
++            page(reader, n, of: total)
++            XCTAssertTrue(only.waitForNonExistence(timeout: 10))
++            XCTAssertTrue(fixed.wait(for: \.isEnabled, toEqual: true, timeout: 15))
++            XCTAssertFalse(reflow.isEnabled)
++            XCTAssertTrue(renderedOriginal.firstMatch.waitForNonExistence(timeout: 15), "自适应阅读仍挂载原版 PDF 视图")
++            text(reader, "三处记录合计")
++            points(reader, font)
++        }
+ 
+         importOne("HarborMixed", a)
+@@ -275,6 +279,9 @@
+         tap(next, "a-scan")
+         page(reader, 2, of: 3)
+-        ready(only, "a-scan-only")
+-        XCTAssertFalse(reflow.isEnabled)
++        ready(only, "a-scan-only")
++        XCTAssertFalse(reflow.isEnabled)
++        XCTAssertTrue(renderedOriginal.firstMatch.waitForExistence(timeout: 15), "原版 PDF 视图未挂载")
++        XCTAssertEqual(renderedOriginal.count, 1, "原版 PDF 视图未唯一挂载")
++        XCTAssertFalse(reader.staticTexts["pdf-line-0"].exists)
+         tap(next, "a-page3")
+         flowing(3, 3, 22)
