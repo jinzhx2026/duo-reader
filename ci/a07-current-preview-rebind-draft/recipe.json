@@ -1,0 +1,109 @@
+{
+  "base_commit": "8a89af93173d3d6faf517511e64e05b051a46424",
+  "pins": {
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a08-curated-source-current-rebind-draft/recipe.json": "51d141c4fa5d0893e06cbe5ec38760ba520cd373",
+    "ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch": "c5f894571ff7aa4134e6d867e1a8b15608a5918c",
+    "ci/a07-progress-preview-draft/README.md": "a349fecf15102c7fb9bd32b4697ce7ad4cb45823",
+    "ci/a07-progress-native-v2-depth-rebind-draft/README.md": "395a705b7dfb1830983b3eba93d22d39aa593dfa"
+  },
+  "path": "DuoReader/ReaderScreen.swift",
+  "input_sha": "16d44ce2fbc9e0a6efd45020678424eba004e7b5",
+  "output_sha": "c201fd8e82d2faee33e9873c4b73356ecb78c581",
+  "prior_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "prior_follow": [
+    "ci/lamp-turn-ack-draft/recipe.json",
+    "ci/a08-curated-source-current-rebind-draft/recipe.json"
+  ],
+  "old_patch": "ci/a07-progress-preview-draft/progress-preview-after-third-batch.patch",
+  "raw_hunk_counts": [
+    0,
+    1,
+    1,
+    1,
+    1
+  ],
+  "first_context_remove": "    @Environment(\\.layoutDirection) private var direction\n",
+  "stages": [
+    {
+      "old_before": "88dfd23dfe63d3ffa7e9c6c174762d9504d0e227",
+      "old_after": "b5fee50fc92f59e257160d282ba9dc71d117b874",
+      "before": "5ea6c35bdbdcdc81228e7e54f2a28aa7f7a9bf40",
+      "after": "0279f2d9807ac357e00e76d8dd4e3c68bd1afd47",
+      "input": "16d44ce2fbc9e0a6efd45020678424eba004e7b5",
+      "output": "b71fdc5cd298aad76650540ee10eae68c6bbf3bc"
+    },
+    {
+      "old_before": "709a02bfe1a4fc05019d850019ee8ac50fc173dd",
+      "old_after": "be0604b7a6994db7c8f65411098312bb0c89c4d2",
+      "before": "709a02bfe1a4fc05019d850019ee8ac50fc173dd",
+      "after": "be0604b7a6994db7c8f65411098312bb0c89c4d2",
+      "input": "b71fdc5cd298aad76650540ee10eae68c6bbf3bc",
+      "output": "3b58a854bf715214b1bd4801ed57add34be12476"
+    },
+    {
+      "old_before": "3cf4931bdc5a3b3c6b2814258dc454611f430031",
+      "old_after": "8b21d470343a49f10e285cde46f37e2a6a6ca68a",
+      "before": "3cf4931bdc5a3b3c6b2814258dc454611f430031",
+      "after": "8b21d470343a49f10e285cde46f37e2a6a6ca68a",
+      "input": "3b58a854bf715214b1bd4801ed57add34be12476",
+      "output": "4a45c91f76cbb01090ad1cf6aab9265a50724873"
+    },
+    {
+      "old_before": "63f7f4d55dfeebbd3ad93aa588659abad09ac1a9",
+      "old_after": "08197e7fc4b94c611aa2527c1de86647cd6dcf44",
+      "before": "63f7f4d55dfeebbd3ad93aa588659abad09ac1a9",
+      "after": "08197e7fc4b94c611aa2527c1de86647cd6dcf44",
+      "input": "4a45c91f76cbb01090ad1cf6aab9265a50724873",
+      "output": "ba7d47b54e0f7674b867ebb4a06aa80af827aa0c"
+    },
+    {
+      "old_before": "bdb18c3c2f75d1e8b7ffd1d23838458c459a1759",
+      "old_after": "c739d0c5dc0644f9f4299ea05e7f11d02bf673d5",
+      "before": "bdb18c3c2f75d1e8b7ffd1d23838458c459a1759",
+      "after": "c739d0c5dc0644f9f4299ea05e7f11d02bf673d5",
+      "input": "ba7d47b54e0f7674b867ebb4a06aa80af827aa0c",
+      "output": "c201fd8e82d2faee33e9873c4b73356ecb78c581"
+    }
+  ],
+  "helper": {
+    "path": "DuoReader/ProgressPreviewDisplay.swift",
+    "sha": "770249cbf2d1356c7aeca9f62b12dd4bd6bac00f",
+    "from": "old patch first new-file hunk only"
+  },
+  "unchanged": [
+    {
+      "start": "struct CuratedNoteQuote",
+      "end": "struct ReaderScreen",
+      "sha": "6fc142fd618d522317e14ca05605a3b488a3263a"
+    },
+    {
+      "start": "    private func editor(_ anchor:",
+      "end": "    private func returnToShelf()",
+      "sha": "8602ef652f8d9b4fa6b05b2dd38988936665e834"
+    },
+    {
+      "start": "                ReadingLamp(",
+      "end": "            }\n        }\n        .sheet(isPresented: $showAppearance)",
+      "sha": "f8b07231ac2687b9b28d5530b3496a69a923b784"
+    },
+    {
+      "start": "    .onChange(of: record, initial: true)",
+      "end": "        .fullScreenCover(isPresented: $showAtlas)",
+      "sha": "aefec492f2b049f2d15739299010a99efc722f8a"
+    },
+    {
+      "start": "    @ViewBuilder private func header(window: ReadingWindow) -> some View {",
+      "end": "    private func enter(_ requested: ReadingMode) {",
+      "sha": "9f694020fe1cf1a7895f38afa97f683ef006ad75"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 快照：2026-12-29 14:30（UTC+8），开发基线 `58133438c2d03dd2dbd85cd4e7af03692605d2a6`。本页是接续索引，不是产品完成证明。详细证据、历史及精确输入见 [开发交接](../../HANDOFF.md)、[接手检查点](../../HANDOFF_TAKEOVER_273.md)、[原生测试手册](DUO_273_TEST_RUNBOOK.md)。两公开仓库此时无排队或运行中的 Actions。仅使用已授权的免费公有测试容量，正式签名和原始证据接收仍有独立前置门槛；不启动未满足前置条件的执行，不重复盲排。
 
+**15:00 更新（UTC+8）**：独立 C25、F04 真实 Swift 通过，新增于下表。基线 `8a89af93173d3d6faf517511e64e05b051a46424`，前序仅文档变化，包括 EPUB 独立冷启证据说明；两库无在途或排队，Duo 原生仍独立待验。
+
 ## 1. 证据分级
 
 - **源准备**：精确当前候选、正反变换、源哈希和合成 Python/JS 守门。候选存放于 `ci/*-draft`，不等于已编进正式 App。
@@ -25,16 +27,18 @@
 | D03 同前缀分类 | 21 例真实纯 helper `da1d78df` | 同上 | 真分类按钮、方向/动态字号和可辨可点 |
 | E05 阅读线索 | 当前 KnowledgeMap `4db49dfd` 严格 rows，真实四样书、阅读线索不假记已读、无效/重复剔除 | [52461684144](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52461684144) | 真实 Files、驻留、星图可点/跳转 |
 | F03 原件搜索边界 | 当前两个实际 helper 投影 `2dbc7f29`，16 例完整字素/精确 UTF-8、取消/超时 | 同上 | 全 worker、读取实际文件、SQLite、结果 UI、真实跳原文 |
+| C 听书翻页确认 | 当前实际 helper 与 LampText、ListeningIntent 三个冻结源，25 例真实编译执行；目标 UUID、文本、撤销续播与确认元数据 | [52465680799](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799) | 真实父级接收/拒绝、实际写入、回调、声音和首声 |
+| F04 成组引文决策 | 两份精确 Pure Foundation 源 `06c4ae4c` / `e5680a6a`；6 种非法持久集合被拒，合法未分组、真实竞争、不同段落及解除后可选语义 | [52468622160](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160) | 真实存储/写入、当前两侧原件、明确释放和 UI |
 
-以上独立执行只以冻结的源和公开执行状态/测试手册范围为准，不宣称当前整包或原生通过。E02、E07 两项、A08、D03、E05、F03 七个专项是真实编译运行，并非七个原生模块完成。
+以上独立执行只以冻结的源和公开执行状态/测试手册范围为准，不宣称当前整包或原生通过。E02、E07 两项、A08、D03、E05、F03、C、F04 九个专项是真实编译运行，并非九个原生模块完成。
 
 ## 3. 当前可独立收口（未激活，不重复构造同类候选）
 
 | 优先组 | 已准备的具体候选 | 最短新增验收；不足即留待 |
 |---|---|---|
-| C 听书 typed ACK | [当前纯源25例](../../ci/c-lamp-turn-ack-pure-draft/README.md)，真实 LampText/ListeningIntent/请求 helper；不是早前 audio14 | 独立纯 Swift 编译运行本次 exact25；然后真实父级接受/拒绝、一次性写入、暂停/退出、恢复、实际声音分开 |
-| F04 成组引文语义 | [组释放](../../ci/f04-group-release-current-rebind-draft/)，[纯源 stage](../../ci/f04-decision-semantic-host-draft/STAGE_INPUTS.md) 实际 Python7 | 现有两个精确输出的真实纯 Swift，不再创建第三版 stage；之后当前双侧真实段落、确认/真实冲突/异常清除与持久记录 |
-| EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先核暖归架首完整句和原速片；另证实同一模拟器启动周期内 App 正常退出、以新 PID 启动，核对同一二进制、容器、原件和 index7。核对「最近阅读」标题后，从真实馆藏入口点开，全程无重导入或补滚；恢复标记必须来自新 PID，不得沿用旧标记。暖、冷原片分别核对首个完整可读句；字号另测 |
+| C 听书 typed ACK | [当前纯源25例](../../ci/c-lamp-turn-ack-pure-draft/README.md)，真实 LampText/ListeningIntent/请求 helper；不是早前 audio14 | exact25 已在实际 Swift 通过，不重跑；下一步真实父级接受/拒绝、一次性写入、暂停/退出、恢复、实际声音分开 |
+| F04 成组引文语义 | [组释放](../../ci/f04-group-release-current-rebind-draft/)，[纯源 stage](../../ci/f04-decision-semantic-host-draft/STAGE_INPUTS.md) 实际 Python7 | 现有两个精确输出的实际纯 Swift 已通过，不重跑，不再造 stage；下一步当前双侧真实段落、确认/真实冲突/异常清除与持久记录 |
+| EPUB 非零锚点 | [第8段独立冷启](../../ci/epub8-cold-alternate-draft/README.md) V2 | 先核暖归架首完整句和原速片；另证实同一模拟器启动周期内 App 正常退出、以新 PID 启动，核对同一二进制、容器、原件和 index7。核对「最近阅读」标题后，从真实馆藏入口点开，全程无重导入或补滚；恢复标记必须来自新 PID，不得沿用旧标记。暖、冷原片分别核对首个完整可读句；字号另测。既有冷测试仍继承旧 signal 等待 ACK 文件存在，不具备新文档逐请求身份、单调发送或 ACK 内容校验；其标准未实现，不能宣称当前通过 |
 | E02/A08/B12 | [实际 Canvas→星图回原文](../../ci/e02-canvas-atlas-return-review-draft/README.md)，[样书保存准入](../../ci/a08-curated-source-current-rebind-draft/) | 保留 1pt 实际双击、同次笔记和字号/冷重开；先移到不同页再星图实际滚动到唯一来源，核完整原文/正确页；真实中文 IME 另验，无坐标替代 |
 | F03 全 worker | [原件只读](../../ci/f03-explicit-original-scan-draft/) 和 [原文边界/sticky](../../ci/f03-original-boundary-sticky-draft/) | 真实原件读取、字节合法可跳转、部分匹配/未完成不报零、取消换代、显式退出前不回索引；独立观察 SQLite/持有者/写入事件而非单凭摘要 |
 | E06 章末布局 | [当前 typed 被动观察](../../ci/e06-r1-typed-passive-layout-draft/) | 先真实渲染布局、原文字符范围、前向定位、遮挡与落点关系；诊断不计阅读、自动建议或真正模型输出 |
@@ -42,12 +46,18 @@
 | 文件接入 | [系统真实根](../../ci/share-matrix-root-readiness-draft/) 、[有序 save-root](../../ci/share-matrix-ready-receipt-draft/) 、[恰一 item/附件](../../ci/share-route-item-shape-draft/) | Share 和 OS Open 各自独立路线，真实系统可点根/文件、中途取消、精确 UTI 与原件字节、无重复导入、新进程真正重开。当前三格式为首冷端正例；二次冷保存、重复导入、取消/错型/多项拒绝另验，不能沿用 TXT 已有 persistence/span。旧 matrix runner 的 POST 仍锁原四路径，不能直接用于当前 typed + 单附件组合；须先审查精确当前依赖，保留旧 gate。产品显式已知后缀优先的合同与诊断 strict UTI 拒绝不是同一件事 |
 | D01/A05 最近书籍、返回书架 | [现有宽度与叠屏恢复候选](../../ci/d01-a05-library-integration-draft/README.md)可两序精确合并（当前 Library 后像 `cdac9735` → `76398c54`），无新增确定缺陷 | 普通机正常 Files 导入一册但先不打开，首/二层空历史四样书；真实依次开 4 样书+导入书，1–4 不补位、第五挤出、重复置顶、各 44pt 命中与无重叠，实际五键与新 PID 冷启；不调用旧测试的归档/恢复路径。随后 Duo 实际折展/换边/叠屏返回 |
 | 书架及阅读权威 | [整合冻结](../../ci/e01-final-available-dependency-draft/)，[阅读写入](../../ci/owned-text-writer-wrapper-draft/)，[只读旧记录](../../ci/owned-text-historical-preview-draft/) | 完整组合精确来源/依赖复核，正常健康恢复与合法旧冲突只读分离；读写票据、旧回调不写、真实原件和新 PID、PDF 主/侧车分别测 |
-| A07/A09 阅读方向和纸边 | [进度预览](../../ci/a07-progress-preview-draft/README.md)；[已有独立原生测试准备](../../ci/a07-progress-native-v2-depth-rebind-draft/README.md)；[真实尺寸准入](../../ci/a09-fixed-trail-actual-fit-draft/README.md) | 旧 Host/pure/compile 不代替真实普通机横竖屏同单页与 Duo 同双页换轴时取消未确认进度；同一真实页/访问记录、显式确认和真正冷启。当前 typed ReaderScreen `16d44ce2` 只有 spread 观察，A07 helper 未入当前组合；仅移除历史 RTL 上下文后可精确重建 `c201fd8e`，逆向恢复，不等于集成。A09 caption→fit→tail 等三种合法次序得到 `1db9bc86`，fit→caption 不兼容，Continuous tail 独立。左页饰带按真实剩余宽高、动态字号、不同纸面纹理/折展测完整可见与隐藏，不从合成模型推断实际显示 |
+| A07/A09 阅读方向和纸边 | [进度预览](../../ci/a07-progress-preview-draft/README.md)；[已有独立原生测试准备](../../ci/a07-progress-native-v2-depth-rebind-draft/README.md)；[真实尺寸准入](../../ci/a09-fixed-trail-actual-fit-draft/README.md) | 旧 Host/pure/compile 不代替真实普通机横竖屏同单页与 Duo 同双页换轴时取消未确认进度；同一真实页/访问记录、显式确认和真正冷启。当前 typed ReaderScreen `16d44ce2` 只有 spread 观察，A07 helper 未入当前组合；仅移除历史 RTL 上下文后可精确重建 `c201fd8e`，逆向恢复，不等于集成。[A07 当前精确重绑 V2](../../ci/a07-current-preview-rebind-draft/README.md) 与 [A09 当前最小组合](../../ci/a09-composed-current-draft/README.md) 已独立真实 Python 复验。A09 caption→fit→tail 等三种合法次序得到 `1db9bc86`，三个 fit→caption 排列在同一精确锚拒绝；Continuous tail 独立 `fbe6e8b9`、既有 helper `9290302b`，不启用。左页饰带按真实剩余宽高、动态字号、不同纸面纹理/折展测完整可见与隐藏，不从合成模型推断实际显示 |
 | 归档第二阶段 | 暂停 | 不随其他独立模块恢复或以相邻任务替代 |
 
 ### 接入候选依赖复查（只读）
 
 旧 `check_route.py` (`110b80ba`) 的 POST 对 Config/Inbox.swift、DuoReader/PersonalShelf.swift、Share/ShareViewController.swift、project.yml 固定的是精确旧四文件 SHA-256。新的 `13049d31` 单附件候选仍保存旧四后像，同时真实 typed picker + Share 后像 `487acf75`，Share extension 后像 `0e343bb8`；它们不是原来两个 POST。矩阵 `64339460` 的准备逻辑仍调用旧 POST 复验；新 `18aba6af` 只改变 rewrite_test、marks、validate，不改变这条依赖。不要以旧 runner 跳过严格 gate，也不要把 rendered matrix 仅存在于隔离源文本当成测试目标已采用。三生成 Swift 固定 EPUB `094d1267` / PDF `0adf1b2e` / DOCX `3a525f81`；先解决当前源码/测试精确关系，再继续独立实际路线。此处只记录已查明的源码不兼容，不提供或启用 runner。
+
+### 15:04 当前旋转与余量布局源收口（未启用）
+
+- A07：13 exact pins，现有前序3阶段、旧五 hunk 正反及完整逆向，旧 helper 保留。V2 原样输出 `c201fd8e`；根独立 Python 找到并修复校验器缺少实际 `@ViewBuilder` 区段锚，并实测五完整区段 byte-equal、拒现有 helper/篡改源。旧实际 pure display 与 compile 不重复，不计当前 UI。
+- A09：6 exact pins，现有三个修改的 6 全排列，3 合法完整逆向、3 在同一确切 caption 锚拒收；连续布局两实际 hunk 独立逆向及 donor helper 精确。根实际 Python 两次复验、拒现有 helper/篡改源，未执行原生或布局测量。
+- EPUB 文档审计与源码一致：冷后比对不可变暖 app/scroll frame、不会把同一次动态对象查询当旧值，ink frame 跨进程不推定相同。旧 signal 缺逐请求身份与单调发送/ACK 内容守门，新要求未实现，保留待验，不动实际信号或接收。
 
 ## 4. 合格原生环境出现后的优先链（不是执行授权或派发）
 

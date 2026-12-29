@@ -1,0 +1,105 @@
+{
+  "base": "8a89af93173d3d6faf517511e64e05b051a46424",
+  "pins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "ci/a09-fixed-trail-draft/fixed-trail-caption.patch": "1b33a684063463a8423f6539c3635528822af148",
+    "ci/a09-fixed-trail-actual-fit-draft/recipe.json": "86f45ac88421892672adc414f5527b943588c682",
+    "ci/a09-continuous-tail-audit-draft/tail-audit.patch": "7b61c51747c949f5233eed3eb8c42f8d82f4bc1d",
+    "ci/a09-continuous-tail-audit-draft/ContinuousTailAudit.swift": "9290302be652438dc7adbcb210dfddf997f03d32"
+  },
+  "steps": {
+    "caption": "ci/a09-fixed-trail-draft/fixed-trail-caption.patch",
+    "fit": "ci/a09-fixed-trail-actual-fit-draft/recipe.json",
+    "tail": "ci/a09-continuous-tail-audit-draft/tail-audit.patch"
+  },
+  "spread_orders": [
+    {
+      "order": [
+        "caption",
+        "fit",
+        "tail"
+      ],
+      "hashes": [
+        "7e3548647be22424c9c29f86e36d412b3b919010",
+        "a16e262178c5307862327f014b7f6a5327427bd4",
+        "1db9bc860a6e36ff2eacb8c71a7ff827a16ab80c"
+      ],
+      "inverse": true
+    },
+    {
+      "order": [
+        "caption",
+        "tail",
+        "fit"
+      ],
+      "hashes": [
+        "7e3548647be22424c9c29f86e36d412b3b919010",
+        "fae896959be04880511712dc8364a561d265af90",
+        "1db9bc860a6e36ff2eacb8c71a7ff827a16ab80c"
+      ],
+      "inverse": true
+    },
+    {
+      "order": [
+        "tail",
+        "caption",
+        "fit"
+      ],
+      "hashes": [
+        "66d59f775ffb96a07c0c6732405b2f488b88950e",
+        "fae896959be04880511712dc8364a561d265af90",
+        "1db9bc860a6e36ff2eacb8c71a7ff827a16ab80c"
+      ],
+      "inverse": true
+    },
+    {
+      "order": [
+        "fit",
+        "caption",
+        "tail"
+      ],
+      "hashes": [
+        "824c0805007ba27ff478f8e448f33d4c4a4a9a9f"
+      ],
+      "rejected": "exact hunk anchor     // Draw only inside surplus space. Larger text"
+    },
+    {
+      "order": [
+        "fit",
+        "tail",
+        "caption"
+      ],
+      "hashes": [
+        "824c0805007ba27ff478f8e448f33d4c4a4a9a9f",
+        "264730030307ee9360f602ad56022af2c6e5f4fa"
+      ],
+      "rejected": "exact hunk anchor     // Draw only inside surplus space. Larger text"
+    },
+    {
+      "order": [
+        "tail",
+        "fit",
+        "caption"
+      ],
+      "hashes": [
+        "66d59f775ffb96a07c0c6732405b2f488b88950e",
+        "264730030307ee9360f602ad56022af2c6e5f4fa"
+      ],
+      "rejected": "exact hunk anchor     // Draw only inside surplus space. Larger text"
+    }
+  ],
+  "spread_hunks": {
+    "caption": 3,
+    "fit": 3,
+    "tail": 4
+  },
+  "continuous_hunks": 2,
+  "outputs": {
+    "DuoReader/SpreadReader.swift": "1db9bc860a6e36ff2eacb8c71a7ff827a16ab80c",
+    "DuoReader/ContinuousReader.swift": "fbe6e8b97db429dca55bb67d5f06a21fd0aabc43",
+    "DuoReader/ContinuousTailAudit.swift": "9290302be652438dc7adbcb210dfddf997f03d32"
+  },
+  "helper_source": "ci/a09-continuous-tail-audit-draft/ContinuousTailAudit.swift",
+  "helper_destination": "DuoReader/ContinuousTailAudit.swift"
+}

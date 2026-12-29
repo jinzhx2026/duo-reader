@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 15:04（UTC+8）
+
+[当前验收矩阵](DUO_273_READINESS_MATRIX.md)：[52465680799](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799) C 当前听书 ACK 25项与 [52468622160](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160) F04 组决策语义，真实独立 Swift 6.4.3 Linux 均成功。保留父级确认/实际音频、真实成组记录和 UI 验收，不重复已通过夹具。A07 当前五 hunk+旧 helper 精确重绑 V2 与 A09 现有三修改全排列独立 Python 复验，两个休眠组合无新功能、无产品启用。EPUB 缺旧 signal 与新独立证据接口，记录待验，不修改信号/接收。无合格新 Mac 或新增原生，Duo 优先，归档第二阶段暂停。
+
 ## 更新 · 2026-12-29 14:33（UTC+8）
 
 新增[当前验收状态与并行收口矩阵](DUO_273_READINESS_MATRIX.md)：明确真实 Swift 运行范围、当前休眠候选与原生验收先后。三线只读复查：D01/A05 既有两序精确合并，不重复制造候选；A07 当前 typed 预览实际缺少候选、A09 三序精确兼容；Share 确定旧 POST 与当前 typed/单附件后像冲突，新 root-receipt 仅是测试生成/验证源码，不可直接接旧 runner。优先解决已知精确依赖，保留正常原生与原始证据门槛。未新增真实 Swift/原生通过、未改正式 App 或 workflow，归档第二阶段暂停。
