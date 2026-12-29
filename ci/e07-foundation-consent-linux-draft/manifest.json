@@ -1,0 +1,69 @@
+{
+  "base": "bf05f9a64aab3e7e01c6a386205dedfa06423e66",
+  "helper": "DuoReader/LocalInsightRequest.swift",
+  "empty": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+  "patches": [
+    {
+      "path": "ci/local-model-consent-draft/local-model-consent.patch",
+      "blob": "511be169fc587a27be0511e9b9a3e1bea638af8b",
+      "hunks": 1,
+      "post": "8e17c4ba3d2dd1cf7b9da2b94e7b7062cc45ff31"
+    },
+    {
+      "path": "ci/e07-citation-character-boundary-draft/citation-character-boundary.patch",
+      "blob": "7b6d57edc97e65d273d18d811af0f089f573b57f",
+      "hunks": 1,
+      "post": "201fc36c905bd4e8e26ff1f4b540a1bfe99983b9"
+    },
+    {
+      "path": "ci/e07-prompt-admission-draft/prompt-admission.patch",
+      "blob": "94a14dbefe0f211e41189cf25449508ec043a5f2",
+      "hunks": 2,
+      "post": "62081e1e44ed76554d12c15a0b2ad1ebac9320b0"
+    },
+    {
+      "path": "ci/e07-observed-readiness-draft/observed-readiness.patch",
+      "blob": "f5141168f0ee0b3fab5a6cd2c61c750cfe8e41e2",
+      "hunks": 1,
+      "post": "689f17c72ee522a244818a0990eae6cd2737d4b7"
+    },
+    {
+      "path": "ci/e07-observed-source-readiness-draft/SOURCE_READINESS.review.diff",
+      "blob": "76ce0937c4d9204323cea58090f6694ea3f31c9f",
+      "hunks": 0,
+      "post": "689f17c72ee522a244818a0990eae6cd2737d4b7"
+    }
+  ],
+  "recipe": {
+    "path": "ci/e07-final-strict-rebind-draft/recipe.json",
+    "blob": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242"
+  },
+  "composition": {
+    "path": "ci/e07-audio-typed-delta-draft/manifest.json",
+    "blob": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b"
+  },
+  "fixtures": [
+    {
+      "path": "ci/local-model-consent-draft/LocalInsightChecks.swift",
+      "blob": "3d8253aa508a396e7f6feced80059fa33b39bd4f",
+      "marker": "LOCAL_INSIGHT_REQUEST_CHECKS_OK"
+    },
+    {
+      "path": "ci/e07-observed-readiness-draft/ObservedReadinessTests.swift",
+      "blob": "6e8ed6b5fbdc795b821b531aee3f4a07cd5dde17",
+      "marker": "E07_OBSERVED_READINESS_ONLY_OK"
+    }
+  ],
+  "owner": {
+    "repo": "jinzhx2026/duo-cloud-ci",
+    "commit": "0236fec0055b26f50ada55a395c1cdf33b0a2020",
+    "path": ".github/workflows/duo-isolated-swift-pdf-lexical.yml",
+    "blob": "4f4152da65d5719b032d9396f4ca908fc2c5a20f",
+    "image": "docker.io/library/swift@sha256:dea1cda968f50709f8a40d68efc84248c2402a12ec03bf2b0ca76cbafc939a39"
+  },
+  "outputs": {
+    "LocalInsightRequest.swift": "689f17c72ee522a244818a0990eae6cd2737d4b7",
+    "LocalInsightChecks.swift": "3d8253aa508a396e7f6feced80059fa33b39bd4f",
+    "ObservedReadinessTests.swift": "6e8ed6b5fbdc795b821b531aee3f4a07cd5dde17"
+  }
+}

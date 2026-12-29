@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-29 12:51（UTC+8）
+
+两项新的独立实际 Linux Swift CI 成功：52450390979 当前typed record de6001158 + strict helper fd27fa19的57纯 Foundation；52450101357 standalone Unicode9＋DOCX anchor14合成，不能替代真实原件、原生PDFKit/App/Duo。[开发交接](../../HANDOFF.md) 样书严格实际原文/current sheet守卫及非TXT Share/Open生成矩阵root语义修复215源码/准备检查，未运行SwiftUI/XCTest。实际长引文源、边界、真实系统文件/冷启动，B08触感单独验收。用户取消归档第二阶段保持暂停，freeMac尚无合格新分配，不盲排、不改main/签名取证。
+
 ## 更新 · 2026-12-29 12:31（UTC+8）
 
 独立公开Linux Swift6.4.3阅读记录CI52446178951实际成功，脚本强制精确 stock 56 JSON+1 Codable marker（非当前typed后像）；当前最新 typed helper/record 同一57项的隔离源码准备见[开发交接](../../HANDOFF.md)，1+6 Python prep通过，实际Swift当前组合仍待。先保留已通过的 Foundation 范围，不重复同批/不算 App、真实存储、PDFKit、Duo。归档第二阶段因用户取消保持暂停，独立其他模块继续核对；无新免费Mac，不动main/签名取证。

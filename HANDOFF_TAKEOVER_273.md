@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 当前接手检查点 · 2026-12-29 12:51（UTC+8）
+
+- [开发交接](HANDOFF.md)：样书实际多句精确原文/无效旧私人无来源/陈旧编辑会话守卫、非TXT系统Share/Open矩阵可点root配置，两源码候选215检查，另样书独立纯fixture2项来源准备及E07授权/可用性纯Swift夹具17项隔离准备（未Swift），尚未启用。Owner独立当前typed后像实际 Swift Linux57 + 独立 Unicode9/DOCX锚点14 已经成功（公开CI metadata+脚本精确marker）；仅 Foundation/合成夹具，不能宣称App/Duo或真实Files/Unicode交互。B08现有pure4pins与历史实际Swift一致不重复，真实系统/物理另验。归档第二阶段保持用户取消，无合格新Mac，不改正式签名/取证/main。
+
 ## 当前接手检查点 · 2026-12-29 12:31（UTC+8）
 
 - 新[独立Linux Swift阅读记录CI 52446178951](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52446178951)公开成功，精确workflow强制 Swift6.4.3 Linux 编译及56+1 Foundation marker；仅stock ReadingRecord fd912b6e/初版helper823f079。当前typed后像和同一57测试的隔离源码准备 `ci/pure-reading-record-linux-draft/` 已完成1+6 prep控制；未实际编译当前组合，不混同真实App、存储、Duo。归档第二阶段用户取消，保持暂停。其他独立核对继续，无新合格Mac，不盲发、不改main/签名取证。

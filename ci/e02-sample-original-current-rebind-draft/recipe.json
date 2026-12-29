@@ -1,0 +1,395 @@
+{
+  "base_commit": "bf05f9a64aab3e7e01c6a386205dedfa06423e66",
+  "context_pins": {
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e07-audio-typed-delta-draft/manifest.json": "179d8a2f2d4cc80d60ce7a66d3747f5b6707b65b",
+    "ci/e02-original-quote-draft/exact-quote.patch": "d3c7de91f4294561e763fd2ac0b037d6ec1c48e2",
+    "ci/e02-original-quote-draft/README.md": "fb36efddf7f39d257f60b1aa21adf0b19dbd94c0",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e02-original-quote-draft/OriginalQuoteTests.swift": "b54cd2b8bfd2b35e7ea79182f961f220aaf41dc2",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "baseline_manifest": "ci/e01-final-available-dependency-draft/manifest.json",
+  "audio_delta_manifest": "ci/e07-audio-typed-delta-draft/manifest.json",
+  "e02_layout_recipe": "ci/e02-quote-layout-current-rebind-draft/recipe.json",
+  "old_quote_patch": "ci/e02-original-quote-draft/exact-quote.patch",
+  "old_quote_fixture": "ci/e02-original-quote-draft/OriginalQuoteTests.swift",
+  "files": [
+    {
+      "path": "DuoReader/KnowledgeMap.swift",
+      "edits": [
+        {
+          "before": "        let annotation: ReadingAnnotation?\n        let verifiedRow: VerifiedRow?\n\n        init(address: PageAddress, book: String, heading: String, lines: [String],\n",
+          "after": "        let annotation: ReadingAnnotation?\n        let verifiedRow: VerifiedRow?\n\n        // Only legacyDocuments can attach this state after checking a bundled\n        // canonical sample page. Verified imported rows never populate it.\n        enum SampleNoteSource {\n            case exact(String)\n            case unavailable\n        }\n        fileprivate(set) var sampleNoteSource: SampleNoteSource? = nil\n        var sampleNoteSourceUnavailable: Bool {\n            if case .unavailable? = sampleNoteSource { return true }\n            return false\n        }\n\n        init(address: PageAddress, book: String, heading: String, lines: [String],\n"
+        },
+        {
+          "before": "        var original: String {\n            if let verifiedRow { return verifiedRow.fullRow }\n            if let annotation, lines.contains(annotation.quote) { return annotation.quote }\n            return lines.first ?? heading\n        }\n",
+          "after": "        var original: String {\n            if let verifiedRow { return verifiedRow.fullRow }\n            if let sampleNoteSource {\n                switch sampleNoteSource {\n                case .exact(let quote): return quote\n                case .unavailable:\n                    // Preserve ordinary topic fallback only; the notes list\n                    // must not expose this fallback as an authenticated note source.\n                    return lines.first ?? heading\n                }\n            }\n            if let annotation, lines.contains(annotation.quote) { return annotation.quote }\n            return lines.first ?? heading\n        }\n"
+        },
+        {
+          "before": "                let terms = book.text.subjects.filter { body.contains($0) }\n                documents.append(Passage(address: PageAddress(book: book.key, page: page),\n                                         book: book.title, heading: heading, lines: lines,\n                                         subjects: terms, bookmarked: record.bookmarks.contains(page),\n                                         annotation: record.notes[page]))\n",
+          "after": "                let terms = book.text.subjects.filter { body.contains($0) }\n                let annotation = record.notes[page]\n                var passage = Passage(address: PageAddress(book: book.key, page: page),\n                                      book: book.title, heading: heading, lines: lines,\n                                      subjects: terms, bookmarked: record.bookmarks.contains(page),\n                                      annotation: annotation)\n                passage.sampleNoteSource = sampleNoteSource(for: book, page: page,\n                                                            row: text, annotation: annotation)\n                documents.append(passage)\n"
+        },
+        {
+          "before": "    private init(documents: [Passage]) {\n",
+          "after": "    // Match the actual four immutable bundled editions used by sampleBooks.\n    // Key alone cannot authenticate arbitrary supplied source text or a title.\n    private static let bundledSamples: [(key: String, title: String, text: LibraryText)] = [\n        (\"reader.sample.mist\", \"雾港来信\", .harbor),\n        (\"reader.sample.river\", \"长河落日\", .river),\n        (\"reader.sample.night\", \"夜行手记\", .night),\n        (\"reader.sample.hills\", \"纸上山河\", .maps)\n    ]\n\n    private static func bundledSample(_ key: String) -> (title: String, text: LibraryText)? {\n        guard let sample = bundledSamples.first(where: { $0.key.utf8.elementsEqual(key.utf8) })\n        else { return nil }\n        return (sample.title, sample.text)\n    }\n\n    private static func sampleNoteSource(for book: ReadingSource, page: Int, row: String,\n                                         annotation: ReadingAnnotation?) -> Passage.SampleNoteSource? {\n        guard let annotation, let sample = bundledSample(book.key) else { return nil }\n        guard book.paragraphIDs == nil,\n              book.title.utf8.elementsEqual(sample.title.utf8),\n              sample.text.pages.indices.contains(page),\n              sample.text.pages[page].utf8.elementsEqual(row.utf8),\n              let quote = literalSampleQuote(annotation.quote, in: sample.text.pages[page])\n        else { return .unavailable }\n        return .exact(quote)\n    }\n\n    static func isBundledSample(_ key: String) -> Bool {\n        bundledSample(key) != nil\n    }\n\n    // Recheck the current mounted source and saved note before a sample\n    // editor opens or saves. Other source types keep their existing routes.\n    static func sampleNoteEditAllowed(_ hit: Passage, in sources: [ReadingSource]) -> Bool {\n        guard let sample = bundledSample(hit.address.book) else { return true }\n        guard !hit.sampleNoteSourceUnavailable, hit.verifiedRow == nil,\n              hit.book.utf8.elementsEqual(sample.title.utf8) else { return false }\n        let matches = sources.filter { $0.key.utf8.elementsEqual(hit.address.book.utf8) }\n        let page = hit.address.page\n        guard matches.count == 1, let live = matches.first, live.paragraphIDs == nil,\n              live.title.utf8.elementsEqual(sample.title.utf8),\n              live.text.pages.indices.contains(page), sample.text.pages.indices.contains(page),\n              sample.text.pages[page].utf8.elementsEqual(live.text.pages[page].utf8) else { return false }\n        let current = live.record.notes[page]\n        switch (hit.annotation, current) {\n        case (nil, nil): return true\n        case (let captured?, let latest?):\n            guard captured == latest,\n                  captured.quote.utf8.elementsEqual(latest.quote.utf8),\n                  captured.text.utf8.elementsEqual(latest.text.utf8),\n                  case .exact(let capturedSource)? = hit.sampleNoteSource,\n                  case .exact(let currentSource)? = sampleNoteSource(for: live, page: page,\n                                                                      row: live.text.pages[page], annotation: latest)\n            else { return false }\n            return currentSource.utf8.elementsEqual(capturedSource.utf8)\n        default: return false\n        }\n    }\n\n    // Verify against the unchanged full bundled page, never normalized\n    // sentence joins or the stored annotation alone. Use actual UTF-8 bytes\n    // with both ends at Character boundaries, then return the source slice.\n    private static func literalSampleQuote(_ quote: String, in source: String) -> String? {\n        guard !quote.isEmpty else { return nil }\n        for start in source.indices where source[start...].utf8.starts(with: quote.utf8) {\n            guard let end = source.utf8.index(start, offsetBy: quote.utf8.count,\n                                              limitedBy: source.utf8.endIndex),\n                  end == source.endIndex || source.indices.contains(end) else { continue }\n            let actual = String(source[start..<end])\n            if actual.utf8.elementsEqual(quote.utf8) { return actual }\n        }\n        return nil\n    }\n\n    private init(documents: [Passage]) {\n"
+        }
+      ],
+      "input_sha": "1c5ac213906a6361328b40e07a722665d2138ac1",
+      "output_sha": "f469228bc3c89c33713e5640d4fc068603c65de2"
+    },
+    {
+      "path": "DuoReader/StarAtlas.swift",
+      "edits": [
+        {
+          "before": "    private func personal(_ hit: KnowledgeMap.Passage, compact: Bool) -> some View {\n        VStack(alignment: .leading, spacing: 6) {\n            Label(hit.important ? \"重点笔记\" : \"我的笔记\", systemImage: hit.important ? \"star.fill\" : \"pencil\")\n                .font(.caption.bold()).foregroundStyle(palette.gold)\n            Text(hit.note.isEmpty ? \"已标记原文\" : hit.note).font(.body).foregroundStyle(palette.text)\n",
+          "after": "    private func personal(_ hit: KnowledgeMap.Passage, compact: Bool) -> some View {\n        VStack(alignment: .leading, spacing: 6) {\n            Label(hit.important ? \"重点笔记\" : \"我的笔记\", systemImage: hit.important ? \"star.fill\" : \"pencil\")\n                .font(.caption.bold()).foregroundStyle(palette.gold)\n            Text(hit.note.isEmpty ? (hit.sampleNoteSourceUnavailable ? \"已标记（原文未核对）\" : \"已标记原文\") : hit.note)\n                .font(.body).foregroundStyle(palette.text)\n"
+        },
+        {
+          "before": "                        checkedTopic(quote, [hit], kind: .fullRow) {\n                            sourceTitle(hit)\n                            Text(quote).font(.callout).foregroundStyle(palette.silver)\n                                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                            actions(hit, quote, kind: .fullRow)\n                        }\n",
+          "after": "                        if hit.sampleNoteSourceUnavailable {\n                            // Keep personal text without turning a fallback\n                            // sentence into this note's original or edit action.\n                            Text(\"这条笔记的原文未能核对。个人内容已保留，请在书中查看原文。\")\n                                .font(.caption).foregroundStyle(palette.silver)\n                                .fixedSize(horizontal: false, vertical: true)\n                                .accessibilityIdentifier(\"sample-note-source-unavailable-\" + hit.address.book + \"-\" + String(hit.address.page))\n                        } else {\n                            checkedTopic(quote, [hit], kind: .fullRow) {\n                                sourceTitle(hit)\n                                Text(quote).font(.callout).foregroundStyle(palette.silver)\n                                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)\n                                actions(hit, quote, kind: .fullRow)\n                            }\n                        }\n"
+        },
+        {
+          "before": "        return HStack {\n            if evidence == nil {\n                let noteAction = Button {\n                    if owned {\n",
+          "after": "        return HStack {\n            if evidence == nil && !hit.sampleNoteSourceUnavailable {\n                let noteAction = Button {\n                    guard !hit.sampleNoteSourceUnavailable else { return }\n                    if owned {\n"
+        },
+        {
+          "before": "        .sheet(item: $editing) { draft in\n            let hit = draft.hit\n            if hit.address.book.hasPrefix(\"owned.\") {\n",
+          "after": "        .sheet(item: $editing) { draft in\n            let hit = draft.hit\n            if hit.sampleNoteSourceUnavailable || !sampleDraftCurrent(draft) {\n                Text(\"这条笔记的原文未能核对，请在阅读页处理。\")\n            } else if hit.address.book.hasPrefix(\"owned.\") {\n"
+        },
+        {
+          "before": "                    // The old editor can write only ordinary sample records.\n                    guard !hit.address.book.hasPrefix(\"owned.\") else { return }\n                    let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n",
+          "after": "                    // The old editor can write only ordinary sample records.\n                    guard !hit.address.book.hasPrefix(\"owned.\"), sampleDraftCurrent(draft) else { return }\n                    let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n"
+        },
+        {
+          "before": "    private struct Draft: Identifiable {\n        let hit: KnowledgeMap.Passage\n        let sentence: String\n        let subject: String?\n        var id: String { hit.id }\n    }\n",
+          "after": "    private struct Draft: Identifiable {\n        let hit: KnowledgeMap.Passage\n        let sentence: String\n        let subject: String?\n        let requestID = UUID()\n        var id: String { hit.id }\n    }\n"
+        },
+        {
+          "before": "    private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {\n",
+          "after": "    private func sampleDraftCurrent(_ draft: Draft) -> Bool {\n        guard KnowledgeMap.isBundledSample(draft.hit.address.book) else { return true }\n        return editing?.requestID == draft.requestID &&\n            KnowledgeMap.sampleNoteEditAllowed(draft.hit, in: sources)\n    }\n\n    private func refresh(all: Bool, term: String? = nil, address: PageAddress? = nil) {\n"
+        },
+        {
+          "before": "                        return\n                    }\n                    verifiedRouteID = nil\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n",
+          "after": "                        return\n                    }\n                    guard KnowledgeMap.sampleNoteEditAllowed(hit, in: sources) else { return }\n                    verifiedRouteID = nil\n                    let term = subject ?? hit.subjects.first { quote.contains($0) } ?? hit.subjects.first\n"
+        },
+        {
+          "before": "                    .disabled(direct && !verifiedEditorAvailable)\n                    .accessibilityIdentifier(scoped ? pairedActionID(hit.address, verb: \"write\") : \"write-\\(hit.address.page + 1)\")\n",
+          "after": "                    .disabled((direct && !verifiedEditorAvailable) ||\n                              (!owned && !KnowledgeMap.sampleNoteEditAllowed(hit, in: sources)))\n                    .accessibilityIdentifier(scoped ? pairedActionID(hit.address, verb: \"write\") : \"write-\\(hit.address.page + 1)\")\n"
+        }
+      ],
+      "input_sha": "e154a0f2048c0b0a5a379c68028400896f4134e3",
+      "output_sha": "beddfe08dffef28ac3f33acf16c306cecf4f8fd6"
+    }
+  ],
+  "fixture_sha": "8a0f02b927a561bc8f5814fa8868fd76915e9d24",
+  "controls": [
+    [
+      "passage",
+      "fileprivate(set) var sampleNoteSource: SampleNoteSource? = nil"
+    ],
+    [
+      "passage",
+      "if let verifiedRow { return verifiedRow.fullRow }"
+    ],
+    [
+      "passage",
+      "case .exact(let quote): return quote"
+    ],
+    [
+      "passage",
+      "case .unavailable:"
+    ],
+    [
+      "passage",
+      "if let annotation, lines.contains(annotation.quote) { return annotation.quote }"
+    ],
+    [
+      "helper",
+      "(\"reader.sample.mist\", \"雾港来信\", .harbor)"
+    ],
+    [
+      "helper",
+      "(\"reader.sample.river\", \"长河落日\", .river)"
+    ],
+    [
+      "helper",
+      "(\"reader.sample.night\", \"夜行手记\", .night)"
+    ],
+    [
+      "helper",
+      "(\"reader.sample.hills\", \"纸上山河\", .maps)"
+    ],
+    [
+      "helper",
+      "$0.key.utf8.elementsEqual(key.utf8)"
+    ],
+    [
+      "helper",
+      "guard let annotation, let sample = bundledSample(book.key) else { return nil }"
+    ],
+    [
+      "helper",
+      "guard book.paragraphIDs == nil"
+    ],
+    [
+      "helper",
+      "book.title.utf8.elementsEqual(sample.title.utf8)"
+    ],
+    [
+      "helper",
+      "sample.text.pages.indices.contains(page)"
+    ],
+    [
+      "helper",
+      "sample.text.pages[page].utf8.elementsEqual(row.utf8)"
+    ],
+    [
+      "helper",
+      "literalSampleQuote(annotation.quote, in: sample.text.pages[page])"
+    ],
+    [
+      "helper",
+      "else { return .unavailable }"
+    ],
+    [
+      "helper",
+      "guard !quote.isEmpty else { return nil }"
+    ],
+    [
+      "helper",
+      "for start in source.indices where source[start...].utf8.starts(with: quote.utf8)"
+    ],
+    [
+      "helper",
+      "limitedBy: source.utf8.endIndex"
+    ],
+    [
+      "helper",
+      "end == source.endIndex || source.indices.contains(end)"
+    ],
+    [
+      "helper",
+      "let actual = String(source[start..<end])"
+    ],
+    [
+      "helper",
+      "actual.utf8.elementsEqual(quote.utf8)"
+    ],
+    [
+      "legacy",
+      "let annotation = record.notes[page]"
+    ],
+    [
+      "legacy",
+      "passage.sampleNoteSource = sampleNoteSource(for: book, page: page,"
+    ],
+    [
+      "legacy",
+      "row: text, annotation: annotation)"
+    ],
+    [
+      "legacy",
+      "documents.append(passage)"
+    ],
+    [
+      "notes",
+      "if hit.sampleNoteSourceUnavailable {"
+    ],
+    [
+      "notes",
+      "个人内容已保留，请在书中查看原文。"
+    ],
+    [
+      "notes",
+      "sample-note-source-unavailable-"
+    ],
+    [
+      "notes",
+      "} else {\n                            checkedTopic(quote, [hit], kind: .fullRow)"
+    ],
+    [
+      "notes",
+      "actions(hit, quote, kind: .fullRow)"
+    ],
+    [
+      "notes",
+      "个人留存 · 出处未获核对"
+    ],
+    [
+      "passage",
+      "var sampleNoteSourceUnavailable: Bool"
+    ],
+    [
+      "passage",
+      "if case .unavailable? = sampleNoteSource"
+    ],
+    [
+      "personal",
+      "hit.sampleNoteSourceUnavailable ? \"已标记（原文未核对）\" : \"已标记原文\""
+    ],
+    [
+      "notes",
+      "if hit.sampleNoteSourceUnavailable {"
+    ],
+    [
+      "helper",
+      "static func sampleNoteEditAllowed(_ hit: Passage, in sources: [ReadingSource]) -> Bool"
+    ],
+    [
+      "helper",
+      "guard let sample = bundledSample(hit.address.book) else { return true }"
+    ],
+    [
+      "helper",
+      "!hit.sampleNoteSourceUnavailable, hit.verifiedRow == nil"
+    ],
+    [
+      "helper",
+      "hit.book.utf8.elementsEqual(sample.title.utf8)"
+    ],
+    [
+      "helper",
+      "$0.key.utf8.elementsEqual(hit.address.book.utf8)"
+    ],
+    [
+      "helper",
+      "matches.count == 1, let live = matches.first, live.paragraphIDs == nil"
+    ],
+    [
+      "helper",
+      "live.title.utf8.elementsEqual(sample.title.utf8)"
+    ],
+    [
+      "helper",
+      "sample.text.pages[page].utf8.elementsEqual(live.text.pages[page].utf8)"
+    ],
+    [
+      "helper",
+      "let current = live.record.notes[page]"
+    ],
+    [
+      "helper",
+      "case (nil, nil): return true"
+    ],
+    [
+      "helper",
+      "guard captured == latest"
+    ],
+    [
+      "helper",
+      "captured.quote.utf8.elementsEqual(latest.quote.utf8)"
+    ],
+    [
+      "helper",
+      "captured.text.utf8.elementsEqual(latest.text.utf8)"
+    ],
+    [
+      "helper",
+      "case .exact(let capturedSource)? = hit.sampleNoteSource"
+    ],
+    [
+      "helper",
+      "case .exact(let currentSource)? = sampleNoteSource(for: live"
+    ],
+    [
+      "helper",
+      "return currentSource.utf8.elementsEqual(capturedSource.utf8)"
+    ],
+    [
+      "actions",
+      "if evidence == nil && !hit.sampleNoteSourceUnavailable"
+    ],
+    [
+      "actions",
+      "guard !hit.sampleNoteSourceUnavailable else { return }"
+    ],
+    [
+      "actions",
+      "guard KnowledgeMap.sampleNoteEditAllowed(hit, in: sources) else { return }"
+    ],
+    [
+      "actions",
+      "!owned && !KnowledgeMap.sampleNoteEditAllowed(hit, in: sources)"
+    ],
+    [
+      "actions",
+      "editing = Draft(hit: hit, sentence: hasNote ? hit.original : quote"
+    ],
+    [
+      "sheet",
+      "if hit.sampleNoteSourceUnavailable || !sampleDraftCurrent(draft)"
+    ],
+    [
+      "sheet",
+      "guard !hit.address.book.hasPrefix(\"owned.\"), sampleDraftCurrent(draft) else { return }"
+    ],
+    [
+      "sheet",
+      "guard KnowledgeMap.isBundledSample(draft.hit.address.book) else { return true }"
+    ],
+    [
+      "sheet",
+      "editing?.requestID == draft.requestID"
+    ],
+    [
+      "sheet",
+      "KnowledgeMap.sampleNoteEditAllowed(draft.hit, in: sources)"
+    ],
+    [
+      "draft",
+      "let requestID = UUID()"
+    ],
+    [
+      "draft",
+      "var id: String { hit.id }"
+    ]
+  ],
+  "forbidden": [
+    [
+      "helper",
+      "ReadingRecord.load"
+    ],
+    [
+      "helper",
+      "UserDefaults"
+    ],
+    [
+      "helper",
+      "ReadingSource.imported"
+    ],
+    [
+      "helper",
+      "precomposedString"
+    ],
+    [
+      "helper",
+      "decomposedString"
+    ],
+    [
+      "helper",
+      "lines.first"
+    ],
+    [
+      "helper",
+      "record.extracts"
+    ],
+    [
+      "helper",
+      "annotation.subject"
+    ]
+  ]
+}
