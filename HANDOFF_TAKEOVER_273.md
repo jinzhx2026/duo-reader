@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 接手检查点 · 2026-12-29 15:05（UTC+8）
+
+- 先读[测试手册](docs/testing/DUO_273_TEST_RUNBOOK.md)和[验收矩阵](docs/testing/DUO_273_READINESS_MATRIX.md)。14:10 条目里的待测状态后来已部分更新：听书翻页确认 [25 项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52465680799)、星图分组冲突 [语义夹具](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52468622160)实际 Swift 已通过。仅隔离 Foundation，不是 App 持久化、用户点按、连续播放或首声。
+- [A07](ci/a07-current-preview-rebind-draft/README.md) 与 [A09](ci/a09-composed-current-draft/README.md) 完成固定源码组合复核，仍未启用。字号、同句、折展、自然开书与纸张效果需分开做实际模拟器与原始录屏核验。[EPUB 冷重开宿主回执规范](ci/epub8-cold-alternate-draft/RECEIPT_REVIEW.md)未执行，不能借用暖重开或旧进程标记。
+- 15:00 独立简报未发布更新（不能将上一小时内容当新结果），15:05 两库待分配和运行均为零；免费 Mac 无新的合格信号。归档第二阶段继续暂停。
+
 ## 当前接手检查点 · 2026-12-29 14:10（UTC+8）
 
 - [开发交接](HANDOFF.md)：[独立52461684144](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52461684144) 实际Swift6.4.3两个独立成功：当前E05严格导入rows阅读线索及F03最新真实原文匹配helper16例；非实际Files/SQLite/星图 UI。另E02真实Canvas→星图笔记来源返回测试、EPUB#8真实新进程cold独立V2（warm不可变frame与冷后对照、无补滚）、C当前实际翻页ACK纯25例备料、F04纯source stage可逆安全检查。未编译或执行本批三个新专项；根E02 59、EPUB22源控制+补充guard、F04 7个实际Python方法、C精确三文件准备。Duo真实姿态/原片与新PID/来源严格宿主仍独立；无合格新Mac、不盲排、归档第二阶段暂停，正式main/签名取证保持。
