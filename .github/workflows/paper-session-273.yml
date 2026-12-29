@@ -52,6 +52,30 @@ jobs:
           echo "Runtime build verified: 24C64"
           echo "Boot verified: iPhone Duo iOS 27.3" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h "$RUNNER_TEMP"
+      - name: Observe boot displays before native hinge control (not recording readiness)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          python3 -B - <<'PY'
+          import os, subprocess, re
+          from ci.record_shelf76 import display
+          def observe(*args):
+              try:
+                  p = subprocess.run(["xcrun","simctl","io",*args], capture_output=True, text=True, timeout=15)
+                  return p.stdout+p.stderr if p.returncode==0 else ""
+              except Exception:
+                  return ""
+          helptext=observe("help")
+          section = re.search(r"(?ms)^[ \t]*recordVideo\b.*?(?=^[ \t]*(?:screenshot|enumerate|poll|recordAudio)\b|\Z)",helptext)
+          print("RECORD_DISPLAY", "DECLARED" if section and "--display" in section.group() else "UNCONFIRMED")
+          try:
+              raw=observe(os.environ["DUO_UDID"],"enumerate")
+              if raw.count("Screen ID:") != 2 or raw.count("Pixel Size:") != 2: raise ValueError()
+              if int(display(raw)) == int(display(raw,"LCD-1")): raise ValueError()
+              print("BOOT_MAP TWO_EXPECTED_PANELS")
+          except Exception:
+              print("BOOT_MAP UNCONFIRMED")
+          PY
       - name: Standard simulator build for testing
         run: |
           set -euo pipefail
