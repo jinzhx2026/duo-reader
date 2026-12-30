@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-31 00:31（UTC+8）· Bitrise 实际 ARM 云机元数据通过，正式保护检查 HOLD
+
+- **独立 Bitrise Edge宿主实际获机**：公开元数据 job `52791863417/163406903031`，runner25，2026-12-30 16:31:08Z 启动、16:31:10Z 完成。16:31:09.220958Z 实际 DARWIN_ARM64，.231164Z 实际 macOS EXPECTED_EDGE_27_3_26C62（这是宿主 macOS 版本，不是 Xcode 版本），.235816Z ROOT METADATA_OBSERVED，.238223Z APPLICATIONS GROUP_WRITE_HOLD。metadata-only 终态成功仅指预检执行并得到真实宿主结果；因保护门槛仍 HOLD，未执行 Xcode、SDK、iOS runtime 或 App，不称正式准入、Duo 或实际光学通过。
+- 仅隔离公开 stock 与合成数据的后续实验已向用户明确询问，当前授权待确认；未启动该实验，不改保护权限或收费。
+- 独立标准 GitHub [52791449608/job163405463241](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608/job/163405463241) 00:31 仍 queued、runner 未分配、零步骤，下一次00:36复查。同一作用域不盲目重复，独立开发继续。
+
+仅四交接文档同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 00:28（UTC+8）· ODT 独立真实执行通过；官方恢复后两条免费云元数据队列
 
 - **ODT 实际 PASS**：[52791660682/job163406196680](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682/job/163406196680) 00:28:31.467 terminal SUCCESS，product `4e3807c1` / CI `43ff0ac5`，三步骤 success。官方 ZIPFoundation 0.9.19 精确 checksum、兼容性适配且上游原件保持，PIN4+3+8、4 units/15 samples、SHA BEFORE20/AFTER20，Swift 6.4.3 Linux ZIP_MODULE/FULL_PARSER、EXECUTE34，scope `ACTUAL_SYNTHETIC_COPIED_ODT_PREVIEW_ONLY`。真实合成 copied FD/stage、严格 ZIP/manifest/namespace/CRC、不可变源、不同书 opt-in/adaptive anchors、originalHeld（无 literal）、复杂未知内容/generic 错扩展同 payload、单个损坏 stage 隔离已实际执行；不是实际 Files/catalog、Apple 原生、可见原版渲染或正式 App 迁移。
