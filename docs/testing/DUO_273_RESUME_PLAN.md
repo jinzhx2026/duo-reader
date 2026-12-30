@@ -1,5 +1,10 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 04:38（UTC+8）· PDF 与听读候选真实可达边界
+
+- **PDF**：stock `a9cd5506` L11–17 在创建可用文档前拒绝加密/锁定；Apple [allowsCopying](https://developer.apple.com/documentation/pdfkit/pdfdocument/allowscopying) 明确未加密文档始终允许复制。因此 `b5c0fe9f` 后像新增 copy-denied 文案目前不在合格真实原版路径可达，不能为此解锁、绕复制限制或放宽准入。L54–67 空 blocks 还可能因扫描/嵌套文字/短字/异常字符/页条件拒绝，后续建议准确使用“未取得符合重排条件的文字”。实际验收用合法合成 A 可重排页、扫描/短字原版页、A3 重开22磅，受限/加密/invalid 按原 guard 拒绝，原件 SHA 与原版真实画面独立核对。静态后像可逆，不是 Apple PDFKit mount/真实UI 证据。
+- **听读**：stock ShelfView `e6eb00a5` 已将 PDF 送 PDFVolume（无 lamp）；PersonalShelf `ad378abb` L774–775 对实际 TXT/EPUB/DOCX 段数组使用 i+1/localImport=true，普通 ReaderScreen 则页单位。候选后像 `37ede349` 两唯一逆向，仅标题和 AX 位置单位；现有真实源测试 `f23818c4` L639 无条件期望“第 N 页，”，若有意改变单位必须只修 owned 分支期望“段”，普通“页”不变；旧 -collectionFixture 不是实际 Files 导入。真实 native 用独立 donor TXT/EPUB/DOCX 第2段两条确切原句、heading/AX orbit及前后切换，再验普通页不变；VoiceOver、实际首声/音频分别核证，不对“本页/单页/重读本页”等其它控制做全局替换。未编译/原生运行、不新增 fixture，不动正式App/CI/main/权限/费用；原04:49有界复查不变。
+
 ## 更新 · 2026-12-31 04:30（UTC+8）
 
 两仓无新排队/运行/完成作业，标准最近02:48获机元数据仍正式保护HOLD。04:07公开资料与Atlas候选复核不代表实际合格云宿主或原生；无新作业、收费或权限变更。
