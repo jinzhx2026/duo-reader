@@ -1,0 +1,44 @@
+{
+  "scope": "DORMANT_LIBRARY_STACKED_RESTORE_ELIGIBILITY_ONLY",
+  "base": "a9d02abcf76a1c5c632b9cb0f6ee6764a3a3e037",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "source": {
+    "path": "DuoReader/LibraryView.swift",
+    "input_sha": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "output_sha": "f8cb815bb5e1f3828d5b88577296d582b3259b1b",
+    "edits": [
+      {
+        "before": "            if browsingOnly {\n                if viewport.barEdge == nil {\n                focusButton.glassOrb()\n",
+        "after": "            if browsingOnly {\n                if !viewport.systemTools {\n                focusButton.glassOrb()\n"
+      }
+    ]
+  },
+  "projection": {
+    "sha": "77312475a941222ab50380dd8c2de8cd4eda07fe",
+    "source": "// Derived from three exact source expressions; Linux does not import SwiftUI.\nimport Foundation\n\nenum FixtureBarEdge { case leading, trailing }\nstruct FixtureViewport {\n    let layout: ReaderLayout\n    let barEdge: FixtureBarEdge?\n    var systemTools: Bool { barEdge != nil && !layout.stacked }\n}\nenum FixtureLibraryRestore {\n    static func native(_ viewport: FixtureViewport, controlsReady: Bool, reading: Bool) -> Bool {\n        let native = viewport.barEdge != nil && !viewport.layout.stacked\n        let shown = native && controlsReady && !reading\n        return shown\n    }\n    static func oldEmbedded(_ viewport: FixtureViewport) -> Bool {\n        if viewport.barEdge == nil { return true }\n        return false\n    }\n    static func embedded(_ viewport: FixtureViewport) -> Bool {\n        if !viewport.systemTools { return true }\n        return false\n    }\n}\n",
+    "anchors": {
+      "systemTools": "    var systemTools: Bool { barEdge != nil && !layout.stacked }",
+      "native": "            let native = viewport.barEdge != nil && !viewport.layout.stacked",
+      "shown": "            let shown = native && controlsReady && !reading",
+      "old": "                if viewport.barEdge == nil {",
+      "candidate": "                if !viewport.systemTools {"
+    }
+  },
+  "fixture": {
+    "path": "ci/library-stacked-restore-eligibility-draft/LibraryRestoreEligibilityFixture.swift",
+    "sha": "8ce8abb79308a266fbbb02a6a2606365b33cd964",
+    "expectedMarker": "A_DUO_LIBRARY_RESTORE_ELIGIBILITY_ONLY_OK",
+    "cases": 21,
+    "oldMissing": 4
+  },
+  "limits": "Pure ReaderLayout with generated non-SwiftUI edge type; actual OS edge and stacked state co-occurrence, native toolbar and AX hit/visibility, layout placement and footage not tested."
+}
