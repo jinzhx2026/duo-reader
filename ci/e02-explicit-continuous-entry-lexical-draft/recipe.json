@@ -1,0 +1,59 @@
+{
+  "base_commit": "4f570de887ac88255d7b3bdadbbbbdb63f052a97",
+  "scope": "DORMANT_EXPLICIT_FIXED_TO_CONTINUOUS_EXISTING_RAW_ONLY",
+  "prior": {
+    "path": "ci/e02-combined-continuous-lexical-draft/recipe.json",
+    "sha": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "strict": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "record": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0"
+  },
+  "source_pins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "ci/e02-combined-continuous-lexical-draft/recipe.json": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790"
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "edit": {
+    "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+    "input_sha": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "output_sha": "a23d1d9ece79ae98e164d3996e718a7902eebdf0",
+    "edits": [
+      {
+        "before": "    /// Decode only after lexically validating all members, including those\n",
+        "after": "    // Dormant explicit fixed-to-continuous entry only, not automatic repair.\n    // Exact opening/current raw comparison is a stale witness, not CAS or\n    // presentation authority. A genuine owner must authenticate this action.\n    static func proposeExplicitContinuousEntry(openingRaw: Data, currentRaw: Data,\n                                                key: String, pages: [String],\n                                                initialPoints: Int?) throws -> ContinuousPairProposal {\n        guard openingRaw == currentRaw else { throw Failure.schemaMismatch }\n        let canonical: LibraryText\n        switch Data(key.utf8) {\n        case Data(\"reader.sample.mist\".utf8): canonical = .harbor\n        case Data(\"reader.sample.river\".utf8): canonical = .river\n        case Data(\"reader.sample.night\".utf8): canonical = .night\n        case Data(\"reader.sample.hills\".utf8): canonical = .maps\n        default: throw Failure.schemaMismatch\n        }\n        guard pages.count == canonical.pages.count,\n              zip(pages, canonical.pages).allSatisfy({ $0.0.utf8.elementsEqual($0.1.utf8) })\n        else { throw Failure.schemaMismatch }\n        let original = try readingRecord(from: currentRaw)\n        let count = canonical.pages.count\n        guard original.paragraphCount == nil, original.continuous != true,\n              count > 0, (0..<count).contains(original.page),\n              original.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              original.seen.allSatisfy({ (0..<count).contains($0) }),\n              original.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (original.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) })\n        else { throw Failure.schemaMismatch }\n\n        let body = ContinuousText(canonical.pages)\n        let page = original.page\n        let start = body.starts[page]\n        let end = page + 1 < count ? body.starts[page+1]-2 : body.text.utf16.count\n        guard start < end else { throw Failure.schemaMismatch }\n        let flow: Data\n        if let old = original.flowPosition {\n            // An existing old mark may be retained only if it is exact for\n            // this same immutable source and current original page. Do not\n            // use resolve's relocation or silently start a different page.\n            let oldNode = try exactMarkNode(old)\n            let mark = try JSONDecoder().decode(PassageLocation.self, from: old)\n            guard (start..<end).contains(mark.offset),\n                  body.sourcePage(at: mark.offset) == page,\n                  let rebuilt = body.mark(at: mark.offset, edition: key),\n                  try exactMarkNode(JSONEncoder().encode(rebuilt)) == oldNode\n            else { throw Failure.schemaMismatch }\n            flow = old\n        } else {\n            // Explicit first-entry position follows the existing original\n            // page-start policy; no caller-supplied mark or arbitrary offset.\n            guard let fresh = body.mark(at: start, edition: key), fresh.offset == start,\n                  body.sourcePage(at: start) == page else { throw Failure.schemaMismatch }\n            flow = try JSONEncoder().encode(fresh)\n        }\n        let points: Int\n        if let saved = original.flowPoints {\n            guard initialPoints == nil, (16...28).contains(saved) else { throw Failure.schemaMismatch }\n            points = saved\n        } else {\n            guard let requested = initialPoints, (16...28).contains(requested)\n            else { throw Failure.schemaMismatch }\n            points = requested\n        }\n\n        var parser = Parser(bytes: Array(currentRaw))\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var rootHasMember = false\n        var fields = Set<Data>()\n        var modeSpan: Range<Int>?\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let name = try parser.quoted()\n                guard fields.insert(name).inserted else { throw Failure.duplicateMember }\n                rootHasMember = true\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let valueStart = parser.cursor\n                let value = try parser.value(depth: 1)\n                if name == Data(\"continuous\".utf8) {\n                    guard modeSpan == nil, case .boolean(false) = value,\n                          original.continuous == false else { throw Failure.schemaMismatch }\n                    modeSpan = valueStart..<parser.cursor\n                }\n                parser.space()\n                if parser.eat(0x7D) { break }\n                try parser.require(0x2C)\n            }\n        }\n        let rootClose = parser.cursor - 1\n        parser.space()\n        guard parser.peek == nil, rootHasMember, rootClose >= 0,\n              parser.bytes[rootClose] == 0x7D,\n              (modeSpan != nil) == (original.continuous != nil),\n              fields.contains(Data(\"flowPosition\".utf8)) == (original.flowPosition != nil),\n              fields.contains(Data(\"flowPoints\".utf8)) == (original.flowPoints != nil)\n        else { throw Failure.schemaMismatch }\n\n        var edits: [(Range<Int>,Data)] = []\n        var missing: [Data] = []\n        if let modeSpan {\n            edits.append((modeSpan,Data(\"true\".utf8)))\n        } else {\n            missing.append(Data(\",\\\"continuous\\\":true\".utf8))\n        }\n        if original.flowPosition == nil {\n            var token = Data(\",\\\"flowPosition\\\":\".utf8)\n            token.append(try JSONEncoder().encode(flow))\n            missing.append(token)\n        }\n        if original.flowPoints == nil {\n            missing.append(Data((\",\\\"flowPoints\\\":\" + String(points)).utf8))\n        }\n        if !missing.isEmpty {\n            var insertion = Data()\n            for token in missing { insertion.append(token) }\n            edits.append((rootClose..<rootClose,insertion))\n        }\n        edits.sort { $0.0.lowerBound < $1.0.lowerBound }\n        let source = Array(currentRaw)\n        var updated = Data()\n        var cursor = 0\n        for (span, token) in edits {\n            guard span.lowerBound >= cursor, span.upperBound <= source.count\n            else { throw Failure.schemaMismatch }\n            updated.append(contentsOf: source[cursor..<span.lowerBound])\n            updated.append(token)\n            cursor = span.upperBound\n        }\n        updated.append(contentsOf: source[cursor...])\n        let result = Array(updated)\n        var from = 0\n        var to = 0\n        for (span, token) in edits {\n            let unchanged = span.lowerBound - from\n            guard to + unchanged + token.count <= result.count,\n                  source[from..<span.lowerBound].elementsEqual(result[to..<(to+unchanged)]),\n                  token.elementsEqual(result[(to+unchanged)..<(to+unchanged+token.count)])\n            else { throw Failure.lossyRoundTrip }\n            from = span.upperBound\n            to += unchanged + token.count\n        }\n        guard source[from...].elementsEqual(result[to...]) else { throw Failure.lossyRoundTrip }\n        var revised = original\n        revised.continuous = true\n        revised.flowPosition = flow\n        revised.flowPoints = points\n        let admitted = try readingRecord(from: updated)\n        guard admitted == revised, admitted.page == page, admitted.continuous == true,\n              admitted.flowPosition == flow, admitted.flowPoints == points else { throw Failure.lossyRoundTrip }\n        return .replacement(updated)\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-explicit-continuous-entry-lexical-draft/ExplicitContinuousEntryLexicalFixture.swift",
+    "sha": "010729236f60b539c4259769470a228c4ecfe41e",
+    "expectedMarker": "E02_EXPLICIT_CONTINUOUS_ENTRY_LEXICAL_FIXTURE_OK"
+  },
+  "actual": "1 new exact unique forward/inverse and independent Git SHA. Uncompiled/unexecuted.",
+  "limitation": "Explicit action owner not authenticated, captured raw comparison not CAS/ABA, no whole-record bootstrap, no stale mark repair, no App/renderer/storage/native."
+}
