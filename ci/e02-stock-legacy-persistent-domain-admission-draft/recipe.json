@@ -1,0 +1,32 @@
+{
+  "base_commit": "bccb8597c9591616a18843226595fb59533a7292",
+  "scope": "DORMANT_ACTUAL_STOCK_FOUNDATION_SAME_PROCESS_PERSISTENT_DOMAIN_STRUCTURAL_READ_ONLY",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648"
+  },
+  "compile_units": {
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmission.swift": "7bc751415514db746a6c30e200c3a213d9153939",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmissionFixture.swift": "8d51a6acdfd0d1eccdeaa70bff3d5673969ad7c3"
+  },
+  "readme": {
+    "path": "ci/e02-stock-legacy-persistent-domain-admission-draft/README.md",
+    "sha": "7925b412751449220f1435f31b196a600438e5a0"
+  },
+  "compile": "swiftc -swift-version 5 -parse-as-library 7 exact units on pinned restricted Linux Swift 6.4.3",
+  "runtime": {
+    "status": "NOT_RUN",
+    "scope": "Fresh private HOME; actual random isolated UserDefaults suite same-process only, actual stock save/load and direct persistent domain capture. No actual user data or App, cross PID, native or source semantic claim.",
+    "marker": "E02_STOCK_PERSISTENT_DOMAIN_STRUCTURAL_ADMISSION_ONLY_OK"
+  }
+}
