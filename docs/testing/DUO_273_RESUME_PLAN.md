@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 23:30（UTC+8）
+
+最新公开交接23:17记录独立免费 Tuist Air 27.3 Duo 功能实验，公开 stock 源码构建成功，单例 fixed-page 往返 XCTest 1/1，同进程第2页/字号/归架重开/星图功能证据。仍非正式产品验收：该宿主资格 GROUP_WRITE_HOLD，原片 PTS 逆序，真实内外屏/折展/冷启动及连续光学未验。仅按公开交接记载，不新增原片、接收或实验安排。原公有 [23:16作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52778646376) 最终 failure，唯job cancelled、runner id 0，未分配，不算原生失败。 [导入书写代次](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52780690860) 最新公开作业失败，具体原因待交接，不归因生产App。此前22小时11个独立Linux作业公开交接完整确认，含ODT 38、FB2 42、固定选字、分类15、目录合成23等，均非正式导入或真实验收。
+
+三并行专项：[FB2元数据解码边界](../../ci/local-fb2-metadata-bounds-draft/FB2MetadataBoundsChecks.swift) 5纯内存XML，4096/4097解码字节、实体原始字节与解码量分离、相邻字段重置且不混入正文，未编译。[跨书检索结果身份](../../ci/f03-indexed-retry-current-guard-draft/CROSS_BOOK_ROW_IDENTITY.review.md) 不同书/版本同段号可有相同 AX identifier；真实可点击与唯一书源需独立证明，非已证误点。[导入笔记挂载初次签发](../../ci/e01-formal-imported-note-settlement-hold-draft/NOTE_BOOTSTRAP_IDENTITY.review.md) 旧sheet可能凭相同key/page/witness查询到新会话，需事前携带精确已签发的呈现/事件/父mount，不能后取当前身份；非实际绕过、仅静态。正式App及主分支不改，归档二阶段仍暂停。
+
+
 ## 更新 · 2026-12-30 23:00（UTC+8）
 
 本轮5个公开作业元数据成功：[ODT预览](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770772628)、[固定页批注选字呈现](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770992015)、[书架分类前缀投影](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52771535747)、[基础目录生命周期](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52772275666)、[FB2预览](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52774670390)。当前正式交接仍22:25，本轮按公开元数据记录，详细验收待更新；非实际真实用户目录、Files或原生。两仓无在途，合格Mac与真Duo暂无新结果。
