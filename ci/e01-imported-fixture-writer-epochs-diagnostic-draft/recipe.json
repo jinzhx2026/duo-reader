@@ -1,0 +1,73 @@
+{
+  "scope": "diagnostic output only; preserve all original assertions and writer source",
+  "prior_product": "b3914232e8a3f4a910adbc1357e29229ce11dba9",
+  "prior_tree": "e971110a8877e237ace851e60a561adc674bf376",
+  "prior_run": 52780690860,
+  "prior_job": 163368528458,
+  "prior_actual": "PIN51, Swift6.4.3, COMPILE_OK, fixture rc132 no failure code",
+  "writer_blob": "080fa4e55bcb978656ce1e15f31d17554cc4fc23",
+  "fixture": "ci/e01-imported-fixture-writer-epochs-draft/ImportedTextFixtureWriterChecks.swift",
+  "fixture_before": "f8d2bea1deea513e28b73bdfe3380fda3540e86b",
+  "fixture_after": "e37cf61f7dd37f46c5443f0d03f2ad0e345c0619",
+  "edits": [
+    {
+      "before": "        print(\"E01_IMPORTED_WRITER_FAIL code=\"+label)\n",
+      "after": "        FileHandle.standardOutput.write(Data((\"E01_IMPORTED_WRITER_FAIL code=\"+label+\"\\n\").utf8))\n"
+    },
+    {
+      "before": "    @MainActor static func main()throws {\n",
+      "after": "    static func stage(_ value:String) {\n        FileHandle.standardOutput.write(Data((\"E01_IMPORTED_WRITER_STAGE \"+value+\"\\n\").utf8))\n    }\n    @MainActor static func main()throws {\n        stage(\"suite\")\n"
+    },
+    {
+      "before": "        defaults.setPersistentDomain([key:raw,side:0],forName:suite)\n",
+      "after": "        defaults.setPersistentDomain([key:raw,side:0],forName:suite)\n        stage(\"init\")\n"
+    },
+    {
+      "before": "        guard w.fixtureNestedEntryIsRejected(),\n",
+      "after": "        stage(\"positionABA\")\n        guard w.fixtureNestedEntryIsRejected(),\n"
+    },
+    {
+      "before": "        guard w.settleNote(noteB,command:",
+      "after": "        stage(\"noteABA\")\n        guard w.settleNote(noteB,command:"
+    },
+    {
+      "before": "        guard let move=w.issuePosition(2),let target=w.issueNote(1),\n",
+      "after": "        stage(\"independent\")\n        guard let move=w.issuePosition(2),let target=w.issueNote(1),\n"
+    },
+    {
+      "before": "        guard let noop=w.issuePosition(2),let move1=w.issuePosition(1),\n",
+      "after": "        stage(\"noop\")\n        guard let noop=w.issuePosition(2),let move1=w.issuePosition(1),\n"
+    },
+    {
+      "before": "        guard let retired=w.issuePosition(0),let retiredNote=w.issueNote(2),\n",
+      "after": "        stage(\"lifetime\")\n        guard let retired=w.issuePosition(0),let retiredNote=w.issueNote(2),\n"
+    },
+    {
+      "before": "        guard let pending=w.issuePosition(0),let oldData=",
+      "after": "        stage(\"hold\")\n        guard let pending=w.issuePosition(0),let oldData="
+    },
+    {
+      "before": "        defaults.set(1,forKey:side)\n",
+      "after": "        stage(\"noRetry\")\n        defaults.set(1,forKey:side)\n"
+    },
+    {
+      "before": "        print(\"E01_IMPORTED_TEXT_FIXTURE_WRITER_EPOCHS_OK\")\n",
+      "after": "        stage(\"complete\")\n        FileHandle.standardOutput.write(Data(\"E01_IMPORTED_TEXT_FIXTURE_WRITER_EPOCHS_OK\\n\".utf8))\n"
+    }
+  ],
+  "expected_order": [
+    "suite",
+    "init",
+    "positionABA",
+    "noteABA",
+    "independent",
+    "noop",
+    "lifetime",
+    "hold",
+    "noRetry",
+    "complete"
+  ],
+  "marker": "E01_IMPORTED_TEXT_FIXTURE_WRITER_EPOCHS_OK",
+  "actual_run": "NOT_RUN",
+  "app_activation": false
+}
