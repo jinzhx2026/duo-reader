@@ -1,5 +1,11 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 06:10（UTC+8）· 两个现有原生目标的真实取证前置
+
+- **P0 真冷 ACK 归属**：held `7e73d3f6` JSON `4c4a4a0b`、stock ShelfAtlasTests `8d2dc2af` L258–279 在 Runner Documents/shelf76-UUID 写入阶段；旧 collector `20f2c5a6` L45–80、291/326 glob 全部 App roots，不能拿任意同名窗口作证明。实际编译 xctestrun + 真实 runner Info.plist 确定 runner ID（不猜 .xctrunner），同 owned UUID 精确 simctl get_app_container runner data，独有 fresh no-follow runner folder 与产品 App data 分开。before-stop 在 REOPEN_SHELF 后，stopped 在 .notRunning 后、launch 前，first-page 在 verifyColdFontPage 和 P0_COLD_FIRST_PAGE 后、appearance 前；原单片持续，三窗口各55秒硬限且实际 test+record 均 alive。只有定向 PID/old gone/new/same root 与原记录22标量等真实证据才 ACK。当前宿主能力未证，未创建/运行新解析器或代码，未知 HOLD。
+- **P1 原生内屏 Atlas**：stock `1cede001` ShelfAtlasTests L558–616 testShelfInnerAtlasPage2，须实际重编 HAS_XCUI_HINGE+SHELF76 并精确枚举。真实闭→pi且正常双页稳定后才 start12-atlas-inner；collector `20f2c5a6` L1–44、310–333 按 LCD-1 2007×2853 的已有严格范围、fresh private citation-proof、精确 DUO_UDID，单次 test-without-building 仅指定 selector、parallel NO、test-iterations1、fresh resultBundle；此 selector 不用 keep_recordings/cover attachment。真实单原片核验独立左星图、左无正文、右第2页精确原文、关闭后双页恢复；不证明 setup 折展、双屏同步或冷启动。Apple [XCUIHinge.angle](https://developer.apple.com/documentation/xcuiautomation/xcuihinge/angle.md) 仅角度不等 layout；[UIHinge.Status](https://developer.apple.com/documentation/uikit/uihinge/status-swift.enum.md) fullyOpen 为设备允许最大，不证明倒扣命令或独立物理姿态；禁止用 faceDown、2pi 或 App injected 冒充倒扣。0/90/180 度分别真实 API + layout + clip 核证，比对缺证则 HOLD。
+- 06:05独立简报一致：标准镜像未变，两仓 active=0，07:03有界复查计划不变；未执行新原生、不放宽保护/收费或新增重复夹具。正式五根/main/CI不变。
+
 ## 更新 · 2026-12-31 05:00（UTC+8）
 
 最新标准 [52837581899/job163562712734](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52837581899/job/163562712734) 04:51启动排队，05:00公开元数据仍未分配runner/零步骤；不是实际原生失败或合格宿主。未另启、安排或重复投递，不改权限/收费。既有Duo原生折展/冷重开/连续原片未闭环。
