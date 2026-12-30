@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 01:00（UTC+8）
+
+公开交接 [FB2](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581) 隔离合成预览41项、[Markdown](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977) 合成端点和位置40项实际成功；非原生/正式Files、原版渲染、catalog或batch原子性。 [ODT](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682) 已补公开交接34项。 [隔离收据新作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094) 01:00:24公开元数据成功，详细交接待核，完整尾部HOLD、非正式持久性，不恢复归档二阶段。 [原标准云](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608) 获机前取消；[标准后续只读分配观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794626692) 和 [Bitrise只读观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791863417) 实际获机及公开交接均APPLICATIONS GROUP_WRITE_HOLD，未执行Xcode/SDK/App，不称正式准入/原生验收；无新Duo折展、冷重开、连续原片证据。不新增或安排测试、收费、账号或权限变更。
+
+三独立普通源评审：[C嵌套闭引号分句](../../ci/c-lamp-text-segmentation-draft/NESTED_CLOSING_PUNCTUATION.review.md) 第一层闭引号提前切句可能把外层引号分入下一句，未来独立新文本投影必须保留既有Studio逐句匹配与序号；[F03 NUL查询域](../../ci/f03-query-generation-v2-draft/QUERY_NUL_INPUT_DOMAIN.review.md) 短NUL全表literal与长NUL绑定拒绝差异，独立无效输入而非索引故障/重试；[E06主题 literal 排序](../../ci/e06-chapter-exact-identity-draft/SUBJECT_RANKING_LITERAL_SCOPE.review.md) canonical去重与literal匹配差异，不任意丢失原始别名，排名策略须声明并保留验证门槛。全部条件性纯值静态，未运行、不证明实际故障，未启用正式功能、不触主分支/CI。
+
+
 ## 更新 · 2026-12-31 00:30（UTC+8）
 
 公开交接确认 [EPUB](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726)、[DOCX](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788419461) 隔离Linux合成快照夹具、[RTF](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161) 29项隔离预览、[PDF](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52790514869) 23 pins/身份阶段公开成功。PDFKit、catalog均未执行，不能据身份推断PDF视觉/实际导入；其他格式非正式App/Apple正常入口。[ODT](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682) 公开作业三步骤成功，具体范围待更新交接。公开 [GitHub Mac](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608) 和 [独立Bitrise宿主观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791863417) 在00:30均queued/未获机，未新启动或安排任何作业。既有Duo同进程功能证据保留，真实折展与冷重开/正式资格/连续原片仍HOLD。
