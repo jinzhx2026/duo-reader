@@ -1,0 +1,131 @@
+{
+  "status": "HELD_MATERIAL_ONLY_NO_APP_EXECUTION",
+  "base": "cd645928d79f1aba6c74a9ede86f2e47cc91c168",
+  "pins": {
+    "DuoReader/ArchiveBinding.swift": "243e767ae8913e4a74baa3a441a7e82b248a353e",
+    "DuoReader/ArchiveCourse.swift": "b910386d8129f2b84de78619aefc75c31a8df926",
+    "DuoReader/ArchiveLattice.swift": "f1ab22947f14b58fa01747c509abc8dc8cb72484",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/AtlasCard.swift": "d233aa56c661ebe9c81fe0f960fc87a4f18713b8",
+    "DuoReader/AtlasPresentation.swift": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/BookPaper.swift": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+    "DuoReader/BookTransit.swift": "c2057213ff41394b2e099dfb796c1f7ba251f78f",
+    "DuoReader/BoundEdition.swift": "08193e90a6e7d5ad80ec3f394b1e0b8a971ae804",
+    "DuoReader/ChapterEvidence.swift": "2cc1b1412f4590a306fac6f5f5d7aaf5b5dd6201",
+    "DuoReader/ChapterLab.swift": "dbba169464bf2fa28f298e3d710108585f49ed00",
+    "DuoReader/ChapterPagination.swift": "0eaffcebc00d922a16421ca8a59fd44b4e3ea797",
+    "DuoReader/CitationBrowser.swift": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "DuoReader/CitationDecision.swift": "7c6a635c9510b3923a0820953790599485fa18ee",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/ClosingJacket.swift": "16f4326c0f0fff7e889f80a4ad7d665f40d2a00a",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/CollectionReceipt.swift": "2d00ea123bb34be50f669676bda3d809b19d2b69",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/Constellation.swift": "0153c8790194f16e177754ee7bb62e3da95cd9c6",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/CurlMesh.swift": "7b34341956f5d59ba070547f56433708cafcb71c",
+    "DuoReader/DemoTimeline.swift": "e31f8f559c1fd797476e52058bb9a3379103a952",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/FoldingLeaves.swift": "83288eaddd9a0d4db0c5a44d70438e73e4d1f7a2",
+    "DuoReader/GalleryLandmark.swift": "a69a933449b5c2c360d92eead850f3e656d3303b",
+    "DuoReader/GalleryPacking.swift": "b9c35ae21bcb76e4cca8ef4dd654de139dcdddc0",
+    "DuoReader/GroupEditor.swift": "8309ee2bb5c605ccfe71a1b6f56d5e8b90a0fa3f",
+    "DuoReader/HallTransition.swift": "44060acb4d6af5eec2ad158affe52bcce37220a7",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ImportListening.swift": "c261b4a622199dcef41bfa887ba884891f511936",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LampAisle.swift": "3f527c1eca1bc2bf799a1f3082ef01ebe5930e86",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/LampText.swift": "d21dc5115718a258a48e4c1dd0042a0b2a1669ea",
+    "DuoReader/LeafReveal.swift": "a109118000a3eeb6f1e4ea3634d9df114e319f8c",
+    "DuoReader/LibraryCatalog.swift": "3b810af6b28a4721ce1141bb4d038b622b616139",
+    "DuoReader/LibraryHall.swift": "ecfbf76dd441dbccd56d7a4b86e2ab6dbed4ba28",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryThreshold.swift": "00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/LocalNarrator.swift": "402c49630461b7a650927de68e4b244cfb28f646",
+    "DuoReader/MandarinReading.swift": "e88a76d712ffd498b36c6096f235983568c3cd04",
+    "DuoReader/OpeningFrameClock.swift": "ee022549cc47914c8fb779fef0c9f61bc19638ab",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/PageCurlView.swift": "2572511ee95162362a3adaf06679094ef2232edc",
+    "DuoReader/PaperSurface.swift": "039052f70a5f6edcdd826c1c55f49a8c99cc3a07",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/ParallelReading.swift": "665e983961f3af3b98982fe3c9e5dc64d075eefd",
+    "DuoReader/PassageIndex.swift": "72e472042c6e72a7266eca34df66e2693b980120",
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReaderView.swift": "95a620cf66c21744cdf2d3eab8bc02796c5a91a7",
+    "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingRibbon.swift": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReflowLab.swift": "ab4c312eace193ca9891578e75ba468489f8a76f",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/SourcePolicy.swift": "749521d1bdc92b75bc4f92f83948c7c22fa5a742",
+    "DuoReader/SpineProfile.swift": "19955860aeaff502bb84e78258db60a09c3804bd",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/StarJacket.swift": "f5b2934de8740650d353e7bdd5eeead16f9ee362",
+    "DuoReader/StudioPlayer.swift": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+    "ci/a03-native-fold-back-source-boundary-draft/FOLD_BACK_SOURCE_BOUNDARY.review.md": "2c22493c0e96997e7f8665478297244617714a37",
+    "ci/a03-native-fold-back-source-boundary-draft/recipe.json": "c1f5b1bad3330ef894cc06fe0350f501e90007bf"
+  },
+  "sources": {
+    "DuoReader/BookPaper.swift": {
+      "stock": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+      "post": "e221ab7ee3c19f255446b55aee0386798ebc155e",
+      "replacements": [
+        [
+          "    let depth: CGFloat\n    var fold: CGFloat = 1",
+          "    let depth: CGFloat\n    let paperTone, coverTone: Color\n    var fold: CGFloat = 1"
+        ],
+        [
+          "                FoldedMargin(depth: depth, fold: fold)",
+          "                FoldedMargin(depth: depth, fold: fold, paperTone: paperTone, coverTone: coverTone)"
+        ],
+        [
+          "    var depth: CGFloat\n    var fold: CGFloat\n    var animatableData: CGFloat {",
+          "    var depth: CGFloat\n    var fold: CGFloat\n    let paperTone, coverTone: Color\n    var animatableData: CGFloat {"
+        ],
+        [
+          "            ctx.fill(cover, with: .color(umber.opacity(0.82)))",
+          "            ctx.fill(cover, with: .color(coverTone.opacity(0.82)))"
+        ],
+        [
+          "            for i in 0..<10 {\n                let x = 0.45 + CGFloat(i) * 0.87",
+          "            // A bare board has no text-sheet seams. Keep the existing\n            // moving stack geometry and its positive-depth seam spacing.\n            for i in 0..<(depth > 0 ? 10 : 0) {\n                let x = 0.45 + CGFloat(i) * 0.87"
+        ],
+        [
+          "                ctx.stroke(rib(x + 0.38), with: .color(.white.opacity(0.52 * alpha)), lineWidth: 0.34)",
+          "                ctx.stroke(rib(x + 0.38), with: .color(paperTone.opacity(0.52 * alpha)), lineWidth: 0.34)"
+        ]
+      ]
+    },
+    "DuoReader/SpreadReader.swift": {
+      "stock": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+      "post": "558a00c17f6c1d388eed41a08f2b3f48150b756d",
+      "replacements": [
+        [
+          "                OpenBinding(layout: format, hinge: hinge, depth: format.spread ? window.leftFraction(turn: turn) : window.foldedDepth(turn: turn), fold: bindingFold)",
+          "                OpenBinding(layout: format, hinge: hinge, depth: format.spread ? window.leftFraction(turn: turn) : window.foldedDepth(turn: turn),\n                            paperTone: paper.color, coverTone: book.color, fold: bindingFold)"
+        ]
+      ]
+    }
+  },
+  "scope": {
+    "topLevelAppSwiftFiles": 72,
+    "knownCallSites": [
+      "DuoReader/SpreadReader.swift:236 OpenBinding",
+      "DuoReader/BookPaper.swift:74 FoldedMargin"
+    ],
+    "geometry": "unchanged stock ReturnBend, WrappedSection, ReadingWindow, existing paths, one binding owner",
+    "native": "HOLD no cross-display moving leaf, actual same-job mapping/optical pending"
+  }
+}
