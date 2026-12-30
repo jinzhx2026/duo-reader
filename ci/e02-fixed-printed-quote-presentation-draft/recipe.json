@@ -1,0 +1,53 @@
+{
+  "scope": "held exact canonical fixed printed static-range vs independent explicit hit value proposal; no actual renderer/issuer/ink/editor",
+  "pins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ci/e02-bundled-root-read-projection-draft/BundledRootReadProjection.swift": "7317a5b72f376c03f80fae133075833a183265aa",
+    "ci/e02-bundled-root-read-projection-draft/BundledReadProjectionChecks.swift": "1be17b4bdcc37b6075010d6d498e64522b5be7ba",
+    "ci/e02-bundled-root-read-projection-draft/README.md": "a6611f284a46defb9d398e0f38799da3e6e70cba",
+    "ci/e02-printed-range-literal-draft/PrintedQuoteRange.swift.txt": "f1b85edf40c3a2a43e1b41d92f07c0c7de977a96",
+    "ci/e02-printed-range-literal-draft/PrintedQuoteRangeTests.swift": "1bc860414e5a8284cca0cea6717d4d35be72b3e8",
+    "ci/e02-printed-range-literal-draft/README.md": "d36ce9bc292f2638258166c1789f692d1b574267",
+    "ci/e02-existing-note-editor-exact-intent-draft/PRINTED_QUOTE_BOUNDARY.review.md": "a9c01deeaf661d8f3148e446eaa2e6752f2cba34",
+    "ci/e02-canvas-atlas-return-review-draft/PRESTYLE_NATIVE_WITNESS.review.md": "3405514a2ea9fef8760b71b7cdda8d22c7987485"
+  },
+  "printed_range_helper": "ci/e02-printed-range-literal-draft/PrintedQuoteRange.swift.txt",
+  "printed_range_helper_blob": "f1b85edf40c3a2a43e1b41d92f07c0c7de977a96",
+  "generated_helper": {
+    "prefix": "import Foundation\n",
+    "blob": "55878b2f0995a7ab00ddff311faa2537702bda7a",
+    "inverse": "remove exact import prefix, original helper bytes"
+  },
+  "source": {
+    "path": "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentation.swift",
+    "blob": "b4ee41c6ee35240d5a7599e730baad59e3cbfe1c"
+  },
+  "fixture": {
+    "path": "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentationChecks.swift",
+    "blob": "a68f4b10aa246e70bd3c917ad8f80128d7b9e840"
+  },
+  "selected": [
+    "DuoReader/ReadingWindow.swift",
+    "DuoReader/ReaderLayout.swift",
+    "DuoReader/ReadingRecord.swift",
+    "DuoReader/LibraryTexts.swift",
+    "ci/e02-bundled-root-read-projection-draft/BundledRootReadProjection.swift",
+    "generated exact PrintedQuoteRange.swift",
+    "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentation.swift",
+    "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentationChecks.swift"
+  ],
+  "marker": "E02_FIXED_PRINTED_QUOTE_PRESENTATION_OK",
+  "actual_compile": "NOT_RUN",
+  "actual_renderer": false,
+  "root_issuer": false,
+  "storage": false,
+  "app_activation": false
+}
