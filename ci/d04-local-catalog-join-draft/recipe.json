@@ -1,0 +1,25 @@
+{
+  "scope": "COOPERATING_SYNTHETIC_PRIVATE_CATALOG_ONLY",
+  "base": "83b55b1bbeda9c8a2a360f6356ca0b4cc6c0d25b",
+  "priorDir": "ci/d04-local-first-admission-draft/",
+  "priorFiles": {
+    "recipe.json": "8c854b947ab8c341309da3a0a318f39e1aa275e0",
+    "prepare.py": "ae6f597628a5592fd85cee816871e72b7bbf44a7",
+    "LocalFirstAdmissionChecks.swift": "85f29a7b8635fad42c9194b563f3f67581c62145"
+  },
+  "emitted": {
+    "StrictCopiedSourceRead.swift": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+    "PendingFixtureStore.swift": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+    "LocalHTMLPreview.swift": "0978d1095360cf7fd992a68b3b4a189ea77ad807",
+    "LocalDelimitedPreview.swift": "96f9aca9b84562724110165e24a29eab2a903ff8",
+    "LocalJSONPreview.swift": "7086e312b7db2281425a3782e220a78197d7328d",
+    "CollectionModel.swift": "1450adfbb1a3ad29edbfde5216f1830c160ce48f",
+    "IsolatedNoReplaceFile.swift": "24e360462377f3db48a5f3812ddf5c71854516c1"
+  },
+  "record": {
+    "path": "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift",
+    "sha": "4baee7a7f29efee4e31ff955d580f441688fb272"
+  },
+  "fixture": "c9322074ad7589a11686504615b650511053d174",
+  "runner": "b0899abcbce312fc5889533e282f3eeef95464c2"
+}
