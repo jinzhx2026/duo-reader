@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 02:00（UTC+8）
+
+[上一轮三项纯值候选复跑](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52804707050) 公开元数据三步骤成功；公开续案01:41补记明确PIN16/3 units、Swift6.4.3/Linux amd64，A06、LAMP、D05各COMPILE_PASS/RUNTIME_PASS、MIRROR_ONLY=3 APP=NOT_TESTED。实际隔离编译运行，不是正式设置写入、真实小组编辑、旧Studio语料/音频、Apple原生。两仓无排队或进行中作业；两条已获机云宿主正式保护HOLD，无新Duo原生、折展、冷重开或连续原片结果。
+
+本轮三独立休眠 Swift 候选：[F03 QueryNULAdmissionChecks](../../ci/f03-query-generation-v2-draft/QueryNULAdmissionChecks.swift) 6项NUL/7合法输入、trim后精确bytes、代次/清除/ABA、NFC/NFD合成，独立输入域且不冒称真实worker或检索；[E06 SubjectRankingLiteralChecks](../../ci/e06-chapter-exact-identity-draft/SubjectRankingLiteralChecks.swift) 两个可选排名策略、保留精确变体、主题组一次计分和前5边界，不选择正式产品策略；[F04 MatchedPairProjectionChecks](../../ci/f04-alert-consent-generation-draft/MatchedPairProjectionChecks.swift) 三关系×三规模，两条合成值精确比较及错误元数据/关系/序号/左右/假设gate负控，N²仅数学对照，非实际来源、同意、权限或真实epoch核证。全部未编译、未执行、未接入，App/CI/main不动，归档二阶段保持停止。
+
+
 ## 更新 · 2026-12-31 01:30（UTC+8）
 
 公开交接 [HTML/HTM 41项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149) 独立合成端点/位置实际通过，不是 Web 原版或正式 Files/catalog。[收据隔离复跑](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094) 公开交接确认 V1 14、独立 witness1、V2 17，完整尾部仍 HOLD_TAIL_UNANCHORED；不能推导生产持久化、外部权威或恢复，归档二阶段仍暂停。[格式矩阵](DUO_FORMAT_SUPPORT_MATRIX.md) 明确正式入口仅 TXT/EPUB/PDF/DOCX；不以增加格式数代替真实阅读。两云无新合格宿主，不再安排、启用或改变权限/收费；正式Duo折展、冷重开、持续光学均待验。
