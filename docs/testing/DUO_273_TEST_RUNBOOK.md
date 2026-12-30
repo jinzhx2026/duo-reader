@@ -1,5 +1,14 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 00:00（UTC+8）· EPUB 独立真实 Linux 快照发布通过；原生路径仍 HOLD
+
+- **EPUB D04 实际 PASS**：[52786436726/job163388286614](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726/job/163388286614) 23:59:57 terminal SUCCESS，CI `faf881ad` / product `f9392c13`。joined_pins33，官方 ZIPFoundation 0.9.19 精确固定、一份兼容性适配且上游原件保持，4 product units、6 inverse、3 synthetic 原件精确验证；实际 Swift 6.4.3、ZIP_MODULE 与 FULL_PARSER 通过。10 个实际阶段 inputs→positive→replay→duplicate→sameBytes→shortRead→collision→membership→symlink→complete，`D04_EPUB_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK` rc0、stderr 空。
+- 同一真实 FD 快照字节与严格/stock 解析顺序 16 个精确 ordinal；同大小 #8 alternate 原旧快照保持且拒绝发布，duplicate OPF 严格拒绝并有 legacy 对照；同字节新 inode、截短、碰撞、symlink 均拒绝，真实 FD no-replace、SHA、回读后再次解析均实跑。范围仅为私有 Linux 合成夹具，不是生产 Apple/App、真实 Files、canonical catalog、冷重开或原生界面。正式五根未变，既有历史功能/原片失败不被此结果覆盖。
+- **免费云**：23:55 与 00:00 [官方 GitHub runner group updates 事件](https://www.githubstatus.com/incidents/2cybvqg9d47d) 实际仍 investigating，最近公开更新 14:50Z，公开 manifest 未变，无新 Mac。保留既有两次无 runner 取消与前述实际获机门槛；未证明该事件是本账户或 Mac 申请失败原因。免费容量或官方状态出现新有效证据后再补充，不收费、不改变 group/账户或正式门槛，独立源开发继续推进。
+- **真实自然开书**：非零 dim 目标的 native test-only 7+1 精确源码可逆方案已准备，尚未执行。后续须实际 SHELF76 重编译、正常入口及真实原片 ROI 复核，不能由静态方案、AX 或已知有时序间隔的旧 LCD1 原片推断连续光学通过。
+
+仅更新交接四文档，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-30 23:51（UTC+8）· D04 独立真实 Linux 事务通过；云机与三格式证据分列
 
 - **D04 实际 PASS**：[52784877183/job163382912875](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52784877183/job/163382912875)，23:51:03 terminal SUCCESS，CI `ee9c3f5f` / product `c34e8bac`。实际 PIN16、4 units、exact_stock_decoder1、exact_sha_method1，Swift 6.4.3 编译；positive→changedBytes→sameBytes→shortRead→collision→membership→symlink→complete 全部实际执行，`D04_TXT_SNAPSHOT_IMPORT_PUBLICATION_FIXTURE_OK` rc0、stderr 空。真实私有 Linux FD 读取、同一 bytes TXT parser/SHA、no-replace linkat 与回读；异内容与同字节新 inode、truncate 短读、同/异 collision、symlink 均拒绝；membership/嵌套为合成边界。不是生产 Apple/catalog、D04 原生 Files、外部 CAS 或断电耐久验收。
