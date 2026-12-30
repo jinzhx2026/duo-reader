@@ -1,0 +1,82 @@
+{
+  "scope": "ACTUAL_SYNTHETIC_POST_UNLINK_CONTROL_CUTS_ONLY",
+  "base": "dbeafb0cfff0c630eeab492c6be5b0adc9fea609",
+  "priorDir": "ci/d04-local-stage-release-draft/",
+  "priorFiles": {
+    "recipe.json": "80809b360f8f33cd3fb802b981e0907915df7f4c",
+    "prepare.py": "01f384967e0f70bc4a7e5ee835ce62f2a2ae49b0",
+    "run_fixture.sh": "6563f9efedc21e5cfef1b1e7c2ec5a3b5f433e47"
+  },
+  "priorUnits": {
+    "StrictCopiedSourceRead.swift": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+    "PendingFixtureStore.swift": "ccf146a3f7c251fa593f9bdfdf9120ccc231f7b8",
+    "LocalHTMLPreview.swift": "0978d1095360cf7fd992a68b3b4a189ea77ad807",
+    "LocalDelimitedPreview.swift": "96f9aca9b84562724110165e24a29eab2a903ff8",
+    "LocalJSONPreview.swift": "7086e312b7db2281425a3782e220a78197d7328d",
+    "CollectionModel.swift": "1450adfbb1a3ad29edbfde5216f1830c160ce48f",
+    "IsolatedNoReplaceFile.swift": "591a82fb8aba628939e31b7b2b808a4fb5c82974",
+    "IsolatedRecordFile.swift": "f3bf500489b6ea9f8576d6d9d8e326daa8d04161",
+    "LocalCatalogJoinChecks.swift": "8bb116beaf6715b3f3ffe09d513224fe9ab602ef"
+  },
+  "amendments": [
+    {
+      "name": "PendingFixtureStore.swift",
+      "input": "ccf146a3f7c251fa593f9bdfdf9120ccc231f7b8",
+      "output": "7db3bff45717a4246bb14cf2f310986496455328",
+      "edits": [
+        {
+          "before": "    enum ReleaseOutcome: Equatable { case released, held, uncertain, alreadyAttempted }",
+          "after": "    enum ReleaseOutcome: Equatable { case released, held, uncertain, alreadyAttempted }\n    // Test-only known cut after an actual successful syscall, not a syscall failure.\n    enum FixtureReleaseCut: String { case none, beforeSync = \"before-sync\", beforeRecheck = \"before-recheck\" }"
+        },
+        {
+          "before": "                                        generation: Int,\n                                        original: IsolatedNoReplaceFile) -> ReleaseOutcome {",
+          "after": "                                        generation: Int,\n                                        original: IsolatedNoReplaceFile,\n                                        fixtureCut: FixtureReleaseCut = .none) -> ReleaseOutcome {"
+        },
+        {
+          "before": "        guard ticket.leaf.withCString({ unlinkat(dir, $0, 0) }) == 0 else { return .uncertain }\n        func absentAndHeld() -> Bool {",
+          "after": "        guard ticket.leaf.withCString({ unlinkat(dir, $0, 0) }) == 0 else { return .uncertain }\n        if fixtureCut == .beforeSync { return .uncertain }\n        func absentAndHeld() -> Bool {"
+        },
+        {
+          "before": "        guard absentAndHeld(), fsync(dir) == 0, proof(), absentAndHeld() else { return .uncertain }\n        witnesses.removeValue(forKey: ticket.request)",
+          "after": "        guard absentAndHeld(), fsync(dir) == 0 else { return .uncertain }\n        if fixtureCut == .beforeRecheck { return .uncertain }\n        guard proof(), absentAndHeld() else { return .uncertain }\n        witnesses.removeValue(forKey: ticket.request)"
+        }
+      ]
+    },
+    {
+      "name": "LocalCatalogJoinChecks.swift",
+      "input": "8bb116beaf6715b3f3ffe09d513224fe9ab602ef",
+      "output": "64f2493299f112c2a0503dcdeffbdf362757cb77",
+      "edits": [
+        {
+          "before": "guard args.count>=4 else {throw Fault.refused}",
+          "after": "guard args.count>=5,let cut=PendingFixtureStore.FixtureReleaseCut(rawValue:args[4]),cut != .none else {throw Fault.refused}"
+        },
+        {
+          "before": "guard args.count==14,let writer=Int32(args[4]),writer>0,writer != pid else {throw Fault.refused}\n            let stageIDs=Array(args[9..<14])",
+          "after": "guard args.count==15,let writer=Int32(args[5]),writer>0,writer != pid else {throw Fault.refused}\n            let stageIDs=Array(args[10..<15])"
+        },
+        {
+          "before": "try currentStamps()==Array(args[5..<9]) else {throw Fault.refused}",
+          "after": "try currentStamps()==Array(args[6..<10]) else {throw Fault.refused}"
+        },
+        {
+          "before": "(stageIDs[1]+\".json\",.json,bBytes),(stageIDs[1]+\"-held.json\",.json,bBytes),",
+          "after": "(stageIDs[1]+\".json\",.json,bBytes),"
+        },
+        {
+          "before": "            for (leaf,format,bytes) in held {\n                guard try StrictCopiedSourceRead.capture(pending.appendingPathComponent(leaf),format:format,trustedRoot:pending)==bytes\n                else{throw Fault.refused}\n            }\n            // Fresh observer only: absence/retention of known synthetic names, not adoption.\n            print(\"D04_LOCAL_CATALOG_READER_OK pid=\\(pid) generation=9 originals=2 orphan=1 release_absent=1 held=5\")",
+          "after": "            let expectedNames=Set(held.map{$0.0})\n            func observeHeld()throws {\n                guard try Set(FileManager.default.contentsOfDirectory(atPath:pending.path))==expectedNames,\n                      released.withCString({fstatat(fd,$0,&named,AT_SYMLINK_NOFOLLOW)}) != 0,errno==ENOENT\n                else{throw Fault.refused}\n                for (leaf,format,bytes) in held {\n                    guard try StrictCopiedSourceRead.capture(pending.appendingPathComponent(leaf),format:format,trustedRoot:pending)==bytes\n                    else{throw Fault.refused}\n                }\n            }\n            try observeHeld()\n            let parentFD=root.appendingPathComponent(\"pending-root\").path.withCString{open($0,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)}\n            guard parentFD>=0 else{throw Fault.refused};defer{_=close(parentFD)}\n            var before=stat(),after=stat()\n            guard fstat(fd,&before)==0,\n                  \"AdmissionPending\".withCString({fstatat(parentFD,$0,&after,AT_SYMLINK_NOFOLLOW)})==0,\n                  before.st_dev==after.st_dev,before.st_ino==after.st_ino else{throw Fault.refused}\n            // Actual constructor is exclusive create, deliberately fails EEXIST\n            // on this already verified existing stage directory. No adopted owner.\n            do {_=try PendingFixtureStore(ownedSyntheticParent:parentFD);throw Fault.refused}\n            catch PendingFixtureStore.Failure.refused {}\n            guard \"AdmissionPending\".withCString({fstatat(parentFD,$0,&after,AT_SYMLINK_NOFOLLOW)})==0,\n                  before.st_dev==after.st_dev,before.st_ino==after.st_ino,\n                  try currentStamps()==Array(args[6..<10]),\n                  try decode(catalog.readCurrent()).generation==9 else{throw Fault.refused}\n            try observeHeld()\n            print(\"D04_LOCAL_CATALOG_READER_HOLD pid=\\(pid) cut=\\(cut.rawValue) generation=9 originals=2 orphan=1 release_absent=1 held=4 owner_refused=1\")"
+        },
+        {
+          "before": "guard mode==\"writer\",args.count==4,try FileManager.default.contentsOfDirectory(atPath:dir).isEmpty else {throw Fault.refused}",
+          "after": "guard mode==\"writer\",args.count==5,try FileManager.default.contentsOfDirectory(atPath:dir).isEmpty else {throw Fault.refused}"
+        },
+        {
+          "before": "        var releases=0\n        func releaseCheck(_ ok:Bool)throws {guard ok else{throw Fault.refused};releases+=1}\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterA,generation:8,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:8,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:ob) == .held)\n        let foreign=try IsolatedNoReplaceFile(path:identityDir,member:.original)\n        _=try foreign.publishNoReplace(aBytes)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:foreign) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(duplicate.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(cross.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(c.ticket,catalog:catalog,current:afterB,generation:9,original:oc) == .held)\n        // None of the invalid attempts may remove any stage.\n        try releaseCheck(stages.allSatisfy{store.retainedObservation($0.ticket)})\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .released)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .alreadyAttempted)\n        let pending=pendingRoot.appendingPathComponent(\"AdmissionPending\",isDirectory:true)\n        let bLeaf=pending.appendingPathComponent(b.request.uuidString.lowercased()+\".json\")\n        let bHeld=pending.appendingPathComponent(b.request.uuidString.lowercased()+\"-held.json\")\n        try FileManager.default.moveItem(at:bLeaf,to:bHeld);try bBytes.write(to:bLeaf)\n        guard bLeaf.path.withCString({chmod($0,0o600)})==0 else{throw Fault.refused}\n        try releaseCheck(!store.retainedObservation(b.ticket) && store.releaseCommittedSyntheticStage(b.ticket,catalog:catalog,current:afterB,generation:9,original:ob) == .held)\n        try releaseCheck(try catalog.readCurrent()==afterB && oa.readCurrent()==aImage && ob.readCurrent()==bImage &&\n                         oc.readCurrent().raw==cBytes && !store.retainedObservation(a.ticket) &&\n                         store.retainedObservation(c.ticket) && store.retainedObservation(duplicate.ticket) &&\n                         store.retainedObservation(cross.ticket) && Data(contentsOf:bLeaf)==bBytes && Data(contentsOf:bHeld)==bBytes)\n        guard releases==12 else{throw Fault.refused}\n        let ids=try currentStamps()\n        let stageIDs=[a,b,c,duplicate,cross].map{$0.request.uuidString.lowercased()}\n        print(\"D04_LOCAL_CATALOG_WRITER_OK pid=\\(pid) record=\\(ids[0]) a=\\(ids[1]) b=\\(ids[2]) orphan=\\(ids[3]) checks=16 releases=12 stages=\\(stageIDs.joined(separator:\",\"))\")",
+          "after": "        var faults=0\n        func faultCheck(_ ok:Bool)throws {guard ok else{throw Fault.refused};faults+=1}\n        try faultCheck(stages.allSatisfy{store.retainedObservation($0.ticket)})\n        // Actual unlink syscall succeeds; selected controlled return cut is\n        // before its directory fsync, or after actual fsync before proof.\n        try faultCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,\n                                                             original:oa,fixtureCut:cut) == .uncertain)\n        let pending=pendingRoot.appendingPathComponent(\"AdmissionPending\",isDirectory:true)\n        let stageFD=pending.path.withCString{open($0,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)}\n        guard stageFD>=0 else{throw Fault.refused};defer{_=close(stageFD)}\n        let removed=a.request.uuidString.lowercased()+\".csv\"\n        func absent()->Bool {\n            var s=stat()\n            return removed.withCString({fstatat(stageFD,$0,&s,AT_SYMLINK_NOFOLLOW)}) != 0 && errno==ENOENT\n        }\n        try faultCheck(absent() && !store.retainedObservation(a.ticket))\n        try faultCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .alreadyAttempted)\n        do {_=try store.stage(request:a.request,format:.csv,bytes:a.bytes);throw Fault.refused}\n        catch PendingFixtureStore.Failure.refused {try faultCheck(absent())}\n        let held=[b,c,duplicate,cross]\n        let names=Set(held.map{$0.request.uuidString.lowercased()+\".\"+$0.format.rawValue})\n        try faultCheck(try Set(FileManager.default.contentsOfDirectory(atPath:pending.path))==names &&\n                         held.allSatisfy{store.retainedObservation($0.ticket)} && catalog.readCurrent()==afterB &&\n                         oa.readCurrent()==aImage && ob.readCurrent()==bImage && oc.readCurrent().raw==cBytes && absent())\n        guard faults==6 else{throw Fault.refused}\n        let ids=try currentStamps()\n        let stageIDs=[a,b,c,duplicate,cross].map{$0.request.uuidString.lowercased()}\n        print(\"D04_LOCAL_CATALOG_WRITER_HOLD pid=\\(pid) cut=\\(cut.rawValue) record=\\(ids[0]) a=\\(ids[1]) b=\\(ids[2]) orphan=\\(ids[3]) checks=16 faults=6 stages=\\(stageIDs.joined(separator:\",\"))\")"
+        }
+      ]
+    }
+  ],
+  "runner": "6d2079d31c677c7cea20d5c3d618ea52602661e2"
+}
