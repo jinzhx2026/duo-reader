@@ -1,0 +1,20 @@
+{
+  "base": "5442197b82411cfd2385ca0fa7840f3857349dd3",
+  "path": "DuoReader/ImportedBook.swift",
+  "stock_sha": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+  "prior_recipe_sha": "a1c92d4b075dc7b58221dcfe29f1dc013ccdeeba",
+  "explicit_mode_sha": "4575c9db73212d0e1803123df1840e5ecf9b95f5",
+  "input_sha": "4575c9db73212d0e1803123df1840e5ecf9b95f5",
+  "output_sha": "d507359309a1380a74a2ac244c5ed5dab5062a0d",
+  "edits": [
+    {
+      "before": "    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {",
+      "after": "    // Dormant explicit new-admission sandbox entry, not used by the application.\n    // Existing URL/snapshot reads intentionally keep the legacy default.\n    static func openNewEPUBSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {\n        guard url.pathExtension.lowercased() == \"epub\", !bytes.isEmpty else { throw Failure.invalid }\n        return try parse(url, size: bytes.count, snapshot: bytes, strictEPUBManifestIdentity: true)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?, strictEPUBManifestIdentity: Bool = false) throws -> ImportedBook {"
+    },
+    {
+      "before": "            let opf = try BookXML(read(path))\n            language = opf.language",
+      "after": "            let opf = try BookXML(read(path), strictManifestIdentity: strictEPUBManifestIdentity)\n            language = opf.language"
+    }
+  ],
+  "scope": "Dormant new EPUB snapshot only; no existing caller, no production ownership or other package validation"
+}
