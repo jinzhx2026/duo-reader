@@ -1,0 +1,23 @@
+{
+  "base_commit": "3cdac9807ef349d66e68bfef70daa6215d9adc20",
+  "scope": "DORMANT_PDF_SYNTHETIC_MARKER_PRECISION_ONLY",
+  "source_pins": {
+    "ci/pdf-hidden-text-visibility-draft/README.md": "48c2def5bb9b864a99a49412f11dcdfb967f8475",
+    "ci/pdf-hidden-text-visibility-draft/fixture.py": "7074d0cb7954a4683f5bfa48d853f8435bba8ca3",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "ci/pdf-initial-source-reverify-draft/LINE_SEMANTIC_BOUNDARY.review.md": "f765e7fe72e13b7490534ccabf7e4033efc67921",
+    "ci/pdf-typed-actual-caller-draft/recipe.json": "c8a64f39fab3310f8b06af972b677642eb879641",
+    "ci/owned-pdf-shelf-display-draft/recipe.json": "ed668ba4868566946fad565daa772643ba22b743",
+    "ci/pdf-initial-source-reverify-draft/recipe.json": "37c485425cc0417e3ac2b328c0157b0d9a665f87"
+  },
+  "path": "ci/pdf-hidden-text-visibility-draft/fixture.py",
+  "input_sha": "7074d0cb7954a4683f5bfa48d853f8435bba8ca3",
+  "output_sha": "920f9ce4c2a7f6bbb0d718625674e47826455a24",
+  "edits": [
+    {
+      "before": "    if not all(line.decode() in texts[\"hidden\"] for line in LINES):\n        print(\"POPPLER HIDDEN TEXT NOT EXTRACTED; VISUAL PARITY VERIFIED\")\n    else:\n        print(\"POPPLER HIDDEN TEXT EXTRACTED; VISUAL PARITY VERIFIED\")",
+      "after": "    hidden_matches=sum(line.decode() in texts[\"hidden\"] for line in LINES)\n    if hidden_matches == len(LINES):\n        print(\"POPPLER HIDDEN TEXT EXTRACTED; VISUAL PARITY VERIFIED\")\n    elif hidden_matches:\n        print(\"POPPLER HIDDEN EXPECTED LINES PARTIALLY EXTRACTED; VISUAL PARITY VERIFIED\")\n    else:\n        print(\"POPPLER HIDDEN NO COMPLETE EXPECTED LINE MATCHED; VISUAL PARITY VERIFIED\")"
+    }
+  ],
+  "limitations": "Metadata marker only; exact complete expected line matches, not assertion no fragments or text exist. Original complete marker and final control marker unchanged. No change donor bytes, rendering, thresholds, old record, App or any workflow. Six abstract JS marker cases only; no Python/renderer run."
+}

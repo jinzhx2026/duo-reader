@@ -1,0 +1,24 @@
+{
+  "base": "3cdac9807ef349d66e68bfef70daa6215d9adc20",
+  "scope": "DORMANT_SINGLE_SESSION_ABSTRACT_OWNER_ONLY; no actual audio, playback, callback, activation/deactivation, workflow, compilation or execution",
+  "pins": {
+    "ci/c-shared-stop-current-rebind-draft/GLOBAL_AUDIO_SESSION_OWNERSHIP.review.md": "304ddde28aaa07c82196c2c36e2eb395de7704b1",
+    "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "DuoReader/StudioPlayer.swift": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "ci/c-shared-stop-current-rebind-draft/recipe.json": "7be0b663b4c98b309c526c79e9dc7cc6e6398013",
+    "ci/c-audio-intent-joint-draft/recipe.json": "ea3792e31c63f671125352409f5394d8b7fd3e83"
+  },
+  "selectedReadingLamp": "5c8db8b0604604fff39251348cf78cdc9edd244c",
+  "findings": [
+    "Stock ReadingLamp L227–245 local mediaActive governs shared singleton, L267–275 local stop releases it; actual selected shared-stop rebind protects request-scoped speaker stop, not global session release. Owner review independently selected prior source chain, current rebind recipe pin unchanged. LampSettings L80 shares reader speaker but distinct LampVoice, L166 sample.stop. StudioPlayer L107 separate local stop path. No observed native stale stop, queue ordering, or actual audible state.",
+    "Case model refuses implicit replacement; only fresh explicit play after confirmed prior release creates lease. Request UUID separate from session generation; intermediate completion/paused sentence gap retains session. Actual activation/release results and caller-scoped route events are projected abstract facts, not evidence. Stale lease and request callbacks cannot settle current; uncertain result HOLD with no clear/retry. Actual system-wide route/interruption observation requires independent real owner mapping, not fabricated event lease.",
+    "Single process-level abstract one-at-a-time contract. Does not authorize exclusive acoustic handoff, OS session activation/deactivation, native cancellation, multiple simultaneous owners, or AVAudioSession configuration. Explicit handoff and lost activation/release reconciliation remain separate. No production wiring. Fixture uncompiled/unexecuted."
+  ],
+  "marker": "DUO_AUDIO_SESSION_OWNERSHIP_ABSTRACT_MODEL_FIXTURE_OK",
+  "files": {
+    "ci/c-audio-session-ownership-model-draft/AudioSessionOwnershipModel.swift": "56c69d2b7ea384876b1acd9ca31870e96a050a8e",
+    "ci/c-audio-session-ownership-model-draft/AudioSessionOwnershipModelFixtures.swift": "8af0240b8ae05f508c4f81f00a0737b5c0052ef3"
+  },
+  "limitations": "No actual AVAudioSession operations. Confirmed release is an abstract premise, must eventually require all earlier pending activation operations to have settled/cancelled and real system release acknowledged before enabling successor. No actual audio, scheduler, owner, persistence or native proof."
+}
