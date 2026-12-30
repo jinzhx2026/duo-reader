@@ -1,0 +1,136 @@
+{
+  "scope": "Dormant formal native edge-turn command and release-disposition witness",
+  "source_commit": "9c59e9c7d2c74aaf51fbaab2d4b5e27a7e2ef7fe",
+  "pins": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReaderUITests/PageTurnTests.swift": "56dfa2b24e26352f41b8bfeb668261b5d7d01c76",
+    "DuoReaderUITests/TurnVideoTests.swift": "ef32916f0cad1f0a80e6362b14d66aaac46b6bd8",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71"
+  },
+  "selectors": [
+    "DuoReaderUITests/ShelfAtlasTests/testShelfCoverTurnEdges",
+    "DuoReaderUITests/ShelfAtlasTests/testShelfInnerTurnEdges"
+  ],
+  "native": {
+    "xcode": "27.3/27C47",
+    "runtime": "27.3",
+    "model": "iPhone19,4",
+    "flags": [
+      "SHELF76",
+      "HAS_XCUI_HINGE"
+    ],
+    "cover": {
+      "hinge": "0",
+      "clip": "14-turn-edges-cover",
+      "logical": [
+        466,
+        678
+      ],
+      "panel": "LCD",
+      "physical": [
+        1398,
+        2034
+      ],
+      "anchors": [
+        2,
+        2,
+        2,
+        2,
+        3,
+        2
+      ]
+    },
+    "inner": {
+      "hinge": ".pi",
+      "clip": "15-turn-edges-inner",
+      "logical": [
+        951,
+        669
+      ],
+      "panel": "LCD-1",
+      "physical": [
+        2007,
+        2853
+      ],
+      "anchors": [
+        2,
+        2,
+        2,
+        2,
+        3,
+        1
+      ]
+    },
+    "gestures": [
+      "center-forward",
+      "center-back",
+      "edge-short",
+      "edge-forward",
+      "edge-back"
+    ],
+    "same_drag_reversal": "HOLD_UNPROVEN"
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "6fcfb1ae5b04cb0d426d0806df43828af7912d0b",
+      "edits": [
+        {
+          "before": "    func testShelfPaperStack() throws {\n        try runOnClosedDuo(reopenOnly: false, paperStack: true)\n    }",
+          "after": "    func testShelfPaperStack() throws {\n        try runOnClosedDuo(reopenOnly: false, paperStack: true)\n    }\n\n    func testShelfCoverTurnEdges() throws {\n        try runNativeTurnEdges(inner: false)\n    }\n\n    func testShelfInnerTurnEdges() throws {\n        try runNativeTurnEdges(inner: true)\n    }\n\n    private func runNativeTurnEdges(inner: Bool) throws {\n        #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n        let device = XCUIDevice.shared\n        let hinge = try XCTUnwrap(device.hinge)\n        let original = hinge.angle\n        defer { hinge.angle = original }\n        hinge.angle = 0\n        try exerciseShelf(recordTurnOnly: false, turnEdges: true, innerEdges: inner)\n        XCTAssertEqual(hinge.angle, inner ? .pi : 0, accuracy: 0.05)\n        #else\n        XCTFail(\"Native Duo hinge required\")\n        #endif\n    }"
+        },
+        {
+          "before": "                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {",
+          "after": "                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false,\n                               turnEdges: Bool = false, innerEdges: Bool = false) throws {"
+        },
+        {
+          "before": "                    || (shelfRibbon && [\"10-shelf-before\", \"11-shelf-after\"].contains(name)) else { return }",
+          "after": "                    || (shelfRibbon && [\"10-shelf-before\", \"11-shelf-after\"].contains(name))\n                    || (turnEdges && name == (innerEdges ? \"15-turn-edges-inner\" : \"14-turn-edges-cover\")) else { return }"
+        },
+        {
+          "before": "        if unfold { app.launchArguments.append(\"-hingeFeedback\") }",
+          "after": "        if unfold || turnEdges { app.launchArguments.append(\"-hingeFeedback\") }"
+        },
+        {
+          "before": "        verifyText(\"翻页后\")\n        if paperLandings {",
+          "after": "        verifyText(\"翻页后\")\n        if turnEdges {\n            #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)\n            if innerEdges { hinge.angle = .pi }\n            let clip = innerEdges ? \"15-turn-edges-inner\" : \"14-turn-edges-cover\"\n            let headings = [\"迟到的信\", \"回信地址\", \"水线\", \"缺口\"]\n            let original = [\n                \"雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。\",\n                \"雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。\",\n                \"老陈指着栈桥下那道深色的水线。潮汐每天两次把海水送进旧邮局的院门，信箱只好搬到船上。\",\n                \"她在邮戳上认出了半个六月。那年六月，通往小岛的航线永久停了。\"\n            ]\n            let width: CGFloat = innerEdges ? 951 : 466\n            let height: CGFloat = innerEdges ? 669 : 678\n            func actual(_ anchor: Int, _ pages: [Int]) -> Bool {\n                guard app.state == .runningForeground, controls.exists,\n                      let state = controls.value as? String,\n                      abs(hinge.angle - (innerEdges ? .pi : 0)) < 0.05,\n                      abs(app.frame.width-width) <= 1, abs(app.frame.height-height) <= 1,\n                      abs(app.frame.minX) <= 1, abs(app.frame.minY) <= 1,\n                      !app.buttons[\"listen-now\"].exists else { return false }\n                // Normalized XCTest coordinates are only meaningful here if\n                // actual app frame and native logical viewport agree.\n                let tokens = state.split(separator:\" \").map(String.init)\n                let fields = Set(tokens)\n                let required: Set<String> = [\"source=api\",\"mode=book\",\"anchor=\\(anchor)\",\n                    \"pages=\"+pages.map(String.init).joined(separator:\",\"),\n                    innerEdges ? \"status=open\" : \"status=closed\",\n                    innerEdges ? \"deg=180\" : \"deg=0\",\n                    innerEdges ? \"axis=vertical\" : \"axis=none\",\n                    innerEdges ? \"size=951x669\" : \"size=466x678\"]\n                guard required.isSubset(of:fields),\n                      app.staticTexts.matching(NSPredicate(format:\"identifier BEGINSWITH %@\", \"page-\")).count == pages.count else { return false }\n                if innerEdges {\n                    let seams = tokens.filter { $0.hasPrefix(\"seam=\") }\n                    guard seams.count == 1, Double(seams[0].dropFirst(5)) == 475.5 else { return false }\n                }\n                for (i,page) in pages.enumerated() {\n                    let pane = innerEdges ? CGRect(x:CGFloat(i)*475.5,y:0,width:475.5,height:669)\n                                          : CGRect(x:0,y:0,width:466,height:678)\n                    let title = app.staticTexts.matching(NSPredicate(format:\"label == %@\",headings[page-1]))\n                    let body = app.staticTexts.matching(identifier:\"ink-\\(page-1)-0\")\n                    let num = app.staticTexts.matching(identifier:\"page-\\(page)\")\n                    guard title.count == 1, body.count == 1, num.count == 1,\n                          title.firstMatch.exists, body.firstMatch.exists, num.firstMatch.exists,\n                          body.firstMatch.label == original[page-1],\n                          [title.firstMatch.frame,body.firstMatch.frame,num.firstMatch.frame].allSatisfy({\n                              !$0.isEmpty && pane.contains($0)\n                          }) else { return false }\n                }\n                return true\n            }\n            func settledEdges(_ anchor: Int, _ pages: [Int]) -> Bool {\n                let end = ProcessInfo.processInfo.systemUptime + 20\n                var consecutive = 0\n                repeat {\n                    consecutive = actual(anchor,pages) ? consecutive+1 : 0\n                    if consecutive == 2 { return true }\n                    RunLoop.current.run(until:Date().addingTimeInterval(0.2))\n                } while ProcessInfo.processInfo.systemUptime < end\n                return false\n            }\n            func markEdge(_ label: String, _ phase: String) throws {\n                let p = folder.appendingPathComponent(clip + \".\" + label + \".\" + phase)\n                guard !FileManager.default.fileExists(atPath:p.path) else {\n                    throw NSError(domain:\"NativeTurnEdges\",code:1)\n                }\n                let stamp = Date().timeIntervalSince1970\n                try Data(String(stamp).utf8).write(to:p,options:.atomic)\n                print(\"NATIVE TURN EDGE\", label, phase, stamp, hinge.angle, app.frame)\n            }\n            let initial = innerEdges ? [1,2] : [2]\n            guard settledEdges(2,initial) else {\n                XCTFail(\"真实坐标/原文初始状态未核验，禁止猜测拖动\")\n                return\n            }\n            try signal(clip,\"start\")\n            func gesture(_ label:String,_ from:CGFloat,_ to:CGFloat,\n                         _ initialAnchor:Int,_ initialPages:[Int],_ target:Int,_ targetPages:[Int]) throws -> Bool {\n                guard actual(initialAnchor,initialPages) else { return false }\n                try markEdge(label,\"request\")\n                let a = app.coordinate(withNormalizedOffset:CGVector(dx:from,dy:0.62))\n                let b = app.coordinate(withNormalizedOffset:CGVector(dx:to,dy:0.62))\n                a.press(forDuration:0.15,thenDragTo:b,withVelocity:.slow,thenHoldForDuration:0.8)\n                try markEdge(label,\"returned\")\n                guard settledEdges(target,targetPages) else { return false }\n                RunLoop.current.run(until:Date().addingTimeInterval(1.2))\n                guard actual(target,targetPages) else { return false }\n                try markEdge(label,\"settled\")\n                return true\n            }\n            let right: CGFloat = innerEdges ? 0.92 : 0.76\n            let fromCenter: CGFloat = innerEdges ? 0.55 : 0.50\n            let toCenter: CGFloat = innerEdges ? 0.45 : 0.50\n            let nextPages = innerEdges ? [3,4] : [3]\n            let backAnchor = innerEdges ? 1 : 2\n            let backPages = innerEdges ? [1,2] : [2]\n            let cases: [(String,CGFloat,CGFloat,Int,[Int],Int,[Int])] = [\n                (\"center-forward\",fromCenter,0.08,2,initial,2,initial),\n                (\"center-back\",toCenter,0.94,2,initial,2,initial),\n                (\"edge-short\",right,right-0.11,2,initial,2,initial),\n                (\"edge-forward\",right,0.12,2,initial,3,nextPages),\n                (\"edge-back\",0.12,0.88,3,nextPages,backAnchor,backPages)\n            ]\n            var complete = true\n            for (label,from,to,old,pages,new,next) in cases {\n                if try !gesture(label,from,to,old,pages,new,next) { complete = false; break }\n            }\n            try signal(clip,\"end\")\n            XCTAssertTrue(complete,\"实际边缘拖动/回弹/中缝拒绝未核验\")\n            XCTAssertTrue(actual(backAnchor,backPages),\"回翻后实际原文未稳定\")\n            return\n            #else\n            XCTFail(\"Native Duo hinge required\")\n            return\n            #endif\n        }\n        if paperLandings {"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "2d58852b743c9cda9674571b2b677489fe5bddca",
+      "edits": [
+        {
+          "before": "    if only == [prefix + \"testShelfUnfoldPage2\"]:\n        return (\"07-inner\",)",
+          "after": "    if only == [prefix + \"testShelfUnfoldPage2\"]:\n        return (\"07-inner\",)\n    if only == [prefix + \"testShelfCoverTurnEdges\"]:\n        return (\"14-turn-edges-cover\",)\n    if only == [prefix + \"testShelfInnerTurnEdges\"]:\n        return (\"15-turn-edges-inner\",)"
+        },
+        {
+          "before": "def main(command):",
+          "after": "def collect_turn_edges(folder, since, sim, udid, screen, name):\n    # Actual release decisions and private gesture command brackets only.\n    # Not a physical input path trace or rendered motion measurement.\n    import math\n    import stat\n    inner = name == \"15-turn-edges-inner\"\n    panel = \"LCD-1\" if inner else \"LCD\"\n    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n    cs = [c for c in clips if c[\"clip\"] == name and c[\"epoch\"] >= since]\n    require(tuple(c[\"phase\"] for c in cs) ==\n            (\"live-before\",\"request\",\"ready\",\"released\",\"result\",\"stop\",\"live-after\"),\n            \"Incomplete native turn edge recorder\")\n    clock = [c[\"epoch\"] for c in cs]\n    require(all(a < b for a,b in zip(clock,clock[1:])) and cs[1][\"display\"] == screen and\n            cs[5][\"alive\"] and cs[5][\"exit\"] == 0 and cs[5][\"size\"] > 0,\n            \"Interrupted turn edge recorder\")\n    for c in (cs[0],cs[-1]):\n        require(c[\"udid\"] == udid and c[\"display\"] == screen and c[\"panel\"] == panel,\n                \"Changed native turn panel\")\n    marks = {}\n    names = set()\n    last = clock[3]\n    labels = (\"center-forward\",\"center-back\",\"edge-short\",\"edge-forward\",\"edge-back\")\n    for label in labels:\n        stamps = []\n        for phase in (\"request\",\"returned\",\"settled\"):\n            member = f\"{name}.{label}.{phase}\"\n            names.add(member)\n            p = folder / member\n            m = p.lstat()\n            require(stat.S_ISREG(m.st_mode) and 0 < m.st_size <= 128 and\n                    m.st_nlink == 1 and m.st_mtime >= since, \"Invalid turn edge marker\")\n            raw = p.read_bytes()\n            after = p.lstat()\n            require(len(raw) == m.st_size and (m.st_dev,m.st_ino,m.st_mtime_ns) ==\n                    (after.st_dev,after.st_ino,after.st_mtime_ns), \"Changed turn marker\")\n            t = raw.decode(\"ascii\")\n            require(re.fullmatch(r\"[0-9]+(?:\\.[0-9]+)?\",t) is not None, \"Invalid turn timestamp\")\n            value = float(t)\n            require(math.isfinite(value), \"Nonfinite turn timestamp\")\n            stamps.append(value)\n        a,b,c = stamps\n        require(last <= a < b < c <= clock[4] and c-b >= 1.1, \"Turn command outside own bracket\")\n        last = c\n        marks[label] = stamps\n    actual = {p.name for label in labels for p in folder.glob(f\"{name}.{label}.*\")}\n    require(actual == names, \"Unexpected turn marker member\")\n    data = Path(shell(*sim, \"get_app_container\", udid, \"com.jin.duoreader\", \"data\"))\n    turnfile = data / \"tmp/turns.jsonl\"\n    require(turnfile.is_file() and not turnfile.is_symlink() and\n            0 < turnfile.stat().st_size <= 16384 and turnfile.stat().st_mtime >= since,\n            \"Expected current native turn log\")\n    raw = turnfile.read_bytes()\n    require(0 < len(raw) <= 16384, \"Turn edge log cap\")\n    (OUT / \"turns.jsonl\").write_bytes(raw)\n    def unique(pairs):\n        result = {}\n        for k,v in pairs:\n            require(k not in result, \"Repeated turn key\")\n            result[k] = v\n        return result\n    rows = [json.loads(line,object_pairs_hook=unique) for line in raw.splitlines()]\n    require(len(rows) == 4, \"Expected setup plus three admitted releases\")\n    fields = {\"base\",\"spread\",\"drag\",\"target\",\"grab\",\"printed\",\"duration\",\"initialSlope\",\"time\"}\n    def number(v):\n        return type(v) in (int,float) and math.isfinite(v)\n    for r in rows:\n        require(type(r) is dict and set(r) == fields and type(r[\"base\"]) is int\n                and (r[\"target\"] is None or type(r[\"target\"]) is int)\n                and type(r[\"spread\"]) is bool and type(r[\"printed\"]) is bool\n                and all(number(r[k]) for k in (\"drag\",\"grab\",\"duration\",\"initialSlope\",\"time\"))\n                and 0 < abs(r[\"drag\"]) <= 1 and 0 <= r[\"grab\"] <= 1\n                and 0.12 <= r[\"duration\"] <= 0.360001 and 0 <= r[\"initialSlope\"] <= 3\n                and r[\"time\"] >= since, \"Invalid native turn release\")\n    require(all(a[\"time\"] < b[\"time\"] for a,b in zip(rows,rows[1:])), \"Reordered turn releases\")\n    seed = rows[0]\n    require(seed[\"base\"] == 0 and seed[\"target\"] == 1 and seed[\"spread\"] is False\n            and seed[\"drag\"] > 0 and seed[\"time\"] < marks[\"center-forward\"][0],\n            \"Missing genuine page2 setup\")\n    spec = {\"center-forward\": None, \"center-back\": None,\n            \"edge-short\": (0 if inner else 1,None,True),\n            \"edge-forward\": (0 if inner else 1,2,True),\n            \"edge-back\": (2,0 if inner else 1,False)}\n    for label in labels:\n        a,b,c = marks[label]\n        hits = [r for r in rows[1:] if a <= r[\"time\"] <= b]\n        if spec[label] is None:\n            require(not hits, \"Center gesture admitted\")\n        else:\n            base,target,forward = spec[label]\n            require(len(hits) == 1, \"Missing or repeated edge release\")\n            r = hits[0]\n            require(r[\"base\"] == base and r[\"target\"] == target and r[\"spread\"] is inner and\n                    r[\"printed\"] is True and (r[\"drag\"] > 0) == forward,\n                    \"Unexpected edge release or missing printed texture\")\n    (OUT / \"turn-edge-command-brackets.json\").write_text(json.dumps(marks))\n    event(name,\"turn-edge-source-receipt\",scope=\"command-brackets-and-release-decisions-only\",\n          rejected=2,short_rollback=1,committed=2)\n\n\ndef main(command):"
+        },
+        {
+          "before": "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"\n        (OUT / evidence).write_text(json.dumps(device, indent=2))",
+          "after": "    edge_witness = names in ((\"14-turn-edges-cover\",), (\"15-turn-edges-inner\",))\n    edge_panel = \"LCD-1\" if names == (\"15-turn-edges-inner\",) else \"LCD\"\n    if edge_witness:\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):\n            require(command.count(flag) == 1, \"Exact fresh edge test plan\")\n        plans = list(Path(\"build/Build/Products\").glob(\"*.xctestrun\"))\n        require(len(plans) == 1 and plans[0].resolve() ==\n                Path(command[command.index(\"-xctestrun\") + 1]).resolve(), \"Unexpected edge test plan\")\n        require(not Path(command[command.index(\"-resultBundlePath\") + 1]).exists(), \"Stale edge test bundle\")\n        screen = display(mapping, edge_panel)\n        if edge_panel == \"LCD-1\":\n            require(display(mapping) != screen, \"Native edge LCD collision\")\n    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)) or edge_witness:\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"turn-edge-device.json\" if edge_witness else (\n            \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")\n        (OUT / evidence).write_text(json.dumps(device, indent=2))"
+        },
+        {
+          "before": "            clip(name, io, screen, test, start)\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")",
+          "after": "            if edge_witness:\n                live = shell(*io,\"enumerate\")\n                require(display(live,edge_panel) == screen, \"Native turn display changed before action\")\n                if edge_panel == \"LCD-1\" and re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\",live):\n                    require(display(live) != screen, \"Native edge LCD collision\")\n                (OUT / \"turn-edge-displays-before.txt\").write_text(live)\n                event(name,\"live-before\",udid=udid,display=screen,panel=edge_panel)\n            clip(name, io, screen, test, start)\n            if edge_witness:\n                live = shell(*io,\"enumerate\")\n                require(display(live,edge_panel) == screen, \"Native turn display changed after action\")\n                if edge_panel == \"LCD-1\" and re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\",live):\n                    require(display(live) != screen, \"Native edge LCD collision\")\n                (OUT / \"turn-edge-displays-after.txt\").write_text(live)\n                event(name,\"live-after\",udid=udid,display=screen,panel=edge_panel)\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")"
+        },
+        {
+          "before": "        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:",
+          "after": "        if edge_witness and sys.exc_info()[0] is None:\n            collect_turn_edges(first.parent,since,sim,udid,screen,names[0])\n        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:"
+        }
+      ]
+    }
+  ],
+  "status": "Static exact forward/inverse only; no App, CI, Swift/Python or native execution"
+}
