@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 18:30（UTC+8）
+
+本轮公开元数据新确认九项独立成功：[EPUB 完整 Linux 依赖/解析](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52726506061)、[PDF 合成不覆盖发布](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52726643469)、[PDF 主记录范围2合法/11拒绝](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52727281562)、[显式原文去向纯命令](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52727754000)、[双PDF隔离](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52729252161)、[显式去向根门控](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52729942452)、[同进程偏好域](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52730283974)、[EPUB8独立文件见证](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52730604664)、[合成 PTS 规则](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52730788135)。最后四项中尚缺新版完整交接时以元数据为准，无真实原生、视频、Apple Files、正式 App 迁移。EPUB Linux-specific guard 后实际完整依赖和6解析控制通过；第8段旧域第二进程读回失败（曾先编译错误），独立见证不替代它。18:30 有 stock Foundation 文件交接独立作业已分配，未确认成功。
+
+三项并行源码复核：显式[目录动作边界](../../ci/e02-explicit-original-destination-draft/CONTENTS_EVENT_BOUNDARY.review.md) 72 pins、纯提议未见新缺陷，实际未拖动的 Done 不得由 pendingPage 伪造成跳转页首；固定与连续[共享编辑器重叠](../../ci/e02-fixed-note-formal-adapter-hold-draft/CONTINUOUS_OVERLAP.review.md) 各19/20 hunk有14个共有锚点、8个后像不同，不可叠加，需共同呈现与同票据明确两种动作，旧 routes 全部 fence。新 EPUB [IDREF 精确字节候选](../../ci/epub-opf-exact-idref-draft/recipe.json) 现有新准入仅拒绝 duplicate，Swift canonical-equal 的 NFC/NFD 单项 idref 可选错键。两处 exact reversible 源编辑仅严格新准入采用已有 E06 exact UTF8 查法；旧默认保留。6项纯内存 XML 夹具未编译/运行；ZIP path/address 别名另验，不触碰旧归档。正式 App 不改，公有 Mac 无新原生验收。
+
+
 ## 更新 · 2026-12-30 18:00（UTC+8）
 
 公开作业元数据新确认四项独立 Swift 成功：[原版书签根门控](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52722296251)、[连续批注全部命令](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52722632756)、[连续批注根门控树固定修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52724799454)、[PDF 位置/辅助记录同文件合成测试](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52725285422)。连续门控两次失败为树固定校验，不曾编译；EPUB 两次失败定位 ZIPFoundation 0.9.19 Linux optional 编译，尚未完整解析。DOCX 上轮成功交接已补充确认同源同标志、单 modulemap 平铺及6项合成控制。真实 App、源导入、原生未验。

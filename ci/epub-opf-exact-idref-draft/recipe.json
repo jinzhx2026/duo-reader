@@ -1,0 +1,41 @@
+{
+  "scope": "DORMANT_NEW_FORMAT_STRICT_IDREF_ONLY; pure in-memory XML fixture unexecuted; no ZIP/path/catalog/production/old archive",
+  "input_sha": "d507359309a1380a74a2ac244c5ed5dab5062a0d",
+  "output_sha": "5c7fd86a8a79ae312f772be54583d1ff2d08dd86",
+  "path": "DuoReader/ImportedBook.swift",
+  "source_pins": {
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "ci/epub-opf-duplicate-manifest-draft/recipe.json": "86c76dfa60c10f613d34aacdd92cbc72dfa65caa",
+    "ci/epub-opf-explicit-identity-mode-draft/recipe.json": "6426509ad4ce2c86391ab35d0e3bdfdde0160948",
+    "ci/d04-strict-epub-admission-draft/recipe.json": "e286447df4e91bb3108f31e01553e77f585a78fb",
+    "ci/epub-chapter-provenance-v2-draft/parser.patch": "e5c135d1307d6d1b3c771b1885143acf0fa83a98"
+  },
+  "edits": [
+    {
+      "before": "                guard let href = opf.items[id], let link = URL(string: href, relativeTo: base),\n",
+      "after": "                guard let href = opf.spineHref(for: id), let link = URL(string: href, relativeTo: base),\n"
+    },
+    {
+      "before": "    private func flush() {\n",
+      "after": "    // The strict new-admission mode requires the actual stored manifest key,\n    // not merely a canonically equal Swift String spelling.\n    func spineHref(for id: String) -> String? {\n        guard strictManifestIdentity else { return items[id] }\n        guard let index = items.index(forKey: id),\n              items[index].key.utf8.elementsEqual(id.utf8) else { return nil }\n        return items[index].value\n    }\n\n    private func flush() {\n"
+    }
+  ],
+  "fixture": {
+    "path": "OPFExactIDREFChecks.swift",
+    "sha": "12db458ffab7baccefeb06a2aa1b71b62623ab4b",
+    "extraction": {
+      "start": "private final class BookXML: NSObject, XMLParserDelegate {\n",
+      "end": "// DOCX subset: bounded, non-spanned classic ZIP.",
+      "raw_sha": "59049eb7dfccef91f4c67938b63dba73dc2e8a24",
+      "replace_once": {
+        "before": "private final class BookXML: NSObject, XMLParserDelegate {",
+        "after": "final class CandidateBookXML: NSObject, XMLParserDelegate {"
+      },
+      "prefix": "import Foundation\n#if os(Linux)\nimport FoundationXML\n#endif\n\n",
+      "generated_sha": "31ec559d7a4b796b6ceca18ade2b436a9c46a0c0"
+    },
+    "marker": "DUO_OPF_EXACT_IDREF_SOURCE_ONLY_OK",
+    "cases": 6,
+    "execution": "not run"
+  }
+}
