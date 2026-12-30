@@ -1,0 +1,34 @@
+{
+  "baseCommit": "cda7d6cc557615ce8c955d62de192a2e7bb42fb4",
+  "sourcePins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c"
+  },
+  "selected": {
+    "path": "DuoReader/ReadingRecord.swift",
+    "priorRecipe": "ci/owned-reader-note-typed-draft/recipe.json",
+    "priorOutput": "de6001158fc53a3df21c48c02a679da86b7518d9"
+  },
+  "edits": [
+    {
+      "before": "    mutating func addPassage(_ mark: PassageLocation) {\n        guard !passageBookmarks.contains(mark) else { return }\n        savedPassages = [mark] + passageBookmarks\n    }\n\n    mutating func removePassage(_ mark: PassageLocation) {\n        let kept = passageBookmarks.filter { $0 != mark }\n        savedPassages = kept.isEmpty ? nil : kept\n    }",
+      "after": "    @discardableResult\n    mutating func addPassage(_ mark: PassageLocation) -> Bool {\n        guard !passageBookmarks.contains(where: { $0.sameStoredPin(mark) }) else { return false }\n        savedPassages = [mark] + passageBookmarks\n        return true\n    }\n\n    @discardableResult\n    mutating func removePassage(_ mark: PassageLocation) -> Bool {\n        var kept = passageBookmarks\n        let matches = kept.indices.filter { kept[$0].sameStoredPin(mark) }\n        guard matches.count == 1 else { return false }\n        kept.remove(at: matches[0])\n        savedPassages = kept.isEmpty ? nil : kept\n        return true\n    }"
+    },
+    {
+      "before": "    func resolve(edition: String, chapter: String, revision: String, text: String) -> NSRange? {",
+      "after": "    // Stored identity is exact; do not collapse canonical-equivalent legacy siblings.\n    func sameStoredPin(_ other: PassageLocation) -> Bool {\n        offset == other.offset && edition.utf8.elementsEqual(other.edition.utf8) &&\n            chapter.utf8.elementsEqual(other.chapter.utf8) && revision.utf8.elementsEqual(other.revision.utf8) &&\n            quote.utf8.elementsEqual(other.quote.utf8) && before.utf8.elementsEqual(other.before.utf8) &&\n            after.utf8.elementsEqual(other.after.utf8)\n    }\n\n    func resolve(edition: String, chapter: String, revision: String, text: String) -> NSRange? {"
+    },
+    {
+      "before": "    func locate(_ mark: PassageLocation, edition: String) -> Int? {",
+      "after": "    // A new pin must exactly match the current source at its declared offset/page.\n    // This is text admission only, not proof of a visible rendered leaf.\n    func admitsCurrentPin(_ offered: PassageLocation, edition: String, offset: Int, page: Int) -> Bool {\n        guard sourcePage(at: offset) == page, let fresh = mark(at: offset, edition: edition),\n              locate(fresh, edition: edition) == offset else { return false }\n        return fresh.sameStoredPin(offered)\n    }\n\n    func locate(_ mark: PassageLocation, edition: String) -> Int? {"
+    }
+  ],
+  "fixture": "ContinuousPinIdentityFixtures.swift",
+  "expectedMarkers": {
+    "stock": "DUO_CONTINUOUS_PIN_STOCK_CANONICAL_COLLAPSE_WITNESS_OK",
+    "candidate": "DUO_CONTINUOUS_PIN_EXACT_IDENTITY_SOURCE_FIXTURE_OK"
+  },
+  "scope": "Standalone source candidate, not raw JSON serialization, UI, persistence or actual owner. Exact selected prior + 3 edits forward/reverse; no actual Swift yet."
+}
