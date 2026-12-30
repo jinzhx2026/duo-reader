@@ -1,0 +1,68 @@
+{
+  "base_commit": "431927f73b44f10d26f4b3eec0df56fdd6ccab00",
+  "scope": "DORMANT_FIXED_VISITED_MISSING_MEMBER_EXPLICIT_OPT_IN_ONLY; no owner/store integration or execution",
+  "prior_review": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json",
+    "sha": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "actual_corrected_run": 52676709499
+  },
+  "source_pins": {
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageVisitTransition.swift": "7798504cc3fd1cd260bd5c9ff7b0a5504723a2e9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageLexicalVisitedFixtures.swift": "768f6d27ada2621811eb89a3035d5958c04c44c3"
+  },
+  "files": [
+    {
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "input_sha": "dab407b80127e86a35a04575d2db388172d620ee",
+      "output_sha": "c56295b84a661fafd35aa745c36c99f66b07eca5",
+      "edits": [
+        {
+          "before": "    /// Dormant lexical append to an already-present visited array only.",
+          "after": "    /// Dormant lexical append; missing visited creation requires explicit opt-in."
+        },
+        {
+          "before": "                                          spread: Bool) throws -> FixedVisitedProposal {",
+          "after": "                                          spread: Bool, allowMissingVisited: Bool = false) throws -> FixedVisitedProposal {"
+        },
+        {
+          "before": "        var hadEntries = false\n        if !parser.eat(0x7D) {",
+          "after": "        var hadEntries = false\n        var rootHasMember = false\n        if !parser.eat(0x7D) {"
+        },
+        {
+          "before": "                if key == Data(\"visited\".utf8) {",
+          "after": "                rootHasMember = true\n                if key == Data(\"visited\".utf8) {"
+        },
+        {
+          "before": "        parser.space()\n        guard parser.peek == nil else { throw Failure.schemaMismatch }\n        // Deliberately no implicit new-member insertion. A record lacking\n        // visited needs a separately reviewed exact creation protocol.\n        guard let index = insertion else { throw FixedVisitedFailure.absentVisited }\n\n        let addedText = (hadEntries ? \",\" : \"\") + additions.map { String($0) }.joined(separator: \",\")",
+          "after": "        // The parser has just consumed the root closing brace, not a nested\n        // brace or one found inside a string. Trailing whitespace is external.\n        let rootClose = parser.cursor - 1\n        parser.space()\n        guard parser.peek == nil, rootClose >= 0, parser.bytes[rootClose] == 0x7D\n        else { throw Failure.schemaMismatch }\n        let addedIntegers = additions.map { String($0) }.joined(separator: \",\")\n        let index: Int\n        let addedText: String\n        if let existing = insertion {\n            index = existing\n            addedText = (hadEntries ? \",\" : \"\") + addedIntegers\n        } else {\n            guard allowMissingVisited else { throw FixedVisitedFailure.absentVisited }\n            // Full strict admission already rejected unknown, duplicate, null\n            // or aliased keys. No fallback for absent required page/bookmarks;\n            // an admitted record without visited has an empty typed seen set.\n            guard rootHasMember, original.seen.isEmpty else { throw Failure.schemaMismatch }\n            index = rootClose\n            addedText = \",\\\"visited\\\":[\" + addedIntegers + \"]\"\n        }"
+        }
+      ]
+    },
+    {
+      "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageVisitTransition.swift",
+      "input_sha": "0ef73b4a9a561b38fb1c7831fb0264fadaf354b3",
+      "output_sha": "bd8b48bb88d9a88a6e282fb4de8d2ec110480449",
+      "edits": [
+        {
+          "before": "static func propose(captured: Context, current: Context, latestData: Data) -> Outcome {",
+          "after": "static func propose(captured: Context, current: Context, latestData: Data,\n                        allowMissingVisited: Bool = false) -> Outcome {"
+        },
+        {
+          "before": "in: latestData, count: count, expected: current.anchor, spread: current.spread)",
+          "after": "in: latestData, count: count, expected: current.anchor, spread: current.spread,\n                allowMissingVisited: allowMissingVisited)"
+        }
+      ]
+    }
+  ],
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageFirstVisitFixtures.swift",
+    "sha": "dead1a30179d33e17290ece41e619875b98d4e8c",
+    "expectedMarker": "E02_BUNDLED_FIXED_PAGE_FIRST_VISIT_SOURCE_FIXTURE_OK"
+  },
+  "limitation": "Exact opt-in only on already admitted fixed raw record; absent raw store data and absent required page/bookmarks remain rejected. No actual owner, readback, ABA prevention, execution or native receipt. Existing default path rejects missing member and existing prior fixture remains unaffected."
+}

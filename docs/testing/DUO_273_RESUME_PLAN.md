@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 12:33（UTC+8）
+
+独立 Swift 6.4.3 Linux 实测：[固定页码 token](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52675468308) 与[访问原始字节追加修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52676709499) 两项通过。首次访问夹具错误地拒绝 `[ ]`，修正预期并复测；保留真实失败历史，不修改严格 helper。新增[首次访问缺失字段](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json) 休眠候选，仅在显式选择且已严格准入存在的 raw record 时插入唯一根 visited 成员，默认仍拒绝，7 新编辑精确正逆；未编译。新增[根所有权写入审查](../../ci/e02-bundled-note-cross-entry-authority-draft/ROOT_WRITER_INVENTORY.review.md) 18 准确 blob、68/68 范围内文件静态扫描，真实飞出延迟 void 接受、旧回调与连续页/flow 耦合必须在单一所有权迁移中处理，禁止先启用任一 writer。F03 [工作线程复核](../../ci/f03-indexed-retry-current-guard-draft/WORKER_CONTEXT.review.md) 41 精确重建，无新确定过期结果提交缺陷，不做推测补丁。两仓无在途原生任务，无新增 Duo 验收；正式 App 未改变，归档二阶段保持暂停。
+
 ## 更新 · 2026-12-30 08:55（UTC+8）
 
 两独立代理复核 [E02 固定页星图四入口与权威写入](../../ci/e02-bundled-note-cross-entry-authority-draft/README.md)。当前选定源 11 输入/77 正反/14 selectors/9 抽象路由，根独立验证最终 blob；三个篡改反例拒绝。四入口已共用来源保护，剩共享 void 保存、归一化后重复写及权威陈旧快照缺口，非三个入口分别绕过。11 固定数据 writer 模型通过，明确在保存与删除前复读现存记录、精确 UTF-8/星标未变零写、保留引文/有序 terms/版本、已调用写入但读回不明不能当零写。休眠验收包，未启用或编译 Swift、无新正式原生/Duo 结果；此前真实 Swift 10 保持独立。归档阶段暂停，Duo 优先。
