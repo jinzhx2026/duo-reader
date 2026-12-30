@@ -1,0 +1,70 @@
+{
+  "scope": "DORMANT_P0_FONT_OUTER_NATIVE_CLOSED_GUARD_ONLY",
+  "base": "95d21bfb17e8e1b365fafc6dd66dd482db5182bc",
+  "pins": {
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/p0-page2-font-unfold-draft/OUTER_ONLY.review.json": "148310020d8547a3a7a46b4190ca6b5fb72cb20c",
+    "ci/p0-page2-font-unfold-draft/outer_case.py": "d38c46707021d817d75f9897aee63b3ceb088e0f",
+    "ci/p0-page2-font-unfold-draft/FIXED_FONT_STORAGE.review.md": "99d2ca49ba4563e77599c285f8b3896c01bba469",
+    "ci/duo-current-image-same-host-boot-draft/owned_boot.py": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+    "ci/duo-current-image-same-host-boot-draft/cleanup.py": "543a3ce0a3db542e584cb182384df108a67d2183",
+    "ci/receipt/verify.py": "d8b2ea88e9a692cf02738a7c50facc446f7b6f7b",
+    "ci/paper-natural-open-contract-draft/A03_OWNED_WRAPPER.review.md": "baa2d1c924a72dd29e330f0f181f1892ccdfc273"
+  },
+  "prior": {
+    "recipe": "ci/p0-page2-font-unfold-draft/OUTER_ONLY.review.json",
+    "sha": "148310020d8547a3a7a46b4190ca6b5fb72cb20c",
+    "testAfter": "67c86b713a20fc966d5b952bcea877505861cd84",
+    "testEdits": 5,
+    "recorderAfter": "909dfdf860f9eb5a6fab5b5cb68c3779f60ae01a",
+    "recorderEdits": 4
+  },
+  "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+  "input_sha": "67c86b713a20fc966d5b952bcea877505861cd84",
+  "output_sha": "e97f4ae4d898a41338250c255f2d6e736bbf74a6",
+  "edits": [
+    {
+      "before": "        if recordTurnOnly || reopenOnly || unfold {\n            #if HAS_XCUI_HINGE\n",
+      "after": "        func requireFontClosed(_ stage: String) throws {\n            #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, \"\\(stage): native Duo hinge unavailable\")\n            let angle = hinge.angle\n            guard angle.isFinite && abs(angle) <= 0.05 else {\n                XCTFail(\"\\(stage): native Duo hinge not closed\")\n                throw NSError(domain: \"Shelf76\", code: 2, userInfo: nil)\n            }\n            XCTAssertEqual(app.state, .runningForeground, stage)\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1, stage)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1, stage)\n            #else\n            XCTFail(\"\\(stage): requires native Duo hinge support\")\n            throw NSError(domain: \"Shelf76\", code: 3, userInfo: nil)\n            #endif\n        }\n        if fontOuterOnly { try requireFontClosed(\"入馆前\") }\n        if recordTurnOnly || reopenOnly || unfold {\n            #if HAS_XCUI_HINGE\n"
+    },
+    {
+      "before": "        func tool(_ id: String) {\n",
+      "after": "        func verifyFontCheckpoint(_ stage: String) throws {\n            try requireFontClosed(stage)\n            verifyText(stage)\n            let active = XCTNSPredicateExpectation(predicate: NSPredicate(format: \"value == %@\", \"第 2 页\"), object: controls)\n            XCTAssertEqual(XCTWaiter.wait(for: [active], timeout: 10), .completed, stage)\n            XCTAssertEqual(app.buttons.matching(identifier: \"controls\").count, 1, stage)\n            XCTAssertEqual(app.staticTexts.matching(identifier: \"ink-1-0\").count, 1, stage)\n            let title = app.staticTexts.matching(NSPredicate(format: \"label == %@\", \"回信地址\"))\n            XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 10), stage)\n            XCTAssertEqual(title.count, 1, stage)\n            let heading = title.element(boundBy: 0)\n            XCTAssertEqual(heading.label, \"回信地址\", stage)\n            XCTAssertFalse(heading.frame.isEmpty, stage)\n            XCTAssertTrue(app.frame.contains(heading.frame), stage)\n            try requireFontClosed(stage)\n        }\n\n        func tool(_ id: String) {\n"
+    },
+    {
+      "before": "        if fontOuterOnly {\n            verifyText(\"字号调整前\")\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n            try signal(\"p0-font-cover\", \"start\")\n        }\n",
+      "after": "        if fontOuterOnly {\n            try verifyFontCheckpoint(\"字号调整前\")\n            try signal(\"p0-font-cover\", \"start\")\n            try verifyFontCheckpoint(\"录制就绪后\")\n        }\n"
+    },
+    {
+      "before": "        if fontOuterOnly {\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n            try signal(\"p0-font-cover\", \"end\")\n            return\n        }\n",
+      "after": "        if fontOuterOnly {\n            try verifyFontCheckpoint(\"字号调整后\")\n            try signal(\"p0-font-cover\", \"end\")\n            try requireFontClosed(\"录制结束后\")\n            return\n        }\n"
+    }
+  ],
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfPage2FontOuter()",
+  "flags": [
+    "SHELF76",
+    "P0_P2_FONT_OUTER",
+    "HAS_XCUI_HINGE"
+  ],
+  "clip": "p0-font-cover",
+  "runtime": "iOS 27.3/24C64",
+  "device": "iPhone19,4",
+  "xcode": "27.3/27C47",
+  "original": {
+    "book": "reader.sample.mist",
+    "title": "雾港来信",
+    "pageIndex": 1,
+    "controlsValue": "第 2 页",
+    "heading": "回信地址",
+    "ink": "ink-1-0",
+    "sentence": "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。",
+    "globalFixedPoints": "desk.points 20→22"
+  },
+  "result": "Source replay/inverse only. Native compile/owner/recorder/receiver/visual HOLD. Cold separate."
+}
