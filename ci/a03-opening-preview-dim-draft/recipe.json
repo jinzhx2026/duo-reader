@@ -1,0 +1,40 @@
+{
+  "status": "HELD_BUNDLED_PREVIEW_DIM_ONLY",
+  "base": "5b3fc4b5d5ba5152d9cee1c89023d7cd485cd7c5",
+  "pins": {
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/BookPaper.swift": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "sources": {
+    "DuoReader/ShelfView.swift": {
+      "stock": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+      "post": "009574d7040757166b25fe932c2d32cc57d6092c",
+      "replacements": [
+        [
+          "    @AppStorage(\"desk.stock\") private var deskPaper = PaperTone.white\n    @State private var record = ReadingRecord()",
+          "    @AppStorage(\"desk.stock\") private var deskPaper = PaperTone.white\n    @AppStorage(\"desk.dim\") private var deskDimming = 0.0\n    @State private var record = ReadingRecord()"
+        ],
+        [
+          "                .clipped()\n                .scaleEffect(x: fullWidth / max(1, size.width), y: h / max(1, size.height))",
+          "                .overlay {\n                    // Only bundled books hand off to ReaderScreen. Match its\n                    // existing paper dim before the full-screen geometry is swapped.\n                    if book.owned == nil {\n                        Color.black.opacity(deskDimming)\n                            .allowsHitTesting(false)\n                            .accessibilityHidden(true)\n                    }\n                }\n                .clipped()\n                .scaleEffect(x: fullWidth / max(1, size.width), y: h / max(1, size.height))"
+        ]
+      ]
+    }
+  },
+  "scope": {
+    "receiver": "ReaderScreen fixed readingArea and ContinuousReader branch",
+    "excluded": "owned PDF/VolumeText unchanged",
+    "timing": "opening transaction/focus/geometry/masks/cover/reduce motion unchanged",
+    "native": "NOT_RUN; optical and OS safe-area cadence HOLD"
+  }
+}
