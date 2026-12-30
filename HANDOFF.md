@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 07:38（UTC+8）· 标准 Mac 补偿实际获机，正式保护仍 HOLD
+
+07:07:06 初次 [52858965738/job163635313975](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52858965738/job/163635313975) 23:22:08Z CANCELLED，runner 0、steps=[]，未获机。07:28:22 唯一补偿 [52862116718/job163646047354](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52862116718/job/163646047354)，CI `3222581c`，23:38:30–35Z 真执行三步 SUCCESS，runner1000001988；Setup macOS 27.0.1/26A434，image xcode-27-arm64 20261216.0451.1；23:38:31.8403510Z ALLOCATED arm64/os_major27，.8956990 ROOT metadata，.9105830 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/runtime/Duo/App，不代表27.3不在或产品失败。下一同 image 有界复查09:40 CST（最早09:38:31.911），无收费或保护门槛变更。[官方排队事件](https://stspg.io/8nth7qgx66br) 22:56:51Z 仍 investigating，部分缓解有效，不能推断个别作业根因。
+
+[06:10 最新取证接续](https://github.com/jinzhx2026/duo-reader/blob/0ebac813733a12f62f494ecf678abf07079f21e0/docs/testing/DUO_273_RESUME_PLAN.md)：P0 真冷限定实际 Runner data root，与产品 App data 分开，归架后、退出后、新首屏三 ACK 各55秒，须独立证实同一安装/数据根、新旧 PID、原句与22磅才可确认；P1 展开稳定后才录单内屏原片，仅星图开关与双页恢复，不能替代折展/倒扣或双屏同步。07:00 独立复核一致，尚无新增原生验收。
+
 ## 2026-12-31 05:01（UTC+8）· 标准 Mac 再次实际获机，正式保护仍 HOLD
 
 [52837581899/job163562712734](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52837581899/job/163562712734) metadata-only terminal SUCCESS（三步骤），CI `1838f10e`，runner1000001982；21:01:45–48Z 实际执行。Setup 为 macOS 27.0.1/26A434、image xcode-27-arm64 20261216.0451.1；21:01:46.5422950Z ALLOCATED arm64/os_major27、.555130 ROOT metadata observed、.567873 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/runtime/Duo/App，不是正式准入。下一同 image 有界单次复查 07:03（UTC+8），无费用/保护权限变化。官方 [GitHub runner 事件](https://stspg.io/8nth7qgx66br) 20:53:41Z 扩至 standard runner 调查、更新积压，源增加19:36Z停止，消费者追赶；05:05仍 investigating，与本次约10分钟排队时间重叠，但不证明个别作业根因或解释获机后保护 HOLD。
