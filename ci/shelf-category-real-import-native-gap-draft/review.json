@@ -1,0 +1,59 @@
+{
+  "status": "HELD_REAL_IMPORT_ROUTE_DECISION",
+  "base": "ae3f363bcef0cbf10eb90b5ac7187d9d121d8c47",
+  "pins": {
+    "ci/d03-compact-collision-draft/README.md": "9018675b531691ce3c69d7c390d598e093edcc38",
+    "ci/d03-compact-collision-draft/selected.json": "740d8acf0849130be8ce33dd1c5f1f7d2606ce2f",
+    "ci/d05-native-ui-draft/D05CategoryDraftUITests.swift": "c4970b6ddd51f6f20bcf3353af589d0ce89a08be",
+    "ci/d05-native-runner-v2-draft/README.md": "d6beacbbeff934258dfdb936931768e1d5a24791",
+    "ci/d09/Donor/Courier.swift": "f639fee1c309b578a8b1c780bb41c48d121ff6f5",
+    "ci/pdf-dual-d09/Courier.swift": "add17f59c58523a78a2c682ef2ab8cf4005262e6",
+    "ci/pdf-dual-d09/project.yml": "9e1bc2edebfdd38a94c91fbb8c63a4af41e8e3ce",
+    "ci/pdf-dual-d09/PDFDualRootTests.swift": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "ci/pdf-dual-d09/pdf_dual_d09.py": "4d67e087ba37b4157332d8320d77baa40e477f8c",
+    "ci/pdf-d09/pdf_d09.py": "478cbc93e6730563c28b0a4be45959c917deb2e2",
+    "ci/pdf-sdk273/Harbor-text.pdf.b64": "532d45a1b640dbede00ffe57ac5dc92e06dc79ad",
+    "DuoReader/GroupEditor.swift": "8309ee2bb5c605ccfe71a1b6f56d5e8b90a0fa3f",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/LibraryCatalog.swift": "3b810af6b28a4721ce1141bb4d038b622b616139",
+    "DuoReader/ArchiveBinding.swift": "243e767ae8913e4a74baa3a441a7e82b248a353e",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "ci/shelf-category-duplicate-prefix-draft/recipe.json": "fa740997092c98aac8aaf8accbb54964f72df2d9",
+    "ci/pdf-d09/HarborMixed.pdf": "3eee8538dd886164307f3116cede3f3e76db6d18"
+  },
+  "priorActual": {
+    "run": 52771535747,
+    "job": 163337269691,
+    "scope": "EXACT_SHELF_CATEGORY_PREFIX_PROJECTION_ONLY",
+    "cases": 15
+  },
+  "scope": {
+    "fixtureA": {
+      "title": "HarborMixed",
+      "sha256": "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5",
+      "bytes": 151383,
+      "group": "literature",
+      "newLabel": "Orbit-A",
+      "expectedFreshCode": "1-A02"
+    },
+    "fixtureB": {
+      "title": "Harbor-text",
+      "sha256": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2",
+      "group": "geography",
+      "newLabel": "Orbit-B",
+      "expectedFreshCode": "1-B02"
+    },
+    "forbidden": [
+      "-fiveRackTest",
+      "-twinProof",
+      "seeded state",
+      "screenshot as visual proof",
+      "stack two badge candidates",
+      "full old dual PDF runner unchanged"
+    ],
+    "newSelector": null,
+    "native": "NOT_RUN"
+  }
+}
