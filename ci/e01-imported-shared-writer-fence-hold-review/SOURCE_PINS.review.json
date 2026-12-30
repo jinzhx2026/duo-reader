@@ -1,0 +1,68 @@
+{
+  "scope": "held production imported shared writer integration review, not implementation",
+  "review_base": "78f37675dd5f5b57c2fd0fd1d510a4790e1eaf00",
+  "review_tree": "df73798b7d22b43e2097a49f4356c6793f2dde72",
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "Config/Groups.entitlements": "731826d359d3308502e9ecee538db4575742127d",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "ci/e01-imported-record-authority-draft/README.md": "1ffeb945e576eb4345c7b627081b3e747787ebc6",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntent.swift": "cbe72591eeafe04875361005deba7dc7de12f475",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntentChecks.swift": "a155a8b899ee4bd6f162c376594739cd001c442f",
+    "ci/e01-imported-text-position-lexical-intent-draft/recipe.json": "c58d5c093bc3d79d51f7cf013eb520a35141db90",
+    "ci/e01-imported-text-position-lexical-intent-draft/README.md": "035a186c9e772a23ba484e5dd066172167676df4",
+    "ci/e01-imported-text-note-lexical-intent-draft/ImportedTextNoteIntent.swift": "41e2a9a3cd346b133716005a8043c1c6601290ea",
+    "ci/e01-imported-text-note-lexical-intent-draft/ImportedTextNoteIntentChecks.swift": "d607c9a54fafd888c6ee48525fe841dd953e8c32",
+    "ci/e01-imported-text-note-lexical-intent-draft/recipe.json": "7cf2c6125126bb476648da3e5325c678aa386d05",
+    "ci/e01-imported-text-note-lexical-intent-draft/README.md": "7533d06bc08138c539f58047eddc3095e30600dc",
+    "ci/e01-formal-imported-position-writer-hold-draft/HeldImportedPositionReview.swift": "b4c02bfd08f4b527c79ce1b525f05aad925e81a1",
+    "ci/e01-formal-imported-position-writer-hold-draft/recipe.json": "98f125a05c5316993de5e6e42ac0929538953c90",
+    "ci/e01-formal-imported-position-writer-hold-draft/README.md": "0b1b65737c9af92c789e1e84ecc61a147b03fedb",
+    "ci/e01-formal-imported-note-settlement-hold-draft/HeldImportedTextNoteReview.swift": "8896fa7011487cf6d48a1da5e667af54276079f7",
+    "ci/e01-formal-imported-note-settlement-hold-draft/recipe.json": "93463f7841973b96412aa3bff0fc351c9fb41c27",
+    "ci/e01-formal-imported-note-settlement-hold-draft/README.md": "0f72e63bcd033868843c02f282511219cc0a04c3",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmission.swift": "7bc751415514db746a6c30e200c3a213d9153939",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/README.md": "7925b412751449220f1435f31b196a600438e5a0",
+    "ci/d04-bare-index-genesis-draft/README.md": "eaa76612090a02f2abb743abcf83df8aeec57af8",
+    "ci/pdf-pair-primary-range-draft/README.md": "97375363cf29b7371ea8e9b79b5ec32ed1120852",
+    "ci/e02-production-root-fence-hold-review/PRODUCTION_ROOT_FENCE.review.md": "0ae50a9526a11ecfca77bdd07f66d2b4e7c7c826"
+  },
+  "pin_count": 38,
+  "actual_position": {
+    "product": "e69b7de6e0dcb2fdbd93272419ae6029563e9a8e",
+    "run": 52765445932,
+    "job": 163316540918
+  },
+  "actual_note": {
+    "product": "1fdf0ef5bfe13b5e16248cddefc44481dae8b1ff",
+    "run": 52768247474,
+    "job": 163326065346
+  },
+  "actual_bundled_domain_read": {
+    "run": 52730283974,
+    "scope": "same process isolated only"
+  },
+  "prior_separate_process_failure": {
+    "run": 52701147756,
+    "result": "KEY_PRESENT FAIL"
+  },
+  "actual_owner": false,
+  "actual_store": false,
+  "actual_apple_typecheck": false,
+  "app_activation": false
+}
