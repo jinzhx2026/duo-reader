@@ -1,0 +1,144 @@
+{
+  "scope": "isolated actual Linux strict new EPUB + unchanged stock reader ordinal + actual same-byte FD no-replace publication, no App",
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReaderUITests/DrawerTests.swift": "739066e8a3a7b407e0413a6109191bc7447b6737",
+    "ci/d09-stock-txt-decoder-review/StockTXTExcerpt.swift": "fe436d7aee5657fc29cfc01273c98fc8d8312e37",
+    "ci/d09-stock-txt-decoder-review/extract_and_check.py": "07ad7356771c9ca96fedeb591390f74def970390",
+    "ci/f02-same-byte-snapshot-draft/README.md": "689808423a714ab0d47f8fd35197e24818cfe78b",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/d04-strict-admission-rejection-draft/StrictPickerFixtureBridge.swift": "d5f6c9d53a78b3f0aecb2a135f1177d182d046c2",
+    "ci/d04-bare-wire-foundation-draft/BareCollectionWireChecks.swift": "bab39f423900ba1f717f495b598f8b85bb829fe5",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportChecks.swift": "06d0d843611442b12168f65ece4a784afc5def0b",
+    "ci/d04-txt-snapshot-import-publication-draft/recipe.json": "6bbf425b40597abb5c8e9c85296aec7cbb1a944d",
+    "ci/d04-txt-snapshot-import-publication-draft/README.md": "a654214223d1ca70b5e49e30fa1afb003e5f7986",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/epub-opf-duplicate-manifest-draft/recipe.json": "86c76dfa60c10f613d34aacdd92cbc72dfa65caa",
+    "ci/epub-opf-explicit-identity-mode-draft/recipe.json": "6426509ad4ce2c86391ab35d0e3bdfdde0160948",
+    "ci/epub-d09/build_fixture.py": "687f258f4c7598825a9421c3619fb394af18f0a2",
+    "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+    "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+    "ci/d04-strict-epub-admission-draft/recipe.json": "e286447df4e91bb3108f31e01553e77f585a78fb",
+    "ci/d04-strict-epub-admission-draft/StrictCopiedEPUBAdmissionChecks.swift": "4c1ffdb0fa07d0a7e457eebd72be3b027fd2041c",
+    "ci/d04-strict-epub-admission-draft/prepare.py": "cf612a099ab73892e7aaf50a5a2f73adfc25f94d",
+    "ci/d04-strict-epub-admission-draft/README.md": "74c770d749ca1feed5edb9dcee77efcf3d8db03a",
+    "ci/d04-epub-linux-cookie-compat-draft/linux-compat.recipe.json": "715ca8eff2f80293895d461965bc855a90c33cd8",
+    "ci/d04-epub-linux-cookie-compat-draft/apply_compat.py": "49012719a50e8bdc822a7dd21af42f2199c6a501",
+    "ci/d04-epub-linux-cookie-compat-draft/README.md": "a712c72b5e22e029161c7e9bbb600f3fc692d44c"
+  },
+  "prior_txt_actual": {
+    "product": "c34e8bac6c98ee7ec6698ddfc7f5158df1bb6f32",
+    "tree": "452e6ff9ce77944d0763bd9562c777e19b355c4b",
+    "run": 52784877183,
+    "job": 163382912875
+  },
+  "prior_epub_actual": {
+    "ci": "8ae93a4ae6548fb99089845340d60cae43f82a20",
+    "workflow_blob": "444bf8f4105e4c257aa0b7caee254554c3684c09",
+    "run": 52726506061,
+    "job": 163185028157,
+    "selected": "d507359309a1380a74a2ac244c5ed5dab5062a0d",
+    "strict_edits_count": [
+      3,
+      3,
+      2
+    ]
+  },
+  "zip": {
+    "version": "0.9.19",
+    "commit": "02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0",
+    "tree": "c9636773a59ac51af7aa84f4ec18f050f716a56a",
+    "license": "c75242b003e8e95076eb5a80a2151e3b3a891d17",
+    "linux_compat_before": "8d01536f6951f8574c47426f70bb15bd69c9ccd0",
+    "linux_compat_after": "b0d7387bafd7caaead1e26186f9ac245eb3138c7"
+  },
+  "transaction_overlay": {
+    "path": "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift",
+    "before": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "after": "52e905735abdf669aa1da6cbd2dcd159457e3b6b",
+    "edits": [
+      {
+        "before": "/// Linux-only synthetic TXT import publication.",
+        "after": "/// Linux-only synthetic EPUB import publication."
+      },
+      {
+        "before": "    private static let sourceName=\"incoming.txt\"",
+        "after": "    private static let sourceName=\"incoming.epub\""
+      },
+      {
+        "before": "    func capture(_ opened:Opened)throws->Candidate {",
+        "after": "    private func verifiedEPUB(_ bytes:Data,named url:URL)throws->[String] {\n        // Actual prior compiled strict NEW admission, no fallback to legacy.\n        let new=try ImportedBook.openNewEPUBSnapshot(bytes,named:url)\n        // Independently compare the unchanged stock reader snapshot ordinals.\n        let legacy=try ImportedBook.openSnapshot(bytes,named:url)\n        guard new.paragraphs.map({Data($0.utf8)})==legacy.paragraphs.map({Data($0.utf8)}),\n              new.publicationTitle==legacy.publicationTitle,new.creator==legacy.creator,\n              new.language==legacy.language,new.subjects==legacy.subjects,\n              new.wordHeadings==legacy.wordHeadings else{throw Stop.source}\n        return new.paragraphs\n    }\n    func capture(_ opened:Opened)throws->Candidate {"
+      },
+      {
+        "before": "                // The exact stock TXT decoder's snapshot arm receives the\n                // same independent owned Data used for SHA and publication.\n                let paragraphs=try StockTXTExcerpt.read(url,snapshot:bytes)",
+        "after": "                // Both actual EPUB parsers receive the same independent\n                // owned Data used for SHA and publication. No URL reopen.\n                let paragraphs=try verifiedEPUB(bytes,named:url)"
+      },
+      {
+        "before": "            let dest=candidate.digest+\".txt\",tmp=\"copy-\"+UUID().uuidString",
+        "after": "            let dest=candidate.digest+\".epub\",tmp=\"copy-\"+UUID().uuidString"
+      },
+      {
+        "before": "                guard actual==candidate.bytes,try D04FixtureSHA.digest(actual).map({String(format:\"%02x\",$0)}).joined()==candidate.digest,\n                      try named(dest)==finalStamp,try named(Self.sourceName)==candidate.source,rootCurrent()",
+        "after": "                guard actual==candidate.bytes,try D04FixtureSHA.digest(actual).map({String(format:\"%02x\",$0)}).joined()==candidate.digest,\n                      try verifiedEPUB(actual,named:root.appendingPathComponent(dest)).map({Data($0.utf8)})==candidate.paragraphs.map({Data($0.utf8)}),\n                      try named(dest)==finalStamp,try named(Self.sourceName)==candidate.source,rootCurrent()"
+      }
+    ]
+  },
+  "selected": [
+    {
+      "generated": "D04FixtureImportTransaction.swift",
+      "blob": "52e905735abdf669aa1da6cbd2dcd159457e3b6b"
+    },
+    {
+      "generated": "ImportedBook.swift",
+      "blob": "d507359309a1380a74a2ac244c5ed5dab5062a0d"
+    },
+    {
+      "generated": "D04FixtureSHA.swift",
+      "blob": "ee1785376dfcbb67d1c1d9bf39a41fac3d1f08f7"
+    },
+    {
+      "path": "ci/d04-epub-snapshot-fd-publication-draft/D04EPUBFDImportChecks.swift",
+      "blob": "7770c615b12b30d222c97e151cea952c5608f3d7"
+    }
+  ],
+  "fixture_builder": {
+    "path": "ci/d04-epub-snapshot-fd-publication-draft/make_alternate.py",
+    "blob": "e5b340a7fa4c4900b61a15b65adf5a5329be2b78"
+  },
+  "fixtures": {
+    "original": [
+      5481,
+      "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a"
+    ],
+    "alternate": [
+      5481,
+      "7b5ec7deec99790b1c5908944c947f554a480ea2af7353834f8856f50b9f0067"
+    ],
+    "duplicate": [
+      5549,
+      "53cf93ad5e2613321966836607307933479fcfa5d72e7186f8535a4cfdf4ffff"
+    ],
+    "changed_ordinal_zero_based": 7
+  },
+  "marker": "D04_EPUB_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK",
+  "expected_stages": [
+    "inputs",
+    "positive",
+    "replay",
+    "duplicate",
+    "sameBytes",
+    "shortRead",
+    "collision",
+    "membership",
+    "symlink",
+    "complete"
+  ],
+  "actual_compile": "NOT_RUN",
+  "actual_runtime": "NOT_RUN",
+  "app_activation": false
+}
