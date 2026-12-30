@@ -1,5 +1,13 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-30 11:40（UTC+8）· 固定页访问与馆藏独立预览生命周期两项并行实际检查
+
+- [固定页访问](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52672631927/job/163007323446) job163007323446 runner1000001789 / [馆藏只读预览](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52672631927/job/163007322984) job163007322984 runner1000001788，均实际11:38:56–11:39:41 Ubuntu Swift6.4.3 x86_64。CI `781316a82e17e05add61ca4c068322e2e968b364`，产品冻结 `7bc387a3d3139a0647abc8986091cac92a9c9093`。固定页11:38:59 PIN compile_units6/reconstructed2/source_provenance6，11:39:39 COMPILE/FIXTURE PASS scope VISIT_PROPOSAL_ONLY；馆藏11:38:59 PIN 2 units/12 source provenance，14 selector 仅 manifest 元数据（不是实际 selected 重建或 selector 测试），11:39:40 COMPILE/FIXTURE PASS scope SHELF_LIFECYCLE_MODEL_ONLY。两项都未编译 App 或模拟器。
+- E02 固定已提交访问候选7798504c + fixture8245c171/pinsc050de1b：用最新严格记录仅增加当前确已显示窗口的 visited，独立旧 Reader 持有旧注释的对照证明新注释不被替换；保留 UTF8 引用、兄弟注释、可空/空元数据、字号/flow、摘录、书签；奇数尾页不越界，陈旧 owner/窗口/page、超界、重复 JSON、流式/导入记录拒绝。JSONEncoder 可能改变非目标键序/转义/集合顺序，证明的是字段级语义和文本字节，不是逐字节 JSON 不变；调用方 owner/真实屏幕/真实存储/读回/ABA 未证实。不能从此推断真实整份写入已取代。
+- 另经两代理核对严格选定 fd27fa19：writer readingRecord 拒绝 unknown、重复/歧义转义键、非整数、显式 optional null、置换丢字段，私有 Atlas 显示兼容路径只读不可用于写入。下一步独立的固定 page token 方案：先严格准入最新 Data，验证 pageCount/各索引/非流式及当前期望页，使用原 Parser 同样的顶层遍历定位唯一已解码 ASCII page 数值 token 的 start..<end（非字符串匹配、不可替换嵌套 page），仅替换十进制目标并保持前后原始字节，重新严格准入且与只改 page 的 typed record 相符，no-op 不生成替换；异常保留原件。可选插删和数组操作需另有结构范围，不能笼统序列化；本方案尚未编译、未接入真实 owner，须配合实际 writer 全覆盖后才可部署。
+- 独立馆藏只读预览生命周期 ce252bfa + fixture0dbaec2a/pins349fac1d，明确不是在活动读者之间借用虚假 opening UUID。模型 @MainActor reference 单例、拒绝并行 begin、过期 completion/dismiss 不干扰新代、任意所有权/馆藏/导航/来源失效永久退休；只输出 text，不附着旧索引/写入能力。实际根（opening/opened/closing）、Library personalOpen/personalSelection 自动跳转、Store ownership 的统一生命周期 fence 尚未存在。优先此独立入口架构，真实根 idle、无 pending navigation/其他 presentation/任何阅读 owner、准确管理源和 membership epoch 需实际签发，闭合不启动阅读或变更位置。完整解析/SwiftUI 与真实原文件仍未执行；不放宽 paired API private。活动 reader 内预览备用路线更复杂，store 需从真实 lease/opening + progress ticket 发出只读 permit、同步拒绝尚存 dwell/note/lamp 等操作，原版期末的陈旧回调须失效；不得叠加两个入口或从外部捏造 UUID。
+- 11:36 Bitrise 支持工单仍为 Submitted；M6 0/36、官方镜像说明仍 `f4a4cde3`，独立云渠道重新核查未找到供应商明确提供受保护物理 Xcode27.3 路径的新免费配置。只在有官网新镜像或供应商明确受保护路径时做独立同机元数据预检，不重复盲目已执行的权限失败。产品正式 App 仍 `1cede001`，原生 P0 外屏字号20→22保持原句及后续真实折叠录屏尚未执行。
+
 ## 2026-12-30 11:10（UTC+8）· 独立复核与两项并行实际源/显示投影检查
 
 - 11:00 独立简报 run 6f21acf4（11:01:15–11:02:50）已对照 GitHub：新增 4 个实际 Linux 作业（52660501149 两个、52664287300、52665363759），正式 App 仍 `1cede001`；确认符号行过滤缺陷不是已证明回归。认同优先保留旧阅读位置/批注，原生外屏20→22同句仍 P0。11:07 实查 Bitrise 人工工单 Submitted，尚无人工技术答案；M6 0/36，官方 GitHub 镜像 `f4a4cde3` 不变，无另一个合格云 Mac 证据。不重复已实际发生的 GROUP_WRITE_HOLD。
