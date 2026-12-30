@@ -1,0 +1,34 @@
+{
+  "scope": "DORMANT_LINUX_STRICT_COPY_PRIVATE_STAGE_LOCAL_PREVIEW_ONLY",
+  "base": "4a910d9e3b7bdf9d5b4b3f39fb60059860f2199e",
+  "edits": [
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift",
+      "input_sha": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+      "output_sha": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }"
+    },
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift",
+      "input_sha": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+      "output_sha": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }"
+    }
+  ],
+  "parsers": [
+    {
+      "path": "ci/local-html-preview-draft/LocalHTMLPreview.swift",
+      "sha": "0978d1095360cf7fd992a68b3b4a189ea77ad807"
+    },
+    {
+      "path": "ci/local-delimited-preview-draft/LocalDelimitedPreview.swift",
+      "sha": "96f9aca9b84562724110165e24a29eab2a903ff8"
+    },
+    {
+      "path": "ci/local-json-preview-draft/LocalJSONPreview.swift",
+      "sha": "7086e312b7db2281425a3782e220a78197d7328d"
+    }
+  ]
+}
