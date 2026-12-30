@@ -1,0 +1,42 @@
+{
+  "base_commit": "0246f744fd5b1be967f16a7f12580e1fd24ab4c7",
+  "scope": "DORMANT_APPLE_PRIVATE_TEST_HOST_ONLY_NO_APP_ACTIVATION",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-two-command-chain-draft/BundledFixtureTwoCommandChain.swift": "87b7bf2a958252fa3c59a863e1a09f6d5db37f9c",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648",
+    "ci/e02-bundled-file-process-receipt-draft/ROOT_ADAPTER_BOUNDARY.review.md": "4aef598fd4d7458ead6d055b5c052446b5cf8db6"
+  },
+  "probe": {
+    "path": "ci/e02-darwin-private-publication-probe-draft/DuoDarwinPrivatePublicationProbe.swift",
+    "sha": "abab3237f75bf626682b7298c0212d52681dc134",
+    "guard": "os(iOS) && DUO_DARWIN_PRIVATE_PROBE",
+    "dedicated_bundle": "org.duoreader.darwin-private-probe"
+  },
+  "readme": {
+    "path": "ci/e02-darwin-private-publication-probe-draft/README.md",
+    "sha": "075c7c53218a9c4608a3db979328ca8d6ec0c0cb"
+  },
+  "compile": {
+    "status": "NOT_RUN",
+    "witness": {
+      "path": "CompileWitness.swift",
+      "sha": "f7a2174cb933e69f7819e690136bfa7775801cf5",
+      "content": "@MainActor func compileWitness() -> DuoDarwinPrivatePublicationProbe.Outcome {\n    DuoDarwinPrivatePublicationProbe.run()\n}\n"
+    },
+    "required": "Protected independently attested official Xcode 27.3 / iOS Simulator SDK 27.3, arm64",
+    "command": "xcrun --sdk iphonesimulator swiftc -swift-version 5 -D DUO_DARWIN_PRIVATE_PROBE -target arm64-apple-ios27.3-simulator -sdk \"$SDK\" -typecheck DuoDarwinPrivatePublicationProbe.swift CompileWitness.swift"
+  },
+  "runtime": {
+    "status": "NOT_RUN",
+    "scope": "Fresh separate disposable app host, exact bundle, existing own ApplicationSupport, no actual DuoReader data or installation; .acknowledged required; no claimed real device lock or power loss."
+  }
+}
