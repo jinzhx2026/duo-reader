@@ -1,0 +1,87 @@
+{
+  "scope": "held source-only typecheck overlay; no actual App edits or activation",
+  "actual_value_product": "f8302b672048855b3a4a7a28ca82446f4ef0f1d4",
+  "actual_value_tree": "9941c7f29651f31d5931eea3a74cff903bb48fd2",
+  "actual_value_run": 52760882599,
+  "actual_value_job": 163301017654,
+  "actual_value_marker": "E02_EXISTING_NOTE_EDITOR_EXACT_INTENT_OK",
+  "pins": {
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_UNCHANGED_SAVE_REVIEW.md": "5a420dd2f4ba52a83a70e9d24ede9c68847ff02a",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_UNCHANGED_SAVE.review.json": "612238474e49ee61c32e6566a93ed3be2e85567c",
+    "ci/e01-verified-atlas-note-editor-lifetime-draft/README.md": "8d750d64ffd7eea56de7fcd50bf1cac1cbce9ba2",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntent.swift": "8732728ef3569d3c1fce355e6fb4c847fdc70d68",
+    "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntentChecks.swift": "0f4bbe239f0110c9643d20b3fa68c508dfe69a0b",
+    "ci/e02-existing-note-editor-exact-intent-draft/recipe.json": "c9349ea69374afae43a7c918973a347266155c2f",
+    "ci/e02-existing-note-editor-exact-intent-draft/README.md": "0f78940f542ee2c617ee318b0bc03a45ab19b825"
+  },
+  "required_flags": [
+    "DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR",
+    "DUO_EXISTING_NOTE_EDITOR_TYPECHECK_ONLY"
+  ],
+  "new_source": {
+    "path": "ci/e02-formal-existing-note-editor-intent-hold-draft/HeldExistingNoteEditorIntentPanel.swift",
+    "blob": "dc6c43e3b367b3e275422929c3fdd6f8d88a7c7f"
+  },
+  "files": {
+    "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntent.swift": {
+      "before": "8732728ef3569d3c1fce355e6fb4c847fdc70d68",
+      "after": "a55403d14744933aff8d180a056a99ec73de5594",
+      "edits": [
+        {
+          "before": "        var exactQuote:String { current.note.quote }",
+          "after": "        var exactQuote:String { current.note.quote }\n        var openedNote:ReadingAnnotation { current.note }\n        var bookKey:String { current.key }\n        var page:Int { current.page }"
+        }
+      ]
+    },
+    "DuoReader/ReaderScreen.swift": {
+      "before": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "after": "c2395343dff808d996076f86317ec9dd0d2e3f17",
+      "edits": [
+        {
+          "before": "    private func editor(_ anchor: PageAddress) -> some View {\n        let index = anchor.page\n        let passage = graph.passages.first { $0.address.page == index }\n        let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)\n        let selected = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]\n        return ReadingNote(title: book.title, page: index, passage: selected, lines: passage?.lines ?? [],\n                           initial: passage?.note ?? \"\", starred: passage?.important ?? false,\n                           onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in\n            let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }\n                ?? passage?.subjects.first { quote.contains($0) }\n            record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))\n        }\n    }\n",
+          "after": "    #if DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR\n    private func editor(_ anchor:PageAddress)->some View {\n        let note=anchor.book.utf8.elementsEqual(book.storageKey.utf8) && book.pages.indices.contains(anchor.page) ? record.notes[anchor.page] : nil\n        return HeldExistingNoteEditorPanel(key:anchor.book,page:anchor.page,witness:note)\n    }\n    #else\n    private func editor(_ anchor: PageAddress) -> some View {\n        let index = anchor.page\n        let passage = graph.passages.first { $0.address.page == index }\n        let previous = passage?.annotation?.quote ?? (citation?.address == anchor ? citation?.quote : nil)\n        let selected = tappedQuote ?? previous ?? passage?.original ?? book.pages[index]\n        return ReadingNote(title: book.title, page: index, passage: selected, lines: passage?.lines ?? [],\n                           initial: passage?.note ?? \"\", starred: passage?.important ?? false,\n                           onClose: { writingPage = nil; tappedQuote = nil }) { text, important, quote in\n            let term = passage?.annotation.flatMap { $0.quote == quote ? $0.subject : nil }\n                ?? passage?.subjects.first { quote.contains($0) }\n            record.annotate(index, ReadingAnnotation(text: text, important: important, quote: quote, subject: term))\n        }\n    }\n    #endif\n"
+        }
+      ]
+    },
+    "DuoReader/PersonalShelf.swift": {
+      "before": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "after": "42851d87dd507c028b208bfbea633e9f967f41d6",
+      "edits": [
+        {
+          "before": "            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }",
+          "after": "            #if DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR\n            HeldExistingNoteEditorPanel(key:anchor.book,page:i,witness:anchor.book.utf8.elementsEqual(volume.storageKey.utf8) && paragraphs.indices.contains(i) ? old : nil)\n            #else\n            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }\n            #endif"
+        }
+      ]
+    },
+    "DuoReader/StarAtlas.swift": {
+      "before": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+      "after": "9687e0457955a722217f0f012893ed37ea490fd9",
+      "edits": [
+        {
+          "before": "            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                sources[i].record.annotate(hit.address.page, annotation)\n                save(hit.address, annotation)\n                refresh(all: whole, term: topic, address: hit.address)\n            }",
+          "after": "            #if DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR\n            HeldExistingNoteEditorPanel(key:hit.address.book,page:hit.address.page,witness:hit.annotation)\n            #else\n            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                sources[i].record.annotate(hit.address.page, annotation)\n                save(hit.address, annotation)\n                refresh(all: whole, term: topic, address: hit.address)\n            }\n            #endif"
+        },
+        {
+          "before": "                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,\n                                    subject: hit.annotation?.subject ?? term)",
+          "after": "                    #if DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR\n                    editing = Draft(hit:hit,sentence:hit.annotation?.quote ?? quote,subject:hit.annotation?.subject)\n                    #else\n                    editing = Draft(hit: hit, sentence: hit.note.isEmpty ? quote : hit.original,\n                                    subject: hit.annotation?.subject ?? term)\n                    #endif"
+        }
+      ]
+    }
+  },
+  "actual_apple_typecheck": "NOT_RUN",
+  "production_port": false,
+  "storage": false,
+  "app_activation": false
+}
