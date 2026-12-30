@@ -1,0 +1,118 @@
+{
+  "scope": "held exact source-only imported VolumeText position review; no publisher/root issuer/commit/storage",
+  "actual_value_product": "e69b7de6e0dcb2fdbd93272419ae6029563e9a8e",
+  "actual_value_tree": "822f68985fd38d662a870870e163e14e29a1d8aa",
+  "actual_value_run": 52765445932,
+  "actual_value_job": 163316540918,
+  "actual_value_marker": "E01_IMPORTED_TEXT_POSITION_LEXICAL_INTENT_OK",
+  "pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSONFixtures.swift": "6029930030dbb7663b5df093e163191b53df14f6",
+    "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3",
+    "ci/e01-imported-record-authority-draft/README.md": "1ffeb945e576eb4345c7b627081b3e747787ebc6",
+    "ci/e01-imported-record-authority-draft/model.mjs": "d97e53e1cd2613960e9682598a53c72de56c6cee",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntent.swift": "cbe72591eeafe04875361005deba7dc7de12f475",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntentChecks.swift": "a155a8b899ee4bd6f162c376594739cd001c442f",
+    "ci/e01-imported-text-position-lexical-intent-draft/recipe.json": "c58d5c093bc3d79d51f7cf013eb520a35141db90",
+    "ci/e01-imported-text-position-lexical-intent-draft/README.md": "035a186c9e772a23ba484e5dd066172167676df4",
+    "ci/e02-formal-existing-note-editor-intent-hold-draft/recipe.json": "b828891a22b4b2d0450e7d50d3aa8772e945356f",
+    "ci/e02-formal-bundled-read-consumers-hold-draft/recipe.json": "13ee5db85666507fb0eec2c769621883d3eaa15b"
+  },
+  "required_flags": [
+    "DUO_REVIEW_IMPORTED_POSITION_WRITER",
+    "DUO_IMPORTED_POSITION_WRITER_TYPECHECK_ONLY"
+  ],
+  "new_source": {
+    "path": "ci/e01-formal-imported-position-writer-hold-draft/HeldImportedPositionReview.swift",
+    "blob": "b4c02bfd08f4b527c79ce1b525f05aad925e81a1"
+  },
+  "files": {
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntent.swift": {
+      "before": "cbe72591eeafe04875361005deba7dc7de12f475",
+      "after": "5a27262af0b85cb5bda7f1fa6d3fa3a70b7a3967",
+      "edits": [
+        {
+          "before": "        fileprivate let target:Int\n    }",
+          "after": "        fileprivate let target:Int\n        var requestedPosition:Int { target }\n        var expectedContext:Current { current }\n    }"
+        }
+      ]
+    },
+    "DuoReader/PersonalShelf.swift": {
+      "before": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "after": "317c2219dad3e500d48b4ad9e3b1d74a14643d11",
+      "edits": [
+        {
+          "before": "    @Environment(\\.scenePhase) private var readerScene",
+          "after": "    @Environment(\\.scenePhase) private var readerScene\n    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    @Environment(\\.heldImportedPositionReviewInput) private var heldPositionInput\n    @Environment(\\.heldImportedPositionReviewPort) private var heldPositionRoot\n    @State private var heldPositionStatus=\"导入阅读待真实根接入\"\n    #endif"
+        },
+        {
+          "before": "    private var dwell: Dwell? {\n        guard let i = VisibleReading.candidate",
+          "after": "    private var dwell: Dwell? {\n        #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n        // A position intent cannot authorize an extract/dwell write.\n        return nil\n        #else\n        guard let i = VisibleReading.candidate"
+        },
+        {
+          "before": "        return Dwell(index: i, key: volume.storageKey, revision: store.revision)\n    }",
+          "after": "        return Dwell(index: i, key: volume.storageKey, revision: store.revision)\n        #endif\n    }"
+        },
+        {
+          "before": "    private func keep(_ i: Int) {\n        guard paragraphs.indices.contains(i) else { return }\n        reading.paragraphCount = paragraphs.count\n        reading.page = i\n        // The imported reader needs a visit flag, not an ever-growing scroll history.\n        if reading.seen.isEmpty {\n            reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))\n        }\n        UserDefaults.standard.set(i, forKey: key)\n        reading.save(key: volume.storageKey, store: .standard)\n    }\n",
+          "after": "    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    private func keep(_ i:Int,approvedInput:HeldImportedPositionReviewInput?=nil) {\n        // Stock open/scroll/lamp/close callbacks have only Int; they cannot\n        // manufacture/reacquire an actual root presentation/event ticket.\n        heldPositionStatus=HeldImportedPositionReview.inspect(key:volume.storageKey,target:i,\n            input:approvedInput,root:heldPositionRoot)\n    }\n    #else\n    private func keep(_ i: Int) {\n        guard paragraphs.indices.contains(i) else { return }\n        reading.paragraphCount = paragraphs.count\n        reading.page = i\n        // The imported reader needs a visit flag, not an ever-growing scroll history.\n        if reading.seen.isEmpty {\n            reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))\n        }\n        UserDefaults.standard.set(i, forKey: key)\n        reading.save(key: volume.storageKey, store: .standard)\n    }\n    #endif\n"
+        },
+        {
+          "before": "    private func closeBook() {\n        guard !closing else { return }\n        guard !paragraphs.isEmpty else { close(); return }\n        keep(requestedParagraph ?? readingAnchor ?? reading.page)\n        withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }\n    }",
+          "after": "    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    private func closeBook() {\n        // No close animation/ack until a real commit or explicit root policy.\n        heldPositionStatus=\"归架位置尚未确认，未保存\"\n    }\n    #else\n    private func closeBook() {\n        guard !closing else { return }\n        guard !paragraphs.isEmpty else { close(); return }\n        keep(requestedParagraph ?? readingAnchor ?? reading.page)\n        withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }\n    }\n    #endif\n"
+        },
+        {
+          "before": "    var body: some View {\n        ZStack(alignment: .bottom) {\n            BookPaper(tone: .white).ignoresSafeArea()",
+          "after": "    var body: some View {\n        #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n        // Typecheck-only review surface: never mount file reader/dwell/note/\n        // playback with an absent real root. Only explicit pre-issued input.\n        VStack(spacing:16) {\n            Text(heldPositionStatus).accessibilityIdentifier(\"held-imported-position-status\")\n            if let input=heldPositionInput {\n                Button(\"核验阅读位置\") { keep(input.target,approvedInput:input) }\n            }\n        }\n        #else\n        stockBody\n        #endif\n    }\n    private var stockBody: some View {\n        ZStack(alignment: .bottom) {\n            BookPaper(tone: .white).ignoresSafeArea()"
+        },
+        {
+          "before": "                    requestedParagraph = target\n                    position = target\n                    keep(target)\n                    self.lamp = next",
+          "after": "                    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n                    // No optimistic position or lamp transition from an Int-only callback.\n                    heldPositionStatus=\"听书位置待核验，未保存\"\n                    #else\n                    requestedParagraph = target\n                    position = target\n                    keep(target)\n                    self.lamp = next\n                    #endif"
+        },
+        {
+          "before": "        .task(id: dwell) {\n            guard let ticket = dwell, let source = snapshot else { return }",
+          "after": "        .task(id: dwell) {\n            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            return // no dwell/extract authorization from a position-only review\n            #else\n            guard let ticket = dwell, let source = snapshot else { return }"
+        },
+        {
+          "before": "            source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)\n            reading.save(key: volume.storageKey, store: .standard)\n        }",
+          "after": "            source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)\n            reading.save(key: volume.storageKey, store: .standard)\n            #endif\n        }"
+        },
+        {
+          "before": "            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }",
+          "after": "            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            Text(\"笔记待独立来源和保存核验\").accessibilityIdentifier(\"held-imported-note-unavailable\")\n            #else\n            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }\n            #endif"
+        },
+        {
+          "before": "        .task {\n            let url = store.url(volume)\n            do {",
+          "after": "        .task {\n            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            // No independent source read, cached record load, legacy sidecar\n            // fallback or opening-triggered keep in the held route.\n            heldPositionStatus=\"导入阅读待真实根接入\"\n            #else\n            let url = store.url(volume)\n            do {"
+        },
+        {
+          "before": "                headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value\n            } catch { failed = true }\n        }",
+          "after": "                headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value\n            } catch { failed = true }\n            #endif\n        }"
+        },
+        {
+          "before": "                            Button {\n                                let i = requestedParagraph ?? readingAnchor ?? reading.page\n                                if paragraphs.indices.contains(i) {\n                                    let next = LampText(paragraphs[i])\n                                    if !next.lines.isEmpty { visibleTools = false; lamp = next }\n                                }\n                            } label: { PaperCommand(icon: \"headphones\", title: \"听书\") }",
+          "after": "                            Button {\n                                #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n                                heldPositionStatus=\"听书待真实根接入\"\n                                #else\n                                let i = requestedParagraph ?? readingAnchor ?? reading.page\n                                if paragraphs.indices.contains(i) {\n                                    let next = LampText(paragraphs[i])\n                                    if !next.lines.isEmpty { visibleTools = false; lamp = next }\n                                }\n                                #endif\n                            } label: { PaperCommand(icon: \"headphones\", title: \"听书\") }"
+        }
+      ]
+    }
+  },
+  "strict_base_blob": "823f079f91d48458a276ccab197221f6b0c016b8",
+  "actual_passed_selected": "513df4b50be6cca69df88d3bbcd890577937e310",
+  "held_selected": "945a832a47b7c2b7fceb7ab3c4166f23d9a66711",
+  "actual_apple_typecheck": "NOT_RUN",
+  "root_issuer": false,
+  "store": false,
+  "sidecar": false,
+  "app_activation": false
+}
