@@ -1,0 +1,36 @@
+{
+  "scope": "HELD_SYSTEM_ORIENTATION_NATIVE_CONTRACT_ONLY",
+  "source_commit": "a782ffba2d03dd17860033661a00f28fa60c258f",
+  "pins": {
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "DuoReaderUITests/AisleTests.swift": "729b4d9a0179687863f1828dd4f320e9c6d20128",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+    "DuoReaderUITests/DuoPoseTests.swift": "9c3760974f517565e0ad9d2186bcd10c1d27787a",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4"
+  },
+  "native": {
+    "xcode": "27.3/27C47",
+    "device": "iPhone19,4",
+    "runtime": "27.3",
+    "flags": [
+      "HAS_XCUI_HINGE",
+      "SHELF76"
+    ],
+    "source": "native XCUIDevice orientation",
+    "closed": [
+      "portrait",
+      "faceUp",
+      "faceDown",
+      "portrait"
+    ],
+    "upsideDown": "system only, current App interface excludes",
+    "half": "require earlier same-device actual 90 admission; physical face unproven",
+    "literal_reverse": "NOT_SUPPORTED_HARDWARE",
+    "actual": "HOLD"
+  },
+  "edits": []
+}
