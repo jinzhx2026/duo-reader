@@ -1,0 +1,129 @@
+{
+  "base_commit": "36a49a9d019e4163fccb5e8a870a1e3aca596658",
+  "scope": "DORMANT_TYPED_EXPLICIT_ENTRY_AND_SAVED_JUMP_DISPATCH_ONLY",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_SOURCE_ADMISSION_PINS.review.json": "14503497a9d43b97ff4b762279a16d12c8098286",
+    "ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md": "6338a81fa59ea348b2b4d61604ebf400c8c83e02",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_SOURCE_ADMISSION.review.json": "2a1441ca0b9b0ed64f16a54d83a1deabdf78d915",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift": "9595a04def11adefe8654abbeea4209af8767c34",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_RESERVATION.review.json": "89a79b91d4dd6e382fe138c46d94040dc23a24bc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewReservationFixtures.swift": "ffa782250305e93e47d75693534747762db62bcc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewInsertionFixtures.swift": "277ea6979d933a3d91b1535488fc23a8a2ae071c",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/e02-bundled-root-fixture-authority-draft/SOURCE_PINS.review.json": "7b1ae1fbec52090c7a05419db5dc895b89cbdc60",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthority.swift": "93ca24118d69691bdca86f910e73ade0df542c31",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthorityChecks.swift": "1a467151c892994a8618a1401db1aec1d35d4c89",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT.review.json": "6b2fd9cc269b491deb296b4252d67095405aab66",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessReceiptChecks.swift": "8a1d4f58f7f4b543d99ee9180c422e551a53adb8",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT_DIAGNOSTIC.review.json": "061c80e3158651481ed40402007d7bf74f67a1cd",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessDiagnosticChecks.swift": "0f87e2268744452e1ef84a78701adf83e3510633",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "ci/e02-combined-continuous-lexical-draft/recipe.json": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "ci/e02-combined-continuous-lexical-draft/README.md": "1b2ac646e6b574238e2d84e6e026f2bf7ae40481",
+    "ci/e02-bundled-file-process-receipt-draft/ROOT_ADAPTER_BOUNDARY.review.md": "4aef598fd4d7458ead6d055b5c052446b5cf8db6",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648",
+    "ci/e02-bundled-root-command-dispatcher-draft/SOURCE_PINS.review.json": "4e9fe31e29e5ec77d52abc8192e34075bb538bc3",
+    "ci/e02-explicit-continuous-entry-lexical-draft/recipe.json": "4fda8e546173b5aa30e6215d9fc148e0c3a97916",
+    "ci/continuous-pin-lexical-array-draft/ContinuousPinLexicalFixtures.swift": "86bcc49d088f20bf8d069ceb512a6aa2ac48104c",
+    "ci/continuous-saved-pin-jump-lexical-draft/recipe.json": "30e8188d90de8377f2cbc843fb198a065cd6a9bf",
+    "ci/continuous-saved-pin-jump-lexical-draft/SavedPinJumpLexicalFixtures.swift": "08ae11d7d4df2e453304947d7324c0d1185c56b6",
+    "ci/e02-combined-continuous-saved-jump-draft/recipe.json": "480d362aec3374679833929c6408f3bfb5897e7f",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootDispatcherFixture.swift": "a5c2d5ceaa596623f297f674517a0f3c0021c9d7",
+    "ci/e02-explicit-continuous-entry-lexical-draft/ExplicitContinuousEntryLexicalFixture.swift": "010729236f60b539c4259769470a228c4ecfe41e",
+    "ci/e02-combined-continuous-saved-jump-draft/CombinedContinuousSavedJumpLexicalFixture.swift": "8d5d79c8457e449bfeeefb4ef10a66e2c25e7c2a"
+  },
+  "prior_dispatcher": {
+    "manifest": "ci/e02-bundled-root-command-dispatcher-draft/SOURCE_PINS.review.json",
+    "sha": "4e9fe31e29e5ec77d52abc8192e34075bb538bc3",
+    "source": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "fixture": "a5c2d5ceaa596623f297f674517a0f3c0021c9d7"
+  },
+  "strict_composition": {
+    "common": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "first": {
+      "recipe": "ci/continuous-saved-pin-jump-lexical-draft/recipe.json",
+      "composed_output": "17442ecd3f5ab665c2a35af1f66bacec7cbecc2f"
+    },
+    "second": {
+      "recipe": "ci/e02-explicit-continuous-entry-lexical-draft/recipe.json",
+      "composed_output": "0d34f9523a7cbedf97b4a9ea76cda35c439e5465"
+    },
+    "alternate": {
+      "first": "ci/e02-explicit-continuous-entry-lexical-draft/recipe.json",
+      "intermediate": "a23d1d9ece79ae98e164d3996e718a7902eebdf0",
+      "second": "ci/continuous-saved-pin-jump-lexical-draft/recipe.json",
+      "output": "0543feeccf409604c761e89c21d8a48e681df0a3"
+    },
+    "limitation": "Two exact insertion blocks at common anchor; both forward/inverse exact, declaration order only."
+  },
+  "dispatcher_edit": {
+    "path": "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift",
+    "input_sha": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "output_sha": "07ad5ad74971bc7197b2a5ed23e6e356c23818bb",
+    "edits": [
+      {
+        "before": "        case deletePin(expectedOffset: Int, mark: PassageLocation)\n",
+        "after": "        case deletePin(expectedOffset: Int, mark: PassageLocation)\n        // Captured raw is an expectation only, never proposed writer bytes.\n        case explicitEntry(openingRaw: Data, expectedPage: Int, initialPoints: Int?)\n        case savedPinJump(openingRaw: Data, expectedPage: Int, expectedMode: Bool,\n                          selected: PassageLocation, targetPage: Int, targetOffset: Int)\n"
+      },
+      {
+        "before": "            case .deletePin(let expected, let mark):\n",
+        "after": "            case .explicitEntry(let opening, let expectedPage, let initialPoints):\n                guard opening == raw, record.page == expectedPage else { return .rejected }\n                switch try S.proposeExplicitContinuousEntry(openingRaw: opening, currentRaw: raw,\n                    key: key, pages: pages, initialPoints: initialPoints) {\n                case .unchanged: return .unchanged\n                case .replacement(let value): return try normalize(value, raw: raw, count: count)\n                }\n            case .savedPinJump(let opening, let expectedPage, let expectedMode,\n                               let selected, let targetPage, let targetOffset):\n                guard opening == raw, record.page == expectedPage, record.continuous == expectedMode,\n                      selected.offset == targetOffset,\n                      ContinuousText(pages).sourcePage(at: targetOffset) == targetPage else { return .rejected }\n                switch try S.proposeSavedPinJump(in: raw, key: key, pages: pages, selected: selected) {\n                case .unchanged: return .unchanged\n                case .replacement(let value): return try normalize(value, raw: raw, count: count)\n                }\n            case .deletePin(let expected, let mark):\n"
+      }
+    ]
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "0d34f9523a7cbedf97b4a9ea76cda35c439e5465",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibrarySourceAdmission": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+    "BundledLibraryNoteReservationV2": "ce70bb15f364f864d41ac78114bbdc1695b8614a",
+    "BundledRootCommandDispatcher": "07ad5ad74971bc7197b2a5ed23e6e356c23818bb"
+  },
+  "fixture": {
+    "path": "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/BundledRootDispatcherEntrySavedJumpFixture.swift",
+    "sha": "c5406e503bcc0e3f50fa057e9bee2b5a11954fd0",
+    "expectedMarker": "E02_BUNDLED_ROOT_DISPATCHER_ENTRY_SAVED_JUMP_ONLY_OK",
+    "donor_path": "ci/e02-bundled-root-command-dispatcher-draft/BundledRootDispatcherFixture.swift",
+    "donor_sha": "a5c2d5ceaa596623f297f674517a0f3c0021c9d7",
+    "one_edit": {
+      "before": "        print(\"E02_BUNDLED_ROOT_COMMAND_DISPATCHER_PROPOSAL_ONLY_OK\")",
+      "after": "        // Additional explicit entry + stored pin jump dispatch sequence,\n        // retaining the exact earlier library reservation and denial cases.\n        let nextPin = String(data:try encoder.encode(next),encoding:.utf8)!\n        let entryRaw = Data((#\"  { \"page\":0,\"bookmarks\":[2,0],\"visited\":[0],\"savedPassages\":[ \"# + pin +\n            \",\" + nextPin + #\" ],\"annotations\":{\"0\":{\"text\":\"旧\",\"important\":true,\"quote\":\"信封上是她自己的字。\"}} }  \"#).utf8)\n        var explicit = entryRaw\n        func dispatch(_ intent: D.Intent) -> D.Proposal {\n            D.propose(currentRaw: explicit, key:key, intent:intent)\n        }\n        func accept(_ intent: D.Intent) {\n            guard case .proposed(let bytes) = dispatch(intent), bytes != explicit else { preconditionFailure(\"expected entry/jump proposal\") }\n            explicit = bytes\n        }\n        let staleEntry = D.Intent.explicitEntry(openingRaw:entryRaw,expectedPage:1,initialPoints:22)\n        precondition(dispatch(staleEntry) == .rejected && explicit == entryRaw)\n        let entry = D.Intent.explicitEntry(openingRaw:entryRaw,expectedPage:0,initialPoints:22)\n        accept(entry)\n        precondition(dispatch(entry) == .rejected) // old opening no longer current\n        let active = try S.readingRecord(from:explicit)\n        precondition(active.page == 0 && active.continuous == true && active.flowPoints == 22)\n        precondition(try! JSONDecoder().decode(PassageLocation.self,from:active.flowPosition!).offset == body.starts[0])\n        let opening = explicit\n        precondition(dispatch(.savedPinJump(openingRaw:entryRaw,expectedPage:0,expectedMode:true,selected:next,targetPage:1,targetOffset:b)) == .rejected)\n        precondition(dispatch(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:false,selected:next,targetPage:1,targetOffset:b)) == .rejected)\n        precondition(dispatch(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:true,selected:next,targetPage:0,targetOffset:b)) == .rejected)\n        precondition(dispatch(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:true,selected:next,targetPage:1,targetOffset:b+1)) == .rejected)\n        let notSaved = body.mark(at:b+1,edition:key)!\n        precondition(dispatch(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:true,selected:notSaved,targetPage:1,targetOffset:b+1)) == .rejected)\n        accept(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:true,selected:next,targetPage:1,targetOffset:b))\n        precondition(dispatch(.savedPinJump(openingRaw:opening,expectedPage:0,expectedMode:true,selected:next,targetPage:1,targetOffset:b)) == .rejected)\n        let afterJump = explicit\n        precondition(dispatch(.savedPinJump(openingRaw:afterJump,expectedPage:1,expectedMode:true,selected:next,targetPage:1,targetOffset:b)) == .unchanged)\n        accept(.exitFlow(expectedOffset:b,absentMode:false))\n        let fixedForJump = explicit\n        accept(.savedPinJump(openingRaw:fixedForJump,expectedPage:1,expectedMode:false,selected:old,targetPage:0,targetOffset:a))\n        let final = try S.readingRecord(from:explicit)\n        precondition(final.page == 0 && final.continuous == true && final.flowPoints == 22 &&\n                     final.bookmarks == [0,2] && final.seen == [0] &&\n                     final.notes[0]?.text == \"旧\" && final.notes[0]?.quote == \"信封上是她自己的字。\")\n        precondition(final.passageBookmarks.count == 2 && final.passageBookmarks[0].sameStoredPin(old) &&\n                     final.passageBookmarks[1].sameStoredPin(next))\n        precondition((try! JSONDecoder().decode(PassageLocation.self,from:final.flowPosition!)).sameStoredPin(old))\n        let explicitText = String(decoding:explicit,as:UTF8.self)\n        precondition(explicitText.range(of:pin,options:.literal) != nil && explicitText.range(of:nextPin,options:.literal) != nil)\n        precondition(dispatch(.unsupported(.fixedBookmark)) == .unsupported(.fixedBookmark))\n        print(\"E02_BUNDLED_ROOT_DISPATCHER_ENTRY_SAVED_JUMP_ONLY_OK\")"
+    }
+  },
+  "actual": "Both strict orders, two dispatcher edits and one fixture edit exact forward/inverse, independent Git blob SHA. Not compiled/executed.",
+  "limitations": "Pure proposal, expected raw comparison not CAS/ABA, no actual root/renderer/action auth, file/store/ACK or native. Reader note route separately pending; explicit unsupported sentinels remain no fallback."
+}
