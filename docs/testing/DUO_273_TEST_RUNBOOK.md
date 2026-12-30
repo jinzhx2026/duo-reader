@@ -1,5 +1,13 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 01:00（UTC+8）· D04 持久收据公开 Ubuntu 独立复跑通过，尾部仍必须 HOLD
+
+- **D04 实际 PASS**：[52797430094/job163426059365](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094/job/163426059365)，01:00:22.5789 terminal，product `c54406d9` / CI `79946d9b`。PIN18、inverse17、IMAGE linux/amd64；V1 14 项 SHA95a31fba…、旧真实同字节 receipt 新 inode 反例仍为 V1_RELEASED_OBSERVED（SHA6010195b…）、V2 17 项 SHA9eeb6acf…，实际 distinct PID、legacy sentinel 不变。PRIOR_BEFORE_APPEND HOLD_INCOMPLETE，RECEIPT_INODE HOLD_CHAIN，TAIL_INODE 和 NORMAL 均 HOLD_TAIL_UNANCHORED；COMPLETE PASS V1=14 WITNESS=1 V2=17 TAIL=HOLD_UNANCHORED PRODUCTION=NOT_TESTED，rc0、stderr 空。
+- 该结果是公开 Ubuntu 中独立私有合成夹具的真实复跑，保留下方00:55本地证据及 V1 原反例；V2 不证明实际外部 authority、Apple、生产持久化/断电耐久、跨进程 CAS 或所有权，完整尾部仍不可自动恢复。
+- HTML/HTM 源及位置候选准备中，未实际执行，不称通过。Bitrise 独立实验专项用户批准仍待确认；标准 GitHub formal GROUP_WRITE_HOLD 保留，同 image 下一次02:45复查。无新合格原生宿主、不收费、不放宽保护门槛。
+
+仅四文档更新，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 00:57（UTC+8）· Markdown 独立真实执行通过；持久收据尾部仍严格 HOLD
 
 - **Markdown 实际 PASS**：[52796908977/job163424246234](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977/job/163424246234) 00:57:46.066 terminal SUCCESS，三步骤 success，product `7552ad7f` / CI `881f71b4`。PIN9、5 units/17 files/11 samples，Swift 6.4.3 Linux，SHA BEFORE17/AFTER17、COMPILE、FIXTURE40，scope `ACTUAL_SYNTHETIC_MARKDOWN_ENDPOINT_POSITION_ONLY`。真实 synthetic 原件/stage、Unicode 边界、position/representation、stale A→B→A、错误 suffix/root、symlink 与损坏 stage 隔离；混合 TXT+MD 的旧 source 顺序仅静态审查，不能证明 batch 原子性。真实 Files/App/catalog/native/可见原版渲染未验。
