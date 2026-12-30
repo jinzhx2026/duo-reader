@@ -1,0 +1,81 @@
+{
+  "base_commit": "e3ee4a7693173d7ace48175b634ef97807441b89",
+  "scope": "DORMANT_COMBINED_PURE_ROOT_DISPATCHER_FIXED_READER_NOTE_ENTRY_SAVED_JUMP_ONLY",
+  "source_pins": {
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "ci/e02-root-fixed-reader-note-dispatch-draft/recipe.json": "217ec1c95a664f170f909c98a544e7a51d4380e8",
+    "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/recipe.json": "796a861babc08ed0adcb3debeae315078ba55a48",
+    "ci/e02-root-fixed-reader-note-dispatch-draft/BundledRootReaderNoteDispatcherFixture.swift": "f896750708b1767e451c98b9a562d782a3665cd2",
+    "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/BundledRootDispatcherEntrySavedJumpFixture.swift": "c5406e503bcc0e3f50fa057e9bee2b5a11954fd0",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "dispatcher": {
+    "path": "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift",
+    "stock": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "stages": [
+      {
+        "recipe": "ci/e02-root-fixed-reader-note-dispatch-draft/recipe.json",
+        "selector": "edit",
+        "isolated_output": "e9f6d47e1942b3ea60deff8c405e9f70f645e783"
+      },
+      {
+        "recipe": "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/recipe.json",
+        "selector": "dispatcher_edit",
+        "isolated_output": "07ad5ad74971bc7197b2a5ed23e6e356c23818bb"
+      }
+    ],
+    "both_orders_exact": true,
+    "output_sha": "69b67457f171c1a15097d5837902f2d155a9dbdd",
+    "controls": "5 + 2 unique edit anchors, exact forward and reverse in both orders"
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "0d34f9523a7cbedf97b4a9ea76cda35c439e5465",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibrarySourceAdmission": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+    "BundledLibraryNoteReservationV2": "ce70bb15f364f864d41ac78114bbdc1695b8614a",
+    "BundledRootCommandDispatcher": "69b67457f171c1a15097d5837902f2d155a9dbdd",
+    "BundledReaderNoteReservation": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "strict_selection": "Use exact existing entry/saved-jump recipe selected chain 0d34f9523a7cbedf97b4a9ea76cda35c439e5465; no change to prior fixed-note methods. Both earlier workflows remain independent actual results.",
+  "fixture": {
+    "path": "ci/e02-combined-root-dispatcher-fixed-note-entry-jump-draft/CombinedRootDispatcherFixtures.swift",
+    "sha": "82b4b592dba485bb0957fa6e416b54fc5a6c7896",
+    "expectedMarker": "E02_COMBINED_ROOT_DISPATCHER_FIXED_NOTE_ENTRY_JUMP_FIXTURE_OK",
+    "first": {
+      "path": "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/BundledRootDispatcherEntrySavedJumpFixture.swift",
+      "sha": "c5406e503bcc0e3f50fa057e9bee2b5a11954fd0",
+      "edits": [
+        {
+          "before": "        print(\"E02_BUNDLED_ROOT_DISPATCHER_ENTRY_SAVED_JUMP_ONLY_OK\")",
+          "after": "        try BundledRootReaderNoteDispatcherFixture.run()\n        print(\"E02_COMBINED_ROOT_DISPATCHER_FIXED_NOTE_ENTRY_JUMP_FIXTURE_OK\")"
+        }
+      ],
+      "output_sha": "bc97b5c925e56e0f22ceaba4744d356de4599b32"
+    },
+    "second": {
+      "path": "ci/e02-root-fixed-reader-note-dispatch-draft/BundledRootReaderNoteDispatcherFixture.swift",
+      "sha": "f896750708b1767e451c98b9a562d782a3665cd2",
+      "edits": [
+        {
+          "before": "@main struct BundledRootReaderNoteDispatcherFixture {",
+          "after": "struct BundledRootReaderNoteDispatcherFixture {"
+        },
+        {
+          "before": "    @MainActor static func main() throws {",
+          "after": "    @MainActor static func run() throws {"
+        },
+        {
+          "before": "        print(\"E02_ROOT_FIXED_READER_NOTE_DISPATCH_PROPOSAL_ONLY_OK\")",
+          "after": "        // Original reader-note checks completed; combined main emits the terminal marker."
+        }
+      ],
+      "output_sha": "51e70f527c738d50db5ee0e0d907e3fb74f94cbd"
+    },
+    "join": "first + LF + second (original first ends in LF); both original bodies replay, distinct independent fixture states, one @main"
+  },
+  "limitations": "Only static composition and exact inverse. New fixture uncompiled/unexecuted. Independent fixture states demonstrate neither cross-action same-current-raw conflict nor actual root action issuance, renderer, shared owner, store, persistence/ABA or App/native. Prior actor-scoped checks retained. Existing explicit unsupported placeholders remain separate, no fallback."
+}
