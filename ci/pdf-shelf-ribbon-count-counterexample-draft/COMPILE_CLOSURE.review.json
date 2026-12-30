@@ -1,0 +1,27 @@
+{
+  "scope": "SOURCE_ONLY_DORMANT_COMPILE_CLOSURE_REVIEW; no execution or workflow change",
+  "historical": {
+    "run": 52735478984,
+    "job": 163215374817,
+    "conclusion": "failure",
+    "recipe": "a789f30fbcb276cf124e293ef5e85522f9273f6b",
+    "fixture": "617f793d48d32fa67954d3772098bf4264da551d",
+    "actualSourceUnits": 2,
+    "compileUnits": 3
+  },
+  "finding": "ReadingWindow.swift lines 133–134 references TurnPickup; its only definition is ReaderLayout.swift line 172. ReaderLayout is self-contained Foundation/conditional CoreGraphics. Stock test compile closure omits it; actual compiler stderr not inspected, cannot equate source finding with measured error.",
+  "candidate": {
+    "pins": {
+      "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+      "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+      "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+      "ci/pdf-shelf-ribbon-count-counterexample-draft/PDFShelfRibbonCountFixture.swift": "617f793d48d32fa67954d3772098bf4264da551d"
+    },
+    "actualSourceUnits": 3,
+    "compileUnits": 4,
+    "fixtureMarker": "PDF_SHELF_RIBBON_STOCK_TEASER_COUNT_COUNTEREXAMPLE_ONLY_OK",
+    "fixtureAndSourceUnchanged": true,
+    "execution": "not run"
+  },
+  "limits": "Counterexample only, not source or ribbon fix, PDFKit, actual PDF count, user data, native, or physical motion. Preserve failed record."
+}
