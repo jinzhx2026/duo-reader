@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 14:47（UTC+8）· 原公开标准云 Mac 路线已实际续申请
+
+- 14:47 实际按时提交独立公有 CI `d68c4a329893c8451c4be0897c4052035e7e1272`，仅工作流 `.github/workflows/duo-public-xcode27-capacity-drift-1447.yml` blob c8d9e4234b9bb711395de8a66a5ddde56b2d2eae；[52697482770/job163088655275](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52697482770/job/163088655275) 14:47:19排队，无 runner、无步骤，尚未分配也未终止。原路线未放弃。标准免费 `xcode-27` 仅两顶层物理目录元数据；不检出产品、不执行或深查 Xcode/SDK，遇 group-write 等即 HOLD。官方镜像清单仍 584edcb1，不能预称27.3不可用；14:52复查实际 job，终止前不重复，零分配取消按具体范围及时补，获机后区分真正阶段。研发与五个已验独立模块仍单独处理。
+
 ## 2026-12-30 14:44（UTC+8）· 五个实际 Swift 专项，DOCX 深入完整 Word 核心，新增笔记精确字节提议
 
 - 当前正式 App 仍 1cede001；本轮 product cced1c9c4f49d03d02eed122964544a70c40f998 新增休眠规则/模型/会话文件。独立免费 CI c8704dae4d5f787fffe64bc012c52b4382796aeb sole `.github/workflows/duo-isolated-reservation-docx-return.yml` blob 53b11fd7c3099f018d760342eb71f3a0ebd31a89，实际 [52696103903](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52696103903) 三 jobs 同时获机14:37:19，均 Swift6.4.3 x86_64 Linux 真实编译/fixture PASS。
