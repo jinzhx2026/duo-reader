@@ -1,5 +1,13 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-30 09:20（UTC+8）· 独立 Build Hub 真实 M6 获机
+
+- Bitrise 免费个人账号已激活，实际 Hobby CI 0/6 次免卡构建、按量付费关闭；旧添加向导固定先启动默认构建，未点击 Finish。另经授权开通独立 [Build Hub 14 天免卡试用](https://bitrise.io/blog/post/m6-runners-github-actions-build-hub)，平台显示至 2027-01-12、36 M6 vCPU 和 6 台 M6 Large 上限；实际只配置单台独立 CI 机器池，不开缓存、无常驻机器、无付费升级。
+- 安装的 GitHub App 经明确批准，仅关联公开独立 CI `jinzhx2026/duo-cloud-ci`，元数据只读、Actions 和 Administration 读写；不将产品仓库或全仓接入。实际核对全部 28 个现有 Workflow 均为固定分支推送且使用公开 GitHub 标准标签，未含 PR / self-hosted 通配；无额外协作者；已在独立 CI 的 GitHub 设置确认所有外部 Fork PR 运行必须先批准，默认工作流令牌只读且不允许自动批准 PR。不得放行陌生 Fork；云机预检不传密钥，也不拉产品代码。
+- [真实稳定镜像作业 52653155916](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52653155916/job/162943074781)，独立 CI `6456e7c80136daa1fc2ca5a9079e401065da55f5`，attempt 1/job 162943074781，09:17:17 获得 ARM64 Darwin M6 Large，09:17:19 完成。实际同机根目录观察通过、`/Applications` 为组可写（GROUP_WRITE_HOLD）；未遍历其后目录、执行 Xcode、启动 App 或模拟器。真实获机不等于原生准入，不能把绿色作业当功能通过。
+- 09:19 将已结束且零占用的同一单机池改为官方较新 [Xcode 27.3 Edge](https://bitrise.io/stacks/stack_reports/osx-xcode-27.3.x-edge) 镜像。文档 macOS 27.3/26C62、Xcode 27.3/27C47，不是实测。另立仅元数据只读作业 [52653487762](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52653487762/job/162944193827)，独立 CI `17cebce0739d1c4798c3354baa779f91ca5eb503`，job 162944193827。09:20 GitHub 仍排队、未分配 Runner ID；Bitrise 页面有一台 Warmup/Pending、M6 占用 6/36，不算测试执行，待实际日志。只申请此一台，禁止重复排队或降低路径保护门槛。
+- 当前正式 App 仍 `1cede001`，09:00 独立简报已核对，无新增模拟器原片。最新源码草案 `2ac6dc36` 为样书笔记严格固定页记录及归属夹具，仍待独立编译/实际原生。第一台合格闭合 Duo 仍先完成第2页字号20→22与完整同句 `p0-font-cover` 原片，折展、冷启、纸张、听书和格式按独立模块验收。
+
 ## 2026-12-30 08:05（UTC+8）· 实际独立测试及原生接续
 
 - [独立 CI 52638333823](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52638333823/job/162893537654) attempt 1/job 162893537654，07:37 实际取得 Ubuntu 24.04，触发 CI `cf4fff73fc0e7b4747c025bac4b4eedf2afc1beb`，验证源码 `d6e885dfa7f154501ddc4c7901b51fdd0f3b4e00`。实际固定日志 07:37:33 核对三个公开输入并完成外屏 XCTest 结果合成反例 **20/20**；07:38:17 Swift 6.4.3 实际编译笔记快照比较并运行 **10/10**，作业成功。未编译 App、未启动 iOS。
