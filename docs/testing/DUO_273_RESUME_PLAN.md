@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 14:04（UTC+8）
+
+[既有笔记精确删除](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52688208155) 及 [EPUB 重复 manifest ID 旧缺陷与修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52688850093) 独立 Swift 实际通过；没有真正读写 owner/完整 ZIP 或原生 UI 证明。新笔记 [来源准入边界](../../ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md) 13 pins，旧 nil/nil editor 准入不证明新引用是独特原文，现有编辑/删除票据不授予创建；只在已有严格原始记录、独立真实 owner 和原文引用经验证时另设权威，四个抽象插入控制仅设计验证，无提前启用。EPUB [旧书/新增准入边界](../../ci/epub-opf-duplicate-manifest-draft/EXISTING_BOUNDARY.review.md)：全局拒绝可能使旧已收录文件无法打开、缓存仍暴露旧条目，不能改变旧索引/原件；混合 OPF 与外部命名空间同 ID 仍可覆盖。新增[显式严格模式候选](../../ci/epub-opf-explicit-identity-mode-draft/recipe.json)：默认保持旧行为、显式模式拒绝涉及 OPF ID 的混合歧义，3 新精确正逆，16 抽象控制，Swift 夹具未运行或启用；真正目录、权限与导入流程独立。跨书 [确认代次审查](../../ci/f04-alert-consent-generation-draft/PEER.review.md) 精确23编辑/13抽象控制，无新增确定缺陷，不能将系统清空弹窗 binding 当作取消实证。无新合格原生 Mac，正式 App 不改，归档二阶段保持暂停。
+
 ## 更新 · 2026-12-30 13:33（UTC+8）
 
 [已有笔记文字/星标精确原始字节](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52684197021) 实际 Swift 通过。新增[显式删除最窄词法候选](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json)，仅删除现有目标成员和必要的一个逗号，最后一条删除时移除整个可空 annotations 根成员以保持 typed nil；11 prior + 2 新修改精确重建、6 抽象字节和语义控制，未编译或实际保存。独立[三项作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52686973325) 中 EPUB 原始 XML 条目/分类动画策略两项实测成功，外观专项失败；后续[修正外观并新增首次提示](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52687296885) 两项均成功。仅把 A06 成功标记整个字符串加引号，保持精确比较和内容源不变；[源码复核](../../ci/a06-typed-appearance-current-draft/FAILURE_STATIC.review.md) 对照两次公开工作流，除触发身份外 A06 唯一修改为引号。EPUB [XML 边界审阅](../../ci/epub-chapter-provenance-v2-draft/STOCK_XML_BOUNDARY.review.md) 覆盖 exact entry 元数据/顺序/UTF-8 文本块，不代表 Swift ZIPFoundation、真实导入或位置；CDATA 未被当前 fixture 覆盖，旧索引版本不可直接修改。首提示纯策略及隔离 Linux prefs 不代表 App 首次展示。无新增原生 Duo 验收、正式 App 不改，归档二阶段暂停。

@@ -1,0 +1,32 @@
+{
+  "base_commit": "2a1e76e67c8271536437e94138b91dcba777318a",
+  "scope": "DORMANT_EXPLICIT_OPF_IDENTITY_MODE_ONLY; default legacy unchanged; strict unbound",
+  "source_pins": {
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "ci/epub-opf-duplicate-manifest-draft/recipe.json": "86c76dfa60c10f613d34aacdd92cbc72dfa65caa",
+    "ci/epub-opf-duplicate-manifest-draft/OPFDuplicateManifestFixtures.swift": "0099400c9fc5957a800bff15421c167378c66a4f"
+  },
+  "path": "DuoReader/ImportedBook.swift",
+  "input_sha": "a1c92d4b075dc7b58221dcfe29f1dc013ccdeeba",
+  "output_sha": "4575c9db73212d0e1803123df1840e5ecf9b95f5",
+  "edits": [
+    {
+      "before": "    private var seenOPFItemIDs = Set<String>()\n    private var manifestIdentityConflict = false\n",
+      "after": "    private let strictManifestIdentity: Bool\n    private var seenItemIDs = Set<String>()\n    private var seenOPFItemIDs = Set<String>()\n    private var manifestIdentityConflict = false\n"
+    },
+    {
+      "before": "    init(_ data: Data) throws {\n        super.init()\n        let parser = XMLParser(data: data)",
+      "after": "    init(_ data: Data, strictManifestIdentity: Bool = false) throws {\n        self.strictManifestIdentity = strictManifestIdentity\n        super.init()\n        let parser = XMLParser(data: data)"
+    },
+    {
+      "before": "                if namespaceURI == \"http://www.idpf.org/2007/opf\", !seenOPFItemIDs.insert(id).inserted {\n                    manifestIdentityConflict = true\n                    parser.abortParsing()\n                    return\n                }\n",
+      "after": "                if strictManifestIdentity {\n                    let opf = namespaceURI == \"http://www.idpf.org/2007/opf\"\n                    let seen = !seenItemIDs.insert(id).inserted\n                    if (opf && seen) || (!opf && seenOPFItemIDs.contains(id)) {\n                        manifestIdentityConflict = true\n                        parser.abortParsing()\n                        return\n                    }\n                    if opf { seenOPFItemIDs.insert(id) }\n                }\n"
+    }
+  ],
+  "fixture": {
+    "path": "ci/epub-opf-explicit-identity-mode-draft/OPFExplicitIdentityModeFixtures.swift",
+    "sha": "7645baab75dde4ed909bd338c08e4afc9bf23235",
+    "expectedMarker": "DUO_OPF_EXPLICIT_IDENTITY_MODE_SOURCE_FIXTURE_OK"
+  },
+  "limitations": "No production strict call, not package structure/ZIP/path/admission/owner/cache/legacy migration. Previous duplicate fixture prior globally-strict candidate remains historical; this candidate needs explicit true."
+}
