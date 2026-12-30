@@ -1,0 +1,70 @@
+{
+  "DuoReaderUITests/ShelfAtlasTests.swift": {
+    "baseBlob": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "output": "12c214546e4f9af8d4687b7a029c024cdc5c78d5",
+    "replacements": [
+      [
+        "    func testShelfRibbonCloseup() throws {",
+        "    #if P0_P2_FONT_COLD\n    func testShelfPage2FontColdReopen() throws {\n        try runOnClosedDuo(reopenOnly: true, coldStart: true, fontColdOnly: true)\n    }\n    #endif\n\n    func testShelfRibbonCloseup() throws {"
+      ],
+      [
+        "openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {\n        #if targetEnvironment(simulator)",
+        "openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false, fontColdOnly: Bool = false) throws {\n        #if targetEnvironment(simulator)"
+      ],
+      [
+        "openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack)",
+        "openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack, fontColdOnly: fontColdOnly)"
+      ],
+      [
+        "paperStack: Bool = false) throws {\n        // Runner sandbox only.",
+        "paperStack: Bool = false, fontColdOnly: Bool = false) throws {\n        // Runner sandbox only."
+      ],
+      [
+        "            if openingOnly && name != \"02-book\" { return }",
+        "            if fontColdOnly && name != \"p0-font-cold\" { return }\n            if openingOnly && name != \"02-book\" { return }"
+      ],
+      [
+        "            guard recordTurnOnly || (innerAtlas && name == \"12-atlas-inner\")",
+        "            guard (fontColdOnly && name == \"p0-font-cold\") || recordTurnOnly || (innerAtlas && name == \"12-atlas-inner\")"
+      ],
+      [
+        "        app.launchArguments.append(\"-shelfAudit\")\n        if openingOnly { app.launchArguments.append(\"-openingTimelineAudit\") }\n        if !openingOnly { app.launchArguments.append(\"-turnAudit\") }",
+        "        if !fontColdOnly {\n            app.launchArguments.append(\"-shelfAudit\")\n            if openingOnly { app.launchArguments.append(\"-openingTimelineAudit\") }\n            if !openingOnly { app.launchArguments.append(\"-turnAudit\") }\n        } else {\n            XCTAssertTrue(app.launchArguments.isEmpty, \"P0 normal uninstrumented launch\")\n        }"
+      ],
+      [
+        "        if reopenOnly {\n            let pageBefore = second.label",
+        "        func verifyColdFontPage(_ stage: String) throws {\n            verifyText(stage)\n            XCTAssertEqual(app.staticTexts.matching(identifier: \"ink-1-0\").count, 1)\n            XCTAssertEqual(controls.value as? String, \"第 2 页\")\n            XCTAssertEqual(app.state, .runningForeground)\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n            #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)\n            XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)\n            #else\n            XCTFail(\"Requires real native Duo hinge\")\n            #endif\n        }\n\n        if reopenOnly {\n            if fontColdOnly {\n                try verifyColdFontPage(\"字号调整前\")\n                try signal(\"p0-font-cold\", \"start\")\n                tool(\"reading-appearance\")\n                let font = app.buttons[\"desk-font\"]\n                XCTAssertTrue(font.waitForExistence(timeout: 15))\n                XCTAssertEqual(font.value as? String, \"20\")\n                tap(\"desk-font\")\n                let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: \"value == %@\", \"22\"), object: font)\n                XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed)\n                tap(\"appearance-done\")\n                XCTAssertTrue(app.buttons[\"appearance-done\"].waitForNonExistence(timeout: 15))\n                try verifyColdFontPage(\"字号调整后\")\n                print(\"P0_COLD_BEFORE_RETURN\", Date().timeIntervalSince1970)\n            }\n            let pageBefore = second.label"
+      ],
+      [
+        "                print(\"COLD stopped\", Date().timeIntervalSince1970)\n                app.launch()",
+        "                print(\"COLD stopped\", Date().timeIntervalSince1970)\n                if fontColdOnly {\n                    XCTAssertTrue(app.launchArguments.isEmpty, \"P0 cold launch without flags\")\n                    print(\"P0_COLD_INDEPENDENT_PID_INSTALL_RECORD_PENDING\")\n                }\n                app.launch()"
+      ],
+      [
+        "            print(\"REOPEN_AFTER\", second.label, ink.label)\n            try signal(\"06-reopen\", \"end\")",
+        "            print(\"REOPEN_AFTER\", second.label, ink.label)\n            if fontColdOnly {\n                // Compare the first visible page BEFORE touching settings or any page control.\n                try verifyColdFontPage(\"冷重开首屏\")\n                print(\"P0_COLD_FIRST_PAGE\", Date().timeIntervalSince1970)\n                tool(\"reading-appearance\")\n                let font = app.buttons[\"desk-font\"]\n                XCTAssertTrue(font.waitForExistence(timeout: 15))\n                XCTAssertEqual(font.value as? String, \"22\", \"冷启动字号没有保存\")\n                // No font tap or page correction.\n                tap(\"appearance-done\")\n                XCTAssertTrue(app.buttons[\"appearance-done\"].waitForNonExistence(timeout: 15))\n                try verifyColdFontPage(\"冷重开字号确认后\")\n                print(\"P0_COLD_AFTER_FONT\", Date().timeIntervalSince1970)\n                try signal(\"p0-font-cold\", \"end\")\n            }\n            try signal(\"06-reopen\", \"end\")"
+      ]
+    ]
+  },
+  "ci/record_shelf76.py": {
+    "baseBlob": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "output": "475b94c687fe7401c7edb649859e248125bbd372",
+    "replacements": [
+      [
+        "    if only == [prefix + \"testShelfNaturalOpen\"]:\n        return (\"02-book\",)",
+        "    if only == [prefix + \"testShelfPage2FontColdReopen\"]:\n        return (\"p0-font-cold\",)\n    if only == [prefix + \"testShelfNaturalOpen\"]:\n        return (\"02-book\",)"
+      ],
+      [
+        "    if inner_open:\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):",
+        "    if inner_open or names == (\"p0-font-cold\",):\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):"
+      ],
+      [
+        "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):",
+        "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",), (\"p0-font-cold\",)):"
+      ],
+      [
+        "        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"",
+        "        evidence = (\"font-cold-device.json\" if names == (\"p0-font-cold\",) else\n                    \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")"
+      ]
+    ]
+  }
+}
