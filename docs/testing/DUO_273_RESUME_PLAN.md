@@ -1,5 +1,10 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 04:07（UTC+8）· 独立云机资料与 Atlas 范围边界复核
+
+- **GitLab**：[ARM64 官方 12-30 镜像清单](https://gitlab-org.gitlab.io/ci-cd/shared-runners/images/macos-image-inventory/macos-27-xcode-27/) 列 macOS 27.2/26B123、Xcode 27.0/27.2（27.2 为27B52），无27.3；特殊 iOS27.2.iPhone19.4 仅列出，未实际 boot。[官方 hosted macOS 规则](https://docs.gitlab.com/ci/runners/hosted_runners/macos/) 为 Premium/Ultimate 或已批准 OSS，headless runner 不提供 testmanagerd/UI 交互，不能据此宣称真实 Duo 原片。[OSS 申请](https://about.gitlab.com/solutions/open-source/join/) 需批准的非个人 group namespace、公开且 OSI 许可、非主要盈利目的；项目拟最终转私有，不能假定合资格。未注册、未外联、未新投递/付费；仅资料，原标准04:49有界复查与正式保护门槛不变。
+- **Atlas**：精确 peer `9649ae84` 的两静态锚点，仅显示层候选；`CheckedBook` 先核当前完整 OwnedVolume membership，失效/归档仍走原 unavailable，再按精确 .pdf/.docx 文件名显示不支持（在 active 分支前，非活跃时亦可显示）。PDF/DOCX 在旧 source check 即拒绝、未物理打开，故已列但原件缺失/损坏的实际状态仍未知；提示不应冒称完整性通过或原件损坏。TXT/EPUB 无记录/未翻阅的空原段不证明原件已核验。现有 ContentUnavailableView 写法与 iOS18 部署仅静态可行，未 Apple 编译/原生验证。后续真实正常 Files 四格式同馆：PDF/DOCX 不支持、归档旧 membership unavailable、支持格式实际原件失败另验、同 edition/原段/页精确回读，AX/原始光学验证且不写阅读进度/原件/用户记录。F03 同类范围提示仍独立；本轮不新增测试、权限、费用或正式源码。
+
 ## 更新 · 2026-12-31 04:00（UTC+8）
 
 公开两仓均无新排队/运行或完成作业，标准免费Mac最新仍02:48真实获机但保护HOLD；无新合格Duo原生结果。不安排新测试、不付费、不改权限。
