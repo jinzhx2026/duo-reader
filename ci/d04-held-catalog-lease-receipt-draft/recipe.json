@@ -1,0 +1,77 @@
+{
+  "scope": "held actual CollectionStore synchronous catalog-only lease wrapper and production receipt namespace/activation contract; no manifest authority/actual storage/activation",
+  "catalog": {
+    "path": "DuoReader/CollectionStore.swift",
+    "before": "553f62b99b7fd78ee21f874be3638c959fa2ca65",
+    "after": "0bcce7985823122088bfc19eb3445ee800869711",
+    "edits": [
+      {
+        "before": "    private var active = Set<URL>()\n",
+        "after": "    private var active = Set<URL>()\n\n    // Held compile-review catalog-only synchronous reentry fence. This token\n    // is NOT an observed canonical manifest generation or storage ownership.\n    // Existing change's write/codec and imported record writers remain HOLD\n    // for production activation until the real root transaction is installed.\n    private struct HeldCatalogLease { let token: UUID }\n    private var heldCatalogLease: HeldCatalogLease?\n\n    private func withHeldCatalogLease<T>(_ body: (HeldCatalogLease) -> T) -> T? {\n        // Reentrant rejection must not itself publish @Published message.\n        guard case nil = heldCatalogLease else { return nil }\n        let lease = HeldCatalogLease(token: UUID())\n        heldCatalogLease = lease\n        defer { heldCatalogLease = nil }\n        return body(lease)\n    }\n\n    private func ownsHeldCatalogLease(_ lease: HeldCatalogLease) -> Bool {\n        heldCatalogLease?.token == lease.token\n    }\n"
+      },
+      {
+        "before": "    @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {\n        guard !locked else { message = \"书目暂时不可写\"; return false }",
+        "after": "    @discardableResult func change(_ edit: (inout CollectionIndex) -> Void) -> Bool {\n        withHeldCatalogLease { lease in changeUnderHeldCatalogLease(lease, edit) } ?? false\n    }\n\n    @discardableResult\n    private func changeUnderHeldCatalogLease(_ lease: HeldCatalogLease,\n                                            _ edit: (inout CollectionIndex) -> Void) -> Bool {\n        guard ownsHeldCatalogLease(lease) else { return false }\n        guard !locked else { message = \"书目暂时不可写\"; return false }"
+      },
+      {
+        "before": "    func archive(_ ids: Set<String>) -> Bool {\n        guard index.volumes.contains(where: { ids.contains($0.id) }),\n              change({ $0.archive(ids) }) else { return false }",
+        "after": "    func archive(_ ids: Set<String>) -> Bool {\n        withHeldCatalogLease { lease in archiveUnderHeldCatalogLease(lease, ids) } ?? false\n    }\n\n    private func archiveUnderHeldCatalogLease(_ lease: HeldCatalogLease,\n                                             _ ids: Set<String>) -> Bool {\n        guard ownsHeldCatalogLease(lease), index.volumes.contains(where: { ids.contains($0.id) }),\n              changeUnderHeldCatalogLease(lease, { $0.archive(ids) }) else { return false }"
+      },
+      {
+        "before": "    @discardableResult func recover(_ ids: Set<String>) -> Bool {\n        let entries = index.bin.filter { ids.contains($0.id) }",
+        "after": "    @discardableResult func recover(_ ids: Set<String>) -> Bool {\n        withHeldCatalogLease { lease in recoverUnderHeldCatalogLease(lease, ids) } ?? false\n    }\n\n    private func recoverUnderHeldCatalogLease(_ lease: HeldCatalogLease,\n                                             _ ids: Set<String>) -> Bool {\n        guard ownsHeldCatalogLease(lease) else { return false }\n        let entries = index.bin.filter { ids.contains($0.id) }"
+      },
+      {
+        "before": "        guard change({ $0.recover(ids) }) else { return false }",
+        "after": "        guard changeUnderHeldCatalogLease(lease, { $0.recover(ids) }) else { return false }"
+      },
+      {
+        "before": "    func purge(_ book: OwnedVolume) -> Bool {\n        guard !busy, index.bin.contains(where: { $0.book == book }),",
+        "after": "    func purge(_ book: OwnedVolume) -> Bool {\n        withHeldCatalogLease { lease in purgeUnderHeldCatalogLease(lease, book) } ?? false\n    }\n\n    private func purgeUnderHeldCatalogLease(_ lease: HeldCatalogLease,\n                                           _ book: OwnedVolume) -> Bool {\n        guard ownsHeldCatalogLease(lease), !busy, index.bin.contains(where: { $0.book == book }),"
+      },
+      {
+        "before": "        guard change({ $0.removed = prior.filter { $0.id != book.id } }) else { return false }",
+        "after": "        guard changeUnderHeldCatalogLease(lease, { $0.removed = prior.filter { $0.id != book.id } }) else { return false }"
+      },
+      {
+        "before": "            if change({ $0.removed = prior }) { message = \"未能删除本机文件，请重试。\" }",
+        "after": "            if changeUnderHeldCatalogLease(lease, { $0.removed = prior }) { message = \"未能删除本机文件，请重试。\" }"
+      }
+    ]
+  },
+  "prior_held_txt": {
+    "recipe": "844d8796b9576d74b47a948ad8061599999c6c69",
+    "after": "553f62b99b7fd78ee21f874be3638c959fa2ca65"
+  },
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "Config/Inbox.swift": "0e6f368320920423655ba791a42f6beeea5a2253",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/d04-held-txt-ingress-join-draft/recipe.json": "844d8796b9576d74b47a948ad8061599999c6c69",
+    "ci/d04-held-txt-ingress-join-draft/README.md": "03a49d114f897a9c8edfb21432fc65a86572f51f",
+    "ci/d04-held-local-app-ingress-draft/recipe.json": "95abdb349ed5e8dafe72379a12dbf5200c146e9e",
+    "ci/d04-held-local-app-ingress-draft/CATALOG_JOIN_AUTHORITY.review.md": "1a6d02eeee932e7993183d37f44b5e4ce036756f",
+    "ci/d04-bare-wire-foundation-draft/BareCollectionWireChecks.swift": "bab39f423900ba1f717f495b598f8b85bb829fe5",
+    "ci/d04-canonical-bare-index-preflight-draft/preflight.py": "14908803dcd581e4c9195894ac6f21c4dc0ddd12",
+    "ci/d04-stock-wire-fd-lifecycle-draft/lifecycle.py": "c4b247018d54657a5a0b46fb22e88b3a22eab5b0",
+    "ci/d04-bare-index-genesis-draft/genesis.py": "23d1ae86fcdc2f8e70acb4b19619cc344998b277",
+    "ci/d04-local-stage-release-draft/recipe.json": "80809b360f8f33cd3fb802b981e0907915df7f4c",
+    "ci/d04-local-stage-release-fault-draft/recipe.json": "5a092accefc94a42815ef6af2d8851bc0ab9655c",
+    "ci/e01-imported-shared-writer-fence-hold-review/IMPORTED_SHARED_WRITER_FENCE.review.md": "642c98cddcfbbbe829f4c6a356c2304a2ca32feb",
+    "ci/e02-darwin-private-publication-probe-draft/DuoDarwinPrivatePublicationProbe.swift": "abab3237f75bf626682b7298c0212d52681dc134",
+    "DuoReaderUITests/DrawerTests.swift": "739066e8a3a7b407e0413a6109191bc7447b6737",
+    "ci/d09/FilesRootTests.swift": "76403b1a24781013f8bdcc27588068e7d2f52e3c"
+  },
+  "actual_apple_typecheck": "NOT_RUN",
+  "actual_reentry_test": "NOT_RUN",
+  "actual_generation": false,
+  "actual_receipt": false,
+  "app_activation": false
+}
