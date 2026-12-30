@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 23:00（UTC+8）
+
+本轮5个公开作业元数据成功：[ODT预览](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770772628)、[固定页批注选字呈现](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770992015)、[书架分类前缀投影](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52771535747)、[基础目录生命周期](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52772275666)、[FB2预览](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52774670390)。当前正式交接仍22:25，本轮按公开元数据记录，详细验收待更新；非实际真实用户目录、Files或原生。两仓无在途，合格Mac与真Duo暂无新结果。
+
+三并行专项：[ODT行空白边界](../../ci/local-odt-row-whitespace-boundary-draft/ODTRowWhitespaceChecks.swift) 原字符等价谓词可能漏前导ASCII空格+组合符，独立纯String控制对照精确字节，未运行、不改解析；[FB2精确字节与容量](../../ci/local-fb2-exact-bounds-draft/FB2ExactBoundsChecks.swift) 5组纯内存XML，NFC/NFD与跨inline及一次entity解码、单行与总容量、深度/行数边界，未编译，不改先前夹具；[单字类别续架前缀](../../ci/shelf-category-one-grapheme-continuation-draft/ShelfCategoryOneGraphemeChecks.swift) 文/文·2（实际含空格）前缀差异导致现helper不都显示架号，三组现范围纯值夹具，未执行，无真实光学/目录结论。正式App不改，归档二阶段持续暂停。
+
+
 ## 更新 · 2026-12-30 22:30（UTC+8）
 
 本轮新增6个独立作业均成功：[导入位置词法意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52765445932) 和 [批注双向意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768247474) 保持其余字段的隔离值控制通过，不证明实际写入/并发；[DOCX同段恢复伴随记录](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52766110293) 公开交接25项隔离通过，非正式迁移/实际首行；[RTF有限子集](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52767450645) 50项独立通过；[旧版DOC必要结构](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768884844) 43项受控合成，正例仍HELD，非完整Word验证或入馆；[裸目录格式](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770240510) 公开作业元数据绿色，尚待详细交接，非正式用户馆藏。原生Mac无新合格结果。正式App未改，归档二阶段暂停。
