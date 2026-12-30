@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 11:10（UTC+8）· 独立复核与两项并行实际源/显示投影检查
+
+- 11:00 独立简报 run 6f21acf4（11:01:15–11:02:50）已对照 GitHub：新增 4 个实际 Linux 作业（52660501149 两个、52664287300、52665363759），正式 App 仍 `1cede001`；确认符号行过滤缺陷不是已证明回归。认同优先保留旧阅读位置/批注，原生外屏20→22同句仍 P0。11:07 实查 Bitrise 人工工单 Submitted，尚无人工技术答案；M6 0/36，官方 GitHub 镜像 `f4a4cde3` 不变，无另一个合格云 Mac 证据。不重复已实际发生的 GROUP_WRITE_HOLD。
+- 并行新检：[样书实际源身份作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52668601431/job/162994092408) job162994092408 runner1000001787，11:09:28–11:10:04；[可选只读显示投影作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52668601431/job/162994092122) job162994092122 runner1000001786，11:09:27–11:10:11。实际 CI `9af2cba4377c3f014c1ef538326b8c5e3b290014`，产品冻结 `85eb82ec43e1c0d37405b5dffafac255e24eb02b`，均 Ubuntu Swift6.4.3 x86_64；样书 PIN compile_units9/reconstructed2/provenance6，11:10:02 COMPILE/FIXTURE PASS scope SOURCE_PROJECTION_ONLY；预览 PIN compile_units2/provenance_recipes2，11:10:10 COMPILE/FIXTURE PASS scope PRESENTATION_PROJECTION_ONLY。非 App 编译、原件级解析或模拟器。
+- E02：API 040b8d87、夹具 b9c92bf3、pins14503497；使用实际 `LibraryTexts.harbor` 原文检验错误导航句、整书页面/词项顺序、书籍身份/标题及原始注释、重复/合并 Unicode 边界、严格 JSON 与 V2 纯预留组合，正向及拒绝通过。不得信任伪造但内部一致的 caller projection，仍需要真实 Library 归属、真源及可靠写入；未证明可点击真实标注、持久化。
+- 审核实际 `LibraryView.swift`73ee907b L546–550 / `ReaderScreen.swift`407216f2 L96/L398–401/L471–474 / `ContinuousReader.swift`aa16a281 L226/L370–371/L405 / `ReadingRecord.swift`fd912b6：Library 回调重新写整份记录；Reader 持有旧副本，在 onChange(initial:true) 与归架再次全量写，可覆盖较新的笔记甚至无意翻页。纯预留本身无法解决。下一步只允许真实同书生命周期互斥，或统一同 store/key/edition/generation 的同步 @MainActor 字段操作：固定页选页、访问增量、明确字体/模式、原页+flowPosition 耦合、每个书签显式增删、带核验源的指定笔记字段/删除，各自用最新严格记录保留未碰字段并读回；移除初始/关闭缓存整份保存须先覆盖全部实际调用点，阻止陈旧回调，不能宣称 UserDefaults 原子 CAS。未启用任何写入路线。
+- 格式：CURRENT_PAIRED_REBIND ec6600bd 精确组合61项、6084318f→fabe5730→c23249ce（paired snapshot factory/rows private）；投影 API7fc71243、夹具 e1aeb2ee，字节精确旧段落/标题/映射、重复同文不混索引、拒绝错误 digest/revision/开卷及进度代次。仅投影层实际通过，不能证明真实拥有者或冻结进度；不要以新显示索引读写旧记录，也不放宽 private 或伪造 owner UUID。下一步接入真实同 reader owner 的临时只读界面且抑制旧记录写/听书/采集/引用，关闭后无滚动原句一致；完全解析器 ZIPFoundation iOS/SwiftUI 编译仍需实际 Apple host。备选馆藏菜单独立预览需专用只读接口与真实来源验证，不能与已冻结组合混用。保持现有正式入口不变。
+
 ## 2026-12-30 10:49（UTC+8）· TXT/EPUB 成对可选行索引实际检查
 
 - [独立 CI 52665363759](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52665363759/job/162983524626) attempt1/job162983524626，Ubuntu runner1000001785，实际10:45:17–10:46:04。CI `baedaf133ccf8115caaa8e0219bb2ef58a6e873e`；10:45:20 PIN PASS inputs3 reconstructed2 edits8，10:46:01 Swift6.4.3 Linux x86_64，10:46:02 COMPILE/FIXTURE PASS **7/7** scope EXTRACTED_FOUNDATION_LOOP_ONLY。
