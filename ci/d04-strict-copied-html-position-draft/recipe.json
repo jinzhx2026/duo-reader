@@ -1,0 +1,43 @@
+{
+  "scope": "DORMANT_LINUX_HTML_HTM_ENDPOINT_REPRESENTATION_COORDINATE_ONLY",
+  "sourceCommit": "d607e78bf9a662d054187e43451618423eb5607f",
+  "stageFB2Commit": "54f6204b25edfa6c52be8369c092e42e2551def7",
+  "htmlCommit": "17261388f1417c10ad02f24825b479fead96b091",
+  "priorCombinedCommit": "d607e78bf9a662d054187e43451618423eb5607f",
+  "edits": [
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift",
+      "input_sha": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+      "prior_sha": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+      "output_sha": "4411f96932eba6d87d6d082374aa3a8008232143",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "prior": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json, rtf, odt, fb2\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx, .odt: return 8 << 20\n            case .fb2: return 4 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }",
+      "rtf_sha": "f0ee16c43eb4f60da43e6d0992c18132e3363988",
+      "rtf": "        case epub, docx, md, html, htm, csv, tsv, json, rtf\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }",
+      "odt_sha": "4126021c7dd8ca852f4a323dbd09a316574f7204",
+      "odt": "        case epub, docx, md, html, htm, csv, tsv, json, rtf, odt\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx, .odt: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }"
+    },
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift",
+      "input_sha": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+      "prior_sha": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+      "output_sha": "157d956cac65eb5e83406b5ed98aa4814c708fb3",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "prior": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json, rtf, odt, fb2\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx, .odt: return 8 << 20\n            case .fb2: return 4 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }",
+      "rtf_sha": "e8055b77f675c99f72a8332bd109bf2fabd55f73",
+      "rtf": "        case epub, docx, md, html, htm, csv, tsv, json, rtf\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }",
+      "odt_sha": "a747c93818ec57c423478ef1409cc16063b30c75",
+      "odt": "        case epub, docx, md, html, htm, csv, tsv, json, rtf, odt\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx, .odt: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }"
+    }
+  ],
+  "parser": {
+    "path": "ci/local-html-preview-draft/LocalHTMLPreview.swift",
+    "sha": "0978d1095360cf7fd992a68b3b4a189ea77ad807"
+  },
+  "fixture": {
+    "name": "StrictCopiedHTMLPositionChecks.swift",
+    "sha": "a91c2b764e00a9f5d35d4edd90222c24516fe10b"
+  }
+}
