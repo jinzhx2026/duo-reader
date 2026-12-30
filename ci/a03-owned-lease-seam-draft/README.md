@@ -1,0 +1,12 @@
+# A03 in-lease callback seam — dormant source review
+
+Exact old Git blob `8770e4bc48f5b53525551039e2dd6fdcb61ed779` and cleanup `543a3ce0a3db542e584cb182384df108a67d2183`; three reversible unique replacements give `56dad000cd694fb27601e909bf67cc1c2a64be21`. Existing CLI and default no-callback output unchanged. The new optional trusted internal callback is called once only after fresh exact created/Booted UUID/model/runtime checks and a further full inventory. Charge the recheck 47s plus caller-reviewed callback cap solely to the original 1320s active lease; never use 60s ownership or 300s cleanup reserve for case. Invalid, absent, wrong UUID, not-reaped result, exception, timeout, cancel, same-device change and inadequate budget fail closed, existing exact cleanup finally retained. No changed native argv, plan or UI behavior. A callback-complete status is explicitly pending proof, downgraded on unconfirmed strict cleanup.
+
+Run source-only (read immutable donor files, not an operational entry):
+```sh
+python3 -I -B test_lease_source.py LEASE_SEAM.review.json <exact-stock-owned_boot.py> <exact-stock-cleanup.py>
+```
+
+Actual isolated Python execution: `A03_OWNED_LEASE_SOURCE_ONLY_OK controls=18 native=NOT_RUN callback_authority=NOT_TESTED`. Exact old/post/inverse Git hashes, actual stock control-flow definitions and cleanup functions on synthetic device inventory, synthetic child outcomes/clock, no installed simulator or source activation. Default equivalence, success, exact deadline, wrong UID, unreaped, late, cancellation, thrown callback, blocked callback, strict cleanup failure, insufficient budget, changed identity, ineligible, five invalid caps.
+
+**HOLD**: this seam is not a generic callback execution authorization. Caller must be separately reviewed immutable native worker with independently enforced direct-child command deadlines, stop/drain/reap and true ownership receipts, no unowned device control, exact existing selector and trusted recording/receiver, full same-allocation protected host and stock signing. The callback only receives exact owned UUID, deadline and monotonic sampler; its tuple is not independent proof, and Clock.run post-check is not a preemptive watchdog. Existing bounded_run may observe a final reap timeout without proving successful reaping; no claim of descendant cleanup. No automatic CLI binding or actual native worker implementation. If the actual remaining active time cannot admit the real case and full protective reserves, HOLD rather than extend/shrink bounds. Product/App/workflow untouched.

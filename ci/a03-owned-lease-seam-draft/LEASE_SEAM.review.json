@@ -1,0 +1,22 @@
+{
+  "version": "A03_OWNED_LEASE_SEAM_REVIEW_1",
+  "stock": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+  "cleanup": "543a3ce0a3db542e584cb182384df108a67d2183",
+  "candidate": "56dad000cd694fb27601e909bf67cc1c2a64be21",
+  "source": "ci/duo-current-image-same-host-boot-draft/owned_boot.py",
+  "cleanupSource": "ci/duo-current-image-same-host-boot-draft/cleanup.py",
+  "pairs": [
+    [
+      "def run(read,install,native,eligible,now=time.monotonic,token=None):\n status={'initial':'not-run','provision':'not-run','post':'not-run','compatibility':'not-run','boot':'not-run','cleanup':'not-created'}\n if not eligible:return status",
+      "def run(read,install,native,eligible,now=time.monotonic,token=None,*,during_owned_lease=None,lease_seconds=None):\n status={'initial':'not-run','provision':'not-run','post':'not-run','compatibility':'not-run','boot':'not-run','cleanup':'not-created'}\n # Dormant seam: no CLI or default behavior change. Caller still needs separately\n # reviewed exact trusted callback/child ownership and whole-job budget.\n if during_owned_lease is not None:\n  need(callable(during_owned_lease) and type(lease_seconds) is int and 0<lease_seconds<=1320)\n  status['continuation']='not-run'\n else:need(lease_seconds is None)\n if not eligible:return status"
+    ],
+    [
+      "  status['boot']='owned-identity-verified'\n except KeyboardInterrupt:",
+      "  status['boot']='owned-identity-verified'\n  if during_owned_lease is not None:\n   # Never use the ownership or cleanup reserves for the case. A full fresh\n   # inventory is charged separately before handing off the exact UUID.\n   status['continuation']='blocked-budget'\n   if clock.stamp()+47+lease_seconds<=clock.start+1320:\n    status['continuation']='blocked-identity'\n    check=list_all();need(matches(check,fresh,'Booted'))\n    status['continuation']='blocked-budget'\n    begin=clock.stamp()\n    if begin+lease_seconds<=clock.start+1320:\n     status['continuation']='blocked-callback'\n     try:\n      # Callback receives only the owned UUID and finite active-clock cutoff.\n      # The future exact trusted worker MUST enforce child-level deadlines,\n      # drain/reap and independently verify ownership. Clock is not a watchdog.\n      observed=clock.run(lease_seconds,lambda:during_owned_lease(fresh,begin+lease_seconds,clock.stamp))\n      if clock.stamp()>begin+lease_seconds:raise sp.TimeoutExpired('bounded-callback',lease_seconds)\n      need(type(observed) is tuple and len(observed)==3 and observed[0]==fresh\n           and observed[1] in ('case-complete','case-blocked') and observed[2] is True)\n      status['continuation']='callback-complete-pending-proof' if observed[1]=='case-complete' else 'callback-blocked'\n     except KeyboardInterrupt:\n      status['continuation']='cancelled';raise\n     except (sp.TimeoutExpired,r.TimedOut):status['continuation']='timeout'\n     except Exception:pass\n except KeyboardInterrupt:"
+    ],
+    [
+      " if cancelled:status['boot']='cancelled'\n if status['boot']=='owned-identity-verified' and status['cleanup']!='strict-confirmed':",
+      " if cancelled:status['boot']='cancelled'\n if status.get('continuation')=='callback-complete-pending-proof' and status['cleanup']!='strict-confirmed':\n  status['continuation']='callback-complete-cleanup-blocked'\n if status['boot']=='owned-identity-verified' and status['cleanup']!='strict-confirmed':"
+    ]
+  ]
+}
