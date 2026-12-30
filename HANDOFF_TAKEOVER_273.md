@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-31 01:06（UTC+8）· HTML/HTM 独立真实执行通过；冷恢复 authority 独立 HOLD
+
+- **HTML/HTM 实际 PASS**：[52798464149/job163429500404](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149/job/163429500404)，01:06:10.441 terminal SUCCESS，三步骤 success，product `e02d7618` / CI `26f23ea0`。PIN7、4 units/17 SHA/12 samples，Swift 6.4.3 Linux，SHA BEFORE17、COMPILE、FIXTURE41，scope `ACTUAL_SYNTHETIC_HTML_HTM_ENDPOINT_POSITION_ONLY`，SHA AFTER17。真实 copied FD/stage 与既有 parser；同 digest A.html/alias.htm 的合成端点隔离不表示新增 catalog 书或改名。跨格式 stale/cancel/坐标、仅一次转义的文本、复杂有效内容 literal fallback、无 source HOLD、generic/错误后缀/outside/symlink/duplicate 拒绝、A 故障时 B/alias retained 与原件不变，均在隔离夹具实际验证。未执行 Web JS/外部资源/HTML 原版渲染、native Files 或 catalog。
+- **真实冷恢复 authority**：`dd48db11` 一个休眠审查文本，31 pins，source-only。现有 `-orbitPicker` / `-passageUI` 每次 launch 新 tmp UUID，无法证明同 root 冷重开；当前 membership 也不是 historical receipt anchor。异常仅只读诊断，需显式 fresh action 或明确 archive recovery，不自动重试、删除或放宽；Apple 实际 owner、Files、冷重开和持久性仍 HOLD。
+- 01:00独立汇总保持证据分级。官方 GitHub 事件已解除，但两条独立实际获机的 Mac 仍 GROUP_WRITE_HOLD；标准同 image 02:45复查，Bitrise 仅隔离实验的专项授权尚未获得，公开 kit 待决定。无收费或保护门槛变更，不把历史原生或 source-only 检查冒称正式过关。
+
+仅四文档同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 01:00（UTC+8）· D04 持久收据公开 Ubuntu 独立复跑通过，尾部仍必须 HOLD
 
 - **D04 实际 PASS**：[52797430094/job163426059365](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094/job/163426059365)，01:00:22.5789 terminal，product `c54406d9` / CI `79946d9b`。PIN18、inverse17、IMAGE linux/amd64；V1 14 项 SHA95a31fba…、旧真实同字节 receipt 新 inode 反例仍为 V1_RELEASED_OBSERVED（SHA6010195b…）、V2 17 项 SHA9eeb6acf…，实际 distinct PID、legacy sentinel 不变。PRIOR_BEFORE_APPEND HOLD_INCOMPLETE，RECEIPT_INODE HOLD_CHAIN，TAIL_INODE 和 NORMAL 均 HOLD_TAIL_UNANCHORED；COMPLETE PASS V1=14 WITNESS=1 V2=17 TAIL=HOLD_UNANCHORED PRODUCTION=NOT_TESTED，rc0、stderr 空。
