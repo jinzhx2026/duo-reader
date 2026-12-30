@@ -1,0 +1,95 @@
+{
+  "scope": "Dormant native closed-Duo physical ribbon insert/seat/withdraw witness",
+  "source_commit": "e134b3de4a9f9d54ef0098389c35e62f44c1d12e",
+  "pins": {
+    "DuoReader/ReadingRibbon.swift": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+    "DuoReader/ClosingJacket.swift": "16f4326c0f0fff7e889f80a4ad7d665f40d2a00a",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71"
+  },
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialCycle",
+  "native": {
+    "xcode": "27.3/27C47",
+    "model": "iPhone19,4",
+    "runtime": "27.3",
+    "flags": [
+      "SHELF76",
+      "HAS_XCUI_HINGE"
+    ],
+    "clips": [
+      "10-shelf-before",
+      "11-shelf-after",
+      "06-reopen"
+    ],
+    "posture": "native closed only"
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "e316d67e54fd489acd59f128bb36fcd17069adef",
+      "edits": [
+        {
+          "before": "    func testShelfRibbonMaterialAudit() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true)\n    }",
+          "after": "    func testShelfRibbonMaterialAudit() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true)\n    }\n\n    // Same physical closed-Duo view, now retain the reopen/withdraw action.\n    func testShelfRibbonMaterialCycle() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true, ribbonCycle: true)\n    }"
+        },
+        {
+          "before": "                                openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {",
+          "after": "                                openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false,\n                                ribbonCycle: Bool = false) throws {"
+        },
+        {
+          "before": "                          openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack)",
+          "after": "                          openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack,\n                          ribbonCycle: ribbonCycle)"
+        },
+        {
+          "before": "                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {",
+          "after": "                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false,\n                               ribbonCycle: Bool = false) throws {"
+        },
+        {
+          "before": "                    || (shelfRibbon && [\"10-shelf-before\", \"11-shelf-after\"].contains(name)) else { return }",
+          "after": "                    || (shelfRibbon && [\"10-shelf-before\", \"11-shelf-after\"].contains(name))\n                    || (ribbonCycle && name == \"06-reopen\") else { return }"
+        },
+        {
+          "before": "                try signal(\"11-shelf-after\", \"end\")\n                return\n            }\n            try signal(\"05-return\", \"end\")",
+          "after": "                try signal(\"11-shelf-after\", \"end\")\n                if ribbonCycle {\n                    // Keep the same mounted scene; no reset or source/position seed.\n                    try signal(\"06-reopen\", \"start\")\n                    try openBook()\n                    verifyText(\"实体书签抽离后\")\n                    XCTAssertEqual(second.label, pageBefore)\n                    XCTAssertEqual(ink.label, textBefore)\n                    XCTAssertEqual(app.state, .runningForeground)\n                    #if HAS_XCUI_HINGE\n                    let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)\n                    XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)\n                    #endif\n                    XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n                    XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n                    RunLoop.current.run(until: Date().addingTimeInterval(1.2))\n                    verifyText(\"实体书签抽离后稳定\")\n                    try signal(\"06-reopen\", \"end\")\n                }\n                return\n            }\n            try signal(\"05-return\", \"end\")"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "9a33e30d20e0ed94fdab281e153ea3994705a4da",
+      "edits": [
+        {
+          "before": "    if only in ([prefix + \"testShelfRibbonCloseup\"], [prefix + \"testShelfRibbonMaterialAudit\"]):\n        return (\"10-shelf-before\", \"11-shelf-after\")",
+          "after": "    if only == [prefix + \"testShelfRibbonMaterialCycle\"]:\n        return (\"10-shelf-before\", \"11-shelf-after\", \"06-reopen\")\n    if only in ([prefix + \"testShelfRibbonCloseup\"], [prefix + \"testShelfRibbonMaterialAudit\"]):\n        return (\"10-shelf-before\", \"11-shelf-after\")"
+        },
+        {
+          "before": "def collect_ribbon(sim, udid, since):",
+          "after": "def check_ribbon_cycle(raw, since, clips):\n    # Same original process and exact two opens; separate action receipts.\n    rows = [line.split(\"\\t\", 3) for line in raw.decode().splitlines()]\n    require(rows and all(len(r) == 4 and float(r[2]) >= since for r in rows)\n            and len({r[0] for r in rows}) == 1, \"Mixed or stale ribbon cycle\")\n    stages = (\"picked\", \"opening\", \"fold-back\", \"expanding\", \"reading\",\n              \"ribbon\", \"closing\", \"covered\", \"returning\", \"returned\",\n              \"picked\", \"opening\", \"withdraw\", \"fold-back\", \"expanding\", \"reading\")\n    relevant = [(i, r) for i, r in enumerate(rows) if r[3] in set(stages)]\n    require(tuple(r[3] for _, r in relevant) == stages, \"Unexpected ribbon cycle stages\")\n    require(all(float(a[1][1]) < float(b[1][1]) and float(a[1][2]) <= float(b[1][2])\n                for a, b in zip(relevant, relevant[1:])), \"Reordered ribbon cycle\")\n    phases = (\"request\", \"ready\", \"released\", \"result\", \"stop\")\n    windows = {}\n    for name in (\"10-shelf-before\", \"11-shelf-after\", \"06-reopen\"):\n        cs = [c for c in clips if c[\"clip\"] == name and c[\"epoch\"] >= since]\n        require(tuple(c[\"phase\"] for c in cs) == phases, \"Incomplete ribbon cycle recorder\")\n        times = [c[\"epoch\"] for c in cs]\n        require(all(a < b for a, b in zip(times, times[1:])) and\n                cs[-1][\"alive\"] and cs[-1][\"exit\"] == 0 and cs[-1][\"size\"] > 0,\n                \"Interrupted ribbon recording\")\n        windows[name] = times\n    before, closing, reopening = (windows[x] for x in (\"10-shelf-before\", \"11-shelf-after\", \"06-reopen\"))\n    require(before[-1] <= closing[0] and closing[-1] <= reopening[0], \"Overlapping ribbon recordings\")\n    require(closing[2] <= float(relevant[5][1][2]) <= float(relevant[9][1][2]) <= closing[3] and\n            reopening[2] <= float(relevant[10][1][2]) <= float(relevant[12][1][2])\n            <= float(relevant[15][1][2]) <= reopening[3], \"Ribbon actions outside recording brackets\")\n    # Preserve the old exact before/after seat and camera gate; exclude\n    # second pickup onwards so no later visual state can replace it.\n    prefix = rows[:relevant[10][0]]\n    pair = check_ribbon((\"\\n\".join(\"\\t\".join(r) for r in prefix)+\"\\n\").encode(), since)\n    return pair, prefix\n\n\ndef collect_ribbon(sim, udid, since, cycle=False):"
+        },
+        {
+          "before": "    pair = check_ribbon(raw, since)\n    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n    times = {(c[\"clip\"], c[\"phase\"]): c[\"epoch\"] for c in clips if c[\"epoch\"] >= since}\n    rows = [line.split(\"\\t\", 3) for line in raw.decode().splitlines()]",
+          "after": "    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n    times = {(c[\"clip\"], c[\"phase\"]): c[\"epoch\"] for c in clips if c[\"epoch\"] >= since}\n    if cycle:\n        pair, rows = check_ribbon_cycle(raw, since, clips)\n    else:\n        pair = check_ribbon(raw, since)\n        rows = [line.split(\"\\t\", 3) for line in raw.decode().splitlines()]"
+        },
+        {
+          "before": "        if \"-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialAudit\" in command:\n            failed = sys.exc_info()[0] is not None\n            try:\n                collect_ribbon(sim, udid, since)",
+          "after": "        cycle = \"-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialCycle\" in command\n        if cycle or \"-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfRibbonMaterialAudit\" in command:\n            failed = sys.exc_info()[0] is not None\n            try:\n                collect_ribbon(sim, udid, since, cycle=cycle)"
+        },
+        {
+          "before": "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"\n        (OUT / evidence).write_text(json.dumps(device, indent=2))",
+          "after": "    ribbon_cycle = names == (\"10-shelf-before\", \"11-shelf-after\", \"06-reopen\")\n    if ribbon_cycle:\n        for flag in (\"-xctestrun\", \"-resultBundlePath\", \"-destination\"):\n            require(command.count(flag) == 1, \"Exact fresh ribbon cycle test plan\")\n        plans = list(Path(\"build/Build/Products\").glob(\"*.xctestrun\"))\n        require(len(plans) == 1 and plans[0].resolve() ==\n                Path(command[command.index(\"-xctestrun\") + 1]).resolve(), \"Unexpected ribbon cycle plan\")\n        require(not Path(command[command.index(\"-resultBundlePath\") + 1]).exists(), \"Stale ribbon cycle bundle\")\n    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)) or ribbon_cycle:\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"ribbon-cycle-device.json\" if ribbon_cycle else (\n            \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")\n        (OUT / evidence).write_text(json.dumps(device, indent=2))"
+        }
+      ]
+    }
+  ],
+  "status": "Uncompiled test/recorder overlay; no product changes, deployment, actual recorder or motion claim"
+}
