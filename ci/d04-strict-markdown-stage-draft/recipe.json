@@ -1,0 +1,40 @@
+{
+  "scope": "DORMANT_LINUX_SYNTHETIC_MARKDOWN_CAPTURE_STAGE_PREVIEW_ONLY",
+  "base": "fe24ffc3f6af297906955b5c68dc6634c41360f9",
+  "edits": [
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift",
+      "input_sha": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+      "output_sha": "cb25274e01e64874617838c1fe3d22faf00a5d61",
+      "edits": [
+        {
+          "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+          "after": "        case epub, docx, md\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md: return 1 << 20\n            }\n        }"
+        }
+      ]
+    },
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift",
+      "input_sha": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+      "output_sha": "506248be5a931d78dbf5be4478c62cb468d2986b",
+      "edits": [
+        {
+          "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+          "after": "        case epub, docx, md\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md: return 1 << 20\n            }\n        }"
+        }
+      ]
+    }
+  ],
+  "parser": {
+    "path": "ci/markdown-local-preview-draft/MarkdownPreview.swift",
+    "sha": "848467a5df4e28a5a6284f6b75323f4582554634"
+  },
+  "mode": {
+    "path": "ci/markdown-reader-combined-apple-draft/CombinedMarkdownReaderModeDecision.swift",
+    "sha": "0984256949cf8165f01beeb715f5a11e0bd994d2"
+  },
+  "archiveScope": {
+    "path": "ci/markdown-files-reader-handoff-draft/D10ScopedArchiveSizeReview.swift",
+    "sha": "697816aeccf55ccaedf240430d6352299a7b1ca6"
+  }
+}
