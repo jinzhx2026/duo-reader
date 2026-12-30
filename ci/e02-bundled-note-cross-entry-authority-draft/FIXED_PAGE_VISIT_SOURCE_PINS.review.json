@@ -1,0 +1,33 @@
+{
+  "base": "cc9ebb60eb03295136b729a20e8c5f25aa846bbb",
+  "scope": "pure committed fixed sample visit only; no page/record write, store, actual owner, UI/CI activation",
+  "sourcePins": {
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a08-curated-source-current-rebind-draft/recipe.json": "51d141c4fa5d0893e06cbe5ec38760ba520cd373"
+  },
+  "selected": {
+    "ReaderScreen": "16d44ce2fbc9e0a6efd45020678424eba004e7b5",
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "fd27fa191b0fd95e23f764c434a1985371e16811",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "prior": {
+    "path": "FIXED_PAGE_SOURCE_PINS.review.json",
+    "sha": "4f05baf3a01675830bb38a1290f99795013495a5"
+  },
+  "api": {
+    "path": "BundledFixedPageVisitTransition.swift",
+    "sha": "7798504cc3fd1cd260bd5c9ff7b0a5504723a2e9"
+  },
+  "fixture": {
+    "path": "BundledFixedPageVisitTransitionFixtures.swift",
+    "sha": "8245c1710b668d3d5cf2caaf07e6522d217d77e5",
+    "expectedMarker": "E02_BUNDLED_FIXED_PAGE_VISIT_TRANSITION_SOURCE_FIXTURE_OK"
+  },
+  "state": "source only; uncompiled"
+}
