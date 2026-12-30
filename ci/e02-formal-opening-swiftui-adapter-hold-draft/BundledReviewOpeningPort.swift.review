@@ -1,0 +1,78 @@
+#if DUO_REVIEW_BUNDLED_OPENING_ADAPTER
+import SwiftUI
+import Foundation
+
+#if !DUO_OPENING_TYPECHECK_ONLY
+#error("HOLD: opening adapter is compile-review only; real common root, Apple backend, all-writer fence and native acceptance are not wired")
+#endif
+
+/// View-facing immutable acknowledgement. Never a storage write token.
+/// Production root must supply full canonical source and exact admitted bytes
+/// internally; these typed values are corroboration, not authorization.
+struct BundledReviewOpeningSnapshot: Equatable {
+    let key:String
+    let sourceIdentity:Data
+    let revision:UInt64
+    let record:ReadingRecord
+    func matches(_ book:Book) -> Bool {
+        key.utf8.elementsEqual(book.storageKey.utf8) &&
+        !sourceIdentity.isEmpty && revision>0 && book.owned==nil && !book.preparedImport &&
+        book.pages.indices.contains(record.page)
+    }
+    // Rendering must not silently choose ContinuousReader.Cache's historical
+    // relocation/page-start fallback if an acknowledged active pair is invalid.
+    func matchesPreview(_ book:Book,position:ContinuousReader.Position?) -> Bool {
+        guard matches(book) else { return false }
+        guard record.continuous==true else { return position==nil }
+        guard let position,let data=record.flowPosition,
+              let mark=try? JSONDecoder().decode(PassageLocation.self,from:data),
+              position.offset==mark.offset,
+              position.edition.body.sourcePage(at:mark.offset)==record.page,
+              let fresh=position.edition.body.mark(at:mark.offset,edition:key) else { return false }
+        return mark.offset==fresh.offset && mark.edition.utf8.elementsEqual(fresh.edition.utf8) &&
+            mark.chapter.utf8.elementsEqual(fresh.chapter.utf8) && mark.revision.utf8.elementsEqual(fresh.revision.utf8) &&
+            mark.quote.utf8.elementsEqual(fresh.quote.utf8) && mark.before.utf8.elementsEqual(fresh.before.utf8) &&
+            mark.after.utf8.elementsEqual(fresh.after.utf8)
+    }
+}
+protocol BundledReviewOpeningTicket:AnyObject {}
+protocol BundledReviewReaderTicket:AnyObject {}
+struct BundledReviewOpeningPresentation {
+    let ticket:any BundledReviewOpeningTicket
+    let projection:BundledReviewOpeningSnapshot
+}
+struct BundledReviewReaderHandoff {
+    let ticket:any BundledReviewReaderTicket
+    let projection:BundledReviewOpeningSnapshot
+}
+enum BundledReviewOpeningReply {
+    case ready(BundledReviewOpeningPresentation)
+    case needsExplicitCreation, hold, conflict, unavailable
+}
+enum BundledReviewHandoffReply {
+    case ready(BundledReviewReaderHandoff)
+    case hold, rejected
+}
+
+/// Required scene-bound facade of ONE real app root. No implementation or
+/// fake fixture authority here. The production root supplies actual canonical
+/// identity, backend ACK, one-use owner/ticket, real scene and typed writers.
+/// Views never create tickets. This temporary adapter renders only held preview.
+@MainActor protocol BundledReviewOpeningPort:AnyObject {
+    func begin(book:Book) -> BundledReviewOpeningReply
+    func preview(_ ticket:any BundledReviewOpeningTicket) -> BundledReviewOpeningSnapshot?
+    func complete(_ ticket:any BundledReviewOpeningTicket) -> BundledReviewHandoffReply
+    func cancel(_ ticket:any BundledReviewOpeningTicket)
+    func close(_ ticket:any BundledReviewReaderTicket) -> Bool
+    func sceneLost()
+}
+private struct BundledReviewOpeningPortKey:EnvironmentKey {
+    static let defaultValue:(any BundledReviewOpeningPort)? = nil
+}
+extension EnvironmentValues {
+    var bundledReviewOpeningPort:(any BundledReviewOpeningPort)? {
+        get { self[BundledReviewOpeningPortKey.self] }
+        set { self[BundledReviewOpeningPortKey.self]=newValue }
+    }
+}
+#endif
