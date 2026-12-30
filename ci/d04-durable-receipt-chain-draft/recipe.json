@@ -1,0 +1,197 @@
+{
+  "scope": "actual isolated Linux synthetic receipt chain ancestry and restart observation, no production/catalog owner/Apple/crash/power loss/external CAS/recovery authority",
+  "base": "97ef30146ae962aeebe9f5df6dfc2137c589f043",
+  "tree": "c682d983de845dec39d5b5c68b45f56a21386987",
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "Config/Inbox.swift": "0e6f368320920423655ba791a42f6beeea5a2253",
+    "ci/d04-held-catalog-lease-receipt-draft/recipe.json": "b9fb8aa11180f915ac6e4711ba85a65cea5730fe",
+    "ci/d04-held-catalog-lease-receipt-draft/README.md": "8d803bc678d82ba1a9de96ec02b130ecca18ffc1",
+    "ci/d04-held-txt-ingress-join-draft/recipe.json": "844d8796b9576d74b47a948ad8061599999c6c69",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "ci/d04-txt-snapshot-import-publication-draft/recipe.json": "6bbf425b40597abb5c8e9c85296aec7cbb1a944d",
+    "ci/d04-local-stage-release-draft/recipe.json": "80809b360f8f33cd3fb802b981e0907915df7f4c",
+    "ci/d04-local-stage-release-fault-draft/recipe.json": "5a092accefc94a42815ef6af2d8851bc0ab9655c",
+    "ci/d04-stock-wire-fd-lifecycle-draft/lifecycle.py": "c4b247018d54657a5a0b46fb22e88b3a22eab5b0",
+    "ci/d04-canonical-bare-index-preflight-draft/preflight.py": "14908803dcd581e4c9195894ac6f21c4dc0ddd12",
+    "ci/d04-bare-index-genesis-draft/genesis.py": "23d1ae86fcdc2f8e70acb4b19619cc344998b277",
+    "ci/d04-bare-index-replace-draft/replace.py": "86fd07adf30132ed386eca31cc1aa533cc7e92f2"
+  },
+  "selected": {
+    "path": "ci/d04-durable-receipt-chain-draft/receipt.py",
+    "git_blob": "a46632dede3a8fc0a562a4115871e8c8709a018d",
+    "sha256": "c979ba73c7c4d95c169d1457f929dc4dd65ab5860e0af911f95e7875ddedfc16",
+    "bytes": 18512
+  },
+  "witness": {
+    "path": "ci/d04-durable-receipt-chain-draft/v1_receipt_inode_witness.py",
+    "git_blob": "f196323adc5ec328a602fc52781c6b6e86554ffc",
+    "sha256": "50c953cba3903861fb3439a5f775db01e414c37f09467ff8767e909ab088afd9",
+    "bytes": 1276
+  },
+  "prior_v1": {
+    "git_blob": "83999a168206896db40c86537d487bd07545df9b",
+    "sha256": "9f67b2cfb125839f53e62ff0a22d52d6682eeb768ad3d08650560d3940b7b7e5",
+    "bytes": 17237,
+    "forward_edits": [
+      {
+        "before": "KEYS={\"version\",\"origin\",\"format\",\"request\",\"owner\",\"epoch\",\"phase\",\"sequence\",\"prevSHA256\",\"roots\",\"stage\",\"before\",\"expectedAfterSHA256\",\"original\",\"after\"}",
+        "after": "KEYS={\"version\",\"origin\",\"format\",\"request\",\"owner\",\"epoch\",\"phase\",\"sequence\",\"prevSHA256\",\"prevReceipt\",\"roots\",\"stage\",\"before\",\"expectedAfterSHA256\",\"original\",\"after\"}"
+      },
+      {
+        "before": "        _,raw=read(rd,n);d=parse(raw)",
+        "after": "        member,raw=read(rd,n);d=parse(raw)"
+      },
+      {
+        "before": "d[\"version\"]==1 and type(d[\"sequence\"])",
+        "after": "d[\"version\"]==2 and type(d[\"sequence\"])"
+      },
+      {
+        "before": "need(d[\"prevSHA256\"]==last and d[\"expectedAfterSHA256\"]==sha(AFTER)",
+        "after": "need(d[\"prevReceipt\"]==last and d[\"prevSHA256\"]==(None if last is None else last[\"sha256\"]) and d[\"expectedAfterSHA256\"]==sha(AFTER)"
+      },
+      {
+        "before": "        chain.append(d);last=sha(raw)",
+        "after": "        chain.append(d);last=member"
+      },
+      {
+        "before": "    d={**base,\"phase\":PHASES[i],\"sequence\":i,\"prevSHA256\":prev,\"original\":original,\"after\":after}\n    raw=canonical(d);publish(rd,phase_name(i),raw)\n    ch,last=inspect_chain(r);need(ch[-1]==d and last==sha(raw));return last",
+        "after": "    d={**base,\"phase\":PHASES[i],\"sequence\":i,\"prevSHA256\":None if prev is None else prev[\"sha256\"],\"prevReceipt\":prev,\"original\":original,\"after\":after}\n    raw=canonical(d);published=publish(rd,phase_name(i),raw)\n    ch,last=inspect_chain(r);need(ch[-1]==d and last==published and last[\"sha256\"]==sha(raw));return last"
+      },
+      {
+        "before": "base={\"version\":1,\"origin\":\"freshExplicitFiles\"",
+        "after": "base={\"version\":2,\"origin\":\"freshExplicitFiles\""
+      },
+      {
+        "before": "        if cut==\"wrong_owner\":",
+        "after": "        if cut==\"prior_before_append\":\n            d=r.ds[\"AdmissionReceipts\"];n=phase_name(1);old,raw=read(d,n)\n            write_new(d,\"fault.pending\",raw);os.rename(\"fault.pending\",n,src_dir_fd=d,dst_dir_fd=d);os.fsync(d)\n            swapped,b=read(d,n);need(b==raw and swapped[\"stamp\"][:2]!=old[\"stamp\"][:2])\n            before=snapshot(r)\n            try:append(r,base,2,prev,current=current)\n            except ValueError:pass\n            else:need(False)\n            need(snapshot(r)==before);return\n        if cut==\"wrong_owner\":"
+      },
+      {
+        "before": "result=\"RELEASED_OBSERVED\" if i==5 else \"HOLD_INCOMPLETE\"",
+        "after": "result=\"HOLD_TAIL_UNANCHORED\" if i==5 else \"HOLD_INCOMPLETE\""
+      },
+      {
+        "before": "elif case==\"version\":v[\"version\"]=2",
+        "after": "elif case==\"version\":v[\"version\"]=3"
+      },
+      {
+        "before": "b\"1}\"",
+        "after": "b\"2}\""
+      },
+      {
+        "before": "        elif case==\"wrong_root\":",
+        "after": "        elif case in (\"receipt_inode\",\"tail_inode\"):\n            d=r.ds[\"AdmissionReceipts\"];n=phase_name(1 if case==\"receipt_inode\" else 5);old,raw=read(d,n)\n            new=write_new(d,\"fault.pending\",raw);os.rename(\"fault.pending\",n,src_dir_fd=d,dst_dir_fd=d);os.fsync(d)\n            found,b=read(d,n);need(b==raw and found[\"stamp\"][:2]!=old[\"stamp\"][:2] and found[\"stamp\"][:2]==new[\"stamp\"][:2])\n        elif case==\"wrong_root\":"
+      },
+      {
+        "before": "cases=(\"prepared\",\"wrong_owner\",\"stale_epoch\",\"collision\",\"original\",\"unknown\",\"version\",\"duplicate\",\"same_inode\",\"wrong_root\",\"post_manifest\",\"release_before\",\"release_after\",\"normal\")",
+        "after": "cases=(\"prepared\",\"wrong_owner\",\"stale_epoch\",\"prior_before_append\",\"collision\",\"original\",\"unknown\",\"version\",\"duplicate\",\"same_inode\",\"wrong_root\",\"post_manifest\",\"release_before\",\"release_after\",\"receipt_inode\",\"tail_inode\",\"normal\")"
+      },
+      {
+        "before": "\"stale_epoch\":\"HOLD_INCOMPLETE\",\"collision\"",
+        "after": "\"stale_epoch\":\"HOLD_INCOMPLETE\",\"prior_before_append\":\"HOLD_INCOMPLETE\",\"collision\""
+      },
+      {
+        "before": "\"release_after\":\"HOLD_INCOMPLETE\",\"normal\":\"RELEASED_OBSERVED\"",
+        "after": "\"release_after\":\"HOLD_INCOMPLETE\",\"receipt_inode\":\"HOLD_CHAIN\",\"tail_inode\":\"HOLD_TAIL_UNANCHORED\",\"normal\":\"HOLD_TAIL_UNANCHORED\""
+      },
+      {
+        "before": "if case in (\"unknown\",\"version\",\"duplicate\",\"same_inode\",\"wrong_root\"):mutate(root,case)",
+        "after": "if case in (\"unknown\",\"version\",\"duplicate\",\"same_inode\",\"wrong_root\",\"receipt_inode\",\"tail_inode\"):mutate(root,case)"
+      },
+      {
+        "before": "CASES=14 PRODUCTION",
+        "after": "CASES=17 PRODUCTION"
+      }
+    ],
+    "actual_private_linux": {
+      "exit": 0,
+      "stdout_bytes": 1175,
+      "stdout_sha256": "95a31fba74d741bde7a4205b9c08a928becc6325c7b819f3ee75311f33310aa1",
+      "expected_lines": [
+        "D04_RECEIPT_CASE PREPARED HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE WRONG_OWNER HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE STALE_EPOCH HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE COLLISION HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE ORIGINAL HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE UNKNOWN HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE VERSION HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE DUPLICATE HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE SAME_INODE HOLD_IDENTITY DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE WRONG_ROOT HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE POST_MANIFEST HOLD_IDENTITY DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE RELEASE_BEFORE HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE RELEASE_AFTER HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_RECEIPT_CASE NORMAL RELEASED_OBSERVED DISTINCT_PID=YES LEGACY=UNCHANGED",
+        "D04_DURABLE_RECEIPT_CHAIN_SYNTHETIC_ONLY_OK CASES=14 PRODUCTION=NOT_TESTED APPLE=NOT_TESTED POWER_LOSS=NOT_TESTED"
+      ],
+      "stderr": "empty"
+    },
+    "actual_cases": 14,
+    "scope": "historical V1 released observed only, prior receipt identity counterexample actual"
+  },
+  "donor": {
+    "path": "ci/d04-canonical-bare-index-preflight-draft/preflight.py",
+    "git_blob": "14908803dcd581e4c9195894ac6f21c4dc0ddd12"
+  },
+  "actual_v1_counterexample": {
+    "exit": 0,
+    "stdout_bytes": 106,
+    "stdout_sha256": "6010195b2485547676892689b213ac5f1b8f5e8c162a79fb2213a0c6dc15c5bb",
+    "expected_lines": [
+      "D04_V1_PREVIOUS_RECEIPT_SAME_BYTES_NEW_INODE_WITNESS V1_RELEASED_OBSERVED DISTINCT_PID=YES UNANCHORED=YES"
+    ],
+    "stderr": "empty"
+  },
+  "actual_v2_private_linux": {
+    "exit": 0,
+    "stdout_bytes": 1424,
+    "stdout_sha256": "9eeb6acf8372280776016b2f8b44a8ce063b874b6e958bc7002d9b3f28df3296",
+    "expected_lines": [
+      "D04_RECEIPT_CASE PREPARED HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE WRONG_OWNER HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE STALE_EPOCH HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE PRIOR_BEFORE_APPEND HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE COLLISION HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE ORIGINAL HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE UNKNOWN HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE VERSION HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE DUPLICATE HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE SAME_INODE HOLD_IDENTITY DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE WRONG_ROOT HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE POST_MANIFEST HOLD_IDENTITY DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE RELEASE_BEFORE HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE RELEASE_AFTER HOLD_INCOMPLETE DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE RECEIPT_INODE HOLD_CHAIN DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE TAIL_INODE HOLD_TAIL_UNANCHORED DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_RECEIPT_CASE NORMAL HOLD_TAIL_UNANCHORED DISTINCT_PID=YES LEGACY=UNCHANGED",
+      "D04_DURABLE_RECEIPT_CHAIN_SYNTHETIC_ONLY_OK CASES=17 PRODUCTION=NOT_TESTED APPLE=NOT_TESTED POWER_LOSS=NOT_TESTED"
+    ],
+    "stderr": "empty",
+    "process_cases": 17,
+    "distinct_writer_observer": 17,
+    "fresh_stale_attempt": 1,
+    "complete_chain": "HOLD_TAIL_UNANCHORED"
+  },
+  "execution": {
+    "runtime": "Python 3 stdlib only, -I -B",
+    "scope": "fresh disposable /tmp roots created by supervisor, no external arguments",
+    "commands": [
+      "copy exact pinned receipt.py, v1_receipt_inode_witness.py and preflight.py to new private code directory",
+      "verify all Git blob and SHA pins; reconstruct receipt_v1.py by inverse exact 17 edits and check actual V1 sha; replay forward and verify V2 bytes",
+      "python3 -I -B receipt_v1.py",
+      "python3 -I -B v1_receipt_inode_witness.py",
+      "python3 -I -B receipt.py",
+      "verify all three exit0, empty stderr, exact stdout SHA256 and complete marker lines"
+    ],
+    "ci": "free public ubuntu-24.04; immutable source pins verified before execution; clean environment, only fixed copied source, no network from fixture, no Mac/secrets/product writes, no real data"
+  },
+  "limits": [
+    "fresh read-only observation no authority adoption",
+    "V2 predecessor receipt exact identity and SHA, final tail no independent anchor; normal and replaced tail both HOLD_TAIL_UNANCHORED",
+    "no actual stock encoder/write or Apple Darwin sync/protection",
+    "graceful writer controlled returns, not crash/power loss/actual syscall fault",
+    "only origin freshExplicitFiles fixture; actual existing recovery separate HOLD",
+    "legacy fixture sentinel dirs only, no actual scanner changes"
+  ]
+}
