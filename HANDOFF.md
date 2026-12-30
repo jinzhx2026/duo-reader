@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 23:51（UTC+8）· D04 独立真实 Linux 事务通过；云机与三格式证据分列
+
+- **D04 实际 PASS**：[52784877183/job163382912875](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52784877183/job/163382912875)，23:51:03 terminal SUCCESS，CI `ee9c3f5f` / product `c34e8bac`。实际 PIN16、4 units、exact_stock_decoder1、exact_sha_method1，Swift 6.4.3 编译；positive→changedBytes→sameBytes→shortRead→collision→membership→symlink→complete 全部实际执行，`D04_TXT_SNAPSHOT_IMPORT_PUBLICATION_FIXTURE_OK` rc0、stderr 空。真实私有 Linux FD 读取、同一 bytes TXT parser/SHA、no-replace linkat 与回读；异内容与同字节新 inode、truncate 短读、同/异 collision、symlink 均拒绝；membership/嵌套为合成边界。不是生产 Apple/catalog、D04 原生 Files、外部 CAS 或断电耐久验收。
+- **云机**：23:47 唯一 GitHub 补单 [52781592003/job163371603856](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781592003/job/163371603856) 同样获机前取消（runner=0、零步骤）；不是 App 或 27.3 失败。[官方 GitHub 事件 2cybvqg9d47d](https://www.githubstatus.com/incidents/2cybvqg9d47d) 20:13 起 runner group updates 事件，22:49 mitigation，公告约一小时 backfill；23:50 实际仍未 resolved。仅时间上重叠，不能据此证明本项目 Mac 分配失败的根因。23:55 只读复查官方恢复状态，不改 group/账户、不启动收费、不无差异叠加排队。Tuist 仍维持前述独立免费边界。
+- **三格式可复现交付**：13 份文本源实际本地重放复现，PDF 13 项合成控制完成；DOCX/EPUB 去除旧 portrait/AX 强制前提的文本替换机械可逆，未编译，未在实际 Files 或原生阅读验证。公开源索引发布审核阻止，分支 ref 未移动，私有完整交付包已保存；待用户明确公共上传授权，不绕过审核或泄露包位置。正式原件可见、真实导入、重开无滚动同首句及同次原片均另验。
+
+仅续写四交接文档，保持正式五根、现有 CI 与主分支；不发布原片或私有路径。
+
 ## 2026-12-30 23:38（UTC+8）· E01 精确独立复测通过；免费云机继续与真实折展专项准备
 
 - **E01 实际执行 PASS**：[52782645388/job163375209215](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52782645388/job/163375209215) 23:38:40 terminal，CI `db435113`，product `69eed17d`。实际 `PIN55 selected8 append_inverse2 diagnostic_inverse11 suite_inverse1`，Linux Swift 6.4.3 `COMPILE_OK`。独立随机 suite 真实观测为 suiteEmpty（先前 nil 假设不适用于本次 Linux，非空域仍严格拒绝）；随后 init→positionABA→noteABA→independent→noop→lifetime→hold→noRetry→complete 实际通过，`E01_IMPORTED_TEXT_FIXTURE_WRITER_EPOCHS_OK` rc0、stderr 空。真实独立 UserDefaults suite primary/sidecar 回读，写计数 8/4。下方 52780690860 与 52781776511 两个历史红保留，不能重写为绿；只修正测试新空域前置认知，原业务断言不放宽。该绿是隔离夹具真实执行，不是生产 App 集成、Darwin 实际通知、跨进程/崩溃耐久性或原生界面验收。
