@@ -1,0 +1,131 @@
+{
+  "base": "1ddc29ad34ad5997b5a2752a56200ca9c003267b",
+  "scope": "review-only; no migration, no actual version registration, no app",
+  "inputs": {
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/PassageIndex.swift": "72e472042c6e72a7266eca34df66e2693b980120",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b"
+  },
+  "selectors": [
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "anchor": "guard trimmed.rangeOfCharacter(from: .alphanumerics) != nil else { continue }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "anchor": "blocks.append(contentsOf: part.blocks)",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "anchor": "text.enumerateLines { line, _ in blocks.append(line) }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "anchor": "return try WordPackage.read(bytes, name: name)",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "var key: String { \"owned.\" + digest }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "var revision: String { \"import-1:\" + digest }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "let indexed = revisions[key] == source.revision",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "if indexed { return }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "let paragraphs = try ImportedBook.open(source.file).paragraphs",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "anchor": "guard source.key == hit.book, source.revision == hit.revision",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "anchor": "var storageKey: String { \"owned.\" + id }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "anchor": "let source = CollectionPassages.Source(digest: item.id, file: url(item))",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "anchor": "if let old = index.volumes.first(where: { $0.id == id })",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "anchor": "let parsed = try ImportedBook.openSnapshot(bytes, named: url)",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "anchor": "func belongs(to key: String) -> Bool { source.key == key }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "anchor": "private var key: String { volume.storageKey + \".paragraph\" }",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "anchor": "PageAddress(book: volume.storageKey, page: i)",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/ReadingRecord.swift",
+      "anchor": "var paragraphCount: Int?",
+      "count": 1
+    },
+    {
+      "path": "DuoReader/ReadingRecord.swift",
+      "anchor": "record.page = min(max(0, record.page), max(0, count - 1))",
+      "count": 1
+    },
+    {
+      "path": "ci/owned-text-writer-wrapper-draft/recipe.json:CollectionStore.swift after",
+      "anchor": "record.record.page == raw",
+      "count": 1
+    },
+    {
+      "path": "ci/owned-text-writer-wrapper-draft/recipe.json:CollectionStore.swift after",
+      "anchor": "record.record.paragraphCount == count",
+      "count": 1
+    },
+    {
+      "path": "ci/owned-text-writer-wrapper-draft/recipe.json:CollectionStore.swift after",
+      "anchor": "let key = lease.book.storageKey",
+      "count": 2
+    },
+    {
+      "path": "ci/owned-text-writer-wrapper-draft/recipe.json:CollectionStore.swift after",
+      "anchor": "UserDefaults.standard.set(paragraph, forKey: key + \".paragraph\")",
+      "count": 1
+    }
+  ]
+}

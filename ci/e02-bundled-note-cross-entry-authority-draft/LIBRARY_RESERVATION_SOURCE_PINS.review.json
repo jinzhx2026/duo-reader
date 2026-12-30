@@ -1,0 +1,25 @@
+{
+  "base": "1ddc29ad34ad5997b5a2752a56200ca9c003267b",
+  "scope": "Library-specific pure in-memory reservation; no actual owner wiring, source authority, store/writes, App/CI or native activation",
+  "selected": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "fd27fa191b0fd95e23f764c434a1985371e16811",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56"
+  },
+  "prior": {
+    "path": "TRANSITION_SOURCE_PINS.review.json",
+    "sha": "0f44740cc47d2df343bdf1f3022ca3066d6f7fc1"
+  },
+  "api": {
+    "path": "BundledLibraryNoteReservationV2.swift",
+    "sha": "6fba4c83627bb98f3d8abf4118452cef81a2774e"
+  },
+  "fixture": {
+    "path": "BundledLibraryNoteReservationV2Fixtures.swift",
+    "sha": "7f168f1377e8b07660fb6f18943949c3e3ac2465",
+    "expectedMarker": "E02_BUNDLED_LIBRARY_RESERVATION_V2_SOURCE_FIXTURE_OK"
+  },
+  "state": "uncompiled source only"
+}
