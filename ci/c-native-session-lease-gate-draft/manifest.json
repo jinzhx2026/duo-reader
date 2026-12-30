@@ -1,0 +1,24 @@
+{
+  "scope": "DORMANT_TYPED_NATIVE_SESSION_GATE_WITH_INJECTED_BACKEND_NO_APP_WIRING",
+  "context": {
+    "product": "121d0f6ba483d0e69c00bb0f9aba02891ddc0e5e",
+    "pins": {
+      "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+      "DuoReader/StudioPlayer.swift": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+      "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+      "ci/c-audio-session-ownership-model-draft/manifest.json": "1a6b33989c5ff4e6f9875ccf101c2613cff84ad5"
+    }
+  },
+  "files": {
+    "ci/c-native-session-lease-gate-draft/LampMediaSessionGate.swift": "e6a009f4ab1328769d7d2667d18ec9c9a3b906dd",
+    "ci/c-native-session-lease-gate-draft/LampMediaSessionGateFixtures.swift": "edc454a3e0f827af238f19c2995551dada8a68d1",
+    "ci/c-native-session-lease-gate-draft/LampNativeMediaSessionBackend.swift": "f71c55cddd07fbb00cf6619544eaae0d3ff3882f",
+    "ci/c-native-session-lease-gate-draft/README.md": "95e25281ebe46a284334572f8d828de4bbcdff49"
+  },
+  "fixtureMarker": "DUO_LAMP_MEDIA_GATE_BACKEND_FIXTURE_OK",
+  "compileOnly": [
+    "LampMediaSessionGate.swift",
+    "LampMediaSessionGateFixtures.swift"
+  ],
+  "limitations": "No Apple backend compile, no App wiring, no actual OS session operation, no acoustic or native proof; close requires authenticated exact owner and settled request operations; HOLD has no automatic recovery."
+}
