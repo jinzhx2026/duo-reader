@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 00:30（UTC+8）
+
+公开交接确认 [EPUB](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726)、[DOCX](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788419461) 隔离Linux合成快照夹具、[RTF](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161) 29项隔离预览、[PDF](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52790514869) 23 pins/身份阶段公开成功。PDFKit、catalog均未执行，不能据身份推断PDF视觉/实际导入；其他格式非正式App/Apple正常入口。[ODT](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682) 公开作业三步骤成功，具体范围待更新交接。公开 [GitHub Mac](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608) 和 [独立Bitrise宿主观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791863417) 在00:30均queued/未获机，未新启动或安排任何作业。既有Duo同进程功能证据保留，真实折展与冷重开/正式资格/连续原片仍HOLD。
+
+三并行独立普通源复核：[A06异常设置展示](../../ci/a06-typed-appearance-current-draft/RAW_PREFERENCE_PRESENTATION_BOUNDARY.review.md) 对比持有renderer安全投影与desk原始亮度/字号、非有限数转换，未来只读规范化不得自动写回；[D05未改关键词](../../ci/group-draft-d05/UNCHANGED_VISIBLE_KEYWORDS_SCOPE.review.md) 合成旧值改名可能因再次拆词/去重改变建议分数，保留相同可见UTF8时原值；[F04单对核证枚举](../../ci/f04-alert-consent-generation-draft/MATCHED_PAIR_ENUMERATION_BOUNDARY.review.md) 源级N²组合成本，建议通过全部既有双侧验证后仅重新对照选中两项；不改变同意、完整性、列表范围。全部未编译/未运行、非实际用户故障，无正式App/CI/主分支改动，归档二阶段保持暂停。
+
+
 ## 更新 · 2026-12-31 00:00（UTC+8）
 
 公开交接确认 [导入写入代次复测](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52782645388) 实际隔离 Swift 通过，前两次实际红（52780690860、52781776511）保留，仅修正 Linux 新空suite前提，原业务断言未放宽；非正式根/真实持久性或App。 [TXT独立合成发布回读](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52784877183) 公开交接通过，非真实用户Files、外部CAS或归档；[EPUB新同类作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726) 在00:00跨界完成，公开元数据成功，详细交接待更新。 [公有Mac补单](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781592003) runner0获机前取消，交接Tuist后续无新机器。官方事件与队列时间重叠不证明根因。此前独立Duo功能实验范围不扩、正式资格及原片时序仍HOLD。三格式交付公开发布审核阻止，未绕过或公开私有内容。
