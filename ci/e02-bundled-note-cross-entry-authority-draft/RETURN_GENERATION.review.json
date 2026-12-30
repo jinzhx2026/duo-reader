@@ -1,0 +1,215 @@
+{
+  "base": "07a5cd5a767549905a87fb2edda995785d410914",
+  "scope": "READ_ONLY_PINNED_SELECTED_SOURCE_RETURN_LIFECYCLE; no product callback, persistence, runner, compiler or native execution",
+  "sourcePins": {
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/owned-opening-preview-draft/recipe.json": "6fcb10486709a3cb9f4535c25a7450cba5eae764",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/owned-shelf-display-admission-draft/recipe.json": "d5b5205a33352194f070c3b3ca9979bdee089960",
+    "ci/owned-pdf-shelf-display-draft/recipe.json": "ed668ba4868566946fad565daa772643ba22b743",
+    "ci/a06-auto-flow-points-draft/recipe.json": "302ba027d223c9798f286d6ac51a3f249c8f0324",
+    "ci/b10-opening-session-quiet-draft/recipe.json": "e7efb59c4603c7d97f7abc07fe699caadd4c42e4"
+  },
+  "selected": {
+    "DuoReader/ShelfView.swift": {
+      "steps": [
+        [
+          "ci/a06-auto-flow-points-draft/recipe.json",
+          2,
+          "b3b3d4c2f7093f442a3f5627b38f556ebf6df4d3"
+        ],
+        [
+          "ci/b10-opening-session-quiet-draft/recipe.json",
+          22,
+          "9ac5d31fcf09173ef471ae3edd531a88c2e01064"
+        ],
+        [
+          "ci/owned-opening-preview-draft/recipe.json",
+          5,
+          "d6b5cc99fb3415a0b8b33ac2fe4f5e6894499a03"
+        ]
+      ],
+      "output": "d6b5cc99fb3415a0b8b33ac2fe4f5e6894499a03"
+    },
+    "DuoReader/LibraryView.swift": {
+      "steps": [
+        [
+          "ci/e01-verified-atlas-read-owner-draft/recipe.json",
+          3,
+          "342e26717246cfd1dd83b05c89301c309ccfb007"
+        ],
+        [
+          "ci/e01-direct-atlas-note-owner-draft/recipe.json",
+          7,
+          "4c386aa3ac5f80e1a3104c9aa9f12ef73affa9cb"
+        ],
+        [
+          "ci/owned-opening-preview-draft/recipe.json",
+          5,
+          "b9bca0bcdfa93617424c3adf4dae3bb8e72c5d1e"
+        ],
+        [
+          "ci/owned-shelf-display-admission-draft/recipe.json",
+          10,
+          "dac56a3ee125b5c23e9cdfe93cb710ea20bf0c33"
+        ],
+        [
+          "ci/owned-pdf-shelf-display-draft/recipe.json",
+          7,
+          "cdac97356477b430d87218e47353ae580a37855a"
+        ]
+      ],
+      "output": "cdac97356477b430d87218e47353ae580a37855a"
+    }
+  },
+  "selectors": {
+    "DuoReader/ShelfView.swift": [
+      [
+        "root pick accepts without return fence",
+        "guard opening == nil, opened == nil, closing == nil else { return }",
+        1
+      ],
+      [
+        "return begin callback",
+        "returning = book\n                    closing = nil",
+        1
+      ],
+      [
+        "root lifecycle identity",
+        "@State private var openingSelection = UUID()",
+        1
+      ],
+      [
+        "root mounted binding",
+        "reading: opened != nil, returning: $returning",
+        1
+      ],
+      [
+        "root visual guard",
+        ".allowsHitTesting(!splash && opened == nil && opening == nil && closing == nil)",
+        1
+      ]
+    ],
+    "DuoReader/LibraryView.swift": [
+      [
+        "book identity task",
+        ".task(id: returning?.id)",
+        1
+      ],
+      [
+        "unguarded defer",
+        "defer { bookSeated = false }",
+        1
+      ],
+      [
+        "first resume",
+        "try await clock.sleep(until: start + .seconds(BookTransit.handoff + BookTransit.extraction))\n                    bookSeated = true",
+        1
+      ],
+      [
+        "second resume",
+        "try await clock.sleep(until: start + .seconds(BookTransit.handoff + BookTransit.duration))\n                } catch { return }",
+        1
+      ],
+      [
+        "unguarded cleanup",
+        "returningSince = nil\n                    held = false\n                    flying = nil\n                    flyingGeneration = nil\n                    returning = nil",
+        1
+      ],
+      [
+        "flight task",
+        "held = true\n                ArchiveAudit.record(\"opening\")\n                onPick(copy, target)\n                destination = nil",
+        1
+      ],
+      [
+        "gate",
+        "private func fly(_ book: Book) {\n        guard selected == nil else { return }",
+        1
+      ],
+      [
+        "generation",
+        "flyingGeneration = UUID()",
+        1
+      ]
+    ]
+  },
+  "findings": [
+    "The selected root openingSelection fences opening, close, covered and onSeated callbacks, not actual traversal-completion. L159–163 onSeated sets returning and clears closing. L84 onPick root guard and L95–96 hit test do not include returning. Library selected/controlsReady block ordinary tap while returning, so this is not evidence of a reachable user double open.",
+    "Library task id is returning?.id, identical across repeated same Book returns. L730–764 uses no exact captured generation, no current post-await state check, unconditional defer clears bookSeated even when task is stale/cancelled, and final transaction clears held, flying, flyingGeneration and returning without matching root. Static hazard, not proved actual SwiftUI interleaving or failure.",
+    "L797–800 flight sets held before void onPick; existing root may reject but library still clears destination. This is an adjacent independently reviewed typed opening issue; must not hide it by return changes."
+  ],
+  "protocol": [
+    "A real root accepts a close only for exact current openingSelection, book/source/store/root and recorded transition; at actual jacket onSeated mint a fresh returnGeneration synchronously, before exposing returning. Bind returnGeneration with book identity and root/window; capture flightGeneration, including explicit nil for lab exception. This is navigation identity, not writer ownership. Reentrant duplicate/stale onSeated cannot mint a new token. No token supplied by Library.",
+    "Task identity is exact root returnGeneration, not Book.id. Each authorized visual task attempt gets its own immutable token (root designates current attempt synchronously), so a restarted task of same return cannot let old deferred cleanup alter new visual state. Root retains operation until matching visual completion. A mere cancel does not release, clear root or restore store authority; matching cancelled attempt marks pending recovery, and explicit root retry/adjudication replaces attempt. Never use unconditional defer.",
+    "Immediately before any mutation, including initialization of returnFromCruise/returningSince and bookSeated, and after each awaited clock.sleep, check !Task.isCancelled, exact live return generation, exact attempt, exact root returning book, captured flight generation, and expected phase; stale returns without cleanup even if same Book.id. No root open/preview allowed while current return exists or matching visual cleanup not acknowledged.",
+    "Final completion is an explicit synchronous MainActor root+Library typed callback with expected generation, attempt, book and flight identity. Root validates before authorizing a single synchronous no-await transaction; matching Library visual cleanup and root clearing returning occur together; only then emit acknowledged navigation-complete. No arbitrary async callback, trusting caller booleans or treating cleanup result as durable release. A rejected callback performs zero shared mutation; matching cancellation pending recovery remains held. Source actual writer retirement/final persisted work conditions must separately be proven by actual authority; no writer handoff here.",
+    "Actual code cutover must reconcile current Library binding, root closures, initial launch/lab, ordinary sample, imported and PDF, return animation and flight rejection. This packet intentionally does not wire or change those code paths."
+  ],
+  "controls": [
+    [
+      "same-book old return task after new token",
+      "reject all phase/cleanup"
+    ],
+    [
+      "same return generation restarted attempt, cancelled old defer",
+      "reject old; new bookSeated unchanged"
+    ],
+    [
+      "root changes before first sleep resume",
+      "reject seat"
+    ],
+    [
+      "root changes after seat before final resume",
+      "reject final cleanup"
+    ],
+    [
+      "Task cancelled with current token",
+      "pending recovery, no root clear"
+    ],
+    [
+      "captured flight differs even with same returning book",
+      "reject"
+    ],
+    [
+      "duplicate seat callback",
+      "no second token"
+    ],
+    [
+      "root rejects before finish callback",
+      "zero shared mutations"
+    ],
+    [
+      "matching active second await completes, actual atomic visual ack",
+      "one navigation completion; no implied writer release"
+    ],
+    [
+      "duplicate completion",
+      "reject"
+    ],
+    [
+      "attempt delayed first begin after newer designation",
+      "reject"
+    ],
+    [
+      "new root same book and return UUID but different owner",
+      "reject"
+    ],
+    [
+      "root opening callback during accepted return",
+      "reject before Library flight mutates state"
+    ],
+    [
+      "no cancellation delivered but root/attempt changed",
+      "reject"
+    ],
+    [
+      "matching actual task remount",
+      "explicit retry with new attempt; no old visual cleanup"
+    ]
+  ],
+  "controlState": "13 exact selected source selectors statically verified, 61 prior edits forward/reverse; listed protocol controls are acceptance design, NOT executable tests"
+}

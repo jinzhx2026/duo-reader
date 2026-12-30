@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 13:03（UTC+8）
+
+[首次访问缺失字段实际 Swift 测试](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680268935) 成功；显式 opt-in 仅针对已严格准入存在的原始记录。没有原始 key/真实 owner/实际读写证明。新增[已有笔记个人字段精确 token 方案](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json)，10 prior + 2 新编辑，独立源码正逆/hash，原文/证据/其余原始字节不改；显式删除仍独立语义序列化，未编译。新增[归架代次审阅](../../ci/e02-bundled-note-cross-entry-authority-draft/RETURN_GENERATION.review.json) 11 pins、61 已有编辑正反、13 selectors；旧任务可清理后来状态的源码风险，15 真实回归设计尚未执行，不将视觉确认当成持久所有权。EPUB [未决控件状态](../../ci/epub-restore-pending-guard-draft/CONTROL_ALIGNMENT.review.json) 66 prior + 2 新编辑，64 抽象条件通过；听书和设置未决时统一禁用，与 handler 原有门槛一致，未进行完整 SwiftUI 编译。公有 Mac [12:47 真正获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680918431)，交接报告祖先权限仍受阻，未启动 Xcode 或模拟器，正式 App 不改；归档二阶段保持暂停。
+
 ## 更新 · 2026-12-30 12:33（UTC+8）
 
 独立 Swift 6.4.3 Linux 实测：[固定页码 token](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52675468308) 与[访问原始字节追加修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52676709499) 两项通过。首次访问夹具错误地拒绝 `[ ]`，修正预期并复测；保留真实失败历史，不修改严格 helper。新增[首次访问缺失字段](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json) 休眠候选，仅在显式选择且已严格准入存在的 raw record 时插入唯一根 visited 成员，默认仍拒绝，7 新编辑精确正逆；未编译。新增[根所有权写入审查](../../ci/e02-bundled-note-cross-entry-authority-draft/ROOT_WRITER_INVENTORY.review.md) 18 准确 blob、68/68 范围内文件静态扫描，真实飞出延迟 void 接受、旧回调与连续页/flow 耦合必须在单一所有权迁移中处理，禁止先启用任一 writer。F03 [工作线程复核](../../ci/f03-indexed-retry-current-guard-draft/WORKER_CONTEXT.review.md) 41 精确重建，无新确定过期结果提交缺陷，不做推测补丁。两仓无在途原生任务，无新增 Duo 验收；正式 App 未改变，归档二阶段保持暂停。

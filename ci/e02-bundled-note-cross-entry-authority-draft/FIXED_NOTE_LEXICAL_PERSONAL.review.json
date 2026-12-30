@@ -1,0 +1,73 @@
+{
+  "base_commit": "07a5cd5a767549905a87fb2edda995785d410914",
+  "scope": "DORMANT_EXISTING_BUNDLED_NOTE_PERSONAL_TOKENS_ONLY",
+  "source_pins": {
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_SOURCE_PINS.review.json": "4f05baf3a01675830bb38a1290f99795013495a5",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297"
+  },
+  "prior_strict_checks": [
+    [
+      "823f079f91d48458a276ccab197221f6b0c016b8",
+      "229c15a29f4279166b3c94d713381af28ce75b0f",
+      1
+    ],
+    [
+      "229c15a29f4279166b3c94d713381af28ce75b0f",
+      "fd27fa191b0fd95e23f764c434a1985371e16811",
+      2
+    ],
+    [
+      "fd27fa191b0fd95e23f764c434a1985371e16811",
+      "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989",
+      1
+    ],
+    [
+      "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989",
+      "dab407b80127e86a35a04575d2db388172d620ee",
+      1
+    ],
+    [
+      "dab407b80127e86a35a04575d2db388172d620ee",
+      "c56295b84a661fafd35aa745c36c99f66b07eca5",
+      5
+    ]
+  ],
+  "files": [
+    {
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "input_sha": "c56295b84a661fafd35aa745c36c99f66b07eca5",
+      "output_sha": "829c781807f5c19e18b987a5e61b66b9f54ef6f7",
+      "edits": [
+        {
+          "before": "    /// Decode only after lexically validating all members, including those\n",
+          "after": "    /// Dormant existing-note personal-field proposal only. Strict admission and\n    /// caller-owned editor/source reservation remain mandatory; no store or delete.\n    static func proposeFixedNotePersonalTokens(in raw: Data, count: Int,\n                                               target: Int, text: String,\n                                               important: Bool) throws -> Data {\n        let original = try readingRecord(from: raw)\n        guard original.paragraphCount == nil, count > 0, (0..<count).contains(target),\n              (0..<count).contains(original.page),\n              original.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              original.seen.allSatisfy({ (0..<count).contains($0) }),\n              original.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (original.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) }),\n              let old = original.notes[target],\n              text.utf8.elementsEqual(text.trimmingCharacters(in: .whitespacesAndNewlines).utf8),\n              text.count <= 800, important || !text.isEmpty\n        else { throw Failure.schemaMismatch }\n        var revised = original\n        guard revised.editReaderNotePersonalFields(target, text: text, important: important)\n        else { throw Failure.schemaMismatch }\n        let changesText = !text.utf8.elementsEqual(old.text.utf8)\n        let changesStar = important != old.important\n        if !changesText && !changesStar { return raw }\n\n        let bytes = Array(raw)\n        // Each lookup is a bounded private lexical walk of exactly one admitted\n        // object. Decode the member name using the same strict Parser, never\n        // search a substring or expose a caller-selected raw path.\n        func member(_ object: Range<Int>, _ key: Data, depth: Int) throws -> (Range<Int>, Node) {\n            var parser = Parser(bytes: bytes)\n            parser.cursor = object.lowerBound\n            parser.space()\n            try parser.require(0x7B)\n            parser.space()\n            var result: (Range<Int>, Node)?\n            if !parser.eat(0x7D) {\n                while true {\n                    parser.space()\n                    let name = try parser.quoted()\n                    parser.space()\n                    try parser.require(0x3A)\n                    parser.space()\n                    let start = parser.cursor\n                    let node = try parser.value(depth: depth + 1)\n                    if name == key {\n                        guard result == nil else { throw Failure.duplicateMember }\n                        result = (start..<parser.cursor, node)\n                    }\n                    parser.space()\n                    if parser.eat(0x7D) { break }\n                    try parser.require(0x2C)\n                }\n            }\n            // Do not consume whitespace outside a nested token.\n            while parser.cursor < object.upperBound, let byte = parser.peek,\n                  [UInt8(0x20), 0x09, 0x0A, 0x0D].contains(byte) { parser.cursor += 1 }\n            guard parser.cursor == object.upperBound, let result else { throw Failure.schemaMismatch }\n            return result\n        }\n        // Nested objects have outer whitespace beyond their token in the\n        // backing byte array. Limit the local post-brace whitespace scan to\n        // the specified object span (root may include external whitespace).\n        let annotation = try member(0..<bytes.count, Data(\"annotations\".utf8), depth: 0)\n        guard case .object = annotation.1 else { throw Failure.schemaMismatch }\n        let note = try member(annotation.0, Data(String(target).utf8), depth: 1)\n        guard case .object = note.1 else { throw Failure.schemaMismatch }\n        let oldText = try member(note.0, Data(\"text\".utf8), depth: 2)\n        let oldStar = try member(note.0, Data(\"important\".utf8), depth: 2)\n        guard oldText.1 == .string(Data(old.text.utf8)),\n              oldStar.1 == .boolean(old.important)\n        else { throw Failure.schemaMismatch }\n\n        var edits: [(Range<Int>, Data)] = []\n        // JSONEncoder is used solely for the replacement string token, not the\n        // note or record. Its emitted token must round-trip to exact UTF-8.\n        if changesText {\n            let token = try JSONEncoder().encode(text)\n            var parser = Parser(bytes: Array(token))\n            guard try parser.value(depth: 0) == .string(Data(text.utf8)),\n                  parser.peek == nil else { throw Failure.lossyRoundTrip }\n            edits.append((oldText.0, token))\n        }\n        if changesStar {\n            edits.append((oldStar.0, Data((important ? \"true\" : \"false\").utf8)))\n        }\n        // Assemble unchanged spans from the original bytes, in source order.\n        // Thus key order, escapes, whitespace, optional presence and all other\n        // values survive exactly, even on single-field and length-changing edits.\n        var updated = Data()\n        var cursor = 0\n        for (range, token) in edits.sorted(by: { $0.0.lowerBound < $1.0.lowerBound }) {\n            guard cursor <= range.lowerBound, range.upperBound <= bytes.count else {\n                throw Failure.schemaMismatch\n            }\n            updated.append(contentsOf: bytes[cursor..<range.lowerBound])\n            updated.append(token)\n            cursor = range.upperBound\n        }\n        updated.append(contentsOf: bytes[cursor...])\n        let admitted = try readingRecord(from: updated)\n        guard admitted == revised, let actual = admitted.notes[target],\n              actual.text.utf8.elementsEqual(text.utf8), actual.important == important\n        else { throw Failure.lossyRoundTrip }\n        return updated\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+        }
+      ]
+    },
+    {
+      "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift",
+      "input_sha": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+      "output_sha": "c21677afda781f4c03da62b0fccbb2cbebd1228d",
+      "edits": [
+        {
+          "before": "            replacement = try JSONEncoder().encode(revised)\n            decoded = try StrictReadingRecordJSON.readingRecord(from: replacement)",
+          "after": "            if let text = expectedText, let important = expectedImportance {\n                replacement = try StrictReadingRecordJSON.proposeFixedNotePersonalTokens(\n                    in: currentData, count: count, target: target, text: text, important: important)\n            } else {\n                // Explicit deletion remains the separately scoped semantic\n                // proposal. No lexical delete or raw-byte preservation claim.\n                replacement = try JSONEncoder().encode(revised)\n            }\n            decoded = try StrictReadingRecordJSON.readingRecord(from: replacement)"
+        }
+      ]
+    }
+  ],
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedNoteLexicalPersonalFixtures.swift",
+    "sha": "da23f683ecfa9429b3d04af40a232f544f7ae2e4",
+    "expectedMarker": "E02_BUNDLED_FIXED_NOTE_LEXICAL_PERSONAL_SOURCE_FIXTURE_OK"
+  },
+  "limitations": "No actual authority/owner/store, no byte-preserving delete claim, no new notes, unchanged original editor gate, no execution."
+}

@@ -1,0 +1,3 @@
+# Existing bundled note personal tokens (dormant)
+
+Exact existing note text/important token edits only in strictly admitted source record. Parsed decoded root/object/member identities; replace only changed tokens, reuse unchanged spans, preserve quote/evidence and all other bytes. Existing source/editor gate and exact stale-byte checks remain; no owner, store, raw initialization, concurrency or native proof. Explicit delete stays on earlier semantic re-encoding path and is not byte-preserving. Selected strict and transition recipes plus fixture independently hash-reconstructed and reversed, not compiled or run.

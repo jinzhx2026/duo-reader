@@ -1,0 +1,29 @@
+{
+  "base_commit": "07a5cd5a767549905a87fb2edda995785d410914",
+  "scope": "DORMANT_EPUB_PENDING_CONTROL_DISABLED_ALIGNMENT_ONLY; neither product activation nor native proof",
+  "source_pins": {
+    "ci/epub-restore-pending-guard-draft/recipe.json": "cda41f40446e28d8344aec123000595eef2f94a0",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a06-typed-appearance-current-draft/recipe.json": "b2f3c89191f7ead07fa7d113d8ebf2bed13188b8",
+    "ci/epub-nonzero-typed-restore-draft/recipe.json": "ed0823428316a29acb95c3275c7a316b55a8978f"
+  },
+  "path": "DuoReader/PersonalShelf.swift",
+  "input_sha": "0ab4fc5b5e3d515b99610ba548059095805d0ffc",
+  "output_sha": "90afa96a20698ea34652c5fccca35a800c461905",
+  "prior_edits": 66,
+  "edits": [
+    {
+      "before": "                            .accessibilityIdentifier(\"listen-now\").disabled(paragraphs.isEmpty)",
+      "after": "                            .accessibilityIdentifier(\"listen-now\").disabled(paragraphs.isEmpty || ordinaryEPUBRestore != nil)"
+    },
+    {
+      "before": "                            .disabled(readingAnchor != reading.page || readingLease == nil || readingProgress == nil || noteHost.blocksReader)",
+      "after": "                            .disabled(ordinaryEPUBRestore != nil || readingAnchor != reading.page || readingLease == nil || readingProgress == nil || noteHost.blocksReader)"
+    }
+  ],
+  "limits": "No change to handler, keep, restore, scene, scroll, notes, dwell, source, storage or lamp logic. Existing control predicates unchanged except pending; actual SwiftUI updates and user interaction untested."
+}
