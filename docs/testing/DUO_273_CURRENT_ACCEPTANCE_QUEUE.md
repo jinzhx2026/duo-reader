@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-30 09:47（UTC+8）· 既有摘录隔离实际数据层检查
+
+- [独立 CI 52656886640](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656886640/job/162955384590) attempt 1/job 162955384590，runner 1000001781，实际 09:43:33–09:44:13。CI `61c9532f8e081276ba0cbdf149e26f55bb03dc04`，实际 09:43:36 PIN PASS inputs=10 reconstructed=3，09:44:08 Swift6.4.3 Linux x86_64，09:44:11 COMPILE 和 FIXTURE PASS scope=FOUNDATION_ONLY。产品草案 `53bf49c12920d180a10cfa505ee2b69c56725e3a` 的 `EXCERPT_PRESERVATION.review.json` d24472cb，输出 613550cd，冻结原 fixture 与实际 helper 正逆精确检查。
+- 验证另一页已有 legacy 摘录 index1 的 UTF-8 原文、词项顺序、版本及 nil dwell 在笔记字段编辑和删除、内存 JSON 重编码后保留；index3 严格结构可解码但固定页范围拒绝。未验证新增摘录、真实存储或 SwiftUI/模拟器，不新增正式 App 功能。上一轮固定页数据层已通过，两项不再重复。待实际跨入口真实 owner/保存/冷启与录像。正式 App 仍 `1cede001`。
+
 ## 2026-12-30 09:42（UTC+8）· 样书固定页笔记数据层实际通过
 
 - [独立 CI 52656064184](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656064184/job/162952679514) attempt 1/job 162952679514，runner 1000001780，09:37:39–09:38:27，CI `780d62852c2e25b2b063127118f2f1f9916bda8e`。实际 09:37:43 PIN PASS 9 inputs / 2 reconstructed；09:38:23 Swift 6.4.3 Linux x86_64；09:38:25 COMPILE PASS，FIXTURE PASS scope=FOUNDATION_ONLY。精确 `2ac6dc36` 的独立 `BundledFixedPageStrictAdmissionFixtures.swift`（f2f5a569）与选定 ReadingRecord/StrictReadingRecordJSON，三段修改和 SHA 正逆可重建。验证固定页现存 note 的越界拒绝、严格 JSON、引用/词项/版本保留及字段编辑/删除后同书其他 note 的保留。只在内存编解码，不调用真实 store、未编译 App 或启动 iOS。
