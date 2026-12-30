@@ -1,0 +1,83 @@
+{
+  "base_commit": "c0f8afa0915527ccff8a1142a661fc9cd8de5e4c",
+  "scope": "DORMANT_COMBINED_SOURCE_FIXTURE_ONLY_NO_PRODUCT_EDIT",
+  "source_pins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13"
+  },
+  "strict_predecessor": {
+    "sha": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+    "exact_stage_recipe": "ci/e02-continuous-pair-lexical-draft/recipe.json",
+    "prior_chain": "ci/continuous-pin-lexical-array-draft/recipe.json#strictStages"
+  },
+  "strict_stages": [
+    {
+      "path": "ci/e02-existing-flow-field-lexical-draft/recipe.json",
+      "isolated_input": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+      "isolated_output": "d3c1ee128f34f3cfbade2606e5fa950304ca8224"
+    },
+    {
+      "path": "ci/e02-continuous-printed-visited-lexical-draft/recipe.json",
+      "isolated_input": "d3c1ee128f34f3cfbade2606e5fa950304ca8224",
+      "isolated_output": "d67327f5c8ca244deac060fb8fe14f2443eba88f"
+    },
+    {
+      "path": "ci/continuous-pin-lexical-array-draft/recipe.json",
+      "isolated_input": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+      "isolated_output": "89c69b01c449d3a34cd635c6c08287b26931c2d5",
+      "composed_input": "d67327f5c8ca244deac060fb8fe14f2443eba88f",
+      "composed_output": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce"
+    }
+  ],
+  "strict_alternate_order": {
+    "paths": [
+      "ci/continuous-pin-lexical-array-draft/recipe.json",
+      "ci/e02-existing-flow-field-lexical-draft/recipe.json",
+      "ci/e02-continuous-printed-visited-lexical-draft/recipe.json"
+    ],
+    "output": "43e277a877daa52bc698f0ae159b3da7ecedc100",
+    "note": "Exact same three unique declaration insertion blocks in differing order at shared final anchor; both inverse to same predecessor; not byte-identical."
+  },
+  "record_stages": {
+    "initial": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "priorRecipe": "ci/owned-reader-note-typed-draft/recipe.json",
+    "prior": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "then": [
+      "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json",
+      "ci/continuous-pin-exact-identity-draft/recipe.json"
+    ],
+    "reversedAlsoExact": true,
+    "output": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0"
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "fixture": {
+    "path": "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift",
+    "sha": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "expectedMarker": "E02_COMBINED_CONTINUOUS_LEXICAL_FIXTURE_OK"
+  },
+  "actual": "Exact unique independent forward/reverse checks both orders, Git blob SHA; combined source and fixture uncompiled/unexecuted.",
+  "limitations": "No actual owner, renderer nomination, store, persistence, cross-window, app/CI, mode entry, absent-field bootstrap, atomic mode+pair jump or native validation."
+}
