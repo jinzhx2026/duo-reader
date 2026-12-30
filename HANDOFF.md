@@ -1,5 +1,15 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 00:10（UTC+8）· DOCX 独立真实 Linux 快照发布通过；A03 与云机保留独立门槛
+
+- **DOCX D04 实际 PASS**：[52788419461/job163395063422](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788419461/job/163395063422) 00:10:46 terminal SUCCESS，product `d343f68` / CI `c47d7395`。官方 ZIPFoundation 0.9.19 DEPENDENCY PASS，joined_pins46、4 units、fd_inverse9、parser_inverse4、sha_inverse1、synthetic_exact6、cap1048576；Swift 6.4.3 ZIP_MODULE + FULL_PARSER PASS。11 个实际阶段 inputs→positive→replay→embedding→damage→sameBytes→shortRead→collision→membership→symlink→complete，`D04_DOCX_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK` rc0、stderr 空，VERIFY_UNCHANGED6。
+- 实际 packed 34090 B 与 stored 818493 B 的同一 11 个精确 UTF8 段落、2 headings、表格/脚注/图形占位一致；同大小第10段替换、uppercase embed 严格拒绝、CRC/缺脚注、同字节新 inode、截短、碰撞与 symlink 边界实跑，真实 FD 回读 SHA 及 reparse 验证。范围仅私有 Linux 1 MiB 合成快照/发布夹具；不等于真实 Word 原版排版、旧 .doc、正常 Files/App/canonical catalog、Apple 原生或冷重开，不覆盖既有原片失败。
+- **A03**：`dded7c47` 两个休眠文本准备好，非零 dim 的真实自然开书 test-only 方案未执行；00:00 独立简报强调冷重开优先，实际正常入口与同书同原句、无滚动、独立进程、真实原片，和真实折展、动画分别验收。不得以合成/静态源回放或上次不连续 LCD1 影片放行。
+- **RTF 独立准备**：`cfc72443` 新增四份休眠文本，14 个本地哈希核对完成；29 项真实 Swift 夹具待执行，免费 Ubuntu 独立队列由格式专项顺序负责，不预称绿色或真实导入/原版验收。
+- **免费云**：00:15 安排官方状态只读复查；以新容量/实际合格宿主和明确证据为准，不改保护门槛、不收费、不重复无差异申请，其他独立模块继续。
+
+仅交接同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 00:00（UTC+8）· EPUB 独立真实 Linux 快照发布通过；原生路径仍 HOLD
 
 - **EPUB D04 实际 PASS**：[52786436726/job163388286614](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726/job/163388286614) 23:59:57 terminal SUCCESS，CI `faf881ad` / product `f9392c13`。joined_pins33，官方 ZIPFoundation 0.9.19 精确固定、一份兼容性适配且上游原件保持，4 product units、6 inverse、3 synthetic 原件精确验证；实际 Swift 6.4.3、ZIP_MODULE 与 FULL_PARSER 通过。10 个实际阶段 inputs→positive→replay→duplicate→sameBytes→shortRead→collision→membership→symlink→complete，`D04_EPUB_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK` rc0、stderr 空。
