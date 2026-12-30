@@ -1,0 +1,41 @@
+{
+  "scope": "dormant existing-note value admission and explicit quote choice; no save/root authority",
+  "source_review_base": "b285c68642206c05293322fa1f14db4256f69f3a",
+  "pins": {
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_UNCHANGED_SAVE_REVIEW.md": "5a420dd2f4ba52a83a70e9d24ede9c68847ff02a",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_UNCHANGED_SAVE.review.json": "612238474e49ee61c32e6566a93ed3be2e85567c",
+    "ci/e01-verified-atlas-note-editor-lifetime-draft/README.md": "8d750d64ffd7eea56de7fcd50bf1cac1cbce9ba2",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc"
+  },
+  "new_source": {
+    "path": "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntent.swift",
+    "blob": "8732728ef3569d3c1fce355e6fb4c847fdc70d68"
+  },
+  "fixture": {
+    "path": "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntentChecks.swift",
+    "blob": "0f4bbe239f0110c9643d20b3fa68c508dfe69a0b"
+  },
+  "selected": [
+    "DuoReader/ReadingWindow.swift",
+    "DuoReader/ReaderLayout.swift",
+    "DuoReader/ReadingRecord.swift",
+    "DuoReader/LibraryTexts.swift",
+    "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntent.swift",
+    "ci/e02-existing-note-editor-exact-intent-draft/ExistingNoteEditorIntentChecks.swift"
+  ],
+  "marker": "E02_EXISTING_NOTE_EDITOR_EXACT_INTENT_OK",
+  "actual_compile": "NOT_RUN",
+  "actual_storage": false,
+  "app_activation": false
+}
