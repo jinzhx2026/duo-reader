@@ -1,0 +1,59 @@
+// Dormant review interface; not a Swift target source. No backend implementation.
+// Do not enable this with stock whole-record writers.
+#if DUO_REVIEW_CONT_NOTE_ADAPTER
+#error("HOLD: require common real root owner, all writer fences and Apple compilation review")
+import Foundation
+
+struct ContinuousInkEvent {
+    let id: UUID              // event correlation only; never an owner/renderer grant
+    let offeredOffset: Int    // actual CoreText UTF16 insertion index from guarded gesture
+}
+struct ContinuousNoteOffer {
+    let eventID: UUID
+    let offeredOffset: Int
+    let acceptedOffset: Int
+    let page: Int
+    let paragraph: String
+}
+enum ContinuousNoteIntent { case save(text:String,important:Bool), delete }
+enum ContinuousNoteReply: Equatable {
+    case acknowledged,unchanged,rejected,hold,uncertain,unavailable,freshGestureRequired
+    var userStatus:String {
+        switch self {
+        case .acknowledged,.unchanged: return ""
+        case .rejected: return "位置或笔记已变化，请重新打开。"
+        case .hold: return "当前记录暂不可写，文字仍保留。"
+        case .uncertain: return "尚未确认保存结果，文字仍保留。"
+        case .unavailable: return "当前阅读位置尚未确认。"
+        case .freshGestureRequired: return "已回到原文，请再次点按原句。"
+        }
+    }
+}
+// Root-owned identity class; concrete ticket and registered renderer stay inside
+// real port. No externally supplied raw bytes, owner UUID or synthetic root gate.
+protocol ContinuousOpaqueEditorTicket: AnyObject {}
+struct ContinuousNoteEditorProjection {
+    let ticket: any ContinuousOpaqueEditorTicket
+    let eventID: UUID
+    let page: Int
+    let quote: String
+    let initial: ReadingAnnotation?
+    let acknowledgedFlowPosition: Data
+}
+enum ContinuousNoteOpenReply {
+    case opened(ContinuousNoteEditorProjection)
+    case movedNeedsFreshGesture(eventID:UUID)
+    case rejected,hold,uncertain
+}
+@MainActor protocol ContinuousNoteRootPort: AnyObject {
+    // The port must be privately created by the current mounted root renderer
+    // and permanently revoke on renderer/route/owner change. The event ID is
+    // correlation, never proof. It must invoke actual typed gate issuance and
+    // exact latest committed pair ACK; no synthetic backend or opening fallback.
+    func open(offer:ContinuousNoteOffer,key:String)->ContinuousNoteOpenReply
+    // Must submit only the matching editor's current owner typed intent.
+    // Acknowledged/unchanged requires actual root commit/readback evidence.
+    func commit(ticket:any ContinuousOpaqueEditorTicket,intent:ContinuousNoteIntent)->ContinuousNoteReply
+    func cancel(ticket:any ContinuousOpaqueEditorTicket)
+}
+#endif
