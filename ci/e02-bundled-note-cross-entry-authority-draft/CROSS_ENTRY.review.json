@@ -1,0 +1,236 @@
+{
+  "base": "eb870345cc074c02c5c3305be98887577b780cc1",
+  "selectedStarExpected": "fca0004ea233873e2e68edda3aaa9071c8ae6b0f",
+  "checks": [
+    [
+      "topic",
+      "actions(hit, quote, kind: .topic, subject: topic.name)",
+      1
+    ],
+    [
+      "comparison",
+      "actions(hit, quote, kind: .topic, subject: topic.name, paired: true)",
+      1
+    ],
+    [
+      "notes",
+      "actions(hit, quote, kind: .fullRow)",
+      1
+    ],
+    [
+      "takeaways",
+      "actions(item.source, item.quote, kind: .excerpt)",
+      1
+    ],
+    [
+      "common gate",
+      "if evidence == nil && !hit.sampleNoteSourceUnavailable {",
+      1
+    ],
+    [
+      "guard on tap",
+      "guard KnowledgeMap.sampleNoteEditAllowed(hit, in: sources) else { return }",
+      1
+    ],
+    [
+      "note quote",
+      "editing = Draft(hit: hit, sentence: hasNote ? hit.original : quote,",
+      1
+    ],
+    [
+      "note subject",
+      "subject: hasNote ? hit.annotation?.subject : (hit.annotation?.subject ?? term))",
+      1
+    ],
+    [
+      "navigation separate",
+      "let openAction = Button { followSource(hit, quote: quote, kind: kind, subject: subject) }",
+      1
+    ],
+    [
+      "real nav",
+      "open(ReadingDestination(address: hit.address, quote: quote))",
+      2
+    ],
+    [
+      "stale gate",
+      "return editing?.requestID == draft.requestID &&\n            KnowledgeMap.sampleNoteEditAllowed(draft.hit, in: sources)",
+      1
+    ],
+    [
+      "void gap",
+      "passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in",
+      1
+    ],
+    [
+      "legacy rebuild gap",
+      "let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)",
+      1
+    ],
+    [
+      "notes unavailable",
+      "if hit.sampleNoteSourceUnavailable {\n                            // Keep personal text without turning a fallback",
+      1
+    ]
+  ],
+  "controls": [
+    {
+      "entry": "topic",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "expected": {
+        "edit": {
+          "quote": "唯一的回信地址。",
+          "subject": "书信"
+        },
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "topic",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "unavailable": true,
+      "expected": {
+        "edit": null,
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "comparison",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "expected": {
+        "edit": {
+          "quote": "唯一的回信地址。",
+          "subject": "书信"
+        },
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "comparison",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "unavailable": true,
+      "expected": {
+        "edit": null,
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "notes",
+      "nav": "唯一的回信地址。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "expected": {
+        "edit": {
+          "quote": "唯一的回信地址。",
+          "subject": "书信"
+        },
+        "open": "唯一的回信地址。"
+      }
+    },
+    {
+      "entry": "notes",
+      "nav": "唯一的回信地址。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "unavailable": true,
+      "expected": {
+        "edit": null,
+        "open": null
+      }
+    },
+    {
+      "entry": "takeaways",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "expected": {
+        "edit": {
+          "quote": "唯一的回信地址。",
+          "subject": "书信"
+        },
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "takeaways",
+      "nav": "另一句灯塔。",
+      "old": {
+        "quote": "唯一的回信地址。",
+        "subject": "书信",
+        "text": "甲",
+        "important": true
+      },
+      "unavailable": true,
+      "expected": {
+        "edit": null,
+        "open": "另一句灯塔。"
+      }
+    },
+    {
+      "entry": "topic",
+      "nav": "另一句灯塔。",
+      "existing": null,
+      "term": "灯塔",
+      "expected": {
+        "edit": {
+          "quote": "另一句灯塔。",
+          "subject": "灯塔"
+        },
+        "open": "另一句灯塔。"
+      }
+    }
+  ],
+  "f05Recipe": {
+    "path": "ci/f05-verified-reload-unavailable-draft/recipe.json",
+    "sha": "91c6c207a78a0af40129416e14840a07df0b8428"
+  },
+  "pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e05-current-verified-scope-draft/manifest.json": "adcaa096295f960adf41f1c7034dddbfaa34ba5b",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732"
+  }
+}

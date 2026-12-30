@@ -1,0 +1,23 @@
+# E02 · 星图固定页既有笔记：四入口共用权威写入（休眠验收草案）
+
+基于公开开发分支 `eb870345cc074c02c5c3305be98887577b780cc1`。本目录不属于 App target，不改变工作流，不运行模拟器、不接入原片或回执。**不是已实现的保存功能。**
+
+## 当前准确缺口
+- 当前选定 E01/E07/E02/E05/F05 StarAtlas 组合（`fca0004ea233873e2e68edda3aaa9071c8ae6b0f`）并非三项旧 stock BUNDLED_NOTE 草案。主题卡、双来源比较、我的笔记、要点四入口已经共用 `actions`，且既有笔记的引文/主题取自 note，导航仍使用独立卡片引文。样书来源不可用时统一阻止编辑；笔记视图禁用伪原文导航。现有 literal verifier 可以返回第一个精确字素匹配，不保证相同句出现位置唯一。
+- **四入口仍共用旧 void 编辑保存回调**，会从 UI 引文/主题重建 ReadingAnnotation。Stock ReadingRecord `fd912b6e91bb853492c786a1d42407eb2593cd69` 在 annotate 内才 trim/cap；对固定页不重建 evidenceTerms。合成旧 note “甲”加已有 terms、提交“ 甲 ”，可以在原始字符串不等与写入后相等之间丢失 terms。此为源推导反例，非生产数据实际损失。Stock LibraryView `73ee907b5a7f391022f3b0da3a3c312057e6f882` 重新 load 后 void 写入，却未比对打开时权威快照。
+- 已选导入 TXT/EPUB typed E01 路径独立，不替换或重复实现。选定 ReadingRecord `de6001158fc53a3df21c48c02a679da86b7518d9` 已有 `editReaderNotePersonalFields` 和 `deleteReaderNoteOnly`（配方 `ec698d56f6ab064eff8a4d0a4081955183247297`），候选固定页应复用。导入的现有协调器 `78b345d7e025bdb0010907d0427edf6016e392ad` 有独立来源验证；不得直接假定固定页等同。
+
+## 下一补丁必须满足的独立边界
+1. 四入口仍以一份权威记录、精确 key/page、唯一所属样书和已核引文进入同一 typed editor；个人编辑与导航引文隔离。来源不明不允许 fallback 写入。导入/新建入口不改。
+2. 打开时读取准确 key 的实际 Data，严格 schema、字段/字节、页范围核验；缺失、损坏、重复、未知或有损字段拒绝，不 fallback 到 lenient load。现有 StrictReadingRecordJSON `823f079f91d48458a276ccab197221f6b0c016b8` 尚需实际固定页 nil paragraphCount 及异常样本验证，不仅凭源假定可用。冻结 owner/代次/实际 Data 和完整 note；关闭、重绑、换 owner 作废。
+3. 保存/明确删除前重新读取并精确对照 opening Data、note 全字段及有效所属来源。仅提交文本/星标或确认删除，不接受导航 quote/subject 作为写 payload。陈旧拒绝零写、保留草稿。无 await 穿过最终检查和本地写；若无法证明共同写入 fence，暂不激活。原始 Data 相同并非跨进程 ABA/CAS 证明。
+4. 使用 Swift 提交归一化（trim、Character 数量超过 800 拒绝；空且不星标不当隐式删除）。与旧文本 UTF-8、星标比较；规范化后未变零写，不重编码。改变仅调用现有 personal-fields 方法；删除仅调用 note-only 方法。保留旧 quote/subject/ordered terms/revision、无关页/书/阅读进度。
+5. 编码及严格自读先验；已调用写入但读回不能确认时区分 reconciliationRequired 与 rejected/no-write，保留草稿并要求权威重载。进程内读回不是持久保证。独立真机/模拟器验收包括每个可达入口、另一句同页导航、取消、陈旧保存/删拒绝、同源冷启动复读、其他书页隔离。不得把合成样本的可达性当真实 UI 或构造假自然竞争。
+
+## 已复核及复现
+从准确基准的 checkout 只读运行：
+```sh
+node ci/e02-bundled-note-cross-entry-authority-draft/verify_cross_entry.cjs /path/to/checkout
+node ci/e02-bundled-note-cross-entry-authority-draft/AUTHORITY_MODEL.cjs
+```
+主审阅在隔离 V8 中实际运行等同 verifyReview 核心：11 公共输入 Git blob SHA、77 个独一修改及每段/全量 inverse 成功、准确最终 blob、14 源码 selector、9 抽象路由期望；篡改源、错误 selector、错误末端 SHA 三个反例均拒。另在 V8 运行 11 个独立固定数据 authority model 控制。Node CLI 包装尚未实际运行；JS model 使用 trim 和 scalar 数仅限简单固定夹具，不等价于 Swift Character/Foundation normalization，不运行真实 store/SwiftUI。保留既有实际 Swift 10 注释快照比较的范围，未复跑。没有新 Swift 编译、真实保存、冷启动、App/Duo 原生或验收通过。

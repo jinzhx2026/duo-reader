@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 08:55（UTC+8）
+
+两独立代理复核 [E02 固定页星图四入口与权威写入](../../ci/e02-bundled-note-cross-entry-authority-draft/README.md)。当前选定源 11 输入/77 正反/14 selectors/9 抽象路由，根独立验证最终 blob；三个篡改反例拒绝。四入口已共用来源保护，剩共享 void 保存、归一化后重复写及权威陈旧快照缺口，非三个入口分别绕过。11 固定数据 writer 模型通过，明确在保存与删除前复读现存记录、精确 UTF-8/星标未变零写、保留引文/有序 terms/版本、已调用写入但读回不明不能当零写。休眠验收包，未启用或编译 Swift、无新正式原生/Duo 结果；此前真实 Swift 10 保持独立。归档阶段暂停，Duo 优先。
+
 ## 更新 · 2026-12-29 16:04（UTC+8）
 
 [当前验收矩阵](DUO_273_READINESS_MATRIX.md)：公有标准免费 macOS26/xcode-27 三次实际获机，第三受保护目录 GROUP_WRITE_HOLD；原生未启动，不改严格准入。三独立休眠源码：[E06 A06后原有三hook](../../ci/e06-a06-hook-rebind-draft/README.md) 9 pins/42+13+3正反和16控制；[PDF 首次原件再校验](../../ci/pdf-initial-source-reverify-draft/README.md) 4 pins/2前序+1 hunk/5抽象；[F03 同请求一次性原件检索](../../ci/f03-original-once-current-draft/README.md) 6 pins/5前序+7编辑/6抽象。根实际 Python 全部通过，篡改输入均拒。不改App，E06不改或执行任何探针、记录/接收，不推定真实设置遮挡和源位置。PDF无真实竞态/锁声明；F03无真实SwiftUI重入声明。源复核确定原生已有独立折展和字号用例不能拼接为同次通过。无新增 Swift 或原生正式验收；归档二阶段暂停，Duo优先。
