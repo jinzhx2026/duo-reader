@@ -1,0 +1,296 @@
+{
+  "scope": "Unbound held compile review for imported writer census; no issuer, commit, store, runtime, App or migration",
+  "base": "299583a85bf36231473d5f466b9d45df3fe08ad9",
+  "tree": "383449e4746461b207f03dc4cf034758712dbc4c",
+  "pins": {
+    "ci/d04-held-catalog-lease-receipt-draft/README.md": "8d803bc678d82ba1a9de96ec02b130ecca18ffc1",
+    "ci/d04-held-catalog-lease-receipt-draft/recipe.json": "b9fb8aa11180f915ac6e4711ba85a65cea5730fe",
+    "ci/e01-formal-imported-note-settlement-hold-draft/HeldImportedTextNoteReview.swift": "8896fa7011487cf6d48a1da5e667af54276079f7",
+    "ci/e01-formal-imported-note-settlement-hold-draft/NOTE_BOOTSTRAP_IDENTITY.review.md": "e9b8624daeb72410d1b4d633a7dd32211117f0a5",
+    "ci/e01-formal-imported-note-settlement-hold-draft/README.md": "0f72e63bcd033868843c02f282511219cc0a04c3",
+    "ci/e01-formal-imported-note-settlement-hold-draft/recipe.json": "93463f7841973b96412aa3bff0fc351c9fb41c27",
+    "ci/e01-formal-imported-position-writer-hold-draft/HeldImportedPositionReview.swift": "b4c02bfd08f4b527c79ce1b525f05aad925e81a1",
+    "ci/e01-formal-imported-position-writer-hold-draft/README.md": "0b1b65737c9af92c789e1e84ecc61a147b03fedb",
+    "ci/e01-formal-imported-position-writer-hold-draft/recipe.json": "98f125a05c5316993de5e6e42ac0929538953c90",
+    "ci/e01-imported-fixture-writer-epochs-draft/ImportedTextFixtureWriter.swift": "080fa4e55bcb978656ce1e15f31d17554cc4fc23",
+    "ci/e01-imported-fixture-writer-epochs-draft/ImportedTextFixtureWriterChecks.swift": "f8d2bea1deea513e28b73bdfe3380fda3540e86b",
+    "ci/e01-imported-fixture-writer-epochs-draft/README.md": "4e63d78004dc33ce881329d8e0e64809e8bf310f",
+    "ci/e01-imported-fixture-writer-epochs-draft/recipe.json": "e5ffd6468748bd3a6d67b517ee29cae391363a25",
+    "ci/e01-imported-fixture-writer-epochs-suite-fix-draft/README.md": "4f5e843e189796151ebbcdb8d1829f30f0150bb5",
+    "ci/e01-imported-fixture-writer-epochs-suite-fix-draft/recipe.json": "b8024dcb711d45db28e2d9424571a04ce954d00a",
+    "ci/e01-imported-shared-writer-fence-hold-review/IMPORTED_SHARED_WRITER_FENCE.review.md": "642c98cddcfbbbe829f4c6a356c2304a2ca32feb",
+    "ci/e01-imported-shared-writer-fence-hold-review/SOURCE_PINS.review.json": "7eb30c6809fe45894fcfe811c8d4a5126a5c7135",
+    "ci/e01-imported-text-note-lexical-intent-draft/ImportedTextNoteIntent.swift": "41e2a9a3cd346b133716005a8043c1c6601290ea",
+    "ci/e01-imported-text-note-lexical-intent-draft/ImportedTextNoteIntentChecks.swift": "d607c9a54fafd888c6ee48525fe841dd953e8c32",
+    "ci/e01-imported-text-note-lexical-intent-draft/README.md": "7533d06bc08138c539f58047eddc3095e30600dc",
+    "ci/e01-imported-text-note-lexical-intent-draft/recipe.json": "7cf2c6125126bb476648da3e5325c678aa386d05",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntent.swift": "cbe72591eeafe04875361005deba7dc7de12f475",
+    "ci/e01-imported-text-position-lexical-intent-draft/ImportedTextPositionIntentChecks.swift": "a155a8b899ee4bd6f162c376594739cd001c442f",
+    "ci/e01-imported-text-position-lexical-intent-draft/README.md": "035a186c9e772a23ba484e5dd066172167676df4",
+    "ci/e01-imported-text-position-lexical-intent-draft/recipe.json": "c58d5c093bc3d79d51f7cf013eb520a35141db90",
+    "ci/e01-imported-ui-draft/E01ImportedAnnotationUITests.swift": "49ee88097fa44c8321adc7ddc4cea8ee7f69f641",
+    "ci/e01-record-json-admission-draft/fixtures.json": "6f90b85f6aba93becd472916bda809f448482caa",
+    "ci/e01-record-json-admission-draft/README.md": "d098c7fc20872237b4310b35a8ce3bb0c37541a2",
+    "ci/e01-record-json-admission-draft/recipe.json": "29d3a61feb2b310514744a8853a47d9945e20398",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSONFixtures.swift": "6029930030dbb7663b5df093e163191b53df14f6",
+    "ci/epub-d09/build_fixture.py": "687f258f4c7598825a9421c3619fb394af18f0a2",
+    "ci/epub-d09/Courier.swift": "c5359149a0baa49cc99986e349f1c999206c6c5a",
+    "ci/epub-d09/EPUBRootTests.swift": "12cc79b4dee67b1aae4788e3377e5acadf5f00e7",
+    "ci/epub-d09/project.yml": "de247bc6100fe8a54b471251937c493cd5d71e9c",
+    "ci/pdf-pair-primary-range-draft/README.md": "97375363cf29b7371ea8e9b79b5ec32ed1120852",
+    "Config/Groups.entitlements": "731826d359d3308502e9ecee538db4575742127d",
+    "Config/Inbox.swift": "0e6f368320920423655ba791a42f6beeea5a2253",
+    "DuoReader/ArchiveBinding.swift": "243e767ae8913e4a74baa3a441a7e82b248a353e",
+    "DuoReader/ArchiveCourse.swift": "b910386d8129f2b84de78619aefc75c31a8df926",
+    "DuoReader/ArchiveLattice.swift": "f1ab22947f14b58fa01747c509abc8dc8cb72484",
+    "DuoReader/AtlasBookDirectory.swift": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+    "DuoReader/AtlasCard.swift": "d233aa56c661ebe9c81fe0f960fc87a4f18713b8",
+    "DuoReader/AtlasPresentation.swift": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/BookPaper.swift": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+    "DuoReader/BookTransit.swift": "c2057213ff41394b2e099dfb796c1f7ba251f78f",
+    "DuoReader/BoundEdition.swift": "08193e90a6e7d5ad80ec3f394b1e0b8a971ae804",
+    "DuoReader/ChapterEvidence.swift": "2cc1b1412f4590a306fac6f5f5d7aaf5b5dd6201",
+    "DuoReader/ChapterLab.swift": "dbba169464bf2fa28f298e3d710108585f49ed00",
+    "DuoReader/ChapterPagination.swift": "0eaffcebc00d922a16421ca8a59fd44b4e3ea797",
+    "DuoReader/CitationBrowser.swift": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "DuoReader/CitationDecision.swift": "7c6a635c9510b3923a0820953790599485fa18ee",
+    "DuoReader/CitationReview.swift": "0ef0b53816dbef37132516bf0026410427b60ac6",
+    "DuoReader/ClosingJacket.swift": "16f4326c0f0fff7e889f80a4ad7d665f40d2a00a",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/CollectionReceipt.swift": "2d00ea123bb34be50f669676bda3d809b19d2b69",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/Constellation.swift": "0153c8790194f16e177754ee7bb62e3da95cd9c6",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/CurlMesh.swift": "7b34341956f5d59ba070547f56433708cafcb71c",
+    "DuoReader/DemoTimeline.swift": "e31f8f559c1fd797476e52058bb9a3379103a952",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/FoldingLeaves.swift": "83288eaddd9a0d4db0c5a44d70438e73e4d1f7a2",
+    "DuoReader/GalleryLandmark.swift": "a69a933449b5c2c360d92eead850f3e656d3303b",
+    "DuoReader/GalleryPacking.swift": "b9c35ae21bcb76e4cca8ef4dd654de139dcdddc0",
+    "DuoReader/GroupEditor.swift": "8309ee2bb5c605ccfe71a1b6f56d5e8b90a0fa3f",
+    "DuoReader/HallTransition.swift": "44060acb4d6af5eec2ad158affe52bcce37220a7",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/ImportListening.swift": "c261b4a622199dcef41bfa887ba884891f511936",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LampAisle.swift": "3f527c1eca1bc2bf799a1f3082ef01ebe5930e86",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/LampText.swift": "d21dc5115718a258a48e4c1dd0042a0b2a1669ea",
+    "DuoReader/LeafReveal.swift": "a109118000a3eeb6f1e4ea3634d9df114e319f8c",
+    "DuoReader/LibraryCatalog.swift": "3b810af6b28a4721ce1141bb4d038b622b616139",
+    "DuoReader/LibraryHall.swift": "ecfbf76dd441dbccd56d7a4b86e2ab6dbed4ba28",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryThreshold.swift": "00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/LocalNarrator.swift": "402c49630461b7a650927de68e4b244cfb28f646",
+    "DuoReader/MandarinReading.swift": "e88a76d712ffd498b36c6096f235983568c3cd04",
+    "DuoReader/OpeningFrameClock.swift": "ee022549cc47914c8fb779fef0c9f61bc19638ab",
+    "DuoReader/PageCurlView.swift": "2572511ee95162362a3adaf06679094ef2232edc",
+    "DuoReader/PaperSurface.swift": "039052f70a5f6edcdd826c1c55f49a8c99cc3a07",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/ParallelReading.swift": "665e983961f3af3b98982fe3c9e5dc64d075eefd",
+    "DuoReader/PassageIndex.swift": "72e472042c6e72a7266eca34df66e2693b980120",
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReaderView.swift": "95a620cf66c21744cdf2d3eab8bc02796c5a91a7",
+    "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingRibbon.swift": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReflowLab.swift": "ab4c312eace193ca9891578e75ba468489f8a76f",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/SourcePolicy.swift": "749521d1bdc92b75bc4f92f83948c7c22fa5a742",
+    "DuoReader/SpineProfile.swift": "19955860aeaff502bb84e78258db60a09c3804bd",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/StarJacket.swift": "f5b2934de8740650d353e7bdd5eeead16f9ee362",
+    "DuoReader/StudioPlayer.swift": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "Share/ShareViewController.swift": "15759043390d5dd6b4253dbe6cbc620e6a0b041f"
+  },
+  "stock_source_count": 72,
+  "required_flags": [
+    "DUO_REVIEW_IMPORTED_WRITER_CENSUS",
+    "DUO_IMPORTED_WRITER_CENSUS_TYPECHECK_ONLY",
+    "DUO_REVIEW_IMPORTED_POSITION_WRITER",
+    "DUO_IMPORTED_POSITION_WRITER_TYPECHECK_ONLY"
+  ],
+  "excluded_flags": [
+    "DUO_REVIEW_IMPORTED_NOTE_SETTLEMENT",
+    "DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR"
+  ],
+  "files": {
+    "DuoReader/ReadingRecord.swift": {
+      "before": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+      "after": "a8edfb3345224a6287cb832d247e8ada5b7e010d",
+      "edits": [
+        {
+          "before": "    func save(key: String, store: UserDefaults) {\n        if let data = try? JSONEncoder().encode(self) { store.set(data, forKey: key) }\n    }",
+          "after": "    func save(key: String, store: UserDefaults) {\n        #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n        #if !DUO_IMPORTED_WRITER_CENSUS_TYPECHECK_ONLY || !DUO_REVIEW_IMPORTED_POSITION_WRITER || !DUO_IMPORTED_POSITION_WRITER_TYPECHECK_ONLY || DUO_REVIEW_IMPORTED_NOTE_SETTLEMENT || DUO_REVIEW_EXISTING_NOTE_INTENT_EDITOR\n        #error(\"Imported writer census is a separate unbound typecheck-only composition\")\n        #endif\n        // Deliberate review fail-stop: never allow an unnoticed owned whole-save\n        // to return success-like Void. Not a production or runtime rejection API.\n        precondition(!key.utf8.starts(with: \"owned.\".utf8), \"Unbound imported whole-record writer\")\n        #endif\n        if let data = try? JSONEncoder().encode(self) { store.set(data, forKey: key) }\n    }"
+        }
+      ]
+    },
+    "DuoReader/LibraryView.swift": {
+      "before": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+      "after": "d11c07614bdeb18c35e401647707acf01c8ef65a",
+      "edits": [
+        {
+          "before": "                guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }",
+          "after": "                #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n                // Unbound imported Atlas closure must not load/annotate/save.\n                // The mounted sheet is separately held before local mutation.\n                guard !id.book.utf8.starts(with: \"owned.\".utf8) else { return }\n                #endif\n                guard let source = atlasSources.first(where: { $0.key == id.book }) else { return }"
+        }
+      ]
+    },
+    "DuoReader/StarAtlas.swift": {
+      "before": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+      "after": "46b160856878361ece8f43dcc8700420a47f9454",
+      "edits": [
+        {
+          "before": "            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                sources[i].record.annotate(hit.address.page, annotation)\n                save(hit.address, annotation)\n                refresh(all: whole, term: topic, address: hit.address)\n            }",
+          "after": "            #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n            if hit.address.book.utf8.starts(with: \"owned.\".utf8) {\n                // Do not lookup an existing session by address/witness: the\n                // initiating presentation/event must be issued by a real root.\n                Text(\"导入笔记待独立来源与保存核验\")\n                    .accessibilityIdentifier(\"held-imported-atlas-note-unavailable\")\n            } else {\n                ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                            passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                    let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                    let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                    guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                    sources[i].record.annotate(hit.address.page, annotation)\n                    save(hit.address, annotation)\n                    refresh(all: whole, term: topic, address: hit.address)\n                }\n            }\n            #else\n            ReadingNote(title: hit.book, page: hit.address.page, unit: hit.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\",\n                        passage: draft.sentence, initial: hit.note, starred: hit.important) { text, star, quote in\n                let annotation = ReadingAnnotation(text: text, important: star, quote: quote, subject: draft.subject)\n                let topic = graph.topics.indices.contains(selection) ? graph.topics[selection].name : nil\n                guard let i = sources.firstIndex(where: { $0.key == hit.address.book }) else { return }\n                sources[i].record.annotate(hit.address.page, annotation)\n                save(hit.address, annotation)\n                refresh(all: whole, term: topic, address: hit.address)\n            }\n            #endif"
+        }
+      ]
+    },
+    "DuoReader/PDFVolume.swift": {
+      "before": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+      "after": "8afd91073de855f1006c6a5ce682ce71ac3cb4ce",
+      "edits": [
+        {
+          "before": "    private func select(_ page: Int, in pdf: PDFDocument) {\n        guard (0..<pdf.pageCount).contains(page) else { return }\n        if page != anchor.page { anchor.line = nil }\n        anchor.page = page\n        lines = VolumePDF.blocks(pdf, page: page)\n        if let line = anchor.line, !lines.indices.contains(line) { anchor.line = nil }\n        var record = ReadingRecord.load(key: volume.storageKey, count: pdf.pageCount, store: .standard)\n        record.page = page\n        record.visit(ReadingWindow(count: pdf.pageCount, spread: false, anchor: page))\n        record.save(key: volume.storageKey, store: .standard)\n        save()\n    }\n",
+          "after": "    private func select(_ page: Int, in pdf: PDFDocument) {\n        #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n        // Hold both primary and PDF sidecar until its separate authority exists.\n        return\n        #else\n        guard (0..<pdf.pageCount).contains(page) else { return }\n        if page != anchor.page { anchor.line = nil }\n        anchor.page = page\n        lines = VolumePDF.blocks(pdf, page: page)\n        if let line = anchor.line, !lines.indices.contains(line) { anchor.line = nil }\n        var record = ReadingRecord.load(key: volume.storageKey, count: pdf.pageCount, store: .standard)\n        record.page = page\n        record.visit(ReadingWindow(count: pdf.pageCount, spread: false, anchor: page))\n        record.save(key: volume.storageKey, store: .standard)\n        save()\n        #endif\n    }\n"
+        },
+        {
+          "before": "    private func save() {\n        guard document != nil, let data = try? JSONEncoder().encode(anchor) else { return }\n        UserDefaults.standard.set(data, forKey: key)\n    }\n",
+          "after": "    private func save() {\n        #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n        // No sidecar-only acknowledgement in the unbound review.\n        return\n        #else\n        guard document != nil, let data = try? JSONEncoder().encode(anchor) else { return }\n        UserDefaults.standard.set(data, forKey: key)\n        #endif\n    }\n"
+        },
+        {
+          "before": "    var body: some View {\n        VStack(spacing: 0) {\n            HStack {\n                Button { save(); close() } label: {\n                    Label(\"书架\", systemImage: \"chevron.backward\").frame(minHeight: 44)\n                }.accessibilityIdentifier(\"owned-close\")\n                Spacer()\n                if document != nil {\n                    Button(\"原版\") { anchor.reflow = false }\n                        .disabled(!anchor.reflow).accessibilityIdentifier(\"pdf-fixed\")\n                    Button(\"重排\") { anchor.reflow = true }\n                        .disabled(lines.isEmpty || flowing).accessibilityIdentifier(\"pdf-reflow\")\n                }\n            }.buttonStyle(.bordered).padding(.horizontal, 12)\n            if let pdf = document {\n                if flowing {\n                    ScrollView {\n                        LazyVStack(alignment: .leading, spacing: 12) {\n                            ForEach(lines.indices, id: \\.self) { i in\n                                Text(lines[i]).font(.system(size: CGFloat(anchor.points), design: .serif))\n                                    .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)\n                                    .accessibilityIdentifier(\"pdf-line-\\(i)\").id(i)\n                            }\n                        }.scrollTargetLayout().padding(20)\n                    }\n                    .scrollPosition(id: $anchor.line, anchor: .top)\n                    .id(anchor.page)\n                } else {\n                    PDFOriginal(pdf: pdf, index: anchor.page)\n                        .onReceive(NotificationCenter.default.publisher(for: .PDFViewPageChanged).receive(on: RunLoop.main)) { note in\n                            guard let view = note.object as? PDFView, view.document === pdf,\n                                  let current = view.currentPage else { return }\n                            let target = pdf.index(for: current)\n                            if target != anchor.page { select(target, in: pdf) }\n                        }\n                }\n                if lines.isEmpty {\n                    Text(\"本页无可靠文字层，仅可查看原版，未进行 OCR。\")\n                        .font(.footnote).padding(6).accessibilityIdentifier(\"pdf-original-only\")\n                } else if flowing {\n                    HStack {\n                        Text(\"仅重排文字，图表请看原版\").font(.footnote)\n                        Spacer()\n                        Text(\"\\(anchor.points) 磅\")\n                            .font(.subheadline).monospacedDigit()\n                            .accessibilityIdentifier(\"pdf-size\")\n                        HStack(spacing: 0) {\n                            Button { anchor.points = max(16, anchor.points - 2) } label: {\n                                Image(systemName: \"minus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"减小字号\").accessibilityIdentifier(\"pdf-decrease\")\n                            .disabled(anchor.points <= 16)\n                            Divider().frame(height: 20)\n                            Button { anchor.points = min(34, anchor.points + 2) } label: {\n                                Image(systemName: \"plus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"增大字号\").accessibilityIdentifier(\"pdf-increase\")\n                            .disabled(anchor.points >= 34)\n                        }\n                        .buttonStyle(.plain)\n                        .background(.quaternary, in: Capsule())\n                    }.padding(.horizontal, 12)\n                }\n                HStack {\n                    Button(\"上一页\") { select(anchor.page - 1, in: pdf) }\n                        .disabled(anchor.page == 0).accessibilityIdentifier(\"pdf-back\")\n                    Spacer()\n                    Text(\"第 \\(anchor.page + 1) / \\(pdf.pageCount) 页\")\n                        .monospacedDigit().accessibilityIdentifier(\"pdf-page\")\n                    Spacer()\n                    Button(\"下一页\") { select(anchor.page + 1, in: pdf) }\n                        .disabled(anchor.page + 1 >= pdf.pageCount).accessibilityIdentifier(\"pdf-next\")\n                }.frame(minHeight: 48).padding(.horizontal, 20)\n            } else if let error {\n                ContentUnavailableView(error, systemImage: \"doc.badge.ellipsis\")\n            } else {\n                Spacer()\n                ProgressView(\"正在校验原件\")\n                Spacer()\n            }\n        }\n        .padding(insets)\n        .background(Color(uiColor: .systemBackground))\n        .task(id: volume.id) { await load() }\n        .onChange(of: anchor) { save() }\n    }",
+          "after": "    var body: some View {\n        #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n        // PDF dedicated pair/envelope owner is not a text intent route.\n        Text(\"PDF 阅读待专用保存服务核验\")\n            .accessibilityIdentifier(\"held-pdf-writer-unavailable\")\n        #else\n        VStack(spacing: 0) {\n            HStack {\n                Button { save(); close() } label: {\n                    Label(\"书架\", systemImage: \"chevron.backward\").frame(minHeight: 44)\n                }.accessibilityIdentifier(\"owned-close\")\n                Spacer()\n                if document != nil {\n                    Button(\"原版\") { anchor.reflow = false }\n                        .disabled(!anchor.reflow).accessibilityIdentifier(\"pdf-fixed\")\n                    Button(\"重排\") { anchor.reflow = true }\n                        .disabled(lines.isEmpty || flowing).accessibilityIdentifier(\"pdf-reflow\")\n                }\n            }.buttonStyle(.bordered).padding(.horizontal, 12)\n            if let pdf = document {\n                if flowing {\n                    ScrollView {\n                        LazyVStack(alignment: .leading, spacing: 12) {\n                            ForEach(lines.indices, id: \\.self) { i in\n                                Text(lines[i]).font(.system(size: CGFloat(anchor.points), design: .serif))\n                                    .lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)\n                                    .accessibilityIdentifier(\"pdf-line-\\(i)\").id(i)\n                            }\n                        }.scrollTargetLayout().padding(20)\n                    }\n                    .scrollPosition(id: $anchor.line, anchor: .top)\n                    .id(anchor.page)\n                } else {\n                    PDFOriginal(pdf: pdf, index: anchor.page)\n                        .onReceive(NotificationCenter.default.publisher(for: .PDFViewPageChanged).receive(on: RunLoop.main)) { note in\n                            guard let view = note.object as? PDFView, view.document === pdf,\n                                  let current = view.currentPage else { return }\n                            let target = pdf.index(for: current)\n                            if target != anchor.page { select(target, in: pdf) }\n                        }\n                }\n                if lines.isEmpty {\n                    Text(\"本页无可靠文字层，仅可查看原版，未进行 OCR。\")\n                        .font(.footnote).padding(6).accessibilityIdentifier(\"pdf-original-only\")\n                } else if flowing {\n                    HStack {\n                        Text(\"仅重排文字，图表请看原版\").font(.footnote)\n                        Spacer()\n                        Text(\"\\(anchor.points) 磅\")\n                            .font(.subheadline).monospacedDigit()\n                            .accessibilityIdentifier(\"pdf-size\")\n                        HStack(spacing: 0) {\n                            Button { anchor.points = max(16, anchor.points - 2) } label: {\n                                Image(systemName: \"minus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"减小字号\").accessibilityIdentifier(\"pdf-decrease\")\n                            .disabled(anchor.points <= 16)\n                            Divider().frame(height: 20)\n                            Button { anchor.points = min(34, anchor.points + 2) } label: {\n                                Image(systemName: \"plus\").frame(minWidth: 44, minHeight: 44)\n                            }\n                            .accessibilityLabel(\"增大字号\").accessibilityIdentifier(\"pdf-increase\")\n                            .disabled(anchor.points >= 34)\n                        }\n                        .buttonStyle(.plain)\n                        .background(.quaternary, in: Capsule())\n                    }.padding(.horizontal, 12)\n                }\n                HStack {\n                    Button(\"上一页\") { select(anchor.page - 1, in: pdf) }\n                        .disabled(anchor.page == 0).accessibilityIdentifier(\"pdf-back\")\n                    Spacer()\n                    Text(\"第 \\(anchor.page + 1) / \\(pdf.pageCount) 页\")\n                        .monospacedDigit().accessibilityIdentifier(\"pdf-page\")\n                    Spacer()\n                    Button(\"下一页\") { select(anchor.page + 1, in: pdf) }\n                        .disabled(anchor.page + 1 >= pdf.pageCount).accessibilityIdentifier(\"pdf-next\")\n                }.frame(minHeight: 48).padding(.horizontal, 20)\n            } else if let error {\n                ContentUnavailableView(error, systemImage: \"doc.badge.ellipsis\")\n            } else {\n                Spacer()\n                ProgressView(\"正在校验原件\")\n                Spacer()\n            }\n        }\n        .padding(insets)\n        .background(Color(uiColor: .systemBackground))\n        .task(id: volume.id) { await load() }\n        .onChange(of: anchor) { save() }\n        #endif\n    }"
+        }
+      ]
+    },
+    "DuoReader/CollectionStore.swift": {
+      "before": "523db497f38d35e92b6376ee8553f51204928efb",
+      "after": "3d10f3316af695bb5622e8ea63456f65bb86a24f",
+      "edits": [
+        {
+          "before": "    func purge(_ book: OwnedVolume) -> Bool {\n",
+          "after": "    func purge(_ book: OwnedVolume) -> Bool {\n        #if DUO_REVIEW_IMPORTED_WRITER_CENSUS\n        // No manifest/file/record deletion without one real authority.\n        return false\n        #else\n"
+        },
+        {
+          "before": "        message = \"已永久删除《\" + book.title + \"》的本机副本\"\n        return true\n    }",
+          "after": "        message = \"已永久删除《\" + book.title + \"》的本机副本\"\n        return true\n        #endif\n    }"
+        },
+        {
+          "before": "            if ProcessInfo.processInfo.arguments.contains(\"-passageUI\") {\n                Task { try await preparePassageEPUB() }\n                return\n            }",
+          "after": "            #if !DUO_REVIEW_IMPORTED_WRITER_CENSUS\n            if ProcessInfo.processInfo.arguments.contains(\"-passageUI\") {\n                Task { try await preparePassageEPUB() }\n                return\n            }\n            #endif"
+        }
+      ]
+    },
+    "DuoReader/PersonalShelf.swift": {
+      "before": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "after": "317c2219dad3e500d48b4ad9e3b1d74a14643d11",
+      "edits": [
+        {
+          "before": "    @Environment(\\.scenePhase) private var readerScene",
+          "after": "    @Environment(\\.scenePhase) private var readerScene\n    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    @Environment(\\.heldImportedPositionReviewInput) private var heldPositionInput\n    @Environment(\\.heldImportedPositionReviewPort) private var heldPositionRoot\n    @State private var heldPositionStatus=\"导入阅读待真实根接入\"\n    #endif"
+        },
+        {
+          "before": "    private var dwell: Dwell? {\n        guard let i = VisibleReading.candidate",
+          "after": "    private var dwell: Dwell? {\n        #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n        // A position intent cannot authorize an extract/dwell write.\n        return nil\n        #else\n        guard let i = VisibleReading.candidate"
+        },
+        {
+          "before": "        return Dwell(index: i, key: volume.storageKey, revision: store.revision)\n    }",
+          "after": "        return Dwell(index: i, key: volume.storageKey, revision: store.revision)\n        #endif\n    }"
+        },
+        {
+          "before": "    private func keep(_ i: Int) {\n        guard paragraphs.indices.contains(i) else { return }\n        reading.paragraphCount = paragraphs.count\n        reading.page = i\n        // The imported reader needs a visit flag, not an ever-growing scroll history.\n        if reading.seen.isEmpty {\n            reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))\n        }\n        UserDefaults.standard.set(i, forKey: key)\n        reading.save(key: volume.storageKey, store: .standard)\n    }\n",
+          "after": "    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    private func keep(_ i:Int,approvedInput:HeldImportedPositionReviewInput?=nil) {\n        // Stock open/scroll/lamp/close callbacks have only Int; they cannot\n        // manufacture/reacquire an actual root presentation/event ticket.\n        heldPositionStatus=HeldImportedPositionReview.inspect(key:volume.storageKey,target:i,\n            input:approvedInput,root:heldPositionRoot)\n    }\n    #else\n    private func keep(_ i: Int) {\n        guard paragraphs.indices.contains(i) else { return }\n        reading.paragraphCount = paragraphs.count\n        reading.page = i\n        // The imported reader needs a visit flag, not an ever-growing scroll history.\n        if reading.seen.isEmpty {\n            reading.visit(ReadingWindow(count: paragraphs.count, spread: false, anchor: i))\n        }\n        UserDefaults.standard.set(i, forKey: key)\n        reading.save(key: volume.storageKey, store: .standard)\n    }\n    #endif\n"
+        },
+        {
+          "before": "    private func closeBook() {\n        guard !closing else { return }\n        guard !paragraphs.isEmpty else { close(); return }\n        keep(requestedParagraph ?? readingAnchor ?? reading.page)\n        withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }\n    }",
+          "after": "    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n    private func closeBook() {\n        // No close animation/ack until a real commit or explicit root policy.\n        heldPositionStatus=\"归架位置尚未确认，未保存\"\n    }\n    #else\n    private func closeBook() {\n        guard !closing else { return }\n        guard !paragraphs.isEmpty else { close(); return }\n        keep(requestedParagraph ?? readingAnchor ?? reading.page)\n        withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }\n    }\n    #endif\n"
+        },
+        {
+          "before": "    var body: some View {\n        ZStack(alignment: .bottom) {\n            BookPaper(tone: .white).ignoresSafeArea()",
+          "after": "    var body: some View {\n        #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n        // Typecheck-only review surface: never mount file reader/dwell/note/\n        // playback with an absent real root. Only explicit pre-issued input.\n        VStack(spacing:16) {\n            Text(heldPositionStatus).accessibilityIdentifier(\"held-imported-position-status\")\n            if let input=heldPositionInput {\n                Button(\"核验阅读位置\") { keep(input.target,approvedInput:input) }\n            }\n        }\n        #else\n        stockBody\n        #endif\n    }\n    private var stockBody: some View {\n        ZStack(alignment: .bottom) {\n            BookPaper(tone: .white).ignoresSafeArea()"
+        },
+        {
+          "before": "                    requestedParagraph = target\n                    position = target\n                    keep(target)\n                    self.lamp = next",
+          "after": "                    #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n                    // No optimistic position or lamp transition from an Int-only callback.\n                    heldPositionStatus=\"听书位置待核验，未保存\"\n                    #else\n                    requestedParagraph = target\n                    position = target\n                    keep(target)\n                    self.lamp = next\n                    #endif"
+        },
+        {
+          "before": "        .task(id: dwell) {\n            guard let ticket = dwell, let source = snapshot else { return }",
+          "after": "        .task(id: dwell) {\n            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            return // no dwell/extract authorization from a position-only review\n            #else\n            guard let ticket = dwell, let source = snapshot else { return }"
+        },
+        {
+          "before": "            source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)\n            reading.save(key: volume.storageKey, store: .standard)\n        }",
+          "after": "            source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)\n            reading.save(key: volume.storageKey, store: .standard)\n            #endif\n        }"
+        },
+        {
+          "before": "            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }",
+          "after": "            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            Text(\"笔记待独立来源和保存核验\").accessibilityIdentifier(\"held-imported-note-unavailable\")\n            #else\n            ReadingNote(title: volume.title, page: i, unit: \"段\", passage: paragraphs[i], lines: [],\n                        initial: old?.text ?? \"\", starred: old?.important ?? false) { text, important, quote in\n                let terms = Self.subjects(String(quote.prefix(240)))\n                let note = ReadingAnnotation(text: text, important: important, quote: quote, subject: terms.first)\n                snapshot?.capture(i, key: volume.storageKey, quote: quote, terms: terms, annotation: note, into: &reading)\n                reading.save(key: volume.storageKey, store: .standard)\n            }\n            #endif"
+        },
+        {
+          "before": "        .task {\n            let url = store.url(volume)\n            do {",
+          "after": "        .task {\n            #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n            // No independent source read, cached record load, legacy sidecar\n            // fallback or opening-triggered keep in the held route.\n            heldPositionStatus=\"导入阅读待真实根接入\"\n            #else\n            let url = store.url(volume)\n            do {"
+        },
+        {
+          "before": "                headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value\n            } catch { failed = true }\n        }",
+          "after": "                headings = await Task.detached(priority: .utility) { LampText.headings(loaded) }.value\n            } catch { failed = true }\n            #endif\n        }"
+        },
+        {
+          "before": "                            Button {\n                                let i = requestedParagraph ?? readingAnchor ?? reading.page\n                                if paragraphs.indices.contains(i) {\n                                    let next = LampText(paragraphs[i])\n                                    if !next.lines.isEmpty { visibleTools = false; lamp = next }\n                                }\n                            } label: { PaperCommand(icon: \"headphones\", title: \"听书\") }",
+          "after": "                            Button {\n                                #if DUO_REVIEW_IMPORTED_POSITION_WRITER\n                                heldPositionStatus=\"听书待真实根接入\"\n                                #else\n                                let i = requestedParagraph ?? readingAnchor ?? reading.page\n                                if paragraphs.indices.contains(i) {\n                                    let next = LampText(paragraphs[i])\n                                    if !next.lines.isEmpty { visibleTools = false; lamp = next }\n                                }\n                                #endif\n                            } label: { PaperCommand(icon: \"headphones\", title: \"听书\") }"
+        }
+      ]
+    }
+  },
+  "position_source_dependency": {
+    "recipe": "98f125a05c5316993de5e6e42ac0929538953c90",
+    "selected_fragment": "5a27262af0b85cb5bda7f1fa6d3fa3a70b7a3967",
+    "selected_strict": "945a832a47b7c2b7fceb7ab3c4166f23d9a66711",
+    "new_source": "b4c02bfd08f4b527c79ce1b525f05aad925e81a1",
+    "strict_base": "823f079f91d48458a276ccab197221f6b0c016b8"
+  },
+  "actual_note_scope": "Existing note-only proposal previously passed, not mounted here due to presentation bootstrap issue. Dwell/new note/delete settlement not implemented.",
+  "catalog_lease_scope": "Prior held catalog lease not composed; overlapping CollectionStore purge/seed must be explicitly reconciled into one real owner before activation.",
+  "actual_apple": "NOT_RUN",
+  "activation": false,
+  "apple_compile_plan": {
+    "mode": "compile-only; never install/launch/test; exact protected Xcode27.3/27C47, iOS Simulator SDK, dedicated generated target and private DerivedData for each build",
+    "matrix": [
+      "stock flag-off",
+      "reconstructed flag-off",
+      "reconstructed exact four flags",
+      "negative missing required position flag",
+      "negative conflicting old note-settlement or generic editor flag"
+    ],
+    "target": "DuoReader app target only; no added flags to BookShare/test target",
+    "language": "SWIFT_VERSION=5.0",
+    "no_overlays": "Any other held overlays absent, catalog lease not composed",
+    "sdk": "generic/platform=iOS Simulator",
+    "stock_dependency": "ZIPFoundation exact 0.9.19",
+    "actual": "NOT_RUN"
+  },
+  "next_native": {
+    "fixture": {
+      "bytes": 5481,
+      "sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+      "builder": "687f258f4c7598825a9421c3619fb394af18f0a2",
+      "donor": "c5359149a0baa49cc99986e349f1c999206c6c5a",
+      "existing_selector": "DuoReaderUITests/EPUBRootTests/testExportEPUBSpineAndReopen (entrance donor only; not stock formal test or E01 writer regression)"
+    },
+    "new_selector": "not implemented; actual root and physical store prerequisites",
+    "positive": "within current live same-root membership/position epoch, actual typed note ACK then accepted actual position action retains latest note/deletion; no synthetic record",
+    "negative": "prior mount hidden/retired/archived delayed position must reject, then newly issued explicit current event; do not require positive delayed event from closed scene",
+    "actual": "NOT_RUN"
+  }
+}
