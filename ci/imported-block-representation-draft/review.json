@@ -1,0 +1,23 @@
+{
+  "base_commit": "ab4ca9b441b1968da3404f35200fbfaf7c0bf8e3",
+  "source": {
+    "path": "DuoReader/ImportedBook.swift",
+    "blob": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "begin_inclusive": "        var paragraphs = [String]()\n",
+    "end_exclusive": "        guard !paragraphs.isEmpty else { throw Failure.empty }\n"
+  },
+  "replacement": {
+    "before": "            guard trimmed.rangeOfCharacter(from: .alphanumerics) != nil else { continue }\n",
+    "after": "            guard !trimmed.isEmpty else { continue }\n"
+  },
+  "wrapper": {
+    "head": "import Foundation\nenum Failure: Error { case tooLarge }\n",
+    "stockprefix": "func legacy(_ blocks: [String]) throws -> [String] {\n",
+    "optprefix": "func optionalRepresentation(_ blocks: [String]) throws -> [String] {\n",
+    "suffix": "    return paragraphs\n}\n",
+    "tests": "func check(_ x: Bool, _ label: String) { if !x { fatalError(label) } }\nlet blocks = [\"文字\", \"👩‍💻\", \"——\", \"  \\u{FEFF}  \", \"后文\", \"句子👩‍💻\"]\nlet beforeBytes = blocks.map { Array($0.utf8) }\nlet old = try legacy(blocks), next = try optionalRepresentation(blocks)\ncheck(old == [\"文字\", \"后文\", \"句子👩‍💻\"], \"legacy\")\ncheck(next == [\"文字\", \"👩‍💻\", \"——\", \"后文\", \"句子👩‍💻\"], \"nonempty\")\ncheck(blocks.map { Array($0.utf8) } == beforeBytes, \"untouched input\")\ncheck(old.firstIndex(of:\"后文\") == 1 && next.firstIndex(of:\"后文\") == 3, \"row-shift\")\nlet spaces = [\"\", \" \\n\\t \", \"\\u{FEFF}\"]\nlet oldSpaces = try legacy(spaces), newSpaces = try optionalRepresentation(spaces)\ncheck(oldSpaces.isEmpty && newSpaces.isEmpty, \"empty\")\nlet long = String(repeating: \"甲\", count: 351)\nlet oldLong = try legacy([long]), newLong = try optionalRepresentation([long])\ncheck(oldLong.map(\\.count) == [350,1] && newLong == oldLong, \"chunking\")\nprint(\"IMPORTED BLOCK REPRESENTATION 6/6; NO MIGRATION\")\n"
+  },
+  "generated_blob": "269960203875cb232eae8c70b7b37786a8321c50",
+  "expected_marker": "IMPORTED BLOCK REPRESENTATION 6/6; NO MIGRATION",
+  "scope": "Dormant Foundation-only source reproduction. Nonempty representation still trims and chunks; does not prove complete literal preservation or native TXT/EPUB/UI import. Do not replace legacy position namespace or migrate existing books. Original source unchanged. No App integration."
+}
