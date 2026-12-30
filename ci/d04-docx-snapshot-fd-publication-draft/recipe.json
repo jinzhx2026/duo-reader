@@ -1,0 +1,218 @@
+{
+  "scope": "isolated actual Linux DOCX strict new + unchanged stock snapshot + real same-byte FD publication, no App",
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReaderUITests/DrawerTests.swift": "739066e8a3a7b407e0413a6109191bc7447b6737",
+    "ci/d09-stock-txt-decoder-review/StockTXTExcerpt.swift": "fe436d7aee5657fc29cfc01273c98fc8d8312e37",
+    "ci/d09-stock-txt-decoder-review/extract_and_check.py": "07ad7356771c9ca96fedeb591390f74def970390",
+    "ci/f02-same-byte-snapshot-draft/README.md": "689808423a714ab0d47f8fd35197e24818cfe78b",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/d04-strict-admission-rejection-draft/StrictPickerFixtureBridge.swift": "d5f6c9d53a78b3f0aecb2a135f1177d182d046c2",
+    "ci/d04-bare-wire-foundation-draft/BareCollectionWireChecks.swift": "bab39f423900ba1f717f495b598f8b85bb829fe5",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportChecks.swift": "06d0d843611442b12168f65ece4a784afc5def0b",
+    "ci/d04-txt-snapshot-import-publication-draft/recipe.json": "6bbf425b40597abb5c8e9c85296aec7cbb1a944d",
+    "ci/d04-txt-snapshot-import-publication-draft/README.md": "a654214223d1ca70b5e49e30fa1afb003e5f7986",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/epub-opf-duplicate-manifest-draft/recipe.json": "86c76dfa60c10f613d34aacdd92cbc72dfa65caa",
+    "ci/epub-opf-explicit-identity-mode-draft/recipe.json": "6426509ad4ce2c86391ab35d0e3bdfdde0160948",
+    "ci/epub-d09/build_fixture.py": "687f258f4c7598825a9421c3619fb394af18f0a2",
+    "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+    "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+    "ci/d04-strict-epub-admission-draft/recipe.json": "e286447df4e91bb3108f31e01553e77f585a78fb",
+    "ci/d04-strict-epub-admission-draft/StrictCopiedEPUBAdmissionChecks.swift": "4c1ffdb0fa07d0a7e457eebd72be3b027fd2041c",
+    "ci/d04-strict-epub-admission-draft/prepare.py": "cf612a099ab73892e7aaf50a5a2f73adfc25f94d",
+    "ci/d04-strict-epub-admission-draft/README.md": "74c770d749ca1feed5edb9dcee77efcf3d8db03a",
+    "ci/d04-epub-linux-cookie-compat-draft/linux-compat.recipe.json": "715ca8eff2f80293895d461965bc855a90c33cd8",
+    "ci/d04-epub-linux-cookie-compat-draft/apply_compat.py": "49012719a50e8bdc822a7dd21af42f2199c6a501",
+    "ci/d04-epub-linux-cookie-compat-draft/README.md": "a712c72b5e22e029161c7e9bbb600f3fc692d44c",
+    "ci/d04-epub-snapshot-fd-publication-draft/recipe.json": "c2227216cdb073a50b19bc34261addcb71f2fb8d",
+    "ci/d04-epub-snapshot-fd-publication-draft/D04EPUBFDImportChecks.swift": "7770c615b12b30d222c97e151cea952c5608f3d7",
+    "ci/d04-epub-snapshot-fd-publication-draft/make_alternate.py": "e5b340a7fa4c4900b61a15b65adf5a5329be2b78",
+    "ci/d04-epub-snapshot-fd-publication-draft/README.md": "454b9ce7176ba70891d3bdf84da8595c8899a014",
+    "ci/docx-sdk273/Harbor.b64": "4b557d92ac51e9cbb0da77b9a5b22d72c97171e2",
+    "ci/docx-matrix/build_fixtures.py": "f7a7b567083f14cb1f950bb1134dafe746fb2913",
+    "ci/docx-matrix/main.swift": "e1797c002d69f04711c6c59f0408c5de9fcf8957",
+    "ci/docx-embedding-path-case-draft/recipe.json": "4a7e82c471f9b02b02ffb3bf277bcee506382caa",
+    "ci/docx-embedding-path-case-draft/DOCXEmbeddingPathCaseFixtures.swift": "c84d1ca2c661aa217551a326fdd1cc0fb92673a8",
+    "ci/docx-embedding-word-core-draft/WordEmbeddingCoreFixtures.swift": "771271a79e2acfdf63f1c54a73789cedb5bcc101",
+    "ci/docx-embedding-word-core-draft/prepare.py": "02a11f684a7661bc781b7236ea738dcff697e285",
+    "ci/docx-stock-parser-anchor-join-draft/prepare.py": "e01033ae13737342310bfcd4f8ce0ab3a577a5ca",
+    "ci/docx-stock-parser-anchor-join-draft/ParserAnchorJoin.swift": "f2b03c32f144fc5f218db42de8193a6364b33f1a"
+  },
+  "prior_actual": {
+    "txt": {
+      "run": 52784877183,
+      "job": 163382912875,
+      "source": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447"
+    },
+    "epub": {
+      "run": 52786436726,
+      "job": 163388286614,
+      "product": "f9392c13b2dcd407dc75f9ac388c7f056428425a"
+    },
+    "stock_docx_full": {
+      "run": 52732312640,
+      "job": 163204636126,
+      "ci": "ea0112cf6873d7c2b253666c93920faeb06dd56f",
+      "ci_blob": "b2f4127ac5efad41e2e22171ee6c8826ae12bbe0"
+    },
+    "strict_word_core": {
+      "run": 52696837239,
+      "job": 163086553703,
+      "source": "00ad2bf3566046c54b86a22cb75d8705e6cc7fb3",
+      "scope": "actual extracted Word core only"
+    }
+  },
+  "zip": {
+    "version": "0.9.19",
+    "commit": "02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0",
+    "tree": "c9636773a59ac51af7aa84f4ec18f050f716a56a",
+    "license": "c75242b003e8e95076eb5a80a2151e3b3a891d17",
+    "linux_compat_before": "8d01536f6951f8574c47426f70bb15bd69c9ccd0",
+    "linux_compat_after": "b0d7387bafd7caaead1e26186f9ac245eb3138c7"
+  },
+  "parser": {
+    "stock": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "prior_recipe": "ci/docx-embedding-path-case-draft/recipe.json",
+    "prior_recipe_blob": "4a7e82c471f9b02b02ffb3bf277bcee506382caa",
+    "before": "00ad2bf3566046c54b86a22cb75d8705e6cc7fb3",
+    "after": "92a6f37d44867a56c95eb566c912b84b5e624b51",
+    "edits": [
+      {
+        "before": "    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {",
+        "after": "    // Dormant NEW DOCX admission only; stock URL and snapshot defaults remain unchanged.\n    static func openNewDOCXSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {\n        guard url.pathExtension.lowercased() == \"docx\", !bytes.isEmpty else { throw Failure.invalid }\n        guard bytes.count <= 8 << 20 else { throw Failure.tooLarge }\n        return try WordPackage.read(bytes, name: url.deletingPathExtension().lastPathComponent,\n                                    strictEmbeddingPathCase: true)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {"
+      }
+    ]
+  },
+  "transaction_overlay": {
+    "path": "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift",
+    "before": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "after": "6a5b004b64e7f140ceff2d6a021bae72ac2f2ccb",
+    "edits": [
+      {
+        "before": "/// Linux-only synthetic TXT import publication.",
+        "after": "/// Linux-only synthetic DOCX import publication."
+      },
+      {
+        "before": "        let bytes:Data,digest:String,paragraphs:[String]",
+        "after": "        let bytes:Data,digest:String,paragraphs:[String],headings:[Int:Int]"
+      },
+      {
+        "before": "    private static let sourceName=\"incoming.txt\"",
+        "after": "    private static let sourceName=\"incoming.docx\""
+      },
+      {
+        "before": "    func capture(_ opened:Opened)throws->Candidate {",
+        "after": "    private func verifiedDOCX(_ bytes:Data,named url:URL)throws->ImportedBook {\n        // Strict NEW admission first, no fallback to legacy parser.\n        let new=try ImportedBook.openNewDOCXSnapshot(bytes,named:url)\n        let legacy=try ImportedBook.openSnapshot(bytes,named:url)\n        guard new.paragraphs.map({Data($0.utf8)})==legacy.paragraphs.map({Data($0.utf8)}),\n              new.wordHeadings==legacy.wordHeadings else{throw Stop.source}\n        return new\n    }\n    func capture(_ opened:Opened)throws->Candidate {"
+      },
+      {
+        "before": "                // The exact stock TXT decoder's snapshot arm receives the\n                // same independent owned Data used for SHA and publication.\n                let paragraphs=try StockTXTExcerpt.read(url,snapshot:bytes)",
+        "after": "                // Both actual DOCX parsers receive the same independent owned\n                // Data used for SHA and publication. No URL reopen.\n                let parsed=try verifiedDOCX(bytes,named:url)"
+      },
+      {
+        "before": "                                 paragraphs:paragraphs,source:opened.stamp,issuer:issuer,member:member,action:id)",
+        "after": "                                 paragraphs:parsed.paragraphs,headings:parsed.wordHeadings,source:opened.stamp,issuer:issuer,member:member,action:id)"
+      },
+      {
+        "before": "            let dest=candidate.digest+\".txt\",tmp=\"copy-\"+UUID().uuidString",
+        "after": "            let dest=candidate.digest+\".docx\",tmp=\"copy-\"+UUID().uuidString"
+      },
+      {
+        "before": "                guard actual==candidate.bytes,try D04FixtureSHA.digest(actual).map({String(format:\"%02x\",$0)}).joined()==candidate.digest,\n                      try named(dest)==finalStamp,try named(Self.sourceName)==candidate.source,rootCurrent()\n                else{throw Stop.uncertain}",
+        "after": "                guard actual==candidate.bytes,try D04FixtureSHA.digest(actual).map({String(format:\"%02x\",$0)}).joined()==candidate.digest else{throw Stop.uncertain}\n                let parsed=try verifiedDOCX(actual,named:root.appendingPathComponent(dest))\n                guard parsed.paragraphs.map({Data($0.utf8)})==candidate.paragraphs.map({Data($0.utf8)}),\n                      parsed.wordHeadings==candidate.headings,\n                      try named(dest)==finalStamp,try named(Self.sourceName)==candidate.source,rootCurrent()\n                else{throw Stop.uncertain}"
+      },
+      {
+        "before": "    private static let cap=1<<18",
+        "after": "    // Fixture cap only: full stored Harbor package is over 256 KiB.\n    private static let cap=1<<20"
+      }
+    ]
+  },
+  "sha_overlay": {
+    "before": "ee1785376dfcbb67d1c1d9bf39a41fac3d1f08f7",
+    "after": "8eef2aff6d068136047fbef0958fa6bee0374c69",
+    "edits": [
+      {
+        "before": "    private static let cap=1<<18",
+        "after": "    private static let cap=1<<20"
+      }
+    ],
+    "method_exact": true
+  },
+  "fixtures": {
+    "original": [
+      34090,
+      "8a6e7e279d6d803a0f7868331c584555ce6e117acf2bb7e181f1dbaa28b4cde2"
+    ],
+    "stored": [
+      818493,
+      "0637e5fd3befe93d25cb52cb3f671e1bc37a69935e2ac69432fb04a4948a0707"
+    ],
+    "alternate": [
+      818493,
+      "6ec2d601f648d284b1e8d43d6c276339230d0d526cdb7d16e2284e9b65e199f9"
+    ],
+    "embedding": [
+      818629,
+      "cc307e986e3e12079f42f1fc88982d2136c0fe4220d1b9e0f559d52339e40912"
+    ],
+    "crc": [
+      818493,
+      "c744146c23e03c1749f18a66208b831e7c21adcd7924c14afa2aca0728894e82"
+    ],
+    "missing": [
+      818176,
+      "a7ba9356a55e2b1e8ed1fc2d8ab40ce9ba3f27d88cfe0d023d5aab5078d4410f"
+    ],
+    "prior_manifest_sha256": "a5810b82cc5046e7e935db59d751ea63719617b8411a746c39f783a09f9a9790",
+    "alternate_ordinal_zero_based": 9,
+    "row_count": 11,
+    "headings": {
+      "0": 1,
+      "2": 2
+    }
+  },
+  "selected": [
+    {
+      "generated": "D04FixtureImportTransaction.swift",
+      "blob": "6a5b004b64e7f140ceff2d6a021bae72ac2f2ccb"
+    },
+    {
+      "generated": "ImportedBook.swift",
+      "blob": "92a6f37d44867a56c95eb566c912b84b5e624b51"
+    },
+    {
+      "generated": "D04FixtureSHA.swift",
+      "blob": "8eef2aff6d068136047fbef0958fa6bee0374c69"
+    },
+    {
+      "path": "ci/d04-docx-snapshot-fd-publication-draft/D04DOCXFDImportChecks.swift",
+      "blob": "bea49f45fcc761d505cff12dc46b59506236037e"
+    }
+  ],
+  "fixture_builder": {
+    "path": "ci/d04-docx-snapshot-fd-publication-draft/make_fixtures.py",
+    "blob": "fb40112b41d74f0163c8e1c49029ea1e161e205c"
+  },
+  "expected_stages": [
+    "inputs",
+    "positive",
+    "replay",
+    "embedding",
+    "damage",
+    "sameBytes",
+    "shortRead",
+    "collision",
+    "membership",
+    "symlink",
+    "complete"
+  ],
+  "marker": "D04_DOCX_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK",
+  "actual_compile": "NOT_RUN",
+  "actual_runtime": "NOT_RUN",
+  "app_activation": false
+}
