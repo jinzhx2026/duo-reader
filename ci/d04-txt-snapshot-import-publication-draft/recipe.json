@@ -1,0 +1,60 @@
+{
+  "scope": "isolated Linux synthetic TXT snapshot→no-replace publication only",
+  "pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReaderUITests/DrawerTests.swift": "739066e8a3a7b407e0413a6109191bc7447b6737",
+    "ci/d09-stock-txt-decoder-review/StockTXTExcerpt.swift": "fe436d7aee5657fc29cfc01273c98fc8d8312e37",
+    "ci/d09-stock-txt-decoder-review/extract_and_check.py": "07ad7356771c9ca96fedeb591390f74def970390",
+    "ci/f02-same-byte-snapshot-draft/README.md": "689808423a714ab0d47f8fd35197e24818cfe78b",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/d04-strict-admission-rejection-draft/StrictPickerFixtureBridge.swift": "d5f6c9d53a78b3f0aecb2a135f1177d182d046c2",
+    "ci/d04-bare-wire-foundation-draft/BareCollectionWireChecks.swift": "bab39f423900ba1f717f495b598f8b85bb829fe5"
+  },
+  "selected": [
+    {
+      "path": "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift",
+      "blob": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447"
+    },
+    {
+      "path": "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportChecks.swift",
+      "blob": "06d0d843611442b12168f65ece4a784afc5def0b"
+    },
+    {
+      "path": "ci/d09-stock-txt-decoder-review/StockTXTExcerpt.swift",
+      "blob": "fe436d7aee5657fc29cfc01273c98fc8d8312e37"
+    },
+    {
+      "generated": "D04FixtureSHA.swift",
+      "blob": "ee1785376dfcbb67d1c1d9bf39a41fac3d1f08f7"
+    }
+  ],
+  "sha_recipe": {
+    "donor": "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift",
+    "blob": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "start": "    static func digest(_ data: Data) throws -> Data {",
+    "end": "\n\n    private static func number",
+    "method_blob": "05ae38096f71b0080babe4d90d073d816ffdd0d6",
+    "prefix": "import Foundation\n\n// Exact prior actual Linux bounded digest method; fixture-only SHA adapter.\nenum D04FixtureSHA {\n    enum Failure:Error { case bounds,digest }\n    private static let cap=1<<18\n",
+    "suffix": "\n}\n"
+  },
+  "stock_excerpt_rebuilt": true,
+  "marker": "D04_TXT_SNAPSHOT_IMPORT_PUBLICATION_FIXTURE_OK",
+  "actual_compile": "NOT_RUN",
+  "actual_runtime": "NOT_RUN",
+  "actual_root": false,
+  "app_activation": false,
+  "expected_stages": [
+    "positive",
+    "changedBytes",
+    "sameBytes",
+    "shortRead",
+    "collision",
+    "membership",
+    "symlink",
+    "complete"
+  ]
+}
