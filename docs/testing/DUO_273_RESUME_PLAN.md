@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 21:30（UTC+8）
+
+新增4个独立作业成功：[新格式合成中断](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52756315734) 两类受控合成检查、非实际用户文件或断电；[只读根状态](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52758526423) 隔离值 admitted/creation/held/unavailable 区分，非真实根或 UI；[EPUB 完整 OPF 引用](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52758830686) 33项实际纯 FoundationXML 检查、原16段与第8段原句一致、默认旧模式不动；[21:13 实际公有 Mac 获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52757426490) 仅元数据成功，交接仍 GROUP_WRITE_HOLD，同镜像，未启动 Xcode/SDK/Duo。上轮 [历史检查点](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754855436) 已两作业最终完成，交接两来源各4次受理与异常 HOLD，非实际生产存储/原生。归档二阶段保持暂停。
+
+三独立专项：[EPUB 资源身份范围](../../ci/epub-opf-resource-identity-boundary-draft/OPFResourceIdentityChecks.swift) 新4项纯内存夹具区分不同ID、相同解码href与路径拼写别名；严格引用不等于真实资源唯一，当前三模式不改，未执行。[挂载星图读状态](../../ci/e02-bundled-root-read-projection-draft/MOUNTED_GRAPH_RETIREMENT.review.md) Atlas全局 @State 非随根证明更新，同值但新授权/来源或保护遮罩丢失需退役旧图谱、引文和草稿，不能用默认记录假未读，真实接入待验。[听书共享音色目录](../../ci/c-shared-stop-current-rebind-draft/SHARED_CATALOG_GENERATION.review.md) 后入初步查询可覆盖已完成目录，建议共享查询代次及完整性、保留冷启回退、迟到不发布、不自动播放，未执行系统或音频。均静态/休眠候选，未改正式 App，主分支不动。
+
+
 ## 更新 · 2026-12-30 21:00（UTC+8）
 
 主分支现为 a1e43875572e3744f25016b3c7de7a21a1c3ce10，实际唯一父 cac3f4cc6b091777daa490a38046a333911f2b98 同树，旧历史保留；未触发新 main 作业。开发及验证仍在开发分支，本轮仅核对 main 元数据。新增[双来源两次受理](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52752186729) 隔离测试通过，原90秒超时保留，异常第二次保持阻断无第三次；[新格式合成暂存释放](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754592267) 公开交接确认通过，非真实用户文件、外部并发或旧归档；[F05 双来源回原句源码核对](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52752483904) 修正初次成功缺实际 marker，仍未实际 SwiftUI/Duo。两次历史检查点工作流零作业失败保留；[修正后](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754855436) 已创建两作业，截止更新一绿一在途，未声明整体验收。无新增合格 Mac/真实 Duo UI。
