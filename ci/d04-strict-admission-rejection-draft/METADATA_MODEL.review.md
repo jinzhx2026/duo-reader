@@ -1,0 +1,3 @@
+# New-format metadata retention model (dormant)
+
+Synthetic one-operation metadata only. Stage/request/identity/digest/byte count/format/generation and externally projected absent membership must exactly match. Stale token cannot retire current; mismatch, unknown or unavailable HOLD. Valid means candidate only; rejection means observed matching retention witness only, never actual file retention. No paths, filesystem operations, old flows, archive, import, automatic reentry, publication, retry/export/discard or persistence. Independent Swift fixture is uncompiled/unexecuted. Actual Files, ownership and separate input retention require distinct implementation and verification.

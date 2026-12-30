@@ -1,0 +1,20 @@
+{
+  "base": "3d9e2a48a46110e294c7692afd7849ad41c2f1e0",
+  "scope": "STANDALONE_NEW_ADMISSION_METADATA_DECISION_ONLY; no filesystem, import, catalog, existing collection, archive, sweep, retry/export/discard or real owner implementation",
+  "pins": {
+    "ci/d04-strict-admission-rejection-draft/README.md": "013f77b9596d85a38b7ba0af713c70cdfae7242f",
+    "ci/epub-opf-explicit-identity-mode-draft/recipe.json": "6426509ad4ce2c86391ab35d0e3bdfdde0160948",
+    "ci/docx-embedding-path-case-draft/recipe.json": "4a7e82c471f9b02b02ffb3bf277bcee506382caa"
+  },
+  "findings": [
+    "Existing design requires actual Files delegate and separate private staging, not the current broad sweep/drain. Those actual integrations include old ownership and transaction dependencies; outside scope, not inspected or changed. The model deliberately has no paths and does not create a stage or accept a real selection.",
+    "The pure model accepts one synthetic metadata tuple and only a separate externally established absent-membership observation. It does not handle existing books or attempt recovery, routing or publication. Exact stage/identity/count/digest/format/request/catalog-generation match before abstract decision; unknown membership, changed/lost witness or unavailable parser HOLD. Only current token can settle. Valid means candidate only, invalid can expose retained observation only while exact external witness remains current. No actual retention/path proof or restart, no automatic action.",
+    "Fixture asserts synthetic transitions only; no actual Swift execution, no implementation of real Files callback, source validation, file identity, re-read, directory owner, catalog check or persistence. The README lists those as separate real requirements; this model does not establish them."
+  ],
+  "marker": "DUO_STRICT_NEW_ADMISSION_ABSTRACT_MODEL_FIXTURE_OK",
+  "files": {
+    "ci/d04-strict-admission-rejection-draft/StrictNewAdmissionModel.swift": "035e96a8d1537faf2448817bf76a7c1360a31db9",
+    "ci/d04-strict-admission-rejection-draft/StrictNewAdmissionModelFixtures.swift": "896cb90e16664b560e8b38a190e452463ebb3610"
+  },
+  "limitation": "Synthetic new admission metadata only; no path, actual filesystem/retention, old archive, publish/retry/discard, or runtime proof."
+}

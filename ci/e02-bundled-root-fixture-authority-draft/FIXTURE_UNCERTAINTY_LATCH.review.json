@@ -1,0 +1,42 @@
+{
+  "base_commit": "3d9e2a48a46110e294c7692afd7849ad41c2f1e0",
+  "scope": "UNEXECUTED_DORMANT_FIXTURE_INSTANCE_UNCERTAINTY_LATCH_ONLY",
+  "source_pins": {
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthority.swift": "93ca24118d69691bdca86f910e73ade0df542c31",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthorityChecks.swift": "1a467151c892994a8618a1401db1aec1d35d4c89",
+    "ci/e02-bundled-root-fixture-authority-draft/SOURCE_PINS.review.json": "7b1ae1fbec52090c7a05419db5dc895b89cbdc60"
+  },
+  "edit": {
+    "path": "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthority.swift",
+    "input_sha": "93ca24118d69691bdca86f910e73ade0df542c31",
+    "output_sha": "54f59436b72e2b2c57c9d2d81e095cd4762ec610",
+    "edits": [
+      {
+        "before": "@MainActor\nfinal class BundledRecordFixtureAuthority {",
+        "after": "// Instance-local synthetic guard. Its independent fixture never performs a write.\nprivate struct FixtureUncertaintyLatch {\n    private var keys = Set<String>()\n    func contains(_ key: String) -> Bool { keys.contains(key) }\n    mutating func mark(_ key: String) { keys.insert(key) }\n}\n\n@MainActor\nfinal class BundledRecordFixtureAuthority {"
+      },
+      {
+        "before": "        case revisionExhausted, inconsistentProposal",
+        "after": "        case revisionExhausted, inconsistentProposal\n        case reconciliationPending"
+      },
+      {
+        "before": "    private var entries: [String: Entry] = [:]",
+        "after": "    private var entries: [String: Entry] = [:]\n    // Terminal within this synthetic authority instance only. No automatic\n    // unlock or persistence; a real owner needs an independent reconciliation policy.\n    private var uncertainKeys = FixtureUncertaintyLatch()"
+      },
+      {
+        "before": "        let key = edition.key\n        guard entries[key] == nil else { return .failure(.occupied) }",
+        "after": "        let key = edition.key\n        guard !uncertainKeys.contains(key) else { return .failure(.reconciliationPending) }\n        guard entries[key] == nil else { return .failure(.occupied) }"
+      },
+      {
+        "before": "        guard raw(lease.key) == replacement else {\n            retire(lease)",
+        "after": "        guard raw(lease.key) == replacement else {\n            uncertainKeys.mark(lease.key)\n            retire(lease)"
+      }
+    ]
+  },
+  "limitations": "Instance-local fixture-only latch, no clear method, no actual mismatch injection or live store authority, no cross-instance/process or durability proof. Extracted helper fixture only; not a readback test. No compiler/workflow/run.",
+  "fixture": {
+    "path": "ci/e02-bundled-root-fixture-authority-draft/FixtureUncertaintyLatchChecks.swift",
+    "sha": "d665a6ed24d896b56793650c56dfda74d8346ab8",
+    "expectedMarker": "E02_BUNDLED_FIXTURE_UNCERTAINTY_LATCH_ONLY_OK"
+  }
+}
