@@ -1,0 +1,78 @@
+{
+  "baseCommit": "73c19d92f053135ec78929a45deb21e06a7e133f",
+  "sourcePins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70"
+  },
+  "strictSelected": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+  "recordPrior": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+  "pinPriorRecipe": "ci/continuous-pin-exact-identity-draft/recipe.json",
+  "strictStages": [
+    [
+      "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+      "229c15a29f4279166b3c94d713381af28ce75b0f",
+      1
+    ],
+    [
+      "ci/e01-strict-atlas-read-draft/recipe.json",
+      "fd27fa191b0fd95e23f764c434a1985371e16811",
+      2
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json",
+      "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989",
+      1
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json",
+      "dab407b80127e86a35a04575d2db388172d620ee",
+      1
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json",
+      "c56295b84a661fafd35aa745c36c99f66b07eca5",
+      5
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json",
+      "829c781807f5c19e18b987a5e61b66b9f54ef6f7",
+      1
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json",
+      "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+      1
+    ],
+    [
+      "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json",
+      "3a2a54704be4f57a427b50cbc50f1a45dabf8464",
+      1
+    ]
+  ],
+  "edit": {
+    "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+    "before": "    /// Decode only after lexically validating all members, including those\n",
+    "after": "    // Dormant: lexical update of existing savedPassages only. No writer or rendered-source authority.\n    enum ContinuousPinIntent {\n        case insert(mark: PassageLocation, offset: Int, page: Int)\n        case delete(mark: PassageLocation)\n    }\n\n    static func proposeContinuousPin(in raw: Data, key: String, pages: [String],\n                                     intent: ContinuousPinIntent) throws -> Data {\n        let canonical: LibraryText\n        switch Data(key.utf8) {\n        case Data(\"reader.sample.mist\".utf8): canonical = .harbor\n        case Data(\"reader.sample.river\".utf8): canonical = .river\n        case Data(\"reader.sample.night\".utf8): canonical = .night\n        case Data(\"reader.sample.hills\".utf8): canonical = .maps\n        default: throw Failure.schemaMismatch\n        }\n        guard pages.count == canonical.pages.count,\n              zip(pages, canonical.pages).allSatisfy({ $0.0.utf8.elementsEqual($0.1.utf8) })\n        else { throw Failure.schemaMismatch }\n        let original = try readingRecord(from: raw)\n        let count = pages.count\n        guard original.paragraphCount == nil, original.continuous == true,\n              count > 0, (0..<count).contains(original.page),\n              original.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              original.seen.allSatisfy({ (0..<count).contains($0) }),\n              original.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (original.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) })\n        else { throw Failure.schemaMismatch }\n\n        let bytes = Array(raw)\n        typealias Member = (key: Data, span: Range<Int>, value: Range<Int>, node: Node, comma: Int?)\n        var parser = Parser(bytes: bytes)\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var root: [Member] = []\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let start = parser.cursor\n                let key = try parser.quoted()\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let valueStart = parser.cursor\n                let node = try parser.value(depth: 1)\n                let end = parser.cursor\n                parser.space()\n                if parser.eat(0x7D) {\n                    root.append((key, start..<end, valueStart..<end, node, nil)); break\n                }\n                let comma = parser.cursor\n                try parser.require(0x2C)\n                root.append((key, start..<end, valueStart..<end, node, comma))\n            }\n        }\n        parser.space()\n        guard parser.peek == nil, let ri = root.firstIndex(where: { $0.key == Data(\"savedPassages\".utf8) }),\n              case .array = root[ri].node else { throw Failure.schemaMismatch }\n        // Absent field creation remains separate; do not manufacture it.\n        typealias Item = (span: Range<Int>, value: PassageLocation, comma: Int?)\n        var items: [Item] = []\n        var list = Parser(bytes: bytes)\n        list.cursor = root[ri].value.lowerBound\n        try list.require(0x5B)\n        let insertion = list.cursor\n        list.space()\n        if !list.eat(0x5D) {\n            while true {\n                list.space()\n                let start = list.cursor\n                let node = try list.value(depth: 2)\n                let end = list.cursor\n                let data = Data(bytes[start..<end])\n                guard case .object = node else { throw Failure.schemaMismatch }\n                let mark = try JSONDecoder().decode(PassageLocation.self, from: data)\n                guard try exactMarkNode(JSONEncoder().encode(mark)) == node else { throw Failure.lossyRoundTrip }\n                list.space()\n                if list.eat(0x5D) { items.append((start..<end, mark, nil)); break }\n                let comma = list.cursor\n                try list.require(0x2C)\n                items.append((start..<end, mark, comma))\n            }\n        }\n        guard list.cursor == root[ri].value.upperBound,\n              items.count == original.passageBookmarks.count,\n              zip(items, original.passageBookmarks).allSatisfy({ $0.0.value.sameStoredPin($0.1) })\n        else { throw Failure.lossyRoundTrip }\n        var revised = original\n        var edits: [(Range<Int>, Data)] = []\n        func commaRange(_ comma: Int?) throws -> Range<Int> {\n            guard let comma, bytes.indices.contains(comma), bytes[comma] == 0x2C else { throw Failure.schemaMismatch }\n            return comma..<(comma+1)\n        }\n        switch intent {\n        case let .insert(mark, offset, page):\n            let body = ContinuousText(canonical.pages)\n            guard mark.edition.utf8.elementsEqual(key.utf8),\n                  body.sourcePage(at: offset) == page else { throw Failure.schemaMismatch }\n            let end = page + 1 < body.starts.count ? body.starts[page+1] - 2 : body.text.utf16.count\n            guard offset < end, body.admitsCurrentPin(mark, edition: key, offset: offset, page: page),\n                  !items.contains(where: { body.locate($0.value, edition: key) == offset }),\n                  revised.addPassage(mark) else { throw Failure.schemaMismatch }\n            var token = try JSONEncoder().encode(mark)\n            if !items.isEmpty { token.append(0x2C) }\n            edits = [(insertion..<insertion,token)]\n        case let .delete(mark):\n            guard mark.edition.utf8.elementsEqual(key.utf8) else { throw Failure.schemaMismatch }\n            let matches = items.indices.filter { items[$0].value.sameStoredPin(mark) }\n            guard matches.count == 1, revised.removePassage(mark) else { throw Failure.schemaMismatch }\n            let i = matches[0]\n            if items.count == 1 {\n                let comma = root[ri].comma ?? (ri > 0 ? root[ri-1].comma : nil)\n                edits = [(root[ri].span,Data()),(try commaRange(comma),Data())]\n            } else {\n                let comma = items[i].comma ?? (i > 0 ? items[i-1].comma : nil)\n                edits = [(items[i].span,Data()),(try commaRange(comma),Data())]\n            }\n        }\n        edits.sort { $0.0.lowerBound < $1.0.lowerBound }\n        var updated = Data()\n        var cursor = 0\n        for (span, token) in edits {\n            guard span.lowerBound >= cursor, span.upperBound <= bytes.count else { throw Failure.schemaMismatch }\n            updated.append(contentsOf: bytes[cursor..<span.lowerBound])\n            updated.append(token)\n            cursor = span.upperBound\n        }\n        updated.append(contentsOf: bytes[cursor...])\n        let admitted = try readingRecord(from: updated)\n        guard admitted == revised, admitted.passageBookmarks.count == revised.passageBookmarks.count,\n              zip(admitted.passageBookmarks, revised.passageBookmarks).allSatisfy({ $0.0.sameStoredPin($0.1) })\n        else { throw Failure.lossyRoundTrip }\n        return updated\n    }\n\n    /// Decode only after lexically validating all members, including those\n",
+    "input_sha": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+    "output_sha": "89c69b01c449d3a34cd635c6c08287b26931c2d5"
+  },
+  "fixture": "ContinuousPinLexicalFixtures.swift",
+  "expectedMarker": "DUO_CONTINUOUS_PIN_LEXICAL_EXISTING_ARRAY_FIXTURE_OK",
+  "scope": "Existing raw savedPassages array only; no absent insertion, writer, UI, app, native, remote or actual run.",
+  "recordComposed": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+  "fixtureExpectedBlob": "86bcc49d088f20bf8d069ceb512a6aa2ac48104c"
+}
