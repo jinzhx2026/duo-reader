@@ -1,0 +1,54 @@
+{
+  "status": "HELD_DUPLICATE_PREFIX_VISUAL_DISAMBIGUATION",
+  "base": "eb6e351ea71ab90cc7ee8f88ada2339882e36f3b",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/LibraryCatalog.swift": "3b810af6b28a4721ce1141bb4d038b622b616139",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ArchiveBinding.swift": "243e767ae8913e4a74baa3a441a7e82b248a353e",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/LibraryHall.swift": "ecfbf76dd441dbccd56d7a4b86e2ab6dbed4ba28",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516"
+  },
+  "sources": {
+    "DuoReader/LibraryCatalog.swift": {
+      "stock": "3b810af6b28a4721ce1141bb4d038b622b616139",
+      "post": "48bc67bb48cd90ad691439c363542a3086a2cf8c",
+      "replacements": [
+        [
+          "import Foundation\n\n/// The reading log is private and mutable.",
+          "import Foundation\n\n/// Visual disambiguation only; the physical rack code is still supplied\n/// by LibrarySection and the existing accessibility label stays complete.\nenum ShelfCategoryBadge {\n    static func needsCode(labels: [String?], index: Int) -> Bool {\n        guard labels.indices.contains(index), let label = labels[index] else { return false }\n        let prefix = String(label.prefix(2))\n        guard !prefix.isEmpty else { return false }\n        return labels.compactMap { $0 }.filter { String($0.prefix(2)) == prefix }.count > 1\n    }\n}\n\n/// The reading log is private and mutable."
+        ]
+      ]
+    },
+    "DuoReader/LibraryView.swift": {
+      "stock": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+      "post": "3cd0a65327736cf6e5ab72704f73d9dcd03d7b5b",
+      "replacements": [
+        [
+          "        let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)\n        func nearest(_ point: CGPoint) -> LibrarySection? {",
+          "        let available = collection.racks.indices.contains(collection.floor * 4 + zone.rawValue)\n        let compactLabel = String(collection.label(zone).prefix(2))\n        let visibleLabels = LibrarySection.allCases.map { section -> String? in\n            collection.racks.indices.contains(collection.floor * 4 + section.rawValue) ? collection.label(section) : nil\n        }\n        let needsCode = ShelfCategoryBadge.needsCode(labels: visibleLabels, index: zone.rawValue)\n        func nearest(_ point: CGPoint) -> LibrarySection? {"
+        ],
+        [
+          "            Text(String(collection.label(zone).prefix(2))).font(.system(size: 14, weight: .medium))\n                .foregroundStyle(current || magnified ? Color.black : Color.primary)",
+          "            Group {\n                if needsCode {\n                    VStack(spacing: 0) {\n                        Text(compactLabel).lineLimit(1)\n                        Text(zone.code)\n                            .font(.system(size: 10, weight: .medium, design: .monospaced))\n                            .accessibilityHidden(true)\n                    }\n                } else {\n                    Text(compactLabel)\n                }\n            }.font(.system(size: 14, weight: .medium))\n                .foregroundStyle(current || magnified ? Color.black : Color.primary)"
+        ]
+      ]
+    }
+  },
+  "fixture": {
+    "path": "ShelfCategoryBadgeFixture.swift",
+    "blob": "1bfe85ef80d95512f8c78333c9a4512b93586949",
+    "actualHelperPath": "DuoReader/LibraryCatalog.swift",
+    "exactExtract": "/// Visual disambiguation only; the physical rack code is still supplied\n/// by LibrarySection and the existing accessibility label stays complete.\nenum ShelfCategoryBadge {\n    static func needsCode(labels: [String?], index: Int) -> Bool {\n        guard labels.indices.contains(index), let label = labels[index] else { return false }\n        let prefix = String(label.prefix(2))\n        guard !prefix.isEmpty else { return false }\n        return labels.compactMap { $0 }.filter { String($0.prefix(2)) == prefix }.count > 1\n    }\n}\n",
+    "helperBlob": "4bee3d69d518c42631476f7a94487ddecc1512fe",
+    "cases": 15,
+    "expectedMarker": "SHELF_CATEGORY_DUPLICATE_PREFIX_PROJECTION_OK",
+    "scope": "actual proposed pure projection only; no SwiftUI rendering"
+  },
+  "native": "NOT_RUN"
+}
