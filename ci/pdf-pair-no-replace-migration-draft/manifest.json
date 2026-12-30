@@ -1,0 +1,33 @@
+{
+  "scope": "DORMANT_PDF_PAIR_NOREPLACE_SYNTHETIC_MIGRATION_DISTINCT_PID_ONLY",
+  "priorProduct": "511ca0200b5f903db853ff9db81508c528739e24",
+  "source_pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/pdf-pair-single-file-publication-draft/manifest.json": "5e3090a3863dc4b8e29b4df735460da2c39a6995",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelopeFixtures.swift": "2f81a0f2eaed819df8b44847284f7d83f5957513",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/e02-bundled-no-replace-publication-draft/NoReplacePublicationReceipt.swift": "0755952cea7e45b1247094f9482be651780a8ad7"
+  },
+  "strictOutput": "229c15a29f4279166b3c94d713381af28ce75b0f",
+  "cases": [
+    "complete",
+    "orphan",
+    "mismatch",
+    "missing",
+    "ambiguous"
+  ],
+  "writerMarker": "DUO_PDF_MIGRATION_WRITER_<OK|HOLD> case=<fixed> pid=<positive decimal> identity=<six fixed member tokens>",
+  "readerMarker": "DUO_PDF_MIGRATION_READER_<OK|HOLD> case=<fixed> pid=<distinct positive decimal> identity=<same tokens>",
+  "files": {
+    "ci/pdf-pair-no-replace-migration-draft/IsolatedPDFPairMigration.swift": "4732161428d679515acab623b731c95907edd2da",
+    "ci/pdf-pair-no-replace-migration-draft/IsolatedPDFPairMigrationFixtures.swift": "f8ce880298776a0220a28514103d2e2d7d03fa16",
+    "ci/pdf-pair-no-replace-migration-draft/README.md": "e25e50c4a87275ed2211f7f5e9cee690ddfebe2b"
+  },
+  "limitations": "Cooperating synthetic fixture, no actual user migration, digest/line-count proof, App, PDFKit, cross-process CAS, external ABA, crash or power-loss guarantees."
+}
