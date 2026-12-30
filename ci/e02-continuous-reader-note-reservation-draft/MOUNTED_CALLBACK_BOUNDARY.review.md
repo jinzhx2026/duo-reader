@@ -1,0 +1,13 @@
+# Continuous Reader mounted callback boundary (source review, 2026-12-30 18:00 CST)
+
+Pinned public stock at 4e93f82a325a63091c55760842341337e171174d. Evidence only: no formal App change, real renderer nomination, persistence, UI or native run.
+
+| Source | Exact blob | Boundary |
+|---|---|---|
+| DuoReader/SpreadReader.swift | 744cebd38fe9bdef75637e9a1d498727c0052a25 | 396–429 drawn CoreText frame; double tap rejects preview/landing/drag, emits only clamped source UTF16 offset. |
+| DuoReader/ContinuousReader.swift | aa16a281c5832595776c5cbf9b1568ab05bed790 | 202–218 calls edition.save and assigns record before validating paragraph; onQuote only receives Int, String. 315–322 sheet dismissal resumes and writes from bare pendingPin; 341–349 original and 383–388 excerpt select same Int. |
+| DuoReader/ReaderScreen.swift | 407216f2160bffe7c68f966f095d2d1c977b1992 | 358–363 editQuote directly writes page; 377–383 mounts it; 456–467 editor derives quote from graph and directly annotates; 578–592 excerpt entry and 609–612 normal page jump directly update record. |
+| DuoReader/ReadingNote.swift | fda1448452e203b3c16af12a23a6a03a5f157586 | 41–49 allows quote reselection; 102–116 closes immediately after void save and maps confirmed delete onto empty note save. |
+| BundledContinuousReaderNoteReservation.swift (dormant) | b38a048629d57c9b5d9739202ad651029dde9c98 | 29–36,195–225 distinct retained source quote, explicit intent and current ticket. |
+
+Future fenced adapter must carry raw offered offset, actual snapped source offset, page, exact paragraph, action and current mounted renderer identity from callback. No write before the ordered target is admitted. Actual accepted pair change retires old renderer; a fresh genuine tap/no-op at new pair is required, not manufactured on completion. Honor existing hit gates (preview, insertion, landing, drag and hidden presentation) and separately re-evaluate actual current route/owner/layout. No generation re-registration by stale callback. Editor uses typed Opening.quote/initial only, not graph fallback or other source quote choice; explicit delete is separate; save/delete close only on confirmed accepted result, explicit cancel clears only matching ticket, a refusal/HOLD is visible. Presentation key is not just PageAddress; same-page reentry requires distinct ticket. Original bookmark selection carries original page identity; excerpt selection carries exact PassageLocation rather than shared offset; actual dismissal must match selection authority and current bookmark membership before cue. Existing normal-page and excerpt-entry writers also need separate fenced actions before enabling any write route. No production route enabled, no actual backing store or file operations in this review.

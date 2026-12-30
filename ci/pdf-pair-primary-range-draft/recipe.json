@@ -1,0 +1,45 @@
+{
+  "scope": "Dormant pure admission parity only; no file/process/native, no formal App or old flow changes; unexecuted",
+  "input": {
+    "path": "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift",
+    "sha": "01aed15abe0ce9b603333de85fa9de6bebcc4273"
+  },
+  "output_sha": "6248b5ae28ae8920ba2e0cfa03efe3e6b87d0550",
+  "edits": [
+    {
+      "before": "        guard (0..<pageCount).contains(record.page), (0..<pageCount).contains(anchor.page),\n              (16...34).contains(anchor.points) else { throw Fault.bounds }\n",
+      "after": "        // Match the established imported-record primary range admission.\n        let validPage: (Int) -> Bool = { (0..<pageCount).contains($0) }\n        guard record.paragraphCount == nil || record.paragraphCount == pageCount,\n              validPage(record.page), record.bookmarks.allSatisfy(validPage),\n              record.seen.allSatisfy(validPage), record.notes.keys.allSatisfy(validPage),\n              validPage(anchor.page), (16...34).contains(anchor.points)\n        else { throw Fault.bounds }\n        let indices = (record.extracts ?? []).map(\\.index)\n        guard indices.allSatisfy(validPage), Set(indices).count == indices.count\n        else { throw Fault.bounds }\n"
+    }
+  ],
+  "pins": [
+    {
+      "path": "ci/e01-imported-record-authority-draft/ImportedRecordAuthority.swift",
+      "sha": "09219c1dc7b3d4aca0a8ea861be0c3bf886da2e3"
+    },
+    {
+      "path": "DuoReader/ReadingRecord.swift",
+      "sha": "fd912b6e91bb853492c786a1d42407eb2593cd69"
+    },
+    {
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "sha": "823f079f91d48458a276ccab197221f6b0c016b8"
+    },
+    {
+      "path": "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+      "sha": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+      "generated_sha": "229c15a29f4279166b3c94d713381af28ce75b0f"
+    },
+    {
+      "path": "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelopeFixtures.swift",
+      "sha": "2f81a0f2eaed819df8b44847284f7d83f5957513"
+    }
+  ],
+  "fixture": {
+    "path": "PDFPairPrimaryRangeFixtures.swift",
+    "sha": "7d542622d220f1a4a01fb86ae962e14bce57a066",
+    "marker": "PDF_PAIR_PRIMARY_RANGE_ADMISSION_ONLY_OK",
+    "accepted": 2,
+    "rejected": 11,
+    "execution": "not run"
+  }
+}

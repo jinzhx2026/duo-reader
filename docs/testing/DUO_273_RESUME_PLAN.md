@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 18:00（UTC+8）
+
+公开作业元数据新确认四项独立 Swift 成功：[原版书签根门控](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52722296251)、[连续批注全部命令](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52722632756)、[连续批注根门控树固定修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52724799454)、[PDF 位置/辅助记录同文件合成测试](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52725285422)。连续门控两次失败为树固定校验，不曾编译；EPUB 两次失败定位 ZIPFoundation 0.9.19 Linux optional 编译，尚未完整解析。DOCX 上轮成功交接已补充确认同源同标志、单 modulemap 平铺及6项合成控制。真实 App、源导入、原生未验。
+
+三项独立源码复审：连续阅读[实际回调路径](../../ci/e02-continuous-reader-note-reservation-draft/MOUNTED_CALLBACK_BOUNDARY.review.md) 发现旧回调先写入再验证，编辑器可改引用、无确认即关闭，原文书签菜单与摘录共享 Int；实际根接入必须以真手势/当前 renderer/typed ACK、独立删除、关闭与取消票据对应，所有旧 writer 先隔离。ZIPFoundation [寿命边界](../../ci/d04-epub-linux-cookie-compat-draft/LIFETIME_BOUNDARY.review.md) 独立复审 Linux guard 正确；另旧上游 EOCD 失败已开流缺少 close，纯源码观察不等于实际资源测量，未改依赖。PDF [主记录范围准入](../../ci/pdf-pair-primary-range-draft/recipe.json) 未覆盖书签/访问/批注/摘录范围的明确后续严格整合缺口；对照 E01 一处精确双向改动，保留旧测试，新增 2 合法/11非法独立纯夹具，未执行。不推断上轮同文件成功失效。原公有 Mac 无新原生结果，正式 App 不改，归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 17:30（UTC+8）
 
 本轮公开作业元数据确认 6 项独立 Swift 成功、7 项先前失败保留：[同记录多入口](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52718127860)、[原版书签修正测试预期](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52718580623)、[原版书签纳入同记录组合](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52719892159)、[混合根门控 Actor 修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52720892936)、[连续阅读批注预留](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52721161756)、[严格 DOCX 平铺测试挂载](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52721372442)。根门控与 DOCX 的早期编译失败不推断正式 App 缺陷；DOCX 新成功以作业元数据为准，实际控制范围待交接核对。两位独立源码复核：原版书签组合未发现新增纯逻辑确定缺陷，真实菜单仍仅以 pendingPin:Int 在 onDismiss 传递，需保留原版书签动作类型与真实 owner/renderer 一次性签发，不能由相同位置推断当下选择。连续预留 25 exact pins 复核无新增纯层缺陷，begin 的当前 exact page+flow 与语义 note 一致不等于真正 ACK 或排除同值 ABA；真实根必须绑定实际动作、ACK raw、owner/renderer。未启用真实根、Apple Files、真实 App 或原生。公有 Mac [17:08 获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52716456667)，交接仍为 GROUP_WRITE_HOLD，仅基础元数据，无 Xcode 或 Duo，非产品失败。正式 App 不改，归档二阶段暂停。
