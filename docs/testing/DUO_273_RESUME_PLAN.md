@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 03:08（UTC+8）· 免费独立云候选的官方证据与限制
+
+- **Appcircle**：[官方基础设施](https://docs.appcircle.io/infrastructure/ios-build-infrastructure) 列 ARM64 Xcode 27.3/27C47、27.2/27B52；[Starter](https://appcircle.io/pricing) 每月20 builds、1并发、30min，官方支持 artifacts 导出。[注册规则](https://docs.appcircle.io/account/my-account/sign-up-login) 新注册须公司邮箱，常见个人域拒绝，社交登录仅既有注册用户；当前无已授权账号。未来若有合法既有账号，可用[公开 Git URL](https://docs.appcircle.io/build/manage-the-connections/connection-guides/connecting-to-public-repository) 无须仓库授权；真实 Duo/runtime/物理保护与账户免费额度未证。未注册、未联络或试跑。
+- **Azure/Travis**：[Azure 官方 FAQ](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/github-hosted-faq?view=azure-devops) Xcode27 使用同 GitHub 容量、按分钟计费，非独立免费池；[Travis 官方 macOS 文档](https://docs.travis-ci.com/user/reference/osx/) 2025-03-31 停止 Mac。GitHub custom images 需付费 larger runners，nested 不支持，不作免费替代；当前标准同镜像未变。
+- **Bitrise**：官方 [27.3](https://bitrise.io/stacks/stack_reports/osx-xcode-27.3.x) / [27.3 Edge](https://bitrise.io/stacks/stack_reports/osx-xcode-27.3.x-edge) 同列 27C47 与 /Applications，未给出物理保护证明；只有 Edge 已实际宿主 GROUP_WRITE_HOLD，不能推断其他 stack。 [27.2 官方公告](https://discuss.bitrise.io/t/notice-ios-27-2-simulator-runtimes/26441) 明确 Duo 27.2 distinct runtime/build 24B91016s，不等普通 24B8117；27.2 不替代实际 Duo 27.3 验收。
+- 仅资料核查，未新开账号、外联、付费、启动作业或改变权限。原标准同镜像04:49有界复查不变；正式 Xcode/App/真 hinge、冷重开仍待合格宿主。
+
 ## 更新 · 2026-12-31 02:09（UTC+8）· 真冷宿主能力前置与原生 Dock 优先
 
 - **P0 真冷 22 磅**：合规同专用 VM、真实 owned UUID 下，使用官方 simctl `get_app_container` app/data；读取实际 Info.plist、同源 immutable executable hash/dev/inode。官方 [WWDC 模拟器工具](https://developer.apple.com/videos/play/wwdc2019/418/) 与 [Apple ps 手册源码](https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/ps.1) 支持工具查证方向，不等于本宿主能力已证。实际先验证内置 lsof 精确 executable text `-a -d txt -F pfnDi` 与 ps lstart/state 支持、positive+absence、无警告，只筛拥有的确切 path/dev/inode，唯一 PID 且二次核对出生和身份；不扫全系统、不用私有 libproc、不猜 launchctl label。实际旧 PID 停止后该 executable 无进程、真实新 PID 出生且同 root identity；原 `.phase/.ack` 三窗口 before-stop/stopped/first-page 与真实原 prefs 22/page2=1 读回。正常入口、首次同页同原句、无滚动，不 flush、注入或改数据，原录像与光学门槛保持。命令能力、归属或身份未知即 HOLD；未执行新原生。
