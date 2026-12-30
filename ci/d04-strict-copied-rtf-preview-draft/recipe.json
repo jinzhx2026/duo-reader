@@ -1,0 +1,37 @@
+{
+  "scope": "DORMANT_LINUX_STRICT_COPIED_RTF_SOURCE_OPT_IN_PREVIEW_ONLY",
+  "sourceCommit": "d607e78bf9a662d054187e43451618423eb5607f",
+  "rtfCommit": "c12e4dbec65456feaf52fc3b469cb1dfa3d5fcb6",
+  "edits": [
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/StrictCopiedSourceRead.swift",
+      "input_sha": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+      "prior_sha": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+      "output_sha": "f0ee16c43eb4f60da43e6d0992c18132e3363988",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "prior": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json, rtf\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }"
+    },
+    {
+      "path": "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift",
+      "input_sha": "953c8c590c119844386b3a09257f40c61e3d8d7a",
+      "prior_sha": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+      "output_sha": "e8055b77f675c99f72a8332bd109bf2fabd55f73",
+      "before": "        case epub, docx\n        var cap: Int { self == .epub ? 128 << 20 : 8 << 20 }",
+      "prior": "        case epub, docx, md, html, htm, csv, tsv, json\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json: return 1 << 20\n            }\n        }",
+      "after": "        case epub, docx, md, html, htm, csv, tsv, json, rtf\n        var cap: Int {\n            switch self {\n            case .epub: return 128 << 20\n            case .docx: return 8 << 20\n            case .md, .html, .htm, .csv, .tsv, .json, .rtf: return 1 << 20\n            }\n        }"
+    }
+  ],
+  "parser": {
+    "path": "ci/local-rtf-preview-draft/LocalRTFPreview.swift",
+    "sha": "2012745ea4aebe61fa3acf10f05ca8462a9572ba"
+  },
+  "fixture": {
+    "name": "StrictCopiedRTFChecks.swift",
+    "sha": "0376e606873069b25266e6f86b0ccd44c4167d68"
+  },
+  "priorDonor": {
+    "plain": "4b38c2a4cfd0af9aacb2bde8e392b77c14787f91",
+    "unsupported": "c3afdcc53365cb0841f8e3944c5c025065cfcfda"
+  }
+}
