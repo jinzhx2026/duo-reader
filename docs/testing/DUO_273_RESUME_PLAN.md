@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 00:00（UTC+8）
+
+公开交接确认 [导入写入代次复测](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52782645388) 实际隔离 Swift 通过，前两次实际红（52780690860、52781776511）保留，仅修正 Linux 新空suite前提，原业务断言未放宽；非正式根/真实持久性或App。 [TXT独立合成发布回读](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52784877183) 公开交接通过，非真实用户Files、外部CAS或归档；[EPUB新同类作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52786436726) 在00:00跨界完成，公开元数据成功，详细交接待更新。 [公有Mac补单](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781592003) runner0获机前取消，交接Tuist后续无新机器。官方事件与队列时间重叠不证明根因。此前独立Duo功能实验范围不扩、正式资格及原片时序仍HOLD。三格式交付公开发布审核阻止，未绕过或公开私有内容。
+
+三并行专项：[TXT字素分段](../../ci/txt-grapheme-segmentation-boundary-draft/TXTGraphemeSegmentationChecks.swift) 5项纯内存投影（NFD/ZWJ、350字素与230尾区断句、原始行与段落差异），未编译，不改原解码器。[F05 同名编号可见范围](../../ci/f05-equal-title-pair-display-draft/VISIBLE_LABEL_SCOPE.review.md) 不同长标题可能截断相似，逻辑编号不等固定左右，真实视觉/AX/RTL另验，非证明误点。[批注规范化不变与关闭](../../ci/e02-formal-existing-note-editor-intent-hold-draft/NORMALIZED_NOOP_CLOSE_BOUNDARY.review.md) 有意义新增尾部经800字素限制可变成持久化no-op，未来区分真实草稿变化与规范化不变，保留既有规则同时明确显示限制或接受后关闭。两设计静态，正式App/主分支不改，归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 23:30（UTC+8）
 
 最新公开交接23:17记录独立免费 Tuist Air 27.3 Duo 功能实验，公开 stock 源码构建成功，单例 fixed-page 往返 XCTest 1/1，同进程第2页/字号/归架重开/星图功能证据。仍非正式产品验收：该宿主资格 GROUP_WRITE_HOLD，原片 PTS 逆序，真实内外屏/折展/冷启动及连续光学未验。仅按公开交接记载，不新增原片、接收或实验安排。原公有 [23:16作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52778646376) 最终 failure，唯job cancelled、runner id 0，未分配，不算原生失败。 [导入书写代次](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52780690860) 最新公开作业失败，具体原因待交接，不归因生产App。此前22小时11个独立Linux作业公开交接完整确认，含ODT 38、FB2 42、固定选字、分类15、目录合成23等，均非正式导入或真实验收。
