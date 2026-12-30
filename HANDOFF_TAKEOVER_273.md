@@ -1,5 +1,10 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 12:47（UTC+8）· 原 GitHub 公有云 Mac 新申请实际获机，受保护目录仍受阻
+
+- [原线路实际新获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680918431/job/163034530853)：attempt1 job163034530853 runner1000001795，12:46:58–12:47:01，CI `9c1361c8c5a19b6499c2591332c7b9eae35996bc`。真实 Setup Image xcode-27-arm64 / 20261216.0451.1（26A434）。12:46:59.2916720 ALLOCATED os_major=27 arm64；12:46:59.3069860 ROOT METADATA_OBSERVED；12:46:59.3243770 APPLICATIONS GROUP_WRITE_HOLD。两个物理祖先元数据读完立即停止，无更深路径遍历或工具启动。工作流 green 仅如约正常退出，不是 Xcode/SDK/Duo/应用验收。证明原公有标准 Mac 池**仍可真实分配**，不能说申请渠道失效；该新主机与上次相同镜像且受保护目录门槛不满足，不能说27.3缺失、产品失败或原生可用。
+- 按12:40用户指示持续保留原申请线路；没有排队中原作业，继续例行检查官方镜像与 Bitrise 技术答复。原标准线路已获机但权限受阻，按新授权 bounded 周期再次采样新主机（此轮实际获机后至少约2小时、下一合适控制器），若有明确官方新镜像/受保护物理路径证据可立即最小元数据预检。若后续实际排队未分配则立即确认补充，不重复活跃队列或已经确认的同一主机权限问题。不使用付费、本地或降低祖先准入。产品正式 App 仍 `1cede001`；EPUB 与归架生命周期模块并行。
+
 ## 2026-12-30 12:44（UTC+8）· 原免费公有云 Mac 重新申请，EPUB 未决恢复五处候选精确重建
 
 - 用户明确要求不要放弃原 GitHub 公有云 Mac 路线。已重新实际申请[public standard xcode-27](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680918431/job/163034530853)，run52680918431/job163034530853，独立公开 CI `9c1361c8c5a19b6499c2591332c7b9eae35996bc` sole workflow blobcc4b58f8；12:41:53 起排队，最新核查无 runner ID/steps（未分配，不推断取消或 SDK 缺失）。同一 job 每约5分钟复查，不重复队列；若确认未获机终止及时补充。此次仅用户明确要求的 fresh capacity/ancestor metadata，限制2分钟执行，正式公开标准标签，实际 GitHub-hosted/ARM64/macOS身份，只查物理 / 和 /Applications 的所有者/权限/ACL，首次 hold 立即止，无产品 checkout、无 Xcode、无 SDK/权限改动。如实际祖先 hold，不拼接或绕过、不将获机视为可用工具链；继续定期 bounded 新机器容量与镜像观察，真正合格新证据优先原生 P0。独立代理仍未发现第二个授权免费且受保护27.3的不同池，Bitrise 人工支持仍待。
