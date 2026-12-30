@@ -1,5 +1,33 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-30 23:17（UTC+8）· 独立免费 Tuist Air 真实 Duo 27.3 原生功能实验；正式保护门槛仍 HOLD
+
+**证据等级必须分开。** 用户已明确同意仅使用公开 stock 源码及合成数据的隔离实验。独立 Tuist Air 免费空白沙箱实际 Xcode 27.3/27C47，实际 iPhone Duo iOS 27.3 已 boot；但同机 /Applications 仍为 GROUP_WRITE_HOLD，不符合正式 protected gate，未修改保护权限，**不得称正式产品/折展/原生视觉验收**。使用独立正式公开原样源码 `1cede001a6f0767e31b81f4980e47b206ff31c60`，实际 build-for-testing 成功、恰好枚举 stock `testFixedPageRoundTrip` 一例、XCTest rc0。正式五根保持该 stock 不变，主分支授权快照不变；候选均未启用。免费额度内实际约15分钟，已暂停、实际扣费0；不因此承诺后续可用或启用收费。
+
+- 同机实际 per-device LCD selector 库存 1/3 仅为枚举，不等于内外屏/折态映射。仅 LCD1 实际录制，1398×2034、H264、98.455s、2799帧、205257444字节；原片 SHA256 `7a1b9a491c110275748ec8543d44793d2661a68dc434d85f1e2d1ba9039a8f35`。正常停止、私有接收与原片哈希一致，已私有保存，不公开文件、路径或访问链接。视频无音轨，未验证真实首声。
+- 已独立抽取原片实际画面：PTS39.422/43.650 第2页「回信地址」及完整首句稳定，47.653 阅读设置22磅，51.660 同句字体明显变大，74.758 归架，78.762 书架卡片读至第2页，91.385 重开第2页。以上仅同进程功能/可见画面证据；不是冷启动或独立进程持久性。原片 ffmpeg 全量解码 exit0 FULL_DECODE_OK，muxer 时间戳警告不等于解码失败。另独立实际星图画面（seek-derived PTS67.063，仅定性）显示知识星图、雾港来信已翻阅2页，青绿色节点信封/栈桥/邮戳/灯塔/雾港、引用卡与关闭X，返回第2页同句；归架蓝封面及红书签带可见。独立 seek 核验20→22磅和大字同页同句；不承诺跨画面精确时间或连续流畅动画。原片按解码顺序实际 PTS 一次逆序、零重复，frame108 13.256667→frame109 6.596667（-6.660s），最大正间隔7.753333s；不能用转码、排序、删帧或补帧掩盖。连续丝滑动画、星图全过程光学、完整PTS时序仍 HOLD，须独立原速原片复核。真实 native hinge、内屏、半折、倒扣、同机内外屏映射、冷启动均未验。
+- 原公有云 Mac 仍并行独立维护；23:17查 [52778646376/job163361552670](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52778646376/job/163361552670) queued、runner 未分配、零步骤，非产品失败；上一次公有云 GROUP_WRITE_HOLD 保留。两条云路径不可混为同一宿主证据，不改正式保护门槛，不盲目重复，不收费。下一次独立免费原生实验只在容量、准确源码、真实27.3和当前授权范围符合时安排；优先补同机真实内/外屏、自然开书/纸边、半折以及冷重开，逐项原速原片、逐帧时序及独立光学，不用本次有长间隔原片代替。
+
+### 22:00–22:59 独立 Linux 实际绿色 11 个（含 FB2 42 控制）
+以下均为独立合成/私有隔离源或宿主事务，不是 Apple/正式 App/真实导入/原生光学验收；历史红结果不抹除。
+
+- [52765445932/job163316540918](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52765445932/job/163316540918) producte69b7de6 CIf5472ce9：22:02:25 E01_IMPORTED_TEXT_POSITION_LEXICAL_INTENT_OK，20 pins/6 units/append inverse。实际 stock stale cached note反例，position-only exact lexical page/首次visit，保留最新 edit/delete/其他字节；无真实存储/sidecar。
+- [52766110293/job163318785874](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52766110293/job/163318785874) product3916eeb0 CIca7468b5：22:06:30 实际独立私有 DOCX companion write9/invalidate11/observe5 三阶段通过，原件不变；不是实际 iOS 同段冷重开首行或 renderer。
+- [52767450645/job163323343866](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52767450645/job/163323343866) productc12e4dbe CId8120ae7：22:14:08，RTF literal subset 50 控制通过；原件不变，非全 RTF/原版/Apple Files。
+- [52768247474/job163326065346](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768247474/job/163326065346) product1fdf0ef5 CI12771bb0：22:18:38 E01_IMPORTED_TEXT_NOTE_LEXICAL_INTENT_OK，28 pins/7 units/2 append inverse；实际 position↔note 和 position↔delete 两个顺序各 exact bytes 一致，保留最新原文/位置/其他字段，非并发存储真实写。
+- [52768884844/job163328251358](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768884844/job/163328251358) product47bab7fc CIe5413fc7：22:22:14，旧 DOC必要 FIB/CFB shape 43 controls；positive仍HELD，不证明有效Word、原版渲染、实际入馆。
+- [52770240510/job163332885475](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770240510/job/163332885475) CI9edc0525 绑定eacbb3fe/e2998f36：22:29:56 D04_BARE_WIRE_FOUNDATION_LEXICAL_ONLY_OK positive10 held3，纯 stock bare wire/Foundation；无生产目录事务。
+- [52770772628/job163334672970](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770772628/job/163334672970) CI9e97b280（ODT产品440989cf及固定donors）：22:32:49，ODT 合成 package subset 38 controls，实际 Swift6.4.3/ZIPFoundation0.9.19/原件34 files pre/post；不证明原版或真实导入。
+- [52770992015/job163335419819](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770992015/job/163335419819) productd0226f90 CI84542859：22:33:59 E02_FIXED_PRINTED_QUOTE_PRESENTATION_OK，21 pins/8 units/prefix inverse。实际 canonical Mist、compact/wide范围、pagewide独特UTF8/grapheme、错误来源/空白/重复拒绝，静态范围与合成独立hit witness分开；非真实ink/AX/tap/editor。
+- [52771535747/job163337269691](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52771535747/job/163337269691) productae3f363b CI8dc0a37f：22:37:08，书架分类前缀 projection 15 cases、11 pins3 edits2 units，非真实空间选择/布局/视频。
+- [52772275666/job163339815878](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52772275666/job/163339815878) CIdec5de8a（eacbb3fe/e2998f36/65f184c9）：22:41:22 D04_STOCK_WIRE_LIFECYCLE_SYNTHETIC_ONLY_OK，23 controls/fresh_exec7，之前bare wire10+3；独立私有FD生命期，非生产目录、外部CAS、真实Apple持久性。
+- [52774670390/job163348022318](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52774670390/job/163348022318) product5f168674 CIfbc2311b：22:54:56，FB2 实际合成 text subset 42 controls、2 units/36 samples、38 files SHA前后一致；仅显式adaptive窄XML纯文本，严格UTF8/namespace/安全实体、原件不变，默认 ORIGINAL_HELD（无原版渲染），未知/image/link/binary等整件HOLD，不代表广义FB2/XSD/实际Files/Apple/App入馆。
+
+### 接续门槛
+- E02 held UI exact printed quote 2114519c（24 pins/9 inverse）：只独立静态标签及独立hit候选，Metal leaf缓存未接root retirement所以不着色，不生成假AX/ink，不打开编辑器；实际renderer/root/Apple typecheck仍缺。
+- E01 held shared writer fence 02be4e32（38 pins）：同CollectionStore无await主写者、membership/position/target-note独立世代防同字节ABA、exact persistent domain、先primary readback再position sidecar，note不触sidecar，异常/半完成/cold mismatch HOLD不猜测旧记录；真实根、保存、读回与Apple仍未启用。
+- 正式五根 Config/DuoReader/DuoReaderUITests/Share/project.yml 继续与 `1cede001a6f0767e31b81f4980e47b206ff31c60` 精确一致。所有休眠候选和实验均不改变正式验收状态。后续交接不得泄漏账户/凭证或私有接收信息，不传公开原片，免费路线单独验证，不自动消费或本地远程。此节优先于下方历史队列，原片光学继续独立复核，后续新证据小补。
+
 ## 2026-12-30 22:25（UTC+8）· RTF、批注双向保护与旧版 DOC 必要结构实际通过
 
 - [52767450645/job163323343866](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52767450645/job/163323343866), productc12e4dbe CId8120ae7 actual22:14:08.9034833 FIXTURE PASS cases50 ACTUAL_SYNTHETIC_LITERAL_RTF_SUBSET_ONLY,2 units/2 samples/4 SHA before-after Swift6.4.3 compile。严格有限ASCII RTF/中文BMP与明确signed Unicode literal '?' fallback、基本行与格式，无未知destination/object/pict/fonttbl/bin/field/执行，unsupported adaptive回原始literal源码，原件保持。literal不是原版渲染；不承诺任意RTF/旧版DOC/QuickLook/Apple/真实Files或正式App入馆。
