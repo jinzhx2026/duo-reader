@@ -1,0 +1,110 @@
+{
+  "scope": "Dormant real native paper stack originals and exact release/anchor collector",
+  "source_commit": "f810a1aa5650d656f1dff8f640d866d7412eec5d",
+  "pins": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/SpineProfile.swift": "19955860aeaff502bb84e78258db60a09c3804bd",
+    "DuoReader/BookPaper.swift": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/PaperSurface.swift": "039052f70a5f6edcdd826c1c55f49a8c99cc3a07",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71",
+    "ci/duo-paper-timing-stability-draft/stable_timing.py": "638699c50825961782b5455f803efa0c68061a42"
+  },
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfPaperStack",
+  "native": {
+    "xcode": "27.3/27C47",
+    "runtime": "27.3",
+    "device": "iPhone19,4",
+    "flags": [
+      "SHELF76",
+      "HAS_XCUI_HINGE"
+    ],
+    "clip": "03-turn76",
+    "logical_viewport": [
+      466,
+      678
+    ],
+    "physical_lcd": [
+      1398,
+      2034
+    ],
+    "posture": "native closed only",
+    "stable_pages": [
+      1,
+      3,
+      7,
+      6
+    ],
+    "expected_release_pairs": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        5
+      ]
+    ]
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "8dbe8250f197a02ea7974797b0064672580d9cce",
+      "edits": [
+        {
+          "before": "            func checkpoint(_ position: Int, previous: Int?) {\n                let page = app.staticTexts[\"page-\\(position)\"]\n                XCTAssertTrue(page.waitForExistence(timeout: 16), \"Expected page \\(position)\")\n                if let previous {\n                    XCTAssertTrue(app.staticTexts[\"page-\\(previous)\"].waitForNonExistence(timeout: 10))\n                }\n                XCTAssertEqual(page.label, \"\\(position) / 12\")\n                XCTAssertTrue(app.staticTexts[\"ink-\\(position - 1)-0\"].exists)\n                XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n                XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n                print(\"PAPER STACK \\(position)/12 \\(Date().timeIntervalSince1970)\")\n                RunLoop.current.run(until: Date().addingTimeInterval(1.2))\n            }\n            checkpoint(1, previous: nil)",
+          "after": "            // Exact original source headings and first body paragraphs:\n            // LibraryTexts.harbor pages 1,3,7,6; never just a page counter.\n            let anchors: [Int: (String,String)] = [\n                1: (\"迟到的信\", \"雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。\"),\n                3: (\"水线\", \"老陈指着栈桥下那道深色的水线。潮汐每天两次把海水送进旧邮局的院门，信箱只好搬到船上。\"),\n                7: (\"潮汐表\", \"值班簿里夹着一张潮汐表。六月的几个低潮时刻被红笔圈住，恰好是她放学的时间。\"),\n                6: (\"守夜人\", \"灯塔里没有电，窗外的光来自对岸的新塔。她摸黑找到值班簿，翻到父亲离岛的前一天。\")\n            ]\n            func checkpoint(_ position: Int, previous: Int?) throws {\n                let expected = try XCTUnwrap(anchors[position])\n                let page = app.staticTexts[\"page-\\(position)\"]\n                XCTAssertTrue(page.waitForExistence(timeout: 16), \"Expected page \\(position)\")\n                if let previous {\n                    XCTAssertTrue(app.staticTexts[\"page-\\(previous)\"].waitForNonExistence(timeout: 10))\n                }\n                let headings = app.staticTexts.matching(NSPredicate(format: \"label == %@\", expected.0))\n                let bodies = app.staticTexts.matching(identifier: \"ink-\\(position - 1)-0\")\n                func stable() throws {\n                    XCTAssertEqual(app.state, .runningForeground)\n                    XCTAssertEqual(page.label, \"\\(position) / 12\")\n                    XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: \"identifier BEGINSWITH %@\", \"page-\")).count, 1)\n                    XCTAssertEqual(headings.count, 1)\n                    XCTAssertEqual(bodies.count, 1)\n                    XCTAssertTrue(headings.firstMatch.exists && bodies.firstMatch.exists)\n                    XCTAssertEqual(headings.firstMatch.label, expected.0)\n                    XCTAssertEqual(bodies.firstMatch.label, expected.1)\n                    XCTAssertFalse(headings.firstMatch.frame.isEmpty)\n                    XCTAssertFalse(bodies.firstMatch.frame.isEmpty)\n                    XCTAssertTrue(app.frame.contains(headings.firstMatch.frame))\n                    XCTAssertTrue(app.frame.contains(bodies.firstMatch.frame))\n                    XCTAssertEqual(app.frame.width, 466, accuracy: 1)\n                    XCTAssertEqual(app.frame.height, 678, accuracy: 1)\n                    #if HAS_XCUI_HINGE\n                    let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)\n                    XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)\n                    #else\n                    XCTFail(\"Native Duo hinge required\")\n                    #endif\n                }\n                func mark(_ phase: String) throws {\n                    let path = folder.appendingPathComponent(\"03-turn76.stack-\\(position).\\(phase)\")\n                    XCTAssertFalse(FileManager.default.fileExists(atPath: path.path))\n                    let timestamp = Date().timeIntervalSince1970\n                    try Data(String(timestamp).utf8).write(to: path, options: .atomic)\n                    print(\"PAPER STACK \\(position)/12 \\(phase) \\(timestamp)\")\n                }\n                XCTAssertTrue(headings.firstMatch.waitForExistence(timeout: 10))\n                XCTAssertTrue(bodies.firstMatch.waitForExistence(timeout: 10))\n                try stable()\n                try mark(\"start\")\n                RunLoop.current.run(until: Date().addingTimeInterval(1.2))\n                try stable()\n                try mark(\"end\")\n            }\n            try checkpoint(1, previous: nil)"
+        },
+        {
+          "before": "                if position == 3 || position == 7 { checkpoint(position, previous: position - 1) }",
+          "after": "                if position == 3 || position == 7 { try checkpoint(position, previous: position - 1) }"
+        },
+        {
+          "before": "            checkpoint(6, previous: 7)",
+          "after": "            try checkpoint(6, previous: 7)"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "ce572004ebbfd9afcaf0ddb908e7a7e8b60da4ca",
+      "edits": [
+        {
+          "before": "def main(command):",
+          "after": "def check_paper_stack(raw, checkpoints, clips, since):\n    # Source ownership/gesture evidence only, never optical geometry.\n    import math\n    require(isinstance(raw, bytes) and 0 < len(raw) <= 16384, \"Stack turn log size\")\n    def unique(pairs):\n        result = {}\n        for key, value in pairs:\n            require(key not in result, \"Duplicate stack turn field\")\n            result[key] = value\n        return result\n    rows = [json.loads(line, object_pairs_hook=unique) for line in raw.splitlines()]\n    expected = [(0,1), (1,2), (2,3), (3,4), (4,5), (5,6), (6,5)]\n    require(len(rows) == len(expected), \"Expected seven physical turn releases\")\n    fields = {\"base\",\"spread\",\"drag\",\"target\",\"grab\",\"printed\",\"duration\",\"initialSlope\",\"time\"}\n    def number(value):\n        return type(value) in (int,float) and math.isfinite(value)\n    for row, (base,target) in zip(rows, expected):\n        require(type(row) is dict and set(row) == fields\n                and type(row[\"base\"]) is int and type(row[\"target\"]) is int\n                and row[\"base\"] == base and row[\"target\"] == target\n                and row[\"spread\"] is False and row[\"printed\"] is True,\n                \"Wrong stack progression or missing printed texture\")\n        require(all(number(row[k]) for k in (\"drag\",\"grab\",\"duration\",\"initialSlope\",\"time\"))\n                and 0 < abs(row[\"drag\"]) <= 1 and (row[\"drag\"] > 0) == (target > base)\n                and 0 <= row[\"grab\"] <= 1 and 0.12 <= row[\"duration\"] <= 0.360001\n                and 0 <= row[\"initialSlope\"] <= 3 and row[\"time\"] >= since,\n                \"Invalid stack turn release\")\n    ts = [r[\"time\"] for r in rows]\n    require(all(a < b for a,b in zip(ts,ts[1:])), \"Reordered stack turns\")\n    cs = [c for c in clips if c[\"clip\"] == \"03-turn76\" and c[\"epoch\"] >= since]\n    require(tuple(c[\"phase\"] for c in cs) == (\"request\",\"ready\",\"released\",\"result\",\"stop\"),\n            \"Incomplete stack recorder\")\n    times = [c[\"epoch\"] for c in cs]\n    require(all(a < b for a,b in zip(times,times[1:]))\n            and cs[-1][\"alive\"] and cs[-1][\"exit\"] == 0 and cs[-1][\"size\"] > 0\n            and times[2] <= ts[0] < ts[-1] <= times[3],\n            \"Stack gesture outside recording\")\n    require(type(checkpoints) is dict and set(checkpoints) == {1,3,7,6},\n            \"Incomplete stack source anchors\")\n    # p1 = pre-turn, p3 follows target index2, p7 index6, p6 return.\n    bounds = {1:(times[2],ts[0]), 3:(ts[1]+rows[1][\"duration\"],ts[2]),\n              7:(ts[5]+rows[5][\"duration\"],ts[6]), 6:(ts[6]+rows[6][\"duration\"],times[3])}\n    for page in (1,3,7,6):\n        span = checkpoints[page]\n        require(type(span) is list and len(span) == 2 and all(number(t) for t in span),\n                \"Invalid stack checkpoint\")\n        start,end = span\n        low,high = bounds[page]\n        require(low <= start < end <= high and end-start >= 1.1,\n                \"Stack stable checkpoint outside own gesture bracket\")\n    return dict(scope=\"source-anchor-and-release-receipt-only\", pages=[1,3,7,6], releases=7)\n\n\ndef stack_source_checkpoints(folder, since):\n    import stat\n    checkpoints = {}\n    fields = set()\n    for page in (1,3,7,6):\n        result = []\n        for phase in (\"start\",\"end\"):\n            name = f\"03-turn76.stack-{page}.{phase}\"\n            fields.add(name)\n            path = folder / name\n            meta = path.lstat()\n            require(stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= 128 and\n                    meta.st_nlink == 1 and meta.st_mtime >= since, \"Invalid private stack checkpoint\")\n            data = path.read_bytes()\n            after = path.lstat()\n            require(len(data) == meta.st_size and (meta.st_dev, meta.st_ino, meta.st_mtime_ns) ==\n                    (after.st_dev, after.st_ino, after.st_mtime_ns), \"Changed stack checkpoint\")\n            text = data.decode(\"ascii\")\n            require(re.fullmatch(r\"[0-9]+(?:\\.[0-9]+)?\", text) is not None, \"Invalid stack timestamp\")\n            result.append(float(text))\n        checkpoints[page] = result\n    require({p.name for p in folder.glob(\"03-turn76.stack-*\")} == fields,\n            \"Unexpected stack checkpoint member\")\n    return checkpoints\n\n\ndef main(command):"
+        },
+        {
+          "before": "        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:\n                data = Path(shell(*sim, \"get_app_container\", udid, \"com.jin.duoreader\", \"data\"))\n                (OUT / \"turns.jsonl\").write_bytes((data / \"tmp/turns.jsonl\").read_bytes())",
+          "after": "        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:\n                data = Path(shell(*sim, \"get_app_container\", udid, \"com.jin.duoreader\", \"data\"))\n                turnfile = data / \"tmp/turns.jsonl\"\n                stack_case = \"-only-testing:DuoReaderUITests/ShelfAtlasTests/testShelfPaperStack\" in command\n                if stack_case:\n                    require(turnfile.is_file() and not turnfile.is_symlink() and\n                            0 < turnfile.stat().st_size <= 16384 and turnfile.stat().st_mtime >= since,\n                            \"Missing current stack turn source\")\n                raw_turns = turnfile.read_bytes()\n                (OUT / \"turns.jsonl\").write_bytes(raw_turns)\n                if stack_case:\n                    checkpoints = stack_source_checkpoints(first.parent, since)\n                    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n                    proof = check_paper_stack(raw_turns, checkpoints, clips, since)\n                    (OUT / \"paper-stack-checkpoints.json\").write_text(json.dumps(checkpoints))\n                    event(\"03-turn76\", \"stack-source-release-receipt\", **proof)"
+        }
+      ]
+    }
+  ],
+  "status": "Static exact forward/inverse only; no actual Swift/Python/native/optical test run"
+}
