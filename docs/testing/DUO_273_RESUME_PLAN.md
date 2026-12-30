@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 21:00（UTC+8）
+
+主分支现为 a1e43875572e3744f25016b3c7de7a21a1c3ce10，实际唯一父 cac3f4cc6b091777daa490a38046a333911f2b98 同树，旧历史保留；未触发新 main 作业。开发及验证仍在开发分支，本轮仅核对 main 元数据。新增[双来源两次受理](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52752186729) 隔离测试通过，原90秒超时保留，异常第二次保持阻断无第三次；[新格式合成暂存释放](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754592267) 公开交接确认通过，非真实用户文件、外部并发或旧归档；[F05 双来源回原句源码核对](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52752483904) 修正初次成功缺实际 marker，仍未实际 SwiftUI/Duo。两次历史检查点工作流零作业失败保留；[修正后](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754855436) 已创建两作业，截止更新一绿一在途，未声明整体验收。无新增合格 Mac/真实 Duo UI。
+
+三专项独立复核：[EPUB结构先前范围夹具](../../ci/epub-opf-structure-boundary-draft/OPFStructureBoundaryChecks.swift) 11项纯XML（2未来允许、9未来拒绝但既有两模式预测允许），不改变旧模式，未来显式新模式约束真实 OPF namespace/层级及非线性引用，未编译。 [双来源二次落页权限](../../ci/e02-bundled-joined-two-ack-root-draft/SECOND_LANDING_CAPABILITY.review.md) rev3仍可有 renderer，不等于可操作；实际 owner 发唯一当前动作资格，rev2 HOLD与仍可继续的rev2不可由可见状态推断。 [PDF 标记来源边界](../../ci/pdf-shelf-ribbon-count-counterexample-draft/MARK_PROVENANCE_BOUNDARY.review.md) 旧 range 不检查 passageBookmarks，stock可单凭该字段显示已读；未证明实际可达，未知单一 passage 不等于有效 PDF 页位置，不变更原记录，保留独立有效固定页标记。后两项仅源码设计。正式 App 不变，归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 20:30（UTC+8）
 
 公开作业元数据新增8成功、4失败，均保留。双来源 [统一 typed first ACK](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747225989) 和 [同根开书](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749521593) 独立隔离成功，早期 fixture 编译失败已修正；[CSV/JSON 合成目录连续提交及独立读者](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747856705) 成功，真实用户目录、实际所有权与正式 App 未接入。A03 四独立资格/合成作业（[签名状态](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52746516326)、[包字节](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747460563)、[环境资格](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749356420)、[合成认证](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749649940)）按公开交接成功，非实际原片、收件人或原生认证；[Duo 闭屏字号](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749912082) 仅源码检查。未新增合格 Mac/原生 UI 结果。
