@@ -1,0 +1,29 @@
+{
+  "scope": "LINUX_FIXTURE_ONLY; no upstream or product dependency modification",
+  "upstream": "weichsel/ZIPFoundation",
+  "version": "0.9.19",
+  "commit": "02b6abe5f6eef7e3cbd5f247c5cc24e246efcfe0",
+  "tree": "c9636773a59ac51af7aa84f4ec18f050f716a56a",
+  "license_sha": "c75242b003e8e95076eb5a80a2151e3b3a891d17",
+  "path": "Sources/ZIPFoundation/Archive+MemoryFile.swift",
+  "input_sha": "8d01536f6951f8574c47426f70bb15bd69c9ccd0",
+  "output_sha": "b0d7387bafd7caaead1e26186f9ac245eb3138c7",
+  "actual_diagnostic": {
+    "run": 52724223589,
+    "job": 163177320324,
+    "location": "Archive+MemoryFile.swift:45:20",
+    "category": "OPTIONAL_UNWRAP"
+  },
+  "edits": [
+    {
+      "before": "        let result = fopencookie(cookie.toOpaque(), mode, stubs)\n",
+      "after": "        #if os(Linux)\n        // Detached Linux fixture compatibility: failed open has no stream/close callback.\n        guard let result = fopencookie(cookie.toOpaque(), mode, stubs) else {\n            cookie.release()\n            return nil\n        }\n        #else\n        let result = fopencookie(cookie.toOpaque(), mode, stubs)\n        #endif\n"
+    }
+  ],
+  "failure_semantics_source": {
+    "repository": "bminor/glibc",
+    "ref": "glibc-2.41",
+    "path": "libio/iofopncook.c",
+    "blob": "2b9c74d71c96dfb58cbb2e4815bdda1837b0a019"
+  }
+}
