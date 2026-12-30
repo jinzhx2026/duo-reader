@@ -1,5 +1,16 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 23:20–23:32（UTC+8）· 两条免费云路线接续、原片时序分列、独立模块实测
+
+- **Tuist 隔离实验**：23:20–23:32 两次 resume 均实际返回 `fleet_busy`，没有新机器或新原生操作；官方 cloud simulator list 当下为 0。此前实用 15 免费分钟，实际扣费 0；不启用收费、不改保护门槛。23:38 单次第三复查，结果另记；Codemagic 2027-01-01 免费余额复查。正式 App 仍为 stock `1cede001a6f0767e31b81f4980e47b206ff31c60`，隔离原生实验不可当正式验收。
+- **GitHub 公有云**：[52778646376](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52778646376) 23:31:03 获机前取消，runner=0、零步骤，实际未执行；及时补单 [52781592003/job163371603856](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781592003/job/163371603856) CI `0fbdabaa`，23:32:08 实际 queued。后续以同一精确 run 的实际分配及门槛结果更新，不把排队当产品失败，不并发重复同一作业。
+- **原始 LCD1 影片时序复核**（同一不可更改原件，SHA256 `7a1b9a491c110275748ec8543d44793d2661a68dc434d85f1e2d1ba9039a8f35`）：全量解码 rc0；下列三个字段不能混为同一时钟。解码 `best_effort_timestamp_time` 一次大逆序 13.256667→6.596667（-6.660s）；packet PTS 有 110 个重复；逐帧原始 `pts_time` 两次微逆序 36.193333→36.191667、36.213333→36.210000s，最大正间隔 7.753333s。解码成功、实际20→22磅/同一第2页原文、星图状态及同进程归架重开画面均可独立记录；不证明平滑连续动画、折叠姿态、双LCD映射、冷启动或音轨/首声。以上细分替代下方旧段落中未标明的“PTS”通称，不修剪、排序或重新编码来放行原片。
+- **E01 写入归属**：[52780690860](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52780690860)，产品 `b3914232`，实际 Linux Swift 6.4.3、51 pins、8 units 编译通过，夹具 rc132 实际失败，原红保留，未闭环。仅失败输出归因休眠草案 `57e4b318` 新增两文件；随后隔离诊断 [52781776511/job163372227566](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781776511/job/163372227566) 23:33:46 终态：51旧+2新 pins=53，8 units、11 inverse、实际 Swift 编译成功；固定阶段 suite 后 `E01_IMPORTED_WRITER_FAIL code=suite` rc132，尚未执行 seed/init/writer，不能判断后续业务范围。下一步仅拆分测试新域 open/nonempty，接受 absent 或 exact empty 的预期隔离域；原业务断言不改，两次红记录保留。不能仅以编译成功代替实际夹具。
+- **F05 同名双书来源辨识**：`985972703140df44c84389a2cdae0c42df14ec90`，`ci/f05-equal-title-pair-display-draft` 三文件，实际本地 Node 12 项隔离模型通过；32 pins，五正式根不变，保持书籍/原文字节/owner ID、普通单卡及引用语义。成对同名才显示按可见顺序的对照编号，不能由编号生成来源。实际两个不同原件同名、分别实际选择及精确回到各自原文/真实 VoiceOver 仍 HOLD。
+- **格式独立推进**：DOCX A 合成驱动、EPUB #8 warm test-only 源及合成原件的本地 SHA 对照通过，EPUB 16 项 host synthetic 检查通过；实际 Files 入口、正常归架重开不滚动首句、原始影片仍待核验，无 App 注入。合成、Linux 与实际原生证据保持分列，既有失败不被覆盖。
+
+仅续写交接，不修改正式五根、现有 CI、原件或主分支。
+
 ## 2026-12-30 23:17（UTC+8）· 独立免费 Tuist Air 真实 Duo 27.3 原生功能实验；正式保护门槛仍 HOLD
 
 **证据等级必须分开。** 用户已明确同意仅使用公开 stock 源码及合成数据的隔离实验。独立 Tuist Air 免费空白沙箱实际 Xcode 27.3/27C47，实际 iPhone Duo iOS 27.3 已 boot；但同机 /Applications 仍为 GROUP_WRITE_HOLD，不符合正式 protected gate，未修改保护权限，**不得称正式产品/折展/原生视觉验收**。使用独立正式公开原样源码 `1cede001a6f0767e31b81f4980e47b206ff31c60`，实际 build-for-testing 成功、恰好枚举 stock `testFixedPageRoundTrip` 一例、XCTest rc0。正式五根保持该 stock 不变，主分支授权快照不变；候选均未启用。免费额度内实际约15分钟，已暂停、实际扣费0；不因此承诺后续可用或启用收费。
