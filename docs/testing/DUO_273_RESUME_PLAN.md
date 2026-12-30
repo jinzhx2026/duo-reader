@@ -1,5 +1,11 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 02:09（UTC+8）· 真冷宿主能力前置与原生 Dock 优先
+
+- **P0 真冷 22 磅**：合规同专用 VM、真实 owned UUID 下，使用官方 simctl `get_app_container` app/data；读取实际 Info.plist、同源 immutable executable hash/dev/inode。官方 [WWDC 模拟器工具](https://developer.apple.com/videos/play/wwdc2019/418/) 与 [Apple ps 手册源码](https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/ps.1) 支持工具查证方向，不等于本宿主能力已证。实际先验证内置 lsof 精确 executable text `-a -d txt -F pfnDi` 与 ps lstart/state 支持、positive+absence、无警告，只筛拥有的确切 path/dev/inode，唯一 PID 且二次核对出生和身份；不扫全系统、不用私有 libproc、不猜 launchctl label。实际旧 PID 停止后该 executable 无进程、真实新 PID 出生且同 root identity；原 `.phase/.ack` 三窗口 before-stop/stopped/first-page 与真实原 prefs 22/page2=1 读回。正常入口、首次同页同原句、无滚动，不 flush、注入或改数据，原录像与光学门槛保持。命令能力、归属或身份未知即 HOLD；未执行新原生。
+- **Dock**：先用既有 held `0ac220fd` 零工具稳定 NavStack 实际验证宿主/普通 iPhone 原布局；`b458c086` 设计随后仅迁移单一回架原回调，真正 native 44×44、AX、实际点击及原文不遮挡；保留旧底部工具策略直到真实隐藏、insets 与单一 action 归属通过，未知姿态、内屏/星图不假迁移。右栏不是把 PaperTools 旋转；不再堆新镜像。
+- F03 短 NUL 全表路径与长 NUL bind 异常可能造成输入故障误报，F04 候选 N² 仅源级边界，E06 排名策略未定；继续保持独立静态/休眠范围，不再另开镜像 CI，集中真正原生 P0、hinge/光学。正式五根、main、CI 不变。
+
 ## 更新 · 2026-12-31 02:00（UTC+8）
 
 [上一轮三项纯值候选复跑](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52804707050) 公开元数据三步骤成功；公开续案01:41补记明确PIN16/3 units、Swift6.4.3/Linux amd64，A06、LAMP、D05各COMPILE_PASS/RUNTIME_PASS、MIRROR_ONLY=3 APP=NOT_TESTED。实际隔离编译运行，不是正式设置写入、真实小组编辑、旧Studio语料/音频、Apple原生。两仓无排队或进行中作业；两条已获机云宿主正式保护HOLD，无新Duo原生、折展、冷重开或连续原片结果。
