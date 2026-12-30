@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 20:00（UTC+8）
+
+公开作业元数据新增4成功、8失败保留。成功：[实体书签往返源码核对](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52742934248) 仅源码，不是实际视频/SwiftUI/XCTest；[同字节不同文件身份保护隔离复测](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52743477071) 两次先前固定检查失败后修正，仍非真实用户存储/实际 App；[独立校验环境元数据](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52744023295) 不证明真实外部包/认证或原生；[F05 admitted pair](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52745270616) 模型成功，SwiftUI/AX未验。其余校验环境与固定检查失败仍不扩展实际执行，正式 App 未改。Mac 19:11后无新合格环境；原生仍未验。
+
+三专项独立复核：[F05 配对显示 peer](../../ci/f05-admitted-pair-display-draft/PEER.review.md) 23 pins和生成夹具精确一致，先前无效 raw index 失配已覆盖，未见新确定纯逻辑缺陷，实际 async checkedTopic/生命周期另验。[严格新格式 picker 呈现身份](../../ci/d04-held-local-app-ingress-draft/PICKER_PRESENTATION_IDENTITY.review.md) 11 pins；因 makeCoordinator 固定 request/owner/format 而 updateUIViewController 空实现，必须以真实请求+呈现代次挂载，旧控制器不可借用、同次提交/关闭不得相互取消，未实际挂载。[HTML 行字节及精确容量](../../ci/local-html-exact-rows-draft/HTMLExactRowsChecks.swift) 5项纯内存 NFC/NFD 字节、标题、单次 entity、32/33 深度和20,000/20,001行检查；未编译/执行，不改解析器。归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 19:30（UTC+8）
 
 本轮新8项独立成功：[PDF实体书签反例完整闭包](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52736042760)、[JSON字面/词元](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52737197246)、[有界历史检查点](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52738000663)、[A03合成规则一](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52738828138)、[五格式联合暂存](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52738967795)、[同记录开书隔离门控](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52739198088)、[A03合成规则二](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52739796843)、[明确首次准入](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52740593580)。A03 两项仅公开作业元数据合成测试，无真实原片、认证或原生。首次准入最新以公开成功作业为准，待更新交接明确边界。PDF stock 4编译单元成功，count1 teaser→多页均中央明确反例，不是正式修复。原公有 [19:11 Mac 再次实际获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52737757885)，交接仍 GROUP_WRITE_HOLD，仅基础元数据，无 Xcode/SDK/Duo或新视频。
