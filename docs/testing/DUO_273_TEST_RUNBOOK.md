@@ -1,5 +1,13 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-30 23:38（UTC+8）· E01 精确独立复测通过；免费云机继续与真实折展专项准备
+
+- **E01 实际执行 PASS**：[52782645388/job163375209215](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52782645388/job/163375209215) 23:38:40 terminal，CI `db435113`，product `69eed17d`。实际 `PIN55 selected8 append_inverse2 diagnostic_inverse11 suite_inverse1`，Linux Swift 6.4.3 `COMPILE_OK`。独立随机 suite 真实观测为 suiteEmpty（先前 nil 假设不适用于本次 Linux，非空域仍严格拒绝）；随后 init→positionABA→noteABA→independent→noop→lifetime→hold→noRetry→complete 实际通过，`E01_IMPORTED_TEXT_FIXTURE_WRITER_EPOCHS_OK` rc0、stderr 空。真实独立 UserDefaults suite primary/sidecar 回读，写计数 8/4。下方 52780690860 与 52781776511 两个历史红保留，不能重写为绿；只修正测试新空域前置认知，原业务断言不放宽。该绿是隔离夹具真实执行，不是生产 App 集成、Darwin 实际通知、跨进程/崩溃耐久性或原生界面验收。
+- **云机并行**：[GitHub 补单 52781592003/job163371603856](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52781592003/job/163371603856) 23:37:06 实际仍 queued，未获 runner、零步骤；23:42 再核。Tuist 第三次免费 resume 23:38 实际 `fleet_busy`，未获新机器；账户本轮记录 0/15（无额外付费），原先 archived 保留。等待新的免费容量证据，不再无差异密集 resume，不停其他独立开发，不把两条宿主证据合并或放宽正式保护门槛。
+- **原生下一步**：真实非零背景 dim 的自然开书、折叠中翻页两个不同场景已准备独立计划。正式公开 stock、正常入口及设置，不注入姿态/布局；ROI 全过程真实原片以及真实 release→layout→commit 观测归序分别检验，不能由 synthetic、AX 或单帧推断连续光学结论。需合格真 Duo 宿主、实际正确屏态和同次可信原片；未执行，仍 HOLD。已有 LCD1 原片的 PTS 不连续证据不被覆盖。
+
+仅文档同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-30 23:20–23:32（UTC+8）· 两条免费云路线接续、原片时序分列、独立模块实测
 
 - **Tuist 隔离实验**：23:20–23:32 两次 resume 均实际返回 `fleet_busy`，没有新机器或新原生操作；官方 cloud simulator list 当下为 0。此前实用 15 免费分钟，实际扣费 0；不启用收费、不改保护门槛。23:38 单次第三复查，结果另记；Codemagic 2027-01-01 免费余额复查。正式 App 仍为 stock `1cede001a6f0767e31b81f4980e47b206ff31c60`，隔离原生实验不可当正式验收。
