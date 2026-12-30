@@ -43,10 +43,16 @@
     }
   ],
   "expectedMarker": "E02_BUNDLED_FIXED_PAGE_LEXICAL_VISITED_SOURCE_FIXTURE_OK",
-  "state": "source-only, no compile/run",
+  "state": "first actual Swift compilation passed but fixture exited 132; corrected wrong whitespace-empty assertion, retest pending",
   "fixture": {
     "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageLexicalVisitedFixtures.swift",
-    "sha": "70061f19194c76a7d01e0b9c648bc14de106285b",
+    "sha": "768f6d27ada2621811eb89a3035d5958c04c44c3",
     "expectedMarker": "E02_BUNDLED_FIXED_PAGE_LEXICAL_VISITED_SOURCE_FIXTURE_OK"
+  },
+  "fixture_correction": {
+    "prior": "70061f19194c76a7d01e0b9c648bc14de106285b",
+    "actual_failed_run": 52676398401,
+    "actual_failed_job": 163019633165,
+    "reason": "Parser.array consumes whitespace before closing empty array; [ ] is valid, expected append [ 0,1], not inadmissibleRecord. Helper unchanged. No claim sole failure."
   }
 }

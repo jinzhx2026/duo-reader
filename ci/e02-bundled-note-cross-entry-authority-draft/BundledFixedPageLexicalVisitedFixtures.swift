@@ -80,10 +80,14 @@ struct BundledFixedPageLexicalVisitedFixtures {
             let bad = "{\"page\":1,\"bookmarks\":[],\"visited\":[\(value)]}"
             precondition(T.propose(captured: c, current: c, latestData: data(bad)) == .rejected(.invalidBounds))
         }
-        // Current strict Parser does not admit whitespace-only empty arrays;
-        // this candidate deliberately does not broaden its lexical behavior.
+        // The existing strict Parser consumes whitespace after '[' and
+        // admits a whitespace-only empty array. Preserve that original space.
         let whitespaceEmpty = #"{"page":1,"bookmarks":[],"visited":[ ]}"#
-        precondition(T.propose(captured: c, current: c, latestData: data(whitespaceEmpty)) == .rejected(.inadmissibleRecord))
+        let whitespaceExpected = #"{"page":1,"bookmarks":[],"visited":[ 0,1]}"#
+        let whitespaceDirect = try StrictReadingRecordJSON.proposeFixedVisitedAppend(
+            in: data(whitespaceEmpty), count: 3, expected: 1, spread: true)
+        precondition(whitespaceDirect == .replacement(data(whitespaceExpected)))
+        precondition(T.propose(captured: c, current: c, latestData: data(whitespaceEmpty)) == .proposedReplacement(data(whitespaceExpected)))
 
         // Wrapper remains exact current-view gated; direct byte helper is not
         // owner authority. Reject stale source/commit before lexical update.
