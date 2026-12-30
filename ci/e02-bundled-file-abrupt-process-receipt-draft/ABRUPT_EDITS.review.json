@@ -1,0 +1,72 @@
+{
+  "scope": "DORMANT_LINUX_COOPERATING_PRIVATE_FILE_ABRUPT_PROCESS_ONLY",
+  "base_commit": "d47c8fd55d278680c34cc37ed590ad9e1f20786b",
+  "donor_ci_commit": "5beee5355b5ffe85c6f8686aebf1faa7d0fb9656",
+  "donor_ci_workflow_blob": "bde9ace01f856d391a34670ed78b541f97b9917d",
+  "source_pins_blob": "c96c46fafc169a934ad53d3d34581d0117e579ac",
+  "selected_five": {
+    "ReadingRecord": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+    "StrictReadingRecordJSON": "3a2a54704be4f57a427b50cbc50f1a45dabf8464",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "original": {
+    "helper": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "fixture": "469ca55783504bff905a2e788526e8f06391794f"
+  },
+  "derived": {
+    "helper": "ed4ff1221598ba49946d2c7f9480d296e99e88b1",
+    "fixture": "c8ac0aad368b4e70916cc744e2c7c1ba46358f26"
+  },
+  "edits": {
+    "helper": [
+      [
+        "func publish(expected: Image, replacement: Data) throws -> Image {",
+        "func publish(expected: Image, replacement: Data, checkpoint: ((Int) -> Void)? = nil) throws -> Image {"
+      ],
+      [
+        "        guard renameat(directory, temp, directory, name) == 0 else { throw Fault.renameFailed }",
+        "        checkpoint?(1)\n        guard renameat(directory, temp, directory, name) == 0 else { throw Fault.renameFailed }"
+      ],
+      [
+        "        published = true\n        // Publication happened.",
+        "        published = true\n        checkpoint?(2)\n        // Publication happened."
+      ],
+      [
+        "        guard let result = try? readCurrent(), result.raw == replacement,",
+        "        checkpoint?(3)\n        guard let result = try? readCurrent(), result.raw == replacement,"
+      ],
+      [
+        "    private func readFile(_ member: String) throws -> Image {",
+        "    // Injected in isolated test build only; read one canonical owned staged member.\n    func readStagedFixture(_ member: String) throws -> Image {\n        let prefix = \"record.tmp.\"\n        guard member.hasPrefix(prefix), let u = UUID(uuidString: String(member.dropFirst(prefix.count))),\n              member == prefix + u.uuidString else { throw Fault.invalidFile }\n        return try readFile(member)\n    }\n\n    private func readFile(_ member: String) throws -> Image {"
+      ]
+    ],
+    "fixture": [
+      [
+        "import Foundation\n",
+        "import Foundation\nimport Glibc\n"
+      ],
+      [
+        "guard args.count == 3 || args.count == 4 else",
+        "guard [3,4,5].contains(args.count) else"
+      ],
+      [
+        "        guard (mode == \"writer\" && args.count == 3) || (mode == \"reader\" && args.count == 4)\n        else { fail(\"mode\") }",
+        "        let crashPoint = [\"writer-pre\":1, \"writer-renamed\":2, \"writer-synced\":3][mode]\n        guard ((mode == \"writer\" || crashPoint != nil) && args.count == 3)\n            || (mode == \"reader\" && args.count == 4) || (mode == \"reader-pre\" && args.count == 5)\n        else { fail(\"mode\") }"
+      ],
+      [
+        "        if mode == \"writer\" {",
+        "        if mode == \"writer\" || crashPoint != nil {"
+      ],
+      [
+        "            let settled = try store.publish(expected: page, replacement: visitBytes)",
+        "            let settled = try store.publish(expected: page, replacement: visitBytes, checkpoint: { point in\n                if let selected = crashPoint, point == selected {\n                    FileHandle.standardOutput.write(Data(\"E02_ABRUPT_POINT_\\(point) pid=\\(pid)\\n\".utf8))\n                    Glibc._exit(Int32(70 + point))\n                }\n            })\n            guard crashPoint == nil else { fail(\"checkpointMissing\") }"
+      ],
+      [
+        "            let actual = try store.readCurrent()\n",
+        "            let actual = try store.readCurrent()\n            if mode == \"reader-pre\" {\n                guard actual.raw == expectedPage,\n                      try store.readStagedFixture(args[4]).raw == expected else { fail(\"preBytes\") }\n                let before = try StrictReadingRecordJSON.readingRecord(from: actual.raw)\n                guard before.page == 1, before.bookmarks == [0,2],\n                      before.continuous == false, before.flowPoints == 24,\n                      before.flowPosition == Data([1,2]),\n                      before.notes[1]?.text == \"new \\\"page\\\":0\",\n                      before.notes[1]?.quote.utf8.elementsEqual(\"e\\u{0301}\".utf8) == true,\n                      before.notes[1]?.evidenceTerms?.isEmpty == true,\n                      try store.readCurrent() == actual else { fail(\"preSemantics\") }\n                print(\"E02_ABRUPT_PRE_READER_OK pid=\\(pid)\")\n                return\n            }\n"
+      ]
+    ]
+  }
+}
