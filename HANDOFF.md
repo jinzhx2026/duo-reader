@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 10:14（UTC+8）· 两项并行实际 Foundation 检查
+
+- [笔记转换 job 162967384883](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52660501149/job/162967384883) / [导入段落 job 162967385298](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52660501149/job/162967385298)，同一实际独立 CI run 52660501149 attempt1、CI `63faf18ac64f7d7c93b333f0ec1420d9765e7f89`；两个独立 Ubuntu runner 1000001782/1000001783 并行。10:10:07 两者 PIN PASS，10:10:39/50 Swift6.4.3 Linux x86_64，10:10:40/53 COMPILE 和 FIXTURE PASS。仅 Foundation 源码级，未启用正式 App 或原生模拟器。
+- 笔记：`ab4ca9b441b1968da3404f35200fbfaf7c0bf8e3` 中 `BundledFixedPageNoteTransition.swift` 70626c1d 和夹具 4e9af450，11 输入/2 重建。实际纯内存提议检查精确原字节、合法边界、原注释与摘录/进度/书签/来源保留、未变化不生成替换。无真实书籍所有权、编辑代次或持久化；相同字节 ABA 和另一书同样字节不能证明身份。下一步真实 Library-only one-use reservation 绑定 key/page/edition/source/owner/generation 后才可调用，且需协调其他 Reader 写入器。不能把纯建议当实际写入。
+- 格式：`b5238e4067d7c929d0c01d2b2f22954afbacc38c`，`ci/imported-block-representation-draft/review.json` 3de39f3b，生成夹具 26996020，2 输入/1 重建，实际 **6/6**、NO_MIGRATION。确证正式 ImportedBook.swift e757f01a 共用 TXT/EPUB 旧段落循环丢弃单独 emoji 和纯标点行；隔离的非空候选保留此类行且源输入字节不变，原先“后文”行索引1变为3，空白/FEFF 清理和350字符分块仍一致。此候选仍会边缘裁剪和分段，不是完整保真；不能改用旧记录位置/批注/书签命名空间直接切换。需明确新导入/任选布局独立版本及真实文件/原片验收，未修改产品代码。
+- 最新正式 App 仍 `1cede001`；EPUB #8 恢复草案只能在真实 Files/阅读器原片核对 pre-Close index7 与首完整原句、冷重开无滚动。2 台 Bitrise M6 的 /Applications GROUP_WRITE_HOLD 仍未解决，没有新增原生通过。
+
 ## 2026-12-30 09:47（UTC+8）· 既有摘录隔离实际数据层检查
 
 - [独立 CI 52656886640](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656886640/job/162955384590) attempt 1/job 162955384590，runner 1000001781，实际 09:43:33–09:44:13。CI `61c9532f8e081276ba0cbdf149e26f55bb03dc04`，实际 09:43:36 PIN PASS inputs=10 reconstructed=3，09:44:08 Swift6.4.3 Linux x86_64，09:44:11 COMPILE 和 FIXTURE PASS scope=FOUNDATION_ONLY。产品草案 `53bf49c12920d180a10cfa505ee2b69c56725e3a` 的 `EXCERPT_PRESERVATION.review.json` d24472cb，输出 613550cd，冻结原 fixture 与实际 helper 正逆精确检查。
