@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 05:01（UTC+8）· 标准 Mac 再次实际获机，正式保护仍 HOLD
+
+[52837581899/job163562712734](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52837581899/job/163562712734) metadata-only terminal SUCCESS（三步骤），CI `1838f10e`，runner1000001982；21:01:45–48Z 实际执行。Setup 为 macOS 27.0.1/26A434、image xcode-27-arm64 20261216.0451.1；21:01:46.5422950Z ALLOCATED arm64/os_major27、.555130 ROOT metadata observed、.567873 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/runtime/Duo/App，不是正式准入。下一同 image 有界单次复查 07:03（UTC+8），无费用/保护权限变化。官方 [GitHub runner 事件](https://stspg.io/8nth7qgx66br) 20:53:41Z 扩至 standard runner 调查、更新积压，源增加19:36Z停止，消费者追赶；05:05仍 investigating，与本次约10分钟排队时间重叠，但不证明个别作业根因或解释获机后保护 HOLD。
+
+[05:00接续方案](https://github.com/jinzhx2026/duo-reader/blob/a151299e8c6d9c5f8508d601b6bea57fd3b020fe/docs/testing/DUO_273_RESUME_PLAN.md) 已保留两个休眠候选校正：PDF 仅称“未取得符合重排条件的文字”、不新增不可达 copy-denied 路径；听读普通页/导入段分别保留既有真实身份的期望，旧 collection fixture 不是实际 Files。未编译/执行，不影响 P0 真冷和真 hinge/原片优先级。
+
 ## 2026-12-31 02:48（UTC+8）· 标准新 Mac 实际获机，正式保护仍 HOLD
 
 [52816596372/job163491476035](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52816596372/job/163491476035) 实际 metadata-only SUCCESS，CI `ed9643539506b189901db43e8f4a790c5f78b425`，runner1000001979，官方 image xcode-27-arm64 20261216.0451.1。实际 Setup 18:47:58.764795–.764890Z 为 macOS 27.0.1/26A434（宿主，不是 Xcode/runtime 版本），18:47:59.0434280Z ALLOCATED arm64/os_major27、.056386 ROOT metadata observed、.061811 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/Duo/App；不是正式准入或产品失败。已安排同 image 下一次有界单次检查 04:49（UTC+8），新 image/实际保护证据另行评估；无收费或保护门槛变更。近期实际冷进程能力门槛与 Dock 优先级见 [02:09 接续方案](https://github.com/jinzhx2026/duo-reader/blob/8983f37c990e8ca79b90261d740b179b01ba7bbf/docs/testing/DUO_273_RESUME_PLAN.md)。
