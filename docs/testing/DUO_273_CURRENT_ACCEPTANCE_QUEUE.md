@@ -1,5 +1,13 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-30 13:09（UTC+8）· 既有笔记个人字段原始字节实际通过、小时复核与两条原生依赖边界
+
+- 13:00 独立简报 run d96c5160（12:59:01–13:00:33）已对照 GitHub，认可原公有 xcode-27 12:47 实际获机但 /Applications GROUP_WRITE_HOLD；不能把访问夹具失败当真实产品回归，先前纠正已过。P0 优先找合格物理工具链、外屏字号20→22原句原片，P1 真实编辑→归架→冷重开，纸张和原生折展不降级。13:06 已实查 Bitrise 工单仍 Submitted/M6 0/36；官方镜像 f4a4cde3 无变化、原线路继续按用户要求 bounded 周期申请，下一同镜像样本至少14:47 后若无活动作业；真实新路径/镜像证据可立即预检。
+- [既有笔记个人文字/星标精确字节实际作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52684197021/job/163045286977) attempt1 job163045286977 runner1000001796，13:07:34–13:08:25 Ubuntu Swift6.4.3 x86_64。CI `efbb084eebc0dbe4b53d9b8172dc66d7c5388f4f` sole workflow blob3b5084f3，产品冻结 `28eb1ac8db3334d500cbed88c7ce88839f31f8cf`；13:07:40 PIN units6/new_lexical_edits2/note_source_pins10 PASS，13:08:20 Swift6.4.3，13:08:23 COMPILE/FIXTURE PASS scope EXISTING_NOTE_PERSONAL_TOKENS_ONLY。recipe aeee6ea0/fixture da23f683；严格链 c56295b8→829c7818，note transition70626c1d→c21677af 两唯一正逆编辑。现存 note 的 text/important 只替换目标 token，保留旧文本转义（星标单改）、兄弟字段及所有其他 raw bytes；文字/星标分别和组合、Unicode、无改动、非法/陈旧/错误索引拒绝。明确删除路径仍旧语义 re-encode，不声称 byte-preserving；创建新 note 未实现；不证明真实所有权/写入/读回/UI，正式 App `1cede001` 不变。
+- `RETURN_GENERATION.review.json`7f675c83 是 exact selected 13 selector/协议清单，非已实现 patch。专项明确可用的两文件 source anchors：Root 在 onSeated 真实同开书 selection 签发 returnGeneration，Library task capture fresh token、每次 await 前后匹配 generation/book/flight，移除无条件 defer；同步 MainActor typed finish 先验证 root 再执行非逃逸 visual cleanup 并清 root，拒绝零共享清理。仍有取消导致阶段锁定的必要恢复路径：根可有用户可用「继续归架」动作，只在同一真实任务失败后，由 root 明确签发新 attempt；原 landing course/phase 必须保留并真实动画验证，不自动回放/仅凭 scene phase、旧 task 自签发或直接释放。未实现安全 recovery/完整 selected app 依赖，不启用，未作任何持久化。
+- EPUB `CONTROL_ALIGNMENT.review.json`305eb383 对选定 pending guard 0ab4fc5b→90afa96a 两处 disabled predicate，独立确认只让听书/设置视觉可用性与 pending gate 一致，不改变 keep、取消或写入。用户主动滚动取消与真正 restore commit 是两种结果；场景/阻拦变化后，若 readingAnchor 值不变可能 pending 未再处理，尚无实际复现。真实 #8 冷重开无输入验收应确认 accepted pair + pending clear + 独立首原句（不可只看按钮已 enabled）；如真实遇到 stalled 才限定同一 lease/progress、连续 settled geometry 的显式重试/协调，不用注入异常 scene 或补滚冒充成功。源审查非 App 编译。
+- 本轮无新增合格原生 Mac、无实际 iPhone Duo 原片；两仓无在途作业。保留原公有云路线持续跟踪及备选，不盲目重复已执行权限失败，不降低准入。
+
 ## 2026-12-30 12:47（UTC+8）· 原 GitHub 公有云 Mac 新申请实际获机，受保护目录仍受阻
 
 - [原线路实际新获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680918431/job/163034530853)：attempt1 job163034530853 runner1000001795，12:46:58–12:47:01，CI `9c1361c8c5a19b6499c2591332c7b9eae35996bc`。真实 Setup Image xcode-27-arm64 / 20261216.0451.1（26A434）。12:46:59.2916720 ALLOCATED os_major=27 arm64；12:46:59.3069860 ROOT METADATA_OBSERVED；12:46:59.3243770 APPLICATIONS GROUP_WRITE_HOLD。两个物理祖先元数据读完立即停止，无更深路径遍历或工具启动。工作流 green 仅如约正常退出，不是 Xcode/SDK/Duo/应用验收。证明原公有标准 Mac 池**仍可真实分配**，不能说申请渠道失效；该新主机与上次相同镜像且受保护目录门槛不满足，不能说27.3缺失、产品失败或原生可用。
