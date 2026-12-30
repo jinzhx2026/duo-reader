@@ -1,0 +1,34 @@
+{
+  "base_commit": "81df2c6c879276d1f90d45626664ca442b83bef0",
+  "scope": "DORMANT_DOCX_EXPLICIT_EMBEDDING_PATH_CASE_ADMISSION_ONLY; default unchanged, strict unbound",
+  "source_pins": {
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "ci/docx-provenance-draft/provenance.patch": "d0d0a63477fdd0c01a3ace2f76e5ad0d835ae061",
+    "ci/docx-restore-completion-draft/README.md": "37b6500cc57e3a74f4acd69a66db3cd6bcc275b5",
+    "ci/docx-matrix/build_fixtures.py": "f7a7b567083f14cb1f950bb1134dafe746fb2913",
+    "ci/docx-matrix/main.swift": "e1797c002d69f04711c6c59f0408c5de9fcf8957"
+  },
+  "path": "DuoReader/ImportedBook.swift",
+  "input_sha": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+  "output_sha": "00ad2bf3566046c54b86a22cb75d8705e6cc7fb3",
+  "edits": [
+    {
+      "before": "private enum WordPackage {\n    typealias Failure = ImportedBook.Failure\n",
+      "after": "private enum WordPartAdmission {\n    // New admission may reject case aliases of prohibited embedding paths.\n    // Legacy callers retain the exact historical predicate.\n    static func allows(_ path: String, strictEmbeddingPathCase: Bool = false) -> Bool {\n        !path.lowercased().hasSuffix(\".bin\") &&\n            !(strictEmbeddingPathCase ? path.lowercased() : path).hasPrefix(\"word/embeddings/\")\n    }\n}\n\nprivate enum WordPackage {\n    typealias Failure = ImportedBook.Failure\n"
+    },
+    {
+      "before": "    static func read(_ data: Data, name: String) throws -> ImportedBook {",
+      "after": "    static func read(_ data: Data, name: String, strictEmbeddingPathCase: Bool = false) throws -> ImportedBook {"
+    },
+    {
+      "before": "                  !path.lowercased().hasSuffix(\".bin\"), !path.hasPrefix(\"word/embeddings/\"),",
+      "after": "                  WordPartAdmission.allows(path, strictEmbeddingPathCase: strictEmbeddingPathCase),"
+    }
+  ],
+  "fixture": {
+    "path": "ci/docx-embedding-path-case-draft/DOCXEmbeddingPathCaseFixtures.swift",
+    "sha": "c84d1ca2c661aa217551a326fdd1cc0fb92673a8",
+    "expectedMarker": "DUO_DOCX_EMBEDDING_PATH_CASE_SOURCE_FIXTURE_OK"
+  },
+  "limitations": "No production strict call, no full ZIP parser, no source/owner/cache/readback/persistence/restore/native. Legacy default exact existing predicate; newly admitted immutable source only after separate owner and catalog boundary."
+}

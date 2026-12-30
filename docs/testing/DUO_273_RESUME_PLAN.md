@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 14:34（UTC+8）
+
+[EPUB 显式身份模式](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52691951499) 与[新笔记真实样书原句投影](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52692448686) 实际独立 Swift 通过；旧书默认保持，来源新笔记的真正创建和写入未证。新增[创建专用票据](../../ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_RESERVATION.review.json)：同一 Library 实例与旧 edit 共用一次性 presentation，begin/submit 重新实际调用 source projection、比较当前 raw/source/subject，返回提议意图非字节或存储；6 新正逆 edits，夹具未编译。新增[归架恢复模型](../../ci/shelf-return-recovery-model-draft/manifest.json) 独立 synthetic mount/attempt/checkpoint 状态、保留原绝对期限、取消后显式同代恢复，丢失检查点保持 HOLD；真实 visual completion 和持久所有权另行确认，未编译/执行。DOCX [嵌入目录大小写策略](../../ci/docx-embedding-path-case-draft/recipe.json)：实际 stock 与旧大小写政策不一致，默认保持、显式 strict 新准入才关闭别名，3 正逆 edits 与12抽象条件，不是完整 ZIP 或既有书位置验收；与 EPUB 显式候选两种顺序精确同一源码 `d8d20e1d88e0bb6ce5c9468c799df05101c4b5c8`，未合入其他 provenance/原生。原生 Mac 未新增有效结果，正式 App 不改，归档二阶段暂停。
+
 ## 更新 · 2026-12-30 14:04（UTC+8）
 
 [既有笔记精确删除](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52688208155) 及 [EPUB 重复 manifest ID 旧缺陷与修正](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52688850093) 独立 Swift 实际通过；没有真正读写 owner/完整 ZIP 或原生 UI 证明。新笔记 [来源准入边界](../../ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md) 13 pins，旧 nil/nil editor 准入不证明新引用是独特原文，现有编辑/删除票据不授予创建；只在已有严格原始记录、独立真实 owner 和原文引用经验证时另设权威，四个抽象插入控制仅设计验证，无提前启用。EPUB [旧书/新增准入边界](../../ci/epub-opf-duplicate-manifest-draft/EXISTING_BOUNDARY.review.md)：全局拒绝可能使旧已收录文件无法打开、缓存仍暴露旧条目，不能改变旧索引/原件；混合 OPF 与外部命名空间同 ID 仍可覆盖。新增[显式严格模式候选](../../ci/epub-opf-explicit-identity-mode-draft/recipe.json)：默认保持旧行为、显式模式拒绝涉及 OPF ID 的混合歧义，3 新精确正逆，16 抽象控制，Swift 夹具未运行或启用；真正目录、权限与导入流程独立。跨书 [确认代次审查](../../ci/f04-alert-consent-generation-draft/PEER.review.md) 精确23编辑/13抽象控制，无新增确定缺陷，不能将系统清空弹窗 binding 当作取消实证。无新合格原生 Mac，正式 App 不改，归档二阶段保持暂停。

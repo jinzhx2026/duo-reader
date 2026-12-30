@@ -1,0 +1,3 @@
+# New bundled note shared reservation (dormant)
+
+Creation-only ticket shares the existing V2 Library instance, current designation and attempted bit with edit. Exact canonical new source admission at begin and submit; one-use current ticket, raw/source/page/quote/subject equality and explicit personal intent. No caller-supplied admitted object accepted directly. Output is only a proposed intent, not annotation or replacement Data. No real owner, current mounted action authentication, common writer fence, storage, ABA or UI proof. Exact source and unique forward/inverse edits checked; fixture uncompiled and unexecuted.

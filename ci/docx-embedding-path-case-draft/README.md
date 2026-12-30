@@ -1,0 +1,3 @@
+# DOCX embedding path case admission (dormant)
+
+Stock path predicate rejects one case exactly but other case-insensitive part gates already fold. The new private helper preserves the historical default; explicit strict new-source admission folds the embedding directory prefix, no production caller opts in. Non-target prefixes and .bin check unchanged. Source-only 3 unique forward/inverse edits, 12 abstract comparisons, isolated fixture uncompiled/unexecuted. Independent exact two-order composition with the EPUB explicit identity source proposal yields d8d20e1d88e0bb6ce5c9468c799df05101c4b5c8. Does not prove composition with all provenance/position or complete ZIP, actual owner, previous books, storage or native.

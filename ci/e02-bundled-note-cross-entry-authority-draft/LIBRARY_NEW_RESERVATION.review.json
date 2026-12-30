@@ -1,0 +1,57 @@
+{
+  "base_commit": "81df2c6c879276d1f90d45626664ca442b83bef0",
+  "scope": "DORMANT_SINGLE_LIBRARY_INSTANCE_SHARED_EDIT_CREATION_TICKET_ONLY",
+  "source_pins": {
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_SOURCE_ADMISSION.review.json": "2a1441ca0b9b0ed64f16a54d83a1deabdf78d915",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift": "9595a04def11adefe8654abbeea4209af8767c34"
+  },
+  "selected_source": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+  "selected_dependencies": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibraryNoteReservationV2": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4"
+  },
+  "edit": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift",
+    "input_sha": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "output_sha": "4061f183b317ce920f1234064f559992b1f1d3b7",
+    "edits": [
+      {
+        "before": "    private struct Designation {",
+        "after": "    // Creation shares the same instance/designation/attempted bit as edit.\n    // No actual owner, source-action authentication or persistence.\n    typealias NewSource = BundledLibrarySourceAdmission\n    struct NewTicket {\n        fileprivate let instanceID: UUID\n        fileprivate let ordinal: UInt64\n        fileprivate let generation: UUID\n        fileprivate let nonce: UUID\n    }\n    struct NewOpening {\n        let ticket: NewTicket\n        let exactQuote: String\n        let exactSubject: String?\n    }\n    enum NewAdmissionRejection: Error, Equatable {\n        case wrongOwner, retired, notDesignated, reusedGeneration\n        case source(NewSource.NewRejection)\n    }\n    enum NewSubmissionRejection: Equatable {\n        case notCurrent, wrongOwner, source(NewSource.NewRejection)\n        case staleSourceOrRecord, invalidIntent\n    }\n    // A checked personal intent, not replacement bytes, annotation or write.\n    struct NewIntent: Equatable {\n        let openingData: Data\n        let key: String\n        let editionIdentity: String\n        let sourceIdentity: Data\n        let pageCount: Int\n        let target: Int\n        let exactQuote: String\n        let exactSubject: String?\n        let text: String\n        let important: Bool\n    }\n    enum NewSubmission: Equatable {\n        case rejected(NewSubmissionRejection)\n        case proposed(NewIntent)\n    }\n    private struct NewActive {\n        let ticket: NewTicket\n        let admitted: NewSource.NewAdmitted\n    }\n\n    private struct Designation {"
+      },
+      {
+        "before": "    private var active: Active?\n",
+        "after": "    private var active: Active?\n    private var activeNew: NewActive?\n"
+      },
+      {
+        "before": "        active = nil\n        let issued = Presentation",
+        "after": "        active = nil\n        activeNew = nil\n        let issued = Presentation"
+      },
+      {
+        "before": "        designation = nil\n        active = nil\n    }",
+        "after": "        designation = nil\n        active = nil\n        activeNew = nil\n    }"
+      },
+      {
+        "before": "        retired = true\n        active = nil\n",
+        "after": "        retired = true\n        active = nil\n        activeNew = nil\n"
+      },
+      {
+        "before": "    private func matchesPresentation(",
+        "after": "    // Never accept an externally assembled NewAdmitted; re-run actual\n    // canonical source projection against caller-current inputs twice.\n    // The genuine owner must supply direct current projections and action.\n    func beginNew(_ presentation: Presentation, ownerID: UUID,\n                  editions: [NewSource.Edition], mounted: [NewSource.Mounted],\n                  key: String, target: Int, displayedNote: ReadingAnnotation?,\n                  quote: String, subject: NewSource.NewSubjectIntent,\n                  openingData: Data) -> Result<NewOpening, NewAdmissionRejection> {\n        guard ownerID == libraryOwnerID else { return .failure(.wrongOwner) }\n        guard !retired else { return .failure(.retired) }\n        guard var current = designation,\n              matchesPresentation(presentation, current.presentation)\n        else { return .failure(.notDesignated) }\n        guard !current.attempted else { return .failure(.reusedGeneration) }\n        current.attempted = true\n        designation = current\n        switch NewSource.admitNew(editions: editions, mounted: mounted,\n            requestedKey: key, requestedTarget: target, displayedNote: displayedNote,\n            renderedQuote: quote, subjectIntent: subject, currentData: openingData) {\n        case .failure(let reason): return .failure(.source(reason))\n        case .success(let admitted):\n            let ticket = NewTicket(instanceID: instanceID, ordinal: presentation.ordinal,\n                                   generation: presentation.generation, nonce: UUID())\n            activeNew = NewActive(ticket: ticket, admitted: admitted)\n            return .success(NewOpening(ticket: ticket, exactQuote: admitted.exactQuote,\n                                       exactSubject: admitted.exactSubject))\n        }\n    }\n\n    func revokeNew(_ ticket: NewTicket) {\n        guard let current = activeNew, matchesNew(ticket, current.ticket) else { return }\n        activeNew = nil\n    }\n\n    // Consume current ticket before any validation, including rejection,\n    // never spend another generation or use an old editor's ticket.\n    func submitNew(_ ticket: NewTicket, ownerID: UUID,\n                   editions: [NewSource.Edition], mounted: [NewSource.Mounted],\n                   key: String, target: Int, displayedNote: ReadingAnnotation?,\n                   quote: String, subject: NewSource.NewSubjectIntent,\n                   currentData: Data, text: String, important: Bool) -> NewSubmission {\n        guard let current = activeNew, matchesNew(ticket, current.ticket)\n        else { return .rejected(.notCurrent) }\n        activeNew = nil\n        guard ownerID == libraryOwnerID else { return .rejected(.wrongOwner) }\n        let fresh: NewSource.NewAdmitted\n        switch NewSource.admitNew(editions: editions, mounted: mounted,\n            requestedKey: key, requestedTarget: target, displayedNote: displayedNote,\n            renderedQuote: quote, subjectIntent: subject, currentData: currentData) {\n        case .failure(let reason): return .rejected(.source(reason))\n        case .success(let value): fresh = value\n        }\n        let old = current.admitted\n        guard exactNew(old.key, fresh.key), exactNew(old.editionIdentity, fresh.editionIdentity),\n              old.sourceIdentity == fresh.sourceIdentity, old.pageCount == fresh.pageCount,\n              old.target == fresh.target, old.openingData == fresh.openingData,\n              exactNew(old.exactQuote, fresh.exactQuote),\n              exactOptionalNew(old.exactSubject, fresh.exactSubject)\n        else { return .rejected(.staleSourceOrRecord) }\n        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)\n        guard normalized.count <= 800, important || !normalized.isEmpty\n        else { return .rejected(.invalidIntent) }\n        return .proposed(NewIntent(openingData: old.openingData, key: old.key,\n            editionIdentity: old.editionIdentity, sourceIdentity: old.sourceIdentity,\n            pageCount: old.pageCount, target: old.target, exactQuote: old.exactQuote,\n            exactSubject: old.exactSubject, text: normalized, important: important))\n    }\n\n    private func matchesNew(_ a: NewTicket, _ b: NewTicket) -> Bool {\n        a.instanceID == instanceID && a.instanceID == b.instanceID &&\n            a.ordinal == b.ordinal && a.generation == b.generation && a.nonce == b.nonce\n    }\n\n    private func exactNew(_ a: String, _ b: String) -> Bool { a.utf8.elementsEqual(b.utf8) }\n    private func exactOptionalNew(_ a: String?, _ b: String?) -> Bool {\n        switch (a, b) {\n        case (nil, nil): return true\n        case let (x?, y?): return exactNew(x, y)\n        default: return false\n        }\n    }\n\n    private func matchesPresentation("
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewReservationFixtures.swift",
+    "sha": "ffa782250305e93e47d75693534747762db62bcc",
+    "expectedMarker": "E02_BUNDLED_LIBRARY_NEW_RESERVATION_SOURCE_FIXTURE_OK"
+  },
+  "limitations": "No actual owner/authentication, mounted action, raw splice/annotation, persistence, CAS/ABA, actual compiler/native or app. New and prior edit share same instance designation and at-most-once attempt, no independent parallel ticket. Submit re-runs canonical source admission on current actual caller projections, exact equality including raw bytes and subject. Real owner and inter-owner fence remain required."
+}
