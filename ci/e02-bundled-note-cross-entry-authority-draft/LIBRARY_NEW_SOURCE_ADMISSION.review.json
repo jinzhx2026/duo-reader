@@ -1,0 +1,56 @@
+{
+  "base_commit": "a95ddcad8b678e866c0816384cb7bdbe985635ae",
+  "scope": "DORMANT_EXISTING_RAW_CREATION_SOURCE_ADMISSION_ONLY; no editor ticket/store/create operation or App activation",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_SOURCE_ADMISSION_PINS.review.json": "14503497a9d43b97ff4b762279a16d12c8098286",
+    "ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md": "6338a81fa59ea348b2b4d61604ebf400c8c83e02",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc"
+  },
+  "selected": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibraryNoteReservationV2": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4"
+  },
+  "edit": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift",
+    "input_sha": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "output_sha": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+    "edits": [
+      {
+        "before": "    /// Exact UTF-8 source slice with both ends on Character boundaries. Reject\n",
+        "after": "    // Dormant creation-specific source projection only. No editor ticket,\n    // owner designation, write, fallback source, or new ReadingAnnotation.\n    // Callers must still prove the actual current Library action and fence.\n    enum NewSubjectIntent { case subjectless; case topic(String) }\n    enum NewRejection: Error, Equatable {\n        case ambiguousEdition, ineligibleEdition, ambiguousMounted, sourceMismatch\n        case inadmissibleRecord, invalidBounds, existingNote, unavailableLiteral, unavailableSubject\n    }\n    struct NewAdmitted {\n        let key: String\n        let editionIdentity: String\n        let sourceIdentity: Data\n        let pageCount: Int\n        let target: Int\n        let openingData: Data\n        let exactQuote: String\n        let exactSubject: String?\n    }\n\n    // The exact four bundled sources from actual sampleBooks. An internally\n    // consistent fabricated Edition/Mounted pair alone cannot authorize this\n    // projection. UUID remains a caller projection, not owner proof.\n    private static func canonicalNewEdition(_ edition: Edition) -> Bool {\n        let samples: [(key: String, title: String, author: String, text: LibraryText)] = [\n            (\"reader.sample.mist\", \"雾港来信\", \"林晚舟\", .harbor),\n            (\"reader.sample.river\", \"长河落日\", \"沈砚秋\", .river),\n            (\"reader.sample.night\", \"夜行手记\", \"苏蔓青\", .night),\n            (\"reader.sample.hills\", \"纸上山河\", \"陈汀洲\", .maps)\n        ]\n        guard let sample = samples.first(where: { exact($0.key, edition.key) }) else { return false }\n        return exact(sample.title, edition.title) && exact(sample.author, edition.author) &&\n            exactArray(sample.text.pages, edition.text.pages) &&\n            exactArray(sample.text.subjects, edition.text.subjects)\n    }\n\n    static func admitNew(editions: [Edition], mounted: [Mounted],\n                         requestedKey: String, requestedTarget: Int,\n                         displayedNote: ReadingAnnotation?, renderedQuote: String,\n                         subjectIntent: NewSubjectIntent, currentData: Data)\n            -> Result<NewAdmitted, NewRejection> {\n        let owners = editions.filter { $0.key == requestedKey }\n        guard owners.count == 1, let edition = owners.first,\n              exact(edition.key, requestedKey) else { return .failure(.ambiguousEdition) }\n        guard !edition.isOwned, !edition.isPreparedImport,\n              canonicalNewEdition(edition) else { return .failure(.ineligibleEdition) }\n        let views = mounted.filter { $0.key == requestedKey }\n        guard views.count == 1, let live = views.first, exact(live.key, requestedKey)\n        else { return .failure(.ambiguousMounted) }\n        guard !live.isImported, live.record.paragraphCount == nil,\n              exact(live.title, edition.title), exactArray(live.text.pages, edition.text.pages),\n              exactArray(live.text.subjects, edition.text.subjects) else { return .failure(.sourceMismatch) }\n        let record: ReadingRecord\n        do { record = try StrictReadingRecordJSON.readingRecord(from: currentData) }\n        catch { return .failure(.inadmissibleRecord) }\n        guard record.paragraphCount == nil else { return .failure(.sourceMismatch) }\n        let count = edition.text.pages.count, page = requestedTarget\n        guard (0..<count).contains(page), (0..<count).contains(record.page),\n              record.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              record.seen.allSatisfy({ (0..<count).contains($0) }),\n              record.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (record.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) })\n        else { return .failure(.invalidBounds) }\n        guard displayedNote == nil, live.record.notes[page] == nil, record.notes[page] == nil\n        else { return .failure(.existingNote) }\n        guard let quote = uniqueLiteral(renderedQuote, in: edition.text.pages[page])\n        else { return .failure(.unavailableLiteral) }\n        let subject: String?\n        switch subjectIntent {\n        case .subjectless: subject = nil\n        case .topic(let requested):\n            let matches = edition.text.subjects.filter { $0 == requested }\n            guard matches.count == 1, let real = matches.first, exact(real, requested),\n                  uniqueLiteral(real, in: quote) != nil else { return .failure(.unavailableSubject) }\n            subject = real\n        }\n        return .success(NewAdmitted(key: edition.key,\n            editionIdentity: edition.editionID.uuidString, sourceIdentity: sourceIdentity(edition),\n            pageCount: count, target: page, openingData: currentData, exactQuote: quote,\n            exactSubject: subject))\n    }\n\n    /// Exact UTF-8 source slice with both ends on Character boundaries. Reject\n"
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift",
+    "sha": "9595a04def11adefe8654abbeea4209af8767c34",
+    "expectedMarker": "E02_BUNDLED_LIBRARY_NEW_SOURCE_ADMISSION_SOURCE_FIXTURE_OK"
+  },
+  "limitations": "Actual canonical pinned sample text and caller projections only; source membership and unique literal quote, exact topic subject or explicit subjectless route; no authentication of displayed action or UUID, owner, creation ticket, new annotation, lexical insertion, absent storage initialization, persistence, readback, CAS/ABA, native or App. ReaderScreen and Library separate actual whole-record writers remain unmodified."
+}
