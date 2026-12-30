@@ -1,5 +1,12 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-30 21:17（UTC+8）· 原公有云 Mac 再获真实机器，先决资格仍阻
+
+- [52757426490/job163289304183](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52757426490/job/163289304183), actual CI c076c31e7fc49a5909998f041bc31f33b04f0693 tree9fa929bfc886866186a95f965f04d0506b538f90, sole workflow2112 blobcaa194dea162b349240435547bf9aff414d9f480, parent27cfed97 exact, standard free xcode-27. Actual13:13:53Z created, runner1000001937 13:13:56–14:00Z, actual13:13:57.439394 ALLOCATED macOS27 arm64 ANCESTOR_METADATA_ONLY, .450680 ROOT METADATA_OBSERVED, .455312 APPLICATIONS GROUP_WRITE_HOLD, exact xcode-27-arm64 same20261216.0451.1. Green means metadata only, not Xcode/SDK/27.3/runtime/App/UI/clip. Not capacity cancellation nor product failure.
+- 原路径下次实际时间23:15 CST（至少23:13:57.455 之后），独立定时已建立；若镜像/替代资格真正变化则提前，不能因同一实际HOLD盲目重复。Codemagic7min硬停止但仍未选择独立分支，Expo未登录；云优先，不收费、不本地远控、无原始私人录屏公开。用户已获实际结果/下一次计划。
+- Accessibility held product976207f6c4ac3731f8a109bcc94c1f270993e635，1 file1885f780, 13 source pins：StarAtlas原文按钮42pt低于44，部分对照按钮只有父容器44；现有AX/hittable不等于实际点击和光学。Apple iOS27 XCUIVoiceOverService真实输出语义可在合格模拟器确认，但不是实际触发或音频；显式独立真实reader subactions、实际accessibility audit、VO焦点导航，只有独占设备才暂时启停，不能改用户设置，不执行native。
+- 六模块继续：root safe bundled read projection显式状态（不造默认ReadingRecord）、EPUB全部OPF itemref含nonlinear引用唯一/已知且默认关闭，原始16段/第8段需保留；内屏星图恢复双页锚点/真实12-atlas-inner录像；原生唯一plan/selector/owned runner/无重试证据；无障碍方案；备用云免费实际能力。各pending dormant不是原生验证。正式App五根树仍为1cede001，主分支授权快照a1e43875，开发分支唯一继续，CI-only独立分支。
+
 ## 2026-12-30 21:09（UTC+8）· 真实隔离验证进展与合法原生形态
 - 独立21:00复核 UTC12:00–12:59:59：20 CI=12绿7红1运行；无新的原生 Mac、产品dev无runs、main无runs。两个零job配置失败52754020199/52754590073由原文件精确修复；前五失败已有后续窄证据。正式五根树nontruncated与1cede001保持相同。main授权快照a1e43875实际无push runs，截至21:06复核仍0。
 - [52754855436](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754855436) 两个独立实际job均PASS：cut163280725559 21:00:16 E02_JOINED_RETAINED_SEAL_INTERRUPTED_HOLD_OK；success163280726278 21:02:24 E02_JOINED_RETAINED_SEAL_BOTH_ORIGINS_FOUR_ACK_OK, 26 units、194 pins、61逆向锚点，both actual origins 4 typed ACK至rev5、完整8 command P/A receipt+2 seal held无prune、fresh same-process wrapper、fifth denied；pending-only seal保持两来源rev3 uncertain HOLD，无后续写/删除。非Apple/正式App/真实用户存储/无限写。
