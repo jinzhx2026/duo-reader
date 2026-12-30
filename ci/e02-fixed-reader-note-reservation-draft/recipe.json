@@ -1,0 +1,80 @@
+{
+  "baseCommit": "1a8de8404c72238e236f7df93ef3be41de18c0ea",
+  "sourcePins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d"
+  },
+  "selected": {
+    "strict": "3a2a54704be4f57a427b50cbc50f1a45dabf8464",
+    "record": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+    "strictStages": [
+      [
+        "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+        "229c15a29f4279166b3c94d713381af28ce75b0f",
+        1
+      ],
+      [
+        "ci/e01-strict-atlas-read-draft/recipe.json",
+        "fd27fa191b0fd95e23f764c434a1985371e16811",
+        2
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json",
+        "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989",
+        1
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json",
+        "dab407b80127e86a35a04575d2db388172d620ee",
+        1
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json",
+        "c56295b84a661fafd35aa745c36c99f66b07eca5",
+        5
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json",
+        "829c781807f5c19e18b987a5e61b66b9f54ef6f7",
+        1
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json",
+        "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+        1
+      ],
+      [
+        "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json",
+        "3a2a54704be4f57a427b50cbc50f1a45dabf8464",
+        1
+      ]
+    ]
+  },
+  "candidate": {
+    "path": "BundledReaderNoteReservation.swift",
+    "sha": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "fixture": {
+    "path": "BundledReaderNoteReservationFixtures.swift",
+    "sha": "c5be1bdc5c9e143767a72532ef961782380729c4",
+    "expectedMarker": "DUO_FIXED_READER_NOTE_RESERVATION_LEXICAL_FIXTURE_OK"
+  },
+  "scope": "Ordinary fixed printed block gesture only, existing exact raw record; no root/renderer proof, App, Library ticket, owner authentication, persistence or real UI."
+}
