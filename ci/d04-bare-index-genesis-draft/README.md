@@ -1,0 +1,16 @@
+# Held private Linux bare-index genesis proof
+
+Dependencies: the frozen read-only lexical preflight `ci/d04-canonical-bare-index-preflight-draft/preflight.py` at product 33b30b156b9f5a39a5d24a5219b1a84d4c5b4ee5 (blob 14908803dcd581e4c9195894ac6f21c4dc0ddd12) and descriptor observer `ci/d04-bare-index-fd-observation-draft/observer.py` at product 689a128a209dddee98e9743156f406515ca9121b (blob d8ab2a94d6b7e49c6679d5905801d2ab3df314b4), stock CollectionStore.swift blob 523db497f38d35e92b6376ee8553f51204928efb. The payload is a bare CollectionIndex image, not a generation wrapper.
+
+Cooperating private temporary Linux directory only. The same admitted directory FD and fresh synthetic grant (generation zero, empty never-published fixture, no unresolved work, exact root/epoch/owner) must pass the prior read-only relation. A fixed private staging member is created exclusively, complete bounded lexical bytes are written and fsynced, reread through the held descriptor and compared, and published to index.json by a same-root hardlink that cannot overwrite a pathname that already exists. The stage is unlinked only after checking the held identity; directory fsync and independent original-name readback must succeed, with exact bytes and the staged inode, and single-link regular file admission. Generation one is a synthetic process-local readback label, not new persisted metadata. The existing-image route only compares the admitted current observation and validates proposed lexical bytes; it does not execute a replace.
+
+If any operation raises OSError or Refused, HOLD for reconciliation. Never remove the canonical index, including after a post-link fsync or readback failure. Such an error does not establish absence or successful durable publication. No successful adoption or retry from a missing old member, unresolved stage or a competing newly appeared member. This demonstrates the no-replace link primitive and a cooperative fixture process; it does not establish external CAS, a production lock, arbitrary concurrent directory-entry replacement resistance, root pathname ancestry, power-loss durability, restart authority, actual fresh installation or real app ownership. The prior observer's fixture-only bounds/modes still apply; neither link protocol nor chmod/mode assumptions may be carried into production Darwin without separate review.
+
+Reproduce only in a private temporary Linux test environment:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=ci/d04-canonical-bare-index-preflight-draft:ci/d04-bare-index-fd-observation-draft:ci/d04-bare-index-genesis-draft \
+  python3 -B ci/d04-bare-index-genesis-draft/test_genesis.py
+```
+
+Actual isolated Dot-cloud Python exit 0: `D04_BARE_CATALOG_GENESIS_SYNTHETIC_ONLY_OK controls=16 production=NOT_TESTED external_CAS=NOT_PROVEN`. Tests use newly created private temporary synthetic directories only. The real no-replace collision is driven by a test-controlled competing creation immediately before the actual link call; the failure cut is a test-controlled directory fsync exception after publication, not a real crash. Tests preserve the competitor bytes, preserve unresolved stage, retain the visible canonical file on failed fsync, reject stale/missing-old and bad grants, and compare existing bytes unchanged. No production path, user data, Darwin, Swift, App or workflow activation.
