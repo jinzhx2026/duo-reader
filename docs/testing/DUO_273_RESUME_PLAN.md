@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 22:00（UTC+8）
+
+本轮新增4个独立作业全绿：[已有批注完整原文意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52760882599) 保留旧完整引文/来源并区分真正 no-op，过期/异owner拒绝；[PDF 固定页标记](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52761375634) 22项隔离值通过，非真实 PDFKit；[双书星图挂载代次](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52762879792) 同记录新token/保护丢失/过期等隔离控制成功；[DOCX 预览原件复核](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52764052040) 公开交接旧反例8项/修正8项受控合成通过，不是实际 Quick Look/Word原版/真实用户文件或原生。仍无新增合格Mac、真实Duo验收，正式App不变。
+
+三独立专项：[PDF 传入页数前提](../../ci/pdf-shelf-count-premise-draft/PDFCountPremiseChecks.swift) 4项纯内存 projected 检查同原始帧在不同合法页数可有不同位置，已知范围不证明实际页数，此非既有候选缺陷，需消费真实同源count证明，未编译；[批注选字及挂载退役](../../ci/e02-existing-note-editor-exact-intent-draft/PRINTED_QUOTE_BOUNDARY.review.md) UTF8唯一范围可仅空白，未来显示来源/有意义选择需独立证明，不改旧引文；root失效必须同步屏蔽挂载独立editor而非仅提交重查；[DOCX自适应呈现代次](../../ci/docx-preview-source-reverify-draft/ADAPTIVE_PRESENTATION_GENERATION.review.md) 新原件预览时旧自适应几何/dwell回调须退役、旧关闭回调不可改变同书新预览，恢复前一精确段落而非QL页映射。后两项静态设计，未接入实际 UI。归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 21:30（UTC+8）
 
 新增4个独立作业成功：[新格式合成中断](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52756315734) 两类受控合成检查、非实际用户文件或断电；[只读根状态](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52758526423) 隔离值 admitted/creation/held/unavailable 区分，非真实根或 UI；[EPUB 完整 OPF 引用](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52758830686) 33项实际纯 FoundationXML 检查、原16段与第8段原句一致、默认旧模式不动；[21:13 实际公有 Mac 获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52757426490) 仅元数据成功，交接仍 GROUP_WRITE_HOLD，同镜像，未启动 Xcode/SDK/Duo。上轮 [历史检查点](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52754855436) 已两作业最终完成，交接两来源各4次受理与异常 HOLD，非实际生产存储/原生。归档二阶段保持暂停。
