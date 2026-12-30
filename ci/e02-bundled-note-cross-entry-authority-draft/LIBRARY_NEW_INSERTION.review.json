@@ -1,0 +1,93 @@
+{
+  "base_commit": "8011905cc79b51ffd793dcbffdabcd9c748cc6c3",
+  "scope": "DORMANT_CURRENT_CREATION_TICKET_LEXICAL_PROPOSAL_ONLY; no real writer or owner/store activation",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_SOURCE_ADMISSION_PINS.review.json": "14503497a9d43b97ff4b762279a16d12c8098286",
+    "ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md": "6338a81fa59ea348b2b4d61604ebf400c8c83e02",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_SOURCE_ADMISSION.review.json": "2a1441ca0b9b0ed64f16a54d83a1deabdf78d915",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift": "9595a04def11adefe8654abbeea4209af8767c34",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_RESERVATION.review.json": "89a79b91d4dd6e382fe138c46d94040dc23a24bc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewReservationFixtures.swift": "ffa782250305e93e47d75693534747762db62bcc"
+  },
+  "selected_prior": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibraryNoteReservationV2": "4061f183b317ce920f1234064f559992b1f1d3b7",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "BundledLibrarySourceAdmission": "525feefabcb9c45a766d0e4292004f77eaa091ff"
+  },
+  "files": [
+    {
+      "path": "DuoReader/ReadingRecord.swift",
+      "input_sha": "de6001158fc53a3df21c48c02a679da86b7518d9",
+      "output_sha": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+      "edits": [
+        {
+          "before": "    mutating func toggleBookmark() {\n",
+          "after": "    // Dormant typed create-only helper. Caller must supply an admitted,\n    // owner-bound exact source quote and subject before proposal.\n    mutating func createBundledNoteOnly(_ target: Int, count: Int, text: String,\n                                        important: Bool, quote: String, subject: String?) -> Bool {\n        guard paragraphCount == nil, count > 0, (0..<count).contains(target),\n              notes[target] == nil, !quote.isEmpty,\n              text.utf8.elementsEqual(text.trimmingCharacters(in: .whitespacesAndNewlines).utf8),\n              text.count <= 800, important || !text.isEmpty,\n              subject == nil || subject?.isEmpty == false else { return false }\n        var values = notes\n        // Construct fresh source/provenance internally. No caller annotation\n        // or caller-supplied capturedRevision/evidenceTerms accepted.\n        values[target] = ReadingAnnotation(text: text, important: important,\n                                            quote: quote, subject: subject)\n        annotations = values\n        return true\n    }\n\n    mutating func toggleBookmark() {\n"
+        }
+      ]
+    },
+    {
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "input_sha": "afc57e3d9f2bde6a8c76a017063cdc050069b1b7",
+      "output_sha": "3a2a54704be4f57a427b50cbc50f1a45dabf8464",
+      "edits": [
+        {
+          "before": "    /// Decode only after lexically validating all members, including those\n",
+          "after": "    /// Dormant lexical insertion into an existing strict fixed record only.\n    /// The owning caller must already have consumed a current creation ticket\n    /// with independently admitted quote and topic. Not store authority.\n    static func proposeFixedNoteInsertion(in raw: Data, count: Int, target: Int,\n                                          text: String, important: Bool, quote: String,\n                                          subject: String?) throws -> Data {\n        let original = try readingRecord(from: raw)\n        guard original.paragraphCount == nil, count > 0, (0..<count).contains(target),\n              (0..<count).contains(original.page),\n              original.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              original.seen.allSatisfy({ (0..<count).contains($0) }),\n              original.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (original.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) }),\n              original.notes[target] == nil\n        else { throw Failure.schemaMismatch }\n        var revised = original\n        guard revised.createBundledNoteOnly(target, count: count, text: text,\n            important: important, quote: quote, subject: subject),\n            let note = revised.notes[target] else { throw Failure.schemaMismatch }\n\n        // Only the new note is encoded; all existing original bytes remain.\n        let encoder = JSONEncoder()\n        encoder.outputFormatting = [.sortedKeys]\n        let token = try encoder.encode(note)\n        let bytes = Array(raw)\n        var parser = Parser(bytes: bytes)\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var rootHasMember = false\n        var annotationsClose: Int?\n        var annotationsHasMember = false\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let key = try parser.quoted()\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let start = parser.cursor\n                let value = try parser.value(depth: 1)\n                let end = parser.cursor\n                rootHasMember = true\n                if key == Data(\"annotations\".utf8) {\n                    guard annotationsClose == nil, case .object(let members) = value,\n                          members.count == original.notes.count,\n                          members[Data(String(target).utf8)] == nil,\n                          end - start >= 2, bytes[start] == 0x7B,\n                          bytes[end - 1] == 0x7D\n                    else { throw Failure.schemaMismatch }\n                    annotationsHasMember = !members.isEmpty\n                    annotationsClose = end - 1\n                }\n                parser.space()\n                if parser.eat(0x7D) { break }\n                try parser.require(0x2C)\n            }\n        }\n        let rootClose = parser.cursor - 1\n        parser.space()\n        guard parser.peek == nil, rootHasMember, rootClose >= 0,\n              bytes[rootClose] == 0x7D else { throw Failure.schemaMismatch }\n\n        let insertion: Int\n        var inserted = Data()\n        if let close = annotationsClose {\n            insertion = close\n            if annotationsHasMember { inserted.append(0x2C) }\n            inserted.append(contentsOf: (\"\\\"\" + String(target) + \"\\\":\").utf8)\n            inserted.append(token)\n        } else {\n            guard original.notes.isEmpty else { throw Failure.schemaMismatch }\n            insertion = rootClose\n            inserted.append(contentsOf: (\",\\\"annotations\\\":{\\\"\" + String(target) + \"\\\":\").utf8)\n            inserted.append(token)\n            inserted.append(0x7D)\n        }\n        var updated = Data(bytes[..<insertion])\n        updated.append(inserted)\n        updated.append(contentsOf: bytes[insertion...])\n        let admitted = try readingRecord(from: updated)\n        guard admitted == revised, let actual = admitted.notes[target],\n              actual.text.utf8.elementsEqual(text.utf8), actual.important == important,\n              actual.quote.utf8.elementsEqual(quote.utf8),\n              actual.evidenceTerms == nil, actual.capturedRevision == nil,\n              updated.count - raw.count == inserted.count,\n              updated.prefix(insertion) == raw.prefix(insertion),\n              updated.suffix(raw.count - insertion) == raw.suffix(raw.count - insertion)\n        else { throw Failure.lossyRoundTrip }\n        switch (actual.subject, subject) {\n        case (nil, nil): break\n        case let (a?, b?) where a.utf8.elementsEqual(b.utf8): break\n        default: throw Failure.lossyRoundTrip\n        }\n        return updated\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+        }
+      ]
+    },
+    {
+      "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift",
+      "input_sha": "4061f183b317ce920f1234064f559992b1f1d3b7",
+      "output_sha": "ce70bb15f364f864d41ac78114bbdc1695b8614a",
+      "edits": [
+        {
+          "before": "        case staleSourceOrRecord, invalidIntent\n",
+          "after": "        case staleSourceOrRecord, invalidIntent, inconsistentProposal\n"
+        },
+        {
+          "before": "    // A checked personal intent, not replacement bytes, annotation or write.\n    struct NewIntent: Equatable {\n        let openingData: Data\n        let key: String\n        let editionIdentity: String\n        let sourceIdentity: Data\n        let pageCount: Int\n        let target: Int\n        let exactQuote: String\n        let exactSubject: String?\n        let text: String\n        let important: Bool\n    }\n    enum NewSubmission: Equatable {\n        case rejected(NewSubmissionRejection)\n        case proposed(NewIntent)\n    }\n",
+          "after": "    // Pure replacement proposal only; not an authorization or write result.\n    // Real owner must keep its shared synchronous fence through readback.\n    enum NewSubmission: Equatable {\n        case rejected(NewSubmissionRejection)\n        case proposedReplacement(Data)\n    }\n"
+        },
+        {
+          "before": "        return .proposed(NewIntent(openingData: old.openingData, key: old.key,\n            editionIdentity: old.editionIdentity, sourceIdentity: old.sourceIdentity,\n            pageCount: old.pageCount, target: old.target, exactQuote: old.exactQuote,\n            exactSubject: old.exactSubject, text: normalized, important: important))\n",
+          "after": "        // Use only the re-admitted current source and consumed ticket, not a\n        // caller-constructed bearer intent. No suspension or write in this API.\n        do {\n            return .proposedReplacement(try StrictReadingRecordJSON.proposeFixedNoteInsertion(\n                in: currentData, count: fresh.pageCount, target: fresh.target,\n                text: normalized, important: important, quote: fresh.exactQuote,\n                subject: fresh.exactSubject))\n        } catch { return .rejected(.inconsistentProposal) }\n"
+        }
+      ]
+    }
+  ],
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewInsertionFixtures.swift",
+    "sha": "277ea6979d933a3d91b1535488fc23a8a2ae071c",
+    "expectedMarker": "E02_BUNDLED_LIBRARY_NEW_INSERTION_SOURCE_FIXTURE_OK"
+  },
+  "limitation": "Pure proposal after consumed and freshly re-admitted current creation ticket, not bearer authorization; no actual source action authentication, owner, inter-owner fence, storage, readback, CAS/ABA, native or App. Existing raw strict record only. No absent raw initialization, no overwrite of existing note; exact optional annotations root absent vs present empty/nonempty. Existing edit behavior unmodified by this selected reservation extension."
+}
