@@ -1,0 +1,109 @@
+{
+  "scope": "COOPERATING_SYNTHETIC_CATALOG_STAGE_RELEASE_ONLY",
+  "base": "14007ce4acd16a64170c94264817b2b6863adb80",
+  "priorDir": "ci/d04-local-catalog-join-draft/",
+  "priorFiles": {
+    "recipe.json": "95ee7cf849d2a838e1cd8d3fcedc970f298893fa",
+    "LocalCatalogJoinChecks.swift": "c9322074ad7589a11686504615b650511053d174",
+    "run_fixture.sh": "b0899abcbce312fc5889533e282f3eeef95464c2",
+    "prepare.py": "692419dd322e2e2ec4c26788b238dc0d670339e2"
+  },
+  "priorUnits": {
+    "StrictCopiedSourceRead.swift": "e73e5f94a9ad6a8d6bba3c70afb2ea360952e9af",
+    "PendingFixtureStore.swift": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+    "LocalHTMLPreview.swift": "0978d1095360cf7fd992a68b3b4a189ea77ad807",
+    "LocalDelimitedPreview.swift": "96f9aca9b84562724110165e24a29eab2a903ff8",
+    "LocalJSONPreview.swift": "7086e312b7db2281425a3782e220a78197d7328d",
+    "CollectionModel.swift": "1450adfbb1a3ad29edbfde5216f1830c160ce48f",
+    "IsolatedNoReplaceFile.swift": "24e360462377f3db48a5f3812ddf5c71854516c1",
+    "IsolatedRecordFile.swift": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "LocalCatalogJoinChecks.swift": "c9322074ad7589a11686504615b650511053d174"
+  },
+  "helperEdits": [
+    {
+      "name": "PendingFixtureStore.swift",
+      "input": "5f586c065eab92f74dbd4c0d0057be4aeac3cb99",
+      "before": "    // This is an observed matching copy, not an authorization, receipt,\n",
+      "after": "\n    // Sole cooperating in-memory fixture owner. No restart or external CAS authority.\n    enum ReleaseOrigin: String { case a = \"origin-a\", b = \"origin-b\", c = \"origin-c\" }\n    enum ReleaseOutcome: Equatable { case released, held, uncertain, alreadyAttempted }\n    private struct ReleaseCatalog: Decodable { let generation: Int; let index: CollectionIndex }\n    private struct CommitIntent {\n        let ticket: Ticket\n        let format: Format\n        let sourceID: String\n        let origin: ReleaseOrigin\n        let generation: Int\n        let proposedRaw: Data\n    }\n    private struct CommitAck {\n        let intent: CommitIntent\n        let original: IsolatedNoReplaceFile.Image\n    }\n    private var intents: [UUID: CommitIntent] = [:]\n    private var committed: [UUID: CommitAck] = [:]\n    private var releaseAttempted = Set<UUID>()\n\n    // Same root identity and fixed member names. No caller-supplied path.\n    private func releaseRootMatches(_ catalog: IsolatedRecordFile,\n                                    _ original: IsolatedNoReplaceFile,\n                                    _ origin: ReleaseOrigin) -> Bool {\n        guard currentDirectory() else { return false }\n        let root = \"..\".withCString { openat(parent, $0, Self.dirFlags) }\n        guard root >= 0 else { return false }\n        defer { _ = Glibc.close(root) }\n        var r = stat(), p = stat(), a = stat(), b = stat()\n        guard fstat(root, &r) == 0, Self.privateDir(r), catalog.matchesDirectory(root),\n              \"pending-root\".withCString({ fstatat(root, $0, &p, AT_SYMLINK_NOFOLLOW) }) == 0,\n              Self.privateDir(p), Identity(p) == parentIdentity else { return false }\n        let child = origin.rawValue.withCString { openat(root, $0, Self.dirFlags) }\n        guard child >= 0 else { return false }\n        defer { _ = Glibc.close(child) }\n        return fstat(child, &a) == 0 && Self.privateDir(a) &&\n            origin.rawValue.withCString({ fstatat(root, $0, &b, AT_SYMLINK_NOFOLLOW) }) == 0 &&\n            Self.privateDir(b) && Identity(a) == Identity(b) &&\n            original.matchesOriginalDirectory(child)\n    }\n    private func exactLive(_ current: ReleaseCatalog, _ intent: CommitIntent) -> Bool {\n        let live = current.index.volumes.filter { $0.id == intent.sourceID }\n        return live.count == 1 && live[0].file == intent.sourceID+\".\"+intent.format.rawValue &&\n            !current.index.bin.contains(where: { $0.id == intent.sourceID })\n    }\n    // Called before the immutable original publication, only by the current\n    // cooperating fixture owner. Same-byte duplicate cannot acquire this intent.\n    func bindSyntheticCommit(_ ticket: Ticket, format: Format, sourceID: String,\n                             origin: ReleaseOrigin, generation: Int,\n                             catalog: IsolatedRecordFile, before: IsolatedRecordFile.Image,\n                             proposedRaw: Data, original: IsolatedNoReplaceFile) -> Bool {\n        guard intents[ticket.request] == nil, committed[ticket.request] == nil,\n              retainedObservation(ticket), ticket.leaf == ticket.request.uuidString.lowercased()+\".\"+format.rawValue,\n              sourceID.utf8.count == 64,\n              sourceID.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),\n              generation >= 0, generation < Int.max,\n              releaseRootMatches(catalog, original, origin),\n              let currentImage = try? catalog.readCurrent(), currentImage == before,\n              let old = try? JSONDecoder().decode(ReleaseCatalog.self, from: before.raw), old.generation == generation,\n              !old.index.volumes.contains(where: { $0.id == sourceID }),\n              !old.index.bin.contains(where: { $0.id == sourceID }),\n              let next = try? JSONDecoder().decode(ReleaseCatalog.self, from: proposedRaw), next.generation == generation+1,\n              case .absent? = try? original.presence() else { return false }\n        let intent = CommitIntent(ticket: ticket, format: format, sourceID: sourceID,\n                                  origin: origin, generation: generation, proposedRaw: proposedRaw)\n        guard exactLive(next, intent) else { return false }\n        intents[ticket.request] = intent\n        return true\n    }\n    // A held intent is not an acknowledgement. Only actual current published\n    // original and exact proposed manifest readback can mint a recorded ack.\n    func acknowledgeSyntheticCommit(_ ticket: Ticket,\n                                    catalog: IsolatedRecordFile, current: IsolatedRecordFile.Image,\n                                    original: IsolatedNoReplaceFile, published: IsolatedNoReplaceFile.Image) -> Bool {\n        guard committed[ticket.request] == nil, let intent = intents[ticket.request], intent.ticket == ticket,\n              let known = witnesses[ticket.request], retainedObservation(ticket),\n              releaseRootMatches(catalog, original, intent.origin),\n              current.raw == intent.proposedRaw, let actual = try? catalog.readCurrent(), actual == current,\n              let next = try? JSONDecoder().decode(ReleaseCatalog.self, from: current.raw),\n              next.generation == intent.generation+1, exactLive(next, intent),\n              published.raw == known.bytes, let actualOriginal = try? original.readCurrent(), actualOriginal == published\n        else { return false }\n        committed[ticket.request] = CommitAck(intent: intent, original: published)\n        return true\n    }\n\n    // Actual synchronous same-owner compare+unlink. No external atomic\n    // compare-and-unlink, inferred crash recovery, or automatic retries.\n    func releaseCommittedSyntheticStage(_ ticket: Ticket,\n                                        catalog: IsolatedRecordFile, current: IsolatedRecordFile.Image,\n                                        generation: Int,\n                                        original: IsolatedNoReplaceFile) -> ReleaseOutcome {\n        guard !releaseAttempted.contains(ticket.request) else { return .alreadyAttempted }\n        guard let ack = committed[ticket.request], ack.intent.ticket == ticket,\n              let known = witnesses[ticket.request], retainedObservation(ticket) else { return .held }\n        func proof() -> Bool {\n            guard releaseRootMatches(catalog, original, ack.intent.origin),\n                  let image = try? catalog.readCurrent(), image == current,\n                  let snapshot = try? JSONDecoder().decode(ReleaseCatalog.self, from: image.raw),\n                  snapshot.generation == generation, generation >= ack.intent.generation+1,\n                  exactLive(snapshot, ack.intent),\n                  let source = try? original.readCurrent(), source == ack.original,\n                  source.raw == known.bytes else { return false }\n            return true\n        }\n        guard proof() else { return .held }\n        let fd = ticket.leaf.withCString { openat(dir, $0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) }\n        guard fd >= 0 else { return .held }\n        defer { _ = Glibc.close(fd) }\n        guard proof(), verified(fd, ticket.leaf, known.bytes) == known.stamp else { return .held }\n        // From here do not retry or infer no deletion even if a syscall fails.\n        releaseAttempted.insert(ticket.request)\n        guard ticket.leaf.withCString({ unlinkat(dir, $0, 0) }) == 0 else { return .uncertain }\n        func absentAndHeld() -> Bool {\n            var opened = stat(), named = stat()\n            guard currentDirectory(), fstat(fd, &opened) == 0,\n                  Identity(opened) == known.stamp.identity, opened.st_nlink == 0,\n                  Int64(opened.st_size) == Int64(known.bytes.count),\n                  ticket.leaf.withCString({ fstatat(dir, $0, &named, AT_SYMLINK_NOFOLLOW) }) != 0,\n                  errno == ENOENT else { return false }\n            return true\n        }\n        guard absentAndHeld(), fsync(dir) == 0, proof(), absentAndHeld() else { return .uncertain }\n        witnesses.removeValue(forKey: ticket.request)\n        return .released\n    }\n\n    // This is an observed matching copy, not an authorization, receipt,\n",
+      "output": "ccf146a3f7c251fa593f9bdfdf9120ccc231f7b8"
+    },
+    {
+      "name": "IsolatedRecordFile.swift",
+      "input": "4baee7a7f29efee4e31ff955d580f441688fb272",
+      "before": "    deinit { _ = Glibc.close(directory) }\n",
+      "after": "    deinit { _ = Glibc.close(directory) }\n\n    // Detached synthetic release root binding; no production ownership.\n    func matchesDirectory(_ fd: Int32) -> Bool {\n        var a = stat(), b = stat()\n        return fstat(directory, &a) == 0 && fstat(fd, &b) == 0 &&\n            a.st_dev == b.st_dev && a.st_ino == b.st_ino &&\n            a.st_uid == geteuid() && b.st_uid == geteuid() &&\n            a.st_mode & mode_t(0o7777) == mode_t(0o700) &&\n            b.st_mode & mode_t(0o7777) == mode_t(0o700) &&\n            a.st_mode & mode_t(Glibc.S_IFMT) == mode_t(Glibc.S_IFDIR) &&\n            b.st_mode & mode_t(Glibc.S_IFMT) == mode_t(Glibc.S_IFDIR)\n    }\n",
+      "output": "f3bf500489b6ea9f8576d6d9d8e326daa8d04161"
+    },
+    {
+      "name": "IsolatedNoReplaceFile.swift",
+      "input": "24e360462377f3db48a5f3812ddf5c71854516c1",
+      "before": "    deinit { _ = Glibc.close(directory) }\n",
+      "after": "    deinit { _ = Glibc.close(directory) }\n\n    // Detached synthetic release root binding; no production ownership.\n    func matchesOriginalDirectory(_ fd: Int32) -> Bool {\n        var a = stat(), b = stat()\n        return name == \"source.original\" && fstat(directory, &a) == 0 && fstat(fd, &b) == 0 &&\n            a.st_dev == b.st_dev && a.st_ino == b.st_ino &&\n            a.st_uid == geteuid() && b.st_uid == geteuid() &&\n            a.st_mode & mode_t(0o7777) == mode_t(0o700) &&\n            b.st_mode & mode_t(0o7777) == mode_t(0o700) &&\n            a.st_mode & mode_t(Glibc.S_IFMT) == mode_t(Glibc.S_IFDIR) &&\n            b.st_mode & mode_t(Glibc.S_IFMT) == mode_t(Glibc.S_IFDIR)\n    }\n",
+      "output": "591a82fb8aba628939e31b7b2b808a4fb5c82974"
+    }
+  ],
+  "fixtureEdits": {
+    "name": "LocalCatalogJoinChecks.swift",
+    "input": "c9322074ad7589a11686504615b650511053d174",
+    "output": "8bb116beaf6715b3f3ffe09d513224fe9ab602ef",
+    "edits": [
+      {
+        "before": "guard args.count==9,let writer=Int32(args[4]),writer>0,writer != pid else {throw Fault.refused}",
+        "after": "guard args.count==14,let writer=Int32(args[4]),writer>0,writer != pid else {throw Fault.refused}\n            let stageIDs=Array(args[9..<14])\n            guard Set(stageIDs).count==5,stageIDs.allSatisfy({ UUID(uuidString:$0)?.uuidString.lowercased()==$0 })\n            else {throw Fault.refused}"
+      },
+      {
+        "before": "            // Fresh observer only: no capture-owner adoption, no stage release.\n            print(\"D04_LOCAL_CATALOG_READER_OK pid=\\(pid) generation=9 originals=2 orphan=1\")",
+        "after": "            let pending=root.appendingPathComponent(\"pending-root\").appendingPathComponent(\"AdmissionPending\",isDirectory:true)\n            let fd=pending.path.withCString{open($0,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)}\n            guard fd>=0 else{throw Fault.refused};defer{_=close(fd)}\n            var named=stat()\n            let released=stageIDs[0]+\".csv\"\n            guard released.withCString({fstatat(fd,$0,&named,AT_SYMLINK_NOFOLLOW)}) != 0,errno==ENOENT\n            else{throw Fault.refused}\n            let held:[(String,StrictCopiedSourceRead.Format,Data)]=[\n                (stageIDs[1]+\".json\",.json,bBytes),(stageIDs[1]+\"-held.json\",.json,bBytes),\n                (stageIDs[2]+\".html\",.html,cBytes),(stageIDs[3]+\".csv\",.csv,aBytes),\n                (stageIDs[4]+\".tsv\",.tsv,aBytes)]\n            for (leaf,format,bytes) in held {\n                guard try StrictCopiedSourceRead.capture(pending.appendingPathComponent(leaf),format:format,trustedRoot:pending)==bytes\n                else{throw Fault.refused}\n            }\n            // Fresh observer only: absence/retention of known synthetic names, not adoption.\n            print(\"D04_LOCAL_CATALOG_READER_OK pid=\\(pid) generation=9 originals=2 orphan=1 release_absent=1 held=5\")"
+      },
+      {
+        "before": "        func commit(_ s:Stage,_ target:IsolatedNoReplaceFile,expected:IsolatedRecordFile.Image,\n                    generation:Int,stopAfterOriginal:Bool=false)throws -> Result {",
+        "after": "        func commit(_ s:Stage,_ target:IsolatedNoReplaceFile,origin:PendingFixtureStore.ReleaseOrigin,\n                    expected:IsolatedRecordFile.Image,generation:Int,stopAfterOriginal:Bool=false)throws -> Result {"
+      },
+      {
+        "before": "            let source=try target.publishNoReplace(s.bytes)",
+        "after": "            var proposed=old.index;proposed.volumes.insert(volume(s.id,s.format),at:0)\n            let replacement=try encode(Snapshot(generation:generation+1,index:proposed))\n            guard let format=PendingFixtureStore.Format(rawValue:s.format.rawValue),\n                  store.bindSyntheticCommit(s.ticket,format:format,sourceID:s.id,origin:origin,generation:generation,\n                      catalog:catalog,before:expected,proposedRaw:replacement,original:target)\n            else{throw Fault.refused}\n            let source=try target.publishNoReplace(s.bytes)"
+      },
+      {
+        "before": "            var proposed=old.index;proposed.volumes.insert(volume(s.id,s.format),at:0)\n            let replacement=try encode(Snapshot(generation:generation+1,index:proposed))\n            // Actual cooperating raw+inode comparison inside helper immediately before rename,",
+        "after": "            // Actual cooperating raw+inode comparison inside helper immediately before rename,"
+      },
+      {
+        "before": "                  store.retainedObservation(s.ticket) else{throw Fault.refused}\n            return .committed",
+        "after": "                  store.retainedObservation(s.ticket),\n                  store.acknowledgeSyntheticCommit(s.ticket,catalog:catalog,current:ack,original:target,published:source)\n            else{throw Fault.refused}\n            return .committed"
+      },
+      {
+        "before": "commit(a,oa,expected",
+        "after": "commit(a,oa,origin:.a,expected"
+      },
+      {
+        "before": "commit(b,ob,expected:initial,generation:7)",
+        "after": "commit(b,ob,origin:.b,expected:initial,generation:7)"
+      },
+      {
+        "before": "commit(b,ob,expected:afterA,generation:7)",
+        "after": "commit(b,ob,origin:.b,expected:afterA,generation:7)"
+      },
+      {
+        "before": "commit(b,ob,expected:afterA,generation:8)",
+        "after": "commit(b,ob,origin:.b,expected:afterA,generation:8)"
+      },
+      {
+        "before": "commit(duplicate,oa,expected",
+        "after": "commit(duplicate,oa,origin:.a,expected"
+      },
+      {
+        "before": "commit(cross,oa,expected",
+        "after": "commit(cross,oa,origin:.a,expected"
+      },
+      {
+        "before": "commit(c,oc,expected",
+        "after": "commit(c,oc,origin:.c,expected"
+      },
+      {
+        "before": "        guard count==16 else{throw Fault.refused}\n        let ids=try currentStamps()\n        print(\"D04_LOCAL_CATALOG_WRITER_OK pid=\\(pid) record=\\(ids[0]) a=\\(ids[1]) b=\\(ids[2]) orphan=\\(ids[3]) checks=16\")",
+        "after": "        guard count==16 else{throw Fault.refused}\n        var releases=0\n        func releaseCheck(_ ok:Bool)throws {guard ok else{throw Fault.refused};releases+=1}\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterA,generation:8,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:8,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:ob) == .held)\n        let foreign=try IsolatedNoReplaceFile(path:identityDir,member:.original)\n        _=try foreign.publishNoReplace(aBytes)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:foreign) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(duplicate.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(cross.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .held)\n        try releaseCheck(store.releaseCommittedSyntheticStage(c.ticket,catalog:catalog,current:afterB,generation:9,original:oc) == .held)\n        // None of the invalid attempts may remove any stage.\n        try releaseCheck(stages.allSatisfy{store.retainedObservation($0.ticket)})\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .released)\n        try releaseCheck(store.releaseCommittedSyntheticStage(a.ticket,catalog:catalog,current:afterB,generation:9,original:oa) == .alreadyAttempted)\n        let pending=pendingRoot.appendingPathComponent(\"AdmissionPending\",isDirectory:true)\n        let bLeaf=pending.appendingPathComponent(b.request.uuidString.lowercased()+\".json\")\n        let bHeld=pending.appendingPathComponent(b.request.uuidString.lowercased()+\"-held.json\")\n        try FileManager.default.moveItem(at:bLeaf,to:bHeld);try bBytes.write(to:bLeaf)\n        guard bLeaf.path.withCString({chmod($0,0o600)})==0 else{throw Fault.refused}\n        try releaseCheck(!store.retainedObservation(b.ticket) && store.releaseCommittedSyntheticStage(b.ticket,catalog:catalog,current:afterB,generation:9,original:ob) == .held)\n        try releaseCheck(try catalog.readCurrent()==afterB && oa.readCurrent()==aImage && ob.readCurrent()==bImage &&\n                         oc.readCurrent().raw==cBytes && !store.retainedObservation(a.ticket) &&\n                         store.retainedObservation(c.ticket) && store.retainedObservation(duplicate.ticket) &&\n                         store.retainedObservation(cross.ticket) && Data(contentsOf:bLeaf)==bBytes && Data(contentsOf:bHeld)==bBytes)\n        guard releases==12 else{throw Fault.refused}\n        let ids=try currentStamps()\n        let stageIDs=[a,b,c,duplicate,cross].map{$0.request.uuidString.lowercased()}\n        print(\"D04_LOCAL_CATALOG_WRITER_OK pid=\\(pid) record=\\(ids[0]) a=\\(ids[1]) b=\\(ids[2]) orphan=\\(ids[3]) checks=16 releases=12 stages=\\(stageIDs.joined(separator:\",\"))\")"
+      }
+    ]
+  },
+  "runner": "6563f9efedc21e5cfef1b1e7c2ec5a3b5f433e47"
+}
