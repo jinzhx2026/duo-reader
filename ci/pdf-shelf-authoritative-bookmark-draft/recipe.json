@@ -1,0 +1,34 @@
+{
+  "scope": "Dormant Apple-only typecheck review, no App activation or native run",
+  "source_commit": "60dfe98c177fb9ac88e89df405a071d82bfcda37",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/Shelf3DView.swift": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+    "ci/pdf-pair-primary-range-draft/recipe.json": "4f921f72b29956547fb29321eee48d0833c596fb",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e"
+  },
+  "required_generated": {
+    "IsolatedPDFPairEnvelope": "6248b5ae28ae8920ba2e0cfa03efe3e6b87d0550",
+    "StrictReadingRecordJSON": "229c15a29f4279166b3c94d713381af28ce75b0f"
+  },
+  "adapter_sha": "0d4ff7bcb35261aefb71618ee66770470e0484f6",
+  "overlay": {
+    "path": "DuoReader/LibraryView.swift",
+    "input_sha": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "output_sha": "626d8027046d6b53ecac2e6181a2f4d3406a3d4f",
+    "edits": [
+      {
+        "before": "            let key = book.storageKey\n            guard let record = records[key] else { return nil }\n            return (key, record.shelfBookmark(count: record.paragraphCount ?? book.pages.count))",
+        "after": "            let key = book.storageKey\n            if let volume = book.owned, volume.file.hasSuffix(\".pdf\") {\n                // HOLD: no physical PDF bookmark until same-source same-pair\n                // authoritative page count has been admitted.\n                guard let marker = VerifiedPDFShelfBookmark.heldForCurrentProduct(volume) else { return nil }\n                return (key, marker)\n            }\n            guard let record = records[key] else { return nil }\n            return (key, record.shelfBookmark(count: record.paragraphCount ?? book.pages.count))"
+      }
+    ]
+  },
+  "native_scope": "Not compiled or activated; current provider returns nil; no synthetic count, no raw sidecar, no paragraphCount mutation"
+}
