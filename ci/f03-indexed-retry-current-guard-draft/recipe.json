@@ -1,0 +1,30 @@
+{
+  "base": "4ad1aa2a910c52fe1e6a6e46f50a9e9319f870fe",
+  "path": "DuoReader/PassageSearchView.swift",
+  "prior": "ci/f03-original-once-current-draft/recipe.json",
+  "prior_sha": "a3820e9cd8f8960a3fbdda0c16aff8bd216fad34",
+  "pins": {
+    "DuoReader/PassageSearchView.swift": "2e9f80a5354621488313e0a4a752d48925250f76",
+    "ci/f03-query-byte-request-draft/recipe.json": "e89f08cc6e5537c5a843992f607e43eebb42728f",
+    "ci/f03-query-generation-v2-draft/delta.json": "7708257a677a70f25a0a738089eeaefb1275aa04",
+    "ci/f03-original-mismatch-admission-draft/admission.patch": "a345af184ac6c8d9bc671bbdf0518edbd7dd4747",
+    "ci/f03-explicit-original-scan-draft/recipe.json": "901b1da7090cf9a1aeb8991427752557d71e8b67",
+    "ci/f03-original-boundary-sticky-draft/recipe.json": "8a1e6a3e2fc1d87a864bc63a59adc8a0113d4b36"
+  },
+  "input_sha": "7b02a78fe0c95a91c10680c1ceb686077af72cf6",
+  "output_sha": "af24398897ac57c6342759da6941b0aac6ee38fb",
+  "edits": [
+    {
+      "before": "                            Button(\"重新核对馆藏\") { store.retryPassages(); attempt += 1 }.accessibilityIdentifier(\"passage-retry\")",
+      "after": "                            Button(\"重新核对馆藏\") {\n                                // Retired indexed warnings must never start a derived-cache retry\n                                // after the user enters the explicit read-only original mode.\n                                guard self.request == request, !request.complete,\n                                      completed == request, !waiting, self.warning != nil,\n                                      !request.phraseUTF8.isEmpty, !store.index.volumes.isEmpty else { return }\n                                store.retryPassages()\n                                attempt += 1\n                            }.accessibilityIdentifier(\"passage-retry\")"
+    }
+  ],
+  "scope": "Dormant source-only indexed retry command admission; no worker, query, original path, or context changes.",
+  "storeEvidence": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "retryAnchor": "passageSources = nil\n        syncPassages(force: true)",
+    "syncAnchor": "passageTask?.cancel()",
+    "note": "Stock retry invalidates sources and forces derived reconciliation. Prior admission donor retains retry path; no new worker change."
+  },
+  "rootRefinement": "Uses self.warning explicitly, since surrounding if let warning binds a nonoptional local captured string; guard must read live @State, not compare bound display text to nil."
+}

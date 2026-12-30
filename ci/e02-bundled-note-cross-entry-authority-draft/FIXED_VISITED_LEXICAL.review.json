@@ -1,0 +1,52 @@
+{
+  "base_commit": "4ad1aa2a910c52fe1e6a6e46f50a9e9319f870fe",
+  "scope": "DORMANT_LEXICAL_VISITED_APPEND_ONLY, no store or product activation; absent visited unsupported",
+  "prior_page_token": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json",
+    "sha": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "output": "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989"
+  },
+  "source_pins": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "StrictBase": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "PDFLexicalRecipe": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "StrictAtlasRecipe": "88022f17943c08520934dfd1ad731e367964cde0"
+  },
+  "files": [
+    {
+      "input_sha": "c32b246f45d3ef8e73c30ac5b4b7c820b1a36989",
+      "edits": [
+        {
+          "before": "    /// Decode only after lexically validating all members, including those\n",
+          "after": "    /// Dormant lexical append to an already-present visited array only.\n    /// Caller must independently validate the current authoritative sample\n    /// Reader owner/window; this is not a store, source identity or lock.\n    enum FixedVisitedProposal: Equatable {\n        case unchanged\n        case replacement(Data)\n    }\n\n    enum FixedVisitedFailure: Error, Equatable {\n        case absentVisited\n    }\n\n    static func proposeFixedVisitedAppend(in raw: Data, count: Int, expected: Int,\n                                          spread: Bool) throws -> FixedVisitedProposal {\n        let original = try readingRecord(from: raw)\n        guard original.paragraphCount == nil, original.continuous != true,\n              count > 0, (0..<count).contains(expected), original.page == expected,\n              original.bookmarks.allSatisfy({ (0..<count).contains($0) }),\n              original.seen.allSatisfy({ (0..<count).contains($0) }),\n              original.notes.keys.allSatisfy({ (0..<count).contains($0) }),\n              (original.extracts ?? []).allSatisfy({ (0..<count).contains($0.index) })\n        else { throw Failure.schemaMismatch }\n\n        let window = ReadingWindow(count: count, spread: spread, anchor: expected)\n        guard window.anchor == expected, window.count == count,\n              window.base <= Int.max - window.step else { throw Failure.schemaMismatch }\n        let additions = (window.base..<(window.base + window.step)).filter {\n            $0 < count && !original.seen.contains($0)\n        }\n        if additions.isEmpty { return .unchanged }\n\n        // Second lexical pass only *after* full strict codec admission.\n        // Decode root member identity and locate exactly the close bracket.\n        // All old bytes, including integer order and whitespace, remain in\n        // place. No text search, nested-key match or unrelated re-encoding.\n        var parser = Parser(bytes: Array(raw))\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var insertion: Int?\n        var hadEntries = false\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let key = try parser.quoted()\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let start = parser.cursor\n                let value = try parser.value(depth: 1)\n                let end = parser.cursor\n                if key == Data(\"visited\".utf8) {\n                    guard insertion == nil, case .array(let items) = value,\n                          end - start >= 2, parser.bytes[start] == 0x5B,\n                          parser.bytes[end - 1] == 0x5D\n                    else { throw Failure.schemaMismatch }\n                    var ordered = [Int]()\n                    for item in items {\n                        guard case .integer(let n) = item else { throw Failure.schemaMismatch }\n                        ordered.append(n)\n                    }\n                    guard ordered.count == Set(ordered).count,\n                          Set(ordered) == original.seen\n                    else { throw Failure.schemaMismatch }\n                    hadEntries = !ordered.isEmpty\n                    insertion = end - 1\n                }\n                parser.space()\n                if parser.eat(0x7D) { break }\n                try parser.require(0x2C)\n            }\n        }\n        parser.space()\n        guard parser.peek == nil else { throw Failure.schemaMismatch }\n        // Deliberately no implicit new-member insertion. A record lacking\n        // visited needs a separately reviewed exact creation protocol.\n        guard let index = insertion else { throw FixedVisitedFailure.absentVisited }\n\n        let addedText = (hadEntries ? \",\" : \"\") + additions.map { String($0) }.joined(separator: \",\")\n        let inserted = Data(addedText.utf8)\n        let bytes = Array(raw)\n        var updated = Data(bytes[..<index])\n        updated.append(inserted)\n        updated.append(contentsOf: bytes[index...])\n        let admitted = try readingRecord(from: updated)\n        var revised = original\n        revised.visit(window)\n        guard admitted == revised, admitted.seen == original.seen.union(additions),\n              updated.count - raw.count == inserted.count,\n              updated.prefix(index) == raw.prefix(index),\n              updated.suffix(raw.count - index) == raw.suffix(raw.count - index)\n        else { throw Failure.lossyRoundTrip }\n        return .replacement(updated)\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+        }
+      ],
+      "output_sha": "dab407b80127e86a35a04575d2db388172d620ee",
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift"
+    },
+    {
+      "input_sha": "7798504cc3fd1cd260bd5c9ff7b0a5504723a2e9",
+      "edits": [
+        {
+          "before": "case invalidBounds, stalePage, inconsistentReplacement",
+          "after": "case invalidBounds, stalePage, unsupportedMissingVisited, inconsistentReplacement"
+        },
+        {
+          "before": "        let replacement: Data\n        let decoded: ReadingRecord\n        do {\n            replacement = try JSONEncoder().encode(revised)\n            decoded = try StrictReadingRecordJSON.readingRecord(from: replacement)\n        } catch { return .rejected(.inconsistentReplacement) }",
+          "after": "        let replacement: Data\n        let decoded: ReadingRecord\n        do {\n            let lexical = try StrictReadingRecordJSON.proposeFixedVisitedAppend(\n                in: latestData, count: count, expected: current.anchor, spread: current.spread)\n            guard case .replacement(let bytes) = lexical else { return .rejected(.inconsistentReplacement) }\n            replacement = bytes\n            decoded = try StrictReadingRecordJSON.readingRecord(from: replacement)\n        } catch StrictReadingRecordJSON.FixedVisitedFailure.absentVisited {\n            return .rejected(.unsupportedMissingVisited)\n        } catch { return .rejected(.inconsistentReplacement) }"
+        }
+      ],
+      "output_sha": "0ef73b4a9a561b38fb1c7831fb0264fadaf354b3",
+      "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageVisitTransition.swift"
+    }
+  ],
+  "expectedMarker": "E02_BUNDLED_FIXED_PAGE_LEXICAL_VISITED_SOURCE_FIXTURE_OK",
+  "state": "source-only, no compile/run",
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageLexicalVisitedFixtures.swift",
+    "sha": "70061f19194c76a7d01e0b9c648bc14de106285b",
+    "expectedMarker": "E02_BUNDLED_FIXED_PAGE_LEXICAL_VISITED_SOURCE_FIXTURE_OK"
+  }
+}
