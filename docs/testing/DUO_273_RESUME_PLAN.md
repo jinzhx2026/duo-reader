@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 01:30（UTC+8）
+
+公开交接 [HTML/HTM 41项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149) 独立合成端点/位置实际通过，不是 Web 原版或正式 Files/catalog。[收据隔离复跑](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094) 公开交接确认 V1 14、独立 witness1、V2 17，完整尾部仍 HOLD_TAIL_UNANCHORED；不能推导生产持久化、外部权威或恢复，归档二阶段仍暂停。[格式矩阵](DUO_FORMAT_SUPPORT_MATRIX.md) 明确正式入口仅 TXT/EPUB/PDF/DOCX；不以增加格式数代替真实阅读。两云无新合格宿主，不再安排、启用或改变权限/收费；正式Duo折展、冷重开、持续光学均待验。
+
+三项上一轮源码评审转为独立可复核休眠 Swift 候选： [A06 RawPreferenceDisplayChecks](../../ci/a06-typed-appearance-current-draft/RawPreferenceDisplayChecks.swift) 镜像已有安全规范化，9个异常/边界与9×37合法组合，纯不可变值、非真实设置读写；[D05 UnchangedVisibleKeywordsChecks](../../ci/group-draft-d05/UnchangedVisibleKeywordsChecks.swift) 精确可见UTF8、原词保留/明确改词与合成评分反例，既有create/inbox/stale guard维持不变且此夹具不证明它们；[C LampNestedClosingProjectionChecks](../../ci/c-lamp-text-segmentation-draft/LampNestedClosingProjectionChecks.swift) 11组旧/新字面数组，默认旧分句，显式新文本投影，Studio既有真实录音/对应旧语料未验、不接入。三夹具均未编译/未执行，正式App/CI/主分支不变。
+
+
 ## 更新 · 2026-12-31 01:00（UTC+8）
 
 公开交接 [FB2](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581) 隔离合成预览41项、[Markdown](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977) 合成端点和位置40项实际成功；非原生/正式Files、原版渲染、catalog或batch原子性。 [ODT](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682) 已补公开交接34项。 [隔离收据新作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094) 01:00:24公开元数据成功，详细交接待核，完整尾部HOLD、非正式持久性，不恢复归档二阶段。 [原标准云](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608) 获机前取消；[标准后续只读分配观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794626692) 和 [Bitrise只读观察](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791863417) 实际获机及公开交接均APPLICATIONS GROUP_WRITE_HOLD，未执行Xcode/SDK/App，不称正式准入/原生验收；无新Duo折展、冷重开、连续原片证据。不新增或安排测试、收费、账号或权限变更。
