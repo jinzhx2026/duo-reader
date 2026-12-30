@@ -1,0 +1,52 @@
+// Dormant review interface; not a Swift target source. No backend or root implementation.
+// The review flag must not build while same-key whole-record writers remain.
+#if DUO_REVIEW_FIXED_NOTE_ADAPTER
+#error("HOLD: require actual common root writer fence, renderer registration and Apple compile review")
+import Foundation
+
+struct FixedInkEvent {
+    let id: UUID              // real tap correlation, not authority
+    let page: Int             // original fixed leaf
+    let blockIndex: Int       // actual ForEach printed body position
+    let compact: Bool         // actual rendered block partition, not guessed from text
+    let block: String
+}
+enum FixedNoteIntent { case save(text:String,important:Bool), delete }
+enum FixedNoteReply: Equatable {
+    case acknowledged,unchanged,rejected,hold,uncertain,unavailable,freshGestureRequired
+    var userStatus:String {
+        switch self {
+        case .acknowledged,.unchanged: return ""
+        case .rejected: return "位置或笔记已变化，请重新打开。"
+        case .hold: return "当前记录暂不可写，文字仍保留。"
+        case .uncertain: return "尚未确认保存结果，文字仍保留。"
+        case .unavailable: return "当前原文批注暂不可用。"
+        case .freshGestureRequired: return "请先确认当前阅读页，再点按原文。"
+        }
+    }
+}
+// Concrete ticket identity created and tracked only by the real root adapter;
+// protocol conformance or guessed UUID alone is not admission.
+protocol FixedOpaqueEditorTicket: AnyObject {}
+struct FixedNoteEditorProjection {
+    let ticket: any FixedOpaqueEditorTicket
+    let eventID: UUID
+    let page: Int
+    let quote: String
+    let initial: ReadingAnnotation?
+}
+enum FixedNoteOpenReply {
+    case opened(FixedNoteEditorProjection)
+    case rejected,hold,uncertain
+}
+@MainActor protocol FixedNoteRootPort: AnyObject {
+    // Port bound by root to exact active owner/session/renderer generation,
+    // current page and compact partition. Revoke on lifecycle/mode changes.
+    // Issue only actual fixed printed-block reservation, not Library or flow.
+    func open(event:FixedInkEvent,key:String)->FixedNoteOpenReply
+    // Exact matching root ticket; ACK/unchanged only after validated current
+    // typed operation and real backend readback. No caller raw record.
+    func commit(ticket:any FixedOpaqueEditorTicket,intent:FixedNoteIntent)->FixedNoteReply
+    func cancel(ticket:any FixedOpaqueEditorTicket)
+}
+#endif

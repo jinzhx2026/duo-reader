@@ -1,0 +1,185 @@
+{
+  "baseCommit": "22aa22c5fdf9421564f647048aaba9529623d7b5",
+  "sourcePins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "ci/e02-fixed-reader-note-reservation-draft/recipe.json": "d5004cb388a7390e64de83dceafba2933017e453",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift": "1af272242ad9d0acc516f349b526f13ca4f77de7",
+    "ci/e02-root-fixed-reader-note-dispatch-draft/recipe.json": "217ec1c95a664f170f909c98a544e7a51d4380e8",
+    "ci/e02-bundled-root-gate-all-routes-draft/recipe.json": "5635050cf6432627c9b7b3e3882f7bdeef140906",
+    "ci/e02-bundled-root-gate-actor-repair-draft/recipe.json": "eecaef5c587fb46a22a79cf6bb9c60c8280de5a2",
+    "ci/e02-bundled-root-gate-continuous-note-draft/recipe.json": "eb3460193cb578e5959b982d789674ceb10d0dfd",
+    "ci/e02-bundled-file-process-receipt-draft/ROOT_ADAPTER_BOUNDARY.review.md": "4aef598fd4d7458ead6d055b5c052446b5cf8db6",
+    "ci/e02-continuous-note-formal-adapter-hold-draft/recipe.json": "e9b0c2aa81467c282f89a5e6274ec31ca9b5740e"
+  },
+  "scope": "HOLD_COMPILE_EXCLUDED_INCOMPLETE_FIXED_READER_ADAPTER_REVIEW_ONLY",
+  "actualReservation": {
+    "run": 52713798555,
+    "sha": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "actualDispatcher": {
+    "run": 52714861057,
+    "sha": "e9f6d47e1942b3ea60deff8c405e9f70f645e783"
+  },
+  "interface": {
+    "path": "FixedNoteRootPort.swift.review",
+    "sha": "df34e232621e60e5daf4d1aa92178096451fb9b8",
+    "activation": "DUO_REVIEW_FIXED_NOTE_ADAPTER deliberately #error HOLD until common writer fences/root+Apple compile"
+  },
+  "files": [
+    {
+      "path": "DuoReader/SpreadReader.swift",
+      "input_sha": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+      "output_sha": "118581fa84fcd60eef47f0d8f85e29adb4d2a382",
+      "edits": [
+        {
+          "before": "    var onQuote: ((Int, String) -> Void)? = nil\n",
+          "after": "    var onQuote: ((FixedInkEvent) -> Void)? = nil // REVIEW: rendered fixed block only\n"
+        },
+        {
+          "before": "                            onQuote?(i, block)\n",
+          "after": "                            // Event correlation, not a root/renderer grant.\n                            onQuote?(FixedInkEvent(id:UUID(),page:i,blockIndex:number,compact:compact,block:block))\n"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/ReaderScreen.swift",
+      "input_sha": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "output_sha": "1c6269dcd709f9b2a819f4b8a14b69a7ddaf0ffa",
+      "edits": [
+        {
+          "before": "    @State private var tappedQuote: String?\n",
+          "after": "    @State private var tappedQuote: String?\n    // REVIEW only: actual common root supplies a renderer-bound port.\n    private let fixedNotePort: FixedNoteRootPort?\n    @State private var fixedNoteEditor: FixedNoteEditorProjection?\n    @State private var fixedNoteStatus: FixedNoteReply?\n"
+        },
+        {
+          "before": "         viewport: BookViewport, insets: EdgeInsets, onClose: @escaping () -> Void) {\n",
+          "after": "         viewport: BookViewport, insets: EdgeInsets, fixedNotePort: FixedNoteRootPort? = nil,\n         onClose: @escaping () -> Void) {\n        self.fixedNotePort = fixedNotePort\n"
+        },
+        {
+          "before": "                         bindingLayout: compare ? layout : nil, onQuote: editQuote)\n",
+          "after": "                         bindingLayout: compare ? layout : nil, onQuote: offerFixedNote)\n"
+        },
+        {
+          "before": "                             studyTerms: mode == .atlas ? graph.topics.map(\\.name) : [], onQuote: editQuote)\n",
+          "after": "                             studyTerms: mode == .atlas ? graph.topics.map(\\.name) : [], onQuote: offerFixedNote)\n"
+        },
+        {
+          "before": "    private func editQuote(_ index: Int, _ quote: String) {\n",
+          "after": "    // A printed block gesture never assigns record.page, tappedQuote, or writingPage.\n    private func offerFixedNote(_ event:FixedInkEvent) {\n        guard record.continuous != true, !inserting, exitTicket == nil, writingPage == nil,\n              fixedNoteEditor == nil, let root = fixedNotePort else { fixedNoteStatus = .unavailable;return }\n        // Clicking another original leaf must first obtain independent page ACK\n        // and a fresh actual gesture; no hidden page-only assignment.\n        guard record.page == event.page else { fixedNoteStatus = .freshGestureRequired;return }\n        switch root.open(event:event,key:book.storageKey) {\n        case .opened(let editor):\n            guard editor.eventID == event.id, editor.page == event.page,\n                  record.page == editor.page, record.continuous != true\n            else { root.cancel(ticket:editor.ticket);fixedNoteStatus = .unavailable;return }\n            fixedNoteEditor=editor;fixedNoteStatus=nil\n        case .rejected: fixedNoteStatus = .rejected\n        case .hold: fixedNoteStatus = .hold\n        case .uncertain: fixedNoteStatus = .uncertain\n        }\n    }\n    private func finishFixedNote(_ editor:FixedNoteEditorProjection) {\n        guard fixedNoteEditor?.ticket === editor.ticket else { return }\n        fixedNotePort?.cancel(ticket:editor.ticket)\n        fixedNoteEditor=nil\n    }\n    private func submitFixedNote(_ editor:FixedNoteEditorProjection,_ intent:FixedNoteIntent) -> FixedNoteReply {\n        guard fixedNoteEditor?.ticket === editor.ticket,let root=fixedNotePort else { return .rejected }\n        return root.commit(ticket:editor.ticket,intent:intent)\n    }\n\n    // Unbound continuous source callback stays separate; never a fixed-tap fallback.\n    private func editQuote(_ index: Int, _ quote: String) {\n"
+        },
+        {
+          "before": "        .allowsHitTesting(writingPage == nil)\n        .accessibilityHidden(writingPage != nil)\n",
+          "after": "        .allowsHitTesting(writingPage == nil && fixedNoteEditor == nil)\n        .accessibilityHidden(writingPage != nil || fixedNoteEditor != nil)\n"
+        },
+        {
+          "before": "            if let anchor = writingPage {\n                let layout = viewport.layout\n",
+          "after": "            if let approved = fixedNoteEditor {\n                let layout = viewport.layout\n                let size = layout.leafSize(second: !readingOnRight)\n                let edge: Edge = layout.stacked ? .bottom : (readingOnRight ? .leading : .trailing)\n                ReadingNote(title:book.title,page:approved.page,rootFixedPassage:approved.quote,\n                            initial:approved.initial,onClose:{finishFixedNote(approved)},\n                            onFixedCommit:{intent in submitFixedNote(approved,intent)})\n                    .id(approved.eventID)\n                    .frame(width: layout.spread && !layout.stacked ? size.width : nil,\n                           height: layout.spread && layout.stacked ? size.height : nil)\n                    .transition(reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity))\n            } else if let anchor = writingPage {\n                let layout = viewport.layout\n"
+        },
+        {
+          "before": "        .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: writingPage)\n",
+          "after": "        .overlay(alignment:.bottom) {\n            if let status=fixedNoteStatus, fixedNoteEditor == nil, !status.userStatus.isEmpty {\n                Text(status.userStatus).font(.caption).padding(10)\n                    .background(.regularMaterial).allowsHitTesting(false)\n            }\n        }\n        .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: fixedNoteEditor?.eventID)\n        .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: writingPage)\n"
+        },
+        {
+          "before": "        guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }\n",
+          "after": "        guard record.continuous == true, book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }\n"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/ReadingNote.swift",
+      "input_sha": "fda1448452e203b3c16af12a23a6a03a5f157586",
+      "output_sha": "4baa52969dc8c1a3123649876bd42c8e388dfec6",
+      "edits": [
+        {
+          "before": "    let onSave: (String, Bool, String) -> Void\n",
+          "after": "    private enum SaveRoute {\n        case legacy((String,Bool,String)->Void)\n        case acknowledged((FixedNoteIntent)->FixedNoteReply)\n    }\n    private let saveRoute: SaveRoute\n    @State private var commitReply: FixedNoteReply?\n"
+        },
+        {
+          "before": "        self.onSave = onSave\n",
+          "after": "        self.saveRoute = .legacy(onSave)\n"
+        },
+        {
+          "before": "    var body: some View {\n",
+          "after": "    // Explicit mode: immutable retained quote, no menu and no legacy callback.\n    init(title:String,page:Int,rootFixedPassage:String,initial:ReadingAnnotation?,\n         onClose:@escaping ()->Void,onFixedCommit:@escaping (FixedNoteIntent)->FixedNoteReply) {\n        self.title=title;unit=\"页\";number=page+1\n        _passage=State(initialValue:rootFixedPassage);lines=[]\n        saveRoute = .acknowledged(onFixedCommit);self.onClose=onClose\n        existing=initial != nil\n        _text=State(initialValue:initial?.text ?? \"\");_starred=State(initialValue:initial?.important ?? false)\n    }\n    private func commit(_ intent:FixedNoteIntent) {\n        switch saveRoute {\n        case .legacy(let callback):\n            switch intent {\n            case .save(let value,let priority): callback(value,priority,passage)\n            case .delete: callback(\"\",false,passage)\n            }\n            finish()\n        case .acknowledged(let callback):\n            let reply=callback(intent)\n            if reply == .acknowledged || reply == .unchanged { finish() }\n            else { commitReply=reply } // preserve draft and current quote on any failure/HOLD\n        }\n    }\n    var body: some View {\n"
+        },
+        {
+          "before": "                        onSave(text, starred, passage)\n                        finish()\n",
+          "after": "                        commit(.save(text:text,important:starred))\n"
+        },
+        {
+          "before": "                    onSave(\"\", false, passage)\n                    finish()\n",
+          "after": "                    commit(.delete)\n"
+        },
+        {
+          "before": "                    HStack {\n                        if existing {\n",
+          "after": "                    if let commitReply {\n                        Text(commitReply.userStatus).font(.caption).foregroundStyle(AtlasInk.silver)\n                            .accessibilityIdentifier(\"note-commit-status\")\n                    }\n                    HStack {\n                        if existing {\n"
+        },
+        {
+          "before": "                    .disabled(!starred && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)\n",
+          "after": "                    .disabled(commitReply != nil || (!starred && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))\n"
+        },
+        {
+          "before": "                            Button(\"删除笔记\", role: .destructive) { confirmRemoval = true }\n",
+          "after": "                            Button(\"删除笔记\", role: .destructive) { confirmRemoval = true }\n                                .disabled(commitReply != nil)\n"
+        }
+      ]
+    }
+  ],
+  "rootBinding": "MISSING; current synthetic root gate only, no product owner or real renderer grant. Existing whole-record writes not fenced.",
+  "quoteInventory": [
+    {
+      "path": "DuoReader/ContinuousReader.swift",
+      "sha": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+      "lines": [
+        {
+          "line": 19,
+          "text": "    var onQuote: ((Int, String) -> Void)? = nil"
+        },
+        {
+          "line": 217,
+          "text": "            onQuote?(original, text.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/ReaderScreen.swift",
+      "sha": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "lines": [
+        {
+          "line": 150,
+          "text": "                         bindingLayout: compare ? layout : nil, onQuote: editQuote)"
+        },
+        {
+          "line": 165,
+          "text": "                             studyTerms: mode == .atlas ? graph.topics.map(\\.name) : [], onQuote: editQuote)"
+        },
+        {
+          "line": 381,
+          "text": "                                 openDesk: { showAppearance = true }, listen: { openLamp(autoplay: true) }, onQuote: editQuote)"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/SpreadReader.swift",
+      "sha": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+      "lines": [
+        {
+          "line": 69,
+          "text": "    var onQuote: ((Int, String) -> Void)? = nil"
+        },
+        {
+          "line": 519,
+          "text": "                            onQuote?(i, block)"
+        }
+      ]
+    }
+  ],
+  "composition": "Independent stock overlay. Continuous note held review overlays SpreadReader/ReaderScreen/ReadingNote too: do NOT stack full pre/post; reconcile common typed editor and layout/root port before Apple compile.",
+  "tests": "Source forward/inverse exact only, no Apple compile/App/gesture."
+}
