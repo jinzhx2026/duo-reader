@@ -1,0 +1,16 @@
+{
+  "base_commit": "2ac6dc36c300371d165679a065a71932dc9494cd",
+  "fixture": {
+    "path": "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageStrictAdmissionFixtures.swift",
+    "input_sha": "f2f5a56987b9feeb44d697c2d476abfede79046e",
+    "output_sha": "613550cdcab4df4903b9d53a939551a8fef15531",
+    "edits": [
+      {
+        "before": "        print(\"E02_FIXED_PAGE_STRICT_ADMISSION_SOURCE_FIXTURE_OK\")",
+        "after": "        // Legacy excerpt preservation; fixed pages never mint a new extract here.\n        let withExtract = String(original.dropLast()) + #\", \"extracts\":[{\"index\":1,\"text\":\"旁文 e\\u0301\",\"terms\":[\"旁文\",\"e\\u0301\"],\"capturedRevision\":\"legacy\"}]}\"#\n        let originalExtract = try fixed(bytes(withExtract), count: 3, target: 0)\n        func assertExtract(_ record: ReadingRecord) {\n            guard let items = record.extracts, items.count == 1 else { preconditionFailure(\"exact excerpt count\") }\n            let item = items[0]\n            precondition(item.index == 1)\n            precondition(item.text.utf8.elementsEqual(\"旁文 e\\u{0301}\".utf8))\n            precondition(item.terms.map { Array($0.utf8) } == [Array(\"旁文\".utf8), Array(\"e\\u{0301}\".utf8)])\n            precondition(item.capturedRevision == \"legacy\" && item.dwellRevision == nil)\n        }\n        assertExtract(originalExtract)\n        var excerptEdited = originalExtract\n        precondition(excerptEdited.editReaderNotePersonalFields(0, text: \"新\", important: true))\n        let editedReload = try fixed(JSONEncoder().encode(excerptEdited), count: 3, target: 0)\n        assertExtract(editedReload)\n        var excerptDeleted = editedReload\n        precondition(excerptDeleted.deleteReaderNoteOnly(0))\n        let deletedReload = try fixed(JSONEncoder().encode(excerptDeleted), count: 3, target: 2)\n        assertExtract(deletedReload)\n        semanticReject(withExtract.replacingOccurrences(of: \"\\\"index\\\":1\", with: \"\\\"index\\\":3\"), .bounds)\n        print(\"E02_FIXED_PAGE_EXCERPT_PRESERVATION_SOURCE_FIXTURE_OK\")"
+      }
+    ]
+  },
+  "expected_marker": "E02_FIXED_PAGE_EXCERPT_PRESERVATION_SOURCE_FIXTURE_OK",
+  "scope": "Dormant Foundation-only extension; legacy existing excerpt only. No new fixed-page extraction, no UserDefaults or App activation. Keep baseline fixture unchanged."
+}
