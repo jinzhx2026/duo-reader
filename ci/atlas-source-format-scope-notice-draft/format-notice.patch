@@ -1,0 +1,22 @@
+diff --git a/DuoReader/AtlasBookDirectory.swift b/DuoReader/AtlasBookDirectory.swift
+--- a/DuoReader/AtlasBookDirectory.swift
++++ b/DuoReader/AtlasBookDirectory.swift
+@@ -57,5 +57,5 @@
+                 }
+             } footer: {
+-                Text("从本地导入的书中查找已翻阅、能核对采集版本的完整原段。查看出处不会改变阅读进度。")
++                Text("原段出处当前仅支持 TXT、EPUB。查看已翻阅且能核对采集版本的完整原段，不会改变阅读进度。")
+             }
+         }
+@@ -144,7 +144,11 @@
+         Group {
+             if !request.available {
+                 SourceUnavailable()
++            } else if volume.file == volume.id + ".pdf" || volume.file == volume.id + ".docx" {
++                ContentUnavailableView("此格式暂不支持原段出处", systemImage: "book.closed",
++                    description: Text("原段出处当前仅支持 TXT、EPUB。此提示不代表原件已核验或损坏。"))
++                    .accessibilityIdentifier("atlas-source-format-unsupported")
+             } else if !request.active || loaded != request {
+                 ProgressView("正在核对原件")
+             } else if let rows {
+                 if rows.isEmpty {
