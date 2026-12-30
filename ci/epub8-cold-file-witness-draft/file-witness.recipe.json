@@ -1,0 +1,76 @@
+{
+  "scope": "DORMANT_INDEPENDENT_LINUX_FILE_WITNESS_ONLY_NO_USERDEFAULTS_FALLBACK",
+  "base": "56df3eb195429f0660e226e63e191d5e6e1809e3",
+  "path": "ci/epub8-cold-stock-record-draft/EPUB8ColdSourceChecks.swift",
+  "input_sha": "e17cbefa52ad75bf012e80fbf509aec3db8ed174",
+  "output_sha": "b3b270e66c109dce24de185122f5ac2ce26f3558",
+  "prior_stock_actual": {
+    "run": 52729529941,
+    "job": 163195249188,
+    "source_reparser": "PASS_DISTINCT_PID",
+    "stock_defaults": "MISSING",
+    "reader_exit": 3
+  },
+  "existing_file_helper": {
+    "path": "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift",
+    "sha": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "prior_actual_runs": [
+      52713554718,
+      52729252161
+    ]
+  },
+  "edits": [
+    {
+      "before": "// Synthetic, app-free cold process evidence; stock save/load APIs unchanged.",
+      "after": "// Synthetic file-backed cold process evidence; unrelated to missing stock defaults."
+    },
+    {
+      "before": "    private static let suite = \"duo.epub8.synthetic.cold\"\n",
+      "after": "    // Independent file-witness route, not the stock preferences suite.\n"
+    },
+    {
+      "before": "    enum Failure: Error { case refused }",
+      "after": "    private struct Envelope: Codable {\n        let witness: Witness\n        let rawRecord: Data\n        let paragraph: Int\n    }\n    enum Failure: Error { case refused }\n    static func exactSource(_ captured:Data,_ donor:Data) -> Bool {\n        captured.count==5481 && donor.count==5481 && captured==donor\n    }\n    static func recordBytes(_ record: ReadingRecord) throws -> Data {\n        let encoder = JSONEncoder()\n        encoder.outputFormatting = [.sortedKeys]\n        return try encoder.encode(record)\n    }\n    static func initialRecord() -> ReadingRecord {\n        var record=ReadingRecord()\n        record.paragraphCount=count;record.page=target\n        if record.seen.isEmpty {\n            record.visit(ReadingWindow(count:count,spread:false,anchor:target))\n        }\n        return record\n    }"
+    },
+    {
+      "before": "        guard checkedRoot(root), let store=UserDefaults(suiteName:suite) else { throw Failure.refused }",
+      "after": "        guard checkedRoot(root) else { throw Failure.refused }\n        let fileStore=try IsolatedRecordFile(path:root.path)"
+    },
+    {
+      "before": "        let witnessFile=root.appendingPathComponent(\"witness.json\")\n        let identity=CollectionPassages.Source(digest:digest,file:named)\n        let indexKey=identity.key+\".paragraph\"",
+      "after": "        let identity=CollectionPassages.Source(digest:digest,file:named)"
+    },
+    {
+      "before": "            guard store.object(forKey:identity.key)==nil,store.object(forKey:indexKey)==nil else { throw Failure.refused }\n",
+      "after": "            // Exclusive file seed below refuses any existing receipt.\n"
+    },
+    {
+      "before": "            // Exact stock PersonalShelf.keep sequence, with isolated suite\n            // instead of standard and no SwiftUI/reading position claim.\n            var record=ReadingRecord()\n            record.paragraphCount=book.paragraphs.count;record.page=target\n            if record.seen.isEmpty {\n                record.visit(ReadingWindow(count:book.paragraphs.count,spread:false,anchor:target))\n            }\n            store.set(target,forKey:indexKey)\n            record.save(key:identity.key,store:store)\n            guard let data=store.data(forKey:identity.key),\n                  try JSONDecoder().decode(ReadingRecord.self,from:data)==record,\n                  exactInt(store.object(forKey:indexKey))==target,\n                  pendingStore.retainedObservation(ticket) else { throw Failure.refused }",
+      "after": "            // Actual stock record fields and Codable type, but a separate\n            // synthetic file route; no UserDefaults call or fallback.\n            let record=initialRecord()\n            let data=try recordBytes(record)\n            guard try JSONDecoder().decode(ReadingRecord.self,from:data)==record,\n                  pendingStore.retainedObservation(ticket) else { throw Failure.refused }"
+    },
+    {
+      "before": "            guard evidence(witness:witness,source:identity,row:book.paragraphs[target],rawRecord:record,\n                           rawParagraph:store.object(forKey:indexKey)) else { throw Failure.refused }\n            try JSONEncoder().encode(witness).write(to:witnessFile,options:.withoutOverwriting)\n            // Deliberately no forced synchronize, retry, or sleep.\n            print(\"D04 EPUB8 STOCK DEFAULTS WRITE SOURCE OK\")",
+      "after": "            guard evidence(witness:witness,source:identity,row:book.paragraphs[target],rawRecord:record,\n                           rawParagraph:NSNumber(value:target)) else { throw Failure.refused }\n            let seed=Data(\"EPUB8-SYNTHETIC-FILE-INITIAL\".utf8)\n            let seeded=try fileStore.seedFixture(seed)\n            guard seeded.raw==seed else { throw Failure.refused }\n            do { _=try fileStore.seedFixture(seed); throw Failure.refused }\n            catch IsolatedRecordFile.Fault.createFailed {}\n            guard try fileStore.readCurrent()==seeded else { throw Failure.refused }\n            let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]\n            let envelope=Envelope(witness:witness,rawRecord:data,paragraph:target)\n            let bytes=try encoder.encode(envelope)\n            let published=try fileStore.publish(expected:seeded,replacement:bytes)\n            guard published.raw==bytes,try fileStore.readCurrent()==published else { throw Failure.refused }\n            do { _=try fileStore.publish(expected:seeded,replacement:bytes); throw Failure.refused }\n            catch IsolatedRecordFile.Fault.changed {}\n            guard try fileStore.readCurrent()==published, pendingStore.retainedObservation(ticket)\n            else { throw Failure.refused }\n            print(\"D04 EPUB8 FILE WITNESS WRITE SOURCE OK\")"
+    },
+    {
+      "before": "            let witness=try JSONDecoder().decode(Witness.self,from:Data(contentsOf:witnessFile))\n            guard witness.writerPID != getpid() else { throw Failure.refused }",
+      "after": "            let image=try fileStore.readCurrent()\n            let envelope=try JSONDecoder().decode(Envelope.self,from:image.raw)\n            let witness=envelope.witness\n            guard witness.writerPID>0,witness.writerPID != getpid() else { throw Failure.refused }\n            let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]\n            guard try encoder.encode(envelope)==image.raw else { throw Failure.refused }"
+    },
+    {
+      "before": "            guard let data=store.data(forKey:identity.key),let value=store.object(forKey:indexKey) else {\n                print(\"D04 EPUB8 COLD STOCK DEFAULTS MISSING\")\n                fflush(stdout)\n                exit(3)\n            }\n            let record=try JSONDecoder().decode(ReadingRecord.self,from:data)\n            let loaded=ReadingRecord.load(key:identity.key,count:book.paragraphs.count,store:store)\n            let row=book.paragraphs[target]\n            guard loaded==record,evidence(witness:witness,source:identity,row:row,rawRecord:record,rawParagraph:value)\n            else { throw Failure.refused }",
+      "after": "            let record=try JSONDecoder().decode(ReadingRecord.self,from:envelope.rawRecord)\n            let expectedRecord=initialRecord()\n            let value=NSNumber(value:envelope.paragraph)\n            let row=book.paragraphs[target]\n            guard record==expectedRecord,try recordBytes(expectedRecord)==envelope.rawRecord,\n                  evidence(witness:witness,source:identity,row:row,rawRecord:record,rawParagraph:value)\n            else { throw Failure.refused }"
+    },
+    {
+      "before": "            let final=try StrictCopiedSourceRead.capture(staged,format:.epub,trustedRoot:pending)\n            precondition(negatives==10 && final==original)\n            print(\"D04 EPUB8 COLD STOCK DEFAULTS SOURCE OK negative_cases=10\")",
+      "after": "            // The actual locator must bind its own chapter and first offset.\n            guard let wrongChapter=PassageLocation(edition:identity.key,chapter:\"fixture-paragraph-8\",\n                                                   revision:identity.revision,text:row,\n                                                   selection:NSRange(location:0,length:expectedSentence.utf16.count)),\n                  let wrongOffset=PassageLocation(edition:identity.key,chapter:\"fixture-paragraph-7\",\n                                                  revision:identity.revision,text:row,\n                                                  selection:NSRange(location:expectedSentence.utf16.count,length:1))\n            else { throw Failure.refused }\n            wrong=witness;wrong.location=wrongChapter;deny(wrong,identity,row,record,value)\n            wrong=witness;wrong.location=wrongOffset;deny(wrong,identity,row,record,value)\n            // Synthetic altered copy stays in memory; never mutate source/stage.\n            var changed=original;changed[changed.startIndex] ^= 1\n            precondition(!exactSource(changed,original));negatives+=1\n            let final=try StrictCopiedSourceRead.capture(staged,format:.epub,trustedRoot:pending)\n            guard negatives==13,exactSource(final,original),try fileStore.readCurrent()==image\n            else { throw Failure.refused }\n            print(\"D04 EPUB8 COLD FILE WITNESS SOURCE OK negative_cases=13\")"
+    },
+    {
+      "before": "            guard captured==original else { throw Failure.refused }\n",
+      "after": "            guard exactSource(captured,original) else { throw Failure.refused }\n"
+    },
+    {
+      "before": "            guard captured==original && stillSource==original else { throw Failure.refused }\n",
+      "after": "            guard exactSource(captured,original) && exactSource(stillSource,original) else { throw Failure.refused }\n"
+    }
+  ]
+}
