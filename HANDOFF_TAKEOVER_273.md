@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 08:05（UTC+8）· 实际独立测试及原生接续
+
+- [独立 CI 52638333823](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52638333823/job/162893537654) attempt 1/job 162893537654，07:37 实际取得 Ubuntu 24.04，触发 CI `cf4fff73fc0e7b4747c025bac4b4eedf2afc1beb`，验证源码 `d6e885dfa7f154501ddc4c7901b51fdd0f3b4e00`。实际固定日志 07:37:33 核对三个公开输入并完成外屏 XCTest 结果合成反例 **20/20**；07:38:17 Swift 6.4.3 实际编译笔记快照比较并运行 **10/10**，作业成功。未编译 App、未启动 iOS。
+- 外屏专用 `ci/p0-page2-font-unfold-draft/outer_case.py` 检查唯一 `DuoReaderUITests/ShelfAtlasTests/testShelfPage2FontOuter()` 枚举、成功结果及正确 bundle/suite，拒绝冲突、重复和畸形；原开书校验器未改。需在实际 Xcode 27.3 结果格式上核对，并以首轮不重试配置及原始结果证明实际执行；不把合成计数或脚本通过当作真实 XCTest、设备或录像。下一台适合云 Mac 仍优先闭合外屏真实第2页 20→22pt、同句和唯一 `p0-font-cover` 原片。
+- [保留草稿候选 615550f6](https://github.com/jinzhx2026/duo-reader/commit/615550f6d80fd634cdd553ea8a04d8c907481b9e) 的定向保存结果区分拒绝、未变、已调用写入器。拒绝时拟保留编辑器内草稿；普通旧路径保持。在 Linux 实编译的只是独立精确快照比较（UTF-8、可选元数据、顺序、版本及星标），不是 SwiftUI 编辑器、保存动作或持久提交；后续真实编辑、删除反例及并发/冷启必须另验。尚未启用正式 App。
+- 08:00 独立简报已与真实作业核对：无额外正式原生通过，也无新录屏。08:05 两批准分支无待分配/运行工作；官方公开 Xcode 镜像仍 `20261216.0451.1`。Offstage 技术询问已接收，等待供应商证实不同受保护路径，不重复申请同样已知阻塞配置。Bitrise 完成添加项目会自动启动首构建；先核实免费资格、不可变安全配置，再考虑启用。Codemagic 仅剩七免费分钟，未验证精确配置与短时上限前不消耗。
+- 格式继续：Markdown 原件检查须维持旧四格式默认行为，实际 Darwin/CryptoKit 边界要在合格 Apple 主机运行原件测试；不以 Linux 模拟接口证明文件系统验收。正式代码版本仍为 `1cede001a6f0767e31b81f4980e47b206ff31c60`，只开发和验证分支。
+
 ## 2026-12-30 07:05（UTC+8）· 独立复核与下一轮首项原生任务
 
 - [独立 CI 52626236186](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52626236186/job/162852949943) attempt 1/job 162852949943，06:20:49 固定 Swift 6.4.3 Linux x86_64 编译运行 D10 归档大小夹具 12/12，CI c8aca168，源码 2e46341b。仅验证显式 Markdown 入口候选的大小界限及原四格式行为，没运行 Files、App 或 Duo。
