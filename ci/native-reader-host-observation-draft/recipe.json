@@ -1,0 +1,50 @@
+{
+  "scope": "DORMANT_BUNDLED_ZERO_TOOL_HOST_PUBLIC_OBSERVER_ONLY",
+  "base": "b458c086f957bbaaacc09fe7360f780ed03349ca",
+  "pins": {
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "ci/native-reader-zero-tool-host-draft/recipe.json": "0d12ef9f78b1f454d01f318bb7fdeeb6629f2f61",
+    "ci/native-reader-one-button-draft/ONE_BUTTON_ADMISSION.review.md": "ac0ae59ee18841f6bc4cdfc5a0308d216bfff15a",
+    "ci/native-controls-scene-witness-draft/NativeControlsSceneWitness.swift": "acc24cb8f7ee63abaa3dba8912932deefe8976ef"
+  },
+  "prior": "ci/native-reader-zero-tool-host-draft/recipe.json",
+  "files": [
+    {
+      "path": "DuoReader/ShelfView.swift",
+      "input_sha": "766f13465fb1ea42612f7733149d0faea37601f9",
+      "output_sha": "8f1bc5149f86300abda47d98582c111ef809e8a5",
+      "edits": [
+        {
+          "before": "                root.toolbar(.hidden, for: .navigationBar, .bottomBar)",
+          "after": "                #if targetEnvironment(simulator) && NATIVE_READER_HOST_WITNESS\n                root.toolbar(.hidden, for: .navigationBar, .bottomBar)\n                    .environment(\\.nativeReaderHostWitnessEnabled,\n                                 ProcessInfo.processInfo.arguments.contains(\"-nativeReaderHostWitness\"))\n                #else\n                root.toolbar(.hidden, for: .navigationBar, .bottomBar)\n                #endif"
+        }
+      ]
+    },
+    {
+      "path": "DuoReader/HingeBookWindow.swift",
+      "input_sha": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+      "output_sha": "b1622427b770ca4db695a3c297e7165bbebc7f2a",
+      "edits": [
+        {
+          "before": "    @Environment(\\.bookHingeReceived) private var received\n    #if targetEnvironment(simulator)",
+          "after": "    @Environment(\\.bookHingeReceived) private var received\n    #if targetEnvironment(simulator) && NATIVE_READER_HOST_WITNESS\n    @Environment(\\.nativeReaderHostWitnessEnabled) private var nativeHostWitness\n    #endif\n    #if targetEnvironment(simulator)"
+        },
+        {
+          "before": "            .ignoresSafeArea(.container)\n        }\n    }\n\n    private func viewport(in proxy: GeometryProxy) -> BookViewport {",
+          "after": "            .ignoresSafeArea(.container)\n            #if targetEnvironment(simulator) && NATIVE_READER_HOST_WITNESS\n            .background(alignment: .topLeading) {\n                if nativeHostWitness {\n                    NativeReaderHostWitness(contentInsets: window.safeAreaInsets)\n                        .frame(width: 1, height: 1)\n                        .allowsHitTesting(false)\n                }\n            }\n            #endif\n        }\n    }\n\n    private func viewport(in proxy: GeometryProxy) -> BookViewport {"
+        }
+      ]
+    }
+  ],
+  "helper": {
+    "path": "ci/native-reader-host-observation-draft/NativeReaderHostWitness.swift",
+    "sha": "a2800ab18fdbcc9cafd9aa71f105cbdd2ee53594",
+    "candidateDestination": "DuoReader/NativeReaderHostWitness.swift",
+    "compileFlag": "NATIVE_READER_HOST_WITNESS",
+    "runtimeFlag": "-nativeReaderHostWitness",
+    "fixedAX": "native-reader-host-witness"
+  },
+  "evidence": "Exact V8 zero host 2 inverse and observer 1+2 inverse; source-only, no compiler/UIKit/native evidence."
+}
