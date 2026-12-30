@@ -1,0 +1,34 @@
+{
+  "baseCommit": "afc4e239efa220eece29414164e7e12eb9009faa",
+  "sourcePins": {
+    "ci/e02-original-bookmark-jump-dispatch-draft/recipe.json": "6f6fa0193aec37dec48355770428724e25d14dac",
+    "ci/e02-original-bookmark-jump-dispatch-draft/BundledOriginalBookmarkJumpDispatcherFixture.swift": "867b633f738ce2cb7ce713d5b5e917e566dd8741"
+  },
+  "dispatcherUnchanged": "0ec40f378c76ae7d2bed50c23383f3dc1ac4b327",
+  "observed": {
+    "run": 52717820624,
+    "job": 163155784400,
+    "stages": [
+      "PIN PASS",
+      "VERSION PASS",
+      "COMPILE PASS",
+      "FIXTURE FAIL"
+    ],
+    "exit": 132,
+    "fixtureLine": 28,
+    "scope": "Prior target page/direct mark assertion reached; not a full acceptance. Exact JSON Data string may escape slash; observed failure isolated to bare-base64 lexical oracle, escape detail is hypothesis until next run."
+  },
+  "edit": {
+    "path": "ci/e02-original-bookmark-jump-dispatch-draft/BundledOriginalBookmarkJumpDispatcherFixture.swift",
+    "input_sha": "867b633f738ce2cb7ce713d5b5e917e566dd8741",
+    "output_sha": "649612a02fa4c8b9b5b00dcb94f377d0d603d5ad",
+    "edits": [
+      {
+        "before": "        let newToken = result.flowPosition!.base64EncodedString()\n        precondition(second == first.replacingOccurrences(of:\"\\\"page\\\":0\",with:\"\\\"page\\\":2\")\n                                    .replacingOccurrences(of:oldToken,with:newToken))\n",
+        "after": "        // Independently reconstruct the direct original target. The inner\n        // JSON object's member order is not a contractual output of JSONEncoder.\n        let direct = body.mark(at:targetOffset,edition:key)!\n        let canonicalEncoder = JSONEncoder()\n        canonicalEncoder.outputFormatting = [.sortedKeys]\n        let directData = try canonicalEncoder.encode(direct)\n        let resultData = result.flowPosition!\n        let outerToken = try JSONEncoder().encode(resultData)\n        let directDecoded = try JSONDecoder().decode(PassageLocation.self,from:directData)\n        let roundTripped = try JSONDecoder().decode(Data.self,from:outerToken)\n        let admittedCanonicalData = try canonicalEncoder.encode(mark)\n        precondition(directDecoded.sameStoredPin(mark) && admittedCanonicalData == directData &&\n                     roundTripped == resultData)\n        // Expect the exact JSON Data value, not a bare base64 substring:\n        // the string representation may escape \"/\" in the base64 token.\n        let oldField = \"\\\"flowPosition\\\":\\\"\" + oldToken + \"\\\"\"\n        let newField = \"\\\"flowPosition\\\":\" + String(decoding:outerToken,as:UTF8.self)\n        precondition(first.components(separatedBy:oldField).count == 2)\n        precondition(first.components(separatedBy:\"\\\"page\\\":0\").count == 2)\n        precondition(second == first.replacingOccurrences(of:\"\\\"page\\\":0\",with:\"\\\"page\\\":2\")\n                                    .replacingOccurrences(of:oldField,with:newField))\n"
+      }
+    ]
+  },
+  "expectedMarker": "E02_ORIGINAL_BOOKMARK_JUMP_DISPATCH_PROPOSAL_ONLY_OK",
+  "scope": "Fixture-only exact two changed slots raw equality; independent direct canonical mark exact fields and sorted encoded identity, exact outer JSON Data encode/decode. Existing dispatcher/source/all other assertions unchanged. No App/owner/native; no execution yet."
+}
