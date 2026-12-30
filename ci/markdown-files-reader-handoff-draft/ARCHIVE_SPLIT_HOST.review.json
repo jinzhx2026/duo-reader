@@ -1,0 +1,21 @@
+{
+  "scope": "DORMANT_APPLE_HOST_REVIEW_ONLY",
+  "base": {
+    "reconstructedHelperPatchBlobs": [
+      "e6e7135ec7d341045b5a4d5177ac0712e919e08c",
+      "bf116b5a150c6d99889123c0bd664b0b8575aff5",
+      "0c6e90e0442eb59aec55fd827e5273aebfd44c3a"
+    ],
+    "reconstructedHelperSHA256": "f075c02438678f92e8083c7354aace28452095b7a2ec723622a81a50548e4777",
+    "fixtureBlob": "6d666d038ed11e552c53fecf75e9bcd8e1ee5d7c"
+  },
+  "helperChange": [
+    "    private static func verifyURL(_ url: URL, id: String, file: String) throws -> Proof {\n        let maxSize = try canonicalSize(id: id, file: file)\n",
+    "    private static func verifyURL(_ url: URL, id: String, file: String) throws -> Proof {\n        return try verifyCheckedURL(url, id: id, file: file,\n                                    maxSize: canonicalSize(id: id, file: file))\n    }\n\n    private static func verifyCheckedURL(_ url: URL, id: String, file: String, maxSize: Int64) throws -> Proof {\n"
+  ],
+  "fixtureChange": [
+    "print(\"ARCHIVE_HOST_MATRIX_OK\")\n",
+    "let markdownName = id + \".md\"\nlet markdown = root.appendingPathComponent(markdownName)\ntry payload.write(to: markdown)\ndo {\n    _ = try ArchiveFileCheck.verify(root: root, id: id, file: markdownName)\n    fatalError(\"accepted default md\")\n} catch ArchiveFileCheck.Failure.invalidIdentity {}\ndo {\n    _ = try ArchiveFileCheck.verifyIncoming(markdown, id: id, file: markdownName)\n    fatalError(\"accepted incoming default md\")\n} catch ArchiveFileCheck.Failure.invalidIdentity {}\nlet unchangedMD = try Data(contentsOf: markdown)\nrequire(unchangedMD == payload, \"default MD changed bytes\")\ntry fm.removeItem(at: markdown)\nprint(\"ARCHIVE_MD_DEFAULT_DENY_OK\")\nprint(\"ARCHIVE_HOST_MATRIX_OK\")\n"
+  ],
+  "test": "On an independently admitted Apple host only, build exact base and split separately with verified compiler/SDK; run each against fresh owned synthetic nonexistent originals directory. Require ARCHIVE_MD_DEFAULT_DENY_OK and ARCHIVE_HOST_MATRIX_OK along with existing four-format cases. No product/native/real user file access. No .md admission or new stage; exact inverse verified in V8 only."
+}
