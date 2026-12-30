@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 02:48（UTC+8）· 标准新 Mac 实际获机，正式保护仍 HOLD
+
+[52816596372/job163491476035](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52816596372/job/163491476035) 实际 metadata-only SUCCESS，CI `ed9643539506b189901db43e8f4a790c5f78b425`，runner1000001979，官方 image xcode-27-arm64 20261216.0451.1。实际 Setup 18:47:58.764795–.764890Z 为 macOS 27.0.1/26A434（宿主，不是 Xcode/runtime 版本），18:47:59.0434280Z ALLOCATED arm64/os_major27、.056386 ROOT metadata observed、.061811 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/Duo/App；不是正式准入或产品失败。已安排同 image 下一次有界单次检查 04:49（UTC+8），新 image/实际保护证据另行评估；无收费或保护门槛变更。近期实际冷进程能力门槛与 Dock 优先级见 [02:09 接续方案](https://github.com/jinzhx2026/duo-reader/blob/8983f37c990e8ca79b90261d740b179b01ba7bbf/docs/testing/DUO_273_RESUME_PLAN.md)。
+
 ## 2026-12-31 01:10（UTC+8）· 依据格式支持矩阵和真实 UI 源审查，优先 P0 原生冷重开
 
 - **格式支持矩阵**：`ad830008` 新增 [DUO_FORMAT_SUPPORT_MATRIX.md](https://github.com/jinzhx2026/duo-reader/blob/ad830008c88718a4edeb3473c91ec6a38c65a44a/docs/testing/DUO_FORMAT_SUPPORT_MATRIX.md)。正式 Files 当前仅 TXT、EPUB、PDF、DOCX；历史普通 iPhone 实际范围、未闭环的 EPUB 第8段首句、DOCX 长文同段不同句、PDF 双书与原版分别保留。新增格式独立真实 Linux：RTF 29 [52788967161](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161)、ODT 34 [52791660682](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682)、FB2 41 [52794013581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581)、Markdown 40 [52796908977](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977)、HTML/HTM 41 [52798464149](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149)。均仅隔离合成 parser/表示/身份/位置等各自明示范围，不是接入正式 Files、catalog 或原版渲染。原版、源文（非原版排版）、自适应、HOLD 四概念严格分开；勿再以增加格式数代替用户急需的实际阅读验证。
