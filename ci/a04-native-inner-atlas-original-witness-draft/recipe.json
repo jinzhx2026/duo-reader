@@ -1,0 +1,95 @@
+{
+  "scope": "Dormant native inner atlas original double-page source witness and same LCD action receipt",
+  "source_commit": "6712caa61681440860985f39aa015f27183b066b",
+  "pins": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/LeafReveal.swift": "a109118000a3eeb6f1e4ea3634d9df114e319f8c",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71"
+  },
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfInnerAtlasPage2",
+  "native": {
+    "xcode": "27.3/27C47",
+    "runtime": "27.3",
+    "device": "iPhone19,4",
+    "flags": [
+      "SHELF76",
+      "HAS_XCUI_HINGE"
+    ],
+    "posture": "actual .pi",
+    "logical_viewport": [
+      951,
+      669
+    ],
+    "lcd": "LCD-1",
+    "physical_lcd": [
+      2007,
+      2853
+    ],
+    "clip": "12-atlas-inner",
+    "stages": [
+      "before",
+      "shown",
+      "restored"
+    ]
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "14858273f724bf3e066b6d7f3a6cfff637069f17",
+      "edits": [
+        {
+          "before": "                func atlasMatches() -> Bool {\n                    guard app.state == .runningForeground, abs(hinge.angle - .pi) < 0.05,",
+          "after": "                // Actual stock LibraryTexts page 1/2 heading and both\n                // original body paragraphs, not an anchor-number proxy.\n                let headings = [\"迟到的信\", \"回信地址\"]\n                let bodies = [\n                    [\"雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。\",\n                     \"信封上是她自己的字。收信的地址却是一座早已停用的灯塔。\"],\n                    [\"雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。\",\n                     \"他把信封迎着灯看了看。那枚邮戳里有一只展翅的小鸟，是从前跟船的邮局用的。\"]\n                ]\n                func titleQuery(_ index: Int) -> XCUIElementQuery {\n                    app.staticTexts.matching(NSPredicate(format: \"label == %@\", headings[index]))\n                }\n                func exactPage(_ index: Int, _ pane: CGRect) -> Bool {\n                    let title = titleQuery(index)\n                    let inkRows = app.staticTexts.matching(NSPredicate(format: \"identifier BEGINSWITH %@\", \"ink-\\(index)-\"))\n                    guard title.count == 1, title.firstMatch.exists,\n                          !title.firstMatch.frame.isEmpty, pane.contains(title.firstMatch.frame),\n                          inkRows.count == bodies[index].count else { return false }\n                    for (n, text) in bodies[index].enumerated() {\n                        let body = app.staticTexts.matching(identifier: \"ink-\\(index)-\\(n)\")\n                        guard body.count == 1, body.firstMatch.exists, body.firstMatch.label == text,\n                              !body.firstMatch.frame.isEmpty, pane.contains(body.firstMatch.frame)\n                        else { return false }\n                    }\n                    return true\n                }\n                func exactSpread() -> Bool {\n                    matches(true) && exactPage(0, leftPane) && exactPage(1, rightPane) &&\n                    app.staticTexts.matching(identifier: \"page-1\").count == 1 &&\n                    app.staticTexts.matching(identifier: \"page-2\").count == 1\n                }\n                func stableWitness(_ phase: String, _ valid: () -> Bool) throws -> Bool {\n                    func mark(_ edge: String) throws {\n                        let path = folder.appendingPathComponent(\"12-atlas-inner.\\(phase).\\(edge)\")\n                        guard !FileManager.default.fileExists(atPath: path.path) else {\n                            throw NSError(domain: \"AtlasInnerWitness\", code: 1)\n                        }\n                        let now = Date().timeIntervalSince1970\n                        try Data(String(now).utf8).write(to: path, options: .atomic)\n                        print(\"ATLAS ORIGINAL WITNESS\", phase, edge, now, hinge.angle)\n                    }\n                    guard valid() else { return false }\n                    try mark(\"start\")\n                    RunLoop.current.run(until: Date().addingTimeInterval(1.2))\n                    guard valid() else { return false }\n                    try mark(\"end\")\n                    return true\n                }\n\n                func atlasMatches() -> Bool {\n                    guard app.state == .runningForeground, abs(hinge.angle - .pi) < 0.05,"
+        },
+        {
+          "before": "                          !first.exists, !leftInk.exists, leftBody.count == 0, second.exists,\n                          paragraphs.count == 1, paragraph.label == before else { return false }",
+          "after": "                          !first.exists, !leftInk.exists, leftBody.count == 0, titleQuery(0).count == 0,\n                          second.exists, app.staticTexts.matching(identifier: \"page-2\").count == 1,\n                          paragraphs.count == 1, paragraph.label == before,\n                          exactPage(1, rightPane) else { return false }"
+        },
+        {
+          "before": "                try signal(\"12-atlas-inner\", \"start\")\n                print(\"ATLAS before\", Date().timeIntervalSince1970, ink.frame)",
+          "after": "                try signal(\"12-atlas-inner\", \"start\")\n                guard try stableWitness(\"before\", exactSpread) else {\n                    try signal(\"12-atlas-inner\", \"end\")\n                    XCTFail(\"原始双页源文无法稳定核验\")\n                    return\n                }\n                print(\"ATLAS before\", Date().timeIntervalSince1970, ink.frame)"
+        },
+        {
+          "before": "                // Save closure evidence even if the open layout is reversed.\n                print(\"ATLAS close\", Date().timeIntervalSince1970)",
+          "after": "                let shownStable = count == 2 ? try stableWitness(\"shown\", atlasMatches) : false\n                // Save closure evidence even if the open layout is reversed.\n                print(\"ATLAS close\", Date().timeIntervalSince1970)"
+        },
+        {
+          "before": "                let restored = settled(true)\n                print(\"ATLAS after\", Date().timeIntervalSince1970, gone, restored, ink.exists ? ink.frame : .zero)\n                try signal(\"12-atlas-inner\", \"end\")\n                XCTAssertTrue(gone && restored && matches(true), \"关闭后未恢复双页和第 2 页原句\")\n                XCTAssertEqual(count, 2, \"打开时应左侧星图、无第 1 页正文，右侧第 2 页原句；检查 ATLAS shown 和原片\")",
+          "after": "                let restored = settled(true)\n                let restoredStable = gone && restored ? try stableWitness(\"restored\", exactSpread) : false\n                print(\"ATLAS after\", Date().timeIntervalSince1970, gone, restored, ink.exists ? ink.frame : .zero)\n                try signal(\"12-atlas-inner\", \"end\")\n                XCTAssertTrue(gone && restored && restoredStable && exactSpread(), \"关闭后未恢复两个原始页面和第 2 页锚点\")\n                XCTAssertTrue(shownStable, \"星图稳定状态缺失原文唯一性或左侧正文遮挡\")\n                XCTAssertEqual(count, 2, \"打开时应左侧星图、无第 1 页正文，右侧第 2 页原句；检查 ATLAS shown 和原片\")"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "2c42f1ab7c3c822a7a8d6e606832ad67796492ff",
+      "edits": [
+        {
+          "before": "def main(command):",
+          "after": "def collect_inner_atlas_witness(folder, since, udid, screen):\n    # Timestamp receipt of actual source-anchor checks; never optical proof.\n    import math\n    import stat\n    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n    startup = [c for c in clips if c[\"clip\"] == \"12-atlas-inner\" and c[\"phase\"] == \"mapping\"]\n    require(len(startup) == 1 and startup[0][\"udid\"] == udid and startup[0][\"inner\"] == screen\n            and startup[0][\"cover\"] != screen, \"Initial atlas display identity\")\n    cs = [c for c in clips if c[\"clip\"] == \"12-atlas-inner\" and c[\"epoch\"] >= since]\n    require(tuple(c[\"phase\"] for c in cs) == (\n        \"live-before\",\"request\",\"ready\",\"released\",\"result\",\"stop\",\"live-after\"),\n        \"Incomplete inner atlas native recording receipt\")\n    clock = [c[\"epoch\"] for c in cs]\n    require(all(a < b for a,b in zip(clock,clock[1:])) and cs[1][\"display\"] == screen and\n            cs[5][\"alive\"] and cs[5][\"exit\"] == 0 and cs[5][\"size\"] > 0,\n            \"Inner atlas recording interruption\")\n    for c in (cs[0],cs[-1]):\n        require(c[\"udid\"] == udid and c[\"inner\"] == screen and c[\"panel\"] == \"LCD-1\",\n                \"Different native atlas display in action\")\n    marks = {}\n    names = set()\n    last = clock[3]\n    for phase in (\"before\",\"shown\",\"restored\"):\n        interval = []\n        for edge in (\"start\",\"end\"):\n            name = f\"12-atlas-inner.{phase}.{edge}\"\n            names.add(name)\n            p = folder / name\n            meta = p.lstat()\n            require(stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= 128\n                    and meta.st_nlink == 1 and meta.st_mtime >= since, \"Invalid inner atlas marker\")\n            content = p.read_bytes()\n            after = p.lstat()\n            require(len(content) == meta.st_size and (meta.st_dev,meta.st_ino,meta.st_mtime_ns) ==\n                    (after.st_dev,after.st_ino,after.st_mtime_ns), \"Changed inner atlas marker\")\n            value = content.decode(\"ascii\")\n            require(re.fullmatch(r\"[0-9]+(?:\\.[0-9]+)?\", value) is not None, \"Invalid atlas timestamp\")\n            t = float(value)\n            require(math.isfinite(t), \"Nonfinite atlas timestamp\")\n            interval.append(t)\n        a,b = interval\n        require(last <= a < b <= clock[4] and b-a >= 1.1, \"Atlas phase outside recorder or shorter than stable bound\")\n        last = b\n        marks[phase] = interval\n    actual = {p.name for phase in (\"before\",\"shown\",\"restored\") for p in folder.glob(f\"12-atlas-inner.{phase}.*\")}\n    require(actual == names, \"Unexpected inner atlas marker member\")\n    (OUT / \"atlas-original-witness.json\").write_text(json.dumps(marks))\n    event(\"12-atlas-inner\", \"source-anchor-display-receipt\", phases=3,\n          scope=\"native-source-anchor-and-mapped-inner-display-only\")\n\n\ndef main(command):"
+        },
+        {
+          "before": "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"\n        (OUT / evidence).write_text(json.dumps(device, indent=2))",
+          "after": "    atlas_witness = names == (\"12-atlas-inner\",)\n    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)) or atlas_witness:\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"atlas-inner-device.json\" if atlas_witness else (\n            \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")\n        (OUT / evidence).write_text(json.dumps(device, indent=2))"
+        },
+        {
+          "before": "            clip(name, io, screen, test, start)\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")",
+          "after": "            if atlas_witness:\n                live = shell(*io, \"enumerate\")\n                require(display(live, \"LCD-1\") == screen, \"Atlas inner display changed before action\")\n                if re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\", live):\n                    require(display(live) != screen, \"Atlas inner/outer IDs collide\")\n                (OUT / \"atlas-displays-before.txt\").write_text(live)\n                event(name, \"live-before\", udid=udid, inner=screen, panel=\"LCD-1\")\n            clip(name, io, screen, test, start)\n            if atlas_witness:\n                live = shell(*io, \"enumerate\")\n                require(display(live, \"LCD-1\") == screen, \"Atlas inner display changed after action\")\n                if re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\", live):\n                    require(display(live) != screen, \"Atlas inner/outer IDs collide\")\n                (OUT / \"atlas-displays-after.txt\").write_text(live)\n                event(name, \"live-after\", udid=udid, inner=screen, panel=\"LCD-1\")\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")"
+        },
+        {
+          "before": "        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:",
+          "after": "        if atlas_witness and sys.exc_info()[0] is None:\n            collect_inner_atlas_witness(first.parent, since, udid, screen)\n        if names == (\"03-turn76\",):\n            if sys.exc_info()[0] is None:"
+        }
+      ]
+    }
+  ],
+  "status": "Exact static forward/inverse only; no source/app mutation, Swift/Python execution, actual native or optical claim"
+}
