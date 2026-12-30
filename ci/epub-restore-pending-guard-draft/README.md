@@ -1,0 +1,4 @@
+# EPUB 普通恢复未决状态（休眠）
+源基准 `0b3b8e8d0a55a131962a30cee12457238fe4f61b`。selected 61 unique 原替换精确正反 6084318f → 本候选五处 unique 正反 0ab4fc5b。根和专项独立计算的 Git blob 哈希一致；不是 Swift 编译。
+`ordinaryEPUBRestore` 是真正 pending owner 状态，`awaitingOrdinaryEPUBRestore` 仅几何依赖条件，瞬态 qualifying viewport 在实际 .onChange keep 之前可能 false。不允许 close 把未决 target 当作已提交：未决匹配 lease/ticket 只退役不写；开始 dwell、settings、double-tap note、lamp 需要 pending nil。真实 onChange keep(i) 成功后清 pending 的路径，以及明确用户互动取消与 readingAnchor 不改变。候选不增加布局、滚动、数据结构或其他功能，未与 paired preview/其他 selected patch 合并，不声称实际失败回归。
+需实际完整 selected SwiftUI/Apple ZIP build及真机接近验收。精确 `EPUBRootTests/testExportEPUBFirstReadable8WarmAndColdReopen` 第8段 index7，原句 `第08段潮汐回声：晨光照着石桥和木船，记录员沿着旧码头逐一核对标牌。`；同安装/新 PID、实际 warm/cold 前后不补滚。另独立测试未决转 transient geometry 后关闭，无位置/笔记/停留/听书写入；普通成功恢复之后这些入口仍可用，主动滚动正常。只录制真实操作原速原片，不以此源 guard 代替原生验收。

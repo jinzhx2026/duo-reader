@@ -1,0 +1,40 @@
+{
+  "base_commit": "0b3b8e8d0a55a131962a30cee12457238fe4f61b",
+  "scope": "DORMANT_EPUB_RESTORE_PENDING_GUARD_ONLY; no App activation or native proof",
+  "file": "DuoReader/PersonalShelf.swift",
+  "source_pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a06-typed-appearance-current-draft/recipe.json": "b2f3c89191f7ead07fa7d113d8ebf2bed13188b8",
+    "ci/epub-nonzero-typed-restore-draft/recipe.json": "ed0823428316a29acb95c3275c7a316b55a8978f"
+  },
+  "prior_edits": 61,
+  "input_sha": "6084318f260f8bd03c934cc2d9500080281b173f",
+  "output_sha": "0ab4fc5b5e3d515b99610ba548059095805d0ffc",
+  "edits": [
+    {
+      "before": "        if awaitingOrdinaryEPUBRestore {\n",
+      "after": "        if ordinaryEPUBRestore != nil {\n"
+    },
+    {
+      "before": "        guard let i = VisibleReading.candidate(readingAnchor, readerScene == .active,\n",
+      "after": "        guard ordinaryEPUBRestore == nil,\n              let i = VisibleReading.candidate(readingAnchor, readerScene == .active,\n"
+    },
+    {
+      "before": "              !noteHost.blocksReader, !showReadingSettings, settingsAnchor == nil,\n              let anchor = readingAnchor,",
+      "after": "              !noteHost.blocksReader, !showReadingSettings, settingsAnchor == nil,\n              ordinaryEPUBRestore == nil,\n              let anchor = readingAnchor,"
+    },
+    {
+      "before": "                                              !closing, !failed, lamp == nil, !showReadingSettings, settingsAnchor == nil,\n                                              paragraphs.indices.contains(i)",
+      "after": "                                              !closing, !failed, lamp == nil, !showReadingSettings, settingsAnchor == nil,\n                                              ordinaryEPUBRestore == nil, paragraphs.indices.contains(i)"
+    },
+    {
+      "before": "                                      lampOpening == nil, !noteHost.blocksReader,\n                                      !showReadingSettings, settingsAnchor == nil else",
+      "after": "                                      lampOpening == nil, !noteHost.blocksReader,\n                                      !showReadingSettings, settingsAnchor == nil, ordinaryEPUBRestore == nil else"
+    }
+  ],
+  "notes": "exact selected EPUB afterimage only, not combined paired preview; do not block ordinary keep onChange or readingAnchor; explicit interaction cancellation unchanged; full Apple compile and native UI required"
+}
