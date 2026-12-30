@@ -1,0 +1,195 @@
+{
+  "base_commit": "6f15b0dfb3ec61142b60bfc077af2ef97e0821a4",
+  "scope": "DORMANT_ORIGINAL_BOOKMARK_ROOT_GATE_ACTUAL_BACKEND_ONLY",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_SOURCE_ADMISSION_PINS.review.json": "14503497a9d43b97ff4b762279a16d12c8098286",
+    "ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md": "6338a81fa59ea348b2b4d61604ebf400c8c83e02",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_SOURCE_ADMISSION.review.json": "2a1441ca0b9b0ed64f16a54d83a1deabdf78d915",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift": "9595a04def11adefe8654abbeea4209af8767c34",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_RESERVATION.review.json": "89a79b91d4dd6e382fe138c46d94040dc23a24bc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewReservationFixtures.swift": "ffa782250305e93e47d75693534747762db62bcc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewInsertionFixtures.swift": "277ea6979d933a3d91b1535488fc23a8a2ae071c",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/e02-bundled-root-fixture-authority-draft/SOURCE_PINS.review.json": "7b1ae1fbec52090c7a05419db5dc895b89cbdc60",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthority.swift": "93ca24118d69691bdca86f910e73ade0df542c31",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthorityChecks.swift": "1a467151c892994a8618a1401db1aec1d35d4c89",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT.review.json": "6b2fd9cc269b491deb296b4252d67095405aab66",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessReceiptChecks.swift": "8a1d4f58f7f4b543d99ee9180c422e551a53adb8",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT_DIAGNOSTIC.review.json": "061c80e3158651481ed40402007d7bf74f67a1cd",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessDiagnosticChecks.swift": "0f87e2268744452e1ef84a78701adf83e3510633",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "ci/e02-combined-continuous-lexical-draft/recipe.json": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "ci/e02-combined-continuous-lexical-draft/README.md": "1b2ac646e6b574238e2d84e6e026f2bf7ae40481",
+    "ci/e02-bundled-file-process-receipt-draft/ROOT_ADAPTER_BOUNDARY.review.md": "4aef598fd4d7458ead6d055b5c052446b5cf8db6",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648",
+    "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "ci/e02-bundled-file-process-receipt-draft/FileRecordProcessReceiptChecks.swift": "469ca55783504bff905a2e788526e8f06391794f",
+    "ci/e02-bundled-file-process-receipt-draft/SOURCE_PINS.review.json": "c96c46fafc169a934ad53d3d34581d0117e579ac",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/e02-bundled-no-replace-publication-draft/NoReplacePublicationReceipt.swift": "0755952cea7e45b1247094f9482be651780a8ad7",
+    "ci/e02-bundled-no-replace-publication-draft/SOURCE_PINS.review.json": "56da5bb87586f282cb1efdae1f65543cf5f450ac",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootDispatcherFixture.swift": "a5c2d5ceaa596623f297f674517a0f3c0021c9d7",
+    "ci/e02-bundled-root-command-dispatcher-draft/SOURCE_PINS.review.json": "4e9fe31e29e5ec77d52abc8192e34075bb538bc3",
+    "ci/e02-bundled-root-command-dispatcher-draft/README.md": "016169099ec2ce993e95cde8cbef4344c303d384",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelopeChecks.swift": "fb89e8fe45123f9334bb7790ebcaa6966cce3bd7",
+    "ci/e02-bundled-envelope-fixture-draft/SOURCE_PINS.review.json": "163b21b44f3bc495b5cb6c54a41412ac63dd88f3",
+    "ci/e02-bundled-command-file-bridge-draft/BundledFixtureCommandFileBridge.swift": "0e38fcd2dd7aeea5b675afda1a76f8eb0ed1474e",
+    "ci/e02-bundled-command-file-bridge-draft/BundledCommandFileBridgeChecks.swift": "923e2fad2b61883c6122c65ae5c90d6885ca812b",
+    "ci/e02-bundled-command-file-bridge-draft/SOURCE_PINS.review.json": "0eb46affa66f16a222ad3bca95b6381b0e430687",
+    "ci/e02-bundled-command-file-bridge-draft/README.md": "397cf6034ec222193ac83d1a35d40ca00938e569",
+    "ci/e02-bundled-two-command-chain-draft/BundledFixtureTwoCommandChain.swift": "87b7bf2a958252fa3c59a863e1a09f6d5db37f9c",
+    "ci/e02-bundled-two-command-chain-draft/BundledTwoCommandChainChecks.swift": "e1ba6f4d3150e4b8f0b67bffda5dbf68bf26b943",
+    "ci/e02-bundled-two-command-chain-draft/SOURCE_PINS.review.json": "df95de712d90394b0a495adf1ca74fd40b1c6bfc",
+    "ci/e02-bundled-two-command-chain-draft/README.md": "3140405976c643c166c0a3b9fba994215a4bafb7",
+    "ci/e02-bundled-root-process-gate-draft/BundledFixtureRootProcessGate.swift": "9edcd96bb56dc2a6a711a69b55f7037eb8f44a99",
+    "ci/e02-bundled-root-process-gate-draft/BundledFixtureRootProcessGateChecks.swift": "c8d38f68311b7882861ee3ad5b514fabc8c30a92",
+    "ci/e02-bundled-root-process-gate-draft/SOURCE_PINS.review.json": "4306b03ffbcc3830210099dbb0e3d8f5afd3e34c",
+    "ci/e02-bundled-root-process-gate-draft/README.md": "85df23c54c27df4342533de6941e2c6536c77669",
+    "ci/e02-explicit-continuous-entry-lexical-draft/recipe.json": "4fda8e546173b5aa30e6215d9fc148e0c3a97916",
+    "ci/continuous-pin-lexical-array-draft/ContinuousPinLexicalFixtures.swift": "86bcc49d088f20bf8d069ceb512a6aa2ac48104c",
+    "ci/continuous-saved-pin-jump-lexical-draft/recipe.json": "30e8188d90de8377f2cbc843fb198a065cd6a9bf",
+    "ci/continuous-saved-pin-jump-lexical-draft/SavedPinJumpLexicalFixtures.swift": "08ae11d7d4df2e453304947d7324c0d1185c56b6",
+    "ci/e02-combined-continuous-saved-jump-draft/recipe.json": "480d362aec3374679833929c6408f3bfb5897e7f",
+    "ci/e02-explicit-continuous-entry-lexical-draft/ExplicitContinuousEntryLexicalFixture.swift": "010729236f60b539c4259769470a228c4ecfe41e",
+    "ci/e02-combined-continuous-saved-jump-draft/CombinedContinuousSavedJumpLexicalFixture.swift": "8d5d79c8457e449bfeeefb4ef10a66e2c25e7c2a",
+    "ci/e02-fixed-reader-note-reservation-draft/recipe.json": "d5004cb388a7390e64de83dceafba2933017e453",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift": "1af272242ad9d0acc516f349b526f13ca4f77de7",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservationFixtures.swift": "c5be1bdc5c9e143767a72532ef961782380729c4",
+    "ci/e02-fixed-reader-note-reservation-draft/README.md": "3cc3ca82e323155b7d38a0a55010cfca01e4f240",
+    "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/recipe.json": "796a861babc08ed0adcb3debeae315078ba55a48",
+    "ci/e02-bundled-root-dispatcher-entry-saved-jump-draft/BundledRootDispatcherEntrySavedJumpFixture.swift": "c5406e503bcc0e3f50fa057e9bee2b5a11954fd0",
+    "ci/e02-root-fixed-reader-note-dispatch-draft/recipe.json": "217ec1c95a664f170f909c98a544e7a51d4380e8",
+    "ci/e02-root-fixed-reader-note-dispatch-draft/BundledRootReaderNoteDispatcherFixture.swift": "f896750708b1767e451c98b9a562d782a3665cd2",
+    "ci/e02-bundled-root-dispatcher-all-routes-draft/recipe.json": "2e53312ae95e4c32138e0ee21f8c2b6b46d68851",
+    "ci/e02-bundled-root-dispatcher-all-routes-draft/BundledRootAllRoutesFixture.swift": "01120d2c5076abd30c0ae6deb76b0d9a0bddad83",
+    "ci/e02-bundled-root-dispatcher-all-routes-draft/README.md": "1d878059f67a74961ecfc86d7f1dbfa02f5f3f64",
+    "ci/e02-bundled-root-gate-all-routes-draft/BundledMixedRootGateFixture.swift": "a16325970b275f51b6c9a8cd2d492a6c18e83e22",
+    "ci/e02-bundled-root-gate-all-routes-draft/recipe.json": "5635050cf6432627c9b7b3e3882f7bdeef140906",
+    "ci/e02-bundled-root-gate-all-routes-draft/README.md": "925bacf81e2a707030ade92455db47d2eb4a1848",
+    "ci/e02-bundled-root-gate-actor-repair-draft/recipe.json": "eecaef5c587fb46a22a79cf6bb9c60c8280de5a2",
+    "ci/e02-bundled-root-gate-actor-repair-draft/README.md": "b82607b4c030dd951bb8e4c389142dc919f55232",
+    "ci/e02-bundled-root-dispatcher-all-routes-original-bookmark-draft/recipe.json": "63d4a37903742e6f015bf577406df212216ac0e5",
+    "ci/e02-bundled-root-dispatcher-all-routes-original-bookmark-draft/BundledRootAllRoutesOriginalBookmarkFixture.swift": "fd1e9b892d0066a450debb250d2c707e628717e9",
+    "ci/e02-bundled-root-dispatcher-all-routes-original-bookmark-draft/README.md": "83d77fa5651a920107df123588c9ba7e07ca29e8"
+  },
+  "donors": {
+    "mixedGateRecipe": {
+      "path": "ci/e02-bundled-root-gate-all-routes-draft/recipe.json",
+      "sha": "5635050cf6432627c9b7b3e3882f7bdeef140906"
+    },
+    "actorRepair": {
+      "path": "ci/e02-bundled-root-gate-actor-repair-draft/recipe.json",
+      "sha": "eecaef5c587fb46a22a79cf6bb9c60c8280de5a2"
+    },
+    "originalDispatcher": {
+      "path": "ci/e02-bundled-root-dispatcher-all-routes-original-bookmark-draft/recipe.json",
+      "sha": "63d4a37903742e6f015bf577406df212216ac0e5"
+    }
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "0d34f9523a7cbedf97b4a9ea76cda35c439e5465",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibrarySourceAdmission": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+    "BundledLibraryNoteReservationV2": "ce70bb15f364f864d41ac78114bbdc1695b8614a",
+    "BundledRootCommandDispatcher": "5dcc403c2acb57f406bbcb2050e149c423b2bbb8",
+    "BundledReaderNoteReservation": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "envelope": {
+    "path": "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift",
+    "sha": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6"
+  },
+  "derived_helpers": [
+    {
+      "path": "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift",
+      "input_sha": "4baee7a7f29efee4e31ff955d580f441688fb272",
+      "output_sha": "590c4f2b09918763aff75f0dddebd3e4b76a24f0",
+      "edits": [
+        {
+          "before": "    private let name = \"record.json\"",
+          "after": "    private let name = \"migration.envelope\""
+        }
+      ]
+    },
+    {
+      "path": "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift",
+      "input_sha": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+      "output_sha": "23940c7ae4b38d3c85ee9569e1830512073bde32",
+      "edits": [
+        {
+          "before": "    enum Member: String { case legacy = \"legacy.fixture\", backup = \"legacy.backup\", envelope = \"migration.envelope\" }",
+          "after": "    enum Member: String { case legacy = \"legacy.fixture\", backup = \"legacy.backup\", envelope = \"migration.envelope\", pending1 = \"command.1.pending\", ack1 = \"command.1.ack\", pending2 = \"command.2.pending\", ack2 = \"command.2.ack\" }"
+        }
+      ]
+    }
+  ],
+  "backend": {
+    "path": "ci/e02-bundled-two-command-chain-draft/BundledFixtureTwoCommandChain.swift",
+    "sha": "87b7bf2a958252fa3c59a863e1a09f6d5db37f9c"
+  },
+  "gate": {
+    "path": "ci/e02-bundled-root-process-gate-draft/BundledFixtureRootProcessGate.swift",
+    "input_sha": "2eeae0a19c7ed4b9ed26adef4de76c0adb8d4d97",
+    "output_sha": "5e3400aff6be72d4570eb4733c8a836a6bc99d93",
+    "edits": [
+      {
+        "before": "             (.continuousReader,.insertPin),(.continuousReader,.deletePin),(.continuousReader,.savedPinJump): return true",
+        "after": "             (.continuousReader,.insertPin),(.continuousReader,.deletePin),(.continuousReader,.savedPinJump),\n             (.continuousReader,.originalBookmarkJump): return true"
+      },
+      {
+        "before": "        case .fixedReaderNote,.libraryExistingNote,.libraryNewNote,.explicitEntry,.savedPinJump: return nil",
+        "after": "        case .fixedReaderNote,.libraryExistingNote,.libraryNewNote,.explicitEntry,.savedPinJump,.originalBookmarkJump: return nil"
+      },
+      {
+        "before": "    // Actual Reader reservation lives inside the root slot and is registered",
+        "after": "    // Original numeric bookmark is not an arbitrary original-page jump and\n    // not a saved text pin. Root captures exact current coherent active pair\n    // and target membership at issuance; actual dispatcher re-admits both.\n    func issueOriginalBookmarkJump(_ owner:Owner,renderer:Renderer,targetPage:Int) -> ActionTicket? {\n        guard let slot=authorizedSlot(owner,renderer,.continuousReader),\n              let current=raw(slot),let saved=slot.projection.record.flowPosition,\n              let old=try? JSONDecoder().decode(PassageLocation.self,from:saved),\n              slot.projection.record.bookmarks.contains(targetPage),\n              owner.edition.text.pages.indices.contains(targetPage)\n        else { return nil }\n        let pages=owner.edition.text.pages, body=ContinuousText(pages)\n        guard body.starts.indices.contains(targetPage),\n              let currentPair = try? StrictReadingRecordJSON.proposeContinuousPair(in:current,key:owner.key,pages:pages,acceptedOffset:old.offset),\n              case .unchanged = currentPair\n        else { return nil }\n        let target=body.starts[targetPage]\n        guard body.sourcePage(at:target)==targetPage,let mark=body.mark(at:target,edition:owner.key),\n              body.admitsCurrentPin(mark,edition:owner.key,offset:target,page:targetPage) else { return nil }\n        clearEditors(slot)\n        return issueAuthorized(owner,renderer:renderer,intent:.originalBookmarkJump(expectedOffset:old.offset,targetPage:targetPage))\n    }\n\n    // Actual Reader reservation lives inside the root slot and is registered"
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-bundled-root-gate-original-bookmark-draft/BundledOriginalBookmarkGateFixture.swift",
+    "sha": "e38a8c5f923f84e1b84accb56ecd2803df7bb444",
+    "marker": "E02_ORIGINAL_BOOKMARK_ROOT_GATE_ACTUAL_BACKEND_ONLY_OK"
+  },
+  "invocation": {
+    "compile": "swiftc -swift-version 5 -parse-as-library exact selected ten + envelope + two derived helpers + two-command chain + gate + fixture (16 units)",
+    "directories": "umask 077; one fresh private canonical /tmp/duo-record-file.XXXXXX 0700 directory",
+    "fixture": "timeout 90s \"$bin\" \"$dir\""
+  },
+  "limits": "Dormant synthetic actual backend only; bounded two commands. No SwiftUI/App/native, live storage, continuous Reader note, or fixed bookmark toggle."
+}
