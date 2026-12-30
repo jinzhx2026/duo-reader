@@ -1,0 +1,62 @@
+{
+  "base_commit": "1e99519d7bb89d685bcfed8c72ab3ebba158feef",
+  "scope": "DORMANT_EXPLICIT_NEW_RECORD_ISOLATED_CREATION_ONLY",
+  "source_pins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/e02-bundled-envelope-fixture-draft/SOURCE_PINS.review.json": "163b21b44f3bc495b5cb6c54a41412ac63dd88f3",
+    "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "ci/e02-bundled-no-replace-publication-draft/SOURCE_PINS.review.json": "56da5bb87586f282cb1efdae1f65543cf5f450ac",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmission.swift": "7bc751415514db746a6c30e200c3a213d9153939",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmissionFixture.swift": "8d51a6acdfd0d1eccdeaa70bff3d5673969ad7c3",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/README.md": "7925b412751449220f1435f31b196a600438e5a0",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/recipe.json": "55879e477a8ab55ced1a47746264b9ee02ecce46"
+  },
+  "compile_inputs": {
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/e02-stock-legacy-persistent-domain-admission-draft/BundledLegacyPersistentDomainAdmission.swift": "7bc751415514db746a6c30e200c3a213d9153939",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6"
+  },
+  "derived_no_replace": {
+    "path": "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift",
+    "input_sha": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "output_sha": "4c74a61d65d244bbfb5826c857b50f42617c3d17",
+    "edits": [
+      {
+        "before": "    enum Member: String { case legacy = \"legacy.fixture\", backup = \"legacy.backup\", envelope = \"migration.envelope\" }",
+        "after": "    enum Member: String { case creationOrigin = \"creation.origin\", creationRecord = \"creation.record\" }"
+      }
+    ]
+  },
+  "adapter": {
+    "path": "ci/e02-explicit-new-record-creation-draft/BundledFixtureExplicitNewRecord.swift",
+    "sha": "081ffabf1d0178044e165bce2feaa0f71c4f34f3"
+  },
+  "fixture": {
+    "path": "ci/e02-explicit-new-record-creation-draft/BundledFixtureExplicitNewRecordChecks.swift",
+    "sha": "9a0d33e8571ab0621f027fbbcba035dbf46ccaaf",
+    "marker": "E02_EXPLICIT_NEW_RECORD_ISOLATED_CREATION_ONLY_OK"
+  },
+  "readme": {
+    "path": "ci/e02-explicit-new-record-creation-draft/README.md",
+    "sha": "4d41f191ce724bf5bf318c102b86a2f4b4eca857"
+  },
+  "compile_units": 10,
+  "invocation": "exact official restricted Linux Swift6.4.3 lang5, five disjoint newly allocated canonical 0700 /tmp/duo-record-file.XXXXXX directories, private home, one random same-process Foundation suite, timeout90s",
+  "runtime": "NOT_RUN",
+  "limitations": "Explicit synthetic choice and real initial no-replace creation origin+current. No actual install provenance, user consent, native/App, migrated legacy, production schema, arbitrary external deletion/ABA, or later command retention."
+}
