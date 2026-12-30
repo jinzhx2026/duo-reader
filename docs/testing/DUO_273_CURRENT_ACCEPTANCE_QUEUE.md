@@ -1,5 +1,14 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-31 00:41（UTC+8）· FB2 独立真实执行通过；标准云恢复窗口实际获机但保护门槛 HOLD
+
+- **FB2 实际 PASS**：[52794013581/job163414328916](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581/job/163414328916) 00:41:30.849（UTC+8）固定实际结果，product `54f6204b` / CI `358cdf9b`。PIN8、4 units/24 files/19 samples，实际 Swift 6.4.3 Linux VERSION，SHA BEFORE24、COMPILE、FIXTURE41，scope `ACTUAL_SYNTHETIC_COPIED_FB2_PREVIEW_ONLY`，SHA AFTER24。真实 synthetic private stage、严格 UTF8 XML、原件保留、错误 generic 格式同字节、复杂不支持 HOLD、无原版 literal、独立每书 position 与故障隔离均实际验证；正式 Files/catalog/App/native 渲染和原版显示未验。
+- **标准免费云**：[52791449608/job163405463241](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608/job/163405463241) 00:41:22 实际获机前取消，runner=0、零步骤。官方 monitoring/backfill completed 仍有效，不等于本项目获得容量；本轮唯一 bounded 补偿 [52794626692/job163416448755](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794626692/job/163416448755)（CI `d6ea57c5`）实际 SUCCESS，runner1000001974，16:44:22Z 启动→16:44:26Z 完成；官方 image `xcode-27-arm64 20261216.0451`，16:44:22.657998Z 实际 ALLOCATED os_major27 arm64，.666015Z ROOT observed，.669786Z APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/runtime/App，metadata 成功不是正式准入。Bitrise 与标准 GitHub 两独立路线实际获机均仍正式保护 HOLD；用户已知，Bitrise 隔离实验授权仍待确认。相同 image 下一次不早于02:44:23，02:45 复查；真实新 image/受保护路径有另行证据才提前复核，无收费或门槛变更。
+- **P1 跨书知识星图**：`79c29b67` 仅两个休眠文件（recipe `692f18f9`、README `672f338e`），stock AtlasTests 两处逆向一致；实际不同两书共享灯塔主题/页码，stock ID 重复，须隔离选定 pair afterimage、Apple 实际编译、正常冷重开 PID/原文出处/真实 Files 同名两件与 VoiceOver 各自验证。无注入主题，无原生通过。
+- **E01 组合审查**：全72源、105 pins、6 afterimage/22 inverse 已做精确源审查，仅 Apple compile-review 候选，未提交、未运行，不推断正式集成或原生结果。
+
+仅四交接文档同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 00:31（UTC+8）· Bitrise 实际 ARM 云机元数据通过，正式保护检查 HOLD
 
 - **独立 Bitrise Edge宿主实际获机**：公开元数据 job `52791863417/163406903031`，runner25，2026-12-30 16:31:08Z 启动、16:31:10Z 完成。16:31:09.220958Z 实际 DARWIN_ARM64，.231164Z 实际 macOS EXPECTED_EDGE_27_3_26C62（这是宿主 macOS 版本，不是 Xcode 版本），.235816Z ROOT METADATA_OBSERVED，.238223Z APPLICATIONS GROUP_WRITE_HOLD。metadata-only 终态成功仅指预检执行并得到真实宿主结果；因保护门槛仍 HOLD，未执行 Xcode、SDK、iOS runtime 或 App，不称正式准入、Duo 或实际光学通过。
