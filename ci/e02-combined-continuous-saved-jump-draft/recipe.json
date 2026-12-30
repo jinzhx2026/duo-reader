@@ -1,0 +1,64 @@
+{
+  "base_commit": "8fc6476c625440b9840dacb2a89a47b577f42ab8",
+  "scope": "DORMANT_COMBINED_CONTINUOUS_PLUS_EXISTING_SAVED_JUMP_SOURCE_ONLY",
+  "source_pins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "ci/continuous-pin-lexical-array-draft/ContinuousPinLexicalFixtures.swift": "86bcc49d088f20bf8d069ceb512a6aa2ac48104c",
+    "ci/e02-combined-continuous-lexical-draft/recipe.json": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "ci/continuous-saved-pin-jump-lexical-draft/recipe.json": "30e8188d90de8377f2cbc843fb198a065cd6a9bf",
+    "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "ci/continuous-saved-pin-jump-lexical-draft/SavedPinJumpLexicalFixtures.swift": "08ae11d7d4df2e453304947d7324c0d1185c56b6"
+  },
+  "typed_selected": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+  "strict_predecessor": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+  "existing_combined": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+  "existing_isolated_jump": "6c2825af620a17d554a95fc980051917798b7feb",
+  "strict_new_stage": {
+    "path": "ci/continuous-saved-pin-jump-lexical-draft/recipe.json",
+    "input_sha": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "output_sha": "17442ecd3f5ab665c2a35af1f66bacec7cbecc2f",
+    "edit_selector": "edit.before/after unchanged; verify unique anchors and reverse exact; declaration insertion only"
+  },
+  "strict_alternate_order": {
+    "paths": [
+      "ci/continuous-pin-lexical-array-draft/recipe.json",
+      "ci/continuous-saved-pin-jump-lexical-draft/recipe.json",
+      "ci/e02-existing-flow-field-lexical-draft/recipe.json",
+      "ci/e02-continuous-printed-visited-lexical-draft/recipe.json"
+    ],
+    "output_sha": "bb44148db8753d020e928183040b54d1f36e8831",
+    "limitation": "Declaration insertion order differs, each inverse to same predecessor, not byte-identical."
+  },
+  "fixture": {
+    "path": "ci/e02-combined-continuous-saved-jump-draft/CombinedContinuousSavedJumpLexicalFixture.swift",
+    "sha": "8d5d79c8457e449bfeeefb4ef10a66e2c25e7c2a",
+    "expectedMarker": "E02_COMBINED_CONTINUOUS_SAVED_JUMP_LEXICAL_FIXTURE_OK",
+    "donor_path": "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift",
+    "donor_sha": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "one_edit": {
+      "before": "        print(\"E02_COMBINED_CONTINUOUS_LEXICAL_FIXTURE_OK\")",
+      "after": "        // The explicitly saved-pin intent (distinct from ordinary pair movement)\n        // may now perform the exact atomic page/mode/flow change from false.\n        let jumped = replacement(try S.proposeSavedPinJump(in: edited, key: key, pages: pages, selected: old))\n        checkSiblingBytes(jumped)\n        let jumpedRecord = try S.readingRecord(from: jumped)\n        let jumpFlow = jumpedRecord.flowPosition!\n        precondition(try! JSONDecoder().decode(PassageLocation.self, from: jumpFlow).sameStoredPin(old))\n        precondition(jumpedRecord.page == 0 && jumpedRecord.continuous == true && jumpedRecord.flowPoints == 24 &&\n                     jumpedRecord.seen == result.seen && jumpedRecord.bookmarks == result.bookmarks)\n        precondition(jumpedRecord.passageBookmarks.count == 1 && jumpedRecord.passageBookmarks[0].sameStoredPin(old))\n        let tokenBefore = bytes(try JSONEncoder().encode(movingFlow))\n        let tokenAfter = bytes(try JSONEncoder().encode(jumpFlow))\n        let rawBeforeJump = bytes(edited)\n        for token in [#\"\"page\":1\"#, #\"\"continuous\":false\"#, tokenBefore] {\n            precondition(rawBeforeJump.components(separatedBy: token).count == 2)\n        }\n        let expectedJump = rawBeforeJump.replacingOccurrences(of: #\"\"page\":1\"#, with: #\"\"page\":0\"#)\n            .replacingOccurrences(of: #\"\"continuous\":false\"#, with: #\"\"continuous\":true\"#)\n            .replacingOccurrences(of: tokenBefore, with: tokenAfter)\n        precondition(jumped == Data(expectedJump.utf8))\n        let jumpNoop = try S.proposeSavedPinJump(in: jumped, key: key, pages: pages, selected: old)\n        precondition(jumpNoop == .unchanged)\n        // New was explicitly deleted; a canonical current-source but unsaved\n        // target cannot regain authority after composition.\n        do {\n            _ = try S.proposeSavedPinJump(in: jumped, key: key, pages: pages, selected: new)\n            preconditionFailure(\"deleted pin must remain unavailable\")\n        } catch {}\n        print(\"E02_COMBINED_CONTINUOUS_SAVED_JUMP_LEXICAL_FIXTURE_OK\")"
+    }
+  },
+  "limitations": "Only static exact source composition verified. Prior isolated/combined separate jobs passed but new composition fixture uncompiled/unexecuted. Existing explicit Bool and exact old flow required, prior unique saved canonical pin only; deleted pin rejects, no implicit mode/bootstrap, owner/renderer/actual persistence/ABA/real App."
+}

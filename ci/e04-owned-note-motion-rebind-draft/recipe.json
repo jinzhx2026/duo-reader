@@ -1,0 +1,35 @@
+{
+  "base_commit": "8fc6476c625440b9840dacb2a89a47b577f42ab8",
+  "scope": "DORMANT_E04_IMPORTED_TYPED_NOTE_DECORATIVE_MOTION_ONLY",
+  "pins": {
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/Constellation.swift": "0153c8790194f16e177754ee7bb62e3da95cd9c6",
+    "ci/e04-reduced-motion-draft/e04-quiet-motion.patch": "e1555d45241b20d65e2fd3f14777d004610aeffc",
+    "ci/e04-reduced-motion-draft/README.md": "1111dceaaade500afd002e0fdce8dcc9ec9b7291",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/a08-curated-source-current-rebind-draft/recipe.json": "51d141c4fa5d0893e06cbe5ec38760ba520cd373"
+  },
+  "prior": {
+    "stock": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "e04": "fa4d24b50f08c174f0c88ad62b68b4a15bef65b7",
+    "typed": "881e61efee01d232ee11282cdc20bd29d448bab2",
+    "composed": "5d2ba3857455ad32eb6c1565a02cffb6a50ea2ab",
+    "orders": "stock -> E04 ReadingNote three hunks -> typed note one edit; or stock -> typed note one edit -> E04 three hunks; exact same source with independent unique inverses"
+  },
+  "edit": {
+    "path": "DuoReader/ReadingNote.swift",
+    "input_sha": "5d2ba3857455ad32eb6c1565a02cffb6a50ea2ab",
+    "output_sha": "c9118e30a7862f55ff7d1c06f67d8b861aa99d3f",
+    "edits": [
+      {
+        "before": "    @ObservedObject private var presentation: Presentation\n    @Environment(\\.accessibilityReduceMotion) private var reduced\n",
+        "after": "    @ObservedObject private var presentation: Presentation\n    @Environment(\\.accessibilityReduceMotion) private var deviceReduced\n    @AppStorage(\"desk.quiet\") private var quietDesk = false\n    private var reduced: Bool {\n        StudyMotionPolicy.suppress(systemReduced: deviceReduced, quiet: quietDesk)\n    }\n"
+      },
+      {
+        "before": "                            if p.important {\n                                Image(systemName: \"sparkles\").foregroundStyle(AtlasInk.gold)\n                                    .offset(x: 6, y: -12)\n                                    .transition(.scale.combined(with: .opacity))",
+        "after": "                            if p.important {\n                                Image(systemName: \"sparkles\").foregroundStyle(AtlasInk.gold)\n                                    .offset(x: 6, y: -12)\n                                    .transition(reduced ? .identity : .scale.combined(with: .opacity))"
+      }
+    ]
+  },
+  "scope_limits": "Only existing OwnedReaderNoteEditor; no change to presentation, selection, source, note, save/cancel, typed owner, input or state. Separate from A08/B12 ReadingNote chain; no claim all selected candidates composed. Existing four Boolean policy tests already passed, not repeated. Source-only unique anchor and inverse control, no actual Swift compile, native/runtime or animation. Live preference switching during an already started spring remains actual SwiftUI acceptance, not proven suppressed."
+}

@@ -1,0 +1,3 @@
+# Combined continuous proposals plus existing saved-pin jump (dormant)
+
+Reuse exact already-validated candidate source; only unique existing saved-jump declaration insertion on actual combined selected source. Two complete orders yield different declaration order hashes (not byte-identical), typed record unchanged both orders, each exact inverse checked. Fixture extends prior successful combined case with explicit saved pin jump after leaving continuous mode and editing a fixed note; exact other bytes, target removed pin rejection, no-op. New combination uncompiled/unexecuted. No real renderer, owner/store, actual action, migration or native claim.
