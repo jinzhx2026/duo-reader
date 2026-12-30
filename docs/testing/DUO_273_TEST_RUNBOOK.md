@@ -1,5 +1,14 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 00:28（UTC+8）· ODT 独立真实执行通过；官方恢复后两条免费云元数据队列
+
+- **ODT 实际 PASS**：[52791660682/job163406196680](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682/job/163406196680) 00:28:31.467 terminal SUCCESS，product `4e3807c1` / CI `43ff0ac5`，三步骤 success。官方 ZIPFoundation 0.9.19 精确 checksum、兼容性适配且上游原件保持，PIN4+3+8、4 units/15 samples、SHA BEFORE20/AFTER20，Swift 6.4.3 Linux ZIP_MODULE/FULL_PARSER、EXECUTE34，scope `ACTUAL_SYNTHETIC_COPIED_ODT_PREVIEW_ONLY`。真实合成 copied FD/stage、严格 ZIP/manifest/namespace/CRC、不可变源、不同书 opt-in/adaptive anchors、originalHeld（无 literal）、复杂未知内容/generic 错扩展同 payload、单个损坏 stage 隔离已实际执行；不是实际 Files/catalog、Apple 原生、可见原版渲染或正式 App 迁移。
+- **免费云实际队列**：[GitHub 官方事件](https://www.githubstatus.com/incidents/2cybvqg9d47d) 出现实质恢复，monitoring、component operational、backfill completed（最近更新16:09:41Z，formal unresolved）。这不是本项目根因结论或 Mac 可用保证。标准公开新单 [52791449608/job163405463241](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791449608/job/163405463241) 00:26:20 queued。独立 Bitrise Edge M6 历史三个标签验证、既有免费试用尚13天、PayGo disabled；新 metadata-only 2min 独立单 52791863417/job163406903031 00:28:42 queued。两条均未实际获机，无 Xcode/App/SDK 或 Duo 姿态实测新证据，不放宽。下一轮00:31/00:33只读复查；不收费，不重复同一作用域。
+- **TXT ingress**：`f4784ad0` 仅两份休眠文本、17 prior/5 inverse；设计严格 fresh actual Files origin、同一 owned stock Data/ SHA/UTF16，禁止 URL reopen 和未绑定 root lease、catalog/no-clobber/durable HOLD。真实 owner/root/Apple typecheck/Files 仍待，不是生产修复。
+- 既有 PDF identity-only 与 Apple PDFKit 未执行、RTF/DOCX/EPUB 独立真实执行、P0 冷重开待验及 LCD1 原片时序 HOLD 保留，不混合证据。
+
+仅四文档同步，正式五根、现有 CI、主分支与原件保持。
+
 ## 2026-12-31 00:22（UTC+8）· PDF 两独立不透明原件身份实跑通过；PDFKit/原生未执行
 
 - **PDF D04 identity-only 实际 PASS**：[52790514869/job163402227348](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52790514869/job/163402227348) 00:22:01 terminal SUCCESS，product `7c41c15b` / CI `9f14f388`。实际 PIN23、selected3、fd_inverse8、PDFKIT=NOT_RUN；Swift 6.4.3 COMPILE_OK，9 阶段 inputs→twoPending→wrongIdentity→sameBytes→shortRead→collision→membership→symlink→complete，`D04_PDF_STAGED_IDENTITY_ONLY_OK` rc0、stderr 空，VERIFY_UNCHANGED2、PDFKIT=NOT_RUN、catalog=NOT_RUN。
