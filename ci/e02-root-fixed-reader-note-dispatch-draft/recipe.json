@@ -1,0 +1,113 @@
+{
+  "baseCommit": "db8d88624a7f20b027b4a991f44b71bd6af1c2b6",
+  "sourcePins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledFixedPageNoteTransition.swift": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNoteReservationV2.swift": "6fba4c83627bb98f3d8abf4118452cef81a2774e",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_SOURCE_ADMISSION_PINS.review.json": "14503497a9d43b97ff4b762279a16d12c8098286",
+    "ci/e02-bundled-note-cross-entry-authority-draft/NEW_NOTE_BOUNDARY.review.md": "6338a81fa59ea348b2b4d61604ebf400c8c83e02",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibrarySourceAdmission.swift": "040b8d87c991cdabc29e9c1724eab22e8361b8fc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_SOURCE_ADMISSION.review.json": "2a1441ca0b9b0ed64f16a54d83a1deabdf78d915",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewSourceAdmissionFixtures.swift": "9595a04def11adefe8654abbeea4209af8767c34",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_RESERVATION.review.json": "89a79b91d4dd6e382fe138c46d94040dc23a24bc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewReservationFixtures.swift": "ffa782250305e93e47d75693534747762db62bcc",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-bundled-note-cross-entry-authority-draft/BundledLibraryNewInsertionFixtures.swift": "277ea6979d933a3d91b1535488fc23a8a2ae071c",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/e02-bundled-root-fixture-authority-draft/SOURCE_PINS.review.json": "7b1ae1fbec52090c7a05419db5dc895b89cbdc60",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthority.swift": "93ca24118d69691bdca86f910e73ade0df542c31",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordFixtureAuthorityChecks.swift": "1a467151c892994a8618a1401db1aec1d35d4c89",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT.review.json": "6b2fd9cc269b491deb296b4252d67095405aab66",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessReceiptChecks.swift": "8a1d4f58f7f4b543d99ee9180c422e551a53adb8",
+    "ci/e02-bundled-root-fixture-authority-draft/PROCESS_RECEIPT_DIAGNOSTIC.review.json": "061c80e3158651481ed40402007d7bf74f67a1cd",
+    "ci/e02-bundled-root-fixture-authority-draft/BundledRecordProcessDiagnosticChecks.swift": "0f87e2268744452e1ef84a78701adf83e3510633",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "ci/e02-existing-flow-field-lexical-draft/recipe.json": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "ci/e02-continuous-printed-visited-lexical-draft/recipe.json": "709eff822d0bc6ea9d52fa5d3aebf51ac49031ed",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "ci/e02-combined-continuous-lexical-draft/recipe.json": "8d98a60ffa4f4a8252a9bef5949b029f2b2e338e",
+    "ci/e02-combined-continuous-lexical-draft/CombinedContinuousLexicalFixture.swift": "ff5e6b42ef632b69cefed344586b3159acd04cb1",
+    "ci/e02-combined-continuous-lexical-draft/README.md": "1b2ac646e6b574238e2d84e6e026f2bf7ae40481",
+    "ci/e02-bundled-file-process-receipt-draft/ROOT_ADAPTER_BOUNDARY.review.md": "4aef598fd4d7458ead6d055b5c052446b5cf8db6",
+    "ci/e02-bundled-file-process-receipt-draft/MIGRATION_BOUNDARY.review.md": "a49dac981ce4c2bd150a0401f23ee80e0df4c648",
+    "ci/e02-bundled-root-command-dispatcher-draft/SOURCE_PINS.review.json": "4e9fe31e29e5ec77d52abc8192e34075bb538bc3",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "ci/e02-bundled-root-command-dispatcher-draft/BundledRootDispatcherFixture.swift": "a5c2d5ceaa596623f297f674517a0f3c0021c9d7",
+    "ci/e02-fixed-reader-note-reservation-draft/recipe.json": "d5004cb388a7390e64de83dceafba2933017e453",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift": "1af272242ad9d0acc516f349b526f13ca4f77de7",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservationFixtures.swift": "c5be1bdc5c9e143767a72532ef961782380729c4",
+    "ci/e02-fixed-reader-note-reservation-draft/README.md": "3cc3ca82e323155b7d38a0a55010cfca01e4f240"
+  },
+  "dependencyManifest": {
+    "path": "ci/e02-bundled-root-command-dispatcher-draft/SOURCE_PINS.review.json",
+    "sha": "4e9fe31e29e5ec77d52abc8192e34075bb538bc3"
+  },
+  "selected": {
+    "ReadingRecord": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "StrictReadingRecordJSON": "f4f12eb48460dddf5f3fa53469540c4e9c9b8fce",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "d676692d099e88a3645cc387dae72f80db052c92",
+    "BundledLibrarySourceAdmission": "525feefabcb9c45a766d0e4292004f77eaa091ff",
+    "BundledLibraryNoteReservationV2": "ce70bb15f364f864d41ac78114bbdc1695b8614a"
+  },
+  "edit": {
+    "path": "ci/e02-bundled-root-command-dispatcher-draft/BundledRootCommandDispatcher.swift",
+    "input_sha": "a88ff27b77917acb675d7a7d81bc6bef85294929",
+    "output_sha": "e9f6d47e1942b3ea60deff8c405e9f70f645e783",
+    "edits": [
+      {
+        "before": "    typealias T = BundledFixedPageNoteTransition\n",
+        "after": "    typealias T = BundledFixedPageNoteTransition\n    typealias RN = BundledReaderNoteReservation\n"
+      },
+      {
+        "before": "    enum Intent {\n",
+        "after": "    struct ReaderNoteEdit {\n        let reservation: RN\n        let ticket: RN.Ticket\n        let currentRoute: RN.Route\n        let editions: [A.Edition]\n        let action: RN.Intent\n    }\n    enum Intent {\n"
+      },
+      {
+        "before": "        case libraryNewNote(NewLibraryEdit)\n",
+        "after": "        case libraryNewNote(NewLibraryEdit)\n        case fixedReaderNote(ReaderNoteEdit)\n"
+      },
+      {
+        "before": "            case .libraryNewNote(let edit): edit.reservation.revokeNew(edit.ticket)\n",
+        "after": "            case .libraryNewNote(let edit): edit.reservation.revokeNew(edit.ticket)\n            case .fixedReaderNote(let edit): edit.reservation.cancel(edit.ticket)\n"
+      },
+      {
+        "before": "            case .libraryExistingNote(let edit):\n                guard exactEdition",
+        "after": "            case .fixedReaderNote(let edit):\n                let route = edit.currentRoute\n                guard exact(route.key,key), exactEdition(edit.editions,key:key,source:source),\n                      let edition = edit.editions.first(where: { exact($0.key,key) }),\n                      edition.editionID == route.edition,\n                      exactArray(route.pages,pages), exactArray(route.subjects,source.text.subjects),\n                      route.page == record.page, record.continuous != true\n                else { return .rejected }\n                switch edit.reservation.submit(edit.ticket,currentRoute:route,currentData:raw,intent:edit.action) {\n                case .unchanged: return .unchanged\n                case .proposal(let value): return try normalize(value,raw:raw,count:count)\n                case .rejected: return .rejected\n                }\n            case .libraryExistingNote(let edit):\n                guard exactEdition"
+      }
+    ]
+  },
+  "readerReservation": {
+    "path": "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift",
+    "sha": "1af272242ad9d0acc516f349b526f13ca4f77de7"
+  },
+  "fixture": {
+    "path": "BundledRootReaderNoteDispatcherFixture.swift",
+    "sha": "f896750708b1767e451c98b9a562d782a3665cd2",
+    "expectedMarker": "E02_ROOT_FIXED_READER_NOTE_DISPATCH_PROPOSAL_ONLY_OK"
+  },
+  "scope": "Independent extension of exact base dispatcher, not entry/saved-pin combined dispatcher, actual typed reservation proposal only."
+}
