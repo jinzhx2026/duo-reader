@@ -1,0 +1,45 @@
+{
+  "base_commit": "527b0dae4918c72f25a27be12c6fe0c6249c0169",
+  "scope": "DORMANT_PRIOR_SHARED_STOP_EXACT_REBIND_ONLY; no new behavior or activation",
+  "source_pins": {
+    "DuoReader/ReadingLamp.swift": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "ci/audio-terminal-exact-inert/ReadingLamp.swift.patch": "c19ad6abe5f4fe5835829da9a5f51abc8bfc4ea1",
+    "ci/c-completed-settings-draft/completed-settings.patch": "91cc31ead5c35112ff148bce2fb0d171fc860fe0",
+    "ci/audio-session-intent-draft/listening-intent.patch": "ad3a3857e2396d28f564d110f4a5c4eef16a7947",
+    "ci/c-audio-intent-joint-draft/recipe.json": "ea3792e31c63f671125352409f5394d8b7fd3e83",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/c-preview-lifecycle-draft/preview-route-loss.patch": "cae40aa67bd57c94131a95d794dea0c05b8c2d00",
+    "ci/c-shared-stop-draft/shared-stop.patch": "3055133603d86e786754fa480fa80c92d681d8ea"
+  },
+  "prior_selected": {
+    "stock": "015de513341eae3f961145cc8839bcb8fd7eee27",
+    "joint": "b11ba06af2889f77d7fbf615f51b77cbd6731497",
+    "intent": "73157c0e906336c98ceabc76f2c8c0c4128aeb55",
+    "ack": "9c3f044333434dd647f27b7ae46ac9ca00d81b6e"
+  },
+  "edit": {
+    "path": "DuoReader/ReadingLamp.swift",
+    "input_sha": "9c3f044333434dd647f27b7ae46ac9ca00d81b6e",
+    "output_sha": "5c8db8b0604604fff39251348cf78cdc9edd244c",
+    "edits": [
+      {
+        "before": "    private let queue = DispatchQueue(label: \"com.jin.duoreader.voice\", qos: .userInitiated)\n    private var synth: AVSpeechSynthesizer?\n    private var current: AVSpeechUtterance?\n    private var reply: ((NSRange?, String?) -> Void)?\n\n    func stop() {\n        queue.async { [self] in\n            current = nil\n            reply = nil\n            synth?.stopSpeaking(at: .immediate)\n        }\n",
+        "after": "    private let queue = DispatchQueue(label: \"com.jin.duoreader.voice\", qos: .userInitiated)\n    private var synth: AVSpeechSynthesizer?\n    private var current: AVSpeechUtterance?\n    private var currentRequest: LampRequest?\n    private var reply: ((NSRange?, String?) -> Void)?\n\n    // The shared preview and reader must not clear another request.\n    func stop(_ request: LampRequest?) {\n        guard let request else { return }\n        queue.async { [self] in\n            guard currentRequest === request else { return }\n            current = nil\n            currentRequest = nil\n            reply = nil\n            synth?.stopSpeaking(at: .immediate)\n        }\n"
+      },
+      {
+        "before": "            let tier = [\"标准\", \"增强\", \"优质\"][Self.grade(voice)]\n            selectedVoice(\"\\(voice.name) · \\(voice.language) · \\(tier)\")\n            current = item\n            reply = update\n            speaker.speak(item)\n        }\n",
+        "after": "            let tier = [\"标准\", \"增强\", \"优质\"][Self.grade(voice)]\n            selectedVoice(\"\\(voice.name) · \\(voice.language) · \\(tier)\")\n            current = item\n            currentRequest = request\n            reply = update\n            speaker.speak(item)\n        }\n"
+      },
+      {
+        "before": "            guard let self,\n                  let action = LampSpeechTerminal.take(utterance, current: &self.current, reply: &self.reply)\n            else { return }\n            action(nil, error)\n        }\n    }\n",
+        "after": "            guard let self,\n                  let action = LampSpeechTerminal.take(utterance, current: &self.current, reply: &self.reply)\n            else { return }\n            self.currentRequest = nil\n            action(nil, error)\n        }\n    }\n"
+      },
+      {
+        "before": "\n    func stop(preserveCompletedPage: Bool = false) {\n        if !preserveCompletedPage || playing || active != nil || notice != \"本页已读完\" {\n            notice = \"\"\n        }\n        active?.cancel()\n        active = nil\n        playing = false\n        highlight = nil\n        studio.stop(reset: false)\n        speaker.stop()\n        releaseMedia()\n    }\n\n",
+        "after": "\n    func stop(preserveCompletedPage: Bool = false) {\n        if !preserveCompletedPage || playing || active != nil || notice != \"本页已读完\" {\n            notice = \"\"\n        }\n        let request = active\n        request?.cancel()\n        active = nil\n        playing = false\n        highlight = nil\n        studio.stop(reset: false)\n        speaker.stop(request)\n        releaseMedia()\n    }\n\n"
+      }
+    ]
+  },
+  "limitations": "Old shared-stop donor rebind only. Three exact original hunks; fourth preserveCompletedPage unique context adapted, only request capture/cancel/stop changed. Synthetic source-only rebind; no Swift compiler, actual shared queue admission, terminal/audio playback, AVAudioSession owner or native reachability proof. Current request is last submitted, not proof previous queued utterance is no longer speaking; do not enable without actual cancellation+audibility validation."
+}
