@@ -1,5 +1,14 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 01:10（UTC+8）· 依据格式支持矩阵和真实 UI 源审查，优先 P0 原生冷重开
+
+- **格式支持矩阵**：`ad830008` 新增 [DUO_FORMAT_SUPPORT_MATRIX.md](https://github.com/jinzhx2026/duo-reader/blob/ad830008c88718a4edeb3473c91ec6a38c65a44a/docs/testing/DUO_FORMAT_SUPPORT_MATRIX.md)。正式 Files 当前仅 TXT、EPUB、PDF、DOCX；历史普通 iPhone 实际范围、未闭环的 EPUB 第8段首句、DOCX 长文同段不同句、PDF 双书与原版分别保留。新增格式独立真实 Linux：RTF 29 [52788967161](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161)、ODT 34 [52791660682](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52791660682)、FB2 41 [52794013581](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581)、Markdown 40 [52796908977](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977)、HTML/HTM 41 [52798464149](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149)。均仅隔离合成 parser/表示/身份/位置等各自明示范围，不是接入正式 Files、catalog 或原版渲染。原版、源文（非原版排版）、自适应、HOLD 四概念严格分开；勿再以增加格式数代替用户急需的实际阅读验证。
+- **Dock 实际源码边界**：`fb214eb0` 新增 [光学 review](https://github.com/jinzhx2026/duo-reader/blob/fb214eb0cbb30f3db5da014edc0982016cc9c5ff/ci/native-dock-optical-review-draft/REVIEW.md)。Gallery 实际 NavigationStack native DuoBarItem、垂直轴优先；ReaderScreen 实际为底部自绘横向 PaperTools（可换行），并隐藏持久系统 overlays，并非右侧系统 Dock。toolbarVerticalEdge 只是偏好，不能推定可见 bar/实际物理所有权。普通 iPhone、闭合 Duo、展开双页→左浮动星图/右书→恢复双页，分别正常入口与真实点击，真实 hinge、完整可见字、工具/折线/边栏光学 clearance、44pt hit 与无遮挡分开；不以注入姿态、窗口 resize 或几何断言代替光学原片。当前 review 未启用、未 Apple/原生执行。
+- **D04/E01 组合**：`9a81e938` 仅 review recipe/README、40 精确 pins、4 新锚点全逆向。旧 naive lease→census 让 #if/#endif 跨两个函数，是无效 Swift 组合；新文本恢复精确完整函数边界，flag-off/on 分支静态复原，未 Apple 实际编译。PersonalShelf 既有可组合文本逆向不证明实际交互，LibraryView 仍缺真实 one-use strict caller/root，canonical/实际 owner/lease/Darwin durable publication/ACK 与正式集成均 HOLD。不得启用 held flags 或据此称产品修复。
+- **执行优先级**：下一可接纳真原生宿主优先 P0 正常真实入口→第2页完整原句→20→22磅→真 terminate 后冷重开不滚动→同页同句且实际22磅读回；真实 outer/inner/half/reverse hinge、LCD 映射分开，目标原速原片 PTS/光学独立。随后 Dock/左星图和真实纸面反馈，不把隔离实验、Linux 或静态源合并成正式结论。当前两云正式保护 HOLD、同 image 02:45复查、Bitrise 隔离实验专项授权待确认，保持免费与正式门槛。
+
+仅更新现有四交接文档，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 01:06（UTC+8）· HTML/HTM 独立真实执行通过；冷恢复 authority 独立 HOLD
 
 - **HTML/HTM 实际 PASS**：[52798464149/job163429500404](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149/job/163429500404)，01:06:10.441 terminal SUCCESS，三步骤 success，product `e02d7618` / CI `26f23ea0`。PIN7、4 units/17 SHA/12 samples，Swift 6.4.3 Linux，SHA BEFORE17、COMPILE、FIXTURE41，scope `ACTUAL_SYNTHETIC_HTML_HTM_ENDPOINT_POSITION_ONLY`，SHA AFTER17。真实 copied FD/stage 与既有 parser；同 digest A.html/alias.htm 的合成端点隔离不表示新增 catalog 书或改名。跨格式 stale/cancel/坐标、仅一次转义的文本、复杂有效内容 literal fallback、无 source HOLD、generic/错误后缀/outside/symlink/duplicate 拒绝、A 故障时 B/alias retained 与原件不变，均在隔离夹具实际验证。未执行 Web JS/外部资源/HTML 原版渲染、native Files 或 catalog。
