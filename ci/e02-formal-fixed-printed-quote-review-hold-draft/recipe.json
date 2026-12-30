@@ -1,0 +1,106 @@
+{
+  "scope": "held source-only fixed printed quote review label and independent hit candidate; no actual renderer/ink/issuer/editor",
+  "actual_value_product": "d0226f90322ff2b9a5efbfc24f73c34f965d056b",
+  "actual_value_tree": "b4b8aa7f7557e5afaed34dcdbdf5909ab9a78e15",
+  "actual_value_run": 52770992015,
+  "actual_value_job": 163335419819,
+  "actual_value_marker": "E02_FIXED_PRINTED_QUOTE_PRESENTATION_OK",
+  "pins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ci/e02-bundled-root-read-projection-draft/BundledRootReadProjection.swift": "7317a5b72f376c03f80fae133075833a183265aa",
+    "ci/e02-bundled-root-read-projection-draft/BundledReadProjectionChecks.swift": "1be17b4bdcc37b6075010d6d498e64522b5be7ba",
+    "ci/e02-bundled-root-read-projection-draft/README.md": "a6611f284a46defb9d398e0f38799da3e6e70cba",
+    "ci/e02-printed-range-literal-draft/PrintedQuoteRange.swift.txt": "f1b85edf40c3a2a43e1b41d92f07c0c7de977a96",
+    "ci/e02-printed-range-literal-draft/PrintedQuoteRangeTests.swift": "1bc860414e5a8284cca0cea6717d4d35be72b3e8",
+    "ci/e02-printed-range-literal-draft/README.md": "d36ce9bc292f2638258166c1789f692d1b574267",
+    "ci/e02-existing-note-editor-exact-intent-draft/PRINTED_QUOTE_BOUNDARY.review.md": "a9c01deeaf661d8f3148e446eaa2e6752f2cba34",
+    "ci/e02-canvas-atlas-return-review-draft/PRESTYLE_NATIVE_WITNESS.review.md": "3405514a2ea9fef8760b71b7cdda8d22c7987485",
+    "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentation.swift": "b4ee41c6ee35240d5a7599e730baad59e3cbfe1c",
+    "ci/e02-fixed-printed-quote-presentation-draft/FixedPrintedQuotePresentationChecks.swift": "a68f4b10aa246e70bd3c917ad8f80128d7b9e840",
+    "ci/e02-fixed-printed-quote-presentation-draft/recipe.json": "7a67c0e48d882827faf88baa387a2a27f0dd1fd3",
+    "ci/e02-fixed-printed-quote-presentation-draft/README.md": "17524e09d6e33e36b20eccebec397dfdda0e5a3d",
+    "ci/e02-formal-existing-note-editor-intent-hold-draft/recipe.json": "b828891a22b4b2d0450e7d50d3aa8772e945356f",
+    "ci/e02-formal-mounted-pair-consumer-hold-draft/recipe.json": "21195c400035a7c1cd944bd2529e56482065cd87",
+    "ci/e02-formal-opening-render-configuration-hold-draft/recipe.json": "0f0a04a7049c224e77262622f6630d0042818710"
+  },
+  "required_flags": [
+    "DUO_REVIEW_FIXED_PRINTED_QUOTE",
+    "DUO_FIXED_PRINTED_QUOTE_TYPECHECK_ONLY"
+  ],
+  "new_source": {
+    "path": "ci/e02-formal-fixed-printed-quote-review-hold-draft/HeldPrintedQuoteReview.swift",
+    "blob": "231cda9cb46665a52c0a3fca967cf04e9487d5b6"
+  },
+  "files": {
+    "DuoReader/SpreadReader.swift": {
+      "before": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+      "after": "971f7e350134212b4b17f164d8644224160f226f",
+      "edits": [
+        {
+          "before": "    private func printedText(_ i: Int, body text: String) -> Text {\n        let here = citation?.address == PageAddress(book: book.storageKey, page: i)\n        guard annotations[i] != nil || here || !studyTerms.isEmpty else { return Text(text) }\n        var body = AttributedString(text)\n        for (index, term) in studyTerms.enumerated() where !term.isEmpty {\n            var rest = body.startIndex..<body.endIndex\n            while let range = body[rest].range(of: term) {\n                body[range].link = URL(string: \"duoreader-topic://select/\\(index)\")\n                body[range].foregroundColor = Color(red: 0.08, green: 0.34, blue: 0.34)\n                rest = range.upperBound..<body.endIndex\n            }\n        }\n        if here, let citation, let range = body.range(of: citation.quote) {\n            body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)\n        }\n        if let note = annotations[i], let range = body.range(of: note.quote) {\n            body[range].backgroundColor = note.important\n                ? Color(red: 1, green: 0.84, blue: 0.52)\n                : Color(red: 1, green: 0.93, blue: 0.77)\n            if note.important { body[range].underlineStyle = .single }\n        }\n        return Text(body)\n    }\n",
+          "after": "    private func printedText(_ i:Int,body text:String)->Text {\n        #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n        // Hold citation/note decoration until root proof also retires cached\n        // Metal leaf images. Separate status surface only; no glyph/AX claim.\n        guard !studyTerms.isEmpty else { return Text(text) }\n        var body=AttributedString(text)\n        for (index,term) in studyTerms.enumerated() where !term.isEmpty {\n            var rest=body.startIndex..<body.endIndex\n            while let range=body[rest].range(of:term) {\n                body[range].link=URL(string:\"duoreader-topic://select/\\(index)\")\n                body[range].foregroundColor=Color(red:0.08,green:0.34,blue:0.34)\n                rest=range.upperBound..<body.endIndex\n            }\n        }\n        return Text(body)\n        #else\n        return stockPrintedText(i,body:text)\n        #endif\n    }\n    private func stockPrintedText(_ i: Int, body text: String) -> Text {\n        let here = citation?.address == PageAddress(book: book.storageKey, page: i)\n        guard annotations[i] != nil || here || !studyTerms.isEmpty else { return Text(text) }\n        var body = AttributedString(text)\n        for (index, term) in studyTerms.enumerated() where !term.isEmpty {\n            var rest = body.startIndex..<body.endIndex\n            while let range = body[rest].range(of: term) {\n                body[range].link = URL(string: \"duoreader-topic://select/\\(index)\")\n                body[range].foregroundColor = Color(red: 0.08, green: 0.34, blue: 0.34)\n                rest = range.upperBound..<body.endIndex\n            }\n        }\n        if here, let citation, let range = body.range(of: citation.quote) {\n            body[range].backgroundColor = Color(red: 0.76, green: 0.91, blue: 0.97)\n        }\n        if let note = annotations[i], let range = body.range(of: note.quote) {\n            body[range].backgroundColor = note.important\n                ? Color(red: 1, green: 0.84, blue: 0.52)\n                : Color(red: 1, green: 0.93, blue: 0.77)\n            if note.important { body[range].underlineStyle = .single }\n        }\n        return Text(body)\n    }\n"
+        },
+        {
+          "before": "                            onQuote?(i, block)",
+          "after": "                            #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n                            // Whole-block double tap is not exact source hit evidence.\n                            return\n                            #else\n                            onQuote?(i, block)\n                            #endif"
+        }
+      ]
+    },
+    "DuoReader/ReaderScreen.swift": {
+      "before": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "after": "783f6bd70b02de33b1194b22625cc9f2049ab19c",
+      "edits": [
+        {
+          "before": "    private func editQuote(_ index: Int, _ quote: String) {\n        guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }\n        record.page = index\n        tappedQuote = quote\n        writingPage = PageAddress(book: book.storageKey, page: index)\n    }\n",
+          "after": "    #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n    private func editQuote(_ index:Int,_ quote:String) {\n        // No actual rooted exact hit/editor ticket supplied by stock callback.\n        // Never assign page, tappedQuote or writingPage in held review.\n    }\n    #else\n    private func editQuote(_ index: Int, _ quote: String) {\n        guard book.pages.indices.contains(index), !quote.isEmpty, writingPage == nil else { return }\n        record.page = index\n        tappedQuote = quote\n        writingPage = PageAddress(book: book.storageKey, page: index)\n    }\n    #endif\n"
+        },
+        {
+          "before": "        let companion = StarAtlas.Companion(source: source, mode: $mode, pulse: pulse) {\n            writingPage = PageAddress(book: book.storageKey, page: record.page)\n        } close: { restoreSpread() }",
+          "after": "        let companion = StarAtlas.Companion(source: source, mode: $mode, pulse: pulse) {\n            #if !DUO_REVIEW_FIXED_PRINTED_QUOTE\n            writingPage = PageAddress(book: book.storageKey, page: record.page)\n            #endif\n        } close: { restoreSpread() }"
+        },
+        {
+          "before": "        return StarAtlas(sources: [source], graph: graph, companion: companion, paper: paper) { address, annotation in\n            record.annotate(address.page, annotation)\n        } open: { destination in\n            // Keep the evidence on the opposite side when following a citation.\n            citation = destination\n            record.page = destination.address.page\n            controlsVisible = false\n        }",
+          "after": "        return StarAtlas(sources: [source], graph: graph, companion: companion, paper: paper) { address, annotation in\n            #if !DUO_REVIEW_FIXED_PRINTED_QUOTE\n            record.annotate(address.page, annotation)\n            #endif\n        } open: { destination in\n            #if !DUO_REVIEW_FIXED_PRINTED_QUOTE\n            // Keep the evidence on the opposite side when following a citation.\n            citation = destination\n            record.page = destination.address.page\n            controlsVisible = false\n            #endif\n        }"
+        },
+        {
+          "before": "            StarAtlas(sources: [source], graph: graph, paper: paper) { address, annotation in\n                record.annotate(address.page, annotation)\n            } open: { destination in\n                citation = destination\n                record.page = destination.address.page\n                controlsVisible = false\n                showAtlas = false\n            }",
+          "after": "            StarAtlas(sources: [source], graph: graph, paper: paper) { address, annotation in\n                #if !DUO_REVIEW_FIXED_PRINTED_QUOTE\n                record.annotate(address.page, annotation)\n                #endif\n            } open: { destination in\n                #if !DUO_REVIEW_FIXED_PRINTED_QUOTE\n                citation = destination\n                record.page = destination.address.page\n                controlsVisible = false\n                showAtlas = false\n                #endif\n            }"
+        }
+      ]
+    },
+    "DuoReader/StarAtlas.swift": {
+      "before": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+      "after": "d274a733542a27e458f5d3e2f088788b9597d498",
+      "edits": [
+        {
+          "before": "    private let citationStore: CollectionStore?",
+          "after": "    #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n    private let heldBundledQuoteScope:Bool\n    private let heldQuoteKeys:Set<BundledReadKey>\n    #endif\n    private let citationStore: CollectionStore?"
+        },
+        {
+          "before": "        self.citationStore = citationStore\n        self.companion = companion\n        self.closeLeaf = closeLeaf\n        self.evidence = evidence\n        self.palette = AtlasPalette(paper: paper)\n        if let evidence, let i = evidence.entries.firstIndex(where: { $0.first != $0.last }),\n           let topic = graph.topics.firstIndex(where: { $0.sources.contains { $0.address.page == i } }),\n           let item = graph.topics[topic].sources.firstIndex(where: { $0.address.page == i }) {\n            _selection = State(initialValue: topic)\n            _offset = State(initialValue: item)\n        }\n        _tab = State(initialValue: companion?.mode.wrappedValue == .notes ? .notes : .sky)\n        _sources = State(initialValue: sources)\n        _graph = State(initialValue: graph)\n        self.save = save\n        self.open = open",
+          "after": "        #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n        let held=evidence==nil && (sources.contains{!$0.key.utf8.starts(with:\"owned.\".utf8)} ||\n            companion.map{!$0.source.key.utf8.starts(with:\"owned.\".utf8)} == true)\n        heldBundledQuoteScope=held\n        heldQuoteKeys=Set(sources.compactMap{BundledReadKey(exact:$0.key)} +\n            (companion.flatMap{BundledReadKey(exact:$0.source.key)}.map{[$0]} ?? []))\n        self.citationStore=held ? nil : citationStore\n        self.companion=held ? nil : companion\n        self.closeLeaf=held ? nil : closeLeaf\n        self.evidence=evidence\n        self.palette=AtlasPalette(paper:paper)\n        if held {\n            // Never retain bundled graph, source, draft or fallback quotation\n            // in the stock stateful Atlas during this guarded review.\n            _sources=State(initialValue:[])\n            _graph=State(initialValue:KnowledgeMap([]))\n            self.save={_,_ in}\n            self.open={_ in}\n        } else {\n            if let evidence, let i = evidence.entries.firstIndex(where: { $0.first != $0.last }),\n               let topic = graph.topics.firstIndex(where: { $0.sources.contains { $0.address.page == i } }),\n               let item = graph.topics[topic].sources.firstIndex(where: { $0.address.page == i }) {\n                _selection=State(initialValue:topic)\n                _offset=State(initialValue:item)\n            }\n            _tab=State(initialValue:companion?.mode.wrappedValue == .notes ? .notes : .sky)\n            _sources=State(initialValue:sources)\n            _graph=State(initialValue:graph)\n            self.save=save\n            self.open=open\n        }\n        #else\n        self.citationStore = citationStore\n        self.companion = companion\n        self.closeLeaf = closeLeaf\n        self.evidence = evidence\n        self.palette = AtlasPalette(paper: paper)\n        if let evidence, let i = evidence.entries.firstIndex(where: { $0.first != $0.last }),\n           let topic = graph.topics.firstIndex(where: { $0.sources.contains { $0.address.page == i } }),\n           let item = graph.topics[topic].sources.firstIndex(where: { $0.address.page == i }) {\n            _selection = State(initialValue: topic)\n            _offset = State(initialValue: item)\n        }\n        _tab = State(initialValue: companion?.mode.wrappedValue == .notes ? .notes : .sky)\n        _sources = State(initialValue: sources)\n        _graph = State(initialValue: graph)\n        self.save = save\n        self.open = open\n        #endif"
+        },
+        {
+          "before": "    var body: some View {\n        if useBar {",
+          "after": "    @ViewBuilder var body: some View {\n        #if DUO_REVIEW_FIXED_PRINTED_QUOTE\n        if heldBundledQuoteScope { HeldPrintedQuoteReviewSurface(allowedKeys:heldQuoteKeys) }\n        else { stockAtlasBody }\n        #else\n        stockAtlasBody\n        #endif\n    }\n    @ViewBuilder private var stockAtlasBody:some View {\n        if useBar {"
+        }
+      ]
+    }
+  },
+  "generated_printed_range_blob": "55878b2f0995a7ab00ddff311faa2537702bda7a",
+  "actual_apple_typecheck": "NOT_RUN",
+  "actual_style": false,
+  "actual_ink": false,
+  "root_issuer": false,
+  "actual_hit": false,
+  "storage": false,
+  "app_activation": false
+}
