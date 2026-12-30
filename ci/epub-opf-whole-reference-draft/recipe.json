@@ -1,0 +1,61 @@
+{
+  "scope": "DORMANT_OPF_DOCUMENT_ONLY_WHOLE_REFERENCE_VALIDATION_DEFAULT_OFF",
+  "base": "170069296c06856d6ff8da4cf916c37d3ee4bc4c",
+  "path": "DuoReader/ImportedBook.swift",
+  "stock": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+  "prior": [
+    {
+      "path": "ci/epub-opf-duplicate-manifest-draft/recipe.json",
+      "sha": "86c76dfa60c10f613d34aacdd92cbc72dfa65caa"
+    },
+    {
+      "path": "ci/epub-opf-explicit-identity-mode-draft/recipe.json",
+      "sha": "6426509ad4ce2c86391ab35d0e3bdfdde0160948"
+    },
+    {
+      "path": "ci/d04-strict-epub-admission-draft/recipe.json",
+      "sha": "e286447df4e91bb3108f31e01553e77f585a78fb"
+    },
+    {
+      "path": "ci/epub-opf-exact-idref-draft/recipe.json",
+      "sha": "04b378294911c47276614f93731d98946a73e330"
+    }
+  ],
+  "input": "5c7fd86a8a79ae312f772be54583d1ff2d08dd86",
+  "output": "64d87d83f3f425c31f1d69941410f0f33d63c2cc",
+  "edits": [
+    {
+      "before": "    static func openNewEPUBSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {\n        guard url.pathExtension.lowercased() == \"epub\", !bytes.isEmpty else { throw Failure.invalid }\n        return try parse(url, size: bytes.count, snapshot: bytes, strictEPUBManifestIdentity: true)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?, strictEPUBManifestIdentity: Bool = false) throws -> ImportedBook {",
+      "after": "    static func openNewEPUBSnapshot(_ bytes: Data, named url: URL, strictOPFReferences: Bool = false) throws -> ImportedBook {\n        guard url.pathExtension.lowercased() == \"epub\", !bytes.isEmpty else { throw Failure.invalid }\n        return try parse(url, size: bytes.count, snapshot: bytes, strictEPUBManifestIdentity: true,\n                         strictOPFReferences: strictOPFReferences)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?,\n                              strictEPUBManifestIdentity: Bool = false, strictOPFReferences: Bool = false) throws -> ImportedBook {"
+    },
+    {
+      "before": "            let opf = try BookXML(read(path), strictManifestIdentity: strictEPUBManifestIdentity)\n            language = opf.language",
+      "after": "            let opf = try BookXML(read(path), strictManifestIdentity: strictEPUBManifestIdentity,\n                                  strictOPFReferences: strictOPFReferences)\n            language = opf.language"
+    },
+    {
+      "before": "    init(_ data: Data, strictManifestIdentity: Bool = false) throws {\n        self.strictManifestIdentity = strictManifestIdentity\n        super.init()\n        let parser = XMLParser(data: data)",
+      "after": "    init(_ data: Data, strictManifestIdentity: Bool = false, strictOPFReferences: Bool = false) throws {\n        self.strictManifestIdentity = strictManifestIdentity || strictOPFReferences\n        super.init()\n        if strictOPFReferences { try OPFReferencePreflight.validate(data) }\n        let parser = XMLParser(data: data)"
+    },
+    {
+      "before": "// DOCX subset: bounded, non-spanned classic ZIP. No extraction to disk, URL resolution or preview.",
+      "after": "// Separate strict OPF-document-only pass. Default legacy/identity projection\n// is unchanged. This is a conservative subset, not a full EPUB schema/ZIP check.\nprivate final class OPFReferencePreflight: NSObject, XMLParserDelegate {\n    private struct Frame {\n        let name: String\n        let uri: String?\n    }\n    private static let opf = \"http://www.idpf.org/2007/opf\"\n    private var stack = [Frame]()\n    private var rootSeen = false\n    private var manifestSeen = false\n    private var spineSeen = false\n    private var failed = false\n    private var elements = 0\n    // XML-decoded exact UTF-8 keys, never Swift canonical-equality lookup.\n    private var manifestIDs = Set<Data>()\n    private var references = Set<Data>()\n\n    static func validate(_ data: Data) throws {\n        guard !data.isEmpty, data.count <= 2 << 20 else { throw ImportedBook.Failure.invalid }\n        let verifier = OPFReferencePreflight()\n        let parser = XMLParser(data: data)\n        parser.shouldProcessNamespaces = true\n        parser.shouldResolveExternalEntities = false\n        parser.delegate = verifier\n        guard parser.parse(), !verifier.failed, verifier.stack.isEmpty,\n              verifier.rootSeen, verifier.manifestSeen, verifier.spineSeen,\n              !verifier.references.isEmpty, verifier.references.isSubset(of: verifier.manifestIDs)\n        else { throw ImportedBook.Failure.invalid }\n    }\n    private func stop(_ parser: XMLParser) {\n        failed = true\n        parser.abortParsing()\n    }\n    private func key(_ text: String?) -> Data? {\n        guard let text, !text.isEmpty, text.utf8.count <= 1024,\n              !text.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) })\n        else { return nil }\n        return Data(text.utf8)\n    }\n    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI uri: String?,\n                qualifiedName: String?, attributes a: [String:String]) {\n        guard !failed, stack.count < 64, elements < 100_000 else { stop(parser); return }\n        elements += 1\n        let parent = stack.last\n        let opf = uri == Self.opf\n        if stack.isEmpty {\n            guard !rootSeen, name == \"package\", opf else { stop(parser); return }\n            rootSeen = true\n        } else {\n            switch name {\n            case \"package\":\n                stop(parser); return\n            case \"manifest\":\n                guard opf, stack.count == 1, parent?.name == \"package\", parent?.uri == Self.opf,\n                      !manifestSeen, !spineSeen else { stop(parser); return }\n                manifestSeen = true\n            case \"spine\":\n                guard opf, stack.count == 1, parent?.name == \"package\", parent?.uri == Self.opf,\n                      manifestSeen, !spineSeen else { stop(parser); return }\n                spineSeen = true\n            case \"item\":\n                guard opf, stack.count == 2, parent?.name == \"manifest\", parent?.uri == Self.opf,\n                      let id = key(a[\"id\"]), let href = a[\"href\"], !href.isEmpty, href.utf8.count <= 8192,\n                      manifestIDs.count < 8192, manifestIDs.insert(id).inserted\n                else { stop(parser); return }\n            case \"itemref\":\n                guard opf, stack.count == 2, parent?.name == \"spine\", parent?.uri == Self.opf,\n                      let id = key(a[\"idref\"]), a[\"linear\"] == nil || a[\"linear\"] == \"yes\" || a[\"linear\"] == \"no\",\n                      references.count < 4096, references.insert(id).inserted\n                else { stop(parser); return }\n                // Nonlinear references are validated here as well; actual old\n                // paragraph projection still skips linear=\"no\" unchanged.\n            default: break\n            }\n        }\n        stack.append(Frame(name: name, uri: uri))\n    }\n    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI uri: String?, qualifiedName: String?) {\n        guard !failed, let top = stack.last, top.name == name, top.uri == uri\n        else { stop(parser); return }\n        stack.removeLast()\n    }\n}\n\n// DOCX subset: bounded, non-spanned classic ZIP. No extraction to disk, URL resolution or preview."
+    }
+  ],
+  "extraction": {
+    "start": "private final class BookXML: NSObject, XMLParserDelegate {\n",
+    "end": "// DOCX subset: bounded, non-spanned classic ZIP.",
+    "raw": "cae619b45eee70271ce57c0d463d11455818b75e",
+    "generated": "7cc59648489ff37636eb66312bea3893fd50ede7"
+  },
+  "peer": {
+    "path": "ci/epub-opf-structure-boundary-draft/OPFStructureBoundaryChecks.swift",
+    "sha": "b2fa0ff0f969dd12dc1b7d21143720489fc3c9b4"
+  },
+  "builder": {
+    "path": "ci/epub-d09/build_fixture.py",
+    "sha": "687f258f4c7598825a9421c3619fb394af18f0a2",
+    "bytes": 5481,
+    "sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a"
+  },
+  "fixture": "de62df606abbcf3f6a68ac17498e2f879eb72011"
+}
