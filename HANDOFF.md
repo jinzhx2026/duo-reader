@@ -1,5 +1,12 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 13:38（UTC+8）· 笔记精确删除独立实测通过，归架与跨书继续分开
+
+- 13:35 重查同一产品分支，发现新休眠草案 `7de838d6d3182c9ff69b4ccfb8d707e4f3702be5`；冻结该提交，实际免费独立 CI `174a8977da0c1857a7d385ed4c5d752adc227c84` 单独工作流 `.github/workflows/duo-isolated-fixed-note-lexical-delete.yml` blob e7189c3bcc859feae0042a306a719be914fdd4ef。[52688208155/job163058362132](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52688208155/job/163058362132) runner1000001802，13:37:53–13:38:30；13:37:59 PIN6/11 来源/2 新修订，13:38:26 Swift6.4.3 x86_64 Linux，13:38:28 COMPILE/FIXTURE PASS `EXISTING_NOTE_EXPLICIT_DELETE_TOKENS_ONLY`。精确原始 codec 823f079f → 829c7818 → afc57e3d、note70626c1d→c21677af→d676692d，全部正反哈希；recipe4f39364d / fixture bb972375。目标注释在首中尾，以及仅剩注释时根成员首中尾共六个精确规模的旧字节对照，转义键、嵌套干扰、过期/缺失、重复/无效边界、无操作个人字段通过。只删除目标键冒号值和必要一个逗号，保留原间隔；仅剩一条时注释根成员删除以匹配 typed nil。仍未接 App、编辑器 owner、持久存储/原生 readback/ABA/跨进程或录屏，不能算用户功能闭环。
+- 归架实际已选代码 cdac9735 的 liveTransit 依赖 returningSince，首次消耗 returnFromCruise；待实际两文件候选保留 root generation、Library 挂载身份、原 flight/course 与原始单调/墙钟检查点。取消只在同 root/attempt 仍有效时标 interrupted；可见「继续归架」明确授权同一 generation 的新 attempt，沿原绝对 sleep deadline 继续，不重消费 course；错 owner/remount/失去检查点/时钟偏移保持 HOLD，不释放 root。未实现/编译/验收，尤其前后台动画另验。
+- 跨书 CitationBrowser stock be7e790c、strict recipe248d3e02/group recipe6ec7046a 审核：Choice 只存 id/pair/intent/group，apply 时读当前 generation；若 A→B→A 同 pair 后旧 alert callback 延迟交付，现有 apply guard 可能错误接受旧 consent（尚未原生复现；现有 task 清 choice/disappear）。下一候选捕获展示代次+一次 token，fresh tap 发出/内部同步消耗，换代、取消、消失撤销；不把绑定 choice 清空当唯一保障。正反控需涵盖 retired A、同代替换、重复、Cancel 后回调和 fresh 确认/解除/独立分组。未实现。
+- 原公有 Mac 仍保留：13:35 查官方同一 xcode-27-arm64 20261216.0451.1 未发现新保护路径；12:46 实际分配的 /Applications GROUP_WRITE_HOLD 不因其他 Linux 通过而消除。下一同镜像差异抽样在14:47后（无新官方证据时），有新实际路径及时提前，无重复全原生或本地远控。正式 App 未改，原生验收继续与独立可测逻辑并行。
+
 ## 2026-12-30 13:32（UTC+8）· 按用户指示拆开验收，四个独立非原生专项真实通过
 
 - 13:24 用户明确要求「先测试可以测试的，不要被一个点卡住整体进度」。立即并行发起三个独立实际 Linux Swift6.4.3 作业 [52686973325](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52686973325)、后同步修正 A06 runner 字符串匹配并新增 A02 真实独立检查 [52687296885](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52687296885)。冻结产品 `9b0155b028c0cb077713c205f9131a7ca2020277`；CI `0cca1d1ad92c6604e900a7cd3cae31db7974b0e0` / `4aaf3eeaf115c5275baa7a93bc0f6e976b282c72`。共5个实际 jobs，四个专项最终通过。不是 App 或模拟器/物理验收，不重复历史已过 F04/F05、C 25、B08 旧专项。
