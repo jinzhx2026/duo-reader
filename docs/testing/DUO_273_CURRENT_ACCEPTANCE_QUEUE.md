@@ -1,5 +1,13 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-31 00:22（UTC+8）· PDF 两独立不透明原件身份实跑通过；PDFKit/原生未执行
+
+- **PDF D04 identity-only 实际 PASS**：[52790514869/job163402227348](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52790514869/job/163402227348) 00:22:01 terminal SUCCESS，product `7c41c15b` / CI `9f14f388`。实际 PIN23、selected3、fd_inverse8、PDFKIT=NOT_RUN；Swift 6.4.3 COMPILE_OK，9 阶段 inputs→twoPending→wrongIdentity→sameBytes→shortRead→collision→membership→symlink→complete，`D04_PDF_STAGED_IDENTITY_ONLY_OK` rc0、stderr 空，VERIFY_UNCHANGED2、PDFKIT=NOT_RUN、catalog=NOT_RUN。
+- 私有 Linux 实际 image 样本150675 B / text 样本47038 B 两个 opaque pending 原件，SHA 与 inode 身份独立；预期身份错误、换源、同大小/同字节新 inode、短读截断、碰撞、旧票与 symlink 均实际拒绝。未生成 canonical.pdf，未产生 catalog ACK。这个绿不证明 PDF 文件有效性、扫描页、原版显示、PDFKit、Apple 正常 Files、正式 owner 或产品迁移。Apple host-only companion 仅已固定 pin、未编译；后续同一原件实际 PDFKit、真实选择、每书模式/位置与原片分别验收，不能将身份预检当双书 PDF 原版通过。
+- 既有 RTF 独立实际29项、DOCX/EPUB 实际 Linux、P0 冷重开待验及原片时序记录保留，不合并证据层级。当前无新合格云容量；00:25 官方恢复状态只读复查待执行，不增加无差异重复申请，不收费或改变正式门槛。
+
+仅更新四交接文档，正式五根、现有 CI、主分支与原件保持。
+
 ## 2026-12-31 00:15（UTC+8）· RTF 独立真实执行通过；冷重开和 PDF 原生仍分开
 
 - **RTF 实际 PASS**：[52788967161/job163396927327](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161/job/163396927327)，三步骤 success；product `cfc72443` / CI `9718c411`。实际 PIN7、PREPARE4 units/14 files/9 samples，Swift 6.4.3 Linux x86_64，SHA BEFORE14、COMPILE、FIXTURE29 PASS（00:13:50.952 UTC+8），scope `ACTUAL_SYNTHETIC_COPIED_RTF_PREVIEW_ONLY`，SHA AFTER14。真实合成源、私有 stage、字节验证、literal 与 adaptive/retained HOLD、故障和表示隔离；不是 iOS Files、catalog、native 或原版渲染排版，正式 App 未接入。
