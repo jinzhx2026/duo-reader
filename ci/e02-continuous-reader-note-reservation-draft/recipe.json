@@ -1,0 +1,56 @@
+{
+  "baseCommit": "2596e61d525b9a98934f0ca051f968174635d3ca",
+  "sourcePins": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_PAGE_TOKEN.review.json": "b9bee6de88d83cdb284a78874eeaf2ec4d87b7d0",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_VISITED_LEXICAL.review.json": "044ed4b8330b3fede6d668cee0bef5fac689d5da",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_FIRST_VISIT.review.json": "c4e87f997e19ecd6153f646f22cbb85c6af4ae61",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json": "aeee6ea0f185c669f75cf765d2b4921255c4764a",
+    "ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json": "4f39364d9c59c74d3839b91df748c94ce6b0ccb9",
+    "ci/e02-bundled-note-cross-entry-authority-draft/LIBRARY_NEW_INSERTION.review.json": "ddb8c38b24f0a98f81dd9c70d22461d6ab8b42cf",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "ci/continuous-pin-exact-identity-draft/recipe.json": "9f9fdfbd3dbb2d34cee5b6e8b0d06d6cc3489d70",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch": "fbca260d9199dbfe2406f8b469b6e460340dbfc9",
+    "ci/continuous-pin-lexical-array-draft/recipe.json": "a287ff20cce67b75c0b171b55cade51a04b5ca13",
+    "ci/continuous-pin-lexical-array-draft/ContinuousPinLexicalFixtures.swift": "86bcc49d088f20bf8d069ceb512a6aa2ac48104c",
+    "ci/e02-fixed-reader-note-reservation-draft/BundledReaderNoteReservation.swift": "1af272242ad9d0acc516f349b526f13ca4f77de7",
+    "ci/e02-fixed-reader-note-reservation-draft/CONTINUOUS_READER_NOTE_BOUNDARY.review.md": "a87c44f74c356de017f0962d2d1e41654d00cb56",
+    "ci/e02-fixed-reader-note-reservation-draft/recipe.json": "d5004cb388a7390e64de83dceafba2933017e453"
+  },
+  "prior": {
+    "recipe": "ci/continuous-pin-lexical-array-draft/recipe.json",
+    "strict": "89c69b01c449d3a34cd635c6c08287b26931c2d5",
+    "record": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "actualRun": 52709941177
+  },
+  "annotationTargetDonor": "ci/continuous-note-range-ordered-draft/continuous-note-range-after-second-batch.patch",
+  "recordEdit": {
+    "path": "DuoReader/ReadingRecord.swift",
+    "before": "    @discardableResult\n    func resume(at offset: Int, edition: String, into record: inout ReadingRecord) -> Bool {\n",
+    "after": "    struct AnnotationTarget: Equatable {\n        let page: Int\n        let quote: String\n        let offset: Int\n    }\n\n    // Core Text reports a UTF-16 insertion index. The last position of a\n    // line may be inside a surrogate pair or a joined Character. Resolve\n    // within the actual original page before committing a reader position.\n    // Synthetic separators and blank paragraphs cannot open a note or\n    // move the existing flow anchor.\n    func annotationTarget(at offset: Int, edition: String, into record: inout ReadingRecord) -> AnnotationTarget? {\n        guard let page = sourcePage(at: offset) else { return nil }\n        let start = starts[page]\n        let end = page + 1 < starts.count ? starts[page + 1] - 2 : text.utf16.count\n        guard offset < end,\n              let pageRange = passageRange(NSRange(location: start, length: end - start), in: text) else { return nil }\n        let original = String(text[pageRange])\n        let local = offset - start\n        let ns = original as NSString\n        guard local >= 0, local < ns.length else { return nil }\n        var character = original.startIndex\n        var boundary = 0\n        while character < original.endIndex {\n            let next = original.index(after: character)\n            let width = original.utf16.distance(from: character, to: next)\n            if local - boundary < width { break }\n            boundary += width\n            character = next\n        }\n        guard character < original.endIndex else { return nil }\n        let paragraph = ns.paragraphRange(for: NSRange(location: boundary, length: 0))\n        guard let range = passageRange(paragraph, in: original) else { return nil }\n        let quote = original[range].trimmingCharacters(in: .whitespacesAndNewlines)\n        guard !quote.isEmpty else { return nil }\n        let target = start + boundary\n        guard resume(at: target, edition: edition, into: &record) else { return nil }\n        return AnnotationTarget(page: page, quote: quote, offset: target)\n    }\n\n    @discardableResult\n    func resume(at offset: Int, edition: String, into record: inout ReadingRecord) -> Bool {\n",
+    "input_sha": "a3cfbc81f33b31bee87d33452385b7e1fadd78e0",
+    "output_sha": "0c9c8e4201b0227edb761f6cbec05eb160758c57",
+    "stockInput": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "stockOutput": "dfcc57053744378ae0ae18ecccbe2a9a58084f5b"
+  },
+  "candidate": {
+    "path": "BundledContinuousReaderNoteReservation.swift",
+    "sha": "b38a048629d57c9b5d9739202ad651029dde9c98"
+  },
+  "fixture": {
+    "path": "BundledContinuousReaderNoteReservationFixtures.swift",
+    "sha": "1b816a5ec23f2d5484b8a919d83c2912958a0bd7",
+    "expectedMarker": "E02_CONTINUOUS_READER_NOTE_RESERVATION_PROPOSAL_ONLY_OK"
+  },
+  "scope": "Continuous-mode original paragraph on exact acknowledged pair, distinct typed reservation proposal only; no real root action/renderer/owner or App."
+}
