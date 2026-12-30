@@ -1,0 +1,23 @@
+{
+  "scope": "DORMANT_PDF_PAIR_SINGLE_FILE_COOPERATING_SEQUENTIAL_PROCESS_FIXTURE_ONLY",
+  "source_pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/pdf-anchor-lexical-admission-draft/PDFAnchorLexicalFixtures.swift": "427b437a212f529c9aca30db3484a0d17ac4c154",
+    "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift": "4baee7a7f29efee4e31ff955d580f441688fb272",
+    "ci/e02-bundled-file-process-receipt-draft/FileRecordProcessReceiptChecks.swift": "469ca55783504bff905a2e788526e8f06391794f"
+  },
+  "strictOutput": "229c15a29f4279166b3c94d713381af28ce75b0f",
+  "files": {
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelopeFixtures.swift": "2f81a0f2eaed819df8b44847284f7d83f5957513",
+    "ci/pdf-pair-single-file-publication-draft/README.md": "ad11bc624feac51fd6d5caec57086f19b363c231"
+  },
+  "writerMarker": "DUO_PDF_PAIR_FILE_WRITER_OK pid=<positive decimal> replacements=2",
+  "readerMarker": "DUO_PDF_PAIR_FILE_READER_OK pid=<distinct positive decimal>",
+  "limitations": "No actual PDF source digest or blocks, no legacy migration, no App or PDFKit, no cross-process CAS, external ABA or power-loss proof."
+}
