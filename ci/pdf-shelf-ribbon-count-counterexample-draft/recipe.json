@@ -1,0 +1,45 @@
+{
+  "scope": "DORMANT_STOCK_PDF_SHELF_RIBBON_COUNT_COUNTEREXAMPLE_ONLY",
+  "base": "4b0f10cbe5053ab1e9e64aeb88c896b106066dd0",
+  "pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/ReadingRibbon.swift": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/pdf-pair-primary-range-draft/recipe.json": "4f921f72b29956547fb29321eee48d0833c596fb",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+    "ci/owned-shelf-display-admission-draft/README.md": "0cac3606a344d0053d8616dfc6dec45982843706"
+  },
+  "sourcePredicates": {
+    "DuoReader/PDFVolume.swift": [
+      "        var record = ReadingRecord.load(key: volume.storageKey, count: pdf.pageCount, store: .standard)\n        record.page = page\n        record.visit(ReadingWindow(count: pdf.pageCount, spread: false, anchor: page))\n        record.save(key: volume.storageKey, store: .standard)",
+      "                Button { save(); close() } label: {"
+    ],
+    "DuoReader/CollectionStore.swift": [
+      "color: color, text: LibraryText(subjects: [], pages: [preview.isEmpty ? item.title : preview]),"
+    ],
+    "DuoReader/LibraryView.swift": [
+      "return (key, record.shelfBookmark(count: record.paragraphCount ?? book.pages.count))"
+    ],
+    "DuoReader/ReadingRecord.swift": [
+      "let fraction = count == 1 ? 0.5 : Float(index) / Float(count - 1)",
+      "return ShelfBookmark(mark: mark, position: 1 - 2 * fraction)"
+    ]
+  },
+  "fixture": {
+    "path": "ci/pdf-shelf-ribbon-count-counterexample-draft/PDFShelfRibbonCountFixture.swift",
+    "sha": "617f793d48d32fa67954d3772098bf4264da551d",
+    "expectedMarker": "PDF_SHELF_RIBBON_STOCK_TEASER_COUNT_COUNTEREXAMPLE_ONLY_OK",
+    "actualSourceUnits": 2,
+    "compileUnits": 3,
+    "syntheticPageCount": 4
+  },
+  "limits": "No PDFKit, verified original source count, actual owner, file read or persisted writes. Future proposal separate; actual fixture is stock counterexample, not fix or visual proof."
+}
