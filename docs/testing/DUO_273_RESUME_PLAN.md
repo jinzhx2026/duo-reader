@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 22:30（UTC+8）
+
+本轮新增6个独立作业均成功：[导入位置词法意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52765445932) 和 [批注双向意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768247474) 保持其余字段的隔离值控制通过，不证明实际写入/并发；[DOCX同段恢复伴随记录](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52766110293) 公开交接25项隔离通过，非正式迁移/实际首行；[RTF有限子集](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52767450645) 50项独立通过；[旧版DOC必要结构](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52768884844) 43项受控合成，正例仍HELD，非完整Word验证或入馆；[裸目录格式](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52770240510) 公开作业元数据绿色，尚待详细交接，非正式用户馆藏。原生Mac无新合格结果。正式App未改，归档二阶段暂停。
+
+三并行专项： [RTF精确字节与限额](../../ci/local-rtf-exact-bounds-draft/RTFExactBoundsChecks.swift) 5组纯内存 NFC/NFD、深度、行数、令牌、源容量/回退，未运行。[旧DOC链长度](../../ci/legacy-doc-chain-extent-draft/LegacyDOCChainExtentChecks.swift) 5项4096附近/整扇区长度边界纯合成，所有匹配仅诊断HELD，未执行。[导入首次访问与删除最后批注顺序](../../ci/e01-imported-first-visit-delete-order-draft/ImportedFirstVisitDeleteOrderChecks.swift) 先前已存在visited数组的双向字节一致不等于普遍交换律；缺visited的合成初始记录两种有效顺序可能有不同空白原始字节、语义相等，真实根须串行验证最新原像，不造统一合并，未编译。保留已通过夹具，不动旧文件和活跃App。
+
+
 ## 更新 · 2026-12-30 22:00（UTC+8）
 
 本轮新增4个独立作业全绿：[已有批注完整原文意图](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52760882599) 保留旧完整引文/来源并区分真正 no-op，过期/异owner拒绝；[PDF 固定页标记](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52761375634) 22项隔离值通过，非真实 PDFKit；[双书星图挂载代次](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52762879792) 同记录新token/保护丢失/过期等隔离控制成功；[DOCX 预览原件复核](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52764052040) 公开交接旧反例8项/修正8项受控合成通过，不是实际 Quick Look/Word原版/真实用户文件或原生。仍无新增合格Mac、真实Duo验收，正式App不变。
