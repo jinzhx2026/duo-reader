@@ -1,5 +1,14 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 00:57（UTC+8）· Markdown 独立真实执行通过；持久收据尾部仍严格 HOLD
+
+- **Markdown 实际 PASS**：[52796908977/job163424246234](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52796908977/job/163424246234) 00:57:46.066 terminal SUCCESS，三步骤 success，product `7552ad7f` / CI `881f71b4`。PIN9、5 units/17 files/11 samples，Swift 6.4.3 Linux，SHA BEFORE17/AFTER17、COMPILE、FIXTURE40，scope `ACTUAL_SYNTHETIC_MARKDOWN_ENDPOINT_POSITION_ONLY`。真实 synthetic 原件/stage、Unicode 边界、position/representation、stale A→B→A、错误 suffix/root、symlink 与损坏 stage 隔离；混合 TXT+MD 的旧 source 顺序仅静态审查，不能证明 batch 原子性。真实 Files/App/catalog/native/可见原版渲染未验。
+- **持久收据独立实测与候选**：实际本地 V1 14 项，另真实先前 receipt 同字节新 inode 反例；V2 17 个独立 cross-process 与同字节 inode chain 控制。prior/tail 不冒称外部 authority，完整尾部一律 `HOLD_TAIL_UNANCHORED`，旧 synthetic sentinels 保留。真实 fsync/no-replace/readback，production/Apple/断电/owner/CAS NOT_TESTED。四份休眠候选已提交 `c54406d9`，Ubuntu 独立复跑待实际结果，不合并到正式 App。
+- **E01 census**：`97ef3014` 两份休眠审核文本，112 pins、6 afterimages、22 inverse；未 Apple 编译、未启用、不证明完整业务/owner 或原生。
+- **云**：无新合格容量，Bitrise 隔离实验仍等待用户明确回复，标准同 image 下一次02:45复查。继续独立源开发，不放宽正式门槛或启动收费。
+
+仅四文档同步，正式五根、现有 CI、主分支及原件保持。
+
 ## 2026-12-31 00:41（UTC+8）· FB2 独立真实执行通过；标准云恢复窗口实际获机但保护门槛 HOLD
 
 - **FB2 实际 PASS**：[52794013581/job163414328916](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52794013581/job/163414328916) 00:41:30.849（UTC+8）固定实际结果，product `54f6204b` / CI `358cdf9b`。PIN8、4 units/24 files/19 samples，实际 Swift 6.4.3 Linux VERSION，SHA BEFORE24、COMPILE、FIXTURE41，scope `ACTUAL_SYNTHETIC_COPIED_FB2_PREVIEW_ONLY`，SHA AFTER24。真实 synthetic private stage、严格 UTF8 XML、原件保留、错误 generic 格式同字节、复杂不支持 HOLD、无原版 literal、独立每书 position 与故障隔离均实际验证；正式 Files/catalog/App/native 渲染和原版显示未验。
