@@ -1,0 +1,98 @@
+{
+  "scope": "DORMANT_NATIVE_PDF_COLD_ORIGINAL_CAPTURE_AND_SEPARATE_PTS_ADMISSION_ONLY",
+  "source_pins": {
+    "ci/pdf-dual-d09/PDFDualRootTests.swift": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "ci/pdf-dual-d09/pdf_dual_d09.py": "4d67e087ba37b4157332d8320d77baa40e477f8c",
+    "ci/pdf-d09/pdf_d09.py": "478cbc93e6730563c28b0a4be45959c917deb2e2",
+    "ci/d09/d09.py": "3c7632ca231c4f2abacb808bbb8e080306652434",
+    "ci/record_phone_layout.py": "e10ad1c1163310e4a22a5847fb48140349be2ba1",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/pdf-dual-b-original-roundtrip-draft/B_ORIGINAL_ROUNDTRIP.review.diff": "5be584398bb307628ae3f2e188d16de008e2fa7d",
+    "ci/pdf-d09/HarborMixed.pdf": "3eee8538dd886164307f3116cede3f3e76db6d18",
+    "ci/pdf-sdk273/Harbor-text.pdf.b64": "532d45a1b640dbede00ffe57ac5dc92e06dc79ad",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb"
+  },
+  "source_digests": {
+    "A": "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5",
+    "B": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+  },
+  "selector": "DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependent",
+  "edits": [
+    {
+      "path": "ci/pdf-dual-d09/PDFDualRootTests.swift",
+      "input_sha": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+      "output_sha": "92496eb140c4455335a71cee5a03ed5ebaae1e91",
+      "edits": [
+        {
+          "before": "    func testTwoBooksRemainIndependent() throws {",
+          "after": "    // Same UI path, distinct target build. Only the native Duo variant may\n    // request real hinge posture; the ordinary comparison retains portrait.\n    private func establishPDFPosture() throws {\n        #if PDF_DUO_NATIVE\n        #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, \"Native Duo hinge required\")\n        hinge.angle = .pi\n        let deadline = ProcessInfo.processInfo.systemUptime + 20\n        while abs(hinge.angle - .pi) >= 0.05 && ProcessInfo.processInfo.systemUptime < deadline {\n            RunLoop.current.run(until: Date().addingTimeInterval(0.1))\n        }\n        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)\n        #else\n        XCTFail(\"Native Duo route requires HAS_XCUI_HINGE\")\n        #endif\n        #else\n        XCUIDevice.shared.orientation = .portrait\n        #endif\n    }\n\n    private func checkPDFPosture() throws {\n        #if PDF_DUO_NATIVE\n        #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)\n        XCTAssertEqual(hinge.angle, .pi, accuracy: 0.05)\n        #else\n        XCTFail(\"Missing native Duo hinge\")\n        #endif\n        #endif\n    }\n\n    func testTwoBooksRemainIndependent() throws {"
+        },
+        {
+          "before": "        XCUIDevice.shared.orientation = .portrait\n        let donor",
+          "after": "        try establishPDFPosture()\n        let donor"
+        },
+        {
+          "before": "        XCUIDevice.shared.orientation = .portrait\n        try signal(\"02-import\", \"start\")",
+          "after": "        try checkPDFPosture()\n        #if !PDF_DUO_NATIVE\n        XCUIDevice.shared.orientation = .portrait\n        #endif\n        try signal(\"02-import\", \"start\")"
+        },
+        {
+          "before": "            XCTAssertFalse(reader.staticTexts[\"pdf-line-0\"].exists)",
+          "after": "            XCTAssertFalse(reader.staticTexts[\"pdf-size\"].exists)\n            XCTAssertEqual(reader.staticTexts.matching(NSPredicate(format: \"identifier BEGINSWITH %@\", \"pdf-line-\")).count, 0)"
+        },
+        {
+          "before": "        mark(\"dual-b-2-reflow-26\")\n        closeToInventory(\"b\")",
+          "after": "        mark(\"dual-b-2-reflow-26\")\n        try checkPDFPosture()\n        try signal(\"02-import\", \"end\")\n\n        try signal(\"03-b-before-close\", \"start\")\n        flowing(2, 2, 26)\n        mark(\"dual-b-2-reflow-before-original-26\")\n        tap(fixed, \"b-original-before-close\")\n        original(2, 2)\n        try checkPDFPosture()\n        mark(\"dual-b-2-original-before-cold-close\")\n        RunLoop.current.run(until: Date().addingTimeInterval(2))\n        original(2, 2)\n        mark(\"dual-b-2-original-before-cold-close-settled\")\n        closeToInventory(\"b\")\n        try signal(\"03-b-before-close\", \"end\")\n\n        try signal(\"04-a-ownership\", \"start\")"
+        },
+        {
+          "before": "        closeToInventory(\"a-original\")\n\n        tap(b, \"reopen-b\")\n        flowing(2, 2, 26)\n        mark(\"dual-b-reopened-26\")",
+          "after": "        closeToInventory(\"a-original\")\n        try signal(\"04-a-ownership\", \"end\")\n\n        try signal(\"05-b-cold-original\", \"start\")\n        reader.terminate()\n        let stopDeadline = ProcessInfo.processInfo.systemUptime + 20\n        while reader.state != .notRunning && ProcessInfo.processInfo.systemUptime < stopDeadline {\n            RunLoop.current.run(until: Date().addingTimeInterval(0.1))\n        }\n        XCTAssertEqual(reader.state, .notRunning)\n        mark(\"dual-reader-cold-terminate-observed\")\n        reader.launch()\n        let newGate = reader.buttons[\"enter-library\"]\n        if newGate.waitForExistence(timeout: 20) {\n            reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()\n            XCTAssertTrue(newGate.waitForNonExistence(timeout: 95))\n        }\n        XCTAssertEqual(reader.state, .runningForeground)\n        try checkPDFPosture()\n        mark(\"dual-reader-cold-launch-observed\")\n        ready(reader.buttons[\"personal-shelf\"], \"cold-shelf-ready\", timeout: 60)\n        tap(reader.buttons[\"personal-shelf\"], \"cold-inventory\")\n        ready(reader.buttons[\"personal-close\"], \"cold-inventory-ready\")\n        ready(a, \"cold-a-inventory\")\n        ready(b, \"cold-b-inventory\")\n        tap(b, \"cold-reopen-b\")\n        original(2, 2)\n        mark(\"dual-b-2-original-after-cold-open\")\n        RunLoop.current.run(until: Date().addingTimeInterval(2))\n        original(2, 2)\n        mark(\"dual-b-2-original-after-cold-open-settled\")\n        try signal(\"05-b-cold-original\", \"end\")\n\n        try signal(\"06-b-reflow-after\", \"start\")\n        tap(reflow, \"b-reflow-after-cold-original\")\n        flowing(2, 2, 26)\n        mark(\"dual-b-reopened-26\")\n        RunLoop.current.run(until: Date().addingTimeInterval(2))\n        flowing(2, 2, 26)\n        mark(\"dual-b-2-reflow-after-cold-open-settled-26\")\n        try checkPDFPosture()"
+        },
+        {
+          "before": "        try signal(\"02-import\", \"end\")\n    }",
+          "after": "        try signal(\"06-b-reflow-after\", \"end\")\n    }"
+        }
+      ]
+    },
+    {
+      "path": "ci/pdf-dual-d09/pdf_dual_d09.py",
+      "input_sha": "4d67e087ba37b4157332d8320d77baa40e477f8c",
+      "output_sha": "53bd28b5039597e150eb674db8c5788941be3ece",
+      "edits": [
+        {
+          "before": "         \"dual-a-reopened-22\", \"dual-a-3-original\", \"dual-b-reopened-26\",\n         \"dual-a-reopened-original\")",
+          "after": "         \"dual-b-2-reflow-before-original-26\", \"dual-b-2-original-before-cold-close\",\n         \"dual-b-2-original-before-cold-close-settled\", \"dual-a-reopened-22\", \"dual-a-3-original\",\n         \"dual-reader-cold-terminate-observed\", \"dual-reader-cold-launch-observed\",\n         \"dual-b-2-original-after-cold-open\", \"dual-b-2-original-after-cold-open-settled\",\n         \"dual-b-reopened-26\", \"dual-b-2-reflow-after-cold-open-settled-26\",\n         \"dual-a-reopened-original\")\nCLIPS = (\"01-export\", \"02-import\", \"03-b-before-close\", \"04-a-ownership\",\n         \"05-b-cold-original\", \"06-b-reflow-after\")"
+        },
+        {
+          "before": "json.dumps(p.CLIPS)",
+          "after": "json.dumps(CLIPS)"
+        },
+        {
+          "before": "flags = dict(callback=False, byte_match=False, catalog=False, persisted_page_mode=False)",
+          "after": "flags = dict(callback=False, byte_match=False, catalog=False, persisted_page_mode=False, persisted_primary=False)"
+        },
+        {
+          "before": "        flags[\"persisted_page_mode\"] = anchor(a, 2, False, 22) and anchor(b, 1, True, 26)",
+          "after": "        flags[\"persisted_page_mode\"] = anchor(a, 2, False, 22) and anchor(b, 1, True, 26)\n        primary = [json.loads(prefs[\"owned.\" + digest], object_pairs_hook=d09.unique_pairs)\n                   for digest, _, _ in expected]\n        def visited(v, page, count):\n            return (isinstance(v, dict) and type(v.get(\"page\")) is int and v[\"page\"] == page\n                    and isinstance(v.get(\"visited\"), list)\n                    and all(type(x) is int and 0 <= x < count for x in v[\"visited\"])\n                    and len(set(v[\"visited\"])) == len(v[\"visited\"]) and page in v[\"visited\"])\n        flags[\"persisted_primary\"] = visited(primary[0], 2, 3) and visited(primary[1], 1, 2)"
+        },
+        {
+          "before": "    p.successful_checks(checks)\n\n\ndef validate(hevc=False):\n    p.CASE, p.MARKS = CASE, MARKS\n    p.validate(hevc=hevc)",
+          "after": "    dual_checks(checks)\n\ndef dual_checks(checks):\n    p.require(isinstance(checks, dict) and checks.get(\"persisted_primary\") is True,\n              \"PDF primary ownership\")\n    original_checks({k: v for k, v in checks.items() if k != \"persisted_primary\"})\n\noriginal_checks = p.successful_checks\n\ndef validate(hevc=False):\n    # Keep the original ordinary 27.3 validator and checks intact.\n    p.CASE, p.MARKS, p.CLIPS = CASE, MARKS, CLIPS\n    p.successful_checks = dual_checks\n    try:\n        p.validate(hevc=hevc)\n    finally:\n        p.successful_checks = original_checks"
+        },
+        {
+          "before": "        d09.CASE = CASE\n        d09.record(sys.argv[2])",
+          "after": "        d09.CASE, d09.CLIPS = CASE, CLIPS\n        d09.record(sys.argv[2])"
+        }
+      ]
+    }
+  ],
+  "files": {
+    "ci/pdf-dual-cold-original-optical-draft/optical_gate.py": "a4c7643f304ee701e2b9e021e7d6f2192f24dd23",
+    "ci/pdf-dual-cold-original-optical-draft/test_optical_gate.py": "109e5aa4dacd7186b7ac812ea64069bb2ce62b67",
+    "ci/pdf-dual-cold-original-optical-draft/README.md": "cf975c5288292b5b4b70ba9ac433235696f5fae3"
+  },
+  "pts_marker": "PDF_OPTICAL_PTS_WINDOW_GATE_ONLY_OK",
+  "limits": "No native execution, app source changes, 27.2 or Duo recorder admission, visual proof, or cap extension; both required routes remain held separately."
+}
