@@ -1,0 +1,65 @@
+{
+  "scope": "DORMANT_HELD_APP_COMPILE_REVIEW_ONLY_NO_OWNER_OR_PRESENTATION_ACTIVATION",
+  "base": "83b55b1bbeda9c8a2a360f6356ca0b4cc6c0d25b",
+  "personal": {
+    "path": "DuoReader/PersonalShelf.swift",
+    "input": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "priorRecipe": "b295a1e749facea735e829aa75d31090e11cd216",
+    "priorOutput": "131e1f96ac2dbbcd11841284b0f1c4f1cc62bbc1",
+    "edit": {
+      "before": "    case epub, docx\n    var identifier: String {\n        switch self {\n        case .epub: return \"org.idpf.epub-container\"\n        case .docx: return \"org.openxmlformats.wordprocessingml.document\"\n        }\n    }",
+      "after": "    case epub, docx, md, html, htm, csv, tsv, json\n    var identifier: String {\n        switch self {\n        case .epub: return \"org.idpf.epub-container\"\n        case .docx: return \"org.openxmlformats.wordprocessingml.document\"\n        case .md: return \"net.daringfireball.markdown\"\n        case .html, .htm: return \"public.html\"\n        case .csv: return \"public.comma-separated-values-text\"\n        case .tsv: return \"public.tab-separated-values-text\"\n        case .json: return \"public.json\"\n        }\n    }\n    var isHeldLocalTextPreview: Bool {\n        switch self {\n        case .epub, .docx: return false\n        case .md, .html, .htm, .csv, .tsv, .json: return true\n        }\n    }"
+    },
+    "output": "bb85791d7c01a24804f53d002e3273055edfc705"
+  },
+  "library": {
+    "path": "DuoReader/LibraryView.swift",
+    "unchanged": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "anchors": [
+      "    @State private var importAfterShelf = false",
+      "    @State private var localPickerOpen = false",
+      "        .sheet(isPresented: $personalOpen, onDismiss: {",
+      "        .sheet(isPresented: $localPickerOpen, onDismiss: {",
+      "                collection.receive(urls)"
+    ]
+  },
+  "catalog": {
+    "path": "DuoReader/CollectionStore.swift",
+    "input": "523db497f38d35e92b6376ee8553f51204928efb",
+    "edit": {
+      "before": "    private var active = Set<URL>()\n",
+      "after": "    private var active = Set<URL>()\n\n    // Dormant typecheck-only seam. No request issuer, capture caller, reader,\n    // actual manifest owner or catalog mutation is installed by this review.\n    // A future real strict owner alone may construct the captured snapshot after\n    // matching its consumed picker request and verifying retained same-fd Data.\n    private struct HeldLocalSnapshot {\n        let request: UUID\n        let format: StrictShelfFilesFormat\n        let bytes: Data\n    }\n    private struct HeldLocalCandidate {\n        let request: UUID\n        let format: StrictShelfFilesFormat\n        let bytes: Data\n        let digest: String\n        let sourceText: String\n    }\n    private enum HeldLocalPreview {\n        case markdown(MarkdownPreview.ViewData)\n        case html(LocalHTMLPreview.ViewData)\n        case delimited(LocalDelimitedPreview.ViewData)\n        case json(LocalJSONPreview.ViewData)\n    }\n    private enum HeldLocalFailure: Error { case refused }\n\n    // Source parser and CryptoKit digest use identical value bytes, not a\n    // reopened URL, filename, adaptive serialization, or supplied digest.\n    private static func prepareHeldLocalCandidate(_ snapshot: HeldLocalSnapshot) throws -> HeldLocalCandidate {\n        guard snapshot.format.isHeldLocalTextPreview, !snapshot.bytes.isEmpty,\n              snapshot.bytes.count <= 1 << 20 else { throw HeldLocalFailure.refused }\n        let source: String\n        switch snapshot.format {\n        case .md:\n            guard case .source(let text) = try MarkdownPreview.prepare(snapshot.bytes)\n            else { throw HeldLocalFailure.refused }\n            source = text\n        case .html, .htm:\n            guard case .source(let text) = try LocalHTMLPreview.prepare(snapshot.bytes)\n            else { throw HeldLocalFailure.refused }\n            source = text\n        case .csv, .tsv:\n            guard case .source(let text) = try LocalDelimitedPreview.prepare(snapshot.bytes,\n                format: snapshot.format == .csv ? .csv : .tsv)\n            else { throw HeldLocalFailure.refused }\n            source = text\n        case .json:\n            guard case .source(let text) = try LocalJSONPreview.prepare(snapshot.bytes)\n            else { throw HeldLocalFailure.refused }\n            source = text\n        case .epub, .docx:\n            throw HeldLocalFailure.refused\n        }\n        guard source.utf8.elementsEqual(snapshot.bytes) else { throw HeldLocalFailure.refused }\n        let digest = SHA256.hash(data: snapshot.bytes).map { String(format: \"%02x\", $0) }.joined()\n        return HeldLocalCandidate(request: snapshot.request, format: snapshot.format,\n                                  bytes: snapshot.bytes, digest: digest, sourceText: source)\n    }\n\n    // Representation choice only. A real reader must independently bind its\n    // current request, owned digest AND format to the verified original snapshot.\n    // Failure falls back to source; no preference or catalog writes here.\n    private static func heldLocalPreview(_ candidate: HeldLocalCandidate,\n                                         activeRequest: UUID, activeDigest: String,\n                                         activeFormat: StrictShelfFilesFormat,\n                                         requestedAdaptive: Bool?, cancelled: Bool) throws -> HeldLocalPreview? {\n        guard !cancelled, activeRequest == candidate.request,\n              activeDigest.utf8.elementsEqual(candidate.digest.utf8),\n              activeFormat == candidate.format,\n              candidate.sourceText.utf8.elementsEqual(candidate.bytes)\n        else { return nil }\n        let adaptive = requestedAdaptive == true\n        switch candidate.format {\n        case .md:\n            let source = MarkdownPreview.ViewData.source(candidate.sourceText)\n            return .markdown(adaptive ? ((try? MarkdownPreview.prepare(candidate.bytes, mode: .adaptive)) ?? source) : source)\n        case .html, .htm:\n            return .html(try LocalHTMLPreview.initial(candidate.bytes, adaptive: adaptive))\n        case .csv, .tsv:\n            return .delimited(try LocalDelimitedPreview.initial(candidate.bytes,\n                format: candidate.format == .csv ? .csv : .tsv, adaptive: adaptive))\n        case .json:\n            return .json(try LocalJSONPreview.initial(candidate.bytes, adaptive: adaptive))\n        case .epub, .docx:\n            throw HeldLocalFailure.refused\n        }\n    }\n"
+    },
+    "output": "ee7fe23890d3c826b376af8c64fede3a5366a2b3"
+  },
+  "shared": {
+    "path": "Config/Inbox.swift",
+    "unchanged": "0e6f368320920423655ba791a42f6beeea5a2253"
+  },
+  "parsers": [
+    [
+      "ci/markdown-local-preview-draft/MarkdownPreview.swift",
+      "848467a5df4e28a5a6284f6b75323f4582554634"
+    ],
+    [
+      "ci/local-html-preview-draft/LocalHTMLPreview.swift",
+      "0978d1095360cf7fd992a68b3b4a189ea77ad807"
+    ],
+    [
+      "ci/local-delimited-preview-draft/LocalDelimitedPreview.swift",
+      "96f9aca9b84562724110165e24a29eab2a903ff8"
+    ],
+    [
+      "ci/local-json-preview-draft/LocalJSONPreview.swift",
+      "7086e312b7db2281425a3782e220a78197d7328d"
+    ]
+  ],
+  "project": {
+    "path": "project.yml",
+    "unchanged": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+  },
+  "share": {
+    "path": "Share/ShareViewController.swift",
+    "unchanged": "15759043390d5dd6b4253dbe6cbc620e6a0b041f"
+  }
+}
