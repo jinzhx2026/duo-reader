@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 20:30（UTC+8）
+
+公开作业元数据新增8成功、4失败，均保留。双来源 [统一 typed first ACK](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747225989) 和 [同根开书](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749521593) 独立隔离成功，早期 fixture 编译失败已修正；[CSV/JSON 合成目录连续提交及独立读者](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747856705) 成功，真实用户目录、实际所有权与正式 App 未接入。A03 四独立资格/合成作业（[签名状态](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52746516326)、[包字节](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52747460563)、[环境资格](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749356420)、[合成认证](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749649940)）按公开交接成功，非实际原片、收件人或原生认证；[Duo 闭屏字号](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52749912082) 仅源码检查。未新增合格 Mac/原生 UI 结果。
+
+三并行专项：新增 [Markdown UTF8 行夹具](../../ci/local-markdown-exact-row-draft/MarkdownExactRowsChecks.swift)，5组纯内存控制，实际既有自适应比较不区分 canonical 等价的字节，现未确定解析缺陷、夹具未编译执行。 [EPUB IDREF peer](../../ci/epub-opf-exact-idref-draft/PEER.review.md) 五输入和夹具、10个精确正反编辑一致，严格字节检查无新增缺陷，但外部命名空间及 manifest/spine 层级未约束，不能扩大准入。 [双来源首次落页边界](../../ci/e02-bundled-joined-origin-root-draft/FIRST_LANDING_ACK_BOUNDARY.review.md) 现旧绑定落页先反馈后写页码，单 setter 替换不足；真实释放绑定呈现代次且当前 ACK 后才更新、拒绝不反馈、首次之后禁用而非回退旧写入。仅静态设计。正式 App 不变，归档二阶段暂停。
+
+
 ## 更新 · 2026-12-30 20:00（UTC+8）
 
 公开作业元数据新增4成功、8失败保留。成功：[实体书签往返源码核对](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52742934248) 仅源码，不是实际视频/SwiftUI/XCTest；[同字节不同文件身份保护隔离复测](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52743477071) 两次先前固定检查失败后修正，仍非真实用户存储/实际 App；[独立校验环境元数据](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52744023295) 不证明真实外部包/认证或原生；[F05 admitted pair](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52745270616) 模型成功，SwiftUI/AX未验。其余校验环境与固定检查失败仍不扩展实际执行，正式 App 未改。Mac 19:11后无新合格环境；原生仍未验。
