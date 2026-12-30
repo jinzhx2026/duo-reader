@@ -1,0 +1,83 @@
+{
+  "scope": "DORMANT_NATIVE_CONTROLS_REAL_NORMAL_ENTRY_BASELINE_HOLD",
+  "base": "e134b3de4a9f9d54ef0098389c35e62f44c1d12e",
+  "pins": {
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/library-stacked-restore-eligibility-draft/recipe.json": "841cd2b086949107012e35d61b02db5f81548957",
+    "ci/f05-bundled-pair-native-draft/F05BundledPairNativeTests.swift": "5a1bf736994418b592bce6962686df85773f3c38",
+    "ci/duo-current-image-same-host-boot-draft/owned_boot.py": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+    "ci/duo-current-image-same-host-boot-draft/cleanup.py": "543a3ce0a3db542e584cb182384df108a67d2183",
+    "ci/receipt/verify.py": "d8b2ea88e9a692cf02738a7c50facc446f7b6f7b",
+    "ci/paper-natural-open-contract-draft/A03_OWNED_WRAPPER.review.md": "baa2d1c924a72dd29e330f0f181f1892ccdfc273"
+  },
+  "donor": {
+    "path": "ci/native-controls-layout-draft/NativeControlsLayoutTests.swift",
+    "sha": "e230cc0362cc8aeb6d3e9064025513adc7df24a9",
+    "selectors": [
+      "DuoReaderUITests/NativeControlsLayoutTests/testClosedDuoNormalShelfAndInk()",
+      "DuoReaderUITests/NativeControlsLayoutTests/testOrdinaryPhoneNormalShelfAndInk()"
+    ],
+    "clips": [
+      "controls-duo-closed",
+      "controls-phone"
+    ],
+    "duoFlags": [
+      "HAS_XCUI_HINGE"
+    ],
+    "phoneFlags": [],
+    "launchArguments": [
+      "-hingeFeedback"
+    ],
+    "requires": "Owned exact distinct physical display and active scene separately attested before admission; source does not establish one scene."
+  },
+  "stock": {
+    "gallery": "actual toolbarVerticalEdge and native gallery rail; stock user-facing reader controls horizontal, not all native dock",
+    "stackedRestoreCandidate": "ci/library-stacked-restore-eligibility-draft/recipe.json (prior isolated result 52733249934 only; no application here)",
+    "scene": "Project UIApplicationSupportsMultipleScenes=false and one WindowGroup are declarations, not runtime proof; XCUI windows count is not scene count."
+  },
+  "book": {
+    "key": "reader.sample.mist",
+    "title": "雾港来信",
+    "heading": "迟到的信",
+    "index": 0,
+    "originalParagraphs": [
+      "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。",
+      "信封上是她自己的字。收信的地址却是一座早已停用的灯塔。"
+    ]
+  },
+  "sourcePredicates": [
+    "func testClosedDuoNormalShelfAndInk() throws",
+    "func testOrdinaryPhoneNormalShelfAndInk() throws",
+    "app.launchArguments = [\"-hingeFeedback\"]",
+    "XCTAssertGreaterThanOrEqual(rect.width,44,id)",
+    "XCTAssertGreaterThanOrEqual(rect.height,44,id)",
+    "b.wait(for: \\.isHittable, toEqual: true, timeout: 20)",
+    "XCTAssertEqual(q.count,1,id)",
+    "let angle = h.angle",
+    "guard angle.isFinite && abs(angle) <= 0.05 else",
+    "noInkCover([panel],ink:ink)",
+    "insetBy(dx:-7,dy:-7)",
+    "tap(\"library-focus\")",
+    "let restore=control(\"library-restore\")",
+    "restore.tap()",
+    "chooseZone(\"zone-1\",volume:\"volume-1\",title:\"长河落日\")",
+    "chooseZone(\"zone-0\",volume:\"volume-0\",title:\"雾港来信\")",
+    "let toolIDs=[\"返回书架\",\"listen-now\",\"page-note\",\"目录\",\"reading-appearance\",\"星图\",\"controls\"]",
+    "try signal(\"start\")",
+    "try signal(\"end\")"
+  ],
+  "actual": "Source-only review; no Swift compile or native/scene/optical/receiver proof."
+}
