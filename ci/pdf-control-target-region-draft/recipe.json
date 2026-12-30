@@ -1,0 +1,73 @@
+{
+  "scope": "DORMANT_PDF_FOUR_TARGET_REGIONS_ONLY_AND_DONOR_GEOMETRY",
+  "base": "b23616010753d53f347f0dd10fbf33c575d4cca9",
+  "pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "ci/pdf-dual-d09/PDFDualRootTests.swift": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "docs/testing/PDF_DUAL_NATIVE_TIME_BUDGET.md": "ad18f8093962e52b3cbf12c5eaca6785bd8d08ea",
+    "ci/pdf-dual-evidence-checkpoints-draft/README.md": "17c99cbadaacfb1e37837aeb40bc8d3e680b8caf",
+    "ci/pdf-dual-d09-a2-original-witness-draft/B_ORIGINAL_ROUNDTRIP_REVIEW.md": "908ffa9a56c8df902c49ac767f9c38d9443d2743",
+    "ci/markdown-files-reader-handoff-draft/README.md": "ab62293482bb6478d681c8c6e5f564a49f89f06b",
+    "ci/native-reader-adaptive-docker-draft/NATIVE_TOOLBAR_FEASIBILITY.review.md": "5e42a58a3c478512105e21c6b87fe3cea92978e6"
+  },
+  "source": {
+    "path": "DuoReader/PDFVolume.swift",
+    "input_sha": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "output_sha": "5001d74212345eba0d81d4834b45aa81767c0e34",
+    "edits": [
+      {
+        "before": "Button(\"原版\") { anchor.reflow = false }",
+        "after": "Button { anchor.reflow = false } label: {\n                        Text(\"原版\").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())\n                    }"
+      },
+      {
+        "before": "Button(\"重排\") { anchor.reflow = true }",
+        "after": "Button { anchor.reflow = true } label: {\n                        Text(\"重排\").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())\n                    }"
+      },
+      {
+        "before": "Button(\"上一页\") { select(anchor.page - 1, in: pdf) }",
+        "after": "Button { select(anchor.page - 1, in: pdf) } label: {\n                        Text(\"上一页\").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())\n                    }"
+      },
+      {
+        "before": "Button(\"下一页\") { select(anchor.page + 1, in: pdf) }",
+        "after": "Button { select(anchor.page + 1, in: pdf) } label: {\n                        Text(\"下一页\").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())\n                    }"
+      }
+    ]
+  },
+  "donor": {
+    "path": "ci/pdf-dual-d09/PDFDualRootTests.swift",
+    "input_sha": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "output_sha": "734f46746f6470f842714f85da4e427665b173ed",
+    "edits": [
+      {
+        "before": "    func testTwoBooksRemainIndependent() throws {",
+        "after": "    // Test-only actual geometry, not a claim that AX equals rendered ink.\n    private func pdfControls(_ app: XCUIApplication, reflowed: Bool) {\n        let ids = [\"owned-close\", \"pdf-fixed\", \"pdf-reflow\", \"pdf-back\", \"pdf-next\"] +\n            (reflowed ? [\"pdf-decrease\", \"pdf-increase\"] : [])\n        var controls: [CGRect] = []\n        for id in ids {\n            let q = app.buttons.matching(identifier: id)\n            XCTAssertTrue(q.firstMatch.waitForExistence(timeout: 20), id)\n            XCTAssertEqual(q.count, 1, id)\n            let item = q.element(boundBy: 0)\n            let frame = item.frame\n            XCTAssertTrue(!frame.isEmpty && !frame.isInfinite && app.frame.contains(frame), id)\n            XCTAssertGreaterThanOrEqual(frame.width, 44, id)\n            XCTAssertGreaterThanOrEqual(frame.height, 44, id)\n            if item.isEnabled { XCTAssertTrue(item.isHittable, id) }\n            controls.append(frame)\n        }\n        for (i, frame) in controls.enumerated() {\n            for prior in controls.prefix(i) { XCTAssertFalse(frame.intersects(prior)) }\n        }\n        let counter = app.staticTexts[\"pdf-page\"]\n        XCTAssertTrue(app.frame.contains(counter.frame) && !counter.frame.isEmpty)\n        for frame in controls { XCTAssertFalse(frame.intersects(counter.frame)) }\n        if reflowed {\n            let points = app.staticTexts[\"pdf-size\"]\n            XCTAssertTrue(app.frame.contains(points.frame) && !points.frame.isEmpty)\n            for frame in controls { XCTAssertFalse(frame.intersects(points.frame)) }\n            // At least one visible actual phrase; do not confuse offscreen\n            // LazyVStack AX objects with complete readable original text.\n            let visibleLines = app.staticTexts.matching(NSPredicate(\n                format: \"identifier BEGINSWITH %@\", \"pdf-line-\")).allElementsBoundByIndex\n                .filter { $0.isHittable && app.frame.contains($0.frame) && !$0.frame.isEmpty }\n            XCTAssertFalse(visibleLines.isEmpty)\n            for line in visibleLines {\n                for frame in controls { XCTAssertFalse(frame.intersects(line.frame)) }\n            }\n        } else {\n            let q = app.descendants(matching: .any).matching(identifier: \"pdf-original\")\n            XCTAssertTrue(q.firstMatch.waitForExistence(timeout: 20))\n            XCTAssertEqual(q.count, 1)\n            let original = q.element(boundBy: 0)\n            XCTAssertTrue(app.frame.contains(original.frame) && !original.frame.isEmpty)\n            for frame in controls { XCTAssertFalse(frame.intersects(original.frame)) }\n        }\n    }\n\n    func testTwoBooksRemainIndependent() throws {"
+      },
+      {
+        "before": "            XCTAssertFalse(reader.staticTexts[\"pdf-line-0\"].exists)\n        }",
+        "after": "            XCTAssertFalse(reader.staticTexts[\"pdf-line-0\"].exists)\n            pdfControls(reader, reflowed: false)\n        }"
+      },
+      {
+        "before": "            points(reader, font)\n        }",
+        "after": "            points(reader, font)\n            pdfControls(reader, reflowed: true)\n        }"
+      },
+      {
+        "before": "        points(reader, 22)\n        tap(next, \"a-scan\")",
+        "after": "        points(reader, 22)\n        pdfControls(reader, reflowed: true)\n        tap(next, \"a-scan\")"
+      },
+      {
+        "before": "        ready(only, \"a-scan-only\")\n        XCTAssertFalse(reflow.isEnabled)",
+        "after": "        ready(only, \"a-scan-only\")\n        XCTAssertFalse(reflow.isEnabled)\n        pdfControls(reader, reflowed: false)"
+      }
+    ],
+    "selector": "DuoReaderUITests/PDFDualRootTests/testTwoBooksRemainIndependent()",
+    "originalClip": "02-import",
+    "scope": "Geometry/readback only; no new taps; do not use old runner with unsafe owner/ACK, raw coordinate or forced orientation. Rebind to qualified native route before launch."
+  },
+  "evidence": "Exact V8 source 4 and donor 5 replacements and inverse. No App test, SwiftUI compile, native, video or actual bytes observed."
+}
