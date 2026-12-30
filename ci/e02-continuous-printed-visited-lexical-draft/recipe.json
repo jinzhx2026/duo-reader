@@ -1,0 +1,43 @@
+{
+  "base_commit": "18eeac58a35ece787802b6d7dfa715eb92661281",
+  "scope": "DORMANT_EXISTING_CONTINUOUS_PRINTED_VISITED_UNION_ONLY",
+  "prior": {
+    "path": "ci/e02-existing-flow-field-lexical-draft/recipe.json",
+    "sha": "069a45bd2ead5a138a1593cffce47fdd1b99ac87",
+    "selectedStrict": "d3c1ee128f34f3cfbade2606e5fa950304ca8224"
+  },
+  "source_pins": {
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/ChapterPagination.swift": "0eaffcebc00d922a16421ca8a59fd44b4e3ea797",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e02-continuous-pair-lexical-draft/recipe.json": "70560656440538980c2bd6724fc13777ff5eaf6b"
+  },
+  "selected": {
+    "ReadingRecord": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+    "StrictReadingRecordJSON": "d3c1ee128f34f3cfbade2606e5fa950304ca8224",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "edit": {
+    "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+    "input_sha": "d3c1ee128f34f3cfbade2606e5fa950304ca8224",
+    "output_sha": "d67327f5c8ca244deac060fb8fe14f2443eba88f",
+    "edits": [
+      {
+        "before": "    /// Decode only after lexically validating all members, including those\n",
+        "after": "    // Dormant continuous visited-union proposal. The caller must authenticate\n    // the actual currently committed renderer and its Core Text visible ranges.\n    // This function does not create geometry, page IDs, a ticket, or a write.\n    static func proposeContinuousPrintedVisited(in raw: Data, key: String, pages: [String],\n                                                 committedOffset: Int,\n                                                 leaves: [NSRange]) throws -> ContinuousPairProposal {\n        let original = try readingRecord(from: raw)\n        guard case .unchanged = try proposeContinuousPair(in: raw, key: key, pages: pages,\n                                                           acceptedOffset: committedOffset),\n              (1...2).contains(leaves.count) else { throw Failure.schemaMismatch }\n        let body = ContinuousText(pages) // pages just matched actual canonical source bytes\n        let total = body.text.utf16.count\n        var previousEnd: Int?\n        var coversCommitted = false\n        var printed = Set<Int>()\n        for leaf in leaves {\n            guard leaf.location >= 0, leaf.location < total, leaf.length > 0,\n                  leaf.length <= total - leaf.location,\n                  previousEnd == nil || previousEnd == leaf.location,\n                  let whole = Range(leaf, in: body.text),\n                  body.text.indices.contains(whole.lowerBound),\n                  whole.upperBound == body.text.endIndex || body.text.indices.contains(whole.upperBound)\n            else { throw Failure.schemaMismatch }\n            let end = leaf.location + leaf.length\n            previousEnd = end\n            if leaf.location <= committedOffset && committedOffset < end { coversCommitted = true }\n\n            var foundPrinted = false\n            // Intersect only original page bytes, never the synthetic two\n            // newlines between leaves. Reject a separator/blank-only leaf.\n            for page in pages.indices {\n                let lower = max(leaf.location, body.starts[page])\n                let upper = min(end, body.starts[page] + pages[page].utf16.count)\n                if lower >= upper { continue }\n                guard let originalPart = Range(NSRange(location: lower, length: upper-lower), in: body.text),\n                      body.text.indices.contains(originalPart.lowerBound),\n                      originalPart.upperBound == body.text.endIndex || body.text.indices.contains(originalPart.upperBound)\n                else { throw Failure.schemaMismatch }\n                if body.text[originalPart].contains(where: { !$0.isWhitespace }) {\n                    foundPrinted = true\n                    printed.insert(page)\n                }\n            }\n            guard foundPrinted else { throw Failure.schemaMismatch }\n        }\n        guard coversCommitted, !printed.isEmpty else { throw Failure.schemaMismatch }\n\n        // Use the actual shipped visited implementation after full geometry\n        // validation. Independent original intersections must agree exactly.\n        var revised = original\n        revised.visitPrinted(leaves, in: body)\n        guard revised.seen == original.seen.union(printed) else { throw Failure.lossyRoundTrip }\n        let additions = revised.seen.subtracting(original.seen).sorted()\n        if additions.isEmpty { return .unchanged }\n\n        // Existing visited root member only. Same exact lexical append as\n        // fixed mode, but no reuse of its fixed-spread derivation.\n        var parser = Parser(bytes: Array(raw))\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var insertion: Int?\n        var hadEntries = false\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let name = try parser.quoted()\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let start = parser.cursor\n                let value = try parser.value(depth: 1)\n                let end = parser.cursor\n                if name == Data(\"visited\".utf8) {\n                    guard insertion == nil, case .array(let items) = value,\n                          end - start >= 2, parser.bytes[start] == 0x5B,\n                          parser.bytes[end - 1] == 0x5D else { throw Failure.schemaMismatch }\n                    var ordered = [Int]()\n                    for item in items {\n                        guard case .integer(let n) = item else { throw Failure.schemaMismatch }\n                        ordered.append(n)\n                    }\n                    guard ordered.count == Set(ordered).count,\n                          Set(ordered) == original.seen else { throw Failure.schemaMismatch }\n                    hadEntries = !ordered.isEmpty\n                    insertion = end - 1\n                }\n                parser.space()\n                if parser.eat(0x7D) { break }\n                try parser.require(0x2C)\n            }\n        }\n        parser.space()\n        guard parser.peek == nil, let index = insertion\n        else { throw Failure.schemaMismatch } // no absent member initialization\n        let inserted = Data(((hadEntries ? \",\" : \"\") + additions.map { String($0) }.joined(separator: \",\")).utf8)\n        let bytes = Array(raw)\n        var updated = Data(bytes[..<index])\n        updated.append(inserted)\n        updated.append(contentsOf: bytes[index...])\n        let admitted = try readingRecord(from: updated)\n        guard admitted == revised, admitted.seen == original.seen.union(printed),\n              admitted.page == original.page, admitted.flowPosition == original.flowPosition,\n              updated.count - raw.count == inserted.count,\n              updated.prefix(index) == raw.prefix(index),\n              updated.suffix(raw.count - index) == raw.suffix(raw.count - index)\n        else { throw Failure.lossyRoundTrip }\n        return .replacement(updated)\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-continuous-printed-visited-lexical-draft/ContinuousPrintedVisitedLexicalFixture.swift",
+    "sha": "75c32aef082033a322180a6e596eef9f84da7f71",
+    "expectedMarker": "E02_CONTINUOUS_PRINTED_VISITED_LEXICAL_FIXTURE_OK"
+  },
+  "actual": "1 new exact unique forward and inverse, Git blob SHA independently computed. Uncompiled/unexecuted.",
+  "limitations": "Geometry must come from genuine committed renderer and owner; pure caller bounds not authentication. Existing visited array only, no absent initialization or App/storage/CAS/ABA/durability/native claim."
+}
