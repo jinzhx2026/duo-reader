@@ -1,0 +1,46 @@
+{
+  "scope": "dormant pure bundled pair read lifetime gate; no root issuer, UI, storage",
+  "source_projection_product": "a547bbd9850de9587b42443e9ea4bfd47f1a19be",
+  "source_projection_actual_run": 52758526423,
+  "source_projection_actual_job": 163293041231,
+  "source_projection_actual_marker": "E02_BUNDLED_ROOT_READ_PROJECTION_VALUE_BOUNDARY_OK",
+  "pins": {
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReader/AtlasTopicCheck.swift": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/e02-bundled-root-read-projection-draft/BundledRootReadProjection.swift": "7317a5b72f376c03f80fae133075833a183265aa",
+    "ci/e02-bundled-root-read-projection-draft/BundledReadProjectionChecks.swift": "1be17b4bdcc37b6075010d6d498e64522b5be7ba",
+    "ci/e02-bundled-root-read-projection-draft/README.md": "a6611f284a46defb9d398e0f38799da3e6e70cba",
+    "ci/e02-bundled-root-read-projection-draft/MOUNTED_GRAPH_RETIREMENT.review.md": "08fa71013c6e8efaa7cdf28c832d1b28fb9363f4",
+    "ci/e02-formal-bundled-read-consumers-hold-draft/recipe.json": "13ee5db85666507fb0eec2c769621883d3eaa15b",
+    "ci/e02-production-root-fence-hold-review/PRODUCTION_ROOT_FENCE.review.md": "0ae50a9526a11ecfca77bdd07f66d2b4e7c7c826"
+  },
+  "new_source": {
+    "path": "ci/e02-mounted-bundled-pair-lifetime-draft/MountedBundledPairGate.swift",
+    "blob": "67012f44c6da16b12858908312574a48fe29317c"
+  },
+  "fixture": {
+    "path": "ci/e02-mounted-bundled-pair-lifetime-draft/MountedBundledPairGateChecks.swift",
+    "blob": "4cd33404ddf410053224b34542bd72112a2b241b"
+  },
+  "selected": [
+    "DuoReader/ReadingWindow.swift",
+    "DuoReader/ReaderLayout.swift",
+    "DuoReader/ReadingRecord.swift",
+    "DuoReader/LibraryTexts.swift",
+    "ci/e02-bundled-root-read-projection-draft/BundledRootReadProjection.swift",
+    "ci/e02-mounted-bundled-pair-lifetime-draft/MountedBundledPairGate.swift",
+    "ci/e02-mounted-bundled-pair-lifetime-draft/MountedBundledPairGateChecks.swift"
+  ],
+  "marker": "E02_MOUNTED_BUNDLED_PAIR_LIFETIME_GATE_OK",
+  "actual_compile": "NOT_RUN",
+  "production_root": false,
+  "ui_purge": false,
+  "storage": false,
+  "app_activation": false
+}
