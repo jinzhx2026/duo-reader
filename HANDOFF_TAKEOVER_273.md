@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 10:41（UTC+8）· Library 笔记预留 V2 实际数据层测试
+
+- [独立 CI 52664287300](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52664287300/job/162979956253) attempt1/job162979956253，Ubuntu runner1000001784，实际10:37:17–10:37:54。CI `78e8b1712a25748ab6b1d6c02d073584b3d17b74`；实际10:37:22 PIN PASS inputs13 reconstructed2，10:37:49 Swift6.4.3 Linux x86_64，10:37:52 COMPILE/FIXTURE PASS scope FOUNDATION_ONLY。产品冻结 `18fad3c86009a63848407af4f9e3963a82363c41`，`BundledLibraryNoteReservationV2.swift` 6fba4c83 + 夹具7f168f13 + pins02e1b615；前四精确 donors、纯转换 helper 保留。
+- 独立 @MainActor 预留模型覆盖 one-use ticket、延迟回调、旧编辑/撤销、不同 owner/上下文、重复提交、陈旧字节、提交时身份变化。纯数据层通过，不是 App 真实书籍归属、固定原句校验、持久化或全局写入所有权。候选 key 前缀检查不能代替真实样书 key/edition/page/source；必须由 Library 同一真实持有者在同步提交边界绑定、检查并处理，防止在提议后异步保存旧内容。其他 Reader 写入器仍待协调和真实验收，正式 App 仍 `1cede001`。
+- Bitrise 人工工单已创建，未见可用受保护工具链回复，下一轮检查官方回复；不重复盲目已阻塞配置或已有通过纯测试。
+
 ## 2026-12-30 10:35（UTC+8）· 已向 Bitrise 人工支持提交受保护工具链询问
 
 - 用户明确批准后，实际在已登录 Build Hub 的 Support Messenger 提交构建技术工单、官方页面确认 Ticket is created，将在支持对话和项目邮箱通知回复。询问两台实际 M6 的 `/Applications` 组可写，是否有供应商控制且非组可写的 Xcode27.3 物理路径，以及实际 iPhone Duo27.3 模拟器原生折叠和原始屏幕录像。附公开独立 CI [Edge 实测作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52653487762/job/162944193827)，不上传源码、凭据、录屏或私有信息，不付费。官方机器人仅确认公开镜像具备 Xcode27.3 和 Duo 默认模拟器类型，不能证明受保护路径或原生录制，已转人工。等待明确官方回复，不能把机器人说明视为实际准入。
