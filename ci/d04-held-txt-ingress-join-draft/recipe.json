@@ -1,0 +1,66 @@
+{
+  "scope": "HELD_EXISTING_TXT_STRICT_PICKER_AND_ACTUAL_STOCK_PARSER_PREPARATION_ONLY; no picker mounting/no owner/transaction/writes",
+  "prior_held_ingress": {
+    "recipe": "95abdb349ed5e8dafe72379a12dbf5200c146e9e",
+    "personal_before": "bb85791d7c01a24804f53d002e3273055edfc705",
+    "catalog_before": "ee7fe23890d3c826b376af8c64fede3a5366a2b3"
+  },
+  "personal": {
+    "path": "DuoReader/PersonalShelf.swift",
+    "before": "bb85791d7c01a24804f53d002e3273055edfc705",
+    "after": "bc4fd3c3965df75f0f0ddaca52c4aa17d572b85c",
+    "edits": [
+      {
+        "before": "    case epub, docx, md, html, htm, csv, tsv, json",
+        "after": "    case epub, docx, txt, md, html, htm, csv, tsv, json"
+      },
+      {
+        "before": "        case .docx: return \"org.openxmlformats.wordprocessingml.document\"\n        case .md:",
+        "after": "        case .docx: return \"org.openxmlformats.wordprocessingml.document\"\n        case .txt: return \"public.plain-text\"\n        case .md:"
+      },
+      {
+        "before": "        case .epub, .docx: return false",
+        "after": "        case .epub, .docx, .txt: return false"
+      }
+    ]
+  },
+  "catalog": {
+    "path": "DuoReader/CollectionStore.swift",
+    "before": "ee7fe23890d3c826b376af8c64fede3a5366a2b3",
+    "after": "553f62b99b7fd78ee21f874be3638c959fa2ca65",
+    "edits": [
+      {
+        "before": "        case .epub, .docx:\n            throw HeldLocalFailure.refused\n        }\n        guard source.utf8.elementsEqual(snapshot.bytes)",
+        "after": "        case .epub, .docx, .txt:\n            throw HeldLocalFailure.refused\n        }\n        guard source.utf8.elementsEqual(snapshot.bytes)"
+      },
+      {
+        "before": "        case .epub, .docx:\n            throw HeldLocalFailure.refused\n        }\n    }\n\n    init()",
+        "after": "        case .epub, .docx, .txt:\n            throw HeldLocalFailure.refused\n        }\n    }\n\n    // Held actual TXT parser seam only. No issuer, file access, publisher,\n    // reader/manifest owner or caller is installed. The actual root must\n    // supply the matched already-held request and verified same-fd source\n    // bytes after capture; equality of these value fields is not authority.\n    private struct HeldTXTPrepared {\n        let request: UUID\n        let bytes: Data\n        let digest: String\n        let parsed: ImportedBook\n    }\n\n    private static func prepareHeldTXT(_ snapshot: HeldLocalSnapshot,\n                                       matchedRequest: UUID,\n                                       expectedDigest: String,\n                                       stagedName: URL) throws -> HeldTXTPrepared {\n        guard snapshot.format == .txt, snapshot.request == matchedRequest,\n              stagedName.isFileURL, stagedName.host == nil || stagedName.host == \"\",\n              stagedName.pathExtension.lowercased() == \"txt\",\n              !snapshot.bytes.isEmpty, snapshot.bytes.count <= 8 << 20\n        else { throw HeldLocalFailure.refused }\n        let digest = SHA256.hash(data: snapshot.bytes).map { String(format: \"%02x\", $0) }.joined()\n        guard digest.utf8.elementsEqual(expectedDigest.utf8) else { throw HeldLocalFailure.refused }\n        // The real stock TXT decoder supports valid UTF16 BOM as well as\n        // UTF8. Do not force HeldLocalPreview's UTF8 source round trip here.\n        // The URL supplies only parser name/type; no path read on snapshot arm.\n        let parsed = try ImportedBook.openSnapshot(snapshot.bytes, named: stagedName)\n        guard !parsed.paragraphs.isEmpty else { throw HeldLocalFailure.refused }\n        return HeldTXTPrepared(request: snapshot.request, bytes: snapshot.bytes,\n                               digest: digest, parsed: parsed)\n    }\n\n    init()"
+      }
+    ]
+  },
+  "pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/CollectionPassages.swift": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+    "Config/Inbox.swift": "0e6f368320920423655ba791a42f6beeea5a2253",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/d04-strict-admission-rejection-draft/STRICT_UIKIT_ADAPTER.review.json": "b295a1e749facea735e829aa75d31090e11cd216",
+    "ci/d04-held-local-app-ingress-draft/recipe.json": "95abdb349ed5e8dafe72379a12dbf5200c146e9e",
+    "ci/d04-held-local-app-ingress-draft/CATALOG_JOIN_AUTHORITY.review.md": "1a6d02eeee932e7993183d37f44b5e4ce036756f",
+    "ci/d04-held-local-app-ingress-draft/PICKER_PRESENTATION_IDENTITY.review.md": "5b38e57b9ad5ff7697a3ae051537a0225cc3db0a",
+    "ci/d04-local-catalog-join-draft/recipe.json": "95ee7cf849d2a838e1cd8d3fcedc970f298893fa",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "ci/e01-imported-shared-writer-fence-hold-review/IMPORTED_SHARED_WRITER_FENCE.review.md": "642c98cddcfbbbe829f4c6a356c2304a2ca32feb",
+    "ci/d09/FilesRootTests.swift": "76403b1a24781013f8bdcc27588068e7d2f52e3c",
+    "DuoReaderUITests/DrawerTests.swift": "739066e8a3a7b407e0413a6109191bc7447b6737"
+  },
+  "actual_apple_typecheck": "NOT_RUN",
+  "actual_source_capture": false,
+  "actual_root_port": false,
+  "actual_catalog": false,
+  "app_activation": false
+}
