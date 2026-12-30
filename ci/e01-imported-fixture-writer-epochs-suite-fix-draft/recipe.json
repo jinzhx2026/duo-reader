@@ -1,0 +1,24 @@
+{
+  "scope": "held suite pre-seed absence-or-empty diagnostic correction only",
+  "prior_diagnostic_product": "57e4b31819dbb5c7f08ed544c92566342646cda1",
+  "prior_diagnostic_tree": "f9b63cf8e42074ca5d3a1e5159a402d93ffb3475",
+  "prior_diagnostic_run": 52781776511,
+  "prior_diagnostic_job": 163372227566,
+  "actual": "PIN53/Swift6.4.3/COMPILE_OK; STAGE suite; FAIL code=suite; rc132; no seed/init",
+  "prior_actual_equivalent_fresh_guard": "8d51a6acdfd0d1eccdeaa70bff3d5673969ad7c3",
+  "before": "e37cf61f7dd37f46c5443f0d03f2ad0e345c0619",
+  "after": "6d249291143d97b4bd512bba760ac7bf3d6e71d1",
+  "edits": [
+    {
+      "before": "        guard let defaults=UserDefaults(suiteName:suite),\n              defaults.persistentDomain(forName:suite)==nil else { fail(\"suite\") }\n",
+      "after": "        guard let defaults=UserDefaults(suiteName:suite) else { fail(\"suiteOpen\") }\n        if let existing=defaults.persistentDomain(forName:suite) {\n            guard existing.isEmpty else { fail(\"suiteNonempty\") }\n            stage(\"suiteEmpty\")\n        } else {\n            stage(\"suiteAbsent\")\n        }\n"
+    }
+  ],
+  "allowed_extra_stage": [
+    "suiteEmpty",
+    "suiteAbsent"
+  ],
+  "success_required": "one exact extra suite state followed by all original stages and final marker",
+  "actual_run": "NOT_RUN",
+  "app_activation": false
+}
