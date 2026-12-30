@@ -1,0 +1,36 @@
+{
+  "scope": "DORMANT_SYNTHETIC_FIRST_ADMISSION_PROPOSED_MANIFEST_ONLY",
+  "base": "d607e78bf9a662d054187e43451618423eb5607f",
+  "stage": {
+    "path": "ci/d04-strict-local-preview-stage-draft/recipe.json",
+    "sha": "124cf63127e9c3ae97257b644cb0562ed9480a7c"
+  },
+  "catalog": {
+    "path": "DuoReader/CollectionStore.swift",
+    "input": "523db497f38d35e92b6376ee8553f51204928efb",
+    "boundary": "\n@MainActor\nfinal class CollectionStore",
+    "prefix": "a170912be06d9e5d1dc3c209ee3c03662f8298c5",
+    "edits": [
+      [
+        "import SwiftUI\nimport CryptoKit\n",
+        ""
+      ],
+      [
+        "    var language: CatalogLanguage { (site == \"中文维基文库\" || site == \"Pro Git 中文版\") ? .chinese : .english }\n",
+        ""
+      ],
+      [
+        "    var jacketColor: Color {\n        let hue = UInt32(id.prefix(6), radix: 16) ?? 0\n        return Color(hue: Double(hue % 360) / 360, saturation: 0.58, brightness: 0.36)\n    }\n    var jacketURL: URL {\n        URL.cachesDirectory.appendingPathComponent(\"duo-board-v1-\" + String(id.prefix(64).filter(\\.isHexDigit)) + \".jpg\")\n    }\n",
+        ""
+      ]
+    ],
+    "output": "1450adfbb1a3ad29edbfde5216f1830c160ce48f"
+  },
+  "publication": {
+    "path": "ci/e02-bundled-no-replace-publication-draft/IsolatedNoReplaceFile.swift",
+    "input": "66e5dd17b433338b7ceda090d4ea10a69c770f3c",
+    "before": "enum Member: String { case legacy = \"legacy.fixture\", backup = \"legacy.backup\", envelope = \"migration.envelope\" }",
+    "after": "enum Member: String { case legacy = \"legacy.fixture\", backup = \"legacy.backup\", envelope = \"migration.envelope\", catalogBase = \"catalog.baseline\", original = \"source.original\", catalogNext = \"catalog.next\" }",
+    "output": "24e360462377f3db48a5f3812ddf5c71854516c1"
+  }
+}
