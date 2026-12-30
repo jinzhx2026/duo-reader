@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-30 15:05（UTC+8）· 原公有 Mac 实际已分配、环境仍 HOLD；15:00独立复核
+
+- 14:47 的实际 [52697482770/job163088655275](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52697482770/job/163088655275) 已结案，不再排队。实际 runner1000001814，14:57:23分配、14:57:24 Setup、14:57:27结束；原路线标准免费 ARM64，macOS27.0.1/26A434，xcode-27-arm64 image20261216.0451.1。14:57:25.055 `ALLOCATED`、.075 ROOT `METADATA_OBSERVED`、.085 /Applications `GROUP_WRITE_HOLD`，工作流正常退出。此次只有两物理祖先元数据，并未执行 Xcode/SDK/App/Simulator；不是未分配、取消、产品故障或27.3不支持。没有权限降低或深路径尝试；继续保留原路线，有实际新可信路径/镜像证据优先，未变化时下次差异抽样最早16:57实际（两小时后）。
+- 15:00 独立简报实际 15:03:17–15:04:59（run77058c82-b2b0-8331-b013-0103389685bd）确认 9作业均正常，其中8个 Linux独立测试与1个 Mac 预检 HOLD，未有新增 App/录屏、无 queued/in_progress/cancel。采纳下一真实**隔离不同进程写入→退出→重新读回**重点，需同一明确私有 HOME/随机 suite、不同运行 PID、精确最新 raw/页/访问与未改字段，保留原件、无真实产品域或跨进程原子性/真实归架宣称。P0原生安全路线；外屏20→22及第2页同一完整可读原句仍首选实测目标；Duo折展、纸边、倒扣分别验。最新 d00b8bbe 另有不确定读回 latch 和严格新准入 metadata 独立抽象草案，未实际运行，不能替代真正 File/owner/存储/原片。正式 App 1cede001未变化。
+
 ## 2026-12-30 14:57（UTC+8）· 真实隔离存储读回与 D04 原件保留边界；原云 Mac 仍排队
 
 - D04 格式专项独立休眠审阅 `ab6eaa33f3b8421c01f0c9cc7b51cd1d737d61b3`，只新增 `ci/d04-strict-admission-rejection-draft/README.md` blob013f77b9596d85a38b7ba0af713c70cdfae7242f。真实 stock BookInbox0e6f3683 stage 可指定 folder，CollectionStore523db497 copyLocal/collect/drain 会扫描 Incoming/BookInbox且一般 EPUB 拒绝后删除暂存；新 strict 入口限制于确证 Files callback 的受管 private AdmissionPending，根与旧 sweep 分开（只设计，尚无目录或功能启用）。保留原件、显式可见失败，不自动重入，重启显示独立恢复列表；未知/过期所有权 HOLD，明确 retry/export/discard 必须实际确认同 stage，live/bin same digest 走旧读法，只有新书 strict；安全发布核同 bytes/digest/owner/catalog generation、无覆盖及读回、一次目录 commit 才释放原 stage。不是已实施或已过 D04 原件流程。
