@@ -1,5 +1,10 @@
 # 知树阅读 · 27.3 原生验证接续优先级
 
+## 2026-12-30 09:35（UTC+8）· Build Hub Edge 第二次实际获机
+
+- [Edge 实际作业 52653487762](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52653487762/job/162944193827)，独立 CI `17cebce0739d1c4798c3354baa779f91ca5eb503`，attempt 1/job 162944193827，runner 24，实际09:29:47–09:29:49（UTC+8）。日志逐条确认 DARWIN_ARM64_ALLOCATED、EXPECTED_EDGE_27_3_26C62、ROOT METADATA_OBSERVED、APPLICATIONS GROUP_WRITE_HOLD。第二个镜像真实获得 M6、实际 macOS 27.3/26C62，但与稳定镜像相同，仍未执行 Xcode、产品、模拟器或录屏。09:20 的“排队”状态已结束；绿色结果仅是元数据预检正常停止。
+- 不重复同样已知限制的稳定或 Edge 镜像；查供应商正式支持的受保护工具链配置或不同合格免费路径，不能自行 chmod/sudo 或沿未受保护祖先遍历。主产品和独立 CI 均无其他排队或运行作业；新功能验收仍待真实合格主机。正式 App 不变；并行复核固定页笔记及 EPUB/DOCX 真实原文锚点。免费试用限独立 CI，未扩大权限，不付费。
+
 ## 2026-12-30 09:20（UTC+8）· 独立 Build Hub 真实 M6 获机
 
 - Bitrise 免费个人账号已激活，实际 Hobby CI 0/6 次免卡构建、按量付费关闭；旧添加向导固定先启动默认构建，未点击 Finish。另经授权开通独立 [Build Hub 14 天免卡试用](https://bitrise.io/blog/post/m6-runners-github-actions-build-hub)，平台显示至 2027-01-12、36 M6 vCPU 和 6 台 M6 Large 上限；实际只配置单台独立 CI 机器池，不开缓存、无常驻机器、无付费升级。
