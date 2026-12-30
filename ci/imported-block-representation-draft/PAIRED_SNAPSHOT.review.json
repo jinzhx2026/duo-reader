@@ -1,0 +1,52 @@
+{
+  "base_commit": "8a7cb3e0cc3d7c06aa0ee33b3929c102228b6c0f",
+  "scope": "Dormant two-file source recipe, not enabled. Explicit paired snapshot for already-admitted TXT/EPUB, same digest checked bytes and same parsing pass. Legacy parsing/indices unchanged; display-only extra rows carry nil legacyIndex. No UI, migration, writes or new punctuation-only imports. Optional preview cannot mutate ReadingRecord, use display indices for citation or trigger lifecycle writes. Actual full parser/VolumeSnapshot and native test required.",
+  "files": [
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "input_sha": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+      "edits": [
+        {
+          "before": "    var wordHeadings: [Int:Int] = [:]\n",
+          "after": "    var wordHeadings: [Int:Int] = [:]\n    struct DisplayRow: Sendable {\n        let text: String\n        let legacyIndex: Int?\n    }\n    var displayRows: [DisplayRow]? = nil\n"
+        },
+        {
+          "before": "    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {\n",
+          "after": "    // Explicit paired representation only for existing managed TXT/EPUB.\n    static func openPairedSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {\n        guard [\"txt\", \"epub\"].contains(url.pathExtension.lowercased()) else { throw Failure.invalid }\n        return try parse(url, size: bytes.count, snapshot: bytes, includeDisplayRows: true)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?, includeDisplayRows: Bool = false) throws -> ImportedBook {\n"
+        },
+        {
+          "before": "        var paragraphs = [String]()\n",
+          "after": "        var paragraphs = [String]()\n        var displayRows: [DisplayRow]? = includeDisplayRows ? [] : nil\n"
+        },
+        {
+          "before": "            guard trimmed.rangeOfCharacter(from: .alphanumerics) != nil else { continue }\n",
+          "after": "            let legacy = trimmed.rangeOfCharacter(from: .alphanumerics) != nil\n            guard legacy || (includeDisplayRows && !trimmed.isEmpty) else { continue }\n"
+        },
+        {
+          "before": "                if !line.isEmpty { paragraphs.append(line) }\n",
+          "after": "                if !line.isEmpty {\n                    let index: Int? = legacy ? paragraphs.count : nil\n                    if legacy { paragraphs.append(line) }\n                    if includeDisplayRows {\n                        guard (displayRows?.count ?? 100000) < 100000 else { throw Failure.tooLarge }\n                        displayRows?.append(DisplayRow(text: line, legacyIndex: index))\n                    }\n                }\n"
+        },
+        {
+          "before": "                            subjects: metadata[\"subject\"] ?? [])\n",
+          "after": "                            subjects: metadata[\"subject\"] ?? [], displayRows: displayRows)\n"
+        }
+      ],
+      "output_sha": "8141fb112613c05b50f1272211b5e86933bfbb3b"
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "input_sha": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "edits": [
+        {
+          "before": "    static func open(_ source: CollectionPassages.Source) throws -> Self {\n",
+          "after": "    let displayRows: [ImportedBook.DisplayRow]?\n\n    static func open(_ source: CollectionPassages.Source) throws -> Self {\n        try open(source, includeDisplayRows: false)\n    }\n\n    static func openPaired(_ source: CollectionPassages.Source) throws -> Self {\n        try open(source, includeDisplayRows: true)\n    }\n\n    private static func open(_ source: CollectionPassages.Source, includeDisplayRows: Bool) throws -> Self {\n"
+        },
+        {
+          "before": "        let parsed = try ImportedBook.openSnapshot(bytes, named: url)\n        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source)\n",
+          "after": "        let parsed: ImportedBook\n        if includeDisplayRows {\n            parsed = try ImportedBook.openPairedSnapshot(bytes, named: url)\n        } else {\n            parsed = try ImportedBook.openSnapshot(bytes, named: url)\n        }\n        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source,\n                    displayRows: parsed.displayRows)\n"
+        }
+      ],
+      "output_sha": "3d77a4326ed7fd96e4c492e460665af92642fad4"
+    }
+  ]
+}
