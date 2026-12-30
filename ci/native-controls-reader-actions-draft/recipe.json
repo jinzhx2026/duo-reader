@@ -1,0 +1,93 @@
+{
+  "scope": "DORMANT_READER_ACTIONS_NORMAL_ENTRY_ONLY",
+  "base": "15fce2488da067cf92ff3044e6f4741127acbd94",
+  "pins": {
+    "ci/native-controls-layout-draft/NativeControlsLayoutTests.swift": "e230cc0362cc8aeb6d3e9064025513adc7df24a9",
+    "ci/native-controls-scene-witness-draft/manifest.json": "5289d6132ad600d761878b7a97080532c692dffc",
+    "ci/native-controls-layout-draft/manifest.json": "ad9d505d8b67fb70d334a8131bb350304c9a9685",
+    "DuoReader/LampSettings.swift": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReadingNote.swift": "fda1448452e203b3c16af12a23a6a03a5f157586",
+    "DuoReader/PaperTools.swift": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/library-stacked-restore-eligibility-draft/recipe.json": "841cd2b086949107012e35d61b02db5f81548957",
+    "ci/f05-bundled-pair-native-draft/F05BundledPairNativeTests.swift": "5a1bf736994418b592bce6962686df85773f3c38",
+    "ci/duo-current-image-same-host-boot-draft/owned_boot.py": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+    "ci/duo-current-image-same-host-boot-draft/cleanup.py": "543a3ce0a3db542e584cb182384df108a67d2183",
+    "ci/receipt/verify.py": "d8b2ea88e9a692cf02738a7c50facc446f7b6f7b",
+    "ci/paper-natural-open-contract-draft/A03_OWNED_WRAPPER.review.md": "baa2d1c924a72dd29e330f0f181f1892ccdfc273",
+    "ci/native-controls-accessibility-draft/HIT_REGION_VOICEOVER.review.md": "1885f780bb0402298216d593d5ec34e5755f9f3a"
+  },
+  "path": "ci/native-controls-layout-draft/NativeControlsLayoutTests.swift",
+  "input_sha": "e230cc0362cc8aeb6d3e9064025513adc7df24a9",
+  "output_sha": "7ea5b9c479dd472a4a84c30d76da77dd357351c1",
+  "edits": [
+    {
+      "before": "final class NativeControlsLayoutTests: XCTestCase {",
+      "after": "final class NativeControlsActionTests: XCTestCase {"
+    },
+    {
+      "before": "func testClosedDuoNormalShelfAndInk() throws {",
+      "after": "func testClosedDuoNormalReaderActions() throws {"
+    },
+    {
+      "before": "try run(duo: true, clip: \"controls-duo-closed\")",
+      "after": "try run(duo: true, clip: \"controls-actions-duo\")"
+    },
+    {
+      "before": "func testOrdinaryPhoneNormalShelfAndInk() throws {",
+      "after": "func testOrdinaryPhoneNormalReaderActions() throws {"
+    },
+    {
+      "before": "try run(duo: false, clip: \"controls-phone\")",
+      "after": "try run(duo: false, clip: \"controls-actions-phone\")"
+    },
+    {
+      "before": "        let device = XCUIDevice.shared\n        if !duo { device.orientation = .portrait }\n        app.launch()",
+      "after": "        app.launch()"
+    },
+    {
+      "before": "                #endif\n            }\n        }\n        func one(",
+      "after": "                #endif\n            } else {\n                XCTAssertGreaterThan(app.frame.height, app.frame.width, \"Actual ordinary portrait; no orientation forcing\")\n            }\n        }\n        func one("
+    },
+    {
+      "before": "        _ = control(\"library-focus\")\n        try signal(\"start\")\n        try actualDevice()\n        let rails=[\"library-categories\",\"library-store\",\"library-search\",\"library-settings\",\"library-atlas\",\"archive-rotation\",\"library-focus\"]\n        let zones=[\"zone-0\",\"zone-1\",\"zone-2\",\"zone-3\"]\n        func galleryRail() {\n            let field=one(app.textFields.matching(identifier: \"book-query\"),\"book query\").frame\n            let card=one(app.buttons.matching(identifier: \"volume-0\"),\"Mist shelf card\").frame\n            XCTAssertTrue(app.frame.contains(field) && app.frame.contains(card))\n            if duo {\n                let frames=rails.map { control($0).frame }\n                disjoint(frames)\n                for r in frames {\n                    XCTAssertGreaterThan(r.midX,app.frame.midX,\"closed Duo gallery trailing geometry\")\n                    XCTAssertFalse(r.intersects(field)||r.intersects(card))\n                }\n            } else {\n                XCTAssertFalse(app.buttons[\"library-categories\"].exists)\n                let frames=zones.map{control($0).frame}\n                let first=frames[0]\n                for r in frames {\n                    XCTAssertEqual(r.midY, first.midY, accuracy: 3)\n                    XCTAssertFalse(r.intersects(field)||r.intersects(card))\n                }\n            }\n        }\n        galleryRail()\n        tap(\"library-focus\")\n        XCTAssertTrue(app.textFields[\"book-query\"].waitForNonExistence(timeout: 15))\n        let restore=control(\"library-restore\")\n        if duo { XCTAssertGreaterThan(restore.frame.midX,app.frame.midX) }\n        restore.tap()\n        XCTAssertTrue(app.textFields[\"book-query\"].waitForExistence(timeout: 15))\n        XCTAssertTrue(app.buttons[\"library-restore\"].waitForNonExistence(timeout: 15))\n        galleryRail()\n        if duo && !app.buttons[\"zone-0\"].exists { tap(\"library-categories\") }\n        for id in zones { _ = control(id) }\n        func chooseZone(_ id: String, volume: String, title: String) {\n            let zone=control(id)\n            zone.tap()\n            let reached=XCTNSPredicateExpectation(predicate: NSPredicate(format: \"value == '已到馆'\"),object:zone)\n            XCTAssertEqual(XCTWaiter.wait(for:[reached],timeout:30),.completed)\n            XCTAssertEqual(one(app.buttons.matching(identifier:volume),\"shelf volume\").label,title)\n            XCTAssertEqual(app.buttons.matching(NSPredicate(format:\"identifier BEGINSWITH %@\", \"volume-\")).count,1)\n        }\n        chooseZone(\"zone-1\",volume:\"volume-1\",title:\"长河落日\")\n        if duo && !app.buttons[\"zone-0\"].exists { tap(\"library-categories\") }\n        chooseZone(\"zone-0\",volume:\"volume-0\",title:\"雾港来信\")\n        let atlas=control(\"library-atlas\")\n        atlas.tap()\n        _ = control(\"atlas-close\")\n        let tabs=[\"atlas-星图\",\"atlas-要点\",\"atlas-我的笔记\"]\n        let tabFrames=tabs.map { control($0).frame }\n        disjoint(tabFrames)\n        if duo { for r in tabFrames { XCTAssertGreaterThan(r.midX,app.frame.midX) } }\n        for id in [\"atlas-要点\",\"atlas-我的笔记\",\"atlas-星图\"] { tap(id) }\n        tap(\"atlas-close\")\n        XCTAssertTrue(app.buttons[\"atlas-close\"].waitForNonExistence(timeout: 20))\n",
+      "after": "        _ = control(\"library-focus\")\n        try actualDevice()\n"
+    },
+    {
+      "before": "        try hidden()\n        tap(\"controls\")\n        try exposed()\n        if !duo {\n            device.orientation = .landscapeLeft\n            let horizontalDeadline=ProcessInfo.processInfo.systemUptime+20\n            while app.frame.width <= app.frame.height && ProcessInfo.processInfo.systemUptime < horizontalDeadline {\n                RunLoop.current.run(until:Date().addingTimeInterval(0.1))\n            }\n            XCTAssertGreaterThan(app.frame.width,app.frame.height)\n            try exposed()\n            device.orientation = .portrait\n            let verticalDeadline=ProcessInfo.processInfo.systemUptime+20\n            while app.frame.height <= app.frame.width && ProcessInfo.processInfo.systemUptime < verticalDeadline {\n                RunLoop.current.run(until:Date().addingTimeInterval(0.1))\n            }\n            XCTAssertGreaterThan(app.frame.height,app.frame.width)\n            try exposed()\n        }\n        tap(\"controls\")\n        try hidden()\n",
+      "after": "        func ensureTools() throws {\n            try actualDevice()\n            _ = original()\n            let dot = control(\"controls\")\n            if dot.label == \"展开阅读工具\" { dot.tap() }\n            try exposed()\n        }\n        func exactNavigation(_ title: String) -> XCUIElement {\n            one(app.navigationBars.matching(identifier: title), title)\n        }\n        func scopedCancel(_ title: String) {\n            let bar = exactNavigation(title)\n            let q = bar.buttons.matching(NSPredicate(format: \"label == %@\", \"取消\"))\n            let b = one(q, \"取消\")\n            XCTAssertTrue(b.wait(for: \\.isHittable, toEqual: true, timeout: 20))\n            XCTAssertTrue(b.isEnabled)\n            XCTAssertEqual(q.count, 1)\n            let rect = b.frame\n            XCTAssertTrue(!rect.isEmpty && !rect.isInfinite && app.frame.contains(rect))\n            XCTAssertGreaterThanOrEqual(rect.width, 44)\n            XCTAssertGreaterThanOrEqual(rect.height, 44)\n            b.tap()\n            XCTAssertTrue(bar.waitForNonExistence(timeout: 20))\n        }\n        func readingSettings() {\n            tap(\"reading-appearance\")\n            let heading = one(app.staticTexts.matching(identifier: \"desk-title\"), \"settings title\")\n            XCTAssertEqual(heading.label, \"阅读设置\")\n            XCTAssertEqual(control(\"desk-font\").value as? String, \"20\")\n            _ = text(\"20 磅\")\n            // Stock settings writes immediately through AppStorage;\n            // Done dismisses, there is no independent cancel/revert control.\n            tap(\"appearance-done\")\n            XCTAssertTrue(heading.waitForNonExistence(timeout: 20))\n        }\n        func note() {\n            XCTAssertEqual(control(\"page-note\").label, \"写笔记\")\n            tap(\"page-note\")\n            _ = exactNavigation(\"我的笔记\")\n            _ = one(app.textViews.matching(identifier: \"note-text\"), \"note editor\")\n            XCTAssertEqual(control(\"note-priority\").label, \"标为重点\")\n            let save = one(app.buttons.matching(identifier: \"note-save\"), \"save\")\n            XCTAssertFalse(save.isEnabled)\n            _ = text(\"0 / 800\")\n        }\n        try hidden()\n        try signal(\"start\")\n        try ensureTools()\n        readingSettings()\n        try ensureTools()\n        readingSettings() // verifies value on second normal entry; never writes.\n        try ensureTools()\n\n        tap(\"目录\")\n        _ = exactNavigation(\"目录与进度\")\n        _ = control(\"flow-start\") // Do not enter continuous mode.\n        let slider = one(app.sliders.matching(NSPredicate(format: \"label == %@\", \"阅读进度\")), \"preview slider\")\n        XCTAssertTrue(slider.wait(for: \\.isHittable, toEqual: true, timeout: 20))\n        XCTAssertTrue(slider.isEnabled)\n        XCTAssertTrue(app.frame.contains(slider.frame))\n        let initialPreview = one(app.staticTexts.matching(NSPredicate(format: \"label BEGINSWITH %@\", \"第 1 / \")), \"initial preview\")\n        let oldPreview = initialPreview.label\n        slider.adjust(toNormalizedSliderPosition: 1)\n        XCTAssertTrue(initialPreview.waitForNonExistence(timeout: 20))\n        let changed = one(app.staticTexts.matching(NSPredicate(format: \"label MATCHES %@\", \"^第 [0-9]+ / [0-9]+ 页$\")), \"changed preview\")\n        XCTAssertNotEqual(changed.label, oldPreview)\n        scopedCancel(\"目录与进度\")\n        try ensureTools()\n\n        note()\n        tap(\"note-priority\") // local unsaved synthetic draft, no type or save.\n        XCTAssertEqual(control(\"note-priority\").label, \"已标为重点\")\n        _ = control(\"note-save\") // enabled by draft, deliberately not tapped.\n        scopedCancel(\"我的笔记\")\n        try ensureTools()\n        note() // same source page, no persisted star or text via this UI.\n        scopedCancel(\"我的笔记\")\n        try ensureTools()\n        tap(\"controls\")\n        try hidden()\n"
+    },
+    {
+      "before": "        XCTAssertNotEqual(changed.label, oldPreview)\n",
+      "after": "        let oldParts = oldPreview.split(separator: \" \").map(String.init)\n        let newParts = changed.label.split(separator: \" \").map(String.init)\n        XCTAssertEqual(oldParts.count, 5)\n        XCTAssertEqual(newParts.count, 5)\n        guard oldParts.count == 5, newParts.count == 5,\n              let total = Int(oldParts[3]), total > 1 else {\n            throw NSError(domain: \"ControlsNative\", code: 7, userInfo: nil)\n        }\n        XCTAssertEqual(oldParts, [\"第\", \"1\", \"/\", String(total), \"页\"])\n        XCTAssertEqual(newParts, [\"第\", String(total), \"/\", String(total), \"页\"])\n"
+    }
+  ],
+  "generatedTarget": "NativeControlsActionTests.swift",
+  "tests": [
+    {
+      "selector": "DuoReaderUITests/NativeControlsActionTests/testClosedDuoNormalReaderActions()",
+      "clip": "controls-actions-duo",
+      "flags": [
+        "HAS_XCUI_HINGE"
+      ]
+    },
+    {
+      "selector": "DuoReaderUITests/NativeControlsActionTests/testOrdinaryPhoneNormalReaderActions()",
+      "clip": "controls-actions-phone",
+      "flags": []
+    }
+  ],
+  "host": "HOLD, actual qualified independently owned recorder and receiver, no native yet"
+}
