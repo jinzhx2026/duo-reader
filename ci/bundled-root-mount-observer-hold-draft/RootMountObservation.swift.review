@@ -1,0 +1,63 @@
+// Dormant source review only. Not a product target, never authorizes a write.
+import SwiftUI
+import UIKit
+
+@MainActor
+final class RootMountObservationView: UIView {
+    struct Sample: Equatable {
+        let mount: UUID
+        let window: ObjectIdentifier
+        let scene: ObjectIdentifier
+        let session: String
+    }
+
+    private(set) var current: Sample?
+    var observe: ((Sample?, Sample?) -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let window, let scene = window.windowScene else {
+            clear()
+            return
+        }
+        let w = ObjectIdentifier(window)
+        let s = ObjectIdentifier(scene)
+        let session = scene.session.persistentIdentifier
+        if let current, current.window == w, current.scene == s,
+           current.session == session { return }
+        let old = current
+        let next = Sample(mount: UUID(), window: w, scene: s, session: session)
+        current = next
+        observe?(old, next)
+    }
+
+    func clear() {
+        guard let old = current else { return }
+        current = nil
+        observe?(old, nil)
+    }
+}
+
+@MainActor
+struct RootMountObservation: UIViewRepresentable {
+    let observe: (RootMountObservationView.Sample?, RootMountObservationView.Sample?) -> Void
+
+    func makeUIView(context: Context) -> RootMountObservationView {
+        let view = RootMountObservationView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.accessibilityElementsHidden = true
+        view.backgroundColor = .clear
+        view.observe = observe
+        return view
+    }
+
+    func updateUIView(_ view: RootMountObservationView, context: Context) {
+        view.observe = observe
+    }
+
+    static func dismantleUIView(_ view: RootMountObservationView, coordinator: ()) {
+        view.clear()
+        view.observe = nil
+    }
+}
