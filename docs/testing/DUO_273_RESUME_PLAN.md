@@ -4,7 +4,9 @@
 
 公开交接 [HTML/HTM 41项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52798464149) 独立合成端点/位置实际通过，不是 Web 原版或正式 Files/catalog。[收据隔离复跑](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52797430094) 公开交接确认 V1 14、独立 witness1、V2 17，完整尾部仍 HOLD_TAIL_UNANCHORED；不能推导生产持久化、外部权威或恢复，归档二阶段仍暂停。[格式矩阵](DUO_FORMAT_SUPPORT_MATRIX.md) 明确正式入口仅 TXT/EPUB/PDF/DOCX；不以增加格式数代替真实阅读。两云无新合格宿主，不再安排、启用或改变权限/收费；正式Duo折展、冷重开、持续光学均待验。
 
-三项上一轮源码评审转为独立可复核休眠 Swift 候选： [A06 RawPreferenceDisplayChecks](../../ci/a06-typed-appearance-current-draft/RawPreferenceDisplayChecks.swift) 镜像已有安全规范化，9个异常/边界与9×37合法组合，纯不可变值、非真实设置读写；[D05 UnchangedVisibleKeywordsChecks](../../ci/group-draft-d05/UnchangedVisibleKeywordsChecks.swift) 精确可见UTF8、原词保留/明确改词与合成评分反例，既有create/inbox/stale guard维持不变且此夹具不证明它们；[C LampNestedClosingProjectionChecks](../../ci/c-lamp-text-segmentation-draft/LampNestedClosingProjectionChecks.swift) 11组旧/新字面数组，默认旧分句，显式新文本投影，Studio既有真实录音/对应旧语料未验、不接入。三夹具均未编译/未执行，正式App/CI/主分支不变。
+三项上一轮源码评审转为独立可复核休眠 Swift 候选： [A06 RawPreferenceDisplayChecks](../../ci/a06-typed-appearance-current-draft/RawPreferenceDisplayChecks.swift) 镜像已有安全规范化，9个异常/边界与9×37合法组合，纯不可变值、非真实设置读写；[D05 UnchangedVisibleKeywordsChecks](../../ci/group-draft-d05/UnchangedVisibleKeywordsChecks.swift) 精确可见UTF8、原词保留/明确改词与合成评分反例，既有create/inbox/stale guard维持不变且此夹具不证明它们；[C LampNestedClosingProjectionChecks](../../ci/c-lamp-text-segmentation-draft/LampNestedClosingProjectionChecks.swift) 11组旧/新字面数组，默认旧分句，显式新文本投影，Studio既有真实录音/对应旧语料未验、不接入。三夹具在本段01:30记录时尚未编译/执行，正式App/CI/主分支不变。
+
+**01:41 实际复跑补记（UTC+8）**：[52804707050/job163450870118](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52804707050/job/163450870118) terminal SUCCESS，CI `c3249e8d`。实际 PIN16 / 3 units，Swift 6.4.3/Linux amd64；01:41:11.352 原始非命令回显日志分别确认 A06、LAMP、D05 各 `COMPILE_PASS` / `RUNTIME_PASS`，完整聚合 `MIRROR_ONLY=3 APP=NOT_TESTED`。三项只是严格固定纯值镜像的独立编译和运行，不是实际设置读写、Studio真实语料/音频、真实小组编辑/持久化、Apple 或正式原生。保留01:30的源审查范围与正式验证优先级。
 
 
 ## 更新 · 2026-12-31 01:00（UTC+8）
