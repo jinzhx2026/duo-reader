@@ -1,0 +1,19 @@
+{
+  "scope": "SYNTHETIC_IMMUTABLE_TWO_PAGE_PDF_BYTES_ONLY",
+  "originals": [
+    {
+      "label": "HARBOR A",
+      "sha256": "bd37ac7c115a4b1d23c03e56be8f72e61ffb150c90213737042a5bd07113a483",
+      "length": 858,
+      "pages": 2,
+      "bytes": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 47 >>\nstream\nBT /F1 12 Tf 20 250 Td (HARBOR A PAGE 1) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 47 >>\nstream\nBT /F1 12 Tf 20 250 Td (HARBOR A PAGE 2) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 8\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000121 00000 n \n0000000247 00000 n \n0000000343 00000 n \n0000000469 00000 n \n0000000565 00000 n \ntrailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n635\n%%EOF\n"
+    },
+    {
+      "label": "DELTA B",
+      "sha256": "afeeb01309a961ab17ad047ff022eb49d031607e1dd64038fcb7b708af68db16",
+      "length": 856,
+      "pages": 2,
+      "bytes": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 46 >>\nstream\nBT /F1 12 Tf 20 250 Td (DELTA B PAGE 1) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 46 >>\nstream\nBT /F1 12 Tf 20 250 Td (DELTA B PAGE 2) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 8\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000121 00000 n \n0000000247 00000 n \n0000000342 00000 n \n0000000468 00000 n \n0000000563 00000 n \ntrailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n633\n%%EOF\n"
+    }
+  ]
+}

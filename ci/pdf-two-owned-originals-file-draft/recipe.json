@@ -1,0 +1,48 @@
+{
+  "scope": "DORMANT_TWO_SYNTHETIC_PDF_ORIGINALS_OWNED_FILE_DISTINCT_PID_ONLY",
+  "source_pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+    "ci/pdf-pair-primary-range-draft/recipe.json": "4f921f72b29956547fb29321eee48d0833c596fb",
+    "ci/e02-bundled-file-process-receipt-draft/IsolatedRecordFile.swift": "4baee7a7f29efee4e31ff955d580f441688fb272"
+  },
+  "extraction": {
+    "path": "DuoReader/CollectionStore.swift",
+    "bookStart": "struct BookSource:",
+    "bookEnd": "    var language: CatalogLanguage",
+    "ownedStart": "struct OwnedVolume:",
+    "ownedEnd": "    var jacketColor: Color",
+    "output_sha": "cd13bec2b0f3f10056b5e4c89caafafcefd381f4"
+  },
+  "strictOutput": "229c15a29f4279166b3c94d713381af28ce75b0f",
+  "envelopeOutput": "6248b5ae28ae8920ba2e0cfa03efe3e6b87d0550",
+  "originals": [
+    {
+      "label": "HARBOR A",
+      "sha256": "bd37ac7c115a4b1d23c03e56be8f72e61ffb150c90213737042a5bd07113a483",
+      "length": 858,
+      "pages": 2
+    },
+    {
+      "label": "DELTA B",
+      "sha256": "afeeb01309a961ab17ad047ff022eb49d031607e1dd64038fcb7b708af68db16",
+      "length": 856,
+      "pages": 2
+    }
+  ],
+  "files": {
+    "ci/pdf-two-owned-originals-file-draft/OwnedPDFPairFilesFixture.swift": "c98bea8b33fd829d9f9353ed4ebe54014c0277aa",
+    "ci/pdf-two-owned-originals-file-draft/originals.json": "afdffe62b8247c028974ab97a74afed7131a7d02",
+    "ci/pdf-two-owned-originals-file-draft/README.md": "bab0a657720cd4f82196dc7688abf2ad3b63eaec"
+  },
+  "writerMarker": "DUO_TWO_PDF_WRITER_OK pid=<positive decimal> identity=<four dev:inode>",
+  "readerMarker": "DUO_TWO_PDF_READER_OK pid=<distinct positive decimal> identity=<A record same,B record replaced,A and B originals same>",
+  "limitations": "Synthetic PDF bytes and independent SHA256 only; no PDFKit actual page/line counts, App, production persistence or migration, hostile ABA/CAS, power-loss or native proof."
+}
