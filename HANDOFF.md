@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-30 10:49（UTC+8）· TXT/EPUB 成对可选行索引实际检查
+
+- [独立 CI 52665363759](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52665363759/job/162983524626) attempt1/job162983524626，Ubuntu runner1000001785，实际10:45:17–10:46:04。CI `baedaf133ccf8115caaa8e0219bb2ef58a6e873e`；10:45:20 PIN PASS inputs3 reconstructed2 edits8，10:46:01 Swift6.4.3 Linux x86_64，10:46:02 COMPILE/FIXTURE PASS **7/7** scope EXTRACTED_FOUNDATION_LOOP_ONLY。
+- 产品冻结 `cb76c860b6275bc317c08893610026991da5a237` 的两文件休眠 `PAIRED_SNAPSHOT.review.json` 0bdf49bb，准确正逆源文件 ImportedBook e757f01a→8141fb11、PersonalShelf ad378abb→3d77a432；从同一解析 pass 提议生成不变 legacy 段落与可选 DisplayRow；额外符号行的 legacyIndex=nil，不混用定位。实际 7 项验证默认等同原 loop、可选旧段落与输入字节不变、混合行映射 [0,nil,nil,1,2]、原文 emoji、重复同句不混、350 字符拆分映射、否则原 legacy 无正文仍拒绝。未编译完整 ZIPFoundation/WordPackage/VolumeSnapshot/SwiftUI，不是原文件级或原生通过，旧正式 App 未改变。
+- 真实接入下一步：核对可选预览的所有进入及返回路径，用同一 digest 已核验数据一次解析、明确临时独立显示行号，不能触发 legacy keep/dwell/listening/capture/quote/position/save；关闭恢复原来同句，跨页/冷启/原片单独测。仅已承认的 TXT/EPUB；不自动迁移旧记录或宣称符号-only 全书可导入。
+
 ## 2026-12-30 10:41（UTC+8）· Library 笔记预留 V2 实际数据层测试
 
 - [独立 CI 52664287300](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52664287300/job/162979956253) attempt1/job162979956253，Ubuntu runner1000001784，实际10:37:17–10:37:54。CI `78e8b1712a25748ab6b1d6c02d073584b3d17b74`；实际10:37:22 PIN PASS inputs13 reconstructed2，10:37:49 Swift6.4.3 Linux x86_64，10:37:52 COMPILE/FIXTURE PASS scope FOUNDATION_ONLY。产品冻结 `18fad3c86009a63848407af4f9e3963a82363c41`，`BundledLibraryNoteReservationV2.swift` 6fba4c83 + 夹具7f168f13 + pins02e1b615；前四精确 donors、纯转换 helper 保留。
