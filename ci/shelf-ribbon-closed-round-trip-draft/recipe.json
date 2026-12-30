@@ -1,0 +1,120 @@
+{
+  "scope": "DORMANT_NATIVE_RIBBON_CLOSED_ROUND_TRIP_DONOR_HOLD",
+  "base": "234fc21790acc74126201cc057556dcf5460d36d",
+  "pins": {
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "DuoReader/ReadingRibbon.swift": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+    "DuoReader/ShelfVolume.swift": "e5e6449810859875285b712add4730acbd469e2e",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/duo-current-image-same-host-boot-draft/owned_boot.py": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+    "ci/duo-current-image-same-host-boot-draft/cleanup.py": "543a3ce0a3db542e584cb182384df108a67d2183",
+    "ci/paper-natural-open-contract-draft/RESULT_IDENTITY_REVIEW.py": "f6132bdc81777bf560f17c441426a47566f5769b",
+    "ci/paper-natural-open-contract-draft/A03_OWNED_WRAPPER.review.md": "baa2d1c924a72dd29e330f0f181f1892ccdfc273"
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "86ef74ec22ebdab79f014e32564f1851fc80d42f",
+      "edits": [
+        {
+          "before": "    func testShelfRibbonMaterialAudit() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true)\n    }\n",
+          "after": "    func testShelfRibbonMaterialAudit() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true)\n    }\n\n    #if RIBBON_ROUND_TRIP\n    // Dedicated same-run closed Duo optical donor, not the shelf-only cases.\n    func testShelfRibbonClosedRoundTrip() throws {\n        try runOnClosedDuo(reopenOnly: true, shelfRibbon: true, ribbonDiagnostic: true,\n                           ribbonRoundTrip: true)\n    }\n    #endif\n"
+        },
+        {
+          "before": "    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,\n",
+          "after": "    private func runOnClosedDuo(reopenOnly: Bool, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,\n                                ribbonRoundTrip: Bool = false,\n"
+        },
+        {
+          "before": "        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic,\n",
+          "after": "        try exerciseShelf(recordTurnOnly: !reopenOnly, reopenOnly: reopenOnly, coldStart: coldStart, shelfRibbon: shelfRibbon, ribbonDiagnostic: ribbonDiagnostic,\n                          ribbonRoundTrip: ribbonRoundTrip,\n"
+        },
+        {
+          "before": "    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,\n",
+          "after": "    private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,\n                               ribbonRoundTrip: Bool = false,\n"
+        },
+        {
+          "before": "        func signal(_ name: String, _ phase: String) throws {\n",
+          "after": "        func signal(_ name: String, _ phase: String) throws {\n            // Exactly these three sequential original clips, no shelf-only\n            // after clip may stand in for the actual withdrawal.\n            if ribbonRoundTrip && ![\"05-return\", \"11-shelf-after\", \"06-reopen\"].contains(name) { return }\n"
+        },
+        {
+          "before": "                    || (reopenOnly && !shelfRibbon && [\"05-return\", \"06-reopen\"].contains(name))\n",
+          "after": "                    || (ribbonRoundTrip && [\"05-return\", \"11-shelf-after\", \"06-reopen\"].contains(name))\n                    || (reopenOnly && !shelfRibbon && [\"05-return\", \"06-reopen\"].contains(name))\n"
+        },
+        {
+          "before": "        if unfold { app.launchArguments.append(\"-hingeFeedback\") }\n",
+          "after": "        if unfold || ribbonRoundTrip { app.launchArguments.append(\"-hingeFeedback\") }\n"
+        },
+        {
+          "before": "        func openBook() throws {\n",
+          "after": "        func verifyRibbonClosed(_ stage: String, reading: Bool) throws {\n            guard ribbonRoundTrip else { return }\n            #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n            let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, \"Native Duo hinge required\")\n            XCTAssertEqual(hinge.angle, 0, accuracy: 0.05, stage)\n            XCTAssertEqual(app.state, .runningForeground, stage)\n            XCTAssertEqual(app.frame.width, 466, accuracy: 1, stage)\n            XCTAssertEqual(app.frame.height, 678, accuracy: 1, stage)\n            if reading {\n                let raw = try XCTUnwrap(controls.value as? String, stage)\n                let fields = Set(raw.split(separator: \" \").map(String.init))\n                XCTAssertTrue([\"source=api\", \"status=closed\", \"axis=none\", \"anchor=2\", \"pages=2\"]\n                    .allSatisfy { fields.contains($0) }, stage)\n                XCTAssertTrue(second.exists && !first.exists && ink.label == sentence, stage)\n            } else {\n                XCTAssertFalse(controls.exists || first.exists || second.exists || ink.exists, stage)\n            }\n            print(\"RIBBON ROUND TRIP\", stage, Date().timeIntervalSince1970, hinge.angle)\n            #else\n            XCTFail(\"Requires native closed Duo\")\n            #endif\n        }\n\n        func openBook() throws {\n"
+        },
+        {
+          "before": "            try signal(ribbonDiagnostic ? \"11-shelf-after\" : \"05-return\", \"start\")\n",
+          "after": "            try verifyRibbonClosed(\"before-close\", reading: true)\n            try signal(ribbonRoundTrip ? \"05-return\" : (ribbonDiagnostic ? \"11-shelf-after\" : \"05-return\"), \"start\")\n"
+        },
+        {
+          "before": "            if shelfRibbon {\n                if !ribbonDiagnostic { try signal(\"11-shelf-after\", \"start\") }\n                XCTAssertTrue(shelfBook.isHittable)\n                XCTAssertEqual(app.state, .runningForeground)\n                try signal(\"11-shelf-after\", \"end\")\n                return\n            }\n            try signal(\"05-return\", \"end\")\n",
+          "after": "            if ribbonRoundTrip {\n                try verifyRibbonClosed(\"shelf-settled\", reading: false)\n                try signal(\"05-return\", \"end\")\n                try signal(\"11-shelf-after\", \"start\")\n                XCTAssertTrue(shelfBook.isHittable)\n                XCTAssertEqual(shelfBook.label, \"雾港来信\")\n                try verifyRibbonClosed(\"shelf-recorded\", reading: false)\n                try signal(\"11-shelf-after\", \"end\")\n            } else if shelfRibbon {\n                if !ribbonDiagnostic { try signal(\"11-shelf-after\", \"start\") }\n                XCTAssertTrue(shelfBook.isHittable)\n                XCTAssertEqual(app.state, .runningForeground)\n                try signal(\"11-shelf-after\", \"end\")\n                return\n            } else {\n                try signal(\"05-return\", \"end\")\n            }\n"
+        },
+        {
+          "before": "            verifyText(\"书架重开后\")\n            XCTAssertEqual(second.label, pageBefore)\n",
+          "after": "            verifyText(\"书架重开后\")\n            try verifyRibbonClosed(\"after-reopen\", reading: true)\n            XCTAssertEqual(second.label, pageBefore)\n"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "305f8bab94444cc1eb5919e9b33959dccc69dc36",
+      "edits": [
+        {
+          "before": "    if only in ([prefix + \"testShelfRibbonCloseup\"], [prefix + \"testShelfRibbonMaterialAudit\"]):\n",
+          "after": "    if only == [prefix + \"testShelfRibbonClosedRoundTrip\"]:\n        return (\"05-return\", \"11-shelf-after\", \"06-reopen\")\n    if only in ([prefix + \"testShelfRibbonCloseup\"], [prefix + \"testShelfRibbonMaterialAudit\"]):\n"
+        }
+      ],
+      "role": "selection mapping only; do not execute old host wrapper"
+    }
+  ],
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfRibbonClosedRoundTrip",
+  "flags": [
+    "SHELF76",
+    "HAS_XCUI_HINGE",
+    "RIBBON_ROUND_TRIP"
+  ],
+  "clips": [
+    "05-return",
+    "11-shelf-after",
+    "06-reopen"
+  ],
+  "hardware": {
+    "runtime": "iOS 27.3/24C64",
+    "device": "iPhone19,4",
+    "xcode": "27.3/27C47",
+    "cover": "LCD",
+    "pixels": [
+      1398,
+      2034
+    ],
+    "logical": [
+      466,
+      678
+    ]
+  },
+  "expected": {
+    "book": "reader.sample.mist",
+    "title": "雾港来信",
+    "pageZeroBased": 1,
+    "inkSelector": "ink-1-0",
+    "exactSentence": "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。",
+    "manualBookmarks": [],
+    "savedPassages": []
+  },
+  "run": "HOLD: no actual owner wrapper/qualified host/authorized receiver/native test.",
+  "sourceEvidence": "V8 exact 11+1 forward/inverse only."
+}
