@@ -1,0 +1,90 @@
+{
+  "scope": "DORMANT_NATIVE_F05_REAL_BUNDLED_CROSS_BOOK_PAIR_ONLY_HOLD",
+  "base": "2fa5f42b6fc5f254b03e17f1b05b7d90857730a6",
+  "pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e05-current-verified-scope-draft/manifest.json": "adcaa096295f960adf41f1c7034dddbfaa34ba5b",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/f05-verified-reload-unavailable-draft/recipe.json": "91c6c207a78a0af40129416e14840a07df0b8428",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/f05-cross-edition-partner-cycle-draft/recipe.json": "6fdcb3d32a73c03742a3cef82e0472bfc1462a49",
+    "ci/f05-cross-edition-partner-cycle-draft/INVALID_PAIR_DISPLAY.review.md": "f48bdce86bac48ef1df06282c256968363901394",
+    "DuoReaderUITests/AtlasTests.swift": "0cefb297e67c9137b779c06cbf777bf953cea415",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "DuoReaderUITests/ReadingModeVideoTests.swift": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "project.yml": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+    "ci/f05-admitted-pair-display-draft/recipe.json": "751d2a344660a210db688e185191a379dc512049",
+    "ci/f05-direct-topic-ui-draft/F05DirectTopicTests.swift.in": "ddb3c762c6f6bb5904d25131a58e920698eca557",
+    "ci/f05-direct-topic-native-runner-draft/runner.py": "49da08b055cc9e74979885155b05437c864ca77a",
+    "ci/f05-direct-topic-receipt-draft/receipt.py": "51cf355b026e21d6ba66130e342a108d09de639e",
+    "ci/duo-current-image-same-host-boot-draft/owned_boot.py": "8770e4bc48f5b53525551039e2dd6fdcb61ed779",
+    "ci/duo-current-image-same-host-boot-draft/cleanup.py": "543a3ce0a3db542e584cb182384df108a67d2183",
+    "ci/receipt/verify.py": "d8b2ea88e9a692cf02738a7c50facc446f7b6f7b"
+  },
+  "prior": {
+    "map": "776e08205f4870ba5ed69aded3c5771cd317c51b",
+    "atlasBeforeDisplay": "0cd1d5438fbc8791b2a6e03cd9e2c60c43ead9ea",
+    "atlasAfterDisplay": "e2b0921905175afd6494fdafc1edb987a73c83c6",
+    "cycleRecipe": "ci/f05-cross-edition-partner-cycle-draft/recipe.json",
+    "displayRecipe": "ci/f05-admitted-pair-display-draft/recipe.json",
+    "priorAtlasEdits": 77,
+    "cycleMapEdits": 1,
+    "cycleAtlasEdits": 5,
+    "displayAtlasEdits": 6
+  },
+  "donor": {
+    "path": "ci/f05-bundled-pair-native-draft/F05BundledPairNativeTests.swift",
+    "sha": "5a1bf736994418b592bce6962686df85773f3c38",
+    "target": "DuoReaderUITests/F05BundledPairNativeTests/testClosedDuoRealLighthousePairAndReturns()",
+    "flags": [
+      "HAS_XCUI_HINGE"
+    ],
+    "originalClip": "f05-lighthouse-pairs",
+    "fixtureOwner": "fresh disposable installed App and actual own XCTest runner; no app injection",
+    "receiptProtocol": "F05_BUNDLED_PAIR_V1 exact case token; no approved producer/receiver"
+  },
+  "controls": {
+    "mistKey": "reader.sample.mist",
+    "nightKey": "reader.sample.night",
+    "visitedActualPages": [
+      "Mist1",
+      "Night1",
+      "Night2",
+      "Night3"
+    ],
+    "lighthouseRows": [
+      "Mist1",
+      "Night1",
+      "Night3"
+    ],
+    "originalParagraphs": [
+      "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。",
+      "灯塔背后的山坡挡住了镇上的灯。起初我只能看见三颗星，后来，微弱的星光一点点浮出来。",
+      "暗适应让眼睛逐渐能分辨更微弱的光。刚看过明亮的屏幕，再抬头，原本清晰的银河会淡下去。",
+      "贴近地平线的星光要穿过更长的一段大气，消光通常更明显。",
+      "远处的灯塔每隔几秒扫过海面。"
+    ],
+    "global": "initial exact selected-topic / atlas-topic-quote / source title retained after pair end and scoped back",
+    "notes": "no creation; no numeric bookmark mutation"
+  },
+  "limit": "Source inspection only; no actual compile, UI, recorder, private receiver or native approval."
+}
