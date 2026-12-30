@@ -1,0 +1,136 @@
+{
+  "scope": "Linux PDF identity only noncatalog pending, separate unrun Apple PDFKit host-only parser readback",
+  "pins": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+    "ci/pdf-sdk273/Harbor-image.pdf.b64": "a9315bb95f0ce00bdfca3b0fb0c101b4c1c921f7",
+    "ci/pdf-sdk273/Harbor-text.pdf.b64": "532d45a1b640dbede00ffe57ac5dc92e06dc79ad",
+    "ci/pdf-sdk273/check.py": "67cbdc50f54be21770add3a91de9b241046711cd",
+    "ci/pdf-two-owned-originals-file-draft/OwnedPDFPairFilesFixture.swift": "c98bea8b33fd829d9f9353ed4ebe54014c0277aa",
+    "ci/pdf-two-owned-originals-file-draft/originals.json": "afdffe62b8247c028974ab97a74afed7131a7d02",
+    "ci/pdf-reader-descriptor-draft/PDFDescriptorChecks.swift": "510eb0bd77076edadfbee2d3981aa4d7e943ec4e",
+    "ci/pdf-reader-descriptor-draft/derive.py": "f749e255af1174f7e70c813a2c1a10acf1cb8a91",
+    "ci/pdf-reader-descriptor-apple-host-draft/README.md": "e9dc74abb7713d659242a819b33e1c6c1cb13730",
+    "docs/testing/PDF_MIXED_273_CASE.md": "c9e299f905b1dea245d45e5cde8dda5563e8d74c",
+    "ci/e02-bundled-envelope-fixture-draft/BundledFixtureEnvelope.swift": "55882ff55eadfaa68068f2fbe6fbdc4b662820e6",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportChecks.swift": "06d0d843611442b12168f65ece4a784afc5def0b",
+    "ci/d04-txt-snapshot-import-publication-draft/recipe.json": "6bbf425b40597abb5c8e9c85296aec7cbb1a944d",
+    "ci/d04-txt-snapshot-import-publication-draft/README.md": "a654214223d1ca70b5e49e30fa1afb003e5f7986"
+  },
+  "prior_fd": {
+    "product": "c34e8bac6c98ee7ec6698ddfc7f5158df1bb6f32",
+    "run": 52784877183,
+    "job": 163382912875
+  },
+  "transaction_overlay": {
+    "path": "ci/d04-txt-snapshot-import-publication-draft/D04FixtureImportTransaction.swift",
+    "before": "1a376dc8d90ca1b96aef4d93c2a02f59fe20e447",
+    "after": "e598981361d142e541d9cf63d4df41e92640e92f",
+    "edits": [
+      {
+        "before": "/// Linux-only synthetic TXT import publication. No App, manifest, UserDefaults,",
+        "after": "/// Linux-only synthetic PDF identity staging. No PDFKit/parse/admission, App, manifest, UserDefaults,"
+      },
+      {
+        "before": "enum Outcome:Equatable { case acknowledged, rejected(Stop), hold }",
+        "after": "enum Outcome:Equatable { case stagedIdentityOnly, rejected(Stop), hold }"
+      },
+      {
+        "before": "        let bytes:Data,digest:String,paragraphs:[String]",
+        "after": "        let bytes:Data,digest:String"
+      },
+      {
+        "before": "    private static let sourceName=\"incoming.txt\"",
+        "after": "    private static let sourceName=\"incoming.pdf\"\n    private static let admittedFixtureDigests:Set<String> = [\"dcecc5d59705c32a3e84977ed75a716a196e79b97823b71c874b6d867e92aee7\",\"44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2\"]"
+      },
+      {
+        "before": "    func capture(_ opened:Opened)throws->Candidate {",
+        "after": "    func capture(_ opened:Opened,expectedDigest:String)throws->Candidate {"
+      },
+      {
+        "before": "                let url=root.appendingPathComponent(Self.sourceName)\n                // The exact stock TXT decoder's snapshot arm receives the\n                // same independent owned Data used for SHA and publication.\n                let paragraphs=try StockTXTExcerpt.read(url,snapshot:bytes)\n                let digest=try D04FixtureSHA.digest(bytes)\n                guard try named(Self.sourceName)==opened.stamp else{throw Stop.source}\n                let id=UUID();actions.insert(id)\n                return Candidate(bytes:bytes,digest:digest.map{String(format:\"%02x\",$0)}.joined(),\n                                 paragraphs:paragraphs,source:opened.stamp,issuer:issuer,member:member,action:id)",
+        "after": "                // Fixture identity only: never interpret PDF bytes or infer\n                // page count, text, protection, scan status or validity.\n                let digest=try D04FixtureSHA.digest(bytes).map{String(format:\"%02x\",$0)}.joined()\n                guard Self.admittedFixtureDigests.contains(expectedDigest),digest==expectedDigest,\n                      try named(Self.sourceName)==opened.stamp else{throw Stop.source}\n                let id=UUID();actions.insert(id)\n                return Candidate(bytes:bytes,digest:digest,\n                                 source:opened.stamp,issuer:issuer,member:member,action:id)"
+      },
+      {
+        "before": "            let dest=candidate.digest+\".txt\",tmp=\"copy-\"+UUID().uuidString",
+        "after": "            let dest=candidate.digest+\".pdf.pending\",tmp=\"copy-\"+UUID().uuidString"
+      },
+      {
+        "before": "                publications+=1;return .acknowledged",
+        "after": "                publications+=1;return .stagedIdentityOnly"
+      }
+    ]
+  },
+  "fixtures": {
+    "image": {
+      "length": 150675,
+      "sha256": "dcecc5d59705c32a3e84977ed75a716a196e79b97823b71c874b6d867e92aee7"
+    },
+    "text": {
+      "length": 47038,
+      "sha256": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+    }
+  },
+  "generator": {
+    "path": "ci/d04-pdf-snapshot-identity-stage-draft/make_inputs.py",
+    "blob": "61c53d282665df769e035dbd627e973c931c601f"
+  },
+  "linux": {
+    "units": [
+      {
+        "generated": "D04FixtureImportTransaction.swift",
+        "blob": "e598981361d142e541d9cf63d4df41e92640e92f"
+      },
+      {
+        "generated": "D04FixtureSHA.swift",
+        "blob": "ee1785376dfcbb67d1c1d9bf39a41fac3d1f08f7"
+      },
+      {
+        "path": "ci/d04-pdf-snapshot-identity-stage-draft/D04PDFIdentityStageChecks.swift",
+        "blob": "eaf440b4b2ecb7451a96e964eab975cbf5e71ae6"
+      }
+    ],
+    "expected_stages": [
+      "inputs",
+      "twoPending",
+      "wrongIdentity",
+      "sameBytes",
+      "shortRead",
+      "collision",
+      "membership",
+      "symlink",
+      "complete"
+    ],
+    "marker": "D04_PDF_STAGED_IDENTITY_ONLY_OK",
+    "actual": "NOT_RUN",
+    "pdf_parser": false,
+    "catalog": false
+  },
+  "apple": {
+    "stock": "DuoReader/PDFVolume.swift",
+    "stock_blob": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "exclusive_prefix_before": "private struct PDFOriginal:",
+    "enum_blob": "ad3b966aba6346bc791dab149ee4ec41545266a2",
+    "fixture": {
+      "path": "ci/d04-pdf-snapshot-identity-stage-draft/D04PDFKitSnapshotReadbackChecks.swift",
+      "blob": "4556902f26ca9af2fd5b1a1f3073a9680243cf96"
+    },
+    "expected_stages": [
+      "inputs",
+      "capture",
+      "readback",
+      "urlReplay",
+      "sameBytesWitness",
+      "malformed",
+      "complete"
+    ],
+    "marker": "D04_PDFKIT_SAME_BYTES_READBACK_HOST_ONLY_OK",
+    "actual": "NOT_RUN",
+    "actual_ui": false,
+    "actual_durable": false
+  },
+  "app_activation": false
+}
