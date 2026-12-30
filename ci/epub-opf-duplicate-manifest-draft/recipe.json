@@ -1,0 +1,26 @@
+{
+  "base": "dc103a55e93130cdd26815cec3c267a551e0ae94",
+  "path": "DuoReader/ImportedBook.swift",
+  "input_sha": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+  "output_sha": "a1c92d4b075dc7b58221dcfe29f1dc013ccdeeba",
+  "class_start": "private final class BookXML: NSObject, XMLParserDelegate {\n",
+  "class_end": "// DOCX subset: bounded, non-spanned classic ZIP.",
+  "edits": [
+    {
+      "before": "    var items = [String:String]()\n",
+      "after": "    var items = [String:String]()\n    private var seenOPFItemIDs = Set<String>()\n    private var manifestIdentityConflict = false\n"
+    },
+    {
+      "before": "        guard parser.parse() else { throw ImportedBook.Failure.invalid }\n",
+      "after": "        guard parser.parse(), !manifestIdentityConflict else { throw ImportedBook.Failure.invalid }\n"
+    },
+    {
+      "before": "            if let id = a[\"id\"] {\n                items[id] = a[\"href\"]\n",
+      "after": "            if let id = a[\"id\"] {\n                if namespaceURI == \"http://www.idpf.org/2007/opf\", !seenOPFItemIDs.insert(id).inserted {\n                    manifestIdentityConflict = true\n                    parser.abortParsing()\n                    return\n                }\n                items[id] = a[\"href\"]\n"
+    }
+  ],
+  "builder_path": "ci/epub-d09/build_fixture.py",
+  "builder_blob": "687f258f4c7598825a9421c3619fb394af18f0a2",
+  "donor_sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+  "scope": "Dormant OPF namespace duplicate manifest ID rejection; no application integration or ZIP parser claim."
+}
