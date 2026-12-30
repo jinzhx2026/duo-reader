@@ -1,0 +1,95 @@
+{
+  "scope": "DORMANT_ATLAS_EQUAL_DISPLAY_TITLE_PAIRED_POSITION_ONLY",
+  "base": "961b29e6f37a66025af545c7fc7522ccc92f5f74",
+  "pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e05-current-verified-scope-draft/manifest.json": "adcaa096295f960adf41f1c7034dddbfaa34ba5b",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/f05-verified-reload-unavailable-draft/recipe.json": "91c6c207a78a0af40129416e14840a07df0b8428",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/f05-cross-edition-partner-cycle-draft/recipe.json": "6fdcb3d32a73c03742a3cef82e0472bfc1462a49",
+    "ci/f05-cross-edition-partner-cycle-draft/INVALID_PAIR_DISPLAY.review.md": "f48bdce86bac48ef1df06282c256968363901394",
+    "ci/f05-admitted-pair-display-draft/recipe.json": "751d2a344660a210db688e185191a379dc512049",
+    "ci/f05-bundled-pair-native-draft/F05BundledPairNativeTests.swift": "5a1bf736994418b592bce6962686df85773f3c38",
+    "ci/native-controls-accessibility-draft/HIT_REGION_VOICEOVER.review.md": "1885f780bb0402298216d593d5ec34e5755f9f3a",
+    "ci/atlas-paired-source-identity-draft/README.md": "beb5994dfb618e51115a42c6388ae83c0c901808",
+    "ci/atlas-pair-star-composition-draft/README.md": "42288d8a3324fc85fd6ae7fd34c8c2c6045d90e8",
+    "ci/f05-target-region-draft/recipe.json": "3ed5517593481986a39eb16c77d09c7f29d3d371",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_LITERAL_ROUTE_REVIEW.md": "f6dd8a8ca3511db0eb7f90f6594ccd26fd08cca8",
+    "ci/e02-canvas-atlas-return-review-draft/BUNDLED_NOTE_TYPED_SAVE.review.json": "0c450a0b7ac00e7fb018290ed0e1a8786b268300",
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2"
+  },
+  "path": "DuoReader/StarAtlas.swift",
+  "prerequisites": [
+    "ci/f05-admitted-pair-display-draft/recipe.json",
+    "ci/f05-target-region-draft/recipe.json"
+  ],
+  "variants": [
+    {
+      "input_sha": "e2b0921905175afd6494fdafc1edb987a73c83c6",
+      "output_sha": "9b311ae1bc8befb990b26a35463c1ac2f38480b6"
+    },
+    {
+      "input_sha": "22517d07d8d2da1a9b2cd500880ff0daf3beb4ea",
+      "output_sha": "a5b9109d598efc0875dbbe98f104f2c8a5a5d781"
+    }
+  ],
+  "edits": [
+    {
+      "before": "        // The only caller supplies an already admitted partner.\n        let second = other\n        let slots = wide ?",
+      "after": "        // The only caller supplies an already admitted partner.\n        let second = other\n        // A human-facing position disambiguates equal display titles only.\n        // It is never used to identify or route either edition.\n        let needsPairQualifier = evidence == nil &&\n            topic.sources[first].address.book != topic.sources[second].address.book &&\n            topic.sources[first].book == topic.sources[second].book\n        let slots = wide ?"
+    },
+    {
+      "before": "                        let quote = hit.quote(for: topic.name)\n                        VStack(alignment: .leading, spacing: 12) {\n                            sourceTitle(hit)",
+      "after": "                        let quote = hit.quote(for: topic.name)\n                        let qualifier: String? = needsPairQualifier\n                            ? \"对照第 \\(index == first ? 1 : 2) 项\" : nil\n                        VStack(alignment: .leading, spacing: 12) {\n                            if let qualifier {\n                                Text(qualifier).font(.caption).foregroundStyle(palette.ice)\n                            }\n                            sourceTitle(hit)"
+    },
+    {
+      "before": "                            actions(hit, quote, kind: .topic, subject: topic.name, paired: true)",
+      "after": "                            actions(hit, quote, kind: .topic, subject: topic.name, paired: true,\n                                    pairQualifier: qualifier)"
+    },
+    {
+      "before": "        _ action: V, enabled: Bool, passage: KnowledgeMap.Passage, verb: String\n    ) -> some View {\n        if enabled {\n            let unit = passage.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\"\n            action.accessibilityLabel(\"\\(verb)，《\\(passage.book)》，第 \\(passage.address.page + 1) \\(unit)\")",
+      "after": "        _ action: V, enabled: Bool, passage: KnowledgeMap.Passage, verb: String,\n        pairQualifier: String?\n    ) -> some View {\n        if enabled {\n            let unit = passage.address.book.hasPrefix(\"owned.\") ? \"段\" : \"页\"\n            let label = \"\\(verb)，《\\(passage.book)》，第 \\(passage.address.page + 1) \\(unit)\"\n            action.accessibilityLabel(pairQualifier.map { label + \"，\" + $0 } ?? label)"
+    },
+    {
+      "before": "                         paired: Bool = false) -> some View {",
+      "after": "                         paired: Bool = false, pairQualifier: String? = nil) -> some View {"
+    },
+    {
+      "before": "                pairedActionLabel(noteAction, enabled: scoped, passage: hit, verb: noteVerb)",
+      "after": "                pairedActionLabel(noteAction, enabled: scoped, passage: hit, verb: noteVerb,\n                                  pairQualifier: pairQualifier)"
+    },
+    {
+      "before": "            pairedActionLabel(openAction, enabled: scoped, passage: hit, verb: \"回到原文\")",
+      "after": "            pairedActionLabel(openAction, enabled: scoped, passage: hit, verb: \"回到原文\",\n                              pairQualifier: pairQualifier)"
+    }
+  ],
+  "unchanged": {
+    "idFunction": "fc4c8a4dc2160441935d4ae87394035f43be2351",
+    "noteActionBody": "32e6e37a952f0c61cd22a6c3e079927f2371137c",
+    "openRoute": "followSource(hit, quote: quote, kind: kind, subject: subject)"
+  },
+  "model": {
+    "path": "ci/f05-equal-title-pair-display-draft/PairQualifierModel.cjs",
+    "blob": "ea8334ad23ae047689404042c9fc5d38a26b513c",
+    "marker": "PAIR_DISPLAY_QUALIFIER_MODEL_OK controls=12 native=NOT_RUN",
+    "actual": "Node v24.24.0 in attached Dot cloud reads no application/user files, no native."
+  },
+  "evidence": "V8 exact 7 forward/reverse both selected and target-radius variants, qualifier and target region commute byte-identical; actual Node12 model tests, not Apple/VoiceOver/native."
+}
