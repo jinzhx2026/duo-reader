@@ -1,0 +1,39 @@
+{
+  "scope": "DORMANT_PDF_FIXED_MARK_POSITION_PROJECTION_ONLY",
+  "base": "9d9e948107681783d7d17b7dd222bf081674f18a",
+  "sources": {
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "context": {
+    "DuoReader/PDFVolume.swift": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "ci/pdf-shelf-ribbon-count-counterexample-draft/MARK_PROVENANCE_BOUNDARY.review.md": "24d16879bab789ccc48e1014d9c2344cc781675c"
+  },
+  "previous": [
+    {
+      "recipe": "ci/pdf-pair-primary-range-draft/recipe.json",
+      "sha": "4f921f72b29956547fb29321eee48d0833c596fb",
+      "path": "ci/pdf-pair-single-file-publication-draft/IsolatedPDFPairEnvelope.swift",
+      "input": "01aed15abe0ce9b603333de85fa9de6bebcc4273",
+      "output": "6248b5ae28ae8920ba2e0cfa03efe3e6b87d0550"
+    },
+    {
+      "recipe": "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+      "sha": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+      "input": "823f079f91d48458a276ccab197221f6b0c016b8",
+      "output": "229c15a29f4279166b3c94d713381af28ce75b0f"
+    }
+  ],
+  "heldAppleAdapter": {
+    "path": "ci/pdf-shelf-authoritative-bookmark-draft/VerifiedPDFShelfBookmark.swift",
+    "input": "0d4ff7bcb35261aefb71618ee66770470e0484f6",
+    "output": "451c0b99d408c5854377f48e56c4015fcaed4d99",
+    "before": "        let marker = checked.record.shelfBookmark(count:n)\n",
+    "after": "        let marker: ReadingRecord.ShelfBookmark\n        switch PDFShelfMarkProjection.project(admitted: checked, currentFrame: committedFrame,\n                                             expectedDigest: d, pageCount: n, lineCount: lineCount) {\n        case .hold: throw Fault.invalidPosition\n        case .unopened: marker = .unopened\n        case .positioned(let value): marker = value\n        }\n"
+  },
+  "projection": "ae54ff132b9577b4db78d61baac33a680ccfb753",
+  "fixture": "c972de71ac33f5972b3b9f6b099af85e17ec0138"
+}
