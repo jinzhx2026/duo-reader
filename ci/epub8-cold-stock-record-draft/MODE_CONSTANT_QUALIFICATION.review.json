@@ -1,0 +1,19 @@
+{
+  "scope": "DORMANT_SYNTHETIC_LINUX_FIXTURE_COMPILE_CLARIFICATION_ONLY",
+  "base": "119fda1ac758e855f37d312f0d2a3042d6fc860e",
+  "path": "ci/epub8-cold-stock-record-draft/EPUB8ColdSourceChecks.swift",
+  "input_sha": "5e9d2f120566e5c7f1eb55f6bfce3cbd28dc3d88",
+  "output_sha": "e17cbefa52ad75bf012e80fbf509aec3db8ed174",
+  "actual": {
+    "run": 52728650833,
+    "job": 163192271993,
+    "location": "EPUB8ColdSourceChecks.swift:58:32",
+    "category": "AMBIGUOUS"
+  },
+  "edits": [
+    {
+      "before": "            s.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) &&\n",
+      "after": "            s.st_mode & Glibc.mode_t(Glibc.S_IFMT) == Glibc.mode_t(Glibc.S_IFDIR) &&\n"
+    }
+  ]
+}
