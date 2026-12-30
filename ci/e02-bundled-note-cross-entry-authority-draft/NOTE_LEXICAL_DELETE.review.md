@@ -1,0 +1,3 @@
+# Explicit deletion of an existing bundled note (dormant)
+
+Admit the exact existing raw record, retain the existing typed scoped editor gate, parse the target numeric member and remove only its span plus the single required separator. Preserve surrounding whitespace and all other raw bytes; if the last note is removed, delete the optional root annotations member to match the selected typed helper's nil rather than an empty map. Do not create a new note or initialize missing raw storage. Exact selected source reconstructed and reversed; six independent synthetic byte/semantic controls, standalone Swift fixture not compiled or run. No actual owner/store/persistence/readback/ABA/UI claim.

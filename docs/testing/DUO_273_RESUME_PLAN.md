@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-30 13:33（UTC+8）
+
+[已有笔记文字/星标精确原始字节](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52684197021) 实际 Swift 通过。新增[显式删除最窄词法候选](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_DELETE.review.json)，仅删除现有目标成员和必要的一个逗号，最后一条删除时移除整个可空 annotations 根成员以保持 typed nil；11 prior + 2 新修改精确重建、6 抽象字节和语义控制，未编译或实际保存。独立[三项作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52686973325) 中 EPUB 原始 XML 条目/分类动画策略两项实测成功，外观专项失败；后续[修正外观并新增首次提示](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52687296885) 两项均成功。仅把 A06 成功标记整个字符串加引号，保持精确比较和内容源不变；[源码复核](../../ci/a06-typed-appearance-current-draft/FAILURE_STATIC.review.md) 对照两次公开工作流，除触发身份外 A06 唯一修改为引号。EPUB [XML 边界审阅](../../ci/epub-chapter-provenance-v2-draft/STOCK_XML_BOUNDARY.review.md) 覆盖 exact entry 元数据/顺序/UTF-8 文本块，不代表 Swift ZIPFoundation、真实导入或位置；CDATA 未被当前 fixture 覆盖，旧索引版本不可直接修改。首提示纯策略及隔离 Linux prefs 不代表 App 首次展示。无新增原生 Duo 验收、正式 App 不改，归档二阶段暂停。
+
 ## 更新 · 2026-12-30 13:03（UTC+8）
 
 [首次访问缺失字段实际 Swift 测试](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680268935) 成功；显式 opt-in 仅针对已严格准入存在的原始记录。没有原始 key/真实 owner/实际读写证明。新增[已有笔记个人字段精确 token 方案](../../ci/e02-bundled-note-cross-entry-authority-draft/FIXED_NOTE_LEXICAL_PERSONAL.review.json)，10 prior + 2 新编辑，独立源码正逆/hash，原文/证据/其余原始字节不改；显式删除仍独立语义序列化，未编译。新增[归架代次审阅](../../ci/e02-bundled-note-cross-entry-authority-draft/RETURN_GENERATION.review.json) 11 pins、61 已有编辑正反、13 selectors；旧任务可清理后来状态的源码风险，15 真实回归设计尚未执行，不将视觉确认当成持久所有权。EPUB [未决控件状态](../../ci/epub-restore-pending-guard-draft/CONTROL_ALIGNMENT.review.json) 66 prior + 2 新编辑，64 抽象条件通过；听书和设置未决时统一禁用，与 handler 原有门槛一致，未进行完整 SwiftUI 编译。公有 Mac [12:47 真正获机](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52680918431)，交接报告祖先权限仍受阻，未启动 Xcode 或模拟器，正式 App 不改；归档二阶段保持暂停。
