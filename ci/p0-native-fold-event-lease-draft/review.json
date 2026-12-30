@@ -1,0 +1,37 @@
+{
+  "status": "HELD_SOURCE_BOUNDARY_ONLY",
+  "base": "29b1a41d3a31a52e95c30dec31d566ef8d5fa6b7",
+  "pins": {
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReader/LeafReveal.swift": "a109118000a3eeb6f1e4ea3634d9df114e319f8c",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/a03-native-fold-back-source-boundary-draft/recipe.json": "c1f5b1bad3330ef894cc06fe0350f501e90007bf",
+    "DuoReader/ShelfView.swift": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284"
+  },
+  "existing": {
+    "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfFoldPage2",
+    "nativeFlags": [
+      "HAS_XCUI_HINGE",
+      "SHELF76"
+    ],
+    "chosenAnchorZeroBased": 1,
+    "innerBase": 0,
+    "outerBase": 1,
+    "requiredIndependentPanels": [
+      "08-inner",
+      "08-cover"
+    ]
+  },
+  "blockedBy": [
+    "No actual same-window physical display lease or ordered native hinge/geometry frame receipt",
+    "No observed accepted-turn owner across geometry change",
+    "No proof of actual overlapping capture"
+  ],
+  "scope": "No new edits, no native or animation acceptance"
+}
