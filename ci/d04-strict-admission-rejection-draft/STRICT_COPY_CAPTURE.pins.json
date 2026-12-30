@@ -1,0 +1,26 @@
+{
+  "review_base": "db8d88624a7f20b027b4a991f44b71bd6af1c2b6",
+  "source_pins": {
+    "DuoReader/CollectionStore.swift": "523db497f38d35e92b6376ee8553f51204928efb",
+    "ci/d04-strict-admission-rejection-draft/STRICT_UIKIT_ADAPTER.review.json": "b295a1e749facea735e829aa75d31090e11cd216",
+    "ci/d04-strict-admission-rejection-draft/STRICT_STORE_PRESENTATION.review.md": "2b4abd4de5bc2c070854fd31f57a898927101b5a",
+    "ci/d04-strict-admission-rejection-draft/PendingFixtureStore.swift": "953c8c590c119844386b3a09257f40c61e3d8d7a"
+  },
+  "dormant_files": {
+    "StrictCopiedSourceRead.swift": {
+      "sha": "4b7c1c51349b8e8020d0239fe79896d91d2b3807",
+      "bytes": 8635
+    },
+    "StrictCopiedSourceReadChecks.swift": {
+      "sha": "91d6f514c3417e955a518f1f759fbc2bd366d483",
+      "bytes": 6034
+    },
+    "STRICT_COPY_CAPTURE.review.md": {
+      "sha": "2aac0005027096d5b3f64315ea4f6d9362419809",
+      "bytes": 4923
+    }
+  },
+  "compile": "swiftc -swift-version 5 -parse-as-library StrictCopiedSourceRead.swift PendingFixtureStore.swift StrictCopiedSourceReadChecks.swift -o check",
+  "marker": "D04 STRICT COPY DESCRIPTOR SYNTHETIC OK 15",
+  "executed": false
+}
