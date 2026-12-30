@@ -1,0 +1,75 @@
+{
+  "base_commit": "7f2f7b4becb022a8a54ecc250c5069d2f6df10a3",
+  "scope": "DORMANT_REVIEW_ONLY",
+  "path": "DuoReader/CitationBrowser.swift",
+  "pins": {
+    "stock": "be7e790c8c60e2191d2cd293270f0da935570bec",
+    "strict": "248d3e028966859aca5d72a24ab430838fdd0617",
+    "groupRelease": "6ec7046a5eae82ff423d67b789eeb452d9af868d"
+  },
+  "prior_recipes": [
+    "ci/e01-strict-citation-group-draft/recipe.json",
+    "ci/f04-group-release-current-rebind-draft/recipe.json"
+  ],
+  "input_sha": "6ec7046a5eae82ff423d67b789eeb452d9af868d",
+  "output_sha": "a2d833ccc4ee3c737410b5316b2678327da00d33",
+  "edits": [
+    {
+      "before": "        let pair: Pair\n        let confirm: Bool\n        var grouping = false",
+      "after": "        let pair: Pair\n        let confirm: Bool\n        let generation: UUID\n        let request: Request\n        var grouping = false"
+    },
+    {
+      "before": "    @State private var choice: Choice?",
+      "after": "    @State private var choice: Choice?\n    @State private var pendingChoiceID: UUID?"
+    },
+    {
+      "before": "\n                             secondaryButton: .cancel(Text(\"取消\")))",
+      "after": "\n                             secondaryButton: .cancel(Text(\"取消\"), action: { retireChoice(action) }))"
+    },
+    {
+      "before": "\n                  secondaryButton: .cancel(Text(\"取消\")))",
+      "after": "\n                  secondaryButton: .cancel(Text(\"取消\"), action: { retireChoice(action) }))"
+    },
+    {
+      "before": "            generation = nil\n            loaded = nil",
+      "after": "            generation = nil\n            pendingChoiceID = nil\n            loaded = nil"
+    },
+    {
+      "before": "            generation = id\n            write?.cancel()\n            choice = nil",
+      "after": "            generation = id\n            write?.cancel()\n            pendingChoiceID = nil\n            choice = nil"
+    },
+    {
+      "before": "    private func apply(_ action: Choice) {\n        let request = currentRequest",
+      "after": "    private func presentChoice(_ pair: Pair, confirm: Bool, grouping: Bool = false) {\n        let request = currentRequest\n        guard page == .review(pair), request.active, request.available,\n              loaded == request, let id = generation, write == nil,\n              rows.contains(where: { CitationReview.exactPair($0, pair) }) else { return }\n        if grouping {\n            guard confirmed == true, grouped != confirm else { return }\n        } else if confirmed == confirm || confirmed == nil { return }\n        let issued = Choice(pair: pair, confirm: confirm, generation: id, request: request, grouping: grouping)\n        pendingChoiceID = issued.id\n        choice = issued\n    }\n\n    private func retireChoice(_ action: Choice) {\n        guard pendingChoiceID == action.id else { return }\n        pendingChoiceID = nil\n    }\n\n    private func apply(_ action: Choice) {\n        guard pendingChoiceID == action.id else { return }\n        pendingChoiceID = nil // consume before any validation or write\n        let request = currentRequest\n        guard generation == action.generation, request == action.request else { return }"
+    },
+    {
+      "before": "                            choice = Choice(pair: pair, confirm: !confirmed)",
+      "after": "                            presentChoice(pair, confirm: !confirmed)"
+    },
+    {
+      "before": "                            choice = Choice(pair: pair, confirm: !grouped, grouping: true)",
+      "after": "                            presentChoice(pair, confirm: !grouped, grouping: true)"
+    },
+    {
+      "before": "    private func presentChoice(_ pair: Pair, confirm: Bool, grouping: Bool = false) {",
+      "after": "    private func changePage(_ next: Page) {\n        pendingChoiceID = nil\n        choice = nil\n        page = next\n    }\n\n    private func presentChoice(_ pair: Pair, confirm: Bool, grouping: Bool = false) {"
+    },
+    {
+      "before": "                            if case let .source(pair, _) = page { page = .review(pair) }\n                            else { page = .list }",
+      "after": "                            if case let .source(pair, _) = page { changePage(.review(pair)) }\n                            else { changePage(.list) }"
+    },
+    {
+      "before": "                    Button(\"完成\") { dismiss() }.accessibilityIdentifier(\"citation-close\")",
+      "after": "                    Button(\"完成\") {\n                        pendingChoiceID = nil\n                        choice = nil\n                        dismiss()\n                    }.accessibilityIdentifier(\"citation-close\")"
+    },
+    {
+      "before": "                        Button { page = .review(pair) } label: {",
+      "after": "                        Button { changePage(.review(pair)) } label: {"
+    },
+    {
+      "before": "        Button(\"查看出处\") { page = .source(pair, left) }",
+      "after": "        Button(\"查看出处\") { changePage(.source(pair, left)) }"
+    }
+  ],
+  "actual": "14 exact forward and inverse unique anchors; independently computed Git blob SHA; no SwiftUI compilation or native test"
+}
