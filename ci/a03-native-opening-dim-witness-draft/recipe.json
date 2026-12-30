@@ -1,0 +1,56 @@
+{
+  "status": "HELD_TEST_ONLY_NO_NATIVE",
+  "base": "1cede001",
+  "sources": {
+    "DuoReaderUITests/ShelfAtlasTests.swift": {
+      "stock": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "post": "6bbe227fc46da6503a8c1d8b337a3b9d92394e58",
+      "replacements": [
+        [
+          "    func testShelfNaturalOpen() throws {\n        try runOnClosedDuo(reopenOnly: false, openingOnly: true)\n    }",
+          "    func testShelfNaturalOpen() throws {\n        try runOnClosedDuo(reopenOnly: false, openingOnly: true)\n    }\n\n    // Real shelf service desk interaction; same 02-book recorder.\n    func testShelfNaturalOpenDimmed() throws {\n        try runOnClosedDuo(reopenOnly: false, openingOnly: true, openingDimmed: true)\n    }"
+        ],
+        [
+          "openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {\n        #if targetEnvironment(simulator) && HAS_XCUI_HINGE",
+          "openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false, openingDimmed: Bool = false) throws {\n        #if targetEnvironment(simulator) && HAS_XCUI_HINGE"
+        ],
+        [
+          "openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack)\n        XCTAssertEqual(hinge.angle",
+          "openingOnly: openingOnly, paperLandings: paperLandings, paperStack: paperStack, openingDimmed: openingDimmed)\n        XCTAssertEqual(hinge.angle"
+        ],
+        [
+          "innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {",
+          "innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false, openingDimmed: Bool = false) throws {"
+        ],
+        [
+          "        try openBook()\n        XCTAssertTrue(first.waitForExistence(timeout: 30), \"需全新安装，从固定版第 1 页开始\")",
+          "        if openingDimmed {\n            XCTAssertTrue(openingOnly)\n            func openDesk() {\n                tap(\"library-settings\")\n                tap(\"desk-阅读\")\n            }\n            func brightnessPercent() throws -> Int {\n                let matches = app.staticTexts.matching(NSPredicate(format: \"label MATCHES %@\", \"^(6[4-9]|[7-9][0-9]|100)%$\"))\n                XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 10))\n                guard matches.count == 1, let value = Int(matches.firstMatch.label.dropLast()) else {\n                    throw NSError(domain: \"Shelf76\", code: 2, userInfo: [NSLocalizedDescriptionKey: \"Brightness value not uniquely observable\"])\n                }\n                return value\n            }\n            openDesk()\n            XCTAssertEqual(try brightnessPercent(), 100, \"Fresh independent brightness baseline required\")\n            let sliders = app.sliders.matching(NSPredicate(format: \"label == %@\", \"亮度\"))\n            let slider = sliders.firstMatch\n            XCTAssertTrue(slider.waitForExistence(timeout: 20))\n            XCTAssertEqual(sliders.count, 1)\n            XCTAssertTrue(slider.wait(for: \\.isHittable, toEqual: true, timeout: 20))\n            slider.adjust(toNormalizedSliderPosition: 0.5)\n            let changed = app.staticTexts.matching(NSPredicate(format: \"label MATCHES %@\", \"^(6[4-9]|[7-9][0-9])%$\"))\n            XCTAssertTrue(changed.firstMatch.waitForExistence(timeout: 10))\n            let chosen = try brightnessPercent()\n            XCTAssertTrue((64...99).contains(chosen), \"Actual nonzero paper dim required\")\n            XCTAssertEqual(app.buttons[\"desk-font\"].value as? String, \"20\")\n            tap(\"appearance-done\")\n            openDesk()\n            XCTAssertEqual(try brightnessPercent(), chosen, \"Actual desk setting lost on reopen\")\n            XCTAssertEqual(app.buttons[\"desk-font\"].value as? String, \"20\")\n            tap(\"appearance-done\")\n            print(\"DIMMED-OPEN selected\", chosen, ProcessInfo.processInfo.systemUptime)\n            #if targetEnvironment(simulator) && HAS_XCUI_HINGE\n            XCTAssertEqual(try XCTUnwrap(XCUIDevice.shared.hinge).angle, 0, accuracy: 0.05)\n            #else\n            XCTFail(\"Real native Duo hinge required\")\n            #endif\n        }\n        try openBook()\n        XCTAssertTrue(first.waitForExistence(timeout: 30), \"需全新安装，从固定版第 1 页开始\")"
+        ],
+        [
+          "                try signal(\"02-book\", \"start\")\n            }\n            tap(\"volume-0\")",
+          "                try signal(\"02-book\", \"start\")\n                if openingDimmed { RunLoop.current.run(until: Date().addingTimeInterval(1.2)) }\n            }\n            tap(\"volume-0\")"
+        ],
+        [
+          "        try signal(\"02-book\", \"end\")\n        if openingOnly { return }",
+          "        if openingDimmed { RunLoop.current.run(until: Date().addingTimeInterval(1.2)) }\n        try signal(\"02-book\", \"end\")\n        if openingOnly { return }"
+        ]
+      ]
+    },
+    "ci/record_shelf76.py": {
+      "stock": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "post": "27236717f67ff7baab6b4f6ee3de6524f033a700",
+      "replacements": [
+        [
+          "    if only == [prefix + \"testShelfNaturalOpen\"]:\n        return (\"02-book\",)",
+          "    if only in ([prefix + \"testShelfNaturalOpen\"], [prefix + \"testShelfNaturalOpenDimmed\"]):\n        return (\"02-book\",)"
+        ]
+      ]
+    }
+  },
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfNaturalOpenDimmed",
+  "flags": [
+    "SHELF76",
+    "HAS_XCUI_HINGE"
+  ],
+  "clip": "02-book"
+}
