@@ -1,5 +1,14 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 00:15（UTC+8）· RTF 独立真实执行通过；冷重开和 PDF 原生仍分开
+
+- **RTF 实际 PASS**：[52788967161/job163396927327](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788967161/job/163396927327)，三步骤 success；product `cfc72443` / CI `9718c411`。实际 PIN7、PREPARE4 units/14 files/9 samples，Swift 6.4.3 Linux x86_64，SHA BEFORE14、COMPILE、FIXTURE29 PASS（00:13:50.952 UTC+8），scope `ACTUAL_SYNTHETIC_COPIED_RTF_PREVIEW_ONLY`，SHA AFTER14。真实合成源、私有 stage、字节验证、literal 与 adaptive/retained HOLD、故障和表示隔离；不是 iOS Files、catalog、native 或原版渲染排版，正式 App 未接入。
+- **P0 冷重开独立准备**：`7e73d3f6` 两个休眠文本、14 个精确逆向、正式五根未变。后续必须真实重新编译 `SHELF76` + `P0_P2_FONT_COLD`，正常入口第2页，20→22磅，实际 terminate 后冷重开首次同第2页同原句、不滚动、实际设置读取22磅。PID/installed identity、真实 recorder/原片及原生证据均仍 HOLD，不与既有同进程结果拼接。
+- **免费云**：00:15 官方 GitHub [runner group updates 事件](https://www.githubstatus.com/incidents/2cybvqg9d47d) 实际仍 investigating、最近更新 14:50Z，无新恢复/已确认容量。不盲目再申请；等待新证据，不放宽保护门槛或收费，独立开发继续。
+- **PDF**：源检查已将 Linux identity-only staging 与 Apple PDFKit 对同字节实际解析分开，尚未执行。前者不证明 PDF 可见原版，后者仍需实际 Apple、正常 Files/应用及原片；不承诺原版视觉/双书隔离已通过。
+
+仅四文档同步，不修改正式五根、现有 CI、主分支或原件。
+
 ## 2026-12-31 00:10（UTC+8）· DOCX 独立真实 Linux 快照发布通过；A03 与云机保留独立门槛
 
 - **DOCX D04 实际 PASS**：[52788419461/job163395063422](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52788419461/job/163395063422) 00:10:46 terminal SUCCESS，product `d343f68` / CI `c47d7395`。官方 ZIPFoundation 0.9.19 DEPENDENCY PASS，joined_pins46、4 units、fd_inverse9、parser_inverse4、sha_inverse1、synthetic_exact6、cap1048576；Swift 6.4.3 ZIP_MODULE + FULL_PARSER PASS。11 个实际阶段 inputs→positive→replay→embedding→damage→sameBytes→shortRead→collision→membership→symlink→complete，`D04_DOCX_SNAPSHOT_FD_PUBLICATION_FIXTURE_OK` rc0、stderr 空，VERIFY_UNCHANGED6。
