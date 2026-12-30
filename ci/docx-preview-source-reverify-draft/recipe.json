@@ -1,0 +1,40 @@
+{
+  "scope": "DORMANT_COOPERATING_PRIVATE_DOCX_PREVIEW_CURRENT_SOURCE_ONLY",
+  "base": "4b0f10cbe5053ab1e9e64aeb88c896b106066dd0",
+  "priorInput": "60dfe98c177fb9ac88e89df405a071d82bfcda37",
+  "priorDir": "ci/docx-private-preview-lease-draft/",
+  "priorPrepare": "3dc30db9adcdabc76c9e476622f0d6c29ecbd410",
+  "priorFixture": "74a2c9630d5f9791ac369118f9c395205281012a",
+  "source": {
+    "path": "WordPrivatePreviewLease.swift",
+    "input": "52f3c3e1eaa91917c7d9c6f5c0cf65d60a42dbea",
+    "output": "77e1dd4ae2dc458c99011a77f55deed2513b9348",
+    "edits": [
+      {
+        "before": "        let shape: Shape\n        let digest: String\n    }",
+        "after": "        let shape: Shape\n        let digest: String\n        let sourceFile: String\n        let sourceShape: Shape\n    }"
+      },
+      {
+        "before": "    private var wants: [String:Requested] = [:]",
+        "after": "    private var wants: [String:Requested] = [:]\n    // Observed source invalidation retires preview eligibility for this ticket;\n    // cleanup can still remove its own known private copy, never the original.\n    private var sourceRejected = Set<String>()"
+      },
+      {
+        "before": "        leases[token]=Lease(ticket:ticket,member:member,shape:copyShape,digest:source.digest)",
+        "after": "        leases[token]=Lease(ticket:ticket,member:member,shape:copyShape,digest:source.digest,\n                            sourceFile:source.file,sourceShape:originalShape)"
+      },
+      {
+        "before": "        let (bytes,current)=try read(previews,lease.member,0o400)\n        guard current==lease.shape,try hash(bytes)==lease.digest else {throw Fault.changed}\n        return ticket.previewURL",
+        "after": "        guard !sourceRejected.contains(ticket.token) else {throw Fault.changed}\n        let (bytes,current)=try read(previews,lease.member,0o400)\n        guard current==lease.shape,try hash(bytes)==lease.digest else {throw Fault.changed}\n        // Same cooperating owner, immediately before exposing the private URL.\n        // Rebind the original actual nofollow path, not just prior copy digest.\n        do {\n            let (source,shape)=try read(originals,lease.sourceFile,0o600)\n            guard shape==lease.sourceShape,source==bytes,try hash(source)==lease.digest,\n                  try visible(originals,lease.sourceFile,0o600)==lease.sourceShape,\n                  try visible(previews,lease.member,0o400)==lease.shape,\n                  active==ticket,latest[ticket.owner]==ticket.token\n            else {throw Fault.changed}\n        } catch {\n            sourceRejected.insert(ticket.token)\n            throw Fault.changed\n        }\n        return ticket.previewURL"
+      },
+      {
+        "before": "        leases[ticket.token]=nil\n        if latest[ticket.owner]==ticket.token {",
+        "after": "        leases[ticket.token]=nil\n        sourceRejected.remove(ticket.token)\n        if latest[ticket.owner]==ticket.token {"
+      }
+    ]
+  },
+  "fixture": "ef7c6728a040448c62cc504432ee9354ed52b15b",
+  "donors": [
+    "8a6e7e279d6d803a0f7868331c584555ce6e117acf2bb7e181f1dbaa28b4cde2",
+    "19298706a99364aadbf2e10d048d9b1e1f50d433162f6dd41b38b04c7b06d486"
+  ]
+}
