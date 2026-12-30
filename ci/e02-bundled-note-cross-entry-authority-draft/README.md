@@ -21,3 +21,9 @@ node ci/e02-bundled-note-cross-entry-authority-draft/verify_cross_entry.cjs /pat
 node ci/e02-bundled-note-cross-entry-authority-draft/AUTHORITY_MODEL.cjs
 ```
 主审阅在隔离 V8 中实际运行等同 verifyReview 核心：11 公共输入 Git blob SHA、77 个独一修改及每段/全量 inverse 成功、准确最终 blob、14 源码 selector、9 抽象路由期望；篡改源、错误 selector、错误末端 SHA 三个反例均拒。另在 V8 运行 11 个独立固定数据 authority model 控制。Node CLI 包装尚未实际运行；JS model 使用 trim 和 scalar 数仅限简单固定夹具，不等价于 Swift Character/Foundation normalization，不运行真实 store/SwiftUI。保留既有实际 Swift 10 注释快照比较的范围，未复跑。没有新 Swift 编译、真实保存、冷启动、App/Duo 原生或验收通过。
+
+## 后续固定页源码与所有者复核（09:05 UTC+8）
+
+新增 [纯 Foundation 源夹具](BundledFixedPageStrictAdmissionFixtures.swift) 和 [精确依赖](FIXED_PAGE_SOURCE_PINS.review.json)：选定 ReadingRecord 一个修改与 strict JSON 三个修改逐段正反检查，最终实际 SHA 匹配。覆盖 nil/empty、Unicode、重复/未知/非法字段、合法底层 JSON 中非法目标页、实际现有 field-only helper 内存编解码。夹具尚未编译/运行，不改任何 App 或 workflow。
+
+[共用编辑器接口阻塞审查](OWNER_BINDING.review.md) 独立复核 ReadingNote 6 与 LibraryView 32 修改、全量 inverse、13 精确选择器和 9 个抽象生命周期控制。Library 和 ReaderScreen 是不同的记录所有者，未建立 typed authority 前不接入旧写入器。现有 draft identity 与 sheet realtime guard 需保持活草稿，不因失效误关闭。未启用或编译原生。

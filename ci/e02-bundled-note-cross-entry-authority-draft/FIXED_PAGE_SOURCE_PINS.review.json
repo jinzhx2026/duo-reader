@@ -1,0 +1,45 @@
+{
+  "base": "b3c546db42a1d4658129f39f0dc77e00690adbc0",
+  "inputs": {
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/pdf-anchor-lexical-admission-draft/recipe.json": "ae5ebce765fce7ca0a000a26a3c5b1a498d9196e",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift": "823f079f91d48458a276ccab197221f6b0c016b8",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c"
+  },
+  "selected": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "fd27fa191b0fd95e23f764c434a1985371e16811",
+    "ReadingNote": "4df055116e1592c2171bb4225815d15dbf79fb03",
+    "LibraryView": "cdac97356477b430d87218e47353ae580a37855a"
+  },
+  "stages": [
+    {
+      "recipe": "ci/owned-reader-note-typed-draft/recipe.json",
+      "pointer": [
+        "files"
+      ],
+      "path": "DuoReader/ReadingRecord.swift"
+    },
+    {
+      "recipe": "ci/pdf-anchor-lexical-admission-draft/recipe.json",
+      "pointer": [
+        "helper"
+      ],
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift"
+    },
+    {
+      "recipe": "ci/e01-strict-atlas-read-draft/recipe.json",
+      "pointer": [
+        "files"
+      ],
+      "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift"
+    }
+  ],
+  "fixture": "BundledFixedPageStrictAdmissionFixtures.swift",
+  "fixtureExpectedBlob": "f2f5a56987b9feeb44d697c2d476abfede79046e",
+  "expectedMarker": "E02_FIXED_PAGE_STRICT_ADMISSION_SOURCE_FIXTURE_OK",
+  "state": "uncompiled; no execution, no product or workflow activation"
+}
