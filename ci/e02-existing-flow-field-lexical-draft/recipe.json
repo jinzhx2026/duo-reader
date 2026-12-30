@@ -1,0 +1,41 @@
+{
+  "base_commit": "3a578f739129a46ed655617cf8b6c6a403fe0f4b",
+  "scope": "DORMANT_EXISTING_ACTIVE_CONTINUOUS_POINTS_AND_EXIT_ONLY",
+  "prior": {
+    "path": "ci/e02-continuous-pair-lexical-draft/recipe.json",
+    "sha": "70560656440538980c2bd6724fc13777ff5eaf6b",
+    "selectedStrict": "23d13035eb1e566b99b67f7338ef4ca3a0c211da"
+  },
+  "source_pins": {
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/ContinuousReader.swift": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "selected": {
+    "ReadingRecord": "28a8c7d20c95ba40627394c6268f5e69f039d305",
+    "StrictReadingRecordJSON": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "edit": {
+    "path": "ci/e01-record-json-admission-draft/StrictReadingRecordJSON.swift",
+    "input_sha": "23d13035eb1e566b99b67f7338ef4ca3a0c211da",
+    "output_sha": "d3c1ee128f34f3cfbade2606e5fa950304ca8224",
+    "edits": [
+      {
+        "before": "    /// Decode only after lexically validating all members, including those\n",
+        "after": "    // Dormant explicit mode exit or existing per-book points mutation only.\n    // The actual owner must authenticate the current renderer/desk command.\n    enum ExistingFlowIntent {\n        case points(Int)\n        case leaveWithFalse\n        case leaveWithAbsentMode\n    }\n\n    static func proposeExistingFlowField(in raw: Data, key: String, pages: [String],\n                                         intent: ExistingFlowIntent) throws -> ContinuousPairProposal {\n        let original = try readingRecord(from: raw)\n        guard original.continuous == true, let oldMarkData = original.flowPosition,\n              oldMarkData.count <= (64 << 10) else { throw Failure.schemaMismatch }\n        let oldMark = try JSONDecoder().decode(PassageLocation.self, from: oldMarkData)\n        // This call validates canonical source, exact current active pair, and\n        // rejects relocation; it must not produce any replacement for its own offset.\n        guard case .unchanged = try proposeContinuousPair(in: raw, key: key, pages: pages,\n                                                           acceptedOffset: oldMark.offset)\n        else { throw Failure.schemaMismatch }\n\n        var revised = original\n        let targetKey: Data\n        let replacement: Data?\n        switch intent {\n        case .points(let points):\n            guard let current = original.flowPoints, (16...28).contains(current),\n                  (16...28).contains(points) else { throw Failure.schemaMismatch }\n            if current == points { return .unchanged }\n            revised.flowPoints = points\n            targetKey = Data(\"flowPoints\".utf8)\n            replacement = Data(String(points).utf8)\n        case .leaveWithFalse:\n            revised.continuous = false\n            targetKey = Data(\"continuous\".utf8)\n            replacement = Data(\"false\".utf8)\n        case .leaveWithAbsentMode:\n            revised.continuous = nil\n            targetKey = Data(\"continuous\".utf8)\n            replacement = nil\n        }\n\n        // Strict admission already checked all root and nested members.\n        // For removal preserve the whitespace between adjacent members:\n        // remove the target member and its one delimiter as separate spans.\n        var parser = Parser(bytes: Array(raw))\n        parser.space()\n        try parser.require(0x7B)\n        parser.space()\n        var previousComma: Int?\n        var valueSpan: Range<Int>?\n        var memberSpan: Range<Int>?\n        var delimiter: Int?\n        if !parser.eat(0x7D) {\n            while true {\n                parser.space()\n                let memberStart = parser.cursor\n                let name = try parser.quoted()\n                parser.space()\n                try parser.require(0x3A)\n                parser.space()\n                let valueStart = parser.cursor\n                let value = try parser.value(depth: 1)\n                let valueEnd = parser.cursor\n                parser.space()\n                let endObject = parser.eat(0x7D)\n                var nextComma: Int?\n                if !endObject {\n                    nextComma = parser.cursor\n                    try parser.require(0x2C)\n                }\n                if name == targetKey {\n                    guard valueSpan == nil else { throw Failure.duplicateMember }\n                    switch intent {\n                    case .points:\n                        guard case .integer(let points) = value, points == original.flowPoints\n                        else { throw Failure.schemaMismatch }\n                    case .leaveWithFalse, .leaveWithAbsentMode:\n                        guard case .boolean(true) = value else { throw Failure.schemaMismatch }\n                    }\n                    valueSpan = valueStart..<valueEnd\n                    memberSpan = memberStart..<valueEnd\n                    delimiter = nextComma ?? previousComma\n                }\n                if endObject { break }\n                previousComma = nextComma\n            }\n        }\n        parser.space()\n        guard parser.peek == nil, let valueSpan, let memberSpan\n        else { throw Failure.schemaMismatch }\n\n        var edits: [(Range<Int>, Data)]\n        if let replacement {\n            edits = [(valueSpan, replacement)]\n        } else {\n            guard let delimiter, parser.bytes[delimiter] == 0x2C else { throw Failure.schemaMismatch }\n            edits = [(memberSpan, Data()), (delimiter..<(delimiter + 1), Data())]\n            edits.sort { $0.0.lowerBound < $1.0.lowerBound }\n        }\n        let source = Array(raw)\n        var updated = Data()\n        var cursor = 0\n        for (span, bytes) in edits {\n            guard span.lowerBound >= cursor, span.upperBound <= source.count\n            else { throw Failure.schemaMismatch }\n            updated.append(contentsOf: source[cursor..<span.lowerBound])\n            updated.append(bytes)\n            cursor = span.upperBound\n        }\n        updated.append(contentsOf: source[cursor...])\n        let result = Array(updated)\n        var from = 0\n        var to = 0\n        for (span, bytes) in edits {\n            let unchanged = span.lowerBound - from\n            guard to + unchanged + bytes.count <= result.count,\n                  source[from..<span.lowerBound].elementsEqual(result[to..<(to+unchanged)]),\n                  bytes.elementsEqual(result[(to+unchanged)..<(to+unchanged+bytes.count)])\n            else { throw Failure.lossyRoundTrip }\n            from = span.upperBound\n            to += unchanged + bytes.count\n        }\n        guard source[from...].elementsEqual(result[to...]) else { throw Failure.lossyRoundTrip }\n        let admitted = try readingRecord(from: updated)\n        // Preserve old page and exact flowPosition Data even on mode exit; the\n        // actual owner may later choose separately authorized continuous entry.\n        guard admitted == revised, admitted.page == original.page,\n              admitted.flowPosition == oldMarkData else { throw Failure.lossyRoundTrip }\n        return .replacement(updated)\n    }\n\n    /// Decode only after lexically validating all members, including those\n"
+      }
+    ]
+  },
+  "fixture": {
+    "path": "ci/e02-existing-flow-field-lexical-draft/ExistingFlowFieldLexicalFixture.swift",
+    "sha": "b15214e70f3dc22a2bc3fd9c0e420ed712c1ba05",
+    "expectedMarker": "E02_EXISTING_FLOW_FIELD_LEXICAL_FIXTURE_OK"
+  },
+  "actual": "1 new unique forward and exact inverse; independently computed Git blob SHA. Not compiled/executed.",
+  "limitations": "No flow entry, absent record/mark/points bootstrap, actual owner/renderer/desk auth, writes, app activation, CAS/ABA/durability or native proof."
+}
