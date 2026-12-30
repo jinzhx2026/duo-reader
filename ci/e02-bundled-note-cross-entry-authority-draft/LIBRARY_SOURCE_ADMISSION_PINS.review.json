@@ -1,0 +1,34 @@
+{
+  "base": "da2edb05cf8ab476d520bd337de8946b74c38943",
+  "scope": "pure sample identity admission, not true owner proof, no persistence or App activation",
+  "sourcePins": {
+    "DuoReader/DuoReaderApp.swift": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b"
+  },
+  "selected": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "fd27fa191b0fd95e23f764c434a1985371e16811",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "BundledFixedPageNoteTransition": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56",
+    "BundledLibraryNoteReservationV2": "6fba4c83627bb98f3d8abf4118452cef81a2774e"
+  },
+  "prior": {
+    "path": "LIBRARY_RESERVATION_SOURCE_PINS.review.json",
+    "sha": "02e1b61531cd958b474ffbc9287e527b8090cfa0"
+  },
+  "api": {
+    "path": "BundledLibrarySourceAdmission.swift",
+    "sha": "040b8d87c991cdabc29e9c1724eab22e8361b8fc"
+  },
+  "fixture": {
+    "path": "BundledLibrarySourceAdmissionFixtures.swift",
+    "sha": "b9c92bf372c3f4ace7a0200c0bbea52e1ebb4b89",
+    "expectedMarker": "E02_BUNDLED_LIBRARY_SOURCE_ADMISSION_SOURCE_FIXTURE_OK"
+  },
+  "state": "uncompiled source only"
+}

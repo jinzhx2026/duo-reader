@@ -1,0 +1,86 @@
+{
+  "base": "da2edb05cf8ab476d520bd337de8946b74c38943",
+  "file": "DuoReader/PersonalShelf.swift",
+  "inputs": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "DuoReader/ImportedBook.swift": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a06-typed-appearance-current-draft/recipe.json": "b2f3c89191f7ead07fa7d113d8ebf2bed13188b8",
+    "ci/epub-nonzero-typed-restore-draft/recipe.json": "ed0823428316a29acb95c3275c7a316b55a8978f"
+  },
+  "prior_edits": 61,
+  "donor": "ci/imported-block-representation-draft/PAIRED_SNAPSHOT.review.json",
+  "donor_sha": "0bdf49bbe47b4ecfbf6b41337701dcd4a43b1dc4",
+  "input_sha": "6084318f260f8bd03c934cc2d9500080281b173f",
+  "output_sha": "fabe5730d844c85c3440d2e51b1db861e40d8baa",
+  "edits": [
+    {
+      "before": "    static func open(_ source: CollectionPassages.Source) throws -> Self {\n",
+      "after": "    let displayRows: [ImportedBook.DisplayRow]?\n\n    static func open(_ source: CollectionPassages.Source) throws -> Self {\n        try open(source, includeDisplayRows: false)\n    }\n\n    static func openPaired(_ source: CollectionPassages.Source) throws -> Self {\n        try open(source, includeDisplayRows: true)\n    }\n\n    private static func open(_ source: CollectionPassages.Source, includeDisplayRows: Bool) throws -> Self {\n"
+    },
+    {
+      "before": "        let parsed = try ImportedBook.openSnapshot(bytes, named: url)\n        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source)\n",
+      "after": "        let parsed: ImportedBook\n        if includeDisplayRows {\n            parsed = try ImportedBook.openPairedSnapshot(bytes, named: url)\n        } else {\n            parsed = try ImportedBook.openSnapshot(bytes, named: url)\n        }\n        return Self(paragraphs: parsed.paragraphs, wordHeadings: parsed.wordHeadings, source: source,\n                    displayRows: parsed.displayRows)\n"
+    }
+  ],
+  "importedBook": {
+    "input_sha": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+    "output_sha": "8141fb112613c05b50f1272211b5e86933bfbb3b",
+    "edits": [
+      {
+        "before": "    var wordHeadings: [Int:Int] = [:]\n",
+        "after": "    var wordHeadings: [Int:Int] = [:]\n    struct DisplayRow: Sendable {\n        let text: String\n        let legacyIndex: Int?\n    }\n    var displayRows: [DisplayRow]? = nil\n"
+      },
+      {
+        "before": "    private static func parse(_ url: URL, size: Int, snapshot: Data?) throws -> ImportedBook {\n",
+        "after": "    // Explicit paired representation only for existing managed TXT/EPUB.\n    static func openPairedSnapshot(_ bytes: Data, named url: URL) throws -> ImportedBook {\n        guard [\"txt\", \"epub\"].contains(url.pathExtension.lowercased()) else { throw Failure.invalid }\n        return try parse(url, size: bytes.count, snapshot: bytes, includeDisplayRows: true)\n    }\n\n    private static func parse(_ url: URL, size: Int, snapshot: Data?, includeDisplayRows: Bool = false) throws -> ImportedBook {\n"
+      },
+      {
+        "before": "        var paragraphs = [String]()\n",
+        "after": "        var paragraphs = [String]()\n        var displayRows: [DisplayRow]? = includeDisplayRows ? [] : nil\n"
+      },
+      {
+        "before": "            guard trimmed.rangeOfCharacter(from: .alphanumerics) != nil else { continue }\n",
+        "after": "            let legacy = trimmed.rangeOfCharacter(from: .alphanumerics) != nil\n            guard legacy || (includeDisplayRows && !trimmed.isEmpty) else { continue }\n"
+      },
+      {
+        "before": "                if !line.isEmpty { paragraphs.append(line) }\n",
+        "after": "                if !line.isEmpty {\n                    let index: Int? = legacy ? paragraphs.count : nil\n                    if legacy { paragraphs.append(line) }\n                    if includeDisplayRows {\n                        guard (displayRows?.count ?? 100000) < 100000 else { throw Failure.tooLarge }\n                        displayRows?.append(DisplayRow(text: line, legacyIndex: index))\n                    }\n                }\n"
+      },
+      {
+        "before": "                            subjects: metadata[\"subject\"] ?? [])\n",
+        "after": "                            subjects: metadata[\"subject\"] ?? [], displayRows: displayRows)\n"
+      }
+    ]
+  },
+  "restricted": {
+    "input_sha": "fabe5730d844c85c3440d2e51b1db861e40d8baa",
+    "output_sha": "c23249ceb39224b707fbfde10e690755275f382f",
+    "edits": [
+      {
+        "before": "    let displayRows: [ImportedBook.DisplayRow]?\n",
+        "after": "    private let displayRows: [ImportedBook.DisplayRow]?\n"
+      },
+      {
+        "before": "    static func openPaired(_ source: CollectionPassages.Source) throws -> Self {\n",
+        "after": "    private static func openPaired(_ source: CollectionPassages.Source) throws -> Self {\n"
+      }
+    ],
+    "scope": "Make dormant paired snapshot field and factory private; no actual read-only presentation route exists. No caller, normal open legacy unaffected."
+  },
+  "projection": {
+    "api": {
+      "path": "PairedLegacyPreviewProjection.swift",
+      "sha": "7fc7124336d35462492ffd876060256918ee9e2c"
+    },
+    "fixture": {
+      "path": "PairedLegacyPreviewProjectionFixtures.swift",
+      "sha": "e1aeb2ee1eb49946e026a2bf87edc08a1b8d5733",
+      "expectedMarker": "DUO_PAIRED_LEGACY_PREVIEW_PROJECTION_SOURCE_FIXTURE_OK"
+    },
+    "state": "source only, no compile or UI; owner must derive from paired authenticated parser and freeze actual Reader ownership/lifecycle"
+  }
+}
