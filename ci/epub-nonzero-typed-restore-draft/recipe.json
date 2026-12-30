@@ -1,0 +1,48 @@
+{
+  "base": "5d52786685731d68a180e206cb96258b8071f5df",
+  "path": "DuoReader/PersonalShelf.swift",
+  "input_sha": "ab5f8621a9b7df6476b93b78f6b737677c618dbf",
+  "output_sha": "6084318f260f8bd03c934cc2d9500080281b173f",
+  "edits": [
+    {
+      "before": "    @State private var requestedParagraph: Int?\n    @State private var isStill = true\n\n    private var readingAnchor: Int? {\n        VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: appearance.scaled(paragraphEm))\n    }",
+      "after": "    @State private var requestedParagraph: Int?\n    @State private var ordinaryEPUBRestore: Int?\n    @State private var isStill = true\n\n    private var awaitingOrdinaryEPUBRestore: Bool {\n        guard let target = ordinaryEPUBRestore, requestedParagraph == target else { return false }\n        return VisibleReading.anchor(rowBounds, readingBounds, nil, em: appearance.scaled(paragraphEm)) != target\n    }\n    private var readingAnchor: Int? {\n        guard !awaitingOrdinaryEPUBRestore else { return nil }\n        return VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: appearance.scaled(paragraphEm))\n    }"
+    },
+    {
+      "before": "        guard keep(requestedParagraph ?? readingAnchor ?? reading.page, lease: lease, expected: expected)\n        else { return }\n        if let lease { store.endTextReading(lease) }",
+      "after": "        if awaitingOrdinaryEPUBRestore {\n            // The nonzero existing pair was read but has not been observed as the first paragraph.\n            guard let lease, let expected, readingLease == lease, readingProgress == expected else { return }\n        } else {\n            guard keep(requestedParagraph ?? readingAnchor ?? reading.page, lease: lease, expected: expected)\n            else { return }\n        }\n        if let lease { store.endTextReading(lease) }"
+    },
+    {
+      "before": "                        if phase == .interacting && !showReadingSettings && settingsAnchor == nil { requestedParagraph = nil }",
+      "after": "                        if phase == .interacting && !showReadingSettings && settingsAnchor == nil {\n                            ordinaryEPUBRestore = nil\n                            requestedParagraph = nil\n                        }"
+    },
+    {
+      "before": "                            keep(i, lease: renderedLease, expected: renderedProgress)\n                        }\n                    }\n                    .safeAreaInset",
+      "after": "                            if keep(i, lease: renderedLease, expected: renderedProgress), ordinaryEPUBRestore == i {\n                                ordinaryEPUBRestore = nil\n                            }\n                        }\n                    }\n                    .safeAreaInset"
+    },
+    {
+      "before": "                    requestedParagraph = target\n                    position = target\n                    self.lamp = next",
+      "after": "                    ordinaryEPUBRestore = nil\n                    requestedParagraph = target\n                    position = target\n                    self.lamp = next"
+    },
+    {
+      "before": "                switch try store.selectTextParagraph(lease, expected: bound.progress, paragraph: target) {\n                case .committed(let state):\n                    snapshot = loaded\n                    accept(state, lease: lease)\n                    position = target\n                    requestedParagraph = target\n                    retained = true\n                case .reconciliationRequired:\n                    storageStopped(lease, uncertain: true)\n                    return\n                }",
+      "after": "                // Only a strictly paired, nonzero ordinary EPUB reopen may defer the write.\n                if citedParagraph == nil, volume.file.hasSuffix(\".epub\"), target > 0, bound.record.page == target {\n                    snapshot = loaded\n                    accept(bound, lease: lease)\n                    position = target\n                    requestedParagraph = target\n                    ordinaryEPUBRestore = target\n                    retained = true\n                } else {\n                    switch try store.selectTextParagraph(lease, expected: bound.progress, paragraph: target) {\n                    case .committed(let state):\n                        snapshot = loaded\n                        accept(state, lease: lease)\n                        position = target\n                        requestedParagraph = target\n                        ordinaryEPUBRestore = nil\n                        retained = true\n                    case .reconciliationRequired:\n                        storageStopped(lease, uncertain: true)\n                        return\n                    }\n                }"
+    }
+  ],
+  "pins": {
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/owned-text-writer-wrapper-draft/recipe.json": "40dd7e7be966f562e136f4f21778129b120b0a81",
+    "ci/owned-reader-note-typed-draft/recipe.json": "ec698d56f6ab064eff8a4d0a4081955183247297",
+    "ci/owned-text-historical-preview-draft/recipe.json": "91ea496af0ae41c422b591e5292b6bd9734db03b",
+    "ci/lamp-turn-ack-draft/recipe.json": "7ec316b37982135f1afb3131fc3ec71203f09221",
+    "ci/a06-typed-appearance-current-draft/recipe.json": "b2f3c89191f7ead07fa7d113d8ebf2bed13188b8"
+  },
+  "scope": "Ordinary already-paired nonzero EPUB restoration only; source candidate; no same-sentence/viewport/native proof",
+  "chain": [
+    "ci/owned-text-writer-wrapper-draft/recipe.json",
+    "ci/owned-reader-note-typed-draft/recipe.json",
+    "ci/owned-text-historical-preview-draft/recipe.json",
+    "ci/lamp-turn-ack-draft/recipe.json",
+    "ci/a06-typed-appearance-current-draft/recipe.json"
+  ]
+}

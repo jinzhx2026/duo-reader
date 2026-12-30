@@ -27,3 +27,7 @@ node ci/e02-bundled-note-cross-entry-authority-draft/AUTHORITY_MODEL.cjs
 新增 [纯 Foundation 源夹具](BundledFixedPageStrictAdmissionFixtures.swift) 和 [精确依赖](FIXED_PAGE_SOURCE_PINS.review.json)：选定 ReadingRecord 一个修改与 strict JSON 三个修改逐段正反检查，最终实际 SHA 匹配。覆盖 nil/empty、Unicode、重复/未知/非法字段、合法底层 JSON 中非法目标页、实际现有 field-only helper 内存编解码。夹具尚未编译/运行，不改任何 App 或 workflow。
 
 [共用编辑器接口阻塞审查](OWNER_BINDING.review.md) 独立复核 ReadingNote 6 与 LibraryView 32 修改、全量 inverse、13 精确选择器和 9 个抽象生命周期控制。Library 和 ReaderScreen 是不同的记录所有者，未建立 typed authority 前不接入旧写入器。现有 draft identity 与 sheet realtime guard 需保持活草稿，不因失效误关闭。未启用或编译原生。
+
+## 2026-12-30 10:00 数据层实测与纯权威转换候选
+
+[固定页严格记录实际 Swift 作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656064184) 与 [既有摘录实际 Swift 作业](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656886640) 均通过 Linux Swift 6.4.3，验证真实选定 helper 的内存编解码，非 store 或 App。新增 [纯转换 API](BundledFixedPageNoteTransition.swift)、[独立 fixture](BundledFixedPageNoteTransitionFixtures.swift) 和 [精确 source pins](TRANSITION_SOURCE_PINS.review.json)：打开记录与当前记录 Data 精确比较，严格解码和实际目标范围、旧快照、Swift Character/trim、精确 UTF-8 无变化，明确删除，字段级 helper 生成 proposedReplacement 并严格回读和独立元数据不变量。无变化/拒绝没有 replacement；不执行实际写入或持久化，不实现 owner ticket、来源核验、写栅栏、跨进程 CAS/ABA；已提出 bytes 不等于进行了写入。owner 仍有两个不同域。两个新 Swift 文件尚未编译或运行，保留上面真实已通过的范围。主审阅核对 12 个关键源码选择器和 40 个 fixture precondition 调用位置，非执行结果。

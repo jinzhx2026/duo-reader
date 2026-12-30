@@ -1,0 +1,21 @@
+{
+  "base": "5d52786685731d68a180e206cb96258b8071f5df",
+  "scope": "pure proposed replacement in memory; no write, owner, app, CI, or native activation",
+  "prior": "FIXED_PAGE_SOURCE_PINS.review.json",
+  "selected": {
+    "ReadingRecord": "de6001158fc53a3df21c48c02a679da86b7518d9",
+    "StrictReadingRecordJSON": "fd27fa191b0fd95e23f764c434a1985371e16811",
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4"
+  },
+  "api": {
+    "path": "BundledFixedPageNoteTransition.swift",
+    "sha": "70626c1d13ddf26f923dddbbe42c2e3ffd283d56"
+  },
+  "fixture": {
+    "path": "BundledFixedPageNoteTransitionFixtures.swift",
+    "sha": "4e9af450df8920ff3080ffc80576ecd76e4cf4c1",
+    "expectedMarker": "E02_BUNDLED_FIXED_PAGE_TRANSITION_SOURCE_FIXTURE_OK"
+  },
+  "state": "source only, not compiled or run"
+}
