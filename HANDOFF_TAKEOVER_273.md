@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-30 09:42（UTC+8）· 样书固定页笔记数据层实际通过
+
+- [独立 CI 52656064184](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52656064184/job/162952679514) attempt 1/job 162952679514，runner 1000001780，09:37:39–09:38:27，CI `780d62852c2e25b2b063127118f2f1f9916bda8e`。实际 09:37:43 PIN PASS 9 inputs / 2 reconstructed；09:38:23 Swift 6.4.3 Linux x86_64；09:38:25 COMPILE PASS，FIXTURE PASS scope=FOUNDATION_ONLY。精确 `2ac6dc36` 的独立 `BundledFixedPageStrictAdmissionFixtures.swift`（f2f5a569）与选定 ReadingRecord/StrictReadingRecordJSON，三段修改和 SHA 正逆可重建。验证固定页现存 note 的越界拒绝、严格 JSON、引用/词项/版本保留及字段编辑/删除后同书其他 note 的保留。只在内存编解码，不调用真实 store、未编译 App 或启动 iOS。
+- 跨入口 authority 抽象 11/11 V8 复跑；下一小项需要带另一页真实结构摘录的保留和越界反例；不把抽象或内存写入当作 owner 持久化、SwiftUI 或 Duo 通过。EPUB 第8段需先确认归架前第一完整原句和保存 index7，再原片观察无滚动重开，区分存储错误与恢复布局错误。正式 App `1cede001` 不变。
+- Bitrise 两个实际 M6 的相同工具链保护限制未解除；继续寻找供应商支持的合法受保护路径，不重复已知同镜像失败。该 Linux 作业不占云 Mac，既非设备验收也非原生录像。
+
 ## 2026-12-30 09:35（UTC+8）· Build Hub Edge 第二次实际获机
 
 - [Edge 实际作业 52653487762](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52653487762/job/162944193827)，独立 CI `17cebce0739d1c4798c3354baa779f91ca5eb503`，attempt 1/job 162944193827，runner 24，实际09:29:47–09:29:49（UTC+8）。日志逐条确认 DARWIN_ARM64_ALLOCATED、EXPECTED_EDGE_27_3_26C62、ROOT METADATA_OBSERVED、APPLICATIONS GROUP_WRITE_HOLD。第二个镜像真实获得 M6、实际 macOS 27.3/26C62，但与稳定镜像相同，仍未执行 Xcode、产品、模拟器或录屏。09:20 的“排队”状态已结束；绿色结果仅是元数据预检正常停止。
