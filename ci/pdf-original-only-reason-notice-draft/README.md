@@ -1,0 +1,7 @@
+# PDF original-only notice: permission versus eligible reflow (held)
+
+Public pins: DuoReader/PDFVolume.swift `a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1`; ci/pdf-hidden-text-visibility-draft/HIDDEN_TEXT_BOUNDARY.review.md `cf1fe4c362f4c91028a18061d6ecb59e4b4a2e9c`; prior public PDF root tests (30a8ab28) retain OCR text marker.
+
+VolumePDF.blocks returns [] both when PDFDocument.allowsCopying is false and when any page/reliability/character/size/length condition prevents reflow. That result alone does not prove the original lacks a reliable text layer. Existing lines.isEmpty view states the latter unconditionally. Candidate changes only that label, distinguishing explicit permission property false from no text eligible for reflow. It makes no claim that text exists, is visible, valid, or that the original has been verified. It retains existing original-only accessibility identifier, OCR disclaimer, buttons/reflow guard, all parsing and all permission restrictions unchanged. No new copy/extraction or data handling, no actual PDF source opened.
+
+Exact single stock anchor reversible, not compiled or executed. Future normal UI test separately: eligible page; empty/short/rejected text with copying allowed; copying not allowed, original preserved and reflow disabled. Existing marker/“未进行 OCR” retained. Re-pin on selected source and do not combine blindly with previous PDF changes. No App/CI integration.

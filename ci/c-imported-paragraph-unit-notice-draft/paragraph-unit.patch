@@ -1,0 +1,13 @@
+diff --git a/DuoReader/ReadingLamp.swift b/DuoReader/ReadingLamp.swift
+--- a/DuoReader/ReadingLamp.swift
++++ b/DuoReader/ReadingLamp.swift
+@@ -826,3 +826,3 @@
+             .accessibilityIdentifier("lamp-mode")
+-            Text("第 " + String(page) + " 页").foregroundStyle(.secondary)
++            Text("第 " + String(page) + (localImport ? " 段" : " 页")).foregroundStyle(.secondary)
+             Spacer()
+@@ -872,3 +872,3 @@
+                 .accessibilityIdentifier("lamp-position")
+-                .accessibilityValue("第 " + String(page) + " 页，第 " + String(voice.index + 1) + " 句" +
++                .accessibilityValue("第 " + String(page) + (localImport ? " 段，第 " : " 页，第 ") + String(voice.index + 1) + " 句" +
+                                     (heard ? "，已跟读" : ""))

@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 04:30（UTC+8）
+
+两仓无新排队/运行/完成作业，标准最近02:48获机元数据仍正式保护HOLD。04:07公开资料与Atlas候选复核不代表实际合格云宿主或原生；无新作业、收费或权限变更。
+
+专业代理两独立普通用户显示问题：[PDF 原版限定原因提示](../../ci/pdf-original-only-reason-notice-draft/original-only-notice.patch)，既有空重排结果可来自复制权限或文本条件拒绝，不应一律等同没有可靠文字层；仅区别明确复制权限与未取得合条件文字，不动原版/重排门槛、OCR/AX标识/数据。[导入听读段落单位](../../ci/c-imported-paragraph-unit-notice-draft/paragraph-unit.patch)，DOCX正文已经标明自适应而非原版，但同屏听读标题/AX值固定“页”，与导入段数组、既有计数“段”矛盾；仅两处沿用localImport区分段/页，不动索引、进度、音频、控制或状态。两补丁分别精确锚点并可逆，未编译/执行，未启用正式App/CI/main；不重做先前格式提示或镜像，归档二阶段保持停止。
+
+
 ## 更新 · 2026-12-31 04:07（UTC+8）· 独立云机资料与 Atlas 范围边界复核
 
 - **GitLab**：[ARM64 官方 12-30 镜像清单](https://gitlab-org.gitlab.io/ci-cd/shared-runners/images/macos-image-inventory/macos-27-xcode-27/) 列 macOS 27.2/26B123、Xcode 27.0/27.2（27.2 为27B52），无27.3；特殊 iOS27.2.iPhone19.4 仅列出，未实际 boot。[官方 hosted macOS 规则](https://docs.gitlab.com/ci/runners/hosted_runners/macos/) 为 Premium/Ultimate 或已批准 OSS，headless runner 不提供 testmanagerd/UI 交互，不能据此宣称真实 Duo 原片。[OSS 申请](https://about.gitlab.com/solutions/open-source/join/) 需批准的非个人 group namespace、公开且 OSI 许可、非主要盈利目的；项目拟最终转私有，不能假定合资格。未注册、未外联、未新投递/付费；仅资料，原标准04:49有界复查与正式保护门槛不变。

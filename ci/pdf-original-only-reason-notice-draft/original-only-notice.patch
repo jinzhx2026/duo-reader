@@ -1,0 +1,8 @@
+diff --git a/DuoReader/PDFVolume.swift b/DuoReader/PDFVolume.swift
+--- a/DuoReader/PDFVolume.swift
++++ b/DuoReader/PDFVolume.swift
+@@ -188,3 +188,3 @@
+                 if lines.isEmpty {
+-                    Text("本页无可靠文字层，仅可查看原版，未进行 OCR。")
++                    Text(pdf.allowsCopying ? "本页未取得符合重排条件的文字，仅可查看原版，未进行 OCR。" : "此 PDF 不允许复制文字，仅可查看原版，未进行 OCR。")
+                         .font(.footnote).padding(6).accessibilityIdentifier("pdf-original-only")
