@@ -1,0 +1,84 @@
+{
+  "scope": "Dormant native 90-degree source anchors + mapped actual inner action receipt only",
+  "source_commit": "9d9e948107681783d7d17b7dd222bf081674f18a",
+  "pins": {
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/SpreadReader.swift": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "DuoReader/HingeBookWindow.swift": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+    "DuoReaderUITests/ShelfAtlasTests.swift": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+    "ci/record_shelf76.py": "20f2c5a6b995672ef16714f24739707740ab85f4",
+    "ci/record_duo.py": "a293623ded4bd53fc49910a5a85d580b5f0ad421",
+    "ci/phone_decode.swift": "7aab77b2a2459fe52e7150c305a8b7f1f5dc1d71"
+  },
+  "selector": "DuoReaderUITests/ShelfAtlasTests/testShelfHalfFoldPage2",
+  "native": {
+    "xcode": "27.3/27C47",
+    "runtime": "27.3",
+    "model": "iPhone19,4",
+    "flags": [
+      "SHELF76",
+      "HAS_XCUI_HINGE"
+    ],
+    "action": "native .pi to .pi/2",
+    "logical_inner": [
+      951,
+      669
+    ],
+    "axis": "actual native live reported vertical or horizontal; no forced orientation",
+    "clips": [
+      "09-inner",
+      "09-cover attachment unbound"
+    ],
+    "lcd": "LCD-1",
+    "physical_inner": [
+      2007,
+      2853
+    ],
+    "stages": [
+      "inner-before",
+      "action.request",
+      "action.returned",
+      "half-after"
+    ],
+    "cover_physical_identity": "HOLD"
+  },
+  "edits": [
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "input_sha": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "output_sha": "b20278b8ec67099f05f505eca9b0ad5343ca84e9",
+      "edits": [
+        {
+          "before": "            if halfFold {\n                hinge.angle = .pi\n                guard settled(true) else {\n                    mark(\"bad-setup-inner\")\n                    XCTFail(\"半折前未到达稳定内屏双页\")\n                    return\n                }\n                try signal(\"09-inner\", \"start\")\n                mark(\"inner\")\n                print(\"HALF request\", Date().timeIntervalSince1970)\n                hinge.angle = .pi / 2\n                print(\"HALF returned\", Date().timeIntervalSince1970, hinge.angle)\n                let partial = settled(true, half: true)\n                mark(partial ? \"partial\" : \"bad-partial\")\n                try signal(\"09-inner\", \"end\")\n                XCTAssertTrue(partial, \"未确认原生 90° 半折与原句保留\")\n                XCTAssertTrue(matches(true, half: true), \"录屏结束时半折状态已变化\")\n                return\n            }\n",
+          "after": "            if halfFold {\n                // Exact source page headings and both original body paragraphs.\n                // The physical native divider determines the current pane axis;\n                // do not force an orientation or assume vertical at 90 degrees.\n                let headings = [\"迟到的信\", \"回信地址\"]\n                let bodies = [\n                    [\"雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。\",\n                     \"信封上是她自己的字。收信的地址却是一座早已停用的灯塔。\"],\n                    [\"雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。\",\n                     \"他把信封迎着灯看了看。那枚邮戳里有一只展翅的小鸟，是从前跟船的邮局用的。\"]\n                ]\n                func exactSpread(_ half: Bool) -> Bool {\n                    guard matches(true, half: half), !XCUIScreen.screens.isEmpty,\n                          let state = controls.value as? String else { return false }\n                    let tokens = state.split(separator: \" \")\n                    func field(_ name: String) -> String? {\n                        let hits = tokens.filter { $0.hasPrefix(name + \"=\") }\n                        guard hits.count == 1 else { return nil }\n                        return String(hits[0].dropFirst(name.count + 1))\n                    }\n                    guard let size = field(\"size\"), let seamText = field(\"seam\"),\n                          let insetText = field(\"inset\"), let axis = field(\"axis\"),\n                          let seam = Double(seamText), seam.isFinite,\n                          let inset = Double(insetText), inset.isFinite, inset >= 0\n                    else { return false }\n                    let dimensions = size.split(separator: \"x\", omittingEmptySubsequences: false)\n                    guard dimensions.count == 2, let w = Int(dimensions[0]), let h = Int(dimensions[1]),\n                          min(w,h) == 669, max(w,h) == 951, axis == \"vertical\" || axis == \"horizontal\"\n                    else { return false }\n                    let width = CGFloat(w), height = CGFloat(h), s = CGFloat(seam), gap = CGFloat(inset)\n                    let horizontal = axis == \"horizontal\"\n                    let length = horizontal ? height : width\n                    guard s-gap > 0, s+gap < length else { return false }\n                    let panes = horizontal\n                        ? [CGRect(x:0,y:0,width:width,height:s-gap),\n                           CGRect(x:0,y:s+gap,width:width,height:height-s-gap)]\n                        : [CGRect(x:0,y:0,width:s-gap,height:height),\n                           CGRect(x:s+gap,y:0,width:width-s-gap,height:height)]\n                    for i in 0..<2 {\n                        let pane = panes[i]\n                        let title = app.staticTexts.matching(NSPredicate(format:\"label == %@\",headings[i]))\n                        let pageQuery = app.staticTexts.matching(identifier:\"page-\\(i+1)\")\n                        let inkRows = app.staticTexts.matching(NSPredicate(format:\"identifier BEGINSWITH %@\", \"ink-\\(i)-\"))\n                        guard title.count == 1, title.firstMatch.exists,\n                              !title.firstMatch.frame.isEmpty, pane.contains(title.firstMatch.frame),\n                              pageQuery.count == 1, pageQuery.firstMatch.exists,\n                              !pageQuery.firstMatch.frame.isEmpty, pane.contains(pageQuery.firstMatch.frame),\n                              inkRows.count == bodies[i].count else { return false }\n                        for (j,text) in bodies[i].enumerated() {\n                            let row = app.staticTexts.matching(identifier:\"ink-\\(i)-\\(j)\")\n                            guard row.count == 1, row.firstMatch.exists, row.firstMatch.label == text,\n                                  !row.firstMatch.frame.isEmpty, pane.contains(row.firstMatch.frame)\n                            else { return false }\n                        }\n                    }\n                    return true\n                }\n                func witness(_ name: String) throws {\n                    let path = folder.appendingPathComponent(\"09-inner.\" + name)\n                    guard !FileManager.default.fileExists(atPath:path.path) else {\n                        throw NSError(domain:\"HalfFoldWitness\",code:1)\n                    }\n                    let now = Date().timeIntervalSince1970\n                    try Data(String(now).utf8).write(to:path,options:.atomic)\n                    // Screen count is auxiliary; it is not a physical panel ID.\n                    print(\"HALF WITNESS\", name, now, hinge.angle, XCUIScreen.screens.count)\n                }\n                func stableWitness(_ name: String, half: Bool) throws -> Bool {\n                    guard exactSpread(half) else { return false }\n                    try witness(name + \".start\")\n                    RunLoop.current.run(until: Date().addingTimeInterval(1.2))\n                    guard exactSpread(half) else { return false }\n                    try witness(name + \".end\")\n                    return true\n                }\n                hinge.angle = .pi\n                guard settled(true) else {\n                    mark(\"bad-setup-inner\")\n                    XCTFail(\"半折前未到达稳定内屏双页\")\n                    return\n                }\n                try signal(\"09-inner\", \"start\")\n                guard try stableWitness(\"inner-before\", half:false) else {\n                    try signal(\"09-inner\", \"end\")\n                    XCTFail(\"半折前双页原文证据不完整\")\n                    return\n                }\n                mark(\"inner\")\n                print(\"HALF request\", Date().timeIntervalSince1970)\n                try witness(\"action.request\")\n                hinge.angle = .pi / 2\n                try witness(\"action.returned\")\n                print(\"HALF returned\", Date().timeIntervalSince1970, hinge.angle)\n                let partial = settled(true, half: true)\n                let stable = partial ? try stableWitness(\"half-after\", half:true) : false\n                mark(stable ? \"partial\" : \"bad-partial\")\n                try signal(\"09-inner\", \"end\")\n                XCTAssertTrue(partial && stable, \"未确认原生 90° 半折与两页原文保留\")\n                XCTAssertTrue(exactSpread(true), \"录屏结束时半折状态或源文已变化\")\n                return\n            }\n"
+        }
+      ]
+    },
+    {
+      "path": "ci/record_shelf76.py",
+      "input_sha": "20f2c5a6b995672ef16714f24739707740ab85f4",
+      "output_sha": "715d03e5b06f0f5d66fd0adc5538748e495289e5",
+      "edits": [
+        {
+          "before": "def main(command):",
+          "after": "def collect_half_fold_witness(folder, since, udid, screen):\n    # Actual native source/readback and mapped inner LCD only. The exported\n    # XCTest attachment still lacks independent physical cover identity.\n    import math\n    import stat\n    clips = [json.loads(line) for line in (OUT / \"clips.jsonl\").read_text().splitlines()]\n    startup = [c for c in clips if c[\"clip\"] == \"09-inner\" and c[\"phase\"] == \"mapping\"]\n    require(len(startup) == 1 and startup[0][\"udid\"] == udid and\n            startup[0][\"inner\"] == screen and startup[0][\"cover\"] != screen,\n            \"Initial half-fold mapping\")\n    cs = [c for c in clips if c[\"clip\"] == \"09-inner\" and c[\"epoch\"] >= since]\n    require(tuple(c[\"phase\"] for c in cs) == (\n        \"live-before\",\"request\",\"ready\",\"released\",\"result\",\"stop\",\"live-after\"),\n        \"Incomplete half-fold native recorder receipt\")\n    clock = [c[\"epoch\"] for c in cs]\n    require(all(a < b for a,b in zip(clock,clock[1:])) and cs[1][\"display\"] == screen and\n            cs[5][\"alive\"] and cs[5][\"exit\"] == 0 and cs[5][\"size\"] > 0,\n            \"Interrupted half-fold recording\")\n    for c in (cs[0],cs[-1]):\n        require(c[\"udid\"] == udid and c[\"inner\"] == screen and c[\"panel\"] == \"LCD-1\",\n                \"Different inner display during half-fold\")\n    names = (\"inner-before.start\",\"inner-before.end\",\"action.request\",\"action.returned\",\n             \"half-after.start\",\"half-after.end\")\n    times = {}\n    for name in names:\n        p = folder / (\"09-inner.\" + name)\n        meta = p.lstat()\n        require(stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= 128 and\n                meta.st_nlink == 1 and meta.st_mtime >= since, \"Invalid private half-fold marker\")\n        data = p.read_bytes()\n        after = p.lstat()\n        require(len(data) == meta.st_size and (meta.st_dev,meta.st_ino,meta.st_mtime_ns) ==\n                (after.st_dev,after.st_ino,after.st_mtime_ns), \"Changed half-fold marker\")\n        value = data.decode(\"ascii\")\n        require(re.fullmatch(r\"[0-9]+(?:\\.[0-9]+)?\", value) is not None, \"Invalid half-fold timestamp\")\n        t = float(value)\n        require(math.isfinite(t), \"Nonfinite half-fold timestamp\")\n        times[name] = t\n    a,b,c,d,e,f = (times[n] for n in names)\n    require(clock[3] <= a < b <= c <= d <= e < f <= clock[4] and b-a >= 1.1 and f-e >= 1.1,\n            \"Half-fold anchors/action outside actual recorder bracket\")\n    actual = {p.name for name in (\"inner-before\",\"action\",\"half-after\") for p in folder.glob(\"09-inner.\"+name+\".*\")}\n    require(actual == {\"09-inner.\"+n for n in names}, \"Unexpected half-fold marker members\")\n    (OUT / \"half-fold-original-witness.json\").write_text(json.dumps(times))\n    event(\"09-inner\", \"source-anchor-display-receipt\",\n          scope=\"native-source-anchor-and-mapped-inner-only\", cover=\"attachment-physical-identity-unverified\")\n\n\ndef main(command):"
+        },
+        {
+          "before": "    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)):\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\"\n        (OUT / evidence).write_text(json.dumps(device, indent=2))",
+          "after": "    half_witness = names == (\"09-inner\",)\n    if inner_open or names in ((\"02-book\",), (\"03-turn76\",)) or half_witness:\n        require(command.count(\"-destination\") == 1 and\n                command[command.index(\"-destination\") + 1] == \"platform=iOS Simulator,id=\" + udid\n                and not (OUT / \"clips.jsonl\").exists(), \"Check Duo destination or stale clips\")\n        require(shell(\"xcodebuild\", \"-version\").splitlines()[-1] == \"Build version 27C47\",\n                \"Expected Xcode 27.3 (27C47)\")\n        evidence = \"half-fold-device.json\" if half_witness else (\n            \"opening-device.json\" if inner_open or names == (\"02-book\",) else \"paper-device.json\")\n        (OUT / evidence).write_text(json.dumps(device, indent=2))"
+        },
+        {
+          "before": "            clip(name, io, screen, test, start)\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")",
+          "after": "            if half_witness:\n                live = shell(*io, \"enumerate\")\n                require(display(live, \"LCD-1\") == screen, \"Half-fold inner display changed before action\")\n                if re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\", live):\n                    require(display(live) != screen, \"Half-fold inner/outer IDs collide\")\n                (OUT / \"half-displays-before.txt\").write_text(live)\n                event(name, \"live-before\", udid=udid, inner=screen, panel=\"LCD-1\")\n            clip(name, io, screen, test, start)\n            if half_witness:\n                live = shell(*io, \"enumerate\")\n                require(display(live, \"LCD-1\") == screen, \"Half-fold inner display changed after action\")\n                if re.search(r\"(?m)^\\s*\\(\\d+\\) +LCD:\\s*$\", live):\n                    require(display(live) != screen, \"Half-fold inner/outer IDs collide\")\n                (OUT / \"half-displays-after.txt\").write_text(live)\n                event(name, \"live-after\", udid=udid, inner=screen, panel=\"LCD-1\")\n        require(test.wait(timeout=100) == 0, \"XCTest failed; inspect xcresult\")"
+        },
+        {
+          "before": "                if not failed:\n                    raise\n    print(\"Originals saved. Confirm panel content and timing by reviewing each video.\")",
+          "after": "                if not failed:\n                    raise\n        # Preserve even the unbound XCTest movie before checking the new\n        # inner receipt. A failed half witness never discards originals.\n        if half_witness and sys.exc_info()[0] is None:\n            collect_half_fold_witness(first.parent, since, udid, screen)\n    print(\"Originals saved. Confirm panel content and timing by reviewing each video.\")"
+        }
+      ]
+    }
+  ],
+  "status": "Static exact forward/inverse only; no Swift/Python execution or native recording"
+}
