@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 05:00（UTC+8）
+
+最新标准 [52837581899/job163562712734](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52837581899/job/163562712734) 04:51启动排队，05:00公开元数据仍未分配runner/零步骤；不是实际原生失败或合格宿主。未另启、安排或重复投递，不改权限/收费。既有Duo原生折展/冷重开/连续原片未闭环。
+
+两独立窄候选校正：PDF [原版提示](../../ci/pdf-original-only-reason-notice-draft/original-only-notice.patch) 遵循04:38公开复核和实际 [Apple PDFKit 文档](https://developer.apple.com/documentation/pdfkit/pdfdocument/allowscopying)，正式stock在入口拒绝加密/锁定，而未加密文件允许复制；因此04:30新增copy-denied接纳路径不可达，移除该分支并保留Git旧版本说明，统一为“本页未取得符合重排条件的文字，仅可查看原版，未进行 OCR。” 精确逆向，权限与原版/重排守卫不变，不打开实际原件。C [导入听读候选](../../ci/c-imported-paragraph-unit-notice-draft/README.md) 补充现有公开听读位置断言兼容条件：已有明确imported测试身份，普通页保持“页”，导入段才“段”；旧collectionFixture不是真实Files。仅候选说明，未改/准备正式测试或原片、未启用或执行。正式App/CI/main及历史证据保持，归档二阶段暂停。
+
+
 ## 更新 · 2026-12-31 04:38（UTC+8）· PDF 与听读候选真实可达边界
 
 - **PDF**：stock `a9cd5506` L11–17 在创建可用文档前拒绝加密/锁定；Apple [allowsCopying](https://developer.apple.com/documentation/pdfkit/pdfdocument/allowscopying) 明确未加密文档始终允许复制。因此 `b5c0fe9f` 后像新增 copy-denied 文案目前不在合格真实原版路径可达，不能为此解锁、绕复制限制或放宽准入。L54–67 空 blocks 还可能因扫描/嵌套文字/短字/异常字符/页条件拒绝，后续建议准确使用“未取得符合重排条件的文字”。实际验收用合法合成 A 可重排页、扫描/短字原版页、A3 重开22磅，受限/加密/invalid 按原 guard 拒绝，原件 SHA 与原版真实画面独立核对。静态后像可逆，不是 Apple PDFKit mount/真实UI 证据。
