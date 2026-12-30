@@ -1,0 +1,60 @@
+{
+  "status": "HELD_NATIVE_SOURCE_BOUND_REVIEW_ONLY",
+  "base": "c11fdcb98930515ff7af32c3ab0ec77368357170",
+  "pins": {
+    "ci/a06-owned-cold-native-v4-draft/run.sh": "750f81b9b50aae4cb84376106a225ba29ffe7019",
+    "ci/a06-owned-cold-native-v4-draft/v4.py": "7137fdfd19bdadc9eed73624083001922848d703",
+    "ci/a06-glyph-optical-hold/PLAN.md": "f90e1c147eb5f79c8129a2ad8665514b69199b24",
+    "ci/a06-glyph-optical-hold/glyph_hold.py": "82c000459079633f2a1b3e8b1343acf612f02d1a",
+    "ci/a06-owned-cold-native-v4-draft/source_v4.py": "4a94db3e9dda7b4735a182e128b9ba8877a9e40c",
+    "ci/a06-owned-cold-native-draft/native.py": "bceaca1089832e24119dc6663b85e56d3879160c",
+    "ci/a06-owned-cold-native-v2-draft/v2.py": "7bfae16ae1d805daec09b6f5e395b287c2eec31a",
+    "ci/a06-owned-cold-native-v4-draft/OwnedReadingAppearanceColdTests.swift": "71aef7b05ca11555fd83689e2042696a12ce3810",
+    "ci/a06-shared-appearance-isolation-draft/isolation.py": "7ae855106dd4d84a3a293935d1ee259b9abd52eb",
+    "DuoReader/PersonalShelf.swift": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+    "ci/a06-shared-appearance-isolation-draft/test_isolation.py": "be2a971eb285d61ce3d1305e10a044f68deb53fe",
+    "ci/a06-owned-appearance-ordered-draft/owned-appearance-after-second-batch.patch": "a1a7529d8010c8a7fddb426ad33407c883de64ac"
+  },
+  "scope": {
+    "fixtureA": {
+      "title": "AppearanceA",
+      "sha256": "e65324daf33b491717c32779de1d1978249e31453135c1ea2e16f4174b8eee53",
+      "byteCount": 7776,
+      "zeroBasedTarget": 14,
+      "firstSentence": "北河蓝桥 A-14：这一段属于独立的合成校验原件。"
+    },
+    "fixtureB": {
+      "title": "AppearanceB",
+      "sha256": "01e55e8fab28c8e40e8f4654f5705d891aeeb4cb9d8515939a5080152a03b340",
+      "byteCount": 8424,
+      "read": false
+    },
+    "appearance": [
+      [
+        "A-before",
+        24,
+        "暖白",
+        100
+      ],
+      [
+        "A-font-after",
+        22,
+        "暖白",
+        100
+      ],
+      [
+        "A-stopped",
+        22,
+        "暖白",
+        100
+      ],
+      [
+        "A-cold",
+        22,
+        "暖白",
+        100
+      ]
+    ],
+    "forbidden": "No V4 single-archive reuse, fake owner/source/AX/optical, settings before first stable cold frame, corrective scroll, B-reset before 22 cold, source/CI activation."
+  }
+}
