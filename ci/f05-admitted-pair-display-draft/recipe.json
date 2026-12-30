@@ -1,0 +1,116 @@
+{
+  "scope": "DORMANT_F05_SELECTED_ADMITTED_PAIR_DISPLAY_ONLY",
+  "base": "d9ac340a5aa364957eceea820ac08b0d327b2e4d",
+  "pins": {
+    "DuoReader/StarAtlas.swift": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+    "ci/e01-final-available-dependency-draft/manifest.json": "105db0468f8abc57fbdf2b27a6072df788eeec96",
+    "ci/e05-current-verified-scope-draft/manifest.json": "adcaa096295f960adf41f1c7034dddbfaa34ba5b",
+    "ci/e07-final-strict-rebind-draft/recipe.json": "f27b488acb8b2b6b5ec607f4748ea69cfb5f3242",
+    "ci/e02-quote-layout-current-rebind-draft/recipe.json": "37db33ce0302fd6816ea8e9f56671a7b995feaa4",
+    "ci/e02-sample-original-current-rebind-draft/recipe.json": "4a16b100adde37f6928153a74192bd8cd798512b",
+    "ci/e05-scope-caption-draft/scope-caption.patch": "b43eaaeee19b999259880ebe7ea1127aac3ef90f",
+    "ci/e01-verified-atlas-read-owner-draft/recipe.json": "27d333f537e724416b06691ca1eb0ef48bdf3344",
+    "ci/e01-strict-atlas-read-draft/recipe.json": "88022f17943c08520934dfd1ad731e367964cde0",
+    "ci/e01-direct-atlas-note-owner-draft/recipe.json": "427f9a78964dd59792a72fa9361962df37066ae3",
+    "ci/e01-strict-topic-fixtures-draft/recipe.json": "239a8e75b4177d0f0d76898cdc0554dfd7ebd732",
+    "ci/f05-verified-reload-unavailable-draft/recipe.json": "91c6c207a78a0af40129416e14840a07df0b8428",
+    "ci/e01-verified-atlas-graph-adapter-draft/recipe.json": "bcdb27de1e6e9223fd7aebd621ec125584251b53",
+    "ci/f05-global-focus-rerank-draft/recipe.json": "d7311789030dfda898dc854c6a1b87e984e4fbe0",
+    "DuoReader/KnowledgeMap.swift": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+    "DuoReader/LibraryView.swift": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+    "DuoReader/ReaderScreen.swift": "407216f2160bffe7c68f966f095d2d1c977b1992",
+    "DuoReader/LibraryTexts.swift": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "DuoReader/ReadingRecord.swift": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "DuoReader/ReadingWindow.swift": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "DuoReader/ReaderLayout.swift": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ci/f05-cross-edition-partner-cycle-draft/recipe.json": "6fdcb3d32a73c03742a3cef82e0472bfc1462a49",
+    "ci/f05-cross-edition-partner-cycle-draft/INVALID_PAIR_DISPLAY.review.md": "f48bdce86bac48ef1df06282c256968363901394"
+  },
+  "prior": {
+    "recipe": "ci/f05-cross-edition-partner-cycle-draft/recipe.json",
+    "selectedAtlas": "0cd1d5438fbc8791b2a6e03cd9e2c60c43ead9ea",
+    "selectedMap": "776e08205f4870ba5ed69aded3c5771cd317c51b",
+    "atlasPriorEdits": 77,
+    "cycleEdits": 5
+  },
+  "path": "DuoReader/StarAtlas.swift",
+  "input_sha": "0cd1d5438fbc8791b2a6e03cd9e2c60c43ead9ea",
+  "output_sha": "e2b0921905175afd6494fdafc1edb987a73c83c6",
+  "edits": [
+    {
+      "before": "    private var atlasBody: some View {\n",
+      "after": "    // Header and body must agree on the same currently admitted pair.\n    private var admittedPair: (topic: KnowledgeMap.Topic, first: Int, other: Int)? {\n        guard tab == .sky, !graph.passages.isEmpty, let partnerIndex,\n              graph.topics.indices.contains(selection) else { return nil }\n        let topic = graph.topics[selection]\n        guard topic.sources.indices.contains(offset),\n              let other = topic.comparisonPartner(to: offset, preferred: partnerIndex) else { return nil }\n        return (topic, offset, other)\n    }\n\n    private var atlasBody: some View {\n"
+    },
+    {
+      "before": "                            if let partnerIndex, graph.topics.indices.contains(selection),\n                               graph.topics[selection].sources.count > 1 {\n                                let topic = graph.topics[selection]\n                                let first = min(offset, topic.sources.count - 1)\n                                if let other = topic.comparisonPartner(to: first, preferred: partnerIndex) {\n                                    checkedTopic(topic.name, [topic.sources[first], topic.sources[other]], kind: .topic, comparing: true) {\n                                        pairedSources(topic, other: other, wide: wide)\n                                    }\n                                } else {\n                                    chart(size: geo.size, wide: wide)\n                                }\n                            } else {\n                                chart(size: geo.size, wide: wide)\n                            }\n",
+      "after": "                            if let pair = admittedPair {\n                                checkedTopic(pair.topic.name, [pair.topic.sources[pair.first], pair.topic.sources[pair.other]], kind: .topic, comparing: true) {\n                                    pairedSources(pair.topic, other: pair.other, wide: wide)\n                                }\n                            } else {\n                                chart(size: geo.size, wide: wide)\n                            }\n"
+    },
+    {
+      "before": "            if tab == .sky, let previous = trail.last, partnerIndex == nil {\n",
+      "after": "            if tab == .sky, let previous = trail.last, admittedPair == nil {\n"
+    },
+    {
+      "before": "                            selection = i\n                            offset = 0\n",
+      "after": "                            partnerIndex = nil\n                            selection = i\n                            offset = 0\n"
+    },
+    {
+      "before": "                    Button { offset = (i + count - 1) % count } label: {",
+      "after": "                    Button { partnerIndex = nil; offset = (i + count - 1) % count } label: {"
+    },
+    {
+      "before": "                    Button { offset = (i + 1) % count } label: {",
+      "after": "                    Button { partnerIndex = nil; offset = (i + 1) % count } label: {"
+    }
+  ],
+  "fixture": {
+    "path": "ci/f05-admitted-pair-display-draft/AdmittedPairDisplayFixture.swift",
+    "sha": "fbb0b18392413c8d1e302fb0b8c717aebf85729a",
+    "generated_sha": "1eafe79d32dd8d292c530fa322386417a48d54d2",
+    "marker": "F05_ADMITTED_PAIR_DISPLAY_STATE_ONLY_OK",
+    "projections": [
+      {
+        "marker": "        // PAIR",
+        "replacement": "        // Header and body must agree on the same currently admitted pair.\n        private var admittedPair: (topic: KnowledgeMap.Topic, first: Int, other: Int)? {\n            guard tab == .sky, !graph.passages.isEmpty, let partnerIndex,\n                  graph.topics.indices.contains(selection) else { return nil }\n            let topic = graph.topics[selection]\n            guard topic.sources.indices.contains(offset),\n                  let other = topic.comparisonPartner(to: offset, preferred: partnerIndex) else { return nil }\n            return (topic, offset, other)\n        }",
+        "anchorIndex": 0
+      },
+      {
+        "marker": "            // HEADER",
+        "replacement": "            if tab == .sky, let previous = trail.last, admittedPair == nil { return true }",
+        "anchorIndex": 2
+      },
+      {
+        "marker": "            // TOPIC",
+        "replacement": "            partnerIndex = nil\n            selection = i\n            offset = 0",
+        "anchorIndex": 3
+      },
+      {
+        "marker": "            // PREVIOUS",
+        "replacement": "            partnerIndex = nil; offset = (i + count - 1) % count",
+        "anchorIndex": 4
+      },
+      {
+        "marker": "            // NEXT",
+        "replacement": "            partnerIndex = nil; offset = (i + 1) % count",
+        "anchorIndex": 5
+      }
+    ],
+    "rule": "Verify whole exact afterimage and each projection against the unique corresponding after anchor; remove only view syntax/indentation as specified README. No SwiftUI compile."
+  },
+  "compileSources": {
+    "ReadingWindow": "df8464470469fd4fa812c326450d657ce5c6f25c",
+    "ReaderLayout": "4672ad29ff316274d0978520928bb2db875239a4",
+    "ReadingRecord": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+    "LibraryTexts": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+    "KnowledgeMap": "776e08205f4870ba5ed69aded3c5771cd317c51b"
+  },
+  "selectors": [
+    "atlas-focus-back",
+    "end-pair",
+    "pair-sources",
+    "change-source",
+    "atlas-card",
+    "atlas-next",
+    "topic-index"
+  ],
+  "actual": "V8 exact reconstruct 77+5+6 and reverse, original graph fixture already PASS; generated Swift state fixture not executed."
+}
