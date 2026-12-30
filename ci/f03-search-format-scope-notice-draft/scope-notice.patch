@@ -1,0 +1,12 @@
+diff --git a/DuoReader/PassageSearchView.swift b/DuoReader/PassageSearchView.swift
+--- a/DuoReader/PassageSearchView.swift
++++ b/DuoReader/PassageSearchView.swift
+@@ -22,5 +22,8 @@
+                 .accessibilityIdentifier("passage-query").padding()
+             List {
++                Text("全文检索范围：TXT、EPUB；PDF、DOCX 暂不参与。")
++                    .font(.caption).foregroundStyle(.secondary)
++                    .accessibilityIdentifier("passage-format-scope")
+                 if let warning {
+                     Section {
+                         Text(warning).accessibilityIdentifier("passage-warning")

@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 03:30（UTC+8）
+
+截至03:30两仓均无排队/进行中作业；最近实际标准 free Mac metadata-only仍是02:48的[52816596372](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52816596372)，正式保护HOLD，非Xcode/App或Duo验收。03:08公开资料核查不代表获得新合格宿主或新授权。保持既有正式门槛，无新作业、付费或权限变更。
+
+两独立普通用户功能复核：F03 [全文检索格式范围提示休眠窄补丁](../../ci/f03-search-format-scope-notice-draft/scope-notice.patch)，当前实际索引白名单TXT/EPUB却未向非空藏书明确范围，PDF/DOCX单独或混合藏书可能被误解为全库均检索。唯一精确锚点，仅添加持续可访问提示，不改变搜索/索引资格/错误/结果或扩格式；精确文本逆向回原，未编译或原生验证。C 完成听读进入设置丢失重读状态复核，既有 [completed-settings 候选](../../ci/c-completed-settings-draft/README.md) 已覆盖，保留原候选及实际控件验收，不再重复。正式App/CI/main保持、归档二阶段保持停止。
+
+
 ## 更新 · 2026-12-31 03:08（UTC+8）· 免费独立云候选的官方证据与限制
 
 - **Appcircle**：[官方基础设施](https://docs.appcircle.io/infrastructure/ios-build-infrastructure) 列 ARM64 Xcode 27.3/27C47、27.2/27B52；[Starter](https://appcircle.io/pricing) 每月20 builds、1并发、30min，官方支持 artifacts 导出。[注册规则](https://docs.appcircle.io/account/my-account/sign-up-login) 新注册须公司邮箱，常见个人域拒绝，社交登录仅既有注册用户；当前无已授权账号。未来若有合法既有账号，可用[公开 Git URL](https://docs.appcircle.io/build/manage-the-connections/connection-guides/connecting-to-public-repository) 无须仓库授权；真实 Duo/runtime/物理保护与账户免费额度未证。未注册、未联络或试跑。
