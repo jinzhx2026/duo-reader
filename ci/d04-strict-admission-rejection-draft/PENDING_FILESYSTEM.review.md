@@ -1,0 +1,10 @@
+# D04 private pending synthetic filesystem experiment (dormant)
+
+Run on a trusted Linux host with writable scratch, using only `python3 -B ci/d04-strict-admission-rejection-draft/PendingFilesystemFixture.py`. Expected sole terminal marker `D04 PRIVATE PENDING FILESYSTEM FIXTURE OK`. The test creates its own 0700 temporary root, no path argument, exclusive staged leaves, and checks directory ownership through descriptor-relative nofollow access. Only its own synthetic temp tree is cleaned up. No real file, parser, App, or catalog is accessed. Source prepared; this commit does not claim execution.
+
+The exact stock `CollectionStore.swift` 523db497f38d35e92b6376ee8553f51204928efb `collect()` scans BookInbox and Incoming, not any other directory. The test projects only that directory/suffix behavior for synthetic fixed names in actual Linux directories; it does not execute Foundation URL semantics. The separate AdmissionPending directory follows the preceding review, README blob 013f77b9596d85a38b7ba0af713c70cdfae7242f, not a newly implemented product route.
+
+- Existing two scan directories still produce their synthetic legacy entries; pending known/unknown/symlink never enter that list.
+- Known synthetic leaf is created with O_EXCL, checked by SHA256 and exact fstat/path-stat identity; unknown leaves are listed as held and not opened. Symlink explicitly refused without following it; final check uses lstat/readlink only.
+- Second Python process gets the already-owned root descriptor and matching synthetic receipt from its parent. It independently scans and verifies the same descriptor-bound root/leaf. This is not crash/restart durability or independently obtaining a production root/receipt.
+- Replacing the leaf with identical bytes under another inode does not qualify; exact old inode remains in its own synthetic directory. Unknown file and symlink are unchanged. No recovery, promotion, automatic retry, delete, or real ownership proof is inferred. No user source authority, no actual Files callback, no catalog state or application behavior.
