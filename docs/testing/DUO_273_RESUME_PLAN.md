@@ -1,5 +1,14 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 10:57（UTC+8）· Limrun 两个独立普通机实际回归通过，第三路仍运行
+
+A、B 均在各自独立 Limrun Xcode+iOS 双实例用公开 stock `1cede001`（121文件 exact），真实 Xcode27.2/27B52、SDK27.2，stock UI deploy27.1未改，build-for-testing rc0；A host macOS27.3/26C62，B macOS27.2.1/26B131；两者 /Applications775 正式保护仍 HOLD。各自 scope 精确独立 attach HTTP200、无权限扩张，实际 iPhone16 Pro/iOS27.2 booted。
+
+- A：`testPhoneShelf` 实际1 PASS、0失败/rc0、156.857s。原片88,991,857B，SHA256 99883370f09f2428f1d81240dde49970254117faa7aee047f41f7d1b181082ef；190.630s/3992单调帧、H264 1206×2622、完整AV解码rc0、maxgap0.533633s、AAC mono近静音−91dB。多时点实视四分类筛选/重置、收藏/最近、横纵切换、第12页『归航』原句归架同进程重开不变、底部工具可见且当时不遮挡、flow5/5 focus隐现恢复并回原版12。仅搜索空态，不证明查询正确；无全时最小间距/真冷/连续光学/Duo证据。
+- B：`testFlowListeningRoundTrip` 实际1 PASS、0失败/rc0、65.420s。原片40,615,739B，SHA256 785b681a8643f1fc1d1b8437717264e1a3ad99ef4f5b98b88ff16ae5b0ad41d2；92.956667s/1310帧、maxgap0.799956s、完整AV解码rc0、H264 1206×2622；AAC48kHz mono mean−35.7dB/max−6.3dB，lamp阶段62.162229–65.392417s约3.23s非静音，仅音量证据，未独立实听内容/首声。实视 flow2/5 原文『首行好搬到船上。』→lamp第3段水线→设置返回flow2/5→同进程归架再开同原文。不是独立音频验收/真冷。
+
+A Xcode5m31s+iOS4m29s、B Xcode3m40s+iOS2m39s均已停止；原片私有交付用户，无公网原片、秘密或实例标识。C实际新stock27.2已附接，首次编译被附接打断，复编后待 exact testLeather 与原片；临时密钥仍为C保留，本轮未宣称最终扣费或撤销。程序约束：先完成实际attach再编译，勿在编译进行中附接。下一模块真实 Files TXT/短DOCX：stock D09 PersonalShelf 哈希已变但5处精确锚点仍唯一，取证仍用实际runner Documents/55秒ACK、独立安装的donor；仅只读前置，保留原 guard，不激活正式生产入口。以上均为公开普通机27.2实验结果，不能替Duo27.3真折展/真冷/正式保护，不提升保护门槛。
+
 ## 更新 · 2026-12-31 10:33（UTC+8）· Limrun EU 对照及剩余预检
 
 - 10:29 用户明确允许免费余额内先跑不依赖27.3的功能，非放宽保护或收费授权。27.2 空白预检第2次限定 EU，实际 eu-north1 02:30:42Z ready，硬限5min/空闲3min、角色权限为空；独立零文件空工作区元数据：ARM64 macOS27.2.1 宿主，/ uid0 mode755，/Applications root:admin mode775，仍 GROUP_WRITE_HOLD。未执行 Xcode/runtime/App；实际停机1分1秒，临时 key 无存量、当地凭证目录清理；余额1995、无付费方案、overage OFF、现金$0。US/EU 两独立宿主同 HOLD，已用2/3，第3次只待独立版本或保护新证。10:33 已另请用户授权公开固定源码+合成材料的非正式隔离实验，尚待回复，不作为正式验收、不绕过保护、不收费。11:43 原免费路线复查不变。
