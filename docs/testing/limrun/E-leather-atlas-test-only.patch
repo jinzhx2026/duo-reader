@@ -1,0 +1,89 @@
+--- a/DuoReaderUITests/ReadingModeVideoTests.swift
++++ b/DuoReaderUITests/ReadingModeVideoTests.swift
+@@ -1433,6 +1433,8 @@
+         XCTAssertTrue(dot.waitForExistence(timeout: 25))
+         let ink = app.staticTexts["ink-6-0"]
+         XCTAssertTrue(ink.waitForExistence(timeout: 20))
++        let original = "镜头朝北，许多星轨绕着同一个圆心。圆心是北天极，北极星也会在它附近画一个很小的圈。"
++        XCTAssertEqual(ink.label, original)
+         ink.doubleTap()
+         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20))
+         app.buttons["note-priority"].tap()
+@@ -1446,11 +1448,64 @@
+         XCTAssertTrue(app.textViews["note-text"].waitForNonExistence(timeout: 8))
+         if !app.buttons["返回书架"].exists { dot.tap() }
+         app.buttons["返回书架"].tap()
+-        let atlas = app.buttons["library-atlas"]
+-        XCTAssertTrue(atlas.waitForExistence(timeout: 45))
+-        atlas.tap()
+-        let topics = app.buttons["topic-index"]
+-        XCTAssertTrue(topics.waitForExistence(timeout: 20))
++        // Wait for the real shelf's live hit target, not its animation preview.
++        XCTAssertTrue(dot.waitForNonExistence(timeout: 35))
++        let atlasQuery = app.buttons.matching(identifier: "library-atlas")
++        let shelfQuery = app.buttons.matching(identifier: "volume-2")
++        let deadline = Date().addingTimeInterval(45)
++        var stable = 0
++        var lastFrame = CGRect.zero
++        var lastWindow = CGRect.zero
++        while Date() < deadline && stable < 3 {
++            guard app.state == .runningForeground,
++                  atlasQuery.count == 1, shelfQuery.count == 1 else {
++                stable = 0
++                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
++                continue
++            }
++            let atlas = atlasQuery.element(boundBy: 0)
++            let shelfBook = shelfQuery.element(boundBy: 0)
++            let rect = atlas.frame
++            let window = app.frame
++            if atlas.isHittable && atlas.isEnabled && shelfBook.isHittable &&
++                shelfBook.label == "夜行手记" && !rect.isEmpty && !rect.isInfinite &&
++                rect.midX.isFinite && rect.midY.isFinite && window.contains(rect) {
++                stable = rect == lastFrame && window == lastWindow ? stable + 1 : 1
++                lastFrame = rect
++                lastWindow = window
++            } else { stable = 0 }
++            if stable < 3 { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
++        }
++        guard stable == 3, app.state == .runningForeground, app.frame == lastWindow,
++              atlasQuery.count == 1, shelfQuery.count == 1 else {
++            XCTFail("Stable, unique, visible library-atlas target not reached")
++            return
++        }
++        let atlas = atlasQuery.element(boundBy: 0)
++        guard atlas.isHittable && atlas.isEnabled && atlas.frame == lastFrame else {
++            XCTFail("Live atlas target changed before measured tap")
++            return
++        }
++        print("LEATHER ATLAS TOUCH", lastFrame, lastWindow)
++        app.coordinate(withNormalizedOffset: .zero)
++            .withOffset(CGVector(dx: lastFrame.midX - lastWindow.minX,
++                                 dy: lastFrame.midY - lastWindow.minY)).tap()
++        let atlasTitle = app.staticTexts["atlas-title"]
++        XCTAssertTrue(atlasTitle.waitForExistence(timeout: 25))
++        XCTAssertEqual(atlasTitle.label, "知识星图")
++        let atlasClose = app.buttons["atlas-close"]
++        XCTAssertTrue(atlasClose.wait(for: \.isHittable, toEqual: true, timeout: 15))
++        let atlasScope = app.staticTexts["atlas-scope"]
++        XCTAssertTrue(atlasScope.waitForExistence(timeout: 15))
++        let scope = atlasScope.label
++        print("LEATHER ATLAS SCOPE", scope)
++        XCTAssertTrue(scope.contains("我的藏书") && scope.contains("已翻阅") && scope.hasSuffix("页"), scope)
++        XCTAssertGreaterThan(Int(scope.split(separator: " ").dropLast().last ?? "") ?? 0, 0, scope)
++        let topicQuery = app.buttons.matching(identifier: "topic-index")
++        XCTAssertTrue(topicQuery.firstMatch.waitForExistence(timeout: 20))
++        XCTAssertEqual(topicQuery.count, 1)
++        let topics = topicQuery.element(boundBy: 0)
++        XCTAssertTrue(topics.wait(for: \.isHittable, toEqual: true, timeout: 15))
+         topics.tap()
+         let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tree-entry-'")).firstMatch
+         XCTAssertTrue(item.waitForExistence(timeout: 10))
+@@ -1466,6 +1521,7 @@
+         take()
+         XCTAssertTrue((dot.value as? String ?? "").contains("anchor=7 pages=7"))
+         XCTAssertTrue(ink.waitForExistence(timeout: 20))
++        XCTAssertEqual(ink.label, original)
+         ink.doubleTap()
+         XCTAssertTrue(app.buttons["note-priority"].waitForExistence(timeout: 12))
+         XCTAssertTrue(app.buttons["note-priority"].label.contains("已标为重点"))

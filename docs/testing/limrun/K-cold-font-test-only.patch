@@ -1,0 +1,85 @@
+--- a/DuoReaderUITests/ShelfAtlasTests.swift
++++ b/DuoReaderUITests/ShelfAtlasTests.swift
+@@ -13,6 +13,12 @@
+ final class ShelfAtlasTests: XCTestCase {
+     func testFixedPageRoundTrip() throws {
+         try exerciseShelf(recordTurnOnly: false)
++    }
++
++    // Ordinary portrait iPhone only, on a fresh disposable installation.
++    // No seeded root, hinge injection, or corrective page/font action on reopen.
++    func testPhonePage2Font22ColdReopen() throws {
++        try exerciseShelf(recordTurnOnly: false, phoneFontCold: true)
+     }
+ 
+     #if SHELF76
+@@ -254,7 +260,8 @@
+     #endif
+ 
+     private func exerciseShelf(recordTurnOnly: Bool, reopenOnly: Bool = false, unfold: Bool = false, foldBack: Bool = false, halfFold: Bool = false, coldStart: Bool = false, shelfRibbon: Bool = false, ribbonDiagnostic: Bool = false,
+-                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false) throws {
++                               innerAtlas: Bool = false, openingOnly: Bool = false, paperLandings: Bool = false, paperStack: Bool = false,
++                               phoneFontCold: Bool = false) throws {
+         // Runner sandbox only. No changes to the application under test.
+         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+             .appendingPathComponent("shelf76-" + UUID().uuidString, isDirectory: true)
+@@ -741,5 +748,59 @@
+         XCTAssertTrue(controls.waitForNonExistence(timeout: 30), "阅读页未退出")
+         try openBook()
+         verifyText("归架重开后")
++
++        if phoneFontCold {
++            let pageBefore = second.label
++            XCTAssertEqual(pageBefore, "2 / 12")
++            let textBefore = ink.label
++            XCTAssertEqual(textBefore, sentence)
++
++            // Verify the stored value without touching the font-change action.
++            func checkFont22(_ stage: String) {
++                tool("reading-appearance")
++                let value = app.buttons["desk-font"]
++                XCTAssertTrue(value.waitForExistence(timeout: 15), stage)
++                let persisted = XCTNSPredicateExpectation(
++                    predicate: NSPredicate(format: "value == %@", "22"), object: value)
++                XCTAssertEqual(XCTWaiter.wait(for: [persisted], timeout: 15), .completed, stage)
++                XCTAssertEqual(value.value as? String, "22", stage)
++                print("PHONE_FONT22_READBACK", stage, Date().timeIntervalSince1970)
++                tap("appearance-done")
++                XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 15), stage)
++                verifyText(stage)
++            }
++            checkFont22("warm-reopen")
++
++            tool("返回书架")
++            XCTAssertTrue(controls.waitForNonExistence(timeout: 30))
++            XCTAssertTrue(second.waitForNonExistence(timeout: 15))
++            XCTAssertTrue(ink.waitForNonExistence(timeout: 15))
++            let volume = app.buttons["volume-0"]
++            XCTAssertTrue(volume.waitForExistence(timeout: 60))
++            XCTAssertTrue(volume.wait(for: \.isHittable, toEqual: true, timeout: 30))
++            XCTAssertEqual(volume.label, "雾港来信")
++            XCTAssertEqual(app.buttons.matching(identifier: "volume-0").count, 1)
++            XCTAssertEqual(app.state, .runningForeground)
++            print("PHONE_FONT22_BEFORE_TERMINATE", Date().timeIntervalSince1970)
++            app.terminate()
++            XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
++            print("PHONE_FONT22_STOPPED", Date().timeIntervalSince1970)
++            // XCTest can establish the app lifecycle, not independently attest
++            // the OS PID or physical persistent data-root identity.
++            app.launch()
++            XCTAssertEqual(app.state, .runningForeground)
++            print("PHONE_FONT22_LAUNCHED", Date().timeIntervalSince1970)
++            XCTAssertTrue(cover.waitForExistence(timeout: 60))
++            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
++            XCTAssertTrue(cover.waitForNonExistence(timeout: 95))
++            try openBook()
++            verifyText("cold-reopen-before-settings")
++            XCTAssertEqual(second.label, pageBefore)
++            XCTAssertEqual(ink.label, textBefore)
++            checkFont22("cold-reopen-after-readback")
++            XCTAssertEqual(second.label, pageBefore)
++            XCTAssertEqual(ink.label, textBefore)
++            XCTAssertEqual(app.state, .runningForeground)
++        }
+     }
+ }

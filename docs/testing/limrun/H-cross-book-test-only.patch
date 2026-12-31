@@ -1,0 +1,84 @@
+--- a/DuoReaderUITests/AtlasTests.swift
++++ b/DuoReaderUITests/AtlasTests.swift
+@@ -37,9 +37,71 @@
+         // Visit both first pages without seeding any reading state.
+         try button("volume-2", in: app).tap()
+         try button("controls", in: app, timeout: 35).tap()
++        let nightOriginal = "灯塔背后的山坡挡住了镇上的灯。起初我只能看见三颗星，后来，微弱的星光一点点浮出来。"
++        let nightInk = app.staticTexts["ink-0-0"]
++        XCTAssertTrue(nightInk.waitForExistence(timeout: 20))
++        XCTAssertEqual(nightInk.label, nightOriginal)
+         try button("返回书架", in: app).tap()
+-        try button("volume-0", in: app, timeout: 25).tap()
++
++        // The returned shelf shows the recent astronomy book, not an active
++        // category selection. Switch to literature via its stable live touch target.
++        XCTAssertTrue(app.buttons["controls"].waitForNonExistence(timeout: 35))
++        let literatureQuery = app.buttons.matching(identifier: "zone-0")
++        let nightQuery = app.buttons.matching(identifier: "volume-2")
++        let deadline = Date().addingTimeInterval(45)
++        var stable = 0
++        var lastFrame = CGRect.zero
++        var lastWindow = CGRect.zero
++        while Date() < deadline && stable < 3 {
++            if app.state == .runningForeground, literatureQuery.count == 1,
++                nightQuery.count == 1 {
++                let target = literatureQuery.element(boundBy: 0)
++                let night = nightQuery.element(boundBy: 0)
++                let rect = target.frame
++                let window = app.frame
++                if target.isHittable && target.isEnabled && target.value as? String == "前往" &&
++                    night.isHittable &&
++                    night.label == "夜行手记" && !app.buttons["volume-0"].exists &&
++                    !rect.isEmpty && !rect.isInfinite && rect.midX.isFinite &&
++                    rect.midY.isFinite && window.contains(rect) {
++                    stable = rect == lastFrame && window == lastWindow ? stable + 1 : 1
++                    lastFrame = rect
++                    lastWindow = window
++                } else { stable = 0 }
++            } else { stable = 0 }
++            if stable < 3 { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
++        }
++        guard stable == 3, app.state == .runningForeground, app.frame == lastWindow,
++              literatureQuery.count == 1, nightQuery.count == 1 else {
++            XCTFail("Stable literature touch target on the returned recent-book shelf not reached")
++            return
++        }
++        let literature = literatureQuery.element(boundBy: 0)
++        guard literature.isHittable, literature.isEnabled, literature.frame == lastFrame,
++              literature.value as? String == "前往" else {
++            XCTFail("Literature touch target changed before measured tap")
++            return
++        }
++        print("CROSS BOOK LITERATURE TOUCH", lastFrame, lastWindow)
++        app.coordinate(withNormalizedOffset: .zero)
++            .withOffset(CGVector(dx: lastFrame.midX - lastWindow.minX,
++                                 dy: lastFrame.midY - lastWindow.minY)).tap()
++        let reachedLiterature = XCTNSPredicateExpectation(
++            predicate: NSPredicate(format: "value == '已到馆'"), object: literature)
++        guard XCTWaiter.wait(for: [reachedLiterature], timeout: 15) == .completed else {
++            XCTFail("Literature was not selected after the one measured touch")
++            return
++        }
++        let mist = try button("volume-0", in: app, timeout: 25)
++        XCTAssertEqual(app.buttons.matching(identifier: "volume-0").count, 1)
++        XCTAssertEqual(mist.label, "雾港来信")
++        XCTAssertFalse(app.buttons["volume-2"].exists)
++        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'volume-'")).count, 1)
++        mist.tap()
+         try button("controls", in: app, timeout: 35).tap()
++        let mistInk = app.staticTexts["ink-0-0"]
++        XCTAssertTrue(mistInk.waitForExistence(timeout: 20))
++        XCTAssertEqual(mistInk.label, "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。")
+         try button("page-note", in: app).tap()
+         let editor = app.textViews["note-text"]
+         XCTAssertTrue(editor.waitForExistence(timeout: 15))
+@@ -60,6 +122,8 @@
+         try button("source-1", in: app).tap()
+         _ = try button("controls", in: app, timeout: 35)
+         XCTAssertTrue(app.staticTexts["《夜行手记》·苏蔓青"].exists)
++        XCTAssertTrue(nightInk.waitForExistence(timeout: 20))
++        XCTAssertEqual(nightInk.label, nightOriginal)
+         capture("atlas-linked-book")
+     }
+ 
