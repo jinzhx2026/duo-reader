@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2027-01-01 06:05（UTC+8）· 第39轮验收与云机接续入口
+
+接续[37·真实ODT](https://github.com/jinzhx2026/duo-reader/blob/ff3c3276e1de7cc241ffa827b839f3f3374d68c8/docs/testing/limrun/20270101-round37.md)、[38·MacRunner候选及P0精确恢复](https://github.com/jinzhx2026/duo-reader/blob/d0aaaec5039b303d5bae7151d781b303119401d4/docs/testing/limrun/20270101-round38.md)、[39·长DOCX原件精确恢复](https://github.com/jinzhx2026/duo-reader/blob/bf801602811a887e9a3b8c4dcea18634c0b7a0f2/docs/testing/limrun/20270101-round39.md)。总账及31–36轮详见下方历史检查点。唯一产品验证分支 codex/shelf-atlas-273、正式五根固定1cede001，所有历史证据等级及正式原生HOLD不变。
+
+真实合成原件：ODT 12,718 B的9成员ZIP CRC、ODF1.4、2段及2×2表格实际通过独立结构核查，未跑严解析/Apple。P0公开recipe精确恢复与10+4正逆、测试及独立collector摘要匹配，既有HOST/validator/checks安全私有备份，但真实host issuer、同物理根及原生仍未实现。长DOCX重新精确生成834,603 B，SHA-256 f25eba022b3545150b0073cd4c1b92a0b8ec857fd103dbc584af3271de551898 与历史一致，独立13成员CRC、18锚点、#11检查，用户私有耐久保存；末段29、冷恢复、首次无补滑及实际Word原版仍HOLD。不可将这些复现或结构检查当原生闭环。正式Files仅TXT、EPUB、PDF、DOCX。
+
+MacRunner新的独立候选尚待用户范围授权，官方100一次性预付免费分钟、无卡，但运行中作业可能超余额抵扣未来充值，非硬停止；未安装、未分配、未付费，须确认真实额度、无卡、关闭充值、单一独立CI及明确限时、无产品checkout，再考虑metadata。Macswarm最后05:35确认余58免费分钟、官方询问无回复、无再次分配，仍待独立主机pin/CA或官方终端。标准公有Mac最近04:08实际分配同镜像但GROUP_WRITE_HOLD，06:10下一合规窗口截至本检查点尚待执行；Codemagic09:00实际查月额度。继续独立云线路与P0、格式、听书、纸页、星图、控件并行，按真实条件小批原生验收，保护不降格，无新增正式通过数。
+
 ## 2027-01-01 04:04（UTC+8）· 第36轮最新云机与验收接续
 
 先读[第30轮11项反馈及格式总账](https://github.com/jinzhx2026/duo-reader/blob/2156dae0106dd05337e2febe8110568e22b8dc4b/docs/testing/limrun/20261231-afternoon-round30.md)，再依真实后续更新：[31·标准云机与纸页架构](https://github.com/jinzhx2026/duo-reader/blob/24936d3fcca9aefc6d68689689513ace4604fc53/docs/testing/limrun/20270101-round31.md)、[32·模拟器产物备选](https://github.com/jinzhx2026/duo-reader/blob/e0c8d167d16269117dddf4c0e9fc48569b8710f9/docs/testing/limrun/20270101-round32.md)、[33·历史两机并行与保护根因](https://github.com/jinzhx2026/duo-reader/blob/51b1d8761af752f6553f2a48480255aac60ceb2d/docs/testing/limrun/20270101-round33.md)、[34·标准云机、听书与旧DOC](https://github.com/jinzhx2026/duo-reader/blob/1643bee63c102d62594fb758b7bb116ec851d42e/docs/testing/limrun/20270101-round34.md)、[35·真正旧DOC合成原件](https://github.com/jinzhx2026/duo-reader/blob/5524324f9a857898b8743e6a1d851c89cd2565c3/docs/testing/limrun/20270101-round35.md)、[36·Macswarm实际分配](https://github.com/jinzhx2026/duo-reader/blob/dfccd1bbf19ba6b6a118a58c128e81d64ee9bb56/docs/testing/limrun/20270101-round36.md)。唯一产品分支 codex/shelf-atlas-273，正式五根继续固定公开1cede001；下方历史内容保持不变。
