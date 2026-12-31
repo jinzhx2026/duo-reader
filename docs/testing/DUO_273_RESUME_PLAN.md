@@ -1,5 +1,14 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 11:31（UTC+8）· I2真实短DOCX闭环，J PDF/K普通机冷字号并行
+
+- I1取回原片2,060,964B，SHA256 729057a227ea17058d68ea5c8969669dfbb194c3b08def657776c5612b5d7556；108.893333s/765帧 strict PTS、maxgap0.297945s、完整AV解码rc0，AAC近静音；实视Harbor DOCX Save→saved，未导入（02-import.start后ACK push非零，未发假ACK）。
+- I2 fresh iPhone16 Pro/iOS27.2，实际1 PASS/185.086s/rc0，四个真实marker ACK 21.04/13.12/16.8/12.89s，单一未剪原片。52,003,110B，SHA256 39d11b9cc0be84067ae1eb2773386c8ebce499eabf66323c83031d619c8f6aae；H264 1206×2622、203.201667s/2733帧严格PTS/DTS、maxgap0.533322s、完整AV解码rc0、AAC近静音−91dB。实视On My iPhone唯一Harbor约34KB，一勾Open、馆藏0→1、全部11段含标题/表格/脚注、明确「原版暂不可用」「图形仅保留在原件中」、听读入口、同进程归架重开全部11段及脚注（允许滑动，不证明长文无补滑或Word原版）。独立实际App Collection/index.json 1 volume/0 removed，id 8a6e7e279d6d803a0f7868331c584555ce6e117acf2bb7e181f1dbaa28b4cde2，实际原始.docx 34,090B SHA等于冻结公开fixture。I2 iOS5m31s/Xcode11m23s已停止，I1 iOS4m28s已停，私有原片已交付；不证明正式生产owner/durability。
+- J PDF：stock121精确六处历史afterimage，仅加PDFRootTests source SHA130bb0d1…，公开合成HarborMixed.pdf 151,383B SHA256 a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5；实际donor+product编译rc0、精确app archive229281B SHA43fed697…、安全donor安装且不加Assets角色、实际27.2 booted，连续真实marker导入正在运行，无原生结论。
+- K 普通机P0冷字号候选仅ShelfAtlasTests SHA256 586d675706cc8f57a744315db566862d4303cfd446f560f0ade1518448682cf1（stock old39e5ac0…），121文件逆向精确；testPhonePage2Font22ColdReopen复用warm路径、20→22实读值、warm/cold及原第2页无更正/真实新launch，若实际宿主不支持独立PID/同数据根读取则不得正式宣称真冷持久化。K实际新Mac已分配编译中；EPUB8独立stock121+新增测试源候选可接续，仅源码准备、无App overlay/QA。
+
+全部普通机27.2公开实验，仍保留正式Duo27.3保护及11:43原标准路径；主交接截至008a899e，待下一批真实结果自然同步。J/K仍live，不声明最终费用；不公开私密路径/实例/原片/链接，五正式根不变。
+
 ## 更新 · 2026-12-31 11:21（UTC+8）· H跨书与G2真实TXT通过，短DOCX I实际运行中
 
 - H F2候选 SHA256 42443fa…实际1 PASS/108.721s/rc0。原片57,647,848B，SHA256 151ff324a5013361554188fab46d4fedd71ef3870fea3ecabe97d5718e327475；124.813333s/2533帧、strict PTS/DTS、maxgap0.733423s、原时间基完整AV解码rc0、AAC近静音。实视夜行第1页→真实最近书架→文学分类→雾港第1页两原段→真实输入 A beacon 合成note并标重点→全馆灯塔1/2「mist」正确note/原句→2/2「night」正确摘句且无A note卡→单向真实跳回夜行第1页同原文。不证明双向跳转/并排/A-B独立持久化或标准Duo。H实际停止Xcode5m14s/iOS4m08s。
