@@ -53,6 +53,38 @@ class EvidenceTests(unittest.TestCase):
         self.good[180:230, 20:60] = False
         self.assertFalse(verify.at_top(self.good, self.ref))
 
+    def test_localized_erasure_on_each_line(self):
+        for y, x in [(0, 920), (100, 500), (180, 350), (270, 885)]:
+            with self.subTest(y=y):
+                mask = self.good.copy()
+                mask[180+y:180+y+45, x:x+55] = False
+                self.assertGreater(verify.iou(mask, self.good), .98)
+                self.assertFalse(verify.at_top(mask, self.ref))
+
+    def test_extra_ink_and_small_codec_noise(self):
+        noisy = self.good.copy()
+        noisy[180:500:11, 0:1000:11] ^= True
+        self.assertTrue(verify.at_top(noisy, self.ref))
+        noisy[235:260, 23:42] = True
+        self.assertFalse(verify.at_top(noisy, self.ref))
+
+    def test_local_erasure_after_cold_reopen(self):
+        samples = [(i, i, page(n)) for i, n in enumerate([5, 6, 6, 6])]
+        samples[-1][2][230:275, 600:650] = False
+        self.assertGreater(verify.iou(samples[-1][2], samples[1][2]), .98)
+        with self.assertRaisesRegex(ValueError, 'local ink mismatch'):
+            verify.check_reflow(samples)
+
+    def test_in_window_drift_and_return(self):
+        def sequence(tops):
+            return [(0, i / 2, place(self.ref, y)) for i, y in enumerate(tops)]
+
+        for tops in [range(160, 221, 10), [180, 181, 182, 183, 182, 181, 180]]:
+            with self.assertRaisesRegex(ValueError, 'moved during hold'):
+                verify.check_hold(sequence(tops), self.ref)
+        stable = sequence([180, 181, 179, 180, 180, 180, 179])
+        self.assertEqual(verify.check_hold(stable, self.ref)['top_range_px'], [179, 181])
+
     def test_missing_last_line(self):
         self.good[449:] = False
         self.assertFalse(verify.at_top(self.good, self.ref))

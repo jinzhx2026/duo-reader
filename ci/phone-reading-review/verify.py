@@ -67,6 +67,21 @@ def iou(a, b):
     return float(np.count_nonzero(a & b)) / max(1, np.count_nonzero(a | b))
 
 
+def local_ink_matches(candidate, reference):
+    """Compare overlapping 24px squares so a missing glyph cannot hide in a page IoU."""
+    def windows(mask):
+        # Sum 12px blocks, then combine the four touching each grid intersection.
+        h, w = mask.shape
+        blocks = np.add.reduceat(mask, np.arange(0, h, 12), axis=0, dtype=np.int32)
+        blocks = np.add.reduceat(blocks, np.arange(0, w, 12), axis=1, dtype=np.int32)
+        blocks = blocks[:-1] + blocks[1:]
+        return blocks[:, :-1] + blocks[:, 1:]
+
+    union = windows(candidate | reference)
+    overlap = windows(candidate & reference)
+    return not np.any((union >= 32) & (5 * overlap < 4 * union))
+
+
 def check_reflow(samples):
     references = {}
     counts = [0] * 4
@@ -77,6 +92,7 @@ def check_reflow(samples):
         reference = references.setdefault(size, mask)
         scores[index] = min(scores[index], iou(reference, mask))
         require(scores[index] >= .95, f'page mismatch at {time}')
+        require(local_ink_matches(mask, reference), f'local ink mismatch at {time}')
         counts[index] += 1
     require(all(counts), 'missing K window')
     change = iou(references[20], references[22])
@@ -93,19 +109,26 @@ def match_paragraph(mask, reference, top):
     candidate = mask[top:top + height]
     return (iou(candidate[:53, :170], reference[:53, :170]) >= .96
             and iou(candidate[:53], reference[:53]) >= .90
-            and iou(candidate, reference) >= .86)
+            and iou(candidate, reference) >= .86
+            and local_ink_matches(candidate, reference))
 
 
-def at_top(mask, reference):
+def top_position(mask, reference):
     # Ignore status bar. Reject even a visible tail of the preceding line.
     rows = np.flatnonzero(mask[152:].sum(axis=1) >= 5)
     if not len(rows):
-        return False
+        return None
     top = int(rows[0]) + 152
     if not 160 <= top <= 240:
-        return False
-    return any(160 <= y <= 240 and match_paragraph(mask, reference, y)
-               for y in range(top - 1, top + 2))
+        return None
+    for y in (top, top - 1, top + 1):
+        if 160 <= y <= 240 and match_paragraph(mask, reference, y):
+            return y
+    return None
+
+
+def at_top(mask, reference):
+    return top_position(mask, reference) is not None
 
 
 def check_scroll(samples):
@@ -145,17 +168,21 @@ def check_scroll(samples):
 
 def check_hold(samples, reference):
     first = previous = None
+    low, high = 240, 160
     count = 0
     for _, time, mask in samples:
         if first is None:
             first = time
         else:
             require(0 < time - previous <= .5, f'unobserved interval before {time}')
-        require(at_top(mask, reference), f'row 8 not fully matched at {time}')
+        top = top_position(mask, reference)
+        require(top is not None, f'row 8 not fully matched at {time}')
+        low, high = min(low, top), max(high, top)
+        require(high - low <= 2, f'row 8 moved during hold at {time}')
         previous = time
         count += 1
     require(count and previous - first >= 3., 'need three observed seconds')
-    return {'frames': count, 'first': first, 'last': previous}
+    return {'frames': count, 'first': first, 'last': previous, 'top_range_px': [low, high]}
 
 
 def review_pair(before, after, reference):

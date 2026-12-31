@@ -127,6 +127,126 @@ class PanelTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'native Duo'):
             capture.validate(self.rec, 'one', self.test)
 
+    def test_ambiguous_destination(self):
+        for args in (['-destination', 'id=one', '-destination=id=two'],
+                     ['-destination', 'id=one,id =two'],
+                     ['-destination', 'platform=iOS,id=one'],
+                     ['-destination', 'id=one,name=Other'],
+                     ['-destination']):
+            self.test.args = ['xcodebuild', 'test-without-building', capture.SELECTOR, *args]
+            with self.assertRaises(RuntimeError):
+                capture.validate(self.rec, 'one', self.test)
+        self.rec.shell.assert_not_called()
+
+    def test_equivalent_numeric_panels(self):
+        self.rec.shell.return_value = MAPPING.replace('(2)', '(01)').replace('ID: 2', 'ID: 01')
+        with self.assertRaisesRegex(RuntimeError, 'duplicate display'):
+            self.run_take()
+        self.assertEqual(self.procs, [])
+
+    def test_outer_only_duplicate_id(self):
+        self.rec.shell.return_value = MAPPING.replace('(2)', '(1)').replace('ID: 2', 'ID: 1')
+        with self.assertRaisesRegex(RuntimeError, 'duplicate display'):
+            capture.mapping(self.rec, [], 'font')
+
+    def test_next_window_started_before_end_ack(self):
+        def overlap(path):
+            self.ack(path)
+            (self.root / 'fold.start').write_text(str(time.time()))
+
+        self.rec.ack = overlap
+        with self.assertRaisesRegex(RuntimeError, 'overlapping recording'):
+            self.run_take()
+        self.assertEqual(self.acks, ['unfold.start'])
+
+    def test_premature_ack(self):
+        self.start.with_suffix('.end.ack').touch()
+        with self.assertRaisesRegex(RuntimeError, 'premature end'):
+            self.run_take()
+        self.assertEqual((self.acks, self.procs), ([], []))
+
+    def test_negative_ready_message(self):
+        self.missing_ready = True
+        launch = self.launch
+
+        def misleading(*args, **kwargs):
+            kwargs['stdout'].write('Not Recording started\n')
+            return launch(*args, **kwargs)
+
+        self.launch = misleading
+        with patch.object(time, 'monotonic', side_effect=range(0, 500, 5)):
+            with self.assertRaisesRegex(RuntimeError, 'not all panels ready'):
+                self.run_take()
+        self.assertEqual(self.acks, [])
+        self.assertTrue(all(p.wait.called for p in self.procs))
+
+    def test_replaced_start_with_same_payload(self):
+        def swap(*args):
+            other = self.root / 'replacement'
+            other.write_bytes(self.start.read_bytes())
+            other.replace(self.start)
+            return MAPPING
+
+        self.rec.shell.side_effect = swap
+        with self.assertRaisesRegex(RuntimeError, 'start marker replaced'):
+            self.run_take()
+        self.assertEqual(self.acks, [])
+
+    def test_replaced_end_during_shutdown(self):
+        stop = capture.stop
+
+        def swap(processes):
+            end = self.start.with_suffix('.end')
+            other = self.root / 'replacement'
+            other.write_bytes(end.read_bytes())
+            other.replace(end)
+            return stop(processes)
+
+        with patch.object(capture, 'stop', side_effect=swap):
+            with self.assertRaisesRegex(RuntimeError, 'end marker replaced'):
+                self.run_take()
+        self.assertEqual(self.acks, ['unfold.start'])
+
+    def test_future_start(self):
+        self.start.write_text(str(time.time() + .9))
+        with self.assertRaisesRegex(RuntimeError, 'invalid marker time'):
+            self.run_take()
+        self.assertEqual((self.acks, self.procs), ([], []))
+
+    def test_end_replays_start_time(self):
+        def replay(path):
+            self.acks.append(path.name)
+            if path == self.start:
+                path.with_suffix('.end').write_bytes(path.read_bytes())
+
+        self.rec.ack = replay
+        with self.assertRaisesRegex(RuntimeError, 'invalid marker time'):
+            self.run_take()
+        self.assertEqual(self.acks, ['unfold.start'])
+
+    def test_next_window_predates_previous_ack(self):
+        self.run_take()
+        confirmed = self.rec.event.call_args
+        self.assertEqual(confirmed.args, ('unfold', 'confirmed'))
+        next_start = self.root / 'fold.start'
+        next_start.write_bytes(self.start.with_suffix('.end').read_bytes())
+        with self.assertRaisesRegex(RuntimeError, 'invalid marker time'):
+            capture.marker(next_start, confirmed.kwargs['issued'])
+
+    def test_reused_movie_inode(self):
+        stop = capture.stop
+
+        def alias(processes):
+            second = self.root / 'unfold-LCD-1.mp4'
+            second.unlink()
+            second.hardlink_to(self.root / 'unfold-LCD.mp4')
+            return stop(processes)
+
+        with patch.object(capture, 'stop', side_effect=alias):
+            with self.assertRaisesRegex(RuntimeError, 'missing or empty movie'):
+                self.run_take()
+        self.assertEqual(self.acks, ['unfold.start'])
+
 
 if __name__ == '__main__':
     unittest.main()

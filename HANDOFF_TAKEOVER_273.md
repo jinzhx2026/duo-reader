@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-31 16:56（UTC+8）· 起止微动与原片核对
+
+产品五根仍为 1cede001，验证分支 `codex/shelf-atlas-273`。[ff57decc](https://github.com/jinzhx2026/duo-reader/commit/ff57deccf07215619f68316ba8566d939e6a21ad) 缩小了翻页起步与落页的采样间隔。[独立 CI 611d8988 / 作业 52935013977](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52935013977/job/163886894393) 16:55:17 结束，Linux Swift 6.4.3 实测原产品拖动 2.8 pt 时误差 2.63290 pt。修正副本通过原 testCurl、480 姿态及 2160 个起止和跨轴样本，触点误差要求 <0.25 pt。23076 个双精度模型样本最大 0.00422 pt，仅为模型结果。未改产品或实视纸张动画。
+
+- [折展取证](ci/duo-fold-review/README.md) 核对同设备和测试 UUID、20 个标记、两屏就绪、五个窗口的回执与七个原片摘要。新增标记重放、错误就绪、串批、覆盖等拒绝检查。尚待真实设备时钟、simctl 就绪文本、同时录两屏、解码和片间同步验证。
+- [普通机原片](ci/phone-reading-review/README.md) 增加局部缺字和 3 秒内漂移检查。K 原片 154 帧重排 4→5→5→5 行，L 的 141 帧仍仅 79.588389s 一帧符合目标，未到归架，尚无新 L2 真片。本地 60 项检查通过（折展 35、原片 12、EPUB 13）。
+- [上次云 Mac](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52922391707/job/163845378499) 仍为 /Applications GROUP_WRITE_HOLD。独立标准免费云 Mac 申请继续，先核对同类作业，Linux 结果不重置 Mac 获机间隔。合格宿主先验 20→22 同句、真折展及归架冷重开，动画依现有要求用未剪原片判断。
+
 ## 2026-12-31 16:49（UTC+8）· 三模块并行验证，原生 Duo 仍待验
 
 唯一产品验证分支 `codex/shelf-atlas-273`，五根仍为 1cede001。独立测试候选 [7f5426f3](https://github.com/jinzhx2026/duo-reader/commit/7f5426f349f5f5bbb0e1d28dc44f979191b33129)。[公有标准 Mac 52922391707](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52922391707/job/163845378499) 实际获机 runner 1000001992，macOS 27.0.1 / 26A434、xcode-27-arm64 20261216.0451.1，15:18:48 预检结束，/Applications GROUP_WRITE_HOLD。未进入 Xcode、App 或模拟器。独立免费 Mac 申请与只读简报分开，核实最近同类实际申请时间和队列后再申请，避免重复占机。
@@ -2537,3 +2545,5 @@ EPUB 第 8 段已从未改动的合成原件确认：跨章节后还有 8 段真
 **2026-12-31 15:15（UTC+8）接手指引**　新增定位候选 5af15f11… 仅离线核验，勿与此前 L2 混记或重复调度。
 
 **2026-12-31 16:49（UTC+8）接手指引**　页首区分云 Mac 准入受阻、隔离 Swift 几何通过、原生联测待验。合格机优先验证双屏录制与同句闭环。
+
+**2026-12-31 16:56（UTC+8）接手指引**　优先读页首。翻页微动为隔离 Swift 通过，七份原片核对为工具验证，仍待原生机实测。
