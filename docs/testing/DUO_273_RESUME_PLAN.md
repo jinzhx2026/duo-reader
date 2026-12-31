@@ -1,5 +1,13 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 11:21（UTC+8）· H跨书与G2真实TXT通过，短DOCX I实际运行中
+
+- H F2候选 SHA256 42443fa…实际1 PASS/108.721s/rc0。原片57,647,848B，SHA256 151ff324a5013361554188fab46d4fedd71ef3870fea3ecabe97d5718e327475；124.813333s/2533帧、strict PTS/DTS、maxgap0.733423s、原时间基完整AV解码rc0、AAC近静音。实视夜行第1页→真实最近书架→文学分类→雾港第1页两原段→真实输入 A beacon 合成note并标重点→全馆灯塔1/2「mist」正确note/原句→2/2「night」正确摘句且无A note卡→单向真实跳回夜行第1页同原文。不证明双向跳转/并排/A-B独立持久化或标准Duo。H实际停止Xcode5m14s/iOS4m08s。
+- G2真实TXT native test 1 PASS/148.184s/rc0，四个实际新marker ACK 24.98/14.48/15.59/11.85s，单一连续原片（不是旧双片sealed）。32,472,879B，SHA256 6105f373d9016c52913f317477f45decf365f7b498493bb2603edd1ff4f9d2f4；163.146667s/2322帧、strict PTS+DTS、maxgap0.295655s、完整AV解码rc0、AAC近静音−91dB。实视真Save→saved→馆藏0册→系统Files唯一OrbitHarbor 80B→蓝勾1 item Open→馆藏1册→两句完整原文及听读入口（未播放）。独立 actual App 同容器取证 Collection/index.json：1 volume、0 removed、id6d97c23a…精确，档名精确 d09 digest.txt；实际原件80B SHA256 6d97c23a7da31503ece1749e3d25700cfb6f2b945820502de4eda78330412e17。tmp lifecycle markers pull rc1不可取，不虚报。G2 iOS5m32s/Xcode12m10s已全部终止，A–H均终止。11:17实际余额1860、overage OFF、$0、无账单；I已申请另计，非最终批次费用。
+- I短DOCX仅公开/test-only添加DOCXRootTests SHA256 06a19dfa…，正式121文件不变；donor Harbor.docx 34,090B SHA256 8a6e7…，实际Xcode27.2 donor和product build rc0；安全donor zip131494B SHA256 f2400235f50cfc724d02407d8055eee037d7b7e2a7cb39225cc614a1bc901115 内原始夹具有效，actual ios sync安装、iPhone16Pro27.2 booted，真实record/marker运行中，尚无原生结果；不能称Word原版支持或短文暖重开非零位置恢复。
+
+以上均非标准Duo27.3，11:20已私有交付用户H/G2两原片及余额信息；无原片、私密路径、实例或秘密公开，五正式根及门槛不变。
+
 ## 更新 · 2026-12-31 11:15（UTC+8）· E/F/G1 真实回归结果，G2/H 续跑
  
 - E：C修订 testLeather SHA256 db50f8fc…实际 Apple test package build rc0，普通 iPhone16 Pro/iOS27.2 1 PASS、87.767s、rc0。原片51,063,238B，SHA256 ec6cdcc2751a4d59568ab11725d03eacc58da1040bc8a34502052d778455f212；H264 1206×2622、108.086667s/1876帧、严格PTS/DTS、maxgap0.566667s、透传完整AV解码rc0。AAC −40.2/−8.4dB、约1.1s非静音，内容/可闻首声未证。实视78–82s知识星图 scope『我的藏书·已翻阅2页』，主题索引北极星/星轨/星光/灯塔，选北极星；87s系统Home→重启→同夜行第7页原段黄底下划线/已标为重点。新进程操作可见，但无独立PID/同物理数据根严格取证，不能正式确认冷持久化。E已停止 Xcode4m59s/iOS4m38s。
