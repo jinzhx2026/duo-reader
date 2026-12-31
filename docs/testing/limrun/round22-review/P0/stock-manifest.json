@@ -1,0 +1,740 @@
+{
+  "baseCommit": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "fileCount": 121,
+  "totalBytes": 39358216,
+  "priorVerifiedCanonicalSHA256": "9ac8ee279db1822b6c801a80cfa770e18ac44ebbbb77963848a8470732d28cd2",
+  "exclude": "DuoReader/library.jpg",
+  "files": [
+    {
+      "path": "Config/Groups.entitlements",
+      "size": 300,
+      "gitBlob": "731826d359d3308502e9ecee538db4575742127d",
+      "mode": "100644"
+    },
+    {
+      "path": "Config/Inbox.swift",
+      "size": 2184,
+      "gitBlob": "0e6f368320920423655ba791a42f6beeea5a2253",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ArchiveBinding.swift",
+      "size": 15239,
+      "gitBlob": "243e767ae8913e4a74baa3a441a7e82b248a353e",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ArchiveCourse.swift",
+      "size": 4593,
+      "gitBlob": "b910386d8129f2b84de78619aefc75c31a8df926",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ArchiveLattice.swift",
+      "size": 12818,
+      "gitBlob": "f1ab22947f14b58fa01747c509abc8dc8cb72484",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "size": 167,
+      "gitBlob": "8833eb5462b87000d3b2db46130becd26440b7f4",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "size": 821749,
+      "gitBlob": "3d6e3154c4c7bcfe646f68079a0c2155f479377d",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/BookCanopy.imageset/BookCanopy.png",
+      "size": 441440,
+      "gitBlob": "487c364cfd5ee7c412b8ccd1f2939d244491beeb",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/BookCanopy.imageset/Contents.json",
+      "size": 184,
+      "gitBlob": "5ae1bbf618888b6abec1f96c720d1032ebf37536",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/CanopyRest.imageset/CanopyRest.png",
+      "size": 1190559,
+      "gitBlob": "0d154db2b04d6fcfc8603ebc5989f2ed82cd8a1a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/CanopyRest.imageset/Contents.json",
+      "size": 184,
+      "gitBlob": "e9ccec57d7da1b1ee6e3a168a53ebe467598ae07",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/Contents.json",
+      "size": 43,
+      "gitBlob": "fe97fb1fb646f117876be9c7a4e03c698290eb4a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/GalaxyDust.imageset/Contents.json",
+      "size": 137,
+      "gitBlob": "267eca8a63cf22a22f44dba8ed5a3c365bb39c9c",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/GalaxyDust.imageset/dust.png",
+      "size": 2040686,
+      "gitBlob": "de13cd41f580da187da061de381f81f6a899295d",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/LaunchNight.colorset/Contents.json",
+      "size": 317,
+      "gitBlob": "b34e740f015a4eafd2efa6b7a0d614d2a814f4db",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/OrbitalBook.imageset/Contents.json",
+      "size": 145,
+      "gitBlob": "3f193908c2bd31ee4e0facfadc667ac9c6dd1cc0",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Assets.xcassets/OrbitalBook.imageset/orbital-book.png",
+      "size": 1937761,
+      "gitBlob": "f2594939e76ff43e7e72fd1c3e38f9015a5eb18a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/AtlasBookDirectory.swift",
+      "size": 7687,
+      "gitBlob": "4906e8bfb752bb0f1ce353acd1e4f55650ccf701",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/AtlasCard.swift",
+      "size": 6064,
+      "gitBlob": "d233aa56c661ebe9c81fe0f960fc87a4f18713b8",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/AtlasPresentation.swift",
+      "size": 5087,
+      "gitBlob": "68f49d5185bc205558c758e2d5f1a319be51cd34",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/AtlasTopicCheck.swift",
+      "size": 3394,
+      "gitBlob": "d28fd3736b80ea085a87109429fa5ec79fbcc217",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/BookPaper.swift",
+      "size": 8915,
+      "gitBlob": "205cb6bf9391b0e8e454cde30488b9af5d934cfa",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/BookTransit.swift",
+      "size": 2259,
+      "gitBlob": "c2057213ff41394b2e099dfb796c1f7ba251f78f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/BoundEdition.swift",
+      "size": 13912,
+      "gitBlob": "08193e90a6e7d5ad80ec3f394b1e0b8a971ae804",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ChapterEvidence.swift",
+      "size": 2832,
+      "gitBlob": "2cc1b1412f4590a306fac6f5f5d7aaf5b5dd6201",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ChapterLab.swift",
+      "size": 13393,
+      "gitBlob": "dbba169464bf2fa28f298e3d710108585f49ed00",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ChapterPagination.swift",
+      "size": 1561,
+      "gitBlob": "0eaffcebc00d922a16421ca8a59fd44b4e3ea797",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CitationBrowser.swift",
+      "size": 13281,
+      "gitBlob": "be7e790c8c60e2191d2cd293270f0da935570bec",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CitationDecision.swift",
+      "size": 3479,
+      "gitBlob": "7c6a635c9510b3923a0820953790599485fa18ee",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CitationReview.swift",
+      "size": 6072,
+      "gitBlob": "0ef0b53816dbef37132516bf0026410427b60ac6",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ClosingJacket.swift",
+      "size": 2675,
+      "gitBlob": "16f4326c0f0fff7e889f80a4ad7d665f40d2a00a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CollectionPassages.swift",
+      "size": 5978,
+      "gitBlob": "18d0699a9d19f9b68dda86db44da8f3f61a3d088",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CollectionReceipt.swift",
+      "size": 3122,
+      "gitBlob": "2d00ea123bb34be50f669676bda3d809b19d2b69",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CollectionStore.swift",
+      "size": 51617,
+      "gitBlob": "523db497f38d35e92b6376ee8553f51204928efb",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Constellation.swift",
+      "size": 13549,
+      "gitBlob": "0153c8790194f16e177754ee7bb62e3da95cd9c6",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ContinuousReader.swift",
+      "size": 19896,
+      "gitBlob": "aa16a281c5832595776c5cbf9b1568ab05bed790",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/CurlMesh.swift",
+      "size": 7597,
+      "gitBlob": "7b34341956f5d59ba070547f56433708cafcb71c",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/DemoTimeline.swift",
+      "size": 2972,
+      "gitBlob": "e31f8f559c1fd797476e52058bb9a3379103a952",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/DuoReaderApp.swift",
+      "size": 3682,
+      "gitBlob": "016e75ab3f5888f3d121016eb8859f39d3468cd2",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/FoldingLeaves.swift",
+      "size": 7924,
+      "gitBlob": "83288eaddd9a0d4db0c5a44d70438e73e4d1f7a2",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/GalleryLandmark.swift",
+      "size": 7702,
+      "gitBlob": "a69a933449b5c2c360d92eead850f3e656d3303b",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/GalleryPacking.swift",
+      "size": 5522,
+      "gitBlob": "b9c35ae21bcb76e4cca8ef4dd654de139dcdddc0",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Genesis.mp4",
+      "size": 4002741,
+      "gitBlob": "e4c37c5b8178e7926f363d5a91ab78ce897e85bc",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/GroupEditor.swift",
+      "size": 10329,
+      "gitBlob": "8309ee2bb5c605ccfe71a1b6f56d5e8b90a0fa3f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/HallTransition.swift",
+      "size": 9521,
+      "gitBlob": "44060acb4d6af5eec2ad158affe52bcce37220a7",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/HingeBookWindow.swift",
+      "size": 8911,
+      "gitBlob": "45605446b3dd06aa2ad15d16b6ed0c57e4afc253",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ImportedBook.swift",
+      "size": 24183,
+      "gitBlob": "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ImportListening.swift",
+      "size": 6734,
+      "gitBlob": "c261b4a622199dcef41bfa887ba884891f511936",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/KnowledgeMap.swift",
+      "size": 10794,
+      "gitBlob": "5b6ac368dc28c10bb3920a035b4a8bccd64c520d",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LampAisle.swift",
+      "size": 13422,
+      "gitBlob": "3f527c1eca1bc2bf799a1f3082ef01ebe5930e86",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LampSettings.swift",
+      "size": 25698,
+      "gitBlob": "07c6a8a544dc6f88f1c625424c53848a4f078c66",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LampText.swift",
+      "size": 2315,
+      "gitBlob": "d21dc5115718a258a48e4c1dd0042a0b2a1669ea",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LeafReveal.swift",
+      "size": 9624,
+      "gitBlob": "a109118000a3eeb6f1e4ea3634d9df114e319f8c",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LibraryCatalog.swift",
+      "size": 5618,
+      "gitBlob": "3b810af6b28a4721ce1141bb4d038b622b616139",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LibraryHall.swift",
+      "size": 22769,
+      "gitBlob": "ecfbf76dd441dbccd56d7a4b86e2ab6dbed4ba28",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LibraryTexts.swift",
+      "size": 11426,
+      "gitBlob": "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LibraryThreshold.swift",
+      "size": 7374,
+      "gitBlob": "00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LibraryView.swift",
+      "size": 59325,
+      "gitBlob": "73ee907b5a7f391022f3b0da3a3c312057e6f882",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/LocalNarrator.swift",
+      "size": 9755,
+      "gitBlob": "402c49630461b7a650927de68e4b244cfb28f646",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/MandarinReading.swift",
+      "size": 1305,
+      "gitBlob": "e88a76d712ffd498b36c6096f235983568c3cd04",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/book_pattern_col1.jpg",
+      "size": 357132,
+      "gitBlob": "214e5e3a0eb1c05f63960398bf29446b9c8ec4a2",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/book_pattern_nor_gl.jpg",
+      "size": 178809,
+      "gitBlob": "b4be6c6d327f6cc96b4877ad6d98e3f19c9b2919",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/book_pattern_page.jpg",
+      "size": 130916,
+      "gitBlob": "4903fa8db913ee410ed1bacb3963d60c6dcffad6",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/book_pattern_Rough.jpg",
+      "size": 554891,
+      "gitBlob": "fd5b1dcf1fdc5fee846a87ccebf65b19f4fc8f97",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/EditionPlates.png",
+      "size": 2418075,
+      "gitBlob": "a4ad4462ff7956ef00a4060828133ea6457437cc",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Materials/Studio.exr",
+      "size": 1352580,
+      "gitBlob": "a6016e345cd31c348dc7ae7e2550b8053f77393f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/OpeningFrameClock.swift",
+      "size": 1001,
+      "gitBlob": "ee022549cc47914c8fb779fef0c9f61bc19638ab",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PageCurlView.swift",
+      "size": 3124,
+      "gitBlob": "2572511ee95162362a3adaf06679094ef2232edc",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Paper.metal",
+      "size": 2281,
+      "gitBlob": "4e5505068d938de8cafd2284557c65485a3bf859",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PaperSurface.swift",
+      "size": 6170,
+      "gitBlob": "039052f70a5f6edcdd826c1c55f49a8c99cc3a07",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PaperTools.swift",
+      "size": 4353,
+      "gitBlob": "8d920d00e8ccca1df23e57a51331de2dfbea9375",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ParallelReading.swift",
+      "size": 10306,
+      "gitBlob": "665e983961f3af3b98982fe3c9e5dc64d075eefd",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ParallelReadings.plist",
+      "size": 1238542,
+      "gitBlob": "e7ede8e599b3cb9925ea6bea6b9036fc92d49ea1",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PassageIndex.swift",
+      "size": 8056,
+      "gitBlob": "72e472042c6e72a7266eca34df66e2693b980120",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PassageSearchView.swift",
+      "size": 8021,
+      "gitBlob": "2e9f80a5354621488313e0a4a752d48925250f76",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PDFVolume.swift",
+      "size": 11404,
+      "gitBlob": "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "size": 47854,
+      "gitBlob": "ad378abbd5e015fba5a144a9e52a29a7a9bcb516",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReaderLayout.swift",
+      "size": 7874,
+      "gitBlob": "4672ad29ff316274d0978520928bb2db875239a4",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReaderScreen.swift",
+      "size": 33236,
+      "gitBlob": "407216f2160bffe7c68f966f095d2d1c977b1992",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReaderView.swift",
+      "size": 6129,
+      "gitBlob": "95a620cf66c21744cdf2d3eab8bc02796c5a91a7",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReadingLamp.swift",
+      "size": 43656,
+      "gitBlob": "015de513341eae3f961145cc8839bcb8fd7eee27",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReadingNote.swift",
+      "size": 8407,
+      "gitBlob": "fda1448452e203b3c16af12a23a6a03a5f157586",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReadingRecord.swift",
+      "size": 12067,
+      "gitBlob": "fd912b6e91bb853492c786a1d42407eb2593cd69",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReadingRibbon.swift",
+      "size": 5119,
+      "gitBlob": "26891757661896d56d13edc08e9c0efcb4e7cd96",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReadingWindow.swift",
+      "size": 5732,
+      "gitBlob": "df8464470469fd4fa812c326450d657ce5c6f25c",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ReflowLab.swift",
+      "size": 5716,
+      "gitBlob": "ab4c312eace193ca9891578e75ba468489f8a76f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Shelf3DView.swift",
+      "size": 18243,
+      "gitBlob": "178288b6be49855a201ef850d9a13a14a69c6cf2",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ShelfView.swift",
+      "size": 50766,
+      "gitBlob": "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/ShelfVolume.swift",
+      "size": 14306,
+      "gitBlob": "e5e6449810859875285b712add4730acbd469e2e",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/SourcePolicy.swift",
+      "size": 22960,
+      "gitBlob": "749521d1bdc92b75bc4f92f83948c7c22fa5a742",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/spine0.png",
+      "size": 18955,
+      "gitBlob": "68a89a5046c2fd4c5354d8d47e4c6a19bc9e3a83",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/spine1.png",
+      "size": 15261,
+      "gitBlob": "7b73b341e7abbc228ed973465a3cfc4f689224ce",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/spine2.png",
+      "size": 14957,
+      "gitBlob": "bad857376361964bad9ea52e1bc165242ff806af",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/spine3.png",
+      "size": 13153,
+      "gitBlob": "d07c073096b1cfb4a222ed351db3946f8145019b",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/SpineProfile.swift",
+      "size": 2415,
+      "gitBlob": "19955860aeaff502bb84e78258db60a09c3804bd",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/SpreadReader.swift",
+      "size": 28047,
+      "gitBlob": "744cebd38fe9bdef75637e9a1d498727c0052a25",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/StarAtlas.swift",
+      "size": 32706,
+      "gitBlob": "80bc6bc0434229547419dde5eba4ec48cd277a3d",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/StarJacket.swift",
+      "size": 5436,
+      "gitBlob": "f5b2934de8740650d353e7bdd5eeead16f9ee362",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Studio-zf_001.plist",
+      "size": 5255855,
+      "gitBlob": "545772dd354fd1b0cfd9f1ce8f8a43412eef1c7e",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Studio-zf_021.plist",
+      "size": 5093615,
+      "gitBlob": "bfccd966cc9b37e553938ba484de72bf6a3bf346",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Studio-zm_009.plist",
+      "size": 5194614,
+      "gitBlob": "cbcc3576e251df398bd337d9f74b4d70d822097a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/Studio-zm_029.plist",
+      "size": 5891638,
+      "gitBlob": "c57a8162fc45bb1b91a284ea172847fc9544a1f5",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReader/StudioPlayer.swift",
+      "size": 6699,
+      "gitBlob": "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/AisleTests.swift",
+      "size": 32183,
+      "gitBlob": "729b4d9a0179687863f1828dd4f320e9c6d20128",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/AtlasTests.swift",
+      "size": 5716,
+      "gitBlob": "0cefb297e67c9137b779c06cbf777bf953cea415",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/DraftTests.swift",
+      "size": 7923,
+      "gitBlob": "af8d1e0679ca5603712dcc169450d2dbbc36b21f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/DrawerTests.swift",
+      "size": 58578,
+      "gitBlob": "739066e8a3a7b407e0413a6109191bc7447b6737",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/DuoPoseTests.swift",
+      "size": 4745,
+      "gitBlob": "9c3760974f517565e0ad9d2186bcd10c1d27787a",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/EntranceTests.swift",
+      "size": 2517,
+      "gitBlob": "e9ed3849acfb90df0e8d2993f842986c0ee6227f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/FolioTests.swift",
+      "size": 5629,
+      "gitBlob": "9e340e24c69ea6edcc600bcb35867c6910e5b45b",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/ImportTests.swift",
+      "size": 5233,
+      "gitBlob": "25fc2330cda85e3f63e7af2282839c84e0714290",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/LookupTests.swift",
+      "size": 5898,
+      "gitBlob": "2989332c67447630f4182bc7d655be4c1029e3dc",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/PageTurnTests.swift",
+      "size": 2595,
+      "gitBlob": "56dfa2b24e26352f41b8bfeb668261b5d7d01c76",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/PhoneLayoutTests.swift",
+      "size": 7832,
+      "gitBlob": "9bffa4fde84c7cfa523999d053ce812a0706953b",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/ProgressVideoTests.swift",
+      "size": 2282,
+      "gitBlob": "98cdca97cbd4d1db32df026effebcde1f5c10b6c",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/ReaderControlsTests.swift",
+      "size": 3457,
+      "gitBlob": "99e7e87219e9d2f765fc977fff32902a6569a46e",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/ReadingModeVideoTests.swift",
+      "size": 80157,
+      "gitBlob": "f23818c4acb024d307d14ba95d5efd6d4e7ba875",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/ShelfAtlasTests.swift",
+      "size": 41075,
+      "gitBlob": "8d2dc2af7d5558e26c42a3a796fb098924d8681f",
+      "mode": "100644"
+    },
+    {
+      "path": "DuoReaderUITests/TurnVideoTests.swift",
+      "size": 14594,
+      "gitBlob": "ef32916f0cad1f0a80e6362b14d66aaac46b6bd8",
+      "mode": "100644"
+    },
+    {
+      "path": "project.yml",
+      "size": 3909,
+      "gitBlob": "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94",
+      "mode": "100644"
+    },
+    {
+      "path": "Share/ShareViewController.swift",
+      "size": 2294,
+      "gitBlob": "15759043390d5dd6b4253dbe6cbc620e6a0b041f",
+      "mode": "100644"
+    }
+  ],
+  "overlay": {
+    "path": "DuoReaderUITests/P0ProviderOuterFontColdTests.swift",
+    "sha256": "168f499a69b3f5c750bba57f1966fcedef728bc62c1ebe59fa8949e5579bab8b",
+    "selector": "DuoReaderUITests/P0ProviderOuterFontColdTests/testClosedPage2FixedFontColdReopen"
+  }
+}

@@ -1,0 +1,129 @@
+--- a/DuoReaderUITests/DOCXRootTests.swift
++++ b/DuoReaderUITests/DOCXRootTests.swift
+@@ -48,7 +48,7 @@
+                 if tab.exists && tab.isHittable { tap(tab, stage + "-browse-tab") }
+                 else if browse.exists && browse.isHittable { tap(browse, stage + "-browse") }
+                 else {
+-                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++                    print("D09 picker hierarchy withheld", stage)
+                     XCTFail(stage + "-system-picker controls inaccessible")
+                     return
+                 }
+@@ -172,7 +172,7 @@
+                 RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+             }
+         }
+-        print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++        print("D09 picker hierarchy withheld", stage)
+         print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began,
+               last, "browsed", browsed, "entered-location", enteredLocation)
+         XCTFail(stage + "-system-picker exact local document not ready: " + phase)
+@@ -200,12 +200,20 @@
+         mark(stage + "-select")
+         item.tap()
+         let confirmDeadline = ProcessInfo.processInfo.systemUptime + 35
+-        let confirm = named(host.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
++        let confirms = host.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "打开"] as NSArray))
+         repeat {
+             if returned.exists { break }
+-            if item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled
+-                && confirm.identifier != "personal-close" {
+-                mark(stage + "-confirm")
++            if item.exists && confirms.count == 1 {
++                let confirm = confirms.firstMatch
++                let frame = confirm.frame
++                guard confirm.exists, confirm.isHittable, confirm.isEnabled,
++                      confirm.identifier != "personal-close", !frame.isEmpty, !frame.isNull,
++                      [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy({ $0.isFinite }) else {
++                    RunLoop.current.run(until: Date().addingTimeInterval(0.25))
++                    continue
++                }
++                XCTAssertEqual(items.count, 1, "Selected exact source remains unique")
++                mark(stage + "-confirm-unique-open")
+                 confirm.tap()
+                 break
+             }
+@@ -223,7 +231,7 @@
+         func signal(_ clip: String, _ phase: String) throws {
+             mark("record-" + clip + "-" + phase)
+         }
+-        XCUIDevice.shared.orientation = .portrait
++        mark("orientation-observed-\(XCUIDevice.shared.orientation.rawValue)")
+         let donor = XCUIApplication(bundleIdentifier: "com.jin.orbitcourier")
+         donor.launch()
+         ready(donor.buttons["courier-export"], "donor")
+@@ -238,13 +246,14 @@
+         try signal("01-export", "end")
+ 
+         let reader = XCUIApplication()
+-        XCUIDevice.shared.orientation = .portrait
++        mark("orientation-observed-\(XCUIDevice.shared.orientation.rawValue)")
+         try signal("02-import", "start")
+         reader.launch()
+         let gate = reader.buttons["enter-library"]
+         XCTAssertTrue(gate.waitForExistence(timeout: 60))
+         mark("enter")
+-        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
++        XCTAssertEqual(reader.buttons.matching(identifier: "enter-library").count, 1, "Unique real entry gate")
++        tap(gate, "actual-entry-gate")
+         XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
+         XCTAssertEqual(reader.state, .runningForeground)
+         ready(reader.buttons["volume-0"], "first-book", timeout: 60)
+@@ -352,25 +361,45 @@
+             SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+         }
+         func measuredViewport() -> (base: CGRect, safe: CGRect)? {
+-            viewportTrace = "VIEWPORT_ADMISSION_FAILED"
+-            guard reader.state == .runningForeground, scroll.exists,
+-                  reader.staticTexts.matching(identifier: "docx-reflow-only").count == 1,
+-                  notice.exists, finiteRect(notice.frame),
+-                  finiteRect(scroll.frame), finiteRect(reader.frame) else { return nil }
+-            let base = scroll.frame.intersection(reader.frame)
++            viewportTrace = "VIEWPORT_FOREGROUND"
++            guard reader.state == .runningForeground else { return nil }
++            viewportTrace = "VIEWPORT_SCROLL_MISSING"
++            guard scroll.exists else { return nil }
++            viewportTrace = "VIEWPORT_NOTICE_NOT_UNIQUE"
++            guard reader.staticTexts.matching(identifier: "docx-reflow-only").count == 1 else { return nil }
++            viewportTrace = "VIEWPORT_NOTICE_MISSING"
++            guard notice.exists else { return nil }
+             let banner = notice.frame
+-            viewportTrace = "base=\(rectReceipt(base)) notice=\(rectReceipt(banner)) safe=unmeasured"
+-            guard finiteRect(base), banner.maxX > base.minX, banner.minX < base.maxX,
+-                  banner.maxY < base.maxY else { return nil }
++            let scrollFrame = scroll.frame
++            let appFrame = reader.frame
++            viewportTrace = "VIEWPORT_NOTICE_NONFINITE notice=\(rectReceipt(banner))"
++            guard finiteRect(banner) else { return nil }
++            viewportTrace = "VIEWPORT_SCROLL_NONFINITE scroll=\(rectReceipt(scrollFrame))"
++            guard finiteRect(scrollFrame) else { return nil }
++            viewportTrace = "VIEWPORT_APP_NONFINITE app=\(rectReceipt(appFrame))"
++            guard finiteRect(appFrame) else { return nil }
++            let base = scrollFrame.intersection(appFrame)
++            let context = "base=\(rectReceipt(base)) notice=\(rectReceipt(banner)) scroll=\(rectReceipt(scrollFrame)) app=\(rectReceipt(appFrame)) orientation=\(XCUIDevice.shared.orientation.rawValue)"
++            viewportTrace = "VIEWPORT_BASE_NONFINITE " + context
++            guard finiteRect(base) else { return nil }
++            viewportTrace = "VIEWPORT_NOTICE_RIGHT " + context
++            guard banner.maxX > base.minX else { return nil }
++            viewportTrace = "VIEWPORT_NOTICE_LEFT " + context
++            guard banner.minX < base.maxX else { return nil }
++            viewportTrace = "VIEWPORT_NOTICE_BOTTOM " + context
++            guard banner.maxY < base.maxY else { return nil }
+             let top = max(base.minY, banner.maxY)
+             let safe = CGRect(x: base.minX, y: top, width: base.width, height: base.maxY - top)
+-            viewportTrace = "base=\(rectReceipt(base)) notice=\(rectReceipt(banner)) safe=\(rectReceipt(safe))"
++            viewportTrace = "VIEWPORT_SAFE_NONFINITE " + context + " safe=\(rectReceipt(safe))"
+             guard finiteRect(safe) else { return nil }
++            viewportTrace = "VIEWPORT_OK " + context + " safe=\(rectReceipt(safe))"
+             return (base, safe)
+         }
+         func firstWholeRow(_ index: Int) -> Bool {
+-            wholeTrace = "WHOLE_VIEWPORT_OR_INDEX"
+-            guard expected.indices.contains(index), let viewport = measuredViewport() else { return false }
++            wholeTrace = "WHOLE_INDEX"
++            guard expected.indices.contains(index) else { return false }
++            wholeTrace = "WHOLE_VIEWPORT"
++            guard let viewport = measuredViewport() else { return false }
+             let base = viewport.base
+             let safe = viewport.safe
+             let items = reader.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "owned-ink-")).allElementsBoundByIndex

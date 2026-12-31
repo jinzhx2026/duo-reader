@@ -1,0 +1,145 @@
+diff --git a/DuoReaderUITests/P0ProviderOuterFontColdTests.swift b/DuoReaderUITests/P0ProviderOuterFontColdTests.swift
+new file mode 100644
+--- /dev/null
++++ b/DuoReaderUITests/P0ProviderOuterFontColdTests.swift
+@@ -0,0 +1,140 @@
++import XCTest
++
++@MainActor
++final class P0ProviderOuterFontColdTests: XCTestCase {
++    func testClosedPage2FixedFontColdReopen() throws {
++        continueAfterFailure = false
++        let app = XCUIApplication()
++        app.launchArguments = []
++        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++            .appendingPathComponent("phone-layout-" + UUID().uuidString, isDirectory: true)
++        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
++        func signal(_ name: String, _ phase: String) throws {
++            let path = folder.appendingPathComponent(name + "." + phase)
++            XCTAssertFalse(FileManager.default.fileExists(atPath: path.path))
++            XCTAssertFalse(FileManager.default.fileExists(atPath: path.appendingPathExtension("ack").path))
++            try Data(String(Date().timeIntervalSince1970).utf8).write(to: path, options: .atomic)
++            let end = ProcessInfo.processInfo.systemUptime + 55
++            while !FileManager.default.fileExists(atPath: path.appendingPathExtension("ack").path) {
++                guard ProcessInfo.processInfo.systemUptime < end else { throw NSError(domain: "P0Recorder", code: 1) }
++                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
++            }
++        }
++        func outer() {
++            XCTAssertEqual(app.state, .runningForeground)
++            let f = app.frame
++            XCTAssertTrue([f.minX,f.minY,f.width,f.height].allSatisfy { $0.isFinite })
++            XCTAssertEqual(f.minX, 0, accuracy: 1)
++            XCTAssertEqual(f.minY, 0, accuracy: 1)
++            XCTAssertEqual(f.width, 466, accuracy: 1)
++            XCTAssertEqual(f.height, 678, accuracy: 1)
++        }
++        func tap(_ id: String, timeout: TimeInterval = 60) {
++            let q = app.buttons.matching(identifier: id)
++            let e = q.firstMatch
++            XCTAssertTrue(e.waitForExistence(timeout: timeout), id + "-exists")
++            XCTAssertEqual(q.count, 1, id + "-unique")
++            XCTAssertTrue(e.wait(for: \.isHittable, toEqual: true, timeout: 20), id + "-hittable")
++            XCTAssertTrue(e.isEnabled, id + "-enabled")
++            XCTAssertFalse(e.frame.isEmpty, id + "-frame")
++            e.tap()
++        }
++        func enter() {
++            outer()
++            tap("enter-library")
++            XCTAssertTrue(app.buttons["enter-library"].waitForNonExistence(timeout: 95))
++            outer()
++        }
++        func openBook() {
++            let q = app.buttons.matching(identifier: "volume-0")
++            XCTAssertTrue(q.firstMatch.waitForExistence(timeout: 60))
++            XCTAssertEqual(q.count, 1)
++            XCTAssertEqual(q.firstMatch.label, "雾港来信")
++            tap("volume-0")
++            XCTAssertTrue(app.buttons["controls"].waitForExistence(timeout: 60))
++        }
++        func tool(_ id: String) {
++            if !app.buttons[id].exists || !app.buttons[id].isHittable {
++                tap("controls")
++            }
++            tap(id, timeout: 20)
++        }
++        let sentence = "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。"
++        func verifyPage2(_ stage: String) {
++            outer()
++            let p2 = app.staticTexts.matching(identifier: "page-2")
++            XCTAssertTrue(p2.firstMatch.waitForExistence(timeout: 30), stage)
++            XCTAssertEqual(p2.count, 1)
++            XCTAssertFalse(app.staticTexts["page-1"].exists)
++            let ink = app.staticTexts.matching(identifier: "ink-1-0")
++            XCTAssertTrue(ink.firstMatch.waitForExistence(timeout: 20))
++            XCTAssertEqual(ink.count, 1)
++            XCTAssertEqual(ink.firstMatch.label, sentence)
++            XCTAssertFalse(ink.firstMatch.frame.isEmpty)
++            XCTAssertTrue(app.frame.contains(ink.firstMatch.frame))
++            let heading = app.staticTexts.matching(NSPredicate(format: "label == %@", "回信地址"))
++            XCTAssertTrue(heading.firstMatch.waitForExistence(timeout: 15))
++            XCTAssertEqual(heading.count, 1)
++            XCTAssertFalse(heading.firstMatch.frame.isEmpty)
++            XCTAssertTrue(app.frame.contains(heading.firstMatch.frame))
++            XCTAssertEqual(app.buttons["controls"].value as? String, "第 2 页")
++            print("P0_AX_PAGE2", stage, Date().timeIntervalSince1970)
++        }
++        func verifyFont(_ expected: String, adjust: Bool) {
++            tool("reading-appearance")
++            let font = app.buttons.matching(identifier: "desk-font")
++            XCTAssertTrue(font.firstMatch.waitForExistence(timeout: 15))
++            XCTAssertEqual(font.count, 1)
++            XCTAssertEqual(font.firstMatch.value as? String, expected)
++            if adjust {
++                tap("desk-font")
++                let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "22"), object: font.firstMatch)
++                XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed)
++            }
++            tap("appearance-done")
++            XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 15))
++        }
++        app.launch()
++        enter()
++        openBook()
++        XCTAssertTrue(app.staticTexts["page-1"].waitForExistence(timeout: 30))
++        XCTAssertFalse(app.staticTexts["page-2"].exists)
++        outer()
++        // Stock physical outer gesture; exact 466x678-app gate above.
++        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
++        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
++        start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
++        verifyPage2("before-font")
++        try signal("01-p0-font-cold", "start")
++        verifyFont("20", adjust: true)
++        verifyPage2("after-font")
++        tool("返回书架")
++        XCTAssertTrue(app.buttons["controls"].waitForNonExistence(timeout: 30))
++        XCTAssertTrue(app.staticTexts["page-2"].waitForNonExistence(timeout: 15))
++        XCTAssertTrue(app.staticTexts["ink-1-0"].waitForNonExistence(timeout: 15))
++        let shelf = app.buttons.matching(identifier: "volume-0")
++        XCTAssertTrue(shelf.firstMatch.waitForExistence(timeout: 60))
++        XCTAssertEqual(shelf.count, 1)
++        XCTAssertEqual(shelf.firstMatch.label, "雾港来信")
++        XCTAssertTrue(shelf.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 30))
++        outer()
++        try signal("02-p0-before-terminate", "start")
++        app.terminate()
++        XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
++        try signal("03-p0-stopped", "start")
++        XCTAssertEqual(app.state, .notRunning)
++        XCTAssertTrue(app.launchArguments.isEmpty)
++        app.launch()
++        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
++        try signal("04-p0-relaunched", "start")
++        enter()
++        openBook()
++        // No page gesture, setting tap or corrective action before this check.
++        verifyPage2("cold-first-visible")
++        verifyFont("22", adjust: false)
++        verifyPage2("cold-after-font-read-only")
++        RunLoop.current.run(until: Date().addingTimeInterval(3))
++        verifyPage2("cold-stable")
++        try signal("01-p0-font-cold", "end")
++    }
++}
