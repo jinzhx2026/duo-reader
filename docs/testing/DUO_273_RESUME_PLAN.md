@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 11:44（UTC+8）· L/M实际结果与临时云资源清理
+
+- L actual `EPUBRootTests/testExportEPUBFirstReadable8AndReopen` 真红 rc65 / 118.950s，L14 epub8-target 未成立，发生在归架/marker前，恢复环节未达，不能认定恢复故障。原片58,885,020B，SHA256 a46ce17ee967303a61149343655da94ba428df22a7bccd4de92621254db90a6c；H264 1206×2622、138.196667s/2634帧、strict PTS/DTS、maxgap0.433922s、native完整AV解码rc0。实视实际Save/Files唯一PocketOrbit→馆藏潮汐回声，row1→粗拖row4/7→第8段短暂到顶但首行截断，后滑过至10/11、重复向上到底；没有目标稳定/归架/重开。独立实际App目录1条、原始 .epub 5481B SHA256 c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a 与fixture一致。L2 test-only仅归架前有界小幅双向测量反馈，firstReadable8严格判据不变、禁止归架后补滑，候选 SHA256 a2f18b64f6b7f5f65752af2c63ff69761338b0fda6af2ce58111fa993c14472e，公开stock121+新增测试、精确逆向，尚未Apple编译或执行。
+- M 实际 stock `ReaderControlsTests/testControlsChangeReadingState` 1 PASS / 52.578s / rc0。原片23,673,542B，SHA256 33fa394d39de9b5ac50f213f23e0c106f348a4e7730d9c29f577305514c3b4a7；H264 1206×2622、66.993333s/717帧、strict PTS/DTS、maxgap0.571978s、完整AV解码rc0、AAC安静。实视p1→3、字号20→22、mint、亮度100→73、进度预览→实际p1→p3、实际合书书封；最终书架稳定仅XCTest、无完整光学证据。非Duo或全时控件遮挡/纸弧度验收。
+
+L实际终止Xcode7m52s/iOS7m07s，M Xcode3m41s/iOS3m00s；本批A–M实际确认无活动实例，两临时create-only密钥均撤销、实际无keys，最终免费余额1714（1979→1714），现金$0、overage OFF、无账单。原始私有原片已交付，不公开私密路径、实例标识、媒体或秘密。标准GitHub 11:43独立路线正在执行，11:45安排L2与普通笔记两个独立免费验证，不改变正式代码或保护。复现包：[E/H/K test-only补丁与J/K实际记录](limrun/README.md)（固定提交 f1dd7bbb），非正式激活，五根不变。
+
 ## 更新 · 2026-12-31 11:31（UTC+8）· I2真实短DOCX闭环，J PDF/K普通机冷字号并行
 
 - I1取回原片2,060,964B，SHA256 729057a227ea17058d68ea5c8969669dfbb194c3b08def657776c5612b5d7556；108.893333s/765帧 strict PTS、maxgap0.297945s、完整AV解码rc0，AAC近静音；实视Harbor DOCX Save→saved，未导入（02-import.start后ACK push非零，未发假ACK）。
