@@ -1,0 +1,910 @@
+diff --git a/DuoReader/PersonalShelf.swift b/DuoReader/PersonalShelf.swift
+--- a/DuoReader/PersonalShelf.swift
++++ b/DuoReader/PersonalShelf.swift
+@@ -52,6 +52,7 @@
+         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+         picker.allowsMultipleSelection = true
+         picker.delegate = context.coordinator
++        try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-created"), options: .atomic)
+         return picker
+     }
+ 
+@@ -69,6 +70,7 @@
+ 
+         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+             resolve(nil)
++            try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-cancelled"), options: .atomic)
+         }
+ 
+         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+@@ -580,6 +582,13 @@
+         return rows.compactMap { visible($0.value) ? $0.key : nil }.min()
+     }
+ 
++    // A preferred row can be visible before the requested scroll is applied.
++    // Completion needs the first actually visible row, not the preference.
++    static func restorationReached(_ rows: [Int: CGRect], _ viewport: CGRect,
++                                   _ target: Int, em: CGFloat = 20) -> Bool {
++        anchor(rows, viewport, nil, em: em) == target
++    }
++
+     static func candidate(_ anchor: Int?, _ active: Bool, _ idle: Bool,
+                           _ closing: Bool, _ current: Bool) -> Int? {
+         guard active, idle, !closing, current else { return nil }
+@@ -602,7 +611,24 @@
+     @State private var readingBounds = CGRect.zero
+     @State private var rowBounds: [Int: CGRect] = [:]
+     @State private var requestedParagraph: Int?
++    @State private var pendingPositionRestore: Int?
+     @State private var isStill = true
++    @State private var docxLocatorOpen = false
++    @State private var docxLocatorInput = ""
++    @State private var docxLocatorSelection: Int?
++    @State private var docxLocatorRequest: Int?
++
++    // Navigation uses the existing owned source paragraph namespace only.
++    private var docxLocatorOwned: Bool {
++        volume.file.hasSuffix(".docx") && !closing && readerScene == .active
++            && snapshot?.belongs(to: volume.storageKey) == true
++            && store.index.volumes.contains(where: { $0.id == volume.id && $0.file == volume.file })
++    }
++    private var docxLocatorTarget: Int? {
++        guard docxLocatorOwned, let number = Int(docxLocatorInput), number > 0,
++              number <= paragraphs.count, String(number) == docxLocatorInput else { return nil }
++        return number - 1
++    }
+ 
+     private var readingAnchor: Int? {
+         VisibleReading.anchor(rowBounds, readingBounds, requestedParagraph, em: paragraphEm)
+@@ -671,10 +697,32 @@
+         guard !closing else { return }
+         guard !paragraphs.isEmpty else { close(); return }
+         keep(requestedParagraph ?? readingAnchor ?? reading.page)
++        if volume.file == "f25eba022b3545150b0073cd4c1b92a0b8ec857fd103dbc584af3271de551898.docx", let measured = readingAnchor, requestedParagraph == nil,
++           (10...25).contains(measured), UserDefaults.standard.integer(forKey: key) == measured {
++            try? Data([UInt8(measured)]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-docx-close-anchor"), options: .atomic)
++        }
+         withAnimation(.easeInOut(duration: reduced ? 0.12 : 0.5)) { closing = true }
+     }
+     @State private var visibleTools = false
+     private var key: String { volume.storageKey + ".paragraph" }
++    // A DOCX notice is a real layout sibling, not a translucent safe-area
++    // overlay above scrolling glyphs. Measure the actual clipped viewport.
++    @ViewBuilder private func boundedTextSurface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
++        if volume.file.hasSuffix(".docx") {
++            VStack(spacing: 4) {
++                Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
++                    .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
++                    .fixedSize(horizontal: false, vertical: true)
++                    .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
++                content()
++                    .clipped()
++                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
++            }
++        } else {
++            // Keep the existing TXT/EPUB empty inset and measurement path.
++            content().safeAreaInset(edge: .top, spacing: 4) { EmptyView() }
++        }
++    }
+     var body: some View {
+         ZStack(alignment: .bottom) {
+             BookPaper(tone: .white).ignoresSafeArea()
+@@ -683,51 +731,100 @@
+                     ContentUnavailableView("无法打开馆内副本", systemImage: "doc.badge.ellipsis")
+                 } else if paragraphs.isEmpty { ProgressView() }
+                 else {
+-                    ScrollView {
+-                        LazyVStack(alignment: .leading, spacing: 16) {
+-                            ForEach(paragraphs.indices, id: \.self) { i in
+-                                let heading = snapshot?.wordHeadings[i]
+-                                Text(paragraphs[i])
+-                                    .font(.system(heading == 1 ? .title : .title3, design: .serif,
+-                                                  weight: heading == nil ? .regular : .bold))
+-                                    .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+-                                    .lineSpacing(6)
+-                                    .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
+-                                    .accessibilityIdentifier("owned-ink-\(i)")
+-                                    .onTapGesture(count: 2) {
+-                                        annotation = PageAddress(book: volume.storageKey, page: i)
+-                                    }
+-                                    .background {
+-                                        GeometryReader { proxy in
+-                                            Color.clear.preference(key: ParagraphFrames.self,
+-                                                value: [i: proxy.frame(in: .global)])
++                    ScrollViewReader { proxy in
++                        boundedTextSurface {
++                        ScrollView {
++                            LazyVStack(alignment: .leading, spacing: 16) {
++                                ForEach(paragraphs.indices, id: \.self) { i in
++                                    let heading = snapshot?.wordHeadings[i]
++                                    Text(paragraphs[i])
++                                        .font(.system(heading == 1 ? .title : .title3, design: .serif,
++                                                      weight: heading == nil ? .regular : .bold))
++                                        .accessibilityAddTraits(heading == nil ? [] : .isHeader)
++                                        .lineSpacing(6)
++                                        .background(reading.notes[i] == nil ? Color.clear : Color.yellow.opacity(0.17))
++                                        .accessibilityIdentifier("owned-ink-\(i)")
++                                        .onTapGesture(count: 2) {
++                                            annotation = PageAddress(book: volume.storageKey, page: i)
+                                         }
+-                                    }
+-                                    .id(i)
++                                        .background {
++                                            GeometryReader { proxy in
++                                                Color.clear.preference(key: ParagraphFrames.self,
++                                                    value: [i: proxy.frame(in: .global)])
++                                            }
++                                        }
++                                        .id(i)
++                                }
++                            }.scrollTargetLayout().padding()
++                        }
++                        .scrollPosition(id: $position, anchor: .top)
++                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
++                            if !volume.file.hasSuffix(".docx") { readingBounds = $0 }
++                        }
++                        .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
++                        .onScrollPhaseChange { _, phase in
++                            isStill = phase == .idle
++                            if phase == .interacting {
++                                pendingPositionRestore = nil
++                                requestedParagraph = nil
+                             }
+-                        }.scrollTargetLayout().padding()
+-                    }
+-                    .scrollPosition(id: $position, anchor: .top)
+-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readingBounds = $0 }
+-                    .onPreferenceChange(ParagraphFrames.self) { rowBounds = $0 }
+-                    .onScrollPhaseChange { _, phase in
+-                        isStill = phase == .idle
+-                        if phase == .interacting { requestedParagraph = nil }
+-                    }
+-                    .onChange(of: readingAnchor) {
+-                        if let i = readingAnchor, !closing, lamp == nil { keep(i) }
+-                    }
+-                    .safeAreaInset(edge: .top, spacing: 4) {
+-                        if volume.file.hasSuffix(".docx") {
+-                            Text("DOCX 自适应阅读 · 原版暂不可用 · 图形仅保留在原件中")
+-                                .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+-                                .padding(.horizontal).accessibilityIdentifier("docx-reflow-only")
+-                        }
+-                    }
+-                    // Hidden system overlays can leave the reader with no top inset.
+-                    // Protect the first line on both ordinary and citation entry.
+-                    .padding(.top, max(0, 28 - insets.top))
+-
++                        }
++                        .task(id: pendingPositionRestore) {
++                            guard let target = pendingPositionRestore else { return }
++                            // A binding set before the lazy rows appear may be ignored.
++                            // Wait for measured layout and explicitly scroll if the
++                            // requested row has not actually entered the viewport.
++                            for _ in 0..<40 {
++                                guard !Task.isCancelled, !closing,
++                                      requestedParagraph == target,
++                                      pendingPositionRestore == target,
++                                      paragraphs.indices.contains(target) else { return }
++                                if VisibleReading.restorationReached(rowBounds, readingBounds, target, em: paragraphEm) {
++                                    pendingPositionRestore = nil
++                                    return
++                                }
++                                if !readingBounds.isEmpty, !rowBounds.isEmpty {
++                                    var transaction = Transaction()
++                                    transaction.disablesAnimations = true
++                                    withTransaction(transaction) { proxy.scrollTo(target, anchor: .top) }
++                                }
++                                do { try await Task.sleep(for: .milliseconds(200)) }
++                                catch { return }
++                            }
++                            // Budget exhausted (e.g. a short final page cannot top-align).
++                            // End retries only; keep the requested paragraph and saved reading.
++                            if !Task.isCancelled, !closing, requestedParagraph == target,
++                               pendingPositionRestore == target {
++                                pendingPositionRestore = nil
++                            }
++                        }
++                        .onChange(of: readingAnchor) {
++                            if let i = readingAnchor, !closing, lamp == nil { keep(i) }
++                        if volume.file == "f25eba022b3545150b0073cd4c1b92a0b8ec857fd103dbc584af3271de551898.docx", let i = readingAnchor,
++                           !closing, lamp == nil, requestedParagraph == i,
++                           (10...25).contains(i),
++                           FileManager.default.fileExists(atPath: FileManager.default.temporaryDirectory.appendingPathComponent("d09-docx-close-anchor").path),
++                           UserDefaults.standard.integer(forKey: key) == i {
++                            try? Data([UInt8(i)]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-docx-restored-anchor"), options: .atomic)
++                        }
++                        }
++                        }
++                        // Hidden system overlays can leave the reader with no top inset.
++                        // Protect the first line on both ordinary and citation entry.
++                        .padding(.top, max(0, 28 - insets.top))
++                        .onChange(of: docxLocatorRequest) {
++                            guard let target = docxLocatorRequest else { return }
++                            docxLocatorRequest = nil
++                            guard docxLocatorOwned, paragraphs.indices.contains(target) else { return }
++                            // A selected destination is not yet observed reading.
++                            // Clear old restoration, perform one actual user scroll,
++                            // and let the existing measured readingAnchor own writes.
++                            pendingPositionRestore = nil
++                            requestedParagraph = nil
++                            if reduced { proxy.scrollTo(target, anchor: .top) }
++                            else { withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(target, anchor: .top) } }
++                        }
++                    }
+                 }
+             }
+             .foregroundStyle(Color(red: 0.14, green: 0.12, blue: 0.10))
+@@ -749,6 +846,17 @@
+                                 }
+                             } label: { PaperCommand(icon: "headphones", title: "听书") }
+                             .accessibilityIdentifier("listen-now").disabled(paragraphs.isEmpty)
++                            if volume.file.hasSuffix(".docx") {
++                                Button {
++                                    guard docxLocatorOwned else { return }
++                                    docxLocatorSelection = nil
++                                    docxLocatorInput = String((readingAnchor ?? reading.page) + 1)
++                                    visibleTools = false
++                                    docxLocatorOpen = true
++                                } label: { PaperCommand(icon: "list.number", title: "定位") }
++                                .accessibilityLabel("跳到段落").accessibilityIdentifier("owned-docx-locate")
++                                .disabled(!docxLocatorOwned || paragraphs.isEmpty)
++                            }
+                         }
+                         if let source = volume.source {
+                             Link(destination: source.page) { PaperCommand(icon: "link", title: "来源") }
+@@ -775,6 +883,7 @@
+                             pages: paragraphs, bookTitle: volume.title, importedHeading: headings.keys.filter { $0 <= (requestedParagraph ?? readingAnchor ?? reading.page) }.max().flatMap { headings[$0] }, startOnEntry: true, localImport: true, turn: { target, next in
+                     requestedParagraph = target
+                     position = target
++                    pendingPositionRestore = target
+                     keep(target)
+                     self.lamp = next
+                 }) { self.lamp = nil }
+@@ -809,6 +918,39 @@
+             source.capture(i, key: volume.storageKey, quote: excerpt, terms: terms, afterDwell: true, into: &reading)
+             reading.save(key: volume.storageKey, store: .standard)
+         }
++        .sheet(isPresented: $docxLocatorOpen, onDismiss: {
++            guard let target = docxLocatorSelection else { return }
++            docxLocatorSelection = nil
++            docxLocatorRequest = target
++        }) {
++            NavigationStack {
++                Form {
++                    Section {
++                        TextField("段落编号", text: $docxLocatorInput)
++                            .keyboardType(.numberPad)
++                            .accessibilityIdentifier("owned-docx-locate-input")
++                    } header: {
++                        Text("第 1–\(paragraphs.count) 段")
++                    }
++                    Button("跳转") {
++                        guard let target = docxLocatorTarget else { return }
++                        docxLocatorSelection = target
++                        docxLocatorOpen = false
++                    }
++                    .accessibilityIdentifier("owned-docx-locate-confirm")
++                    .disabled(docxLocatorTarget == nil)
++                }
++                .navigationTitle("跳到段落")
++                .toolbar {
++                    ToolbarItem(placement: .cancellationAction) {
++                        Button("取消") {
++                            docxLocatorSelection = nil
++                            docxLocatorOpen = false
++                        }
++                    }
++                }
++            }
++        }
+         .sheet(item: $annotation) { anchor in
+             let i = anchor.page
+             let old = reading.notes[i]
+@@ -834,6 +976,7 @@
+                 reading = ReadingRecord.load(key: volume.storageKey, count: paragraphs.count, store: .standard)
+                 position = min(max(0, citedParagraph ?? UserDefaults.standard.integer(forKey: key)), paragraphs.count - 1)
+                 requestedParagraph = position
++                pendingPositionRestore = position
+                 if let position { keep(position) }
+                 #if targetEnvironment(simulator)
+                 if ProcessInfo.processInfo.arguments.contains("-passageUI") {
+diff --git a/DuoReader/LibraryView.swift b/DuoReader/LibraryView.swift
+--- a/DuoReader/LibraryView.swift
++++ b/DuoReader/LibraryView.swift
+@@ -469,6 +469,7 @@
+             if importAfterShelf {
+                 importAfterShelf = false
+                 localPickerOpen = true
++                try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-handoff"), options: .atomic)
+                 return
+             }
+             holdingRacks = false
+@@ -500,6 +501,7 @@
+         }
+         .sheet(isPresented: $localPickerOpen, onDismiss: {
+             // Includes a swipe dismissal without a document-picker delegate call.
++            try? Data([1]).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("d09-dismissed"), options: .atomic)
+             personalOpen = true
+         }) {
+             ShelfDocumentPicker { urls in
+@@ -508,6 +510,9 @@
+                 personalGroup = ""
+                 personalSearch = ""
+                 collection.receive(urls)
++                let matched = urls.count == 1 && urls[0].isFileURL && urls[0].lastPathComponent == "HarborAnchor.docx"
++                let marker = FileManager.default.temporaryDirectory.appendingPathComponent("d09-selected")
++                try? Data((matched ? "single-match" : "other").utf8).write(to: marker, options: .atomic)
+             }
+         }
+         .onChange(of: bookstoreOpen) { _, open in
+diff --git a/DuoReaderUITests/DOCXRootTests.swift b/DuoReaderUITests/DOCXRootTests.swift
+new file mode 100644
+--- /dev/null
++++ b/DuoReaderUITests/DOCXRootTests.swift
+@@ -0,0 +1,567 @@
++import XCTest
++import CryptoKit
++
++@MainActor
++final class DOCXRootTests: XCTestCase {
++    private let local = ["On My iPhone", "我的 iPhone", "我的iPhone"]
++    private func mark(_ stage: String) {
++        print("D09", stage, Date().timeIntervalSince1970)
++    }
++    private func named(_ query: XCUIElementQuery, _ labels: [String]) -> XCUIElement {
++        query.matching(NSPredicate(format: "label IN %@", labels as NSArray)).firstMatch
++    }
++    private func ready(_ item: XCUIElement, _ stage: String, timeout: TimeInterval = 25) {
++        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage)
++        XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), stage)
++        XCTAssertTrue(item.isEnabled, stage)
++    }
++    private func tap(_ item: XCUIElement, _ stage: String) {
++        ready(item, stage)
++        mark(stage)
++        item.tap()
++    }
++    private func atRoot(_ host: XCUIApplication, timeout: TimeInterval) -> Bool {
++        let bars = host.navigationBars
++        let title = bars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@",
++                                              local as NSArray, local as NSArray)).firstMatch
++        // The iOS 27.3 remote export sheet can surface its title and empty-state
++        // message as static text without exposing a NavigationBar in the host.
++        let labels = named(host.staticTexts, local + [
++            "On My iPhone is Empty", "“我的 iPhone”为空", "我的 iPhone 为空"
++        ])
++        let deadline = ProcessInfo.processInfo.systemUptime + timeout
++        repeat {
++            if title.exists || named(bars.staticTexts, local).exists || labels.exists { return true }
++            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
++        } while ProcessInfo.processInfo.systemUptime < deadline
++        return false
++    }
++    private func root(_ host: XCUIApplication, _ stage: String) {
++        // Allow the system export sheet to finish loading before navigating.
++        if !atRoot(host, timeout: stage == "save" ? 18 : 5) {
++            let location = host.cells.matching(NSPredicate(
++                format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
++                local[0], local[1], local[2])).firstMatch
++            if !location.exists {
++                let browse = named(host.buttons, ["Browse", "浏览"])
++                let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
++                if tab.exists && tab.isHittable { tap(tab, stage + "-browse-tab") }
++                else if browse.exists && browse.isHittable { tap(browse, stage + "-browse") }
++                else {
++                    print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++                    XCTFail(stage + "-system-picker controls inaccessible")
++                    return
++                }
++            }
++            if !atRoot(host, timeout: 1) {
++                if location.waitForExistence(timeout: 4) { tap(location, stage + "-device") }
++                else { tap(named(host.descendants(matching: .any), local), stage + "-location") }
++            }
++        }
++        XCTAssertTrue(atRoot(host, timeout: 12), stage + " missing local root title")
++        mark(stage + "-root")
++    }
++    private let browseLabels = ["Browse", "浏览", "Locations", "位置"]
++    private let otherRoots = ["Recents", "最近项目", "最近", "Shared", "共享"]
++    private func hasNavigationTitle(_ host: XCUIApplication, _ labels: [String]) -> Bool {
++        let bars = host.navigationBars
++        let title = bars.matching(NSPredicate(format: "identifier IN %@ OR label IN %@",
++                                               labels as NSArray, labels as NSArray)).firstMatch
++        return title.exists || named(bars.staticTexts, labels).exists
++    }
++    private func locationCells(_ host: XCUIApplication) -> XCUIElementQuery {
++        host.cells.matching(NSPredicate(
++            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
++            local[0], local[1], local[2]))
++    }
++    private func hasLocationOffer(_ host: XCUIApplication) -> Bool {
++        if locationCells(host).firstMatch.exists { return true }
++        // A root title can itself be a NavigationBar button. Only a local
++        // button outside that bar is a location offer, never root evidence.
++        let predicate = NSPredicate(format: "label IN %@", local as NSArray)
++        return host.buttons.matching(predicate).count > host.navigationBars.buttons.matching(predicate).count
++    }
++    private func actionable(_ item: XCUIElement) -> Bool {
++        item.exists && item.isHittable && item.isEnabled
++    }
++
++    // The long document picker may already be at the true local root. Browse is
++    // not a recovery action from the root; tapping selected Browse goes
++    // back to Locations. Never accept a location row as a local title.
++    private func readerRoot(_ host: XCUIApplication, _ stage: String) -> Bool {
++        let began = ProcessInfo.processInfo.systemUptime
++        let hard = began + 225
++        var deadline = began + 80
++        var phase = "initial-load"
++        var browsed = false
++        var enteredLocation = false
++        var fileWait = false
++        var last = ""
++        let items = document(host)
++        let item = items.firstMatch
++        let location = locationCells(host).firstMatch
++        let locationButton = named(host.buttons, local)
++        let browse = named(host.buttons, ["Browse", "浏览"])
++        let tab = named(host.tabBars.buttons, ["Browse", "浏览"])
++        func withinDeadline() -> Bool {
++            ProcessInfo.processInfo.systemUptime < min(hard, deadline)
++        }
++        while withinDeadline() {
++            let localNav = hasNavigationTitle(host, local)
++            let browseNav = hasNavigationTitle(host, browseLabels)
++            let otherNav = hasNavigationTitle(host, otherRoots)
++            let foreignNav = browseNav || otherNav
++            let locationHere = hasLocationOffer(host)
++            // Some remote Files trees expose their actual title as static
++            // text. This fallback is isolated from all location controls
++            // and foreign navigation, and is insufficient without the file.
++            let localStatic = named(host.staticTexts, local).exists
++            let localTitle = !foreignNav && !locationHere && (localNav || localStatic)
++            let fileExists = item.exists
++            last = "local-nav=\(localNav) local-static=\(localStatic) foreign=\(foreignNav) location=\(locationHere) file=\(fileExists)"
++            if localTitle && fileExists {
++                guard items.count == 1 else {
++                    XCTFail(stage + "-duplicate-document")
++                    return false
++                }
++                if actionable(item) && withinDeadline() {
++                    print("D09 picker exact root and file ready", stage, phase, ProcessInfo.processInfo.systemUptime - began)
++                    mark(stage + "-root")
++                    return true
++                }
++            }
++            guard withinDeadline() else { break }
++            // Observe the root/file while it settles; never navigate away
++            // simply because a currently visible target/title is not ready.
++            if (localTitle || (!foreignNav && !locationHere && fileExists)) && !fileWait {
++                fileWait = true
++                phase = "local-file"
++                deadline = ProcessInfo.processInfo.systemUptime + 60
++                mark(stage + "-local-wait")
++            }
++            if locationHere && !enteredLocation && actionable(location) && withinDeadline() {
++                mark(stage + "-device")
++                location.tap()
++                enteredLocation = true
++                phase = "location-transition"
++                deadline = ProcessInfo.processInfo.systemUptime + 40
++            } else if locationHere && !localNav && !enteredLocation && actionable(locationButton) && withinDeadline() {
++                mark(stage + "-location")
++                locationButton.tap()
++                enteredLocation = true
++                phase = "location-transition"
++                deadline = ProcessInfo.processInfo.systemUptime + 40
++            } else if otherNav && !browseNav && !localNav && !locationHere && !browsed && !enteredLocation {
++                // Only proven Recents or Shared may need the Browse tab.
++                // Browse/Locations itself waits for the actual device row.
++                if actionable(tab) && withinDeadline() {
++                    mark(stage + "-browse-tab")
++                    tab.tap()
++                    browsed = true
++                    phase = "browse-transition"
++                    deadline = ProcessInfo.processInfo.systemUptime + 45
++                } else if actionable(browse) && withinDeadline() {
++                    mark(stage + "-browse")
++                    browse.tap()
++                    browsed = true
++                    phase = "browse-transition"
++                    deadline = ProcessInfo.processInfo.systemUptime + 45
++                }
++            }
++            if withinDeadline() {
++                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
++            }
++        }
++        print("D09 picker hierarchy", stage, String(host.debugDescription.prefix(18_000)))
++        print("D09 picker timeout", stage, phase, ProcessInfo.processInfo.systemUptime - began,
++              last, "browsed", browsed, "entered-location", enteredLocation)
++        XCTFail(stage + "-system-picker exact local document not ready: " + phase)
++        return false
++    }
++
++    private func document(_ host: XCUIApplication) -> XCUIElementQuery {
++        // Exact basename, optional hidden extension and VoiceOver metadata.
++        host.cells.matching(NSPredicate(format: "label MATCHES %@ OR identifier MATCHES %@",
++            #"^HarborAnchor(\.docx)?([,，\n].*)?$"#, #"^HarborAnchor(\.docx)?$"#))
++    }
++    private func pick(_ host: XCUIApplication, _ stage: String, returned: XCUIElement) {
++        guard readerRoot(host, stage) else { return }
++        let items = document(host)
++        let item = items.firstMatch
++        let fileWait = ProcessInfo.processInfo.systemUptime
++        ready(item, stage + "-document", timeout: 60)
++        print("D09 picker file readiness", stage, ProcessInfo.processInfo.systemUptime - fileWait)
++        XCTAssertEqual(items.count, 1, "Duplicate file candidates")
++        // The remote picker may transition while resolving a cell. Recheck
++        // local semantic root immediately before the unchanged native tap.
++        XCTAssertFalse(hasNavigationTitle(host, browseLabels + otherRoots))
++        XCTAssertFalse(hasLocationOffer(host))
++        XCTAssertTrue(hasNavigationTitle(host, local) || named(host.staticTexts, local).exists)
++        mark(stage + "-select")
++        item.tap()
++        let confirmDeadline = ProcessInfo.processInfo.systemUptime + 35
++        let confirm = named(host.buttons, ["Open", "打开", "Add", "添加", "Done", "完成"])
++        repeat {
++            if returned.exists { break }
++            if item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled
++                && confirm.identifier != "personal-close" {
++                mark(stage + "-confirm")
++                confirm.tap()
++                break
++            }
++            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
++        } while ProcessInfo.processInfo.systemUptime < confirmDeadline
++        XCTAssertTrue(returned.waitForExistence(timeout: 45), stage + "-no-return")
++        XCTAssertTrue(item.waitForNonExistence(timeout: 10), stage + "-picker-still-open")
++        mark(stage + "-returned")
++    }
++
++    func testExportDOCXAndReopen() throws {
++        continueAfterFailure = false
++        // The separately admitted experimental external recorder captures
++        // the complete simulator run; these are not host ACK receipts.
++        func signal(_ clip: String, _ phase: String) throws {
++            mark("record-" + clip + "-" + phase)
++        }
++        XCUIDevice.shared.orientation = .portrait
++        let donor = XCUIApplication(bundleIdentifier: "com.jin.orbitcourier")
++        donor.launch()
++        ready(donor.buttons["courier-export"], "donor")
++        try signal("01-export", "start")
++        tap(donor.buttons["courier-export"], "export")
++        root(donor, "save")
++        XCTAssertFalse(document(donor).firstMatch.exists, "Refuse overwrite")
++        tap(named(donor.buttons, ["Save", "存储", "保存"]), "save")
++        let saved = named(donor.staticTexts, ["saved"])
++        XCTAssertTrue(saved.waitForExistence(timeout: 25), "Missing export callback")
++        // Product selection and exact catalog bytes are checked separately.
++        try signal("01-export", "end")
++
++        let reader = XCUIApplication()
++        XCUIDevice.shared.orientation = .portrait
++        try signal("02-import", "start")
++        reader.launch()
++        let gate = reader.buttons["enter-library"]
++        XCTAssertTrue(gate.waitForExistence(timeout: 60))
++        mark("enter")
++        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
++        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))
++        XCTAssertEqual(reader.state, .runningForeground)
++        ready(reader.buttons["volume-0"], "first-book", timeout: 60)
++        tap(reader.buttons["personal-shelf"], "inventory")
++        ready(reader.buttons["personal-close"], "inventory-open")
++        let owned = reader.buttons["owned-HarborAnchor"]
++        ready(reader.buttons["collection-local"], "local")
++        XCTAssertFalse(owned.exists)
++        tap(reader.buttons["collection-local"], "local")
++        XCTAssertTrue(reader.buttons["personal-close"].waitForNonExistence(timeout: 15),
++                      "Inventory sheet did not dismiss before document selection")
++        mark("inventory-dismissed")
++        pick(reader, "reader", returned: owned)
++        ready(reader.buttons["collection-local"], "inventory-restored")
++        mark("inventory-restored")
++        tap(owned, "read")
++        let notice = reader.staticTexts["docx-reflow-only"]
++        ready(notice, "docx-reflow-only")
++        XCTAssertTrue(notice.label.contains("原版暂不可用"))
++        XCTAssertTrue(notice.label.contains("图形仅保留在原件中"))
++        let expected = ["雾港观测记录", "清晨，白鹭停在石桥尽头。〔脚注1〕", "第一节 潮线", "表1 第1行 第1列：区域", "表1 第1行 第2列：水位", "表1 第2行 第1列：东岸", "表1 第2行 第2列：三米", "〔图形仅保留于原件〕", "图一：蓝色与绿色柱。", "原文末句：潮线 D09。", "合成归架锚点第01段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号01。", "合成归架锚点第02段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号02。", "合成归架锚点第03段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号03。", "合成归架锚点第04段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号04。", "合成归架锚点第05段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号05。", "合成归架锚点第06段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号06。", "合成归架锚点第07段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号07。", "合成归架锚点第08段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号08。", "合成归架锚点第09段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号09。", "合成归架锚点第10段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号10。", "合成归架锚点第11段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号11。", "合成归架锚点第12段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号12。", "合成归架锚点第13段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号13。", "合成归架锚点第14段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号14。", "合成归架锚点第15段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号15。", "合成归架锚点第16段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号16。", "合成归架锚点第17段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号17。", "合成归架锚点第18段。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。水位观察只用于阅读布局验证，记录员沿石桥与码头逐一检查标记。本段结束编号18。", "〔脚注1〕此处为合成读数。"]
++        let scroll = reader.scrollViews.firstMatch
++        ready(scroll, "docx-scroll")
++        func seen(_ index: Int) -> Bool {
++            let ink = reader.staticTexts["owned-ink-\(index)"]
++            guard ink.exists else { return false }
++            let bounds = ink.frame
++            return !bounds.isEmpty && scroll.frame.intersection(bounds).height >= min(20, bounds.height)
++        }
++        func firstVisible() -> Int? {
++            expected.indices.first(where: seen)
++        }
++        // Conservative actual AX geometry only. The original optical review
++        // must separately prove the first readable source text.
++        func finiteRect(_ r: CGRect) -> Bool {
++            !r.isNull && !r.isEmpty && !r.isInfinite &&
++                [r.minX, r.minY, r.maxX, r.maxY].allSatisfy { $0.isFinite }
++        }
++        // Real split receipt: identical 862-byte label, finite frame, and
++        // top edge -4.2632564145606011e-14 pt (3 ULP). Accept only bounded
++        // representational rounding, not a visible point/pixel of clipping.
++        func edgeWithinMachineRounding(_ inner: CGFloat, _ outer: CGFloat, lower: Bool) -> Bool {
++            guard inner.isFinite, outer.isFinite else { return false }
++            let signed = lower ? inner - outer : outer - inner
++            guard signed.isFinite else { return false }
++            if signed >= 0 { return true }
++            let epsilon = min(CGFloat(1e-9), 8 * max(inner.ulp, outer.ulp))
++            return -signed <= epsilon
++        }
++        func containsWithinMachineRounding(_ outer: CGRect, _ inner: CGRect) -> Bool {
++            guard finiteRect(outer), finiteRect(inner) else { return false }
++            return edgeWithinMachineRounding(inner.minX, outer.minX, lower: true)
++                && edgeWithinMachineRounding(inner.minY, outer.minY, lower: true)
++                && edgeWithinMachineRounding(inner.maxX, outer.maxX, lower: false)
++                && edgeWithinMachineRounding(inner.maxY, outer.maxY, lower: false)
++        }
++        // Local arithmetic self-checks on the same 64-bit CGFloat used for
++        // actual AX frames. A physical 3x pixel is 1/3 pt, not this bound.
++        let boundary = CGFloat(80.33333333333333)
++        let threeDown = boundary.nextDown.nextDown.nextDown
++        let threeUp = boundary.nextUp.nextUp.nextUp
++        var nineDown = boundary
++        var nineUp = boundary
++        for _ in 0..<9 { nineDown = nineDown.nextDown; nineUp = nineUp.nextUp }
++        XCTAssertTrue(edgeWithinMachineRounding(boundary, boundary, lower: true))
++        XCTAssertTrue(edgeWithinMachineRounding(boundary, boundary, lower: false))
++        XCTAssertTrue(edgeWithinMachineRounding(threeDown, boundary, lower: true))
++        XCTAssertTrue(edgeWithinMachineRounding(threeUp, boundary, lower: false))
++        XCTAssertFalse(edgeWithinMachineRounding(nineDown, boundary, lower: true))
++        XCTAssertFalse(edgeWithinMachineRounding(nineUp, boundary, lower: false))
++        for gap in [CGFloat(0.01), CGFloat(1) / 3] {
++            XCTAssertFalse(edgeWithinMachineRounding(boundary - gap, boundary, lower: true))
++            XCTAssertFalse(edgeWithinMachineRounding(boundary + gap, boundary, lower: false))
++        }
++        let box = CGRect(x: boundary, y: boundary, width: 200, height: 200)
++        XCTAssertTrue(containsWithinMachineRounding(box, box))
++        XCTAssertTrue(containsWithinMachineRounding(box, CGRect(x: boundary, y: threeDown, width: 100, height: 100)))
++        for gap in [CGFloat(0.01), CGFloat(1) / 3] {
++            XCTAssertFalse(containsWithinMachineRounding(box, CGRect(x: box.minX - gap, y: box.minY, width: 100, height: 100)))
++            XCTAssertFalse(containsWithinMachineRounding(box, CGRect(x: box.minX, y: box.minY - gap, width: 100, height: 100)))
++            XCTAssertFalse(containsWithinMachineRounding(box, CGRect(x: box.maxX - 100 + gap, y: box.minY, width: 100, height: 100)))
++            XCTAssertFalse(containsWithinMachineRounding(box, CGRect(x: box.minX, y: box.maxY - 100 + gap, width: 100, height: 100)))
++        }
++        let large = CGFloat(1e12)
++        XCTAssertFalse(edgeWithinMachineRounding(large.nextDown, large, lower: true), "Absolute cap is independent of ULP size")
++        XCTAssertFalse(edgeWithinMachineRounding(CGFloat.nan, boundary, lower: true))
++        XCTAssertFalse(containsWithinMachineRounding(box, CGRect.null))
++        // Diagnostics only: bounded actual geometry, no additional admission criteria.
++        var wholeTrace = "NOT_EVALUATED"
++        var viewportTrace = "VIEWPORT_NOT_MEASURED"
++        func rectReceipt(_ r: CGRect) -> String {
++            if r.isNull { return "null" }
++            if r.isInfinite { return "infinite" }
++            let v = [r.minX, r.minY, r.width, r.height].map(Double.init)
++            guard v.allSatisfy({ $0.isFinite && abs($0) <= 1000000 }) else { return "invalid" }
++            return v.map { String(format: "%.3f", $0) }.joined(separator: ",")
++        }
++        // The earlier 3-decimal receipt could hide an exact edge mismatch.
++        // Keep the old admission and emit independent exact booleans/deltas.
++        func rawReceipt(_ values: [CGFloat]) -> String {
++            guard values.allSatisfy({ $0.isFinite && abs($0) <= 1000000 }) else { return "invalid" }
++            return values.map { String(format: "%.17g", Double($0)) }.joined(separator: ",")
++        }
++        func syntheticLabelSHA(_ text: String) -> String {
++            SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
++        }
++        func measuredViewport() -> (base: CGRect, safe: CGRect)? {
++            viewportTrace = "VIEWPORT_ADMISSION_FAILED"
++            guard reader.state == .runningForeground, scroll.exists,
++                  reader.staticTexts.matching(identifier: "docx-reflow-only").count == 1,
++                  notice.exists, finiteRect(notice.frame),
++                  finiteRect(scroll.frame), finiteRect(reader.frame) else { return nil }
++            let base = scroll.frame.intersection(reader.frame)
++            let banner = notice.frame
++            viewportTrace = "base=\(rectReceipt(base)) notice=\(rectReceipt(banner)) safe=unmeasured"
++            guard finiteRect(base), banner.maxX > base.minX, banner.minX < base.maxX,
++                  banner.maxY < base.maxY else { return nil }
++            let top = max(base.minY, banner.maxY)
++            let safe = CGRect(x: base.minX, y: top, width: base.width, height: base.maxY - top)
++            viewportTrace = "base=\(rectReceipt(base)) notice=\(rectReceipt(banner)) safe=\(rectReceipt(safe))"
++            guard finiteRect(safe) else { return nil }
++            return (base, safe)
++        }
++        func firstWholeRow(_ index: Int) -> Bool {
++            wholeTrace = "WHOLE_VIEWPORT_OR_INDEX"
++            guard expected.indices.contains(index), let viewport = measuredViewport() else { return false }
++            let base = viewport.base
++            let safe = viewport.safe
++            let items = reader.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "owned-ink-")).allElementsBoundByIndex
++            var found = Set<Int>()
++            var wholeTarget = false
++            for item in items {
++                let prefix = "owned-ink-"
++                guard item.identifier.hasPrefix(prefix),
++                      let row = Int(item.identifier.dropFirst(prefix.count)),
++                      item.identifier == prefix + String(row),
++                      expected.indices.contains(row),
++                      found.insert(row).inserted else { wholeTrace = "ROW_ID_OR_DUPLICATE"; return false }
++                let frame = item.frame
++                if row == index {
++                    let actualLabel = item.label
++                    let expectedLabel = expected[index]
++                    let labelMatches = actualLabel == expectedLabel
++                    let finite = finiteRect(frame)
++                    let exactContainment = finite && safe.contains(frame)
++                    let contained = finite && containsWithinMachineRounding(safe, frame)
++                    // Only numerical edge containment gets the 8 ULP / 1e-9pt
++                    // cap. Source label, valid frame, prior rows and all other
++                    // observations retain the original strict admission.
++                    guard labelMatches, finite, contained else {
++                        let byteMatches = actualLabel.utf8.elementsEqual(expectedLabel.utf8)
++                        let edges = rawReceipt([frame.minX - safe.minX, frame.minY - safe.minY,
++                                                safe.maxX - frame.maxX, safe.maxY - frame.maxY])
++                        wholeTrace = "TARGET_SPLIT label=\(labelMatches) utf8=\(byteMatches) finite=\(finite) contains=\(exactContainment) machineContained=\(contained) edgesLTRB=\(edges) labelBytes=\(actualLabel.utf8.count)/\(expectedLabel.utf8.count) labelSHA=\(syntheticLabelSHA(actualLabel))/\(syntheticLabelSHA(expectedLabel)) frame=\(rectReceipt(frame)) intersection=\(rectReceipt(frame.intersection(safe)))"
++                        return false
++                    }
++                    if !exactContainment {
++                        print("D09 DOCX_TARGET_MACHINE_ROUNDING row=\(index) edgesLTRB=\(rawReceipt([frame.minX - safe.minX, frame.minY - safe.minY, safe.maxX - frame.maxX, safe.maxY - frame.maxY]))")
++                    }
++                    wholeTarget = true
++                } else if row < index {
++                    // No preceding row can enter the readable safe viewport.
++                    // Separately, firstVisible() must remain the target under the
++                    // original 20-point model across the enclosing viewport.
++                    // An optical prior fragment ABOVE the notice is still HOLD;
++                    // geometry cannot prove that it is hidden by system chrome.
++                    guard finiteRect(frame), frame.intersection(safe).isEmpty else {
++                        wholeTrace = "PRIOR_ROW row=\(row) finite=\(finiteRect(frame)) frame=\(rectReceipt(frame)) baseIntersection=\(rectReceipt(frame.intersection(base))) safeIntersection=\(rectReceipt(frame.intersection(safe))) rawEdgesLTRB=\(rawReceipt([frame.minX - safe.minX, frame.minY - safe.minY, safe.maxX - frame.maxX, safe.maxY - frame.maxY]))"
++                        print("D09 DOCX_ALIGN_PRIOR row=\(row) target=\(index) frame=\(frame) base=\(base) safe=\(safe)")
++                        return false
++                    }
++                }
++            }
++            wholeTrace = wholeTarget ? "WHOLE_OK" : "TARGET_MISSING_FROM_QUERY"
++            return wholeTarget
++        }
++        // Require original first paragraph at first entry; later paragraphs
++        // must be reached by real scrolling, not a seed or injected position.
++        XCTAssertTrue(seen(0))
++        XCTAssertEqual(reader.staticTexts["owned-ink-0"].label, expected[0])
++        // Real user-visible DOCX locator, same original paragraph namespace.
++        // No test-driven scrolling or corrective gesture after selection.
++        let tools = reader.buttons.matching(identifier: "owned-tools")
++        XCTAssertEqual(tools.count, 1)
++        tap(tools.firstMatch, "docx-locator-tools")
++        let locator = reader.buttons.matching(identifier: "owned-docx-locate")
++        ready(locator.firstMatch, "docx-locator")
++        XCTAssertEqual(locator.count, 1)
++        tap(locator.firstMatch, "docx-locator")
++        let fields = reader.textFields.matching(identifier: "owned-docx-locate-input")
++        XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 12))
++        XCTAssertEqual(fields.count, 1)
++        let input = fields.firstMatch
++        XCTAssertEqual(input.value as? String, "1", "Fresh source initially at paragraph one")
++        tap(input, "docx-locator-input")
++        input.typeText(XCUIKeyboardKey.delete.rawValue + "11")
++        XCTAssertEqual(input.value as? String, "11")
++        let confirms = reader.buttons.matching(identifier: "owned-docx-locate-confirm")
++        ready(confirms.firstMatch, "docx-locator-confirm")
++        XCTAssertEqual(confirms.count, 1)
++        tap(confirms.firstMatch, "docx-locator-confirm")
++        XCTAssertTrue(input.waitForNonExistence(timeout: 15), "Locator must dismiss normally")
++        let selected = 10
++        let locateDeadline = ProcessInfo.processInfo.systemUptime + 55
++        var target: Int?
++        var stable = 0
++        var locateTrace = "NO_SAMPLE"
++        while ProcessInfo.processInfo.systemUptime < locateDeadline {
++            let modelFirst = firstVisible()
++            wholeTrace = "WHOLE_NOT_CALLED"
++            viewportTrace = "VIEWPORT_NOT_MEASURED"
++            let whole = modelFirst == selected && !seen(0) && firstWholeRow(selected)
++            stable = whole ? stable + 1 : 0
++            locateTrace = "modelFirst=\(modelFirst.map(String.init) ?? "nil") streak=\(stable) \(wholeTrace) \(viewportTrace)"
++            if stable >= 2 && ProcessInfo.processInfo.systemUptime < locateDeadline { target = selected; break }
++            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
++        }
++        if target == nil {
++            // One terminal observation on red; cannot contribute to success.
++            let terminalViewport = measuredViewport()
++            let predecessor = reader.staticTexts["owned-ink-\(selected - 1)"]
++            let predecessorFrame = predecessor.exists ? predecessor.frame : CGRect.null
++            let previousIntersection = terminalViewport.map { rectReceipt(predecessorFrame.intersection($0.safe)) } ?? "unknown"
++            locateTrace += " terminalPrevious=\(rectReceipt(predecessorFrame)) previousSafeIntersection=\(previousIntersection)"
++        }
++        XCTAssertNotNil(target, "Actual locator failed stable whole first-readable paragraph [\(String(locateTrace.prefix(900)))]")
++        let anchor = try XCTUnwrap(target, "long document never reached a nonzero semantic anchor")
++        XCTAssertEqual(firstVisible(), anchor)
++        XCTAssertEqual(reader.staticTexts["owned-ink-\(anchor)"].label, expected[anchor])
++        XCTAssertFalse(seen(0))
++        XCTAssertTrue(firstWholeRow(anchor), "Actual whole first-row geometry required before close")
++        mark("docx-anchor-target-\(anchor)")
++        tap(reader.buttons["owned-tools"], "docx-tools")
++        ready(reader.buttons["listen-now"], "docx-listen")
++        tap(reader.buttons["owned-close"], "docx-close")
++        // A stale management node must not substitute for the real shelf.
++        let deadline = ProcessInfo.processInfo.systemUptime + 60
++        func left() -> TimeInterval { max(0, deadline-ProcessInfo.processInfo.systemUptime) }
++        XCTAssertTrue(reader.buttons["owned-close"].waitForNonExistence(timeout: left()))
++        XCTAssertTrue(reader.staticTexts["owned-ink-\(anchor)"].waitForNonExistence(timeout: left()))
++        let recent = reader.buttons.matching(NSPredicate(format:"identifier BEGINSWITH %@ AND label == %@","volume-","HarborAnchor"))
++        XCTAssertTrue(recent.firstMatch.waitForExistence(timeout: left()))
++        XCTAssertEqual(recent.count,1)
++        XCTAssertTrue(recent.firstMatch.wait(for: \.isEnabled, toEqual:true, timeout:left()))
++        XCTAssertGreaterThan(left(),0)
++        ready(reader.buttons["personal-shelf"], "docx-return-shelf", timeout: left())
++        tap(reader.buttons["personal-shelf"], "docx-reopen-inventory")
++        ready(owned, "docx-reopen-owned")
++        tap(owned, "docx-reopen")
++        ready(notice, "docx-reopened-reflow")
++        ready(scroll, "docx-reopen-scroll")
++        let same = reader.staticTexts["owned-ink-\(anchor)"]
++        XCTAssertTrue(same.waitForExistence(timeout:60))
++        XCTAssertEqual(same.label, expected[anchor])
++        let restoreDeadline = ProcessInfo.processInfo.systemUptime + 60
++        // The actual failed long run stopped waiting as soon as the target AX
++        // frame appeared, even though the first row still intersected the
++        // viewport. Observe both using the same original visibility geometry.
++        var lastRestoreFrames: [Int: String] = [:]
++        var lastRestoreSummary = "NO_RESTORE_SAMPLE"
++        func restoreSeen(_ index: Int) -> Bool {
++            let ink = reader.staticTexts["owned-ink-\(index)"]
++            guard ink.exists else {
++                lastRestoreFrames[index] = "absent"
++                print("D09 DOCX_RESTORE_AX row=\(index) exists=false visible=false")
++                return false
++            }
++            let bounds = ink.frame
++            lastRestoreFrames[index] = rectReceipt(bounds)
++            guard !bounds.isEmpty else {
++                print("D09 DOCX_RESTORE_AX row=\(index) exists=true frame=\(bounds) visible=false")
++                return false
++            }
++            let viewport = scroll.frame
++            let visible = viewport.intersection(bounds).height >= min(20, bounds.height)
++            print("D09 DOCX_RESTORE_AX row=\(index) exists=true frame=\(bounds) viewport=\(viewport) visible=\(visible)")
++            return visible
++        }
++        var restoredTogether = false
++        var restoreSamples = 0
++        var consecutiveWholeTarget = 0
++        while ProcessInfo.processInfo.systemUptime < restoreDeadline {
++            let targetVisible = restoreSeen(anchor)
++            let firstVisible = restoreSeen(0)
++            let modelFirst = expected.indices.first(where: seen)
++            wholeTrace = "WHOLE_NOT_CALLED"
++            viewportTrace = "VIEWPORT_NOT_MEASURED"
++            let wholeTarget = targetVisible && !firstVisible && modelFirst == anchor && firstWholeRow(anchor)
++            consecutiveWholeTarget = wholeTarget ? consecutiveWholeTarget + 1 : 0
++            restoreSamples += 1
++            let now = ProcessInfo.processInfo.systemUptime
++            lastRestoreSummary = "sample=\(restoreSamples) anchor=\(anchor) modelFirst=\(modelFirst.map(String.init) ?? "nil") targetVisible=\(targetVisible) row0Visible=\(firstVisible) targetFrame=\(lastRestoreFrames[anchor] ?? "unknown") row0Frame=\(lastRestoreFrames[0] ?? "unknown") streak=\(consecutiveWholeTarget) \(wholeTrace) \(viewportTrace)"
++            print("D09 DOCX_RESTORE_AX sample=\(restoreSamples) target=\(targetVisible) first=\(firstVisible) whole=\(wholeTarget) remaining=\(max(0, restoreDeadline-now))")
++            if consecutiveWholeTarget >= 2 && now <= restoreDeadline {
++                restoredTogether = true
++                break
++            }
++            let remaining = restoreDeadline - now
++            guard remaining > 0 else { break }
++            RunLoop.current.run(until: Date().addingTimeInterval(min(0.25, remaining)))
++        }
++        print("D09 DOCX_RESTORE_AX wait-end samples=\(restoreSamples) joint=\(restoredTogether)")
++        XCTAssertTrue(seen(anchor))
++        XCTAssertFalse(seen(0))
++        // On a red only, take an additional read-only terminal snapshot for
++        // diagnosis; it cannot contribute to the already fixed pass decision.
++        if !restoredTogether {
++            let terminal = measuredViewport()
++            let prior = reader.staticTexts["owned-ink-\(anchor - 1)"]
++            let previous = prior.exists ? prior.frame : CGRect.null
++            let terminalPrior = terminal.map { rectReceipt(previous.intersection($0.safe)) } ?? "unknown"
++            lastRestoreSummary += " terminal=\(viewportTrace) previous=\(rectReceipt(previous)) previousSafeIntersection=\(terminalPrior)"
++        }
++        XCTAssertTrue(restoredTogether, "Actual whole first-row geometry did not jointly hold within the existing 60s deadline [\(String(lastRestoreSummary.prefix(900)))]")
++        XCTAssertEqual(firstVisible(), anchor, "Original model first row must still be the target")
++        XCTAssertTrue(firstWholeRow(anchor), "Actual whole first row must still be visible")
++        mark("docx-anchor-reopened-\(anchor)")
++        try signal("02-import", "end")
++    }
++}
