@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2026-12-31 10:46（UTC+8）· Limrun 独立公开实验：27.2 普通 iPhone 真原生运行成功，Duo 正式保护仍 HOLD
+
+用户已批准仅公开 stock 实验。实际 macOS27.2.1、Xcode27.2/27B52、SDK27.2；/Applications 模式775，正式保护 HOLD。公开 stock `1cede001`（导入121文件/39,358,216字节），XcodeGen 成功，仅生成 pbxproj 的 test target 27.1→27.0 两处兼容调整；generic build-for-testing rc0，TEST BUILD SUCCEEDED。首次 Xcode sandbox 单独 simctl create 遭403、无设备；通过独立官方 iOS create-only 及双方 ID 限定授权，按 [Limrun iOS/Xcode 官方流程](https://docs.limrun.com/ios/build-with-xcode) POST /simulator HTTP200 attached=true，实际 iPhone16 Pro iOS27.2 Booted。不是此前空27.0设备。以真实 UDID、exact only-testing:DuoReaderUITests/ShelfAtlasTests/testFixedPageRoundTrip 执行 test-without-building，provider 路由同步约101MB、xctestrun DuoReader_iphonesimulator27.2-arm64-x86_64，1 PASS、0失败、79.381秒、rc0。
+
+原生原片45,982,444B，SHA256 c60bf64ebf0a26ca3762d5e62eba28a1c45e153b3d9b34c2073271614d09a267；H264 Baseline 1206×2622、112.633333秒/1538帧、全部解码 rc0、PTS严格单调、最大帧间隔0.566611秒；AAC mono 48kHz 112.533秒、近静音约−91dB，不是可闻听读证据。独立多时点画面复核实际书架、页1→页2『回信地址』原句、20→22、星图开关、同进程归架回页2原句无补滑、红书签；重开后未核对22数值，无真冷、新PID/同数据根证据；不是完整连贯光学证明或折展原生合格。本次仅普通iPhone27.2实验，不等价Duo27.3/双屏铰链/倒扣，不提升正式保护门槛。
+
+清理：Xcode实例8m44s、iOS实例3m4s均已终止，两个临时CLI密钥均撤销、UI无密钥；免费余额1995→1979 credits、无账单、overage OFF/$0.00；未公开原片、未合并产品或扩大授权。接续优先：以实际已确认的分离Xcode+iOS附接路线作为独立普通机兼容实验候选，在零收费/原授权范围核查27.3及Duo实际库存、原生 hinge、独立原片能力；正式P0同句/22真冷与P1内外屏、半折/倒扣仍须原有独立合格宿主及门槛。普通机独立模块优先候选为EPUB第8段无补滑原生Files、DOCX长文实际前段排除、PDF两书原件与模式隔离、普通机听读/标注，逐一绑定候选及实片而非重复相同预检；不得以本次stock成功冒充通过。原标准免费路径既定11:43复查与交接优先级不变；无新增费用或权限。 
+
 ## 2026-12-31 09:41（UTC+8）· 原标准 Mac 快速获机，正式保护仍 HOLD
 
 [52880543636/job163707903631](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52880543636/job/163707903631)，CI `7cd9ad0a`，01:41:37Z 创建，01:41:41–44Z 三步 metadata SUCCESS，runner1000001989；Setup macOS27.0.1/26A434，image xcode-27-arm64 20261216.0451.1；01:41:41.9892670Z ALLOCATED arm64/os_major27，01:41:42.0244230Z ROOT METADATA_OBSERVED，.0385130Z APPLICATIONS GROUP_WRITE_HOLD。此次约4秒获机，相比此前15分钟零机取消/约10分钟实际获机快；[GitHub 官方状态](https://www.githubstatus.com/) 页面00:19:26Z为全系统正常、未解决事件为空，不证明具体因果或保护解除。未执行 Xcode/SDK/runtime/Duo/App，无新原生通过、无费用或保护门槛变化。下一同 image 最早11:41:42.039 CST，已安排11:43有界复查。
