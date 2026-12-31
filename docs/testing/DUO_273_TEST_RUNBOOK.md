@@ -1,5 +1,15 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2027-01-01 04:04（UTC+8）· 第36轮最新云机与验收接续
+
+先读[第30轮11项反馈及格式总账](https://github.com/jinzhx2026/duo-reader/blob/2156dae0106dd05337e2febe8110568e22b8dc4b/docs/testing/limrun/20261231-afternoon-round30.md)，再依真实后续更新：[31·标准云机与纸页架构](https://github.com/jinzhx2026/duo-reader/blob/24936d3fcca9aefc6d68689689513ace4604fc53/docs/testing/limrun/20270101-round31.md)、[32·模拟器产物备选](https://github.com/jinzhx2026/duo-reader/blob/e0c8d167d16269117dddf4c0e9fc48569b8710f9/docs/testing/limrun/20270101-round32.md)、[33·历史两机并行与保护根因](https://github.com/jinzhx2026/duo-reader/blob/51b1d8761af752f6553f2a48480255aac60ceb2d/docs/testing/limrun/20270101-round33.md)、[34·标准云机、听书与旧DOC](https://github.com/jinzhx2026/duo-reader/blob/1643bee63c102d62594fb758b7bb116ec851d42e/docs/testing/limrun/20270101-round34.md)、[35·真正旧DOC合成原件](https://github.com/jinzhx2026/duo-reader/blob/5524324f9a857898b8743e6a1d851c89cd2565c3/docs/testing/limrun/20270101-round35.md)、[36·Macswarm实际分配](https://github.com/jinzhx2026/duo-reader/blob/dfccd1bbf19ba6b6a118a58c128e81d64ee9bb56/docs/testing/limrun/20270101-round36.md)。唯一产品分支 codex/shelf-atlas-273，正式五根继续固定公开1cede001；下方历史内容保持不变。
+
+新路线Macswarm已实际于03:28:59获分配一台EU云Mac，随即停止，剩58/60免费分钟、现金$0、无卡、无额外包，唯一临时远端SSH设备已撤销，无活动Pod。尚无独立可信SSH服务器host pin/CA或官方原生Terminal；公开文档、安装说明、DNS SSHFP未能建立主机认证。03:33已经发送官方技术询问，截至此检查点待回复。未建立SSH、未运行任何命令、Xcode、App或真实模拟器；不使用盲信首次连接、关闭校验、宽权限密钥或付费路径。实际分配和正式工具链/设备/原片验收保持分列。
+
+标准公有GitHub Mac最新01:59实际排队、02:05:49分配ARM64同镜像20261216.0451.1，祖先GROUP_WRITE_HOLD；截至本检查点下一合规检查窗口04:07 CST尚未执行。Codemagic最后实际余6分钟，09:00再核对额度；Bitrise最后真实工单00:36、之后入口不可用，不等于确认没有回复。云端多路并行继续，保护条件不降格。
+
+第35轮实际生成18,432 B真正Word97–2003合成原件并私有保存，两段及2×2表格经限定实际回转核对；Apple QuickLook真实原版、严格Files导入、安全自适应仍HOLD，正式只TXT、EPUB、PDF、DOCX。第34轮V5听书真实原件再次SHA精确，声活动历史部分通过，但当前离线ASR及听音能力不可用，语义仍未核验。纸卷物理渲染及选中左/右锚点分开保留，模型不作原生。先在合格免费工具链上独立推进P0外屏字号20→22真实冷同句与根身份、长/短Word、EPUB、PDF等，再依总账逐批真机模拟器目标原片和原文核验；不累计未验改动。无本轮新正式原生通过。
+
 ## 2026-12-31 · 第30轮最新验收与接续入口
 
 先读 [第30轮用户反馈验收总账（11项体验、格式、证据等级及下一批）](https://github.com/jinzhx2026/duo-reader/blob/2156dae0106dd05337e2febe8110568e22b8dc4b/docs/testing/limrun/20261231-afternoon-round30.md)，再读其中链接的22–29轮原片、候选和云机收据。唯一产品验证分支 codex/shelf-atlas-273；正式五根仍为固定公开基线 1cede001a6f0767e31b81f4980e47b206ff31c60。历史内容保留，当前判断以最新逐项账本为准。
