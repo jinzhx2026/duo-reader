@@ -1,0 +1,115 @@
+{
+  "scope": "DORMANT TEST-ONLY 27.2 EXPERIMENT; no change to V5 App; no formal 27.3 acceptance",
+  "repository": "jinzhx2026/duo-reader",
+  "branch": "codex/shelf-atlas-273",
+  "v5_reproduction_commit": "78733812c6ec9305273bc535a4a680defae7068d",
+  "v5_reproduction_path": "docs/testing/limrun/20261231-dock-v5-reproduction-bundle.json",
+  "v5_reproduction_sha256": "9772494679323434728920be6311b0c0a2fd9d088376fa3b771ce74008e8ad84",
+  "base_inventory": "d36f89e56ee2c3c1f04ddda211ac27f2b3c959fc5645aea0968b33bab109ec01",
+  "inventory_algorithm": "SHA256 UTF-8 lines sorted by relative path, lower hex SHA256 two spaces path LF",
+  "stages": [
+    {
+      "name": "paper-normalized",
+      "target": "DuoReaderUITests/NativePaperPostureTests.swift",
+      "pre_sha256": null,
+      "post_sha256": "5f225b985b856b5262146196fec2fb256cdbb60458d652df013e5f9149df9767",
+      "inverse_sha256": null,
+      "count": 124,
+      "inventory": "0665f599b3a1244b27fe8793be5097511a08940ae66bf8f5ba958bcde281917f",
+      "patch_sha256": "be5ef4b9669bfc5dc0a57b25aede586aabe0fcefb5ffa3bd9a25bc83d6456663",
+      "patch": "--- /dev/null\n+++ b/DuoReaderUITests/NativePaperPostureTests.swift\n@@ -0,0 +1,155 @@\n+import XCTest\n+\n+/// Provider externally sets and independently verifies the real hardware posture.\n+/// This test never changes device orientation/hinge, forces a spread, seeds\n+/// records, or substitutes a model for the actual display.\n+@MainActor\n+final class NativePaperPostureTests: XCTestCase {\n+    func testNativeOuterPaperOpenTurnStackRibbon() throws {\n+        try exercise(inner: false)\n+    }\n+\n+    func testNativeInnerPaperOpenTurnStackRibbon() throws {\n+        try exercise(inner: true)\n+    }\n+\n+    private func exercise(inner: Bool) throws {\n+        continueAfterFailure = false\n+        let app = XCUIApplication()\n+        app.launchArguments = [\"-nosplash\", \"-shelfAudit\", \"-openingTimelineAudit\", \"-turnAudit\", \"-ribbonMaterialAudit\", \"-hingeFeedback\"]\n+        let controls = app.buttons.matching(identifier: \"controls\")\n+        let size = inner ? CGSize(width: 951, height: 669) : CGSize(width: 466, height: 678)\n+        let logical = CGRect(origin: .zero, size: size)\n+        let seam = size.width / 2\n+        let source = [\n+            \"雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。\",\n+            \"雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。\",\n+            \"老陈指着栈桥下那道深色的水线。潮汐每天两次把海水送进旧邮局的院门，信箱只好搬到船上。\",\n+            \"她在邮戳上认出了半个六月。那年六月，通往小岛的航线永久停了。\",\n+            \"老陈从抽屉里找出灯塔的钥匙。钥匙上拴着一块铜牌，背面刻着雾港至小岛的航线编号。\",\n+            \"灯塔里没有电，窗外的光来自对岸的新塔。她摸黑找到值班簿，翻到父亲离岛的前一天。\",\n+            \"值班簿里夹着一张潮汐表。六月的几个低潮时刻被红笔圈住，恰好是她放学的时间。\"\n+        ]\n+        func mark(_ name: String) {\n+            print(\"PAPER_NATIVE\", inner ? \"inner\" : \"outer\", name, Date().timeIntervalSince1970, ProcessInfo.processInfo.systemUptime)\n+        }\n+        func live(_ q: XCUIElementQuery, _ stage: String, timeout: TimeInterval = 30) throws -> XCUIElement {\n+            let b = q.firstMatch\n+            let ready = b.waitForExistence(timeout: timeout) && b.wait(for: \\.isHittable, toEqual: true, timeout: 15)\n+            XCTAssertEqual(q.count, 1, stage)\n+            XCTAssertTrue(ready && b.isEnabled, stage)\n+            return try XCTUnwrap(ready && q.count == 1 ? b : nil, stage)\n+        }\n+        func frameOK() -> Bool {\n+            guard app.state == .runningForeground else { return false }\n+            let frame = app.frame\n+            return inner ? abs(min(frame.width, frame.height) - 669) <= 1 &&\n+                abs(max(frame.width, frame.height) - 951) <= 1 :\n+                abs(frame.width - 466) <= 1 && abs(frame.height - 678) <= 1\n+        }\n+        func pages(_ anchor: Int) -> [Int] { inner ? [anchor, anchor + 1] : [anchor] }\n+        func verify(_ anchor: Int, _ stage: String) {\n+            let expected = pages(anchor)\n+            let ids = expected.map { \"page-\\($0)\" }.sorted()\n+            let q = app.staticTexts.matching(NSPredicate(format: \"identifier MATCHES %@\", \"^page-[0-9]+$\"))\n+            let limit = Date().addingTimeInterval(35)\n+            let required: Set<String> = [\n+                \"source=api\", inner ? \"status=open\" : \"status=closed\", \"mode=book\",\n+                inner ? \"axis=vertical\" : \"axis=none\",\n+                inner ? \"size=951x669\" : \"size=466x678\",\n+                \"anchor=\\(anchor)\", \"pages=\" + expected.map(String.init).joined(separator: \",\"),\n+                \"tools=horizontal\"\n+            ]\n+            var settled = 0\n+            repeat {\n+                if controls.count == 1 && frameOK() {\n+                    let c = controls.firstMatch\n+                    let fields = Set((c.value as? String ?? \"\").split(separator: \" \").map(String.init))\n+                    let angle = fields.first(where: {$0.hasPrefix(\"deg=\")}).flatMap {Double($0.dropFirst(4))}\n+                    let found = q.allElementsBoundByIndex.map(\\.identifier).sorted()\n+                    let ready = c.label == \"展开阅读工具\" && fields.isSuperset(of: required) &&\n+                        abs((angle ?? -100) - (inner ? 180 : 0)) <= 5 && found == ids\n+                    settled = ready ? settled + 1 : 0\n+                } else { settled = 0 }\n+                if settled < 2 { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }\n+            } while Date() < limit && settled < 2\n+            XCTAssertEqual(settled, 2, stage + \" actual posture/anchor/visible pages\")\n+            for (offset, n) in expected.enumerated() {\n+                let page = app.staticTexts[\"page-\\(n)\"]\n+                XCTAssertEqual(page.label, \"\\(n) / 12\", stage)\n+                let ink = app.staticTexts.matching(identifier: \"ink-\\(n - 1)-0\")\n+                XCTAssertTrue(ink.firstMatch.waitForExistence(timeout: 15), stage)\n+                XCTAssertEqual(ink.count, 1, stage)\n+                let item = ink.firstMatch\n+                XCTAssertEqual(item.label, source[n - 1], stage)\n+                XCTAssertFalse(item.frame.isEmpty, stage)\n+                XCTAssertTrue(logical.contains(item.frame), stage)\n+                if inner {\n+                    XCTAssertTrue(offset == 0 ? item.frame.maxX <= seam + 1 :\n+                        item.frame.minX >= seam - 1, stage + \" ink crosses physical hinge\")\n+                }\n+            }\n+            mark(stage)\n+            // Hold the settled shape for the genuine LCD recorder; not an\n+            // artificial slow-motion animation and no injected page change.\n+            RunLoop.current.run(until: Date().addingTimeInterval(0.8))\n+        }\n+        func takeBook(_ stage: String) throws {\n+            let volume = try live(app.buttons.matching(identifier: \"volume-0\"), stage, timeout: 60)\n+            XCTAssertTrue(frameOK(), stage)\n+            XCTAssertEqual(volume.label, \"雾港来信\", stage)\n+            mark(stage)\n+            volume.tap()\n+            XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 45))\n+        }\n+        func drag(_ startX: CGFloat, _ endX: CGFloat, y: CGFloat, hold: TimeInterval, _ stage: String) {\n+            let a = app.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: y))\n+            let b = app.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: y))\n+            mark(stage)\n+            a.press(forDuration: 0.15, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: hold)\n+        }\n+        func shelfReturn(_ anchor: Int) throws {\n+            try live(controls, \"reveal before shelf\").tap()\n+            let back = try live(app.buttons.matching(NSPredicate(format: \"label == %@\", \"返回书架\")), \"return to shelf\")\n+            mark(\"shelf-close-tap\")\n+            back.tap()\n+            XCTAssertTrue(controls.firstMatch.waitForNonExistence(timeout: 35))\n+            XCTAssertTrue(app.staticTexts[\"page-\\(anchor)\"].waitForNonExistence(timeout: 20))\n+            let book = try live(app.buttons.matching(identifier: \"volume-0\"), \"same shelf volume after return\", timeout: 45)\n+            XCTAssertEqual(book.label, \"雾港来信\")\n+            mark(\"shelf-seated-ribbon-optical\")\n+            RunLoop.current.run(until: Date().addingTimeInterval(1.0))\n+            try takeBook(\"reopen-tap\")\n+            verify(anchor, \"same-anchor-reopened-no-correction\")\n+        }\n+\n+        app.launch()\n+        try takeBook(\"initial-cover-opening-tap\")\n+        verify(1, \"first-open-rest\")\n+        if inner {\n+            // Two physical leaves per turn. Start on the actual right outer\n+            // third and span the hinge; reverse from the outer left third.\n+            drag(0.80, 0.14, y: 0.48, hold: 0.2, \"forward-to-3-4\")\n+            verify(3, \"forward-landed-3-4\")\n+            drag(0.80, 0.73, y: 0.48, hold: 0.6, \"short-forward-release\")\n+            verify(3, \"short-return-same-3-4\")\n+            drag(0.80, 0.14, y: 0.71, hold: 0.2, \"forward-to-5-6\")\n+            verify(5, \"later-stack-5-6\")\n+            drag(0.13, 0.81, y: 0.62, hold: 0.2, \"reverse-to-3-4\")\n+            verify(3, \"reverse-landed-3-4\")\n+            try shelfReturn(3)\n+        } else {\n+            drag(0.76, 0.12, y: 0.48, hold: 0.2, \"forward-to-2\")\n+            verify(2, \"forward-landed-2\")\n+            drag(0.76, 0.68, y: 0.48, hold: 0.6, \"short-forward-release\")\n+            verify(2, \"short-return-same-2\")\n+            for n in 3...7 {\n+                drag(0.76, 0.12, y: 0.73, hold: 0.2, \"forward-to-\\(n)\")\n+                verify(n, n == 7 ? \"later-stack-7\" : \"forward-landed-\\(n)\")\n+            }\n+            drag(0.13, 0.81, y: 0.62, hold: 0.2, \"reverse-to-6\")\n+            verify(6, \"reverse-landed-6\")\n+            try shelfReturn(6)\n+        }\n+    }\n+}\n"
+    },
+    {
+      "name": "paper-host",
+      "target": "DuoReaderUITests/NativePaperPostureTests.swift",
+      "pre_sha256": "5f225b985b856b5262146196fec2fb256cdbb60458d652df013e5f9149df9767",
+      "post_sha256": "0341453e574b96367ccc0af1fd4fefa0256e4177531ea80435c16545dc2abac2",
+      "inverse_sha256": "5f225b985b856b5262146196fec2fb256cdbb60458d652df013e5f9149df9767",
+      "count": 124,
+      "inventory": "2c0051513c93912a63de0774ae6f2065fc2e59da43990d836feeca9cec2e2de8",
+      "patch_sha256": "23b88cd42ad3ae04f6486f3421184a6436576aa14e84652629656bdb80b3f2f4",
+      "patch": "--- a/DuoReaderUITests/NativePaperPostureTests.swift\n+++ b/DuoReaderUITests/NativePaperPostureTests.swift\n@@ -13,7 +13,11 @@\n         try exercise(inner: true)\n     }\n \n-    private func exercise(inner: Bool) throws {\n+    func testNativeInnerPhysicalHostSwipe() throws {\n+        try exercise(inner: true, hostSwipe: true)\n+    }\n+\n+    private func exercise(inner: Bool, hostSwipe: Bool = false) throws {\n         continueAfterFailure = false\n         let app = XCUIApplication()\n         app.launchArguments = [\"-nosplash\", \"-shelfAudit\", \"-openingTimelineAudit\", \"-turnAudit\", \"-ribbonMaterialAudit\", \"-hingeFeedback\"]\n@@ -123,9 +127,52 @@\n             verify(anchor, \"same-anchor-reopened-no-correction\")\n         }\n \n+        let markers = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]\n+            .appendingPathComponent(\"paper-inner-\" + UUID().uuidString, isDirectory: true)\n+        func host(_ stage: String, _ anchor: Int) throws {\n+            XCTAssertTrue(inner && hostSwipe)\n+            try FileManager.default.createDirectory(at: markers, withIntermediateDirectories: true)\n+            let left = app.staticTexts[\"ink-\\(anchor - 1)-0\"]\n+            let right = app.staticTexts[\"ink-\\(anchor)-0\"]\n+            XCTAssertTrue(left.exists && right.exists && controls.count == 1)\n+            func rect(_ f: CGRect) -> [Double] { [Double(f.minX), Double(f.minY), Double(f.width), Double(f.height)] }\n+            let payload: [String: Any] = [\n+                \"stage\": stage, \"anchor\": anchor, \"epoch\": Date().timeIntervalSince1970,\n+                \"logical\": [951, 669], \"frame\": rect(app.frame),\n+                \"left\": rect(left.frame), \"right\": rect(right.frame),\n+                \"feedback\": controls.firstMatch.value as? String ?? \"\"\n+            ]\n+            let file = markers.appendingPathComponent(stage)\n+            let ack = file.appendingPathExtension(\"ack\")\n+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))\n+            XCTAssertFalse(FileManager.default.fileExists(atPath: ack.path))\n+            try JSONSerialization.data(withJSONObject: payload).write(to: file, options: .atomic)\n+            let end = Date().addingTimeInterval(65)\n+            repeat {\n+                if FileManager.default.fileExists(atPath: ack.path) {\n+                    XCTAssertEqual(try Data(contentsOf: ack), Data())\n+                    return\n+                }\n+                RunLoop.current.run(until: Date().addingTimeInterval(0.15))\n+            } while Date() < end\n+            XCTFail(\"Physical host gesture unacknowledged: \\(stage)\")\n+        }\n+\n         app.launch()\n         try takeBook(\"initial-cover-opening-tap\")\n         verify(1, \"first-open-rest\")\n+        if hostSwipe {\n+            try host(\"01-forward.ready\", 1)\n+            verify(3, \"actual-host-forward-landed-3-4\")\n+            try host(\"02-short.ready\", 3)\n+            verify(3, \"actual-host-short-return-3-4\")\n+            try host(\"03-forward.ready\", 3)\n+            verify(5, \"actual-host-forward-landed-5-6\")\n+            try host(\"04-reverse.ready\", 5)\n+            verify(3, \"actual-host-reverse-landed-3-4\")\n+            try shelfReturn(3)\n+            return\n+        }\n         if inner {\n             // Two physical leaves per turn. Start on the actual right outer\n             // third and span the hinge; reverse from the outer left third.\n"
+    }
+  ],
+  "local_reconstruction": "V5 exact 123→124 normalized→124 host→124 normalized→123 V5; entire fileset byte-for-byte forward/inverse checked, no execution of candidate on local host.",
+  "selectors": {
+    "outer": "DuoReaderUITests/NativePaperPostureTests/testNativeOuterPaperOpenTurnStackRibbon",
+    "old_inner": "DuoReaderUITests/NativePaperPostureTests/testNativeInnerPaperOpenTurnStackRibbon",
+    "host_inner": "DuoReaderUITests/NativePaperPostureTests/testNativeInnerPhysicalHostSwipe"
+  },
+  "build": {
+    "framework": "exact V5 isolated product, xcodegen generate; Xcode/iOS27.2 actual. DUO_HINGE_FLAG= DUO_READER_BAR_FLAG=DUO_NATIVE_READER_BAR_PILOT. Default formal project unchanged/off.",
+    "runtime": "fresh independent disposable native outer0 or inner180, external actual physical posture verified before/after each action, not app injection. Build-for-testing then test-without-building exact selector, -parallel-testing-enabled NO. Original native display recording starts before test. No fee or new account implied."
+  },
+  "host_algorithm_nonexecutable": [
+    "Use exact verified CLI (0.90.6) scoped existing instance only. No automatic create/replace, broad access, secret output, app container writes or retry of gesture. Verify exact resource metadata and approved free budget separately.",
+    "Read native fold metadata: angle180 and exactly active physical inner, scale3 and unrotated pixel dimensions 2007x2853; outer inactive. App actual feedback must be source=api status=open deg=180 size=951x669 axis=vertical seam=475.5, mode=book and exact expected anchor/pages. XCUI app.frame may be 669x951 despite physical logical951x669. Do not use app normalized coordinates for this native input.",
+    "Start original inner display recording with actual touch indicators before XCTest. Fresh runner container com.jin.duoreader.uitests.xctrunner only, Documents/paper-inner-UUID. Verify unique fresh marker, no existing ACK, monotonic advancing marker epoch and age under65s. Test writes stage/anchor/logical/frame/left/right/feedback only. Host separately inspect actual AX unique controls, current physical pose, exact ink source and two distinct nonoverlapping leaf frames; marker/independent geometry must agree within3 points. Never use a prior marker.",
+    "For each fresh marker after prior strict XCTest verification, actual CLI ios swipe --display inner --from X,Y --to X,Y --duration 1200 --no-create --no-daemon. Measured blank reading band y321, actual logical seam475.5 so forward 761,321 to133,321; short 761,321 to694,321; second same forward; reverse133,321 to770,321. Verify actual transport response success and explicit display inner. Independently inspect exact target AX; ACK only after actual successful transport, by writing empty marker-specific file in that unique scoped test-runner directory while recorder/test active. Never push into App data. If transport failed, missing/ambiguous marker, or out of budget, do not ACK or retry. XCTest separately asserts actual resulting exact page and source; if failed, later marker absent, stop rather than fake progress.",
+    "XCTest host marker progression: 01-forward.ready anchor1→3, 02-short.ready anchor3→3, 03-forward.ready anchor3→5, 04-reverse.ready anchor5→3; then actual shelf close, same book reopen same pages/ink without correction. Original uncut native video collected at end and full source timebase audio/video decode, PTS/DTS/gap check, optical review. True physical gestures observed with touch indicators. Optional read-only App tmp/turns.jsonl and tmp/shelf-events.tsv exact names only; unavailable is HOLD, not evidence of no event. No app syslog or unrelated files.",
+    "After exact tests, release owned resources and keep raw media in private user delivery, not public repo. Formal 27.3 protected path/native hinge/cross-display proof remains independent."
+  ],
+  "actual_evidence": {
+    "outer": {
+      "result": "PASS 1/0 rc0 actual native outer0 27.2",
+      "test_ms": 81381,
+      "raw_bytes": 39562137,
+      "raw_sha256": "46223e879b38f13d7f1837396f7da5dd94703ab50fb2f1131526637d123e817f",
+      "resolution": "1398x2034",
+      "video_duration_s": 104.516667,
+      "frame_count": 1438,
+      "max_pts_gap_s": 0.690333,
+      "optical": "actual shelf extraction, cover rotates left exposes original right print then enlarges p1; p2, short same p2, consecutive p3 through p7, reverse6, same book shelf close/reopen p6. Qualitatively left page stack edge thicker at p7 than p1, right decreases; visible red ribbon at p6 reopened print and upward withdrawal before expansion. Distant shelf seating not confirmed. Gap limits full smoothness or precise measured thickness."
+    },
+    "old_inner": {
+      "result": "FAIL 1 rc65 60.076s L76 forward-landed-3-4 expected2 observed0; genuine inner open p1/p2 then no visible page motion",
+      "raw_bytes": 24538589,
+      "raw_sha256": "7754bb0ec81744a349402bc3ef3cd45d031fe912025bececaceed9b0842cb891",
+      "resolution": "2852x2006",
+      "video_duration_s": 76.99,
+      "frame_count": 852,
+      "max_pts_gap_s": 0.2322,
+      "limit": "Untouched App. Exact touched location in this old recording not observed. Later actual XCUI frame portrait669x951 versus logical landscape951x669 supports normalized coordinate mismatch; not general app turn failure."
+    },
+    "host_inner": {
+      "result": "PASS 1/0 rc0 actual 180 inner via provider physical gestures, same exact V5 App",
+      "test_ms": 194733,
+      "raw_bytes": 78303456,
+      "raw_sha256": "a0b9646797c5577b4c86cef40e99764b0fcc2a0131957e7306afec377a087c3b",
+      "resolution": "2852x2006",
+      "video_duration_s": 210.711667,
+      "frame_count": 2352,
+      "max_pts_gap_s": 0.265445,
+      "physical_metadata": "six actual native180 inner-only observations; scale3 raw unrotated 2007x2853 orientation portrait, actual app AX logical landscape951x669 seam475.5. Actual XCUI app.frame 669x951; first ink left x32.334–426.667 and right x512.834–841.501. Four actual scoped physical touch transport successes with immediate independent exact target AX true.",
+      "points": [
+        [
+          761,
+          321,
+          133,
+          321
+        ],
+        [
+          761,
+          321,
+          694,
+          321
+        ],
+        [
+          761,
+          321,
+          133,
+          321
+        ],
+        [
+          133,
+          321,
+          770,
+          321
+        ]
+      ],
+      "optical": "actual touch ring and printed page curl across seam at ~57–58s p3/p4; 88–90s short touch/right edge recoil same pages; 123–125s second forward p5/p6; 155–157s reverse p3/p4; actual red ribbon on closing around180s, shelf return/actual same-book reopen p3/p4 around200–205s no corrective turn.",
+      "audit": "exact stock tmp/turns.jsonl and tmp/shelf-events.tsv unavailable via provider rc1; no CPU trajectory, source-face or ribbon seating proof."
+    },
+    "common": "All three original full AV source timebase decode rc0; strict monotonic video PTS/DTS. Qualitative native optical evidence only, not quantitative thickness, smoothness, paper curvature, pigment fidelity or physical shelf seating. Not formal27.3 or native fold/unfold/reverse transition."
+  }
+}
