@@ -1,5 +1,11 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 15:09（UTC+8）· 普通 iPhone 16 Pro / iOS 27.2 原片独立复核
+
+产品 1cede001 五根未改，K 测试补丁 f1dd7bbb。见[离线复核与复现方法](../../ci/phone-reading-review/README.md)。K 第2页字号20→22、暖重开、冷重开四段原片共154帧，正文4→5→5→5行，22号文字区域最低交并比99.39%以上。同句已实视，物理数据根未独立证实。L 归架前78.08–83.5秒141帧仅79.588389秒一帧符合第8段完整顶部匹配，未稳定，未到重开。优先核对 L2 归架前和重开后无补滑的原片，尚无新结果。离线单测8项通过，未新编译或运行 Apple 测试。
+
+[52895988284](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52895988284/job/163759165882) 已于11:49结束，实际获机、预检作业成功，/Applications GROUP_WRITE_HOLD，未进入 Xcode 或 Duo。正式 Duo 27.3 验收与分支不变。
+
 ## 2026-12-31 11:23（UTC+8）· 普通机27.2多路真实实验摘要，正式Duo保护/验收不变
 
 [最新分模块证据与接续方案（ba9cb40e）](https://github.com/jinzhx2026/duo-reader/blob/ba9cb40e22ee9fa0f8116b957909adcecbecb795/docs/testing/DUO_273_RESUME_PLAN.md) 记录 A–H 的精确selector、build/test退出码、原片SHA/AV解码、PTS及实视边界。独立11:00简报已实际复核前三原片。以下仅普通iPhone16 Pro/iOS27.2公开实验，并非Duo27.3：

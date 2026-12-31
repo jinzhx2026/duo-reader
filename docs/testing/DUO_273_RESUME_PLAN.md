@@ -1,5 +1,11 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 2026-12-31 15:09（UTC+8）· 普通 iPhone 16 Pro / iOS 27.2 原片独立复核
+
+产品 1cede001 五根未改，K 测试补丁 f1dd7bbb。见[离线复核与复现方法](../../ci/phone-reading-review/README.md)。K 第2页字号20→22、暖重开、冷重开四段原片共154帧，正文4→5→5→5行，22号文字区域最低交并比99.39%以上。同句已实视，物理数据根未独立证实。L 归架前78.08–83.5秒141帧仅79.588389秒一帧符合第8段完整顶部匹配，未稳定，未到重开。优先核对 L2 归架前和重开后无补滑的原片，尚无新结果。离线单测8项通过，未新编译或运行 Apple 测试。
+
+[52895988284](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52895988284/job/163759165882) 已于11:49结束，实际获机、预检作业成功，/Applications GROUP_WRITE_HOLD，未进入 Xcode 或 Duo。正式 Duo 27.3 验收与分支不变。
+
 ## 更新 · 2026-12-31 11:44（UTC+8）· L/M实际结果与临时云资源清理
 
 - L actual `EPUBRootTests/testExportEPUBFirstReadable8AndReopen` 真红 rc65 / 118.950s，L14 epub8-target 未成立，发生在归架/marker前，恢复环节未达，不能认定恢复故障。原片58,885,020B，SHA256 a46ce17ee967303a61149343655da94ba428df22a7bccd4de92621254db90a6c；H264 1206×2622、138.196667s/2634帧、strict PTS/DTS、maxgap0.433922s、native完整AV解码rc0。实视实际Save/Files唯一PocketOrbit→馆藏潮汐回声，row1→粗拖row4/7→第8段短暂到顶但首行截断，后滑过至10/11、重复向上到底；没有目标稳定/归架/重开。独立实际App目录1条、原始 .epub 5481B SHA256 c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a 与fixture一致。L2 test-only仅归架前有界小幅双向测量反馈，firstReadable8严格判据不变、禁止归架后补滑，候选 SHA256 a2f18b64f6b7f5f65752af2c63ff69761338b0fda6af2ce58111fa993c14472e，公开stock121+新增测试、精确逆向，尚未Apple编译或执行。
