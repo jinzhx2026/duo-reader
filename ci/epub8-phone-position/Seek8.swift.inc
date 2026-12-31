@@ -81,7 +81,6 @@
             }
             return false
         }
-        paragraph(0, mayScroll: false)
         guard seekParagraph8() else {
             XCTFail("EPUB #8 did not settle before close")
             return

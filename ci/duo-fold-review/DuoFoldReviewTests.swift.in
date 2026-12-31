@@ -1,0 +1,285 @@
+// Independent native-only candidate. Derived from ShelfAtlasTests.swift 8d2dc2af.
+// No default selector, no ordinary phone path, no recorder or workflow activation.
+#if targetEnvironment(simulator) && HAS_XCUI_HINGE && SHELF76 && DUO_FOLD_REVIEW
+import XCTest
+import XCUIAutomation
+
+@MainActor
+final class DuoFoldReviewTests: XCTestCase {
+    func testFontFoldBackColdPage2() throws {
+        continueAfterFailure = false
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge, "Native hinge required")
+        let originalAngle = hinge.angle
+        defer { hinge.angle = originalAngle }
+        hinge.angle = 0
+        let runID = UUID().uuidString
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("duo-fold-review-" + runID, isDirectory: true)
+        func signal(_ name: String, _ phase: String) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let path = folder.appendingPathComponent(name + "." + phase)
+            try Data(String(Date().timeIntervalSince1970).utf8).write(to: path, options: .atomic)
+            let ack = path.appendingPathExtension("ack")
+            let limit = ProcessInfo.processInfo.systemUptime + 55
+            while !FileManager.default.fileExists(atPath: ack.path) {
+                guard ProcessInfo.processInfo.systemUptime < limit else {
+                    throw NSError(domain: "Shelf76", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "Recorder timeout: \(name).\(phase)"
+                    ])
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            print("DUO-FOLD", runID, name, phase, ProcessInfo.processInfo.systemUptime)
+        }
+
+        let app = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments.append("-shelfAudit")
+        app.launchArguments += ["-turnAudit", "-hingeFeedback"]
+        app.launch()
+
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 60), "找不到按钮 \(id)")
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 20),
+                          "按钮不可点击 \(id) \(button.frame)")
+            button.tap()
+        }
+
+        let cover = app.buttons["enter-library"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 60), "未进入书馆开屏")
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertEqual(hinge.angle, 0, accuracy: 0.05)
+        XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+        XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+        // Same full-window entry gesture as ReadingModeVideoTests.listeningRoundTrip.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(cover.waitForNonExistence(timeout: 95), "开屏未退场")
+
+        let controls = app.buttons["controls"]
+        let first = app.staticTexts["page-1"]
+        let second = app.staticTexts["page-2"]
+        let ink = app.staticTexts["ink-1-0"]
+        let sentence = "雾港的最后一班渡船刚走，栈桥上只剩下替人看行李的老陈。"
+
+        func openBook() throws {
+            XCTAssertEqual(app.state, .runningForeground)
+            let book = app.buttons["volume-0"]
+            XCTAssertTrue(book.waitForExistence(timeout: 60), "书架没有显示第一本书")
+            XCTAssertEqual(book.label, "雾港来信", "书架顺序改变，不能替换测试书")
+            XCTAssertTrue(book.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            tap("volume-0")
+            XCTAssertTrue(controls.waitForExistence(timeout: 60), "固定版阅读页未出现")
+        }
+
+        func verifyText(_ stage: String) {
+            XCTAssertTrue(second.waitForExistence(timeout: 30), "\(stage) 第 2 页未出现")
+            XCTAssertTrue(first.waitForNonExistence(timeout: 10), "\(stage) 未恢复单页")
+            XCTAssertTrue(ink.waitForExistence(timeout: 20), "\(stage) 无可查询的 ink-1-0")
+            XCTAssertTrue(ink.wait(for: \.label, toEqual: sentence, timeout: 10),
+                          "\(stage) 第二页首段不匹配：\(ink.label)")
+            XCTAssertFalse(ink.frame.isEmpty, stage)
+            XCTAssertTrue(app.frame.contains(ink.frame), "\(stage) 首段超出窗口")
+            print("SHELF ATLAS", stage, second.label, ink.frame)
+        }
+
+        func tool(_ id: String) {
+            if !app.buttons[id].exists {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.5))
+                    .press(forDuration: 0.7)
+                XCTAssertTrue(app.buttons["listen-now"].waitForExistence(timeout: 15),
+                              "长按未显示阅读工具：\(id)")
+            }
+            tap(id)
+        }
+
+        try openBook()
+        XCTAssertTrue(first.waitForExistence(timeout: 30), "需全新安装，从固定版第 1 页开始")
+        XCTAssertFalse(second.exists, "当前为双页，请确认 Duo 已折叠且手机竖屏")
+        XCTAssertTrue(app.frame.height > app.frame.width, "需要竖屏")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.48))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.48))
+        start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        verifyText("翻页后")
+        let leftInk = app.staticTexts["ink-0-0"]
+        let leftText = "雾从港口漫进来的时候，灯塔的光一圈一圈扫过水面。林晚舟站在栈桥尽头，手里捏着一封迟到了三年的信。"
+        let before = ink.label
+        XCTAssertEqual(before, sentence)
+
+        func matches(_ open: Bool, half: Bool = false) -> Bool {
+            guard app.state == .runningForeground, controls.exists,
+                  let value = controls.value as? String else { return false }
+            let tokens = value.split(separator: " ")
+            // A visible p2 on the right is insufficient. Never collapse a
+            // contradictory anchor/status/angle into a set of acceptable tokens.
+            var keys = Set<String>()
+            for token in tokens {
+                let kv = token.split(separator: "=", omittingEmptySubsequences: false)
+                guard kv.count == 2, !kv[0].isEmpty, !kv[1].isEmpty,
+                      keys.insert(String(kv[0])).inserted else { return false }
+            }
+            guard app.buttons.matching(identifier: "controls").count == 1,
+                  app.staticTexts.matching(identifier: "page-2").count == 1,
+                  app.staticTexts.matching(identifier: "ink-1-0").count == 1,
+                  second.label == "2 / 12", !app.staticTexts["page-3"].exists,
+                  app.staticTexts.matching(identifier: "page-1").count == (open ? 1 : 0),
+                  app.staticTexts.matching(identifier: "ink-0-0").count == (open ? 1 : 0)
+            else { return false }
+            let fields = Set(tokens.map(String.init))
+            let expected: Set<String> = [
+                "source=api", "mode=book", "anchor=2",
+                half ? "status=partial" : (open ? "status=open" : "status=closed"),
+                open ? "pages=1,2" : "pages=2"
+            ]
+            let vertical = fields.contains("axis=vertical")
+            let horizontal = fields.contains("axis=horizontal")
+            let validAxis = half ? (vertical != horizontal) : fields.contains(open ? "axis=vertical" : "axis=none")
+            let expectedDegrees = half ? 90.0 : (open ? 180.0 : 0.0)
+            let expectedAngle = half ? CGFloat.pi / 2 : (open ? CGFloat.pi : 0)
+            guard expected.isSubset(of: fields), validAxis,
+                  let deg = fields.first(where: { $0.hasPrefix("deg=") }),
+                  let angle = Double(deg.dropFirst(4)), abs(angle - expectedDegrees) <= 5,
+                  abs(hinge.angle - expectedAngle) < 0.05,
+                  second.exists, ink.exists, ink.label == before else { return false }
+            let frame = app.frame
+            let right = ink.frame
+            guard !right.isEmpty else { return false }
+            if !open {
+                return frame.contains(right) && !first.exists && !leftInk.exists
+                    && abs(frame.width - 466) <= 1 && abs(frame.height - 678) <= 1
+            }
+            // XCUI may report the panel in portrait while both text frames
+            // use the reader's landscape coordinates. Check each separately.
+            guard abs(min(frame.width, frame.height) - 669) <= 1,
+                  abs(max(frame.width, frame.height) - 951) <= 1,
+                  first.exists, leftInk.exists, leftInk.label == leftText else { return false }
+            let sizes = tokens.filter { $0.hasPrefix("size=") }
+            let seams = tokens.filter { $0.hasPrefix("seam=") }
+            guard sizes.count == 1, seams.count == 1 else { return false }
+            let dimensions = sizes[0].dropFirst(5).split(separator: "x", omittingEmptySubsequences: false)
+            guard dimensions.count == 2, let width = Int(dimensions[0]), let height = Int(dimensions[1]),
+                  half ? (min(width, height) == 669 && max(width, height) == 951)
+                       : (width == 951 && height == 669),
+                  let seam = Double(seams[0].dropFirst(5)), seam.isFinite else { return false }
+            let logical = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
+            let split = CGFloat(seam)
+            let left = leftInk.frame
+            guard !left.isEmpty, logical.contains(left), logical.contains(right) else { return false }
+            if half && horizontal {
+                return abs(split - logical.midY) <= 1
+                    && left.maxY <= split && right.minY >= split
+                    && first.frame.midY < split && second.frame.midY > split
+            }
+            return abs(split - logical.midX) <= (half ? 1 : 0)
+                && left.maxX <= split && right.minX >= split
+                && first.frame.midX < split && second.frame.midX > split
+        }
+
+        func settled(_ open: Bool, half: Bool = false) -> Bool {
+            let limit = ProcessInfo.processInfo.systemUptime + 35
+            var consecutive = 0
+            repeat {
+                consecutive = matches(open, half: half) ? consecutive + 1 : 0
+                if consecutive == 2 { return true }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            } while ProcessInfo.processInfo.systemUptime < limit
+            return false
+        }
+
+        func checkpoint(_ name: String, open: Bool = false) throws {
+            XCTAssertTrue(settled(open), name)
+            let value = try XCTUnwrap(controls.value as? String)
+            XCTAssertTrue(matches(open), name)
+            XCTAssertEqual(controls.value as? String, value)
+            print("DUO-FOLD", runID, name, "state", ProcessInfo.processInfo.systemUptime,
+                  Double(hinge.angle), value)
+        }
+
+        func readBack22() throws {
+            tool("reading-appearance")
+            let button = app.buttons["desk-font"]
+            XCTAssertTrue(button.waitForExistence(timeout: 15))
+            XCTAssertEqual(app.buttons.matching(identifier: "desk-font").count, 1)
+            XCTAssertEqual(try XCTUnwrap(button.value as? String), "22")
+            tap("appearance-done")
+            XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 15))
+        }
+
+        try signal("font", "start")
+        try checkpoint("outer20")
+        tool("reading-appearance")
+        let font = app.buttons["desk-font"]
+        XCTAssertTrue(font.waitForExistence(timeout: 15), "字号按钮未出现")
+        let old = try XCTUnwrap(font.value as? String, "字号没有暴露字符串值")
+        XCTAssertEqual(old, "20", "需要默认字号 20 磅")
+        tap("desk-font")
+        let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "22"),
+                                                object: font)
+        XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed,
+                       "字号未变为 22 磅：\(String(describing: font.value))")
+        tap("appearance-done")
+        XCTAssertTrue(app.buttons["appearance-done"].waitForNonExistence(timeout: 15),
+                      "阅读设置未关闭")
+        verifyText("字号调整后")
+        try checkpoint("outer22")
+        try signal("font", "end")
+
+        try signal("unfold", "start")
+        try checkpoint("beforeOpen")
+        hinge.angle = .pi
+        try checkpoint("opened", open: true)
+        try signal("unfold", "end")
+
+        try signal("fold", "start")
+        try checkpoint("beforeFold", open: true)
+        hinge.angle = 0
+        try checkpoint("folded")
+        try signal("fold", "end")
+
+        try signal("shelf", "start")
+        try checkpoint("beforeShelf")
+        try readBack22()
+        try checkpoint("shelf22")
+        let pageBefore = second.label
+        let textBefore = ink.label
+        XCTAssertEqual(app.state, .runningForeground)
+        print("REOPEN_BEFORE", pageBefore, textBefore)
+        tool("返回书架")
+        XCTAssertTrue(controls.waitForNonExistence(timeout: 30), "阅读工具未退出")
+        XCTAssertTrue(second.waitForNonExistence(timeout: 15), "第 2 页仍在前台")
+        XCTAssertTrue(ink.waitForNonExistence(timeout: 15), "原正文未退场")
+        let shelfBook = app.buttons["volume-0"]
+        XCTAssertTrue(shelfBook.waitForExistence(timeout: 60), "未返回真实书架")
+        XCTAssertTrue(shelfBook.wait(for: \.isHittable, toEqual: true, timeout: 30),
+                      "书架书目仍不可点击")
+        XCTAssertEqual(shelfBook.label, "雾港来信")
+        XCTAssertEqual(app.state, .runningForeground)
+        print("REOPEN_SHELF", shelfBook.label)
+        try signal("shelf", "end")
+
+        try signal("cold", "start")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 20), "App 进程没有退出")
+        print("COLD stopped", Date().timeIntervalSince1970)
+        app.launch()
+        XCTAssertEqual(app.state, .runningForeground)
+        print("COLD launched", Date().timeIntervalSince1970)
+        XCTAssertTrue(cover.waitForExistence(timeout: 60), "没有进入新的开屏")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(cover.waitForNonExistence(timeout: 95), "新启动开屏未退场")
+        XCTAssertEqual(app.frame.width, 466, accuracy: 1)
+        XCTAssertEqual(app.frame.height, 678, accuracy: 1)
+        try openBook()
+        verifyText("书架重开后")
+        XCTAssertEqual(second.label, pageBefore)
+        XCTAssertEqual(ink.label, textBefore)
+        XCTAssertEqual(app.state, .runningForeground)
+        print("REOPEN_AFTER", second.label, ink.label)
+        // No turn, scroll, settings or corrective reader action before coldInk.
+        try checkpoint("coldInk")
+        try readBack22()
+        try checkpoint("cold22")
+        try signal("cold", "end")
+    }
+}
+#endif

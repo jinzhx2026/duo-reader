@@ -13,12 +13,32 @@ OLD = '''        paragraph(0, mayScroll: false)
         }
 '''
 CLIP = 'guard valid(clipped), clipped.height >= min(20, inkFrame.height) else { return false }'
-FULL = '''guard valid(clipped), view.contains(inkFrame),
-                  referenceHeight.isFinite, referenceHeight > 0,
+FULL = '''let topGap = inkFrame.minY - view.minY
+            guard valid(clipped), view.contains(inkFrame), topGap >= 0, topGap <= 16,
                   abs(inkFrame.height - referenceHeight) <= 2 else { return false }'''
-CALIBRATE = '''        let referenceHeight = reader.staticTexts["owned-ink-0"].frame.height
+CALIBRATE = '''        paragraph(0, mayScroll: false)
+        let firstRow = reader.staticTexts.matching(identifier: "owned-ink-0")
+        guard firstRow.count == 1 else {
+            XCTFail("Missing or duplicate calibration row")
+            return
+        }
+        let referenceFrame = firstRow.firstMatch.frame
+        let referenceHeight = referenceFrame.height
+        guard referenceHeight.isFinite, referenceHeight > 0, referenceFrame.width > 0,
+              reader.frame.intersection(scroll.frame).contains(referenceFrame) else {
+            XCTFail("Calibration row is clipped or has invalid geometry")
+            return
+        }
 '''
 SIZE = '        func firstReadable8() -> Bool {'
+TAIL = '''        mark("epub8-first-readable-reopened")
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+'''
+HELD = '''        let reopenedFrame = reader.staticTexts["owned-ink-7"].frame
+''' + TAIL + '''        XCTAssertTrue(firstReadable8(), "First-readable #8 at end of no-scroll hold")
+        XCTAssertEqual(reader.staticTexts["owned-ink-7"].frame, reopenedFrame,
+                       "Reopened #8 moved during the no-scroll hold")
+'''
 
 
 def digest(raw):
@@ -30,7 +50,7 @@ def prepare(raw):
         raise ValueError('expected the pinned first-readable #8 Swift source')
     source = raw.decode()
     seek = (HERE / 'Seek8.swift.inc').read_text(encoding='utf-8')
-    for old, new in [(SIZE, CALIBRATE + SIZE), (CLIP, FULL), (OLD, seek)]:
+    for old, new in [(SIZE, CALIBRATE + SIZE), (CLIP, FULL), (OLD, seek), (TAIL, HELD)]:
         if source.count(old) != 1:
             raise ValueError('unexpected transform anchor')
         source = source.replace(old, new)
@@ -52,6 +72,6 @@ def main():
     print('Test source only:', digest(result))
 
 
-CANDIDATE = '5af15f11e4da49f9486c97635aba86e70de0404f9627209437dc5b91d87b77a2'
+CANDIDATE = '5692b28efb957c003b8345a48e8b890a4f64b8d11d4db36ad87e8507ca5ef22d'
 if __name__ == '__main__':
     main()

@@ -1,0 +1,30 @@
+--- a/DuoReader/CurlMesh.swift
++++ b/DuoReader/CurlMesh.swift
+@@ -35,7 +35,18 @@
+     init(progress: CGFloat, grab: CGFloat, layout: ReaderLayout, backward: Bool = false) {
+         let pull = backward && !layout.spread
+         // A return spans one width from the stack to the fore-edge.
+-        let p = Float(max(0, min(1, pull ? 1 - progress : progress)))
++        let axis = Float(layout.spine / max(1, layout.extent))
++        let travel = Float(max(0, min(1, pull ? 1 - progress : progress)))
++        // Gesture and landing progress use screen distance. Invert screen(_:_:)
++        // for the held tip (flat-sheet x = 1 - 2p) on each side of the spine.
++        // Keep the cover, centred spreads and degenerate divisions unchanged.
++        let p: Float
++        if layout.spread && axis > 0 && axis < 1 && axis != 0.5 {
++            let right = 1 - axis
++            p = travel <= right ? 0.5 * travel / right : 1 - 0.5 * (1 - travel) / axis
++        } else {
++            p = travel
++        }
+         let wave = max(0, sin(Float.pi * p))
+         let finger = min(1, max(0, Float(grab)))
+         let corner = abs(2 * finger - 1)
+@@ -48,7 +59,6 @@
+ 
+         var near = [CGPoint](), far = [CGPoint]()
+         var peak: Float = 0
+-        let axis = Float(layout.spine / max(1, layout.extent))
+         func screen(_ x: Float, _ v: Float) -> SIMD2<Float> {
+             // Both endpoints follow the actual division, even in a window
+             // whose fold isn't exactly at the geometric midpoint.
