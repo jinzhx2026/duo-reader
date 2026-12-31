@@ -1,5 +1,15 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2026-12-31 11:23（UTC+8）· 普通机27.2多路真实实验摘要，正式Duo保护/验收不变
+
+[最新分模块证据与接续方案（ba9cb40e）](https://github.com/jinzhx2026/duo-reader/blob/ba9cb40e22ee9fa0f8116b957909adcecbecb795/docs/testing/DUO_273_RESUME_PLAN.md) 记录 A–H 的精确selector、build/test退出码、原片SHA/AV解码、PTS及实视边界。独立11:00简报已实际复核前三原片。以下仅普通iPhone16 Pro/iOS27.2公开实验，并非Duo27.3：
+- A真书架/四分类/收藏最近/横纵/页12暖归架、B真flow2/5与lamp设置暖归架均实际PASS；B非静音量未独立实听，A观察时点无底工具遮挡不等于全时最小净空。
+- C stock 星图按钮实际未打开、D stock 未切换文学导致缺前置，F稳定分类断言引入错误先验均真红；均保留回归，不误判跨书产品故障。E test-only 真实触点修订实际PASS，星图及北极星真实索引/重点标注、可见重启后夜行7原段及黄底下划线保留；新进程操作可见但无独立PID同物理根证据。
+- H F2撤去错误先验后实际PASS，真实文学→雾港A beacon合成note→全馆灯塔1/2与2/2摘句/归属、night无A note卡、单向跳回夜行1原句；不能证明双向/并排/A-B独立持久化。G2真实系统Files TXT导出/选择/入库/两句完整原文/听读入口（未播放）实际PASS，独立同App容器目录读回1条、原件80B精确SHA，单一连续原片四真实ACK，旧双片sealed与tmp marker均未证。H/G2两原片已私有交付，A–H均停止；11:17余额1860、overage OFF/$0无账单，I另计。
+- I短DOCX真实 donor+product build rc0，原件34,090B、真iOS27.2；01-export.start/end确切ACK，02-import.start marker后ACK push非零，具体原因未证、无假ACK，实际1FAIL/94.994s/D09Recorder Code1/rc65。导入未开始，已取回原片待独立视觉。下一次用fresh device、同recorder，仅对可识别transient作有界重试并核实stale/权限，不弱化真实marker及ACK门槛。未证Word原版或短文非零位置持久化。
+
+正式验收 P0 字号20→22跨真实冷重开同句、独立PID/同安装与物理数据根、无补动作仍优先；原生Duo27.3铰链/真实内外屏/半折倒扣及物理书开合、翻页/纸厚/书签、真实系统右侧Dock与无遮挡/触点、实际首声仍须独立原片检查。旧正式Xcode27.3保护门槛、五根、真实录屏/原始速度/光学及音频边界全部保留；普通机试验不替正式通过，原标准免费11:43复查不变。
+
 ## 2026-12-31 10:46（UTC+8）· Limrun 独立公开实验：27.2 普通 iPhone 真原生运行成功，Duo 正式保护仍 HOLD
 
 用户已批准仅公开 stock 实验。实际 macOS27.2.1、Xcode27.2/27B52、SDK27.2；/Applications 模式775，正式保护 HOLD。公开 stock `1cede001`（导入121文件/39,358,216字节），XcodeGen 成功，仅生成 pbxproj 的 test target 27.1→27.0 两处兼容调整；generic build-for-testing rc0，TEST BUILD SUCCEEDED。首次 Xcode sandbox 单独 simctl create 遭403、无设备；通过独立官方 iOS create-only 及双方 ID 限定授权，按 [Limrun iOS/Xcode 官方流程](https://docs.limrun.com/ios/build-with-xcode) POST /simulator HTTP200 attached=true，实际 iPhone16 Pro iOS27.2 Booted。不是此前空27.0设备。以真实 UDID、exact only-testing:DuoReaderUITests/ShelfAtlasTests/testFixedPageRoundTrip 执行 test-without-building，provider 路由同步约101MB、xctestrun DuoReader_iphonesimulator27.2-arm64-x86_64，1 PASS、0失败、79.381秒、rc0。
