@@ -1,5 +1,12 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 11:04（UTC+8）· Limrun C/D 真红；分离修订 E/F 继续验证
+
+- C stock `testLeather` 实际 FAIL1/rc65、79.381s，L1453 `topics.waitForExistence(20)` 失败。原片42,985,810B，SHA256 571797e8cce2da5122750403c04072b887ee6d9d6741f23553ba3f0f5f7d50b4；H264 1206×2622、107.498333s/1884帧、严格PTS、maxgap0.499956s、AV完整解码rc0；AAC48k约1.07s非静音但未实听。原片实际暖夜行第7页完整段落、保存重点黄底下划线/复开已标识，85–101s真实天文书架星图按钮可见但未打开，非单AX缺失；后续真冷未执行。源码全馆4本及星轨/北极星预期索引合理，根因未完全证。E test-only candidate `ReadingModeVideoTests` SHA256 2ec960a4…→db50f8fc0329c281fb211eac7a2491690889ec21b93033ca3ffb1c41c1690192，3处逆向精确；真实唯一且稳定可命中→一次中心触点→title/scope/index；保留并加强原段、真冷断言。E实际Xcode27.2 build-for-testing rc0，正在实际27.2原生复测，未确认结果。
+- D stock `AtlasTests/testTwoBooksShareTheLighthouse` 实际FAIL1/rc65、75.600s，L9 Missing volume-0。原片37,471,372B，SHA256 2d0497ede33c7122b78ffbcdd3228f27f8ccc46d771f20c00f6e6104b4bbdaa2；90.003333s/1981帧、严格PTS/DTS、maxgap0.900211s、AV完整透传解码rc0无错误，AAC近静音−91dB。实际夜行第1页归架后65–85s仍天文过滤、仅夜行，缺真实文学切换；测试前置缺，跨书功能未运行，不能称App故障。F test-only candidate `AtlasTests` SHA256 d671d457…→2baa5fea813a645332a48e6b5b9c8125edf57d92db13ce2491adc94c4c3beb82，单文件变更、121 inventory逆向；增加稳定真实文学触点、已到馆/唯一雾港/no夜行、强化两原句，保留原跨书断言。F接续申请中，未获复测结论。
+
+C Xcode5m9s+iOS4m27s、D Xcode4m6s+iOS3m21s均实际停止；本批密钥仍需E/F，最终费用待确认。TXT候选122文件+donor2 exact manifest6ba04896，DOCX候选122文件+donor3 inventory47cef167，仅本地公开/test-only准备、未上传或编译；provider iOS sync方法避免安装资产角色扩张，先验证真实runner ACK。C/D/E/F均为普通机27.2非正式实验，原片/实例/私密路径不公开，未改正式App/门槛/CI。
+
 ## 更新 · 2026-12-31 10:57（UTC+8）· Limrun 两个独立普通机实际回归通过，第三路仍运行
 
 A、B 均在各自独立 Limrun Xcode+iOS 双实例用公开 stock `1cede001`（121文件 exact），真实 Xcode27.2/27B52、SDK27.2，stock UI deploy27.1未改，build-for-testing rc0；A host macOS27.3/26C62，B macOS27.2.1/26B131；两者 /Applications775 正式保护仍 HOLD。各自 scope 精确独立 attach HTTP200、无权限扩张，实际 iPhone16 Pro/iOS27.2 booted。
