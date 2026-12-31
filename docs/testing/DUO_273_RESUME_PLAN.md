@@ -1,5 +1,13 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 11:15（UTC+8）· E/F/G1 真实回归结果，G2/H 续跑
+ 
+- E：C修订 testLeather SHA256 db50f8fc…实际 Apple test package build rc0，普通 iPhone16 Pro/iOS27.2 1 PASS、87.767s、rc0。原片51,063,238B，SHA256 ec6cdcc2751a4d59568ab11725d03eacc58da1040bc8a34502052d778455f212；H264 1206×2622、108.086667s/1876帧、严格PTS/DTS、maxgap0.566667s、透传完整AV解码rc0。AAC −40.2/−8.4dB、约1.1s非静音，内容/可闻首声未证。实视78–82s知识星图 scope『我的藏书·已翻阅2页』，主题索引北极星/星轨/星光/灯塔，选北极星；87s系统Home→重启→同夜行第7页原段黄底下划线/已标为重点。新进程操作可见，但无独立PID/同物理数据根严格取证，不能正式确认冷持久化。E已停止 Xcode4m59s/iOS4m38s。
+- F：test-only 2baa5f…实际build rc0，普通iPhone27.2 FAIL、97.641s/rc65、L78 stable literature condition。原片42,989,959B，SHA256 6324b2b883fe2ebecf4c9e39444dd5322492a68871cf4cec2fe75e424d3acd60；113.246667s/2698帧，严格PTS/DTS、maxgap0.8s、完整AV通过、AAC近静音−91dB。光学最初真实天文青色选中，归架后最近书架四类均未选中；源码 stopRotation section=nil，错误先验 astronomy value=已到馆 使F未达跨书。F2仅撤此错误先验，保留其余真实断言；test-only SHA256 42443fa59d295112daad5f7b2a657aa50772a226b8739e49b547e09794282910 已实际Apple编译rc0，H实际iPhone27.2续跑中，未确认结果。F实际停止 Xcode4m22s/iOS3m45s。
+- G1：公开合成TXT donor、product实际 Xcode27.2 build 均rc0；实际 donor plist bundle com.jin.orbitcourier、zip 101666B/SHA256 3d2cd7f…安全解包后 scoped lim ios sync安装，不加Asset Storage角色。实际 Runner com.jin.duoreader.uitests.xctrunner Documents唯一真实UUID目录，01-export.start→录屏开始ACK→真实Save回调end；第一次stop/下载未在55s内成功，未发假ACK，actual D09Recorder Code1 red 93.953s/rc65。之后取回01-export原片1,064,463B，SHA256 f6b6bc6d9f0ab55fd97eac27cf11a033c79dff7ad211bcadccdb16dc1f9c2dc1；H264 1206×2622、68.823333s/492帧、严格PTS/maxgap0.272867s、完整解码rc0、AAC近静音；实视On My iPhone空目录、OrbitHarbor Save→saved。无80B独立目录读回、未达导入，不能当真Files通过。G1 iOS已停5m42s，复用Xcode；G2新iOS实际27.2及全新UUID，donor再安装成功，单一原始连续录屏覆盖整个导出+导入、真实四阶段marker+ACK，终端后stop+decode，不声称旧双片sealed，实际续跑中。TXT test-only SHA256 0c9fae…一处raw AX dump已屏蔽。
+
+H/G2 活动临时key与最终实际费用待清理确认，原片/私有路径/实例不公开。全部普通机27.2独立实验，正式五根及验收保护不变；不将E的可见重启替代独立真冷取证，不将F/G1红判产品失败。
+
 ## 更新 · 2026-12-31 11:04（UTC+8）· Limrun C/D 真红；分离修订 E/F 继续验证
 
 - C stock `testLeather` 实际 FAIL1/rc65、79.381s，L1453 `topics.waitForExistence(20)` 失败。原片42,985,810B，SHA256 571797e8cce2da5122750403c04072b887ee6d9d6741f23553ba3f0f5f7d50b4；H264 1206×2622、107.498333s/1884帧、严格PTS、maxgap0.499956s、AV完整解码rc0；AAC48k约1.07s非静音但未实听。原片实际暖夜行第7页完整段落、保存重点黄底下划线/复开已标识，85–101s真实天文书架星图按钮可见但未打开，非单AX缺失；后续真冷未执行。源码全馆4本及星轨/北极星预期索引合理，根因未完全证。E test-only candidate `ReadingModeVideoTests` SHA256 2ec960a4…→db50f8fc0329c281fb211eac7a2491690889ec21b93033ca3ffb1c41c1690192，3处逆向精确；真实唯一且稳定可命中→一次中心触点→title/scope/index；保留并加强原段、真冷断言。E实际Xcode27.2 build-for-testing rc0，正在实际27.2原生复测，未确认结果。
