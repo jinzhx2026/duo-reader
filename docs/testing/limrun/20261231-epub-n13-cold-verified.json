@@ -1,0 +1,112 @@
+{
+  "scope": "DORMANT isolated N13 real ordinary iPhone 16 Pro / iOS 27.2 / Xcode 27.2 experimental cold app-process restart. Not formal App activation, iPhone Duo 27.3 or independent host root/boot attestation.",
+  "base_commit": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "base_stock": {
+    "files": 121,
+    "canonical_sha256": "9ac8ee279db1822b6c801a80cfa770e18ac44ebbbb77963848a8470732d28cd2"
+  },
+  "warm_predecessor": {
+    "path": "docs/testing/limrun/20261231-epub-n11-warm-verified.json",
+    "git_blob": "468dcc5ecf246b26e10807cb2cae88bc4baec1b2",
+    "app_target": "DuoReader/PersonalShelf.swift",
+    "app_post_sha256": "fdef5da7fad871b96602592aa892554e4e8e35f7ef3beec2eb64f7e7f8ba818f",
+    "test_pre_sha256": "9e161cad3037f81a2680527a30ba75c9e325feb9ff46f6d067d6a8d48cc3c025"
+  },
+  "artifact_patches": [
+    {
+      "target": "DuoReader/CollectionStore.swift",
+      "pre_sha256": "3368b3723bf4f36ef0dcd02fd61a8a432a416d15af45a6b253ed202bdbd1586d",
+      "post_sha256": "7397498dea7bcff3a00e474f39ea70764df0761a19bff495ca306f1915727359",
+      "patch_sha256": "e5c359511c5fe90888f022c6bea3a94bd153624cc5e896cf4d738eb2eefc1f92",
+      "patch": "--- a/DuoReader/CollectionStore.swift\n+++ b/DuoReader/CollectionStore.swift\n@@ -583,6 +583,30 @@\n     }\n \n     func url(_ volume: OwnedVolume) -> URL { root.appendingPathComponent(volume.file) }\n+\n+    #if targetEnvironment(simulator)\n+    // Read-only observation of this actual store's ordinary Collection root.\n+    // No path, original text, filenames, or process credentials are exposed.\n+    func coldRootWitness() -> String {\n+        let expected = URL.applicationSupportDirectory.appendingPathComponent(\"Collection\", isDirectory: true)\n+        guard root.standardizedFileURL.path == expected.standardizedFileURL.path else { return \"EPUB_ROOT_1|HOLD\" }\n+        let resolved = root.resolvingSymlinksInPath().standardizedFileURL\n+        let fm = FileManager.default\n+        func stamp(_ url: URL) -> String? {\n+            guard let attrs = try? fm.attributesOfItem(atPath: url.path),\n+                  attrs[.type] as? FileAttributeType == .typeDirectory,\n+                  let device = attrs[.systemNumber] as? NSNumber,\n+                  let inode = attrs[.systemFileNumber] as? NSNumber,\n+                  device.uint64Value > 0, inode.uint64Value > 0 else { return nil }\n+            return \"\\(device.uint64Value):\\(inode.uint64Value)\"\n+        }\n+        guard let first = stamp(root), first == stamp(resolved),\n+              resolved == root.resolvingSymlinksInPath().standardizedFileURL,\n+              first == stamp(root) else { return \"EPUB_ROOT_1|HOLD\" }\n+        let proof = Data((\"EPUB_ROOT_1|\" + resolved.path + \"|\" + first).utf8)\n+        return \"EPUB_ROOT_1|\" + SHA256.hash(data: proof).map { String(format: \"%02x\", $0) }.joined()\n+    }\n+    #endif\n \n     func move(_ book: OwnedVolume, to target: String?) {\n         change { $0.assign([book.id], to: target) }\n"
+    },
+    {
+      "target": "DuoReader/LibraryView.swift",
+      "pre_sha256": "34660558828a15d1ac624154c89623c2b22d80649541cff7505e2ba96bcf20a1",
+      "post_sha256": "3e21678c2ca20e12a47c3b8cc4cd8c6d17efefe063c34fa8e5112e6ed23dbf77",
+      "patch_sha256": "ad0506a592715826020acd42b119ca08bac57f24821f16a10827ffa105170cd1",
+      "patch": "--- a/DuoReader/LibraryView.swift\n+++ b/DuoReader/LibraryView.swift\n@@ -708,6 +708,9 @@\n             .id(controlsReady)\n             .accessibilityLabel(\"馆藏管理与导入\")\n             .accessibilityIdentifier(\"personal-shelf\")\n+            #if targetEnvironment(simulator)\n+            .accessibilityValue(Text(collection.coldRootWitness()))\n+            #endif\n             .padding(.leading, 10)\n             ScrollView(.horizontal, showsIndicators:false) {\n                 HStack(spacing:6) {\n"
+    },
+    {
+      "target": "DuoReaderUITests/EPUBRootTests.swift",
+      "pre_sha256": "9e161cad3037f81a2680527a30ba75c9e325feb9ff46f6d067d6a8d48cc3c025",
+      "post_sha256": "a79a554fa84deabb83baa42796a8c9fe8ffa241ccac5d9307324e6b9a9ef956d",
+      "patch_sha256": "5fc31efc3412f19474d4e7c8c0a2d3974879d3cf5380a3279cd58cc35151257b",
+      "patch": "--- a/DuoReaderUITests/EPUBRootTests.swift\n+++ b/DuoReaderUITests/EPUBRootTests.swift\n@@ -188,7 +188,7 @@\n         return remaining()\n     }\n \n-    func testExportEPUBFirstReadable8AndReopen() throws {\n+    func testExportEPUBFirstReadable8AndColdReopen() throws {\n         continueAfterFailure = false\n         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]\n             .appendingPathComponent(\"phone-layout-\" + UUID().uuidString, isDirectory: true)\n@@ -216,6 +216,8 @@\n \n         let reader = XCUIApplication()\n         XCUIDevice.shared.orientation = .portrait\n+        // Normal user app launch: no temporary-root or test-content arguments.\n+        reader.launchArguments = []\n         reader.launch()\n         let gate = reader.buttons[\"enter-library\"]\n         XCTAssertTrue(gate.waitForExistence(timeout: 60))\n@@ -545,7 +547,7 @@\n         XCTAssertFalse(reader.staticTexts[\"owned-ink-16\"].exists)\n         mark(\"epub8-first-readable-before\")\n         RunLoop.current.run(until: Date().addingTimeInterval(3))\n-        try signal(\"01-epub8-return\", \"start\")\n+        try signal(\"01-epub8-cold\", \"start\")\n         XCTAssertTrue(firstReadable8(), \"Exact first-readable #8 at recording start: \" + lastStrictStage + \" \" + viewportDetail)\n         mark(\"epub8-record-before\")\n         tap(reader.buttons[\"owned-tools\"], \"epub-tools\")\n@@ -555,6 +557,47 @@\n         tap(reader.buttons[\"owned-close\"], \"epub-close\")\n         let returnRemaining = returnStage(reader)\n         ready(reader.buttons[\"personal-shelf\"], \"epub-return-shelf\", timeout: returnRemaining)\n+        // Genuine completed shelf return. The host must independently bind\n+        // these acknowledged boundaries to the actual app process, install\n+        // and physical data root, not just the XCUIApplication state.\n+        func rootWitness(_ clip: String) throws -> String {\n+            let shelf = reader.buttons.matching(identifier: \"personal-shelf\")\n+            guard shelf.count == 1, shelf.firstMatch.exists,\n+                  let value = shelf.firstMatch.value as? String,\n+                  value.range(of: #\"^EPUB_ROOT_1\\|[a-f0-9]{64}$\"#, options: .regularExpression) != nil else {\n+                throw NSError(domain: \"EPUBColdRootWitness\", code: 1)\n+            }\n+            let file = dir.appendingPathComponent(clip + \".root\")\n+            guard !FileManager.default.fileExists(atPath: file.path) else {\n+                throw NSError(domain: \"EPUBColdRootWitness\", code: 2)\n+            }\n+            try Data(value.utf8).write(to: file, options: .atomic)\n+            return value\n+        }\n+        let beforeRoot = try rootWitness(\"02-epub8-cold-before-terminate\")\n+        try signal(\"02-epub8-cold-before-terminate\", \"start\")\n+        XCTAssertEqual(reader.state, .runningForeground)\n+        mark(\"epub8-cold-terminate\")\n+        reader.terminate()\n+        XCTAssertTrue(reader.wait(for: .notRunning, timeout: 15), \"epub8-cold-not-running\")\n+        try signal(\"03-epub8-cold-stopped\", \"start\")\n+        XCTAssertEqual(reader.state, .notRunning)\n+        reader.launchArguments = []\n+        mark(\"epub8-cold-launch\")\n+        reader.launch()\n+        XCTAssertTrue(reader.wait(for: .runningForeground, timeout: 30), \"epub8-cold-foreground\")\n+        // Stock startup presents its genuine library entrance on every new\n+        // process. No -orbitPicker/-passageUI seed or temporary data root.\n+        let coldGate = reader.buttons[\"enter-library\"]\n+        XCTAssertTrue(coldGate.waitForExistence(timeout: 60), \"epub8-cold-gate\")\n+        mark(\"epub8-cold-enter\")\n+        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()\n+        XCTAssertTrue(coldGate.waitForNonExistence(timeout: 95), \"epub8-cold-gate-dismiss\")\n+        XCTAssertEqual(reader.state, .runningForeground)\n+        ready(reader.buttons[\"personal-shelf\"], \"epub8-cold-shelf\")\n+        let afterRoot = try rootWitness(\"04-epub8-cold-relaunched\")\n+        XCTAssertEqual(afterRoot, beforeRoot, \"epub8-cold-root-changed\")\n+        try signal(\"04-epub8-cold-relaunched\", \"start\")\n         tap(reader.buttons[\"personal-shelf\"], \"epub-reopen-inventory\")\n         ready(owned, \"epub-reopen-owned\")\n         tap(owned, \"epub-reopen\")\n@@ -575,6 +618,6 @@\n         XCTAssertTrue(firstReadable8(), \"First-readable #8 at end of no-scroll hold: \" + lastStrictStage + \" \" + viewportDetail)\n         XCTAssertEqual(reader.staticTexts[\"owned-ink-7\"].frame, reopenedFrame,\n                        \"Reopened #8 moved during the no-scroll hold\")\n-        try signal(\"01-epub8-return\", \"end\")\n+        try signal(\"01-epub8-cold\", \"end\")\n     }\n }\n"
+    }
+  ],
+  "donor_source": {
+    "path": "docs/testing/limrun/20261231-afternoon-reproduction-bundle.json",
+    "git_blob": "af34151624a5a7cb63cd22d38684243001931df1",
+    "description": "Exact existing synthetic PocketOrbit donor; use the dependency's existing courier and project, 27.2 deployment target; do not use any real user original.",
+    "original_bytes": 5481,
+    "original_sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+    "canonical_sha256": "49e560131e449dd31150a90c1f3ce1aa1127e565622c89d2f600b3a7e58fdfb6"
+  },
+  "product_afterimage": {
+    "files": 122,
+    "canonical_sha256": "c56f42b61c6990a86e1da0e81ce652974f59a8b1d920dfe590d5075e8b45ce04"
+  },
+  "reproduce": {
+    "steps": [
+      "Use a disposable approved copy of the 121-file exact formal stock; never apply to the working production tree.",
+      "Replay the N11 published PersonalShelf patch and exact test text, checking its pre/post SHA256. Then apply only the three patches below with patch -p1, checking before/after hashes and inverse. PersonalShelf N11 remains unchanged. Check the canonical product manifest: SHA256 of compact UTF8 JSON array sorted by relative POSIX path, each element [path,bytes,sha256].",
+      "Recover the existing synthetic 3-file donor from the existing public reproduction bundle; verify exact EPUB hash and donor manifest; generate donor/project using XcodeGen on approved Apple host, Xcode27.2, ordinary iPhone16Pro iOS27.2. No temporary-root launch arguments, no seed, no fold flags.",
+      "Build donor and product build-for-testing with CODE_SIGNING_ALLOWED=NO, DUO_HINGE_FLAG= for ordinary phone; install real donor; native test-without-building selector below on same allocated device, one iteration, parallel disabled. Retain original continuous recording from before true export, no optical substitution.",
+      "Host observer must use the same fresh run-bound runner root and existing bounded marker transport. All five marker ACKs must be fresh, strictly ordered, <=55s; do not use synthetic ACKs. At before-terminate and end independently observe actual catalog/index, immutable original SHA/size, both reading position fields=7 and paragraphCount16. Independently verify provider list-apps unique exact app bundle, positive old PID, absence at stopped, positive different PID at relaunched, same install time and same new PID at end. Compare the exact 76-byte app metadata root receipt before/relaunch; no raw paths. This is app-owned metadata, not independent provider physical-root attestation.",
+      "After genuine new process launch/normal entrance, tap the same unique owned book; no scroll/corrective gesture after reopening; strict measured safe viewport and exact source first sentence, no prior row overlap. Independently decode and visually inspect original footage. No provider setup/credentials/runner script or artifacts are included in this dormant record."
+    ],
+    "selector": "DuoReaderUITests/EPUBRootTests/testExportEPUBFirstReadable8AndColdReopen",
+    "marker_sequence": [
+      "01-epub8-cold.start",
+      "02-epub8-cold-before-terminate.start",
+      "03-epub8-cold-stopped.start",
+      "04-epub8-cold-relaunched.start",
+      "01-epub8-cold.end"
+    ]
+  },
+  "actual_acceptance": {
+    "test_rc": 0,
+    "passed": 1,
+    "failed": 0,
+    "test_seconds": 228.791,
+    "ack_seconds": [
+      18.35,
+      18.74,
+      15.63,
+      11.48,
+      15.14
+    ],
+    "actual_process_lifecycle": "Independent observed positive old PID, stopped PID absent, different positive new PID, same new PID at end. InstalledAt unchanged. Raw process IDs and timestamp omitted.",
+    "actual_root_witness": "Both 76-byte APP_METADATA_NOT_INDEPENDENT_HOST observations identical; hashes of actual ordinary Collection root resolved path plus Foundation directory device/inode identity, not host physical root proof. Provider get_app_container unsupported in both paths.",
+    "actual_original_sha256": "c8e00691ca849c5759e54bf655669bc09cb69057ec2c67406fe90967ab64199a",
+    "actual_original_bytes": 5481,
+    "catalog_count": 1,
+    "index_bytes": 3170,
+    "index_sha256": "cfc67e27084864c750e4b9ef47826540e68674b829af301f581e5258b7395e8b",
+    "before_after_index_byte_equal": true,
+    "actual_primary_page": 7,
+    "actual_legacy_paragraph": 7,
+    "actual_paragraph_count": 16,
+    "prefs_snapshot_bytes": 1311,
+    "prefs_entire_file_equal": false,
+    "raw_video_sha256": "6bd312531c73ee99ce900ed2771be3171885a04f528e86903180f68a9a9b2558",
+    "raw_video_bytes": 89102693,
+    "video_seconds": 243.198333,
+    "video_codec": "H264",
+    "video_dimensions": [
+      1206,
+      2622
+    ],
+    "video_frames": 4104,
+    "video_pts_dts_and_display_non_increasing": 0,
+    "video_max_gap_seconds": 0.966388889,
+    "audio_codec": "AAC",
+    "audio_packets": 11393,
+    "audio_non_increasing": 0,
+    "audio_max_gap_seconds": 0.021333333,
+    "full_native_av_decode_rc": 0,
+    "visual": "Real Files donor import, visible user locator to #8, full first original source sentence beneath safe area, actual shelf return, home screen after termination, normal startup and same unique book reopened, same #8 first readable sentence without manual correction. No assertion of continuous 30fps or audible speech.",
+    "notes": "Ordinary-phone experimental cold app process restore passes; independent provider host physical root/boot identity and process start timestamps remain HOLD; no Duo27.3, formal merge, HEVC, all-format, same-sentence reflow across different size or manual-drag positioning claim. N11 warm pass separate."
+  }
+}
