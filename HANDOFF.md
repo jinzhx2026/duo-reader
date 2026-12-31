@@ -1,5 +1,11 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2026-12-31 09:41（UTC+8）· 原标准 Mac 快速获机，正式保护仍 HOLD
+
+[52880543636/job163707903631](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52880543636/job/163707903631)，CI `7cd9ad0a`，01:41:37Z 创建，01:41:41–44Z 三步 metadata SUCCESS，runner1000001989；Setup macOS27.0.1/26A434，image xcode-27-arm64 20261216.0451.1；01:41:41.9892670Z ALLOCATED arm64/os_major27，01:41:42.0244230Z ROOT METADATA_OBSERVED，.0385130Z APPLICATIONS GROUP_WRITE_HOLD。此次约4秒获机，相比此前15分钟零机取消/约10分钟实际获机快；[GitHub 官方状态](https://www.githubstatus.com/) 页面00:19:26Z为全系统正常、未解决事件为空，不证明具体因果或保护解除。未执行 Xcode/SDK/runtime/Duo/App，无新原生通过、无费用或保护门槛变化。下一同 image 最早11:41:42.039 CST，已安排11:43有界复查。
+
+[08:10 接续方案](https://github.com/jinzhx2026/duo-reader/blob/356c845ff01f3ffdebdc10ee74282313a49083c6/docs/testing/DUO_273_RESUME_PLAN.md) 记录真实 EPUB8/DOCX 导入验证范围，09:00独立复核一致。另据 [AWS 官方账户兼容表](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) L332–334、404，Device Farm 不支持新注册体验，除非启用高级功能；仅在既有合格账户和相容预编译 App/Runner 均明确时为条件式只执行备选，不是已确认的免费构建路线；不注册、不升级、不收费。
+
 ## 2026-12-31 07:38（UTC+8）· 标准 Mac 补偿实际获机，正式保护仍 HOLD
 
 07:07:06 初次 [52858965738/job163635313975](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52858965738/job/163635313975) 23:22:08Z CANCELLED，runner 0、steps=[]，未获机。07:28:22 唯一补偿 [52862116718/job163646047354](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52862116718/job/163646047354)，CI `3222581c`，23:38:30–35Z 真执行三步 SUCCESS，runner1000001988；Setup macOS 27.0.1/26A434，image xcode-27-arm64 20261216.0451.1；23:38:31.8403510Z ALLOCATED arm64/os_major27，.8956990 ROOT metadata，.9105830 APPLICATIONS GROUP_WRITE_HOLD。未执行 Xcode/SDK/runtime/Duo/App，不代表27.3不在或产品失败。下一同 image 有界复查09:40 CST（最早09:38:31.911），无收费或保护门槛变更。[官方排队事件](https://stspg.io/8nth7qgx66br) 22:56:51Z 仍 investigating，部分缓解有效，不能推断个别作业根因。
