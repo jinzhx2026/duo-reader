@@ -1,0 +1,791 @@
+{
+  "scope": "DORMANT isolated JSON original read-only source/conservative lexical indentation preview, ordinary iPhone 27.2 only; no production activation, no catalog or persistent reading mode. Only public synthetic files; no account, endpoint, tokens, or raw recording included.",
+  "base_commit": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "base_stock": {
+    "files": 121,
+    "public_selected_git_blobs": [
+      [
+        "Config/Groups.entitlements",
+        300,
+        "731826d359d3308502e9ecee538db4575742127d"
+      ],
+      [
+        "Config/Inbox.swift",
+        2184,
+        "0e6f368320920423655ba791a42f6beeea5a2253"
+      ],
+      [
+        "DuoReader/ArchiveBinding.swift",
+        15239,
+        "243e767ae8913e4a74baa3a441a7e82b248a353e"
+      ],
+      [
+        "DuoReader/ArchiveCourse.swift",
+        4593,
+        "b910386d8129f2b84de78619aefc75c31a8df926"
+      ],
+      [
+        "DuoReader/ArchiveLattice.swift",
+        12818,
+        "f1ab22947f14b58fa01747c509abc8dc8cb72484"
+      ],
+      [
+        "DuoReader/Assets.xcassets/AppIcon.appiconset/Contents.json",
+        167,
+        "8833eb5462b87000d3b2db46130becd26440b7f4"
+      ],
+      [
+        "DuoReader/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+        821749,
+        "3d6e3154c4c7bcfe646f68079a0c2155f479377d"
+      ],
+      [
+        "DuoReader/Assets.xcassets/BookCanopy.imageset/BookCanopy.png",
+        441440,
+        "487c364cfd5ee7c412b8ccd1f2939d244491beeb"
+      ],
+      [
+        "DuoReader/Assets.xcassets/BookCanopy.imageset/Contents.json",
+        184,
+        "5ae1bbf618888b6abec1f96c720d1032ebf37536"
+      ],
+      [
+        "DuoReader/Assets.xcassets/CanopyRest.imageset/CanopyRest.png",
+        1190559,
+        "0d154db2b04d6fcfc8603ebc5989f2ed82cd8a1a"
+      ],
+      [
+        "DuoReader/Assets.xcassets/CanopyRest.imageset/Contents.json",
+        184,
+        "e9ccec57d7da1b1ee6e3a168a53ebe467598ae07"
+      ],
+      [
+        "DuoReader/Assets.xcassets/Contents.json",
+        43,
+        "fe97fb1fb646f117876be9c7a4e03c698290eb4a"
+      ],
+      [
+        "DuoReader/Assets.xcassets/GalaxyDust.imageset/Contents.json",
+        137,
+        "267eca8a63cf22a22f44dba8ed5a3c365bb39c9c"
+      ],
+      [
+        "DuoReader/Assets.xcassets/GalaxyDust.imageset/dust.png",
+        2040686,
+        "de13cd41f580da187da061de381f81f6a899295d"
+      ],
+      [
+        "DuoReader/Assets.xcassets/LaunchNight.colorset/Contents.json",
+        317,
+        "b34e740f015a4eafd2efa6b7a0d614d2a814f4db"
+      ],
+      [
+        "DuoReader/Assets.xcassets/OrbitalBook.imageset/Contents.json",
+        145,
+        "3f193908c2bd31ee4e0facfadc667ac9c6dd1cc0"
+      ],
+      [
+        "DuoReader/Assets.xcassets/OrbitalBook.imageset/orbital-book.png",
+        1937761,
+        "f2594939e76ff43e7e72fd1c3e38f9015a5eb18a"
+      ],
+      [
+        "DuoReader/AtlasBookDirectory.swift",
+        7687,
+        "4906e8bfb752bb0f1ce353acd1e4f55650ccf701"
+      ],
+      [
+        "DuoReader/AtlasCard.swift",
+        6064,
+        "d233aa56c661ebe9c81fe0f960fc87a4f18713b8"
+      ],
+      [
+        "DuoReader/AtlasPresentation.swift",
+        5087,
+        "68f49d5185bc205558c758e2d5f1a319be51cd34"
+      ],
+      [
+        "DuoReader/AtlasTopicCheck.swift",
+        3394,
+        "d28fd3736b80ea085a87109429fa5ec79fbcc217"
+      ],
+      [
+        "DuoReader/BookPaper.swift",
+        8915,
+        "205cb6bf9391b0e8e454cde30488b9af5d934cfa"
+      ],
+      [
+        "DuoReader/BookTransit.swift",
+        2259,
+        "c2057213ff41394b2e099dfb796c1f7ba251f78f"
+      ],
+      [
+        "DuoReader/BoundEdition.swift",
+        13912,
+        "08193e90a6e7d5ad80ec3f394b1e0b8a971ae804"
+      ],
+      [
+        "DuoReader/ChapterEvidence.swift",
+        2832,
+        "2cc1b1412f4590a306fac6f5f5d7aaf5b5dd6201"
+      ],
+      [
+        "DuoReader/ChapterLab.swift",
+        13393,
+        "dbba169464bf2fa28f298e3d710108585f49ed00"
+      ],
+      [
+        "DuoReader/ChapterPagination.swift",
+        1561,
+        "0eaffcebc00d922a16421ca8a59fd44b4e3ea797"
+      ],
+      [
+        "DuoReader/CitationBrowser.swift",
+        13281,
+        "be7e790c8c60e2191d2cd293270f0da935570bec"
+      ],
+      [
+        "DuoReader/CitationDecision.swift",
+        3479,
+        "7c6a635c9510b3923a0820953790599485fa18ee"
+      ],
+      [
+        "DuoReader/CitationReview.swift",
+        6072,
+        "0ef0b53816dbef37132516bf0026410427b60ac6"
+      ],
+      [
+        "DuoReader/ClosingJacket.swift",
+        2675,
+        "16f4326c0f0fff7e889f80a4ad7d665f40d2a00a"
+      ],
+      [
+        "DuoReader/CollectionPassages.swift",
+        5978,
+        "18d0699a9d19f9b68dda86db44da8f3f61a3d088"
+      ],
+      [
+        "DuoReader/CollectionReceipt.swift",
+        3122,
+        "2d00ea123bb34be50f669676bda3d809b19d2b69"
+      ],
+      [
+        "DuoReader/CollectionStore.swift",
+        51617,
+        "523db497f38d35e92b6376ee8553f51204928efb"
+      ],
+      [
+        "DuoReader/Constellation.swift",
+        13549,
+        "0153c8790194f16e177754ee7bb62e3da95cd9c6"
+      ],
+      [
+        "DuoReader/ContinuousReader.swift",
+        19896,
+        "aa16a281c5832595776c5cbf9b1568ab05bed790"
+      ],
+      [
+        "DuoReader/CurlMesh.swift",
+        7597,
+        "7b34341956f5d59ba070547f56433708cafcb71c"
+      ],
+      [
+        "DuoReader/DemoTimeline.swift",
+        2972,
+        "e31f8f559c1fd797476e52058bb9a3379103a952"
+      ],
+      [
+        "DuoReader/DuoReaderApp.swift",
+        3682,
+        "016e75ab3f5888f3d121016eb8859f39d3468cd2"
+      ],
+      [
+        "DuoReader/FoldingLeaves.swift",
+        7924,
+        "83288eaddd9a0d4db0c5a44d70438e73e4d1f7a2"
+      ],
+      [
+        "DuoReader/GalleryLandmark.swift",
+        7702,
+        "a69a933449b5c2c360d92eead850f3e656d3303b"
+      ],
+      [
+        "DuoReader/GalleryPacking.swift",
+        5522,
+        "b9c35ae21bcb76e4cca8ef4dd654de139dcdddc0"
+      ],
+      [
+        "DuoReader/Genesis.mp4",
+        4002741,
+        "e4c37c5b8178e7926f363d5a91ab78ce897e85bc"
+      ],
+      [
+        "DuoReader/GroupEditor.swift",
+        10329,
+        "8309ee2bb5c605ccfe71a1b6f56d5e8b90a0fa3f"
+      ],
+      [
+        "DuoReader/HallTransition.swift",
+        9521,
+        "44060acb4d6af5eec2ad158affe52bcce37220a7"
+      ],
+      [
+        "DuoReader/HingeBookWindow.swift",
+        8911,
+        "45605446b3dd06aa2ad15d16b6ed0c57e4afc253"
+      ],
+      [
+        "DuoReader/ImportListening.swift",
+        6734,
+        "c261b4a622199dcef41bfa887ba884891f511936"
+      ],
+      [
+        "DuoReader/ImportedBook.swift",
+        24183,
+        "e757f01a711ec3d12bb3e1ad4411a9ee1a22af7d"
+      ],
+      [
+        "DuoReader/KnowledgeMap.swift",
+        10794,
+        "5b6ac368dc28c10bb3920a035b4a8bccd64c520d"
+      ],
+      [
+        "DuoReader/LampAisle.swift",
+        13422,
+        "3f527c1eca1bc2bf799a1f3082ef01ebe5930e86"
+      ],
+      [
+        "DuoReader/LampSettings.swift",
+        25698,
+        "07c6a8a544dc6f88f1c625424c53848a4f078c66"
+      ],
+      [
+        "DuoReader/LampText.swift",
+        2315,
+        "d21dc5115718a258a48e4c1dd0042a0b2a1669ea"
+      ],
+      [
+        "DuoReader/LeafReveal.swift",
+        9624,
+        "a109118000a3eeb6f1e4ea3634d9df114e319f8c"
+      ],
+      [
+        "DuoReader/LibraryCatalog.swift",
+        5618,
+        "3b810af6b28a4721ce1141bb4d038b622b616139"
+      ],
+      [
+        "DuoReader/LibraryHall.swift",
+        22769,
+        "ecfbf76dd441dbccd56d7a4b86e2ab6dbed4ba28"
+      ],
+      [
+        "DuoReader/LibraryTexts.swift",
+        11426,
+        "a23da62f5e8fdc6b1e89899b8347fa7d6cf6dcd4"
+      ],
+      [
+        "DuoReader/LibraryThreshold.swift",
+        7374,
+        "00fc7bb1736a53af4e6e9d309fb5f66e9ccb7337"
+      ],
+      [
+        "DuoReader/LibraryView.swift",
+        59325,
+        "73ee907b5a7f391022f3b0da3a3c312057e6f882"
+      ],
+      [
+        "DuoReader/LocalNarrator.swift",
+        9755,
+        "402c49630461b7a650927de68e4b244cfb28f646"
+      ],
+      [
+        "DuoReader/MandarinReading.swift",
+        1305,
+        "e88a76d712ffd498b36c6096f235983568c3cd04"
+      ],
+      [
+        "DuoReader/Materials/EditionPlates.png",
+        2418075,
+        "a4ad4462ff7956ef00a4060828133ea6457437cc"
+      ],
+      [
+        "DuoReader/Materials/Studio.exr",
+        1352580,
+        "a6016e345cd31c348dc7ae7e2550b8053f77393f"
+      ],
+      [
+        "DuoReader/Materials/book_pattern_Rough.jpg",
+        554891,
+        "fd5b1dcf1fdc5fee846a87ccebf65b19f4fc8f97"
+      ],
+      [
+        "DuoReader/Materials/book_pattern_col1.jpg",
+        357132,
+        "214e5e3a0eb1c05f63960398bf29446b9c8ec4a2"
+      ],
+      [
+        "DuoReader/Materials/book_pattern_nor_gl.jpg",
+        178809,
+        "b4be6c6d327f6cc96b4877ad6d98e3f19c9b2919"
+      ],
+      [
+        "DuoReader/Materials/book_pattern_page.jpg",
+        130916,
+        "4903fa8db913ee410ed1bacb3963d60c6dcffad6"
+      ],
+      [
+        "DuoReader/OpeningFrameClock.swift",
+        1001,
+        "ee022549cc47914c8fb779fef0c9f61bc19638ab"
+      ],
+      [
+        "DuoReader/PDFVolume.swift",
+        11404,
+        "a9cd5506afd1a33c977e4ba1b5cf22297ccbe2d1"
+      ],
+      [
+        "DuoReader/PageCurlView.swift",
+        3124,
+        "2572511ee95162362a3adaf06679094ef2232edc"
+      ],
+      [
+        "DuoReader/Paper.metal",
+        2281,
+        "4e5505068d938de8cafd2284557c65485a3bf859"
+      ],
+      [
+        "DuoReader/PaperSurface.swift",
+        6170,
+        "039052f70a5f6edcdd826c1c55f49a8c99cc3a07"
+      ],
+      [
+        "DuoReader/PaperTools.swift",
+        4353,
+        "8d920d00e8ccca1df23e57a51331de2dfbea9375"
+      ],
+      [
+        "DuoReader/ParallelReading.swift",
+        10306,
+        "665e983961f3af3b98982fe3c9e5dc64d075eefd"
+      ],
+      [
+        "DuoReader/ParallelReadings.plist",
+        1238542,
+        "e7ede8e599b3cb9925ea6bea6b9036fc92d49ea1"
+      ],
+      [
+        "DuoReader/PassageIndex.swift",
+        8056,
+        "72e472042c6e72a7266eca34df66e2693b980120"
+      ],
+      [
+        "DuoReader/PassageSearchView.swift",
+        8021,
+        "2e9f80a5354621488313e0a4a752d48925250f76"
+      ],
+      [
+        "DuoReader/PersonalShelf.swift",
+        47854,
+        "ad378abbd5e015fba5a144a9e52a29a7a9bcb516"
+      ],
+      [
+        "DuoReader/ReaderLayout.swift",
+        7874,
+        "4672ad29ff316274d0978520928bb2db875239a4"
+      ],
+      [
+        "DuoReader/ReaderScreen.swift",
+        33236,
+        "407216f2160bffe7c68f966f095d2d1c977b1992"
+      ],
+      [
+        "DuoReader/ReaderView.swift",
+        6129,
+        "95a620cf66c21744cdf2d3eab8bc02796c5a91a7"
+      ],
+      [
+        "DuoReader/ReadingLamp.swift",
+        43656,
+        "015de513341eae3f961145cc8839bcb8fd7eee27"
+      ],
+      [
+        "DuoReader/ReadingNote.swift",
+        8407,
+        "fda1448452e203b3c16af12a23a6a03a5f157586"
+      ],
+      [
+        "DuoReader/ReadingRecord.swift",
+        12067,
+        "fd912b6e91bb853492c786a1d42407eb2593cd69"
+      ],
+      [
+        "DuoReader/ReadingRibbon.swift",
+        5119,
+        "26891757661896d56d13edc08e9c0efcb4e7cd96"
+      ],
+      [
+        "DuoReader/ReadingWindow.swift",
+        5732,
+        "df8464470469fd4fa812c326450d657ce5c6f25c"
+      ],
+      [
+        "DuoReader/ReflowLab.swift",
+        5716,
+        "ab4c312eace193ca9891578e75ba468489f8a76f"
+      ],
+      [
+        "DuoReader/Shelf3DView.swift",
+        18243,
+        "178288b6be49855a201ef850d9a13a14a69c6cf2"
+      ],
+      [
+        "DuoReader/ShelfView.swift",
+        50766,
+        "e6eb00a5ad3e8abbb90fa9c5a191d0fcf3ec5284"
+      ],
+      [
+        "DuoReader/ShelfVolume.swift",
+        14306,
+        "e5e6449810859875285b712add4730acbd469e2e"
+      ],
+      [
+        "DuoReader/SourcePolicy.swift",
+        22960,
+        "749521d1bdc92b75bc4f92f83948c7c22fa5a742"
+      ],
+      [
+        "DuoReader/SpineProfile.swift",
+        2415,
+        "19955860aeaff502bb84e78258db60a09c3804bd"
+      ],
+      [
+        "DuoReader/SpreadReader.swift",
+        28047,
+        "744cebd38fe9bdef75637e9a1d498727c0052a25"
+      ],
+      [
+        "DuoReader/StarAtlas.swift",
+        32706,
+        "80bc6bc0434229547419dde5eba4ec48cd277a3d"
+      ],
+      [
+        "DuoReader/StarJacket.swift",
+        5436,
+        "f5b2934de8740650d353e7bdd5eeead16f9ee362"
+      ],
+      [
+        "DuoReader/Studio-zf_001.plist",
+        5255855,
+        "545772dd354fd1b0cfd9f1ce8f8a43412eef1c7e"
+      ],
+      [
+        "DuoReader/Studio-zf_021.plist",
+        5093615,
+        "bfccd966cc9b37e553938ba484de72bf6a3bf346"
+      ],
+      [
+        "DuoReader/Studio-zm_009.plist",
+        5194614,
+        "cbcc3576e251df398bd337d9f74b4d70d822097a"
+      ],
+      [
+        "DuoReader/Studio-zm_029.plist",
+        5891638,
+        "c57a8162fc45bb1b91a284ea172847fc9544a1f5"
+      ],
+      [
+        "DuoReader/StudioPlayer.swift",
+        6699,
+        "5eaeca5a2ca0a55179a7035f705b8bafbb2b3f73"
+      ],
+      [
+        "DuoReader/spine0.png",
+        18955,
+        "68a89a5046c2fd4c5354d8d47e4c6a19bc9e3a83"
+      ],
+      [
+        "DuoReader/spine1.png",
+        15261,
+        "7b73b341e7abbc228ed973465a3cfc4f689224ce"
+      ],
+      [
+        "DuoReader/spine2.png",
+        14957,
+        "bad857376361964bad9ea52e1bc165242ff806af"
+      ],
+      [
+        "DuoReader/spine3.png",
+        13153,
+        "d07c073096b1cfb4a222ed351db3946f8145019b"
+      ],
+      [
+        "DuoReaderUITests/AisleTests.swift",
+        32183,
+        "729b4d9a0179687863f1828dd4f320e9c6d20128"
+      ],
+      [
+        "DuoReaderUITests/AtlasTests.swift",
+        5716,
+        "0cefb297e67c9137b779c06cbf777bf953cea415"
+      ],
+      [
+        "DuoReaderUITests/DraftTests.swift",
+        7923,
+        "af8d1e0679ca5603712dcc169450d2dbbc36b21f"
+      ],
+      [
+        "DuoReaderUITests/DrawerTests.swift",
+        58578,
+        "739066e8a3a7b407e0413a6109191bc7447b6737"
+      ],
+      [
+        "DuoReaderUITests/DuoPoseTests.swift",
+        4745,
+        "9c3760974f517565e0ad9d2186bcd10c1d27787a"
+      ],
+      [
+        "DuoReaderUITests/EntranceTests.swift",
+        2517,
+        "e9ed3849acfb90df0e8d2993f842986c0ee6227f"
+      ],
+      [
+        "DuoReaderUITests/FolioTests.swift",
+        5629,
+        "9e340e24c69ea6edcc600bcb35867c6910e5b45b"
+      ],
+      [
+        "DuoReaderUITests/ImportTests.swift",
+        5233,
+        "25fc2330cda85e3f63e7af2282839c84e0714290"
+      ],
+      [
+        "DuoReaderUITests/LookupTests.swift",
+        5898,
+        "2989332c67447630f4182bc7d655be4c1029e3dc"
+      ],
+      [
+        "DuoReaderUITests/PageTurnTests.swift",
+        2595,
+        "56dfa2b24e26352f41b8bfeb668261b5d7d01c76"
+      ],
+      [
+        "DuoReaderUITests/PhoneLayoutTests.swift",
+        7832,
+        "9bffa4fde84c7cfa523999d053ce812a0706953b"
+      ],
+      [
+        "DuoReaderUITests/ProgressVideoTests.swift",
+        2282,
+        "98cdca97cbd4d1db32df026effebcde1f5c10b6c"
+      ],
+      [
+        "DuoReaderUITests/ReaderControlsTests.swift",
+        3457,
+        "99e7e87219e9d2f765fc977fff32902a6569a46e"
+      ],
+      [
+        "DuoReaderUITests/ReadingModeVideoTests.swift",
+        80157,
+        "f23818c4acb024d307d14ba95d5efd6d4e7ba875"
+      ],
+      [
+        "DuoReaderUITests/ShelfAtlasTests.swift",
+        41075,
+        "8d2dc2af7d5558e26c42a3a796fb098924d8681f"
+      ],
+      [
+        "DuoReaderUITests/TurnVideoTests.swift",
+        14594,
+        "ef32916f0cad1f0a80e6362b14d66aaac46b6bd8"
+      ],
+      [
+        "Share/ShareViewController.swift",
+        2294,
+        "15759043390d5dd6b4253dbe6cbc620e6a0b041f"
+      ],
+      [
+        "project.yml",
+        3909,
+        "47d92dcd7ac9ba7f3fd97ba1743bf7adc9cdec94"
+      ]
+    ],
+    "excluded": [
+      "DuoReader/library.jpg"
+    ]
+  },
+  "product_changes": [
+    {
+      "path": "DuoReaderUITests/JSONScopedPreviewNativeTests.swift",
+      "stock_sha256": null,
+      "candidate_sha256": "f88c8f4c2da1fc299f4d13075654cf0d916035fd7ba4118d88aeaae3de4e743c",
+      "new_text": "import XCTest\n\n@MainActor\nfinal class JSONScopedPreviewNativeTests: XCTestCase {\n    private let local = [\"On My iPhone\", \"我的 iPhone\", \"我的iPhone\"]\n    private func mark(_ stage: String) {\n        print(\"D09\", stage, Date().timeIntervalSince1970)\n    }\n    private func named(_ query: XCUIElementQuery, _ labels: [String]) -> XCUIElement {\n        query.matching(NSPredicate(format: \"label IN %@\", labels as NSArray)).firstMatch\n    }\n    private func ready(_ item: XCUIElement, _ stage: String, timeout: TimeInterval = 25) {\n        XCTAssertTrue(item.waitForExistence(timeout: timeout), stage + \"-exists\")\n        XCTAssertTrue(item.wait(for: \\.isHittable, toEqual: true, timeout: 15), stage + \"-hittable\")\n        XCTAssertTrue(item.isEnabled, stage + \"-enabled\")\n    }\n    private func tap(_ item: XCUIElement, _ stage: String) {\n        ready(item, stage)\n        mark(stage)\n        item.tap()\n    }\n    private func atRoot(_ host: XCUIApplication, timeout: TimeInterval) -> Bool {\n        let bars = host.navigationBars\n        let title = bars.matching(NSPredicate(format: \"identifier IN %@ OR label IN %@\",\n                                              local as NSArray, local as NSArray)).firstMatch\n        // The iOS 27.3 remote export sheet can surface its title and empty-state\n        // message as static text without exposing a NavigationBar in the host.\n        let labels = named(host.staticTexts, local + [\n            \"On My iPhone is Empty\", \"“我的 iPhone”为空\", \"我的 iPhone 为空\"\n        ])\n        let deadline = ProcessInfo.processInfo.systemUptime + timeout\n        repeat {\n            if title.exists || named(bars.staticTexts, local).exists || labels.exists { return true }\n            RunLoop.current.run(until: Date().addingTimeInterval(0.25))\n        } while ProcessInfo.processInfo.systemUptime < deadline\n        return false\n    }\n    private func root(_ host: XCUIApplication, _ stage: String) {\n        // Allow the system export sheet to finish loading before navigating.\n        if !atRoot(host, timeout: stage == \"save\" ? 18 : 5) {\n            let location = host.cells.matching(NSPredicate(\n                format: \"label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@\",\n                local[0], local[1], local[2])).firstMatch\n            if !location.exists {\n                let browse = named(host.buttons, [\"Browse\", \"浏览\"])\n                let tab = named(host.tabBars.buttons, [\"Browse\", \"浏览\"])\n                if tab.exists && tab.isHittable { tap(tab, stage + \"-browse-tab\") }\n                else if browse.exists && browse.isHittable { tap(browse, stage + \"-browse\") }\n                else {\n                    print(\"D09 picker hierarchy\", stage, String(host.debugDescription.prefix(18_000)))\n                    XCTFail(stage + \"-system-picker controls inaccessible\")\n                    return\n                }\n            }\n            if !atRoot(host, timeout: 1) {\n                if location.waitForExistence(timeout: 4) { tap(location, stage + \"-device\") }\n                else { tap(named(host.descendants(matching: .any), local), stage + \"-location\") }\n            }\n        }\n        XCTAssertTrue(atRoot(host, timeout: 12), stage + \" missing local root title\")\n        mark(stage + \"-root\")\n    }\n    private func hasNavigationTitle(_ host: XCUIApplication, _ labels: [String]) -> Bool {\n        let bars = host.navigationBars\n        let title = bars.matching(NSPredicate(format: \"identifier IN %@ OR label IN %@\",\n                                               labels as NSArray, labels as NSArray)).firstMatch\n        return title.exists || named(bars.staticTexts, labels).exists\n    }\n\n    // In the Browse/Locations overview, the On My iPhone location row can\n    // expose the same static text as a real local root. A title or empty-state\n    // label alone is therefore not readiness. Preserve the exact unique file\n    // gate, and actually enter the local location from Browse when needed.\n    private func readerRoot(_ host: XCUIApplication, _ stage: String) -> Bool {\n        let began = ProcessInfo.processInfo.systemUptime\n        let hardDeadline = began + 225  // original initial/navigation/file waits combined\n        var deadline = began + 80\n        var phase = \"initial-load\"\n        var browsed = false\n        var enteredLocation = false\n        var beganFileWait = false\n        var lastRootNavigation = false\n        var lastBrowseNavigation = false\n        var lastFileExists = false\n        let items = document(host, \"numbers\")\n        let item = items.firstMatch\n        let location = host.cells.matching(NSPredicate(\n            format: \"label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@\",\n            local[0], local[1], local[2])).firstMatch\n        let locationButton = named(host.buttons, local)\n        let browseLabels = [\"Browse\", \"浏览\"]\n        let browse = named(host.buttons, browseLabels)\n        let tab = named(host.tabBars.buttons, browseLabels)\n        func actionable(_ element: XCUIElement) -> Bool {\n            element.exists && element.isHittable && element.isEnabled\n        }\n        repeat {\n            let localNavigation = hasNavigationTitle(host, local)\n            let browseNavigation = hasNavigationTitle(host, browseLabels)\n            // Remote Files can put the real root title in static text instead\n            // of a NavigationBar. Only use that fallback outside a Browse\n            // navigation header, and only with the exact actionable file.\n            let rootCandidate = localNavigation || (!browseNavigation && atRoot(host, timeout: 0))\n            let fileExists = rootCandidate && item.exists\n            lastRootNavigation = localNavigation\n            lastBrowseNavigation = browseNavigation\n            lastFileExists = fileExists\n            if fileExists {\n                let matches = items.count\n                if matches != 1 {\n                    print(\"D09 picker hierarchy\", stage, String(host.debugDescription.prefix(18_000)))\n                    XCTFail(stage + \"-duplicate-document: \" + String(matches))\n                    return false\n                }\n                if item.isHittable && item.isEnabled && document(host, \"duplicates\").count == 1 && actionable(document(host, \"duplicates\").firstMatch) {\n                    print(\"D09 picker root and exact file readiness\", stage, phase,\n                          ProcessInfo.processInfo.systemUptime - began)\n                    mark(stage + \"-root\")\n                    return true\n                }\n            }\n\n            if localNavigation && !browseNavigation && !beganFileWait {\n                // Local navigation was observed, not just a location row.\n                // Preserve the original 60-second file loading budget once.\n                beganFileWait = true\n                phase = \"local-file\"\n                deadline = ProcessInfo.processInfo.systemUptime + 60\n                mark(stage + \"-local-title\")\n            }\n\n            // A visible actionable location row is navigation, not a document.\n            // Do not tap it while inside the real local root waiting for a file.\n            // Browse navigation permits it even if a stale root title exists.\n            let mayNavigate = !localNavigation || browseNavigation\n            if !fileExists && mayNavigate && !enteredLocation && actionable(location) {\n                mark(stage + \"-device\")\n                location.tap()\n                enteredLocation = true\n                phase = \"location-transition\"\n                deadline = ProcessInfo.processInfo.systemUptime + 40\n            } else if !fileExists && mayNavigate && !enteredLocation && actionable(locationButton) {\n                mark(stage + \"-location\")\n                locationButton.tap()\n                enteredLocation = true\n                phase = \"location-transition\"\n                deadline = ProcessInfo.processInfo.systemUptime + 40\n            } else if !fileExists && mayNavigate && !browsed && !enteredLocation {\n                if actionable(tab) {\n                    mark(stage + \"-browse-tab\")\n                    tab.tap()\n                    browsed = true\n                    phase = \"browse-transition\"\n                    deadline = ProcessInfo.processInfo.systemUptime + 45\n                } else if actionable(browse) {\n                    mark(stage + \"-browse\")\n                    browse.tap()\n                    browsed = true\n                    phase = \"browse-transition\"\n                    deadline = ProcessInfo.processInfo.systemUptime + 45\n                }\n            }\n            RunLoop.current.run(until: Date().addingTimeInterval(0.25))\n        } while ProcessInfo.processInfo.systemUptime < min(deadline, hardDeadline)\n        print(\"D09 picker hierarchy\", stage, String(host.debugDescription.prefix(18_000)))\n        print(\"D09 picker timeout\", stage, phase, ProcessInfo.processInfo.systemUptime - began,\n              \"local-navigation\", lastRootNavigation, \"browse-navigation\", lastBrowseNavigation,\n              \"exact-file\", lastFileExists, \"entered-location\", enteredLocation)\n        XCTFail(stage + \"-system-picker exact file not ready: \" + phase)\n        return false\n    }\n\n    private func document(_ host: XCUIApplication, _ name: String) -> XCUIElementQuery {\n        let suffix = #\"\\.json\"#\n        return host.cells.matching(NSPredicate(format: \"label MATCHES %@ OR identifier MATCHES %@\",\n            \"^\" + name + \"(\" + suffix + #\")?([,，\\n].*)?$\"#,\n            \"^\" + name + \"(\" + suffix + \")?$\"))\n    }\n    private func selectOne(_ host: XCUIApplication, _ name: String, _ stage: String,\n                           returned: XCUIElement) {\n        guard readerRoot(host, stage) else { XCTFail(\"real local root missing\"); return }\n        let q = document(host, name)\n        XCTAssertEqual(q.count, 1, \"Unique exact JSON required\")\n        let item = q.firstMatch\n        ready(item, stage + \"-document\")\n        XCTAssertFalse(item.isSelected)\n        tap(item, stage + \"-select\")\n        // Single selection may return directly. Only if it remains on actual\n        // Files do we permit one genuine unique Open, never a coordinate fallback.\n        if !returned.waitForExistence(timeout: 3) && item.exists {\n            let confirms = host.navigationBars.buttons.matching(NSPredicate(\n                 format: \"label IN %@\", [\"Open\", \"打开\"] as NSArray))\n            ready(confirms.firstMatch, stage + \"-confirm\")\n            XCTAssertEqual(confirms.count, 1)\n            XCTAssertTrue(item.isSelected)\n            tap(confirms.firstMatch, stage + \"-confirm\")\n        }\n        XCTAssertTrue(item.waitForNonExistence(timeout: 15))\n        if stage.hasPrefix(\"real-\") && !returned.waitForExistence(timeout: 40) {\n            let event = host.staticTexts[\"json-preview-diagnostic\"]\n            let raw = event.exists ? event.label : \"unavailable\"\n            let safe = raw.utf8.count <= 800 && raw.utf8.allSatisfy {\n                (97...122).contains($0) || $0 == 45 || $0 == 124\n            } ? raw : \"redacted\"\n            XCTFail(stage + \"-returned-exists; diagnostic=\" + safe)\n            return\n        }\n        ready(returned, stage + \"-returned\", timeout: 40)\n    }\n    private func assertEmpty(_ app: XCUIApplication) {\n        let count = app.staticTexts[\"owned-count\"]\n        ready(count, \"empty-catalog\")\n        XCTAssertTrue(count.label.contains(\"藏书 0 册\"))\n        XCTAssertFalse(app.buttons[\"owned-numbers\"].exists)\n        XCTAssertFalse(app.buttons[\"owned-duplicates\"].exists)\n    }\n    private func returnToInventory(_ app: XCUIApplication) {\n        let back = app.navigationBars.buttons.matching(NSPredicate(\n             format: \"label IN %@\", [\"馆藏管理\", \"Back\", \"返回\"] as NSArray))\n        ready(back.firstMatch, \"preview-back\")\n        XCTAssertEqual(back.count, 1)\n        tap(back.firstMatch, \"preview-back\")\n        ready(app.buttons[\"json-scoped-preview-entry\"], \"inventory-preview-entry\")\n        assertEmpty(app)\n    }\n    func testScopedJSONSourceAdaptiveFallbackCancelAndOriginals() throws {\n        continueAfterFailure = false\n        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]\n            .appendingPathComponent(\"phone-layout-\" + UUID().uuidString, isDirectory: true)\n        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)\n        func signal(_ clip: String, _ phase: String) throws {\n            let file = dir.appendingPathComponent(clip + \".\" + phase)\n            try Data(String(Date().timeIntervalSince1970).utf8).write(to: file, options: .atomic)\n            let limit = ProcessInfo.processInfo.systemUptime + 55\n            while !FileManager.default.fileExists(atPath: file.appendingPathExtension(\"ack\").path) {\n                if ProcessInfo.processInfo.systemUptime > limit { throw NSError(domain: \"D09Recorder\", code: 1) }\n                RunLoop.current.run(until: Date().addingTimeInterval(0.1))\n            }\n        }\n        let names = [\"numbers\", \"duplicates\"]\n        let digests = [\n            \"fde67392078e7f21fd3fd7d2d359c3a3fcc1045a8b71e1382573afdf3615cafe\",\n            \"c95ba945b310a34906bbfc28ce1346b87741d5a2b3066d1d3ecfa0acbd86392c\"]\n        XCUIDevice.shared.orientation = .portrait\n        let donor = XCUIApplication(bundleIdentifier: \"com.jin.orbitcourier\")\n        donor.launch()\n        try signal(\"01-json-export\", \"start\")\n        for name in names {\n            tap(donor.buttons[\"courier-export-\" + name], \"export-\" + name)\n            root(donor, \"save\")\n            XCTAssertFalse(document(donor, name).firstMatch.exists, \"Refuse overwrite\")\n            tap(named(donor.buttons, [\"Save\", \"存储\", \"保存\"]), \"save-\" + name)\n            ready(named(donor.staticTexts, [\"saved-\" + name]), \"saved-\" + name)\n        }\n        try signal(\"01-json-export\", \"end\")\n\n        let reader = XCUIApplication()\n        try signal(\"02-json-preview\", \"start\")\n        reader.launch()\n        let gate = reader.buttons[\"enter-library\"]\n        XCTAssertTrue(gate.waitForExistence(timeout: 60))\n        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()\n        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))\n        XCTAssertEqual(reader.state, .runningForeground)\n        ready(reader.buttons[\"volume-0\"], \"first-book\", timeout: 60)\n        tap(reader.buttons[\"personal-shelf\"], \"inventory\")\n        assertEmpty(reader)\n        try signal(\"02-json-preview\", \"baseline\")\n\n        let source = reader.staticTexts[\"json-preview-source-content\"]\n        let fingerprint = reader.staticTexts[\"json-preview-synthetic-fingerprint\"]\n        let status = reader.staticTexts[\"json-preview-status\"]\n        let sourceButton = reader.buttons[\"json-preview-source\"]\n        let adaptiveButton = reader.buttons[\"json-preview-adaptive\"]\n        func enter(_ name: String) {\n            tap(reader.buttons[\"json-scoped-preview-entry\"], \"preview-entry-\" + name)\n            XCTAssertTrue(reader.buttons[\"json-scoped-preview-select\"].waitForExistence(timeout: 25))\n            XCTAssertFalse(fingerprint.exists, \"Fresh preview must not retain prior source\")\n            tap(reader.buttons[\"json-scoped-preview-select\"], \"preview-select-\" + name)\n\n        }\n        func checkSource(_ name: String, _ digest: String, _ tokens: [String], fallback: Bool = false) {\n            ready(source, \"literal-source-\" + name, timeout: 45)\n            ready(fingerprint, \"fingerprint-\" + name)\n            XCTAssertEqual(fingerprint.label, digest)\n            let trace = reader.staticTexts[\"json-preview-diagnostic\"]\n            ready(trace, \"scoped-trace-\" + name)\n            let marks = trace.label.split(separator: \"|\").map(String.init)\n            for m in [\"scoped-access-started\", \"scoped-accessor-exact\", \"scoped-leaf-same-fd-ok\", \"scoped-access-released\"] {\n                XCTAssertEqual(marks.filter { $0 == m }.count, 1, \"Missing unique scoped proof \" + m)\n            }\n            guard let started = marks.firstIndex(of: \"scoped-access-started\"), let ended = marks.firstIndex(of: \"scoped-access-released\") else { XCTFail(\"Scope balance proof missing\"); return }\n            XCTAssertTrue(started < ended)\n            XCTAssertEqual(status.label, fallback ? \"内容复杂，保留临时源文 · 非原版排版 · 不入馆\" : \"临时源文 · 非原版排版 · 不入馆\")\n            for t in tokens { XCTAssertTrue(source.label.contains(t), \"Missing literal \" + t) }\n            XCTAssertFalse(sourceButton.isEnabled)\n            XCTAssertEqual(reader.links.count, 0, \"Literal markup must not become active links\")\n            ready(adaptiveButton, \"adaptive-choice\")\n        }\n        enter(\"numbers\")\n        selectOne(reader, \"numbers\", \"real-numbers\", returned: source)\n        checkSource(\"numbers\", digests[0], [\"河湾\", \"9007199254740993123456789\", \"-0.0100E+8000\", \"https://example.invalid/a\", \"[true,false,null,{},[]]\"])\n        tap(adaptiveButton, \"numbers-adaptive\")\n        XCTAssertTrue(source.waitForNonExistence(timeout: 15))\n        let adaptiveText = reader.staticTexts[\"json-preview-adaptive-content\"]\n        ready(adaptiveText, \"exact-adaptive-lexical\")\n        let expected = [\n            \"{\", #\"  \"title\"\"#, \"  :\", #\"  \"河湾\"\"#, \"  ,\",\n            #\"  \"n\"\"#, \"  :\", \"  9007199254740993123456789\", \"  ,\",\n            #\"  \"rate\"\"#, \"  :\", \"  -0.0100E+8000\", \"  ,\",\n            #\"  \"children\"\"#, \"  :\", \"  [\", \"    true\", \"    ,\",\n            \"    false\", \"    ,\", \"    null\", \"    ,\", \"    {\", \"    }\",\n            \"    ,\", \"    [\", \"    ]\", \"  ]\", \"  ,\",\n            #\"  \"literal\"\"#, \"  :\", #\"  \"https://example.invalid/a\"\"#, \"}\"\n        ].joined(separator: \"\\n\")\n        XCTAssertEqual(adaptiveText.label, expected)\n        XCTAssertEqual(fingerprint.label, digests[0])\n        XCTAssertEqual(status.label, \"临时自适应 · 词法缩进 · 不入馆\")\n        XCTAssertTrue(sourceButton.isEnabled)\n        XCTAssertFalse(adaptiveButton.isEnabled)\n        XCTAssertEqual(reader.links.count, 0)\n        // Real scroll only for optional visible lexical lower rows, never source mutation.\n        let scrollers = reader.scrollViews\n        if scrollers.count == 1 && scrollers.firstMatch.isHittable {\n            scrollers.firstMatch.swipeUp()\n            scrollers.firstMatch.swipeUp()\n        }\n        tap(sourceButton, \"numbers-source-again\")\n        checkSource(\"numbers\", digests[0], [\"9007199254740993123456789\", \"-0.0100E+8000\", \"https://example.invalid/a\"])\n        returnToInventory(reader)\n\n        enter(\"duplicates\")\n        selectOne(reader, \"duplicates\", \"real-duplicates\", returned: source)\n        checkSource(\"duplicates\", digests[1], [#\"{\"a\":1,\"\\u0061\":2}\"#])\n        XCTAssertFalse(source.label.contains(\"河湾\"))\n        tap(adaptiveButton, \"duplicates-adaptive\")\n        checkSource(\"duplicates\", digests[1], [#\"{\"a\":1,\"\\u0061\":2}\"#], fallback: true)\n        XCTAssertFalse(adaptiveText.exists)\n        let diagnostic = reader.staticTexts[\"json-preview-diagnostic\"]\n        XCTAssertTrue(diagnostic.label.contains(\"adaptive-hold-source-retained\"))\n        returnToInventory(reader)\n        try signal(\"02-json-preview\", \"after-positive\")\n\n        // New one-use session, actual system Cancel with unselected rows.\n        enter(\"cancel\")\n        guard readerRoot(reader, \"real-cancel\") else { XCTFail(\"cancel root missing\"); return }\n        for name in names {\n            let q = document(reader, name)\n            XCTAssertEqual(q.count, 1)\n            ready(q.firstMatch, \"cancel-\" + name)\n            XCTAssertFalse(q.firstMatch.isSelected)\n        }\n        let cancels = reader.buttons.matching(NSPredicate(\n          format: \"label IN %@ OR identifier IN %@\",\n          [\"Cancel\", \"Close\", \"Dismiss\", \"取消\", \"关闭\"] as NSArray,\n          [\"Cancel\", \"Close\", \"Dismiss\", \"取消\", \"关闭\"] as NSArray))\n        ready(cancels.firstMatch, \"actual-cancel\")\n        XCTAssertEqual(cancels.count, 1)\n        XCTAssertGreaterThan(cancels.firstMatch.frame.width, 1)\n        tap(cancels.firstMatch, \"actual-cancel\")\n        XCTAssertTrue(status.waitForExistence(timeout: 30))\n        XCTAssertEqual(status.label, \"已取消，未入馆。\")\n        XCTAssertFalse(fingerprint.exists)\n        XCTAssertFalse(source.exists)\n        XCTAssertFalse(adaptiveButton.exists)\n        returnToInventory(reader)\n        try signal(\"02-json-preview\", \"after-cancel\")\n\n        // Independently reselect each real provider original in donor;\n        // compare its actual copied bytes to the frozen fixture after preview.\n        donor.activate()\n        for name in names {\n            tap(donor.buttons[\"courier-check-\" + name], \"verify-\" + name)\n            let verified = named(donor.staticTexts, [\"bytes-confirmed-\" + name])\n            selectOne(donor, name, \"verify-real-\" + name, returned: verified)\n            ready(verified, \"bytes-confirmed-\" + name)\n        }\n        try signal(\"02-json-preview\", \"end\")\n    }\n}\n"
+    },
+    {
+      "path": "DuoReader/JSONScopedPreviewView.swift",
+      "stock_sha256": null,
+      "candidate_sha256": "0057e077b71da374f6297d4f11b22d4c1b7851a18f018ac364ff23b95c3ff4d3",
+      "new_text": "import SwiftUI\nimport UIKit\nimport UniformTypeIdentifiers\nimport CryptoKit\n\n// DISPOSABLE local preview only. Never an imported volume, stage receipt,\n// CollectionStore authority or preference writer. One actual picker per screen.\n@MainActor\nprivate final class JSONScopedPreviewSession: ObservableObject, ScopedJSONOriginalPickerOwner {\n    struct Request: Identifiable { let id: UUID }\n    @Published var presentation: Request?\n    @Published private(set) var message = \"选择一份 .json 原件。只读本次授权文件，不编辑、不入馆。\"\n    @Published private(set) var content: LocalJSONPreview.ViewData?\n    @Published private(set) var adaptive = false\n    @Published private(set) var started = false\n    @Published private(set) var diagnosticText = \"\"\n    private var eventTrace: [String] = []\n    private var issuedDiagnosticRequest: UUID?\n\n    // Record exact main-actor order without mutating gate state. UI reporting\n    // is deferred so UIKit representable creation does not publish in view update.\n    private func note(_ kind: String) {\n        if eventTrace.count < 32 { eventTrace.append(kind) }\n        DispatchQueue.main.async { [weak self] in\n            guard let self else { return }\n            self.diagnosticText = self.eventTrace.joined(separator: \"|\")\n        }\n    }\n    func strictPickerDiagnostic(request: UUID, kind: ScopedJSONOriginalDiagnostic) {\n        guard issuedDiagnosticRequest == request else { return }\n        note(kind.rawValue)\n    }\n    private var current: UUID?\n    private weak var bound: UIDocumentPickerViewController?\n    private var consumed = false\n    // A single UIKit picker may deliver its terminal callback immediately\n    // after SwiftUI has dismissed the sheet. Never issue another request.\n    private var awaitingDismissedRequest: UUID?\n    private var dismissedDeadline: TimeInterval?\n    private var dismissalWait: Task<Void, Never>?\n    private static let terminalGrace: TimeInterval = 3\n    private var readJob: ScopedJSONOriginalRead?\n    private var readTask: Task<ScopedJSONOriginalRead.Outcome, Never>?\n    private var readTimeout: Task<Void, Never>?\n    private func cancelRead() {\n        readJob?.cancel()\n        readTask?.cancel()\n        readTimeout?.cancel()\n        readJob = nil; readTask = nil; readTimeout = nil\n    }\n    private var bytes: Data?\n    private(set) var digest: String?\n    private var loadedRequest: UUID?\n\n    deinit { dismissalWait?.cancel(); readJob?.cancel(); readTask?.cancel(); readTimeout?.cancel() }\n\n    private func clearDismissalWait() {\n        dismissalWait?.cancel()\n        dismissalWait = nil\n        awaitingDismissedRequest = nil\n        dismissedDeadline = nil\n    }\n\n    // No nil presentation fallback except the exact request explicitly\n    // observed by onDismiss, while its original controller remains bound.\n    private func admitsPresentation(_ request: UUID) -> Bool {\n        if let pending = awaitingDismissedRequest {\n            guard pending == request, let deadline = dismissedDeadline,\n                  ProcessInfo.processInfo.systemUptime <= deadline else { return false }\n            return presentation == nil || presentation?.id == request\n        }\n        return presentation?.id == request\n    }\n\n    private func expireDismissedRequest(_ request: UUID) {\n        guard !consumed, current == request, awaitingDismissedRequest == request else { return }\n        note(\"dismiss-terminal-timeout\")\n        consumed = true; current = nil; bound = nil\n        clearDismissalWait()\n        cancelRead()\n        message = \"文件选择已结束，未入馆。\"\n    }\n\n    func begin() {\n        guard !started, current == nil, presentation == nil else { return }\n        started = true\n        guard let type = UTType(filenameExtension: \"json\"),\n              type.identifier == ScopedJSONOriginalFormat.json.identifier, type != .data else {\n            message = \"此系统未提供可核对的 JSON 文件类型。\"\n            return\n        }\n        let id = UUID()\n        note(\"explicit-original-request\")\n        current = id\n        issuedDiagnosticRequest = id\n        note(\"issued\")\n        presentation = Request(id: id)\n    }\n\n    func bindStrictPicker(request: UUID, format: ScopedJSONOriginalFormat,\n                          controller: UIDocumentPickerViewController) -> Bool {\n        note(\"owner-bind\")\n        guard !consumed, current == request, presentation?.id == request,\n              format == .json, bound == nil else { note(\"owner-bind-rejected\"); return false }\n        bound = controller\n        return true\n    }\n\n    func strictPickerBindingRejected(request: UUID) {\n        note(\"owner-binding-rejected\")\n        guard !consumed, current == request else { return }\n        consumed = true; current = nil; bound = nil\n        clearDismissalWait()\n        cancelRead()\n        message = \"文件选择器未就绪。请返回后重新进入。\"\n        presentation = nil\n    }\n\n    private func consume(request: UUID, controller: UIDocumentPickerViewController) -> Bool {\n        note(\"owner-consume\")\n        if consumed { note(\"owner-already-consumed\") }\n        if current != request { note(\"owner-current-mismatch\") }\n        if presentation?.id != request { note(presentation == nil ? \"owner-presentation-nil\" : \"owner-presentation-mismatch\") }\n        if bound == nil || bound !== controller { note(\"owner-bound-mismatch\") }\n        guard !consumed, current == request, admitsPresentation(request),\n              let bound, bound === controller else { note(\"owner-consume-rejected\"); return false }\n        if awaitingDismissedRequest == request { note(\"owner-dismiss-grace-accepted\") }\n        note(\"owner-consumed\")\n        consumed = true\n        self.bound = nil\n        clearDismissalWait()\n        return true\n    }\n\n    func strictPickerSelected(request: UUID, controller: UIDocumentPickerViewController, url: URL) {\n        note(\"owner-selected-event\")\n        guard consume(request: request, controller: controller) else { return }\n        presentation = nil\n        let job = ScopedJSONOriginalRead(request: request)\n        readJob = job\n        message = \"只读核对所选原件，未入馆。\"\n        let worker = Task.detached(priority: .userInitiated) { job.run(selected: url, request: request) }\n        readTask = worker\n        Task { @MainActor [weak self] in\n            let outcome = await worker.value\n            self?.finishRead(outcome, request: request, job: job)\n        }\n        readTimeout = Task { @MainActor [weak self] in\n            do { try await Task.sleep(nanoseconds: 15_000_000_000) }\n            catch { return }\n            guard let self, self.current == request, self.readJob === job else { return }\n            self.note(\"scoped-read-timeout\")\n            self.cancelRead()\n            self.current = nil\n            self.message = \"原件只读核验超时，未入馆。\"\n        }\n    }\n\n    private func finishRead(_ outcome: ScopedJSONOriginalRead.Outcome, request: UUID,\n                            job: ScopedJSONOriginalRead) {\n        guard current == request, readJob === job else { return }\n        readTimeout?.cancel(); readTimeout = nil\n        readTask = nil; readJob = nil\n        for event in outcome.events { note(event) }\n        guard job.active(), let data = outcome.bytes else {\n            current = nil\n            message = \"未能安全读取所选原件，未入馆。\"\n            return\n        }\n        do {\n            let h = SHA256.hash(data: data).map { String(format: \"%02x\", $0) }.joined()\n            if h == \"fde67392078e7f21fd3fd7d2d359c3a3fcc1045a8b71e1382573afdf3615cafe\" { note(\"capture-numbers-exact\") }\n            else if h == \"c95ba945b310a34906bbfc28ce1346b87741d5a2b3066d1d3ecfa0acbd86392c\" { note(\"capture-duplicates-exact\") }\n            else { note(\"capture-not-known-synthetic\") }\n            guard case .source(let literal) = try LocalJSONPreview.prepare(data),\n                  literal.utf8.elementsEqual(data) else { throw LocalJSONPreview.Failure.invalid }\n            note(\"source-parser-succeeded\")\n            guard current == request else { return }\n            let view = try LocalJSONPreview.initial(data, adaptive: nil)\n            bytes = data\n            digest = h\n            loadedRequest = request\n            content = view\n            adaptive = false\n            message = \"临时源文 · 非原版排版 · 不入馆\"\n        } catch {\n            current = nil\n            note(\"source-parser-failed\")\n            message = \"所选原件未通过文本核验，未入馆。\"\n        }\n    }\n\n    func strictPickerInvalidPayload(request: UUID, controller: UIDocumentPickerViewController) {\n        guard consume(request: request, controller: controller) else { return }\n        current = nil\n        cancelRead()\n        message = \"文件类型或数量不符，未入馆。\"\n        presentation = nil\n    }\n\n    func strictPickerCancelled(request: UUID, controller: UIDocumentPickerViewController) {\n        guard consume(request: request, controller: controller) else { return }\n        current = nil\n        cancelRead()\n        message = \"已取消，未入馆。\"\n        presentation = nil\n    }\n\n    // The sole presentation is never reissued. onDismiss is not a\n    // selection, cancellation or permission; retain only its original\n    // request/controller for one short terminal-callback window.\n    func dismissed() {\n        note(consumed ? \"dismiss-after-consume\" : \"dismiss-without-consume\")\n        guard !consumed else { return }\n        guard awaitingDismissedRequest == nil else {\n            note(\"dismiss-duplicate-ignored\")\n            return // never extend the original deadline\n        }\n        guard let request = current, bound != nil,\n              presentation == nil || presentation?.id == request else {\n            consumed = true; current = nil; bound = nil\n            clearDismissalWait()\n            cancelRead()\n            message = \"文件选择已结束，未入馆。\"\n            return\n        }\n        awaitingDismissedRequest = request\n        dismissedDeadline = ProcessInfo.processInfo.systemUptime + Self.terminalGrace\n        note(\"dismiss-awaiting-terminal\")\n        message = \"等待本次文件选择结果，未入馆。\"\n        dismissalWait = Task { @MainActor [weak self] in\n            do { try await Task.sleep(nanoseconds: 3_000_000_000) }\n            catch { return }\n            self?.expireDismissedRequest(request)\n        }\n    }\n\n    func choose(_ mode: LocalJSONPreview.Mode) {\n        guard let bytes, let digest, let request = current, loadedRequest == request,\n              SHA256.hash(data: bytes).map({ String(format: \"%02x\", $0) }).joined() == digest else { return }\n        do {\n            content = try LocalJSONPreview.prepare(bytes, mode: mode)\n            adaptive = mode == .adaptive\n            message = adaptive ? \"临时自适应 · 词法缩进 · 不入馆\" : \"临时源文 · 非原版排版 · 不入馆\"\n        } catch {\n            guard let literal = try? LocalJSONPreview.prepare(bytes, mode: .source) else { return }\n            content = literal\n            adaptive = false\n            message = \"内容复杂，保留临时源文 · 非原版排版 · 不入馆\"\n            note(\"adaptive-hold-source-retained\")\n        }\n    }\n\n    func retire() {\n        note(\"retired\")\n        consumed = true; current = nil; bound = nil\n        clearDismissalWait()\n        cancelRead()\n        loadedRequest = nil; bytes = nil; digest = nil; content = nil\n        presentation = nil\n    }\n}\n\n@MainActor\nstruct JSONScopedPreviewView: View {\n    @StateObject private var session = JSONScopedPreviewSession()\n    var body: some View {\n        VStack(alignment: .leading, spacing: 12) {\n            Text(\"JSON 原件只读临时预览（不入馆）\").font(.headline)\n            Text(session.message).font(.caption).accessibilityIdentifier(\"json-preview-status\")\n            #if targetEnvironment(simulator)\n            Text(verbatim: session.diagnosticText).font(.caption2)\n                .accessibilityIdentifier(\"json-preview-diagnostic\")\n            #endif\n            if !session.started {\n                Button(\"选择原件（只读）\") { session.begin() }\n                    .accessibilityIdentifier(\"json-scoped-preview-select\")\n            }\n            if let content = session.content {\n                #if targetEnvironment(simulator)\n                if let digest = session.digest {\n                    Text(verbatim: digest).font(.caption2).accessibilityIdentifier(\"json-preview-synthetic-fingerprint\")\n                }\n                #endif\n                HStack {\n                    Button(\"源文\") { session.choose(.source) }.disabled(!session.adaptive)\n                        .accessibilityIdentifier(\"json-preview-source\")\n                    Button(\"自适应\") { session.choose(.adaptive) }.disabled(session.adaptive)\n                        .accessibilityIdentifier(\"json-preview-adaptive\")\n                }\n                ScrollView {\n                    switch content {\n                    case .source(let text):\n                        Text(verbatim: text).frame(maxWidth: .infinity, alignment: .leading)\n                            .accessibilityIdentifier(\"json-preview-source-content\")\n                    case .adaptive(let rows):\n                        // Exact lexical rows with depth only; never JSON values,\n                        // numeric conversion, or attributed/link rendering.\n                        Text(verbatim: rows.map {\n                            String(repeating: \"  \", count: $0.indent) + $0.lexeme\n                        }.joined(separator: \"\\n\"))\n                            .font(.system(.body, design: .monospaced))\n                            .frame(maxWidth: .infinity, alignment: .leading)\n                            .accessibilityIdentifier(\"json-preview-adaptive-content\")\n                    }\n                }\n            }\n            Spacer(minLength: 0)\n        }.padding()\n        .sheet(item: $session.presentation, onDismiss: { session.dismissed() }) { item in\n            if let picker = ScopedJSONOriginalPicker(owner: session, request: item.id, format: .json) {\n                picker.id(item.id)\n            } else {\n                Text(\"JSON 类型不可用。\").onAppear { session.strictPickerBindingRejected(request: item.id) }\n            }\n        }\n        .onDisappear { session.retire() }\n    }\n}\n"
+    },
+    {
+      "path": "DuoReader/LocalJSONPreview.swift",
+      "stock_sha256": null,
+      "candidate_sha256": "72439f4e640707b1fe211218291f4526d44780fd2263bdb7f5d73203474bd9f0",
+      "public_exact_source": {
+        "commit": "7b86023b2429c4ead6d2f30038e1a44fba1a975f",
+        "path": "ci/local-json-preview-draft/LocalJSONPreview.swift",
+        "git_blob": "7086e312b7db2281425a3782e220a78197d7328d"
+      }
+    },
+    {
+      "path": "DuoReader/PersonalShelf.swift",
+      "stock_sha256": "baca26e759e09600fda623b4c6ac7d41976ed528695723255b6b11a047b4ce89",
+      "candidate_sha256": "680bd4e98e2f59156e77a95ab8ff1187177b8940b6ee92e6da79f3aabedc15e7",
+      "forward_sha256": "12979cbaa73a9180ef2aa0ca98880941be70053f0359d4eb02258cab39b4796d",
+      "inverse_sha256": "7633dd5d8697c77ebc40cb2ea4509a9a6648fae432c93394cdaa3a1dd5f04aca",
+      "forward_patch": "--- a/DuoReader/PersonalShelf.swift\n+++ b/DuoReader/PersonalShelf.swift\n@@ -313,6 +313,10 @@\n                 Section {\n                     Text(\"藏书 \\(store.index.volumes.count) 册 · 样书 \\(sampleBooks.count) 册\")\n                         .foregroundStyle(AtlasInk.gold).accessibilityIdentifier(\"owned-count\")\n+                    // Isolated read-only experiment, not a library import route.\n+                    NavigationLink { JSONScopedPreviewView() } label: {\n+                        Label(\"JSON 原件只读预览（不入馆）\", systemImage: \"doc.text\")\n+                    }.accessibilityIdentifier(\"json-scoped-preview-entry\")\n                     if let batch = store.lastRemoval {\n                         let ids = Set(store.index.bin.filter { $0.batch == batch }.map(\\.id))\n                         if !ids.isEmpty {\n",
+      "inverse_patch": "--- a/DuoReader/PersonalShelf.swift\n+++ b/DuoReader/PersonalShelf.swift\n@@ -313,10 +313,6 @@\n                 Section {\n                     Text(\"藏书 \\(store.index.volumes.count) 册 · 样书 \\(sampleBooks.count) 册\")\n                         .foregroundStyle(AtlasInk.gold).accessibilityIdentifier(\"owned-count\")\n-                    // Isolated read-only experiment, not a library import route.\n-                    NavigationLink { JSONScopedPreviewView() } label: {\n-                        Label(\"JSON 原件只读预览（不入馆）\", systemImage: \"doc.text\")\n-                    }.accessibilityIdentifier(\"json-scoped-preview-entry\")\n                     if let batch = store.lastRemoval {\n                         let ids = Set(store.index.bin.filter { $0.batch == batch }.map(\\.id))\n                         if !ids.isEmpty {\n"
+    },
+    {
+      "path": "DuoReader/ScopedJSONOriginalPicker.swift",
+      "stock_sha256": null,
+      "candidate_sha256": "2f5567f6ab2485c319157a99de8f84bf4355cd947bf6a06e05efc41ad01e9965",
+      "new_text": "import SwiftUI\nimport UIKit\nimport UniformTypeIdentifiers\n\n// Explicitly separate one-file external original preview picker; never automatic fallback.\n// The bound owner authorizes only this one read, never a CollectionStore commit.\nenum ScopedJSONOriginalFormat: String {\n    case json\n    var identifier: String { \"public.json\" }\n    func admits(_ suffix: String) -> Bool { suffix.lowercased() == \"json\" }\n}\n\n// Redacted finite event kinds only; never URL, path, content or pointer.\nenum ScopedJSONOriginalDiagnostic: String {\n    case bindAttempt = \"bind-attempt\"\n    case bindAccepted = \"bind-accepted\"\n    case delegateSelected = \"delegate-selected\"\n    case delegateCancelled = \"delegate-cancelled\"\n    case adapterConsumed = \"adapter-consumed\"\n    case adapterAlreadyConsumed = \"adapter-already-consumed\"\n    case adapterBoundMismatch = \"adapter-bound-mismatch\"\n    case adapterPayloadRejected = \"adapter-payload-rejected\"\n}\n@MainActor\nprotocol ScopedJSONOriginalPickerOwner: AnyObject {\n    func strictPickerDiagnostic(request: UUID, kind: ScopedJSONOriginalDiagnostic)\n    // Must verify the previously issued request, current presentation, exact\n    // controller, format, and exclusive owner. No generic receive fallback.\n    func bindStrictPicker(request: UUID, format: ScopedJSONOriginalFormat,\n                          controller: UIDocumentPickerViewController) -> Bool\n    func strictPickerBindingRejected(request: UUID)\n    func strictPickerSelected(request: UUID, controller: UIDocumentPickerViewController, url: URL)\n    func strictPickerInvalidPayload(request: UUID, controller: UIDocumentPickerViewController)\n    func strictPickerCancelled(request: UUID, controller: UIDocumentPickerViewController)\n}\n\n@MainActor\nstruct ScopedJSONOriginalPicker: UIViewControllerRepresentable {\n    private let owner: any ScopedJSONOriginalPickerOwner\n    private let request: UUID\n    private let format: ScopedJSONOriginalFormat\n    private let type: UTType\n\n    // Failure before presentation is intentional, never a .data fallback.\n    init?(owner: any ScopedJSONOriginalPickerOwner, request: UUID, format: ScopedJSONOriginalFormat) {\n        guard let resolved = UTType(filenameExtension: format.rawValue),\n              resolved.identifier == format.identifier, resolved != .data else { return nil }\n        self.owner = owner\n        self.request = request\n        self.format = format\n        self.type = resolved\n    }\n\n    func makeCoordinator() -> Coordinator {\n        Coordinator(owner: owner, request: request, format: format)\n    }\n\n    func makeUIViewController(context: Context) -> UIViewController {\n        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [type], asCopy: false)\n        picker.allowsMultipleSelection = false\n        guard context.coordinator.bind(picker) else {\n            // The real owner must retire its failed presentation. No ordinary\n            // picker and no generic import callback is returned on failure.\n            owner.strictPickerBindingRejected(request: request)\n            return UIViewController()\n        }\n        picker.delegate = context.coordinator\n        return picker\n    }\n\n    func updateUIViewController(_ controller: UIViewController, context: Context) {}\n\n    @MainActor final class Coordinator: NSObject, UIDocumentPickerDelegate {\n        private weak var owner: (any ScopedJSONOriginalPickerOwner)?\n        private weak var bound: UIDocumentPickerViewController?\n        private let request: UUID\n        private let format: ScopedJSONOriginalFormat\n        private var attemptedBind = false\n        private var consumed = false\n\n        init(owner: any ScopedJSONOriginalPickerOwner, request: UUID, format: ScopedJSONOriginalFormat) {\n            self.owner = owner; self.request = request; self.format = format\n        }\n\n        fileprivate func bind(_ controller: UIDocumentPickerViewController) -> Bool {\n            owner?.strictPickerDiagnostic(request: request, kind: .bindAttempt)\n            guard !attemptedBind else { return false }\n            attemptedBind = true\n            guard let owner, owner.bindStrictPicker(request: request, format: format, controller: controller)\n            else { return false }\n            bound = controller\n            owner.strictPickerDiagnostic(request: request, kind: .bindAccepted)\n            return true\n        }\n\n        private func consume(_ controller: UIDocumentPickerViewController) -> (any ScopedJSONOriginalPickerOwner)? {\n            if consumed { owner?.strictPickerDiagnostic(request: request, kind: .adapterAlreadyConsumed) }\n            else if bound == nil || bound !== controller {\n                owner?.strictPickerDiagnostic(request: request, kind: .adapterBoundMismatch)\n            }\n            guard !consumed, let bound, bound === controller, let owner else { return nil }\n            owner.strictPickerDiagnostic(request: request, kind: .adapterConsumed)\n            consumed = true\n            self.bound = nil\n            return owner\n        }\n\n        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {\n            owner?.strictPickerDiagnostic(request: request, kind: .delegateCancelled)\n            guard let owner = consume(controller) else { return }\n            owner.strictPickerCancelled(request: request, controller: controller)\n        }\n\n        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {\n            owner?.strictPickerDiagnostic(request: request, kind: .delegateSelected)\n            guard let owner = consume(controller) else { return }\n            guard urls.count == 1, let url = urls.first, url.isFileURL,\n                  url.host == nil || url.host == \"\",\n                  format.admits(url.pathExtension) else {\n                owner.strictPickerDiagnostic(request: request, kind: .adapterPayloadRejected)\n                owner.strictPickerInvalidPayload(request: request, controller: controller)\n                return\n            }\n            // URL/type admission is not byte ownership. The actual owner\n            // must independently validate the descriptor and current request.\n            owner.strictPickerSelected(request: request, controller: controller, url: url)\n        }\n    }\n}\n"
+    },
+    {
+      "path": "DuoReader/ScopedJSONOriginalRead.swift",
+      "stock_sha256": null,
+      "candidate_sha256": "4a271746d4b85019018fd74bf6669713a65ccb4acd9d3c49bf951d0dce972e0f",
+      "new_text": "import Foundation\nimport Darwin\n\n// Independent user-authorized external ONE-FILE preview only, not a\n// replacement root for copied-source admission, not an import or live document.\nfinal class ScopedJSONOriginalRead: @unchecked Sendable {\n    struct Outcome: Sendable {\n        let bytes: Data?\n        let events: [String]\n    }\n    private struct Stamp: Equatable {\n        let dev: dev_t\n        let ino: ino_t\n        let mode: mode_t\n        let uid: uid_t\n        let links: nlink_t\n        let size: off_t\n        let mt: Int64\n        let mn: Int64\n        let ct: Int64\n        let cn: Int64\n        init(_ s: stat) {\n            dev = s.st_dev; ino = s.st_ino; mode = s.st_mode; uid = s.st_uid\n            links = s.st_nlink; size = s.st_size\n            mt = Int64(s.st_mtimespec.tv_sec); mn = Int64(s.st_mtimespec.tv_nsec)\n            ct = Int64(s.st_ctimespec.tv_sec); cn = Int64(s.st_ctimespec.tv_nsec)\n        }\n    }\n    let request: UUID\n    private let deadline = ProcessInfo.processInfo.systemUptime + 15\n    private let stateLock = NSLock()\n    private let coordinator = NSFileCoordinator(filePresenter: nil)\n    private var stopped = false\n    private var started = false\n    init(request: UUID) { self.request = request }\n    func cancel() {\n        stateLock.lock(); stopped = true; stateLock.unlock()\n        // Apple documents cancel as cross-thread safe. It cannot interrupt an\n        // accessor once started; the read loop checks the same cancellation.\n        coordinator.cancel()\n    }\n    func active() -> Bool {\n        stateLock.lock(); defer { stateLock.unlock() }\n        return !stopped && ProcessInfo.processInfo.systemUptime <= deadline\n    }\n    private func claim(_ id: UUID) -> Bool {\n        stateLock.lock(); defer { stateLock.unlock() }\n        guard id == request, !stopped, !started,\n              ProcessInfo.processInfo.systemUptime <= deadline else { return false }\n        started = true\n        return true\n    }\n    private static func exactFileURL(_ u: URL) -> Bool {\n        guard u.isFileURL, (u.host == nil || u.host == \"\"),\n              u.user == nil, u.password == nil, u.port == nil,\n              u.query == nil, u.fragment == nil,\n              u.pathExtension.lowercased() == \"json\",\n              u.path.utf8.first == 47, !u.path.utf8.contains(0) else { return false }\n        let pieces = u.path.split(separator: \"/\", omittingEmptySubsequences: false)\n        return pieces.first == \"\" && pieces.count > 1 &&\n            pieces.dropFirst().allSatisfy { !$0.isEmpty && $0 != \".\" && $0 != \"..\" }\n    }\n    private static func localLeaf(_ s: stat) -> Bool {\n        s.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) &&\n        s.st_uid == getuid() && s.st_nlink == 1 &&\n        s.st_mode & mode_t(0o022) == 0 && s.st_size > 0 && s.st_size <= off_t(1 << 20)\n    }\n    private func readLeaf(_ u: URL, events: inout [String]) -> Data? {\n        guard active() else { events.append(\"scoped-inactive\"); return nil }\n        // Only exact authorized terminal file; never enumerate or open a parent,\n        // resolve a symlink or create broader URL/path authority.\n        let path = u.path\n        var before = stat(), opened = stat()\n        guard path.withCString({ lstat($0, &before) }) == 0,\n              Self.localLeaf(before) else { events.append(\"scoped-leaf-pre-hold\"); return nil }\n        let fd = path.withCString { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) }\n        guard fd >= 0 else { events.append(\"scoped-leaf-open-hold\"); return nil }\n        defer { _ = Darwin.close(fd) }\n        guard fstat(fd, &opened) == 0, Self.localLeaf(opened),\n              Stamp(before) == Stamp(opened) else { events.append(\"scoped-leaf-stamp-hold\"); return nil }\n        let size = Int(opened.st_size)\n        var data = Data(), buffer = [UInt8](repeating: 0, count: 65536)\n        data.reserveCapacity(size)\n        while data.count < size {\n            guard active() else { events.append(\"scoped-read-cancelled\"); return nil }\n            let need = min(size - data.count, buffer.count)\n            let n = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, need) }\n            guard n > 0, n <= need else { events.append(\"scoped-read-hold\"); return nil }\n            data.append(contentsOf: buffer.prefix(n))\n        }\n        guard active() else { events.append(\"scoped-read-cancelled\"); return nil }\n        let eof = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, 1) }\n        var post = stat(), named = stat()\n        guard eof == 0, fstat(fd, &post) == 0,\n              path.withCString({ lstat($0, &named) }) == 0,\n              Stamp(opened) == Stamp(post), Stamp(opened) == Stamp(named),\n              data.count == size, active() else { events.append(\"scoped-read-post-hold\"); return nil }\n        events.append(\"scoped-leaf-same-fd-ok\")\n        return data\n    }\n    // Called once on dedicated worker strictly after actual delegate admission.\n    // The URL is never retained by this object or returned.\n    func run(selected: URL, request: UUID) -> Outcome {\n        var events = [String]()\n        guard claim(request), Self.exactFileURL(selected) else {\n            return Outcome(bytes: nil, events: [\"scoped-request-or-url-hold\"])\n        }\n        guard selected.startAccessingSecurityScopedResource() else {\n            return Outcome(bytes: nil, events: [\"scoped-access-denied\"])\n        }\n        events.append(\"scoped-access-started\")\n        var data: Data?\n        do {\n            defer { selected.stopAccessingSecurityScopedResource() }\n            // WithoutChanges explicitly avoids requesting other presenters to save.\n            // The test uses local On My iPhone files; no explicit provider download.\n            var error: NSError?\n            var count = 0\n            if active() {\n                coordinator.coordinate(readingItemAt: selected, options: .withoutChanges, error: &error) { coordinated in\n                    count += 1\n                    guard count == 1, self.active(), Self.exactFileURL(coordinated),\n                          coordinated.absoluteString.utf8.elementsEqual(selected.absoluteString.utf8),\n                          coordinated.path.utf8.elementsEqual(selected.path.utf8) else {\n                        events.append(\"scoped-accessor-identity-hold\")\n                        return\n                    }\n                    events.append(\"scoped-accessor-exact\")\n                    data = self.readLeaf(coordinated, events: &events)\n                }\n            }\n            if error != nil || count != 1 || !active() {\n                data = nil\n                events.append(\"scoped-coordination-hold\")\n            }\n        }\n        events.append(\"scoped-access-released\")\n        // Frozen bytes only after scope release; no live external URL is displayed.\n        return Outcome(bytes: active() ? data : nil, events: events)\n    }\n}\n"
+    }
+  ],
+  "product_final_files": 126,
+  "donor": {
+    "Courier.swift": {
+      "text": "import SwiftUI\nimport UIKit\nimport UniformTypeIdentifiers\n\n// No shared containers, Files-visible Documents, app groups or URL forwarding.\nprivate let payloads: [String: Data] = [\n    \"numbers.json\": Data([239,187,191,123,34,116,105,116,108,101,34,58,34,230,178,179,230,185,190,34,44,34,110,34,58,57,48,48,55,49,57,57,50,53,52,55,52,48,57,57,51,49,50,51,52,53,54,55,56,57,44,34,114,97,116,101,34,58,45,48,46,48,49,48,48,69,43,56,48,48,48,44,34,99,104,105,108,100,114,101,110,34,58,91,116,114,117,101,44,102,97,108,115,101,44,110,117,108,108,44,123,125,44,91,93,93,44,34,108,105,116,101,114,97,108,34,58,34,104,116,116,112,115,58,47,47,101,120,97,109,112,108,101,46,105,110,118,97,108,105,100,47,97,34,125,13,10]),\n    \"duplicates.json\": Data([123,34,97,34,58,49,44,34,92,117,48,48,54,49,34,58,50,125])\n]\n\n@main\nstruct Courier: App {\n    var body: some Scene { WindowGroup { ExportView() } }\n}\n\nprivate struct Operation: Identifiable {\n    let id = UUID()\n    let source: URL? // nil presents independent real Files verification\n    let filename: String\n}\n\nprivate struct ExportView: View {\n    @State private var operation: Operation?\n    @State private var status = \"ready\"\n    @State private var saved: Set<String> = []\n\n\n    var body: some View {\n        VStack(spacing: 30) {\n            Text(status).accessibilityIdentifier(\"courier-status\")\n            ForEach([\"numbers.json\", \"duplicates.json\"], id: \\.self) { filename in\n                Button(\"存储 \" + filename) {\n                    let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)\n                    do {\n                        try payloads[filename]!.write(to: url, options: .atomic)\n                        operation = Operation(source: url, filename: filename)\n                    } catch { status = \"write-failed\" }\n                }.accessibilityIdentifier(\"courier-export-\" + URL(fileURLWithPath: filename).deletingPathExtension().lastPathComponent).disabled(saved.contains(filename))\n                Button(\"核对 \" + filename) {\n                    guard let md = UTType(filenameExtension: \"json\"), md.identifier == \"public.json\",\n                          md != .data else { status = \"json-type-unavailable\"; return }\n                    operation = Operation(source: nil, filename: filename)\n                }.accessibilityIdentifier(\"courier-check-\" + URL(fileURLWithPath: filename).deletingPathExtension().lastPathComponent).disabled(!saved.contains(filename))\n            }\n        }.sheet(item: $operation) { op in\n            SystemPicker(source: op.source, filename: op.filename) { result in\n                status = result\n                if result == \"saved\", let source = op.source { saved.insert(source.lastPathComponent); status = \"saved-\" + source.deletingPathExtension().lastPathComponent }\n                operation = nil\n            }\n        }\n    }\n}\n\nprivate struct SystemPicker: UIViewControllerRepresentable {\n    let source: URL?\n    let filename: String\n    let finish: (String) -> Void\n\n    func makeCoordinator() -> Delegate { Delegate(self) }\n    func makeUIViewController(context: Context) -> UIViewController {\n        let picker: UIDocumentPickerViewController\n        if let source {\n            picker = UIDocumentPickerViewController(forExporting: [source], asCopy: true)\n        } else {\n            guard let md = UTType(filenameExtension: \"json\"), md.identifier == \"public.json\",\n                  md != .data else {\n                // This donor deliberately never broadens verification to generic text or data.\n                return UIViewController()\n            }\n            picker = UIDocumentPickerViewController(forOpeningContentTypes: [md], asCopy: true)\n            picker.allowsMultipleSelection = false\n        }\n        picker.delegate = context.coordinator\n        return picker\n    }\n    func updateUIViewController(_ picker: UIViewController, context: Context) {}\n\n    @MainActor final class Delegate: NSObject, UIDocumentPickerDelegate {\n        let parent: SystemPicker\n        init(_ parent: SystemPicker) { self.parent = parent }\n        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {\n            parent.finish(\"cancelled\")\n        }\n        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {\n            guard urls.count == 1, let url = urls.first, url.isFileURL,\n                  url.lastPathComponent == parent.filename else { parent.finish(\"wrong-selection\"); return }\n            if let source = parent.source {\n                parent.finish(url.standardizedFileURL != source.standardizedFileURL ? \"saved\" : \"not-exported\")\n                return\n            }\n            let scoped = url.startAccessingSecurityScopedResource()\n            defer { if scoped { url.stopAccessingSecurityScopedResource() } }\n            do {\n                let attrs = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])\n                guard let expected = payloads[parent.filename], attrs.fileSize == expected.count,\n                      attrs.isRegularFile == true, attrs.isSymbolicLink != true else { parent.finish(\"wrong-source\"); return }\n                let actual = try Data(contentsOf: url)\n                parent.finish(actual == expected ? \"bytes-confirmed-\" + URL(fileURLWithPath: parent.filename).deletingPathExtension().lastPathComponent : \"mismatch\")\n            } catch { parent.finish(\"read-failed\") }\n        }\n    }\n}\n",
+      "sha256": "8a509c974bb3c560ab9add0ee42b8c245b9908550f88672d2e23d7356129afa4"
+    },
+    "project.yml": {
+      "text": "name: OrbitCourier\noptions:\n  deploymentTarget:\n    iOS: \"27.2\"\ntargets:\n  OrbitCourier:\n    type: application\n    platform: iOS\n    sources: [Courier.swift]\n    settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.jin.orbitcourier\n        TARGETED_DEVICE_FAMILY: \"1\"\n        SWIFT_VERSION: \"5.0\"\n        GENERATE_INFOPLIST_FILE: YES\n        INFOPLIST_KEY_UILaunchScreen_Generation: YES\n        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES\nschemes:\n  OrbitCourier:\n    build:\n      targets:\n        OrbitCourier: all\n",
+      "sha256": "34132a9ba5160cff525add1df08a9e4c83159da1ffde3223fa9bbee7bb12e97b"
+    }
+  },
+  "synthetic_fixtures": {
+    "numbers.json": {
+      "size": 147,
+      "sha256": "fde67392078e7f21fd3fd7d2d359c3a3fcc1045a8b71e1382573afdf3615cafe"
+    },
+    "duplicates.json": {
+      "size": 18,
+      "sha256": "c95ba945b310a34906bbfc28ce1346b87741d5a2b3066d1d3ecfa0acbd86392c"
+    }
+  },
+  "synthetic_generator": "# Extract actual bytes from the pinned synthetic donor Swift carrier.\nimport hashlib,re\nfrom pathlib import Path\nsource=Path(\"Courier.swift\").read_text()\nfor name,values in re.findall(r'\"([^\"]+)\": Data\\(\\[([0-9,]+)\\]\\)',source):\n    assert name in (\"numbers.json\",\"duplicates.json\")\n    raw=bytes(map(int,values.split(\",\")))\n    print(name,len(raw),hashlib.sha256(raw).hexdigest())\n    with open(name,\"xb\") as f: f.write(raw)\n",
+  "snapshot_verifier": {
+    "sha256": "c637953f3c005e2a730455eb17bcba6eb27f3ba1de02a9dc03b1c0894df69f28",
+    "text": "#!/usr/bin/env python3\n\"\"\"Verify actual independently pulled public-synthetic App snapshots.\nEach snapshot is a directory with raw provider ls stdout JSON:\n  collection-ls.json, preferences-ls.json, incoming-ls.json iff Incoming exists\n  index.json iff observed in Collection\n  com.jin.duoreader.plist iff observed in Preferences.\nAbsence means independently successful complete parent listing, never failed pull.\nNot an authority for LS authenticity; retain actual provider stdout and timestamps.\n\"\"\"\nimport hashlib,json,plistlib,sys\nfrom pathlib import Path\ndef names(p):\n    raw=json.loads(p.read_bytes())\n    assert isinstance(raw,list)\n    out=[]\n    for x in raw:\n        v=x if isinstance(x,str) else x.get('name') or x.get('path') or x.get('filename') if isinstance(x,dict) else None\n        assert isinstance(v,str) and v\n        name=v.rstrip('/').rsplit('/',1)[-1]\n        assert name not in ('','.','..')\n        out.append(name)\n    assert len(out)==len(set(out))\n    return sorted(out)\ndef check(root):\n    r=Path(root)\n    col=names(r/'collection-ls.json')\n    pref=names(r/'preferences-ls.json')\n    # Fresh empty stock App, known catalog root only; any unfamiliar entry HOLD.\n    assert set(col).issubset({'Incoming','PassageCache','index.json'}),col\n    if 'Incoming' in col:\n        assert names(r/'incoming-ls.json')==[]\n    else:\n        assert not (r/'incoming-ls.json').exists()\n    f=r/'index.json'\n    if 'index.json' in col:\n        assert f.is_file() and not f.is_symlink()\n        index=json.loads(f.read_bytes())\n        assert index['volumes']==[] and not index.get('removed')\n        digest=hashlib.sha256(f.read_bytes()).hexdigest()\n    else:\n        assert not f.exists()\n        digest=None\n    prefs=r/'com.jin.duoreader.plist'\n    if prefs.name in pref:\n        assert prefs.is_file() and not prefs.is_symlink()\n        d=plistlib.loads(prefs.read_bytes())\n        assert isinstance(d,dict)\n        json_ids=('fde67392078e7f21fd3fd7d2d359c3a3fcc1045a8b71e1382573afdf3615cafe',\n                'c95ba945b310a34906bbfc28ce1346b87741d5a2b3066d1d3ecfa0acbd86392c')\n        assert not any(k.endswith('.json-adaptive-v1') or any(k.startswith('owned.'+h) for h in json_ids) for k in d)\n    else:\n        assert not prefs.exists()\n    return (digest, tuple(pref), hashlib.sha256(prefs.read_bytes()).hexdigest() if prefs.exists() else None)\nif __name__=='__main__':\n    assert 2<=len(sys.argv)<=4\n    results=[check(p) for p in sys.argv[1:]]\n    assert all(x==results[0] for x in results),'catalog existence/raw index changed'\n    print('JSON_PREVIEW_EMPTY_CATALOG_AND_PREFS_UNCHANGED_OBSERVED',len(results),'SNAPSHOTS')\n"
+  },
+  "reproduce": {
+    "selector": "DuoReaderUITests/JSONScopedPreviewNativeTests/testScopedJSONSourceAdaptiveFallbackCancelAndOriginals",
+    "steps": [
+      "Private fresh disposable workspace, verify exact 121 public base blobs, no other candidates.",
+      "Retrieve exact JSON parser public source by commit/path/blob, apply sole existing-file patch, create four other source/test files and verify six candidate hashes.",
+      "Generate exact synthetic donor in separate project; verify files and Apple build of donor/app.",
+      "Ordinary real iPhone iOS27.2, fresh install, native Files exact single authorized scoped original, no flags/seed. Begin original recording before test.",
+      "Observe each unique fresh runner source marker, no preexisting ACK, recorder active, maximum 55s. Retrieve actual app Collection/Preferences listing baseline/positive/cancel with exact conditional paths; verify before ACK. Failed listing not absence.",
+      "Donor real Files independent reselection byte comparison; stop untouched recording after terminal XCTest, full source PTS AV decode/optical acceptance."
+    ]
+  },
+  "actual_acceptance": {
+    "xcode": "27.2",
+    "runtime": "27.2",
+    "device": "ordinary iPhone; no exact model inferred from optical",
+    "build_product_rc": 0,
+    "build_donor_rc": 0,
+    "xctest_rc": 0,
+    "passed": 1,
+    "failed": 0,
+    "test_seconds": 322.487,
+    "fresh_ack_receipts": [
+      {
+        "stage": "01-json-export.start",
+        "ack_delay_seconds": 12.113
+      },
+      {
+        "stage": "01-json-export.end",
+        "ack_delay_seconds": 21.059
+      },
+      {
+        "stage": "02-json-preview.start",
+        "ack_delay_seconds": 17.44
+      },
+      {
+        "stage": "02-json-preview.baseline",
+        "ack_delay_seconds": 16.167
+      },
+      {
+        "stage": "02-json-preview.after-positive",
+        "ack_delay_seconds": 13.724
+      },
+      {
+        "stage": "02-json-preview.after-cancel",
+        "ack_delay_seconds": 16.667
+      },
+      {
+        "stage": "02-json-preview.end",
+        "ack_delay_seconds": 18.775
+      }
+    ],
+    "actual_public_synthetic_snapshots": {
+      "baseline": {
+        "collection-ls.json": [],
+        "preferences-ls.json": []
+      },
+      "after-positive": {
+        "collection-ls.json": [],
+        "preferences-ls.json": []
+      },
+      "after-cancel": {
+        "collection-ls.json": [],
+        "preferences-ls.json": []
+      }
+    },
+    "snapshots_verifier": "PASS 3",
+    "video": {
+      "bytes": 46460552,
+      "sha256": "c10adb01082320732a619cd5ad2fddfcb7a435eb74beaf4fd4713e24ebe77d02",
+      "duration_seconds": 336.480333,
+      "resolution": [
+        1206,
+        2622
+      ],
+      "video_frames_packets": 6999,
+      "video_pts_dts_range": [
+        0,
+        336.353511
+      ],
+      "max_video_gap_seconds": 0.264212,
+      "audio_frames_packets": 15767,
+      "audio_pts_dts_range": [
+        0.075,
+        336.416333
+      ],
+      "audio_max_gap_seconds": 0.021334,
+      "audio_max_db": -91.0,
+      "full_decode_rc": 0,
+      "video_source_timebase": "1/90000",
+      "audio_source_timebase": "1/48000",
+      "pts_dts_duplicates_or_reversals": 0,
+      "original_speed_unedited": true
+    },
+    "optical": [
+      "29.902 original local empty Files Save;35.014 saved-numbers;45.002 saved-duplicates",
+      "130.009/135.024 real local Files only duplicates18B and numbers147B",
+      "149.991 raw source with exact scope and fingerprint, 9007199254740993123456789, -0.0100E+8000, URL literal;156.991 explicit lexical indentation with same two numeric lexemes;159.991 raw source again. Full 33 lines and no link AX assertions passed, not claimed entirely visible.",
+      "189.991/201.988/204.987 real second original literal duplicate decoded key {\"a\":1,\"\\u0061\":2};207.987–217.987 explicit adaptive HOLD source retained",
+      "245.004–254.999 Files unselected actual Cancel;255.999–260.999 cancelled/no preview or fingerprint, no import",
+      "290.002 donor true Files then300.002 bytes-confirmed-numbers;305.002 donor second Files then310.057–329.902 bytes-confirmed-duplicates"
+    ],
+    "limitations": "Two exact synthetic files only; JSON lexical subset no numeric coercion or active links, no arbitrary format guarantee, no formal storage/owner/cold restoration, no explicit network probe, no Duo27.3. Applications mode775 not formal protected host."
+  }
+}
