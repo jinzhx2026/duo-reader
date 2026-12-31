@@ -1,0 +1,112 @@
+{
+  "scope": "DORMANT verified true iPhone Duo 27.2 independent native fixed-inner dual-PDF warm experiment. Formal stock unchanged; no 27.3, cold or folding transition acceptance.",
+  "base_commit": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "base_stock": {
+    "files": 121,
+    "canonical_sha256": "9ac8ee279db1822b6c801a80cfa770e18ac44ebbbb77963848a8470732d28cd2"
+  },
+  "outer_predecessor": {
+    "path": "docs/testing/limrun/20261231-pdf-duo-outer-verified.json",
+    "git_blob": "5b60dfda009d01509aae9a6ee427a770ab1acb3d",
+    "commit": "e4cb2b39cb6b52e76c8ad0e99e333d1f60bc68aa",
+    "product_canonical_sha256": "98aa3b42d9021070d214c1492281aa2814c642ab1f5e5b238ff18a7f3f74e51a",
+    "donor_canonical_sha256": "98541dbc0074d3278b80e60883812037da8e407b44b9fb82a7f1e63a011cdaa3"
+  },
+  "test_patch": {
+    "target": "DuoReaderUITests/PDFDualRootTests.swift",
+    "pre_sha256": "9099e6b88a560d865d537724d3b262eb2d30a11aa8eff08e7510eb97bc5e1f35",
+    "post_sha256": "e3d4f74102a695a9d6e15cb91de98d3f03bf5939ba1b0c972b100d925f39d732",
+    "patch_sha256": "f3c20ead6de0b8af368e78a4d33707b53ac48b72a3727448491fefd9e9f21f95",
+    "patch": "--- a/DuoReaderUITests/PDFDualRootTests.swift\n+++ b/DuoReaderUITests/PDFDualRootTests.swift\n@@ -133,20 +133,41 @@\n         XCTAssertEqual(items.count, 1, \"Duplicate file candidates\")\n         mark(stage + \"-select\")\n         item.tap()\n+        // Native inner recording showed the actual file selected (blue\n+        // check) and a blue Open button, with the sheet still visible. Do not\n+        // let a broad firstMatch of Add/Done select a hidden library control.\n         let confirmDeadline = ProcessInfo.processInfo.systemUptime + 35\n-        let confirm = named(host.buttons, [\"Open\", \"打开\", \"Add\", \"添加\", \"Done\", \"完成\"])\n+        let opens = host.buttons.matching(NSPredicate(format: \"label IN %@\", [\"Open\", \"打开\"] as NSArray))\n+        var didConfirm = false\n         repeat {\n-            if returned.exists { break }\n-            if item.exists && confirm.exists && confirm.isHittable && confirm.isEnabled\n-                && confirm.identifier != \"personal-close\" {\n-                mark(stage + \"-confirm\")\n-                confirm.tap()\n-                break\n+            if returned.exists && !item.exists { break }\n+            if opens.count == 1 && items.count == 1 && item.exists {\n+                let confirm = opens.firstMatch\n+                let frame = confirm.frame\n+                if confirm.exists && confirm.isHittable && confirm.isEnabled\n+                    && confirm.identifier != \"personal-close\"\n+                    && [frame.minX, frame.minY, frame.width, frame.height].allSatisfy({ $0.isFinite })\n+                    && frame.width > 0 && frame.height > 0 {\n+                    // Bounded metadata only. AX selected trait is diagnostic;\n+                    // optical blue check and exact selected source are separate.\n+                    print(\"D09 picker open\", stage, \"selected-ax\", item.isSelected,\n+                          \"frame\", frame.minX, frame.minY, frame.width, frame.height)\n+                    mark(stage + \"-confirm-open\")\n+                    confirm.tap()\n+                    didConfirm = true\n+                    mark(stage + \"-confirm-open-returned\")\n+                    break\n+                }\n             }\n             RunLoop.current.run(until: Date().addingTimeInterval(0.25))\n         } while ProcessInfo.processInfo.systemUptime < confirmDeadline\n-        XCTAssertTrue(returned.waitForExistence(timeout: 45), stage + \"-no-return\")\n-        XCTAssertTrue(item.waitForNonExistence(timeout: 10), stage + \"-picker-still-open\")\n+        XCTAssertTrue(didConfirm || (returned.exists && !item.exists), stage + \"-unique-open-not-admitted\")\n+        let returnDeadline = ProcessInfo.processInfo.systemUptime + 45\n+        // Distinguish a visibly undismissed picker from an actual callback or\n+        // catalog return failure; never tap again or attempt an implicit import.\n+        XCTAssertTrue(item.waitForNonExistence(timeout: 10), stage + \"-picker-still-open-after-confirm\")\n+        XCTAssertTrue(returned.waitForExistence(timeout: max(0, returnDeadline - ProcessInfo.processInfo.systemUptime)),\n+                      stage + \"-dismissed-no-return\")\n         mark(stage + \"-returned\")\n     }\n \n@@ -177,26 +198,35 @@\n         XCTFail(\"PDF point size not observed\")\n     }\n \n-    func testDuoOuterTwoBooksRemainIndependent() throws {\n+    func testDuoInnerTwoBooksRemainIndependent() throws {\n         continueAfterFailure = false\n         // Limrun's external recorder captures the whole true simulator run.\n         // Keep the same logical checkpoints, without waiting for host-local ACK files.\n         func signal(_ clip: String, _ phase: String) throws {\n             mark(\"record-\\(clip)-\\(phase)\")\n         }\n-        // Provider establishes genuine fold 0 / active outer screen.\n+        // Provider establishes genuine fold 180 / active inner screen.\n         // This test never modifies orientation, hinge, window or App state.\n-        func outerFrame(_ app: XCUIApplication, _ stage: String) {\n+        // The prior actual 180-degree run recorded a landscape Reader\n+        // threshold across the physical inner screen while AX reported width\n+        // 669. AX order is not physical orientation. Require both exact full\n+        // inner dimensions and zero origin; no smaller/split frame is allowed.\n+        // Provider posture and independent original recording establish the\n+        // actual inner display/orientation, not the AX coordinate convention.\n+        func innerFrame(_ app: XCUIApplication, _ stage: String) {\n             let frame = app.frame\n             XCTAssertTrue([frame.minX, frame.minY, frame.width, frame.height].allSatisfy { $0.isFinite }, stage)\n             XCTAssertEqual(frame.minX, 0, accuracy: 1, stage + \"-x\")\n             XCTAssertEqual(frame.minY, 0, accuracy: 1, stage + \"-y\")\n-            XCTAssertEqual(frame.width, 466, accuracy: 1, stage + \"-width\")\n-            XCTAssertEqual(frame.height, 678, accuracy: 1, stage + \"-height\")\n+            XCTAssertEqual(min(frame.width, frame.height), 669, accuracy: 1, stage + \"-short\")\n+            XCTAssertEqual(max(frame.width, frame.height), 951, accuracy: 1, stage + \"-long\")\n+            let axis = frame.width < frame.height ? \"AX_PORTRAIT\" : \"AX_LANDSCAPE\"\n+            print(\"D09 inner-frame\", stage, axis, \"width\", frame.width, \"height\", frame.height,\n+                  \"orientation-read\", XCUIDevice.shared.orientation.rawValue)\n         }\n         let donor = XCUIApplication(bundleIdentifier: \"com.jin.orbitcourier\")\n         donor.launch()\n-        outerFrame(donor, \"duo-outer-donor\")\n+        innerFrame(donor, \"duo-inner-donor\")\n         try signal(\"01-export\", \"start\")\n         for name in [\"HarborMixed\", \"Harbor-text\"] {\n             tap(donor.buttons[\"courier-export-\" + name], \"export-\" + name)\n@@ -211,12 +241,24 @@\n         let reader = XCUIApplication()\n         try signal(\"02-import\", \"start\")\n         reader.launch()\n-        outerFrame(reader, \"duo-outer-reader\")\n-        let gate = reader.buttons[\"enter-library\"]\n-        XCTAssertTrue(gate.waitForExistence(timeout: 60))\n-        mark(\"enter\")\n-        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()\n-        XCTAssertTrue(gate.waitForNonExistence(timeout: 95))\n+        innerFrame(reader, \"duo-inner-reader\")\n+        // Actual inner rendering and AX coordinates have different axis\n+        // ordering. Use the uniquely observed native entry button's true\n+        // XCTest hit point, never a normalized window coordinate.\n+        let gates = reader.buttons.matching(identifier: \"enter-library\")\n+        let gate = gates.firstMatch\n+        XCTAssertTrue(gate.waitForExistence(timeout: 60), \"inner-entry-exists\")\n+        XCTAssertEqual(gates.count, 1, \"inner-entry-unique\")\n+        XCTAssertTrue(gate.wait(for: \\.isHittable, toEqual: true, timeout: 20), \"inner-entry-hittable\")\n+        XCTAssertTrue(gate.isEnabled, \"inner-entry-enabled\")\n+        let gateFrame = gate.frame\n+        XCTAssertTrue([gateFrame.minX, gateFrame.minY, gateFrame.width, gateFrame.height].allSatisfy { $0.isFinite })\n+        XCTAssertGreaterThan(gateFrame.width, 0)\n+        XCTAssertGreaterThan(gateFrame.height, 0)\n+        innerFrame(reader, \"duo-inner-entry\")\n+        mark(\"enter-native-element\")\n+        gate.tap()\n+        XCTAssertTrue(gate.waitForNonExistence(timeout: 95), \"inner-entry-dismissed\")\n         XCTAssertEqual(reader.state, .runningForeground)\n         ready(reader.buttons[\"volume-0\"], \"first-book\", timeout: 60)\n         tap(reader.buttons[\"personal-shelf\"], \"inventory\")\n@@ -335,7 +377,7 @@\n         tap(b, \"reopen-b-final\")\n         flowing(2, 2, 26)\n         mark(\"dual-b-final-reflow-26\")\n-        outerFrame(reader, \"duo-outer-final\")\n+        innerFrame(reader, \"duo-inner-final\")\n         RunLoop.current.run(until: Date().addingTimeInterval(5))\n         try signal(\"02-import\", \"end\")\n     }\n"
+  },
+  "product_afterimage": {
+    "files": 122,
+    "canonical_sha256": "60102fc1bf994961912803b2282805817c725e2f3d0436169bab715c7bb1449c",
+    "only_changed_or_added_path": "DuoReaderUITests/PDFDualRootTests.swift"
+  },
+  "failure_progression": [
+    {
+      "attempt": "inner1",
+      "actual": "Native inner active; donor AX width669 rather than expected951, before Files. Original verified no selection."
+    },
+    {
+      "attempt": "inner2",
+      "actual": "Both donor exports completed; Reader AX width669, but actual original shows a landscape entrance across full physical inner canvas, not narrow/letterboxed. Coordinate axes do not establish physical orientation."
+    },
+    {
+      "attempt": "inner3",
+      "actual": "Actual full inner AX dimension pair admitted; normalized app-coordinate click did not dismiss actual gate. Original shows full landscape entry remaining, no touch indicator to establish click point."
+    },
+    {
+      "attempt": "inner4",
+      "actual": "Unique native entry element tap admitted. Actual Files selected HarborMixed with blue check and visible Open, but sheet stayed open. Failure before catalog return; no callback defect established. Broad Open/Add/Done firstMatch was not a reliable native confirmation."
+    },
+    {
+      "attempt": "inner5",
+      "actual": "Only exact unique visible Open/打开 with current unique selected file and finite hittable enabled frame, one native tap, distinguish dismissal from return; actual both picker confirmations and complete test passed."
+    }
+  ],
+  "reproduce": {
+    "selector": "DuoReaderUITests/PDFDualRootTests/testDuoInnerTwoBooksRemainIndependent",
+    "instructions": [
+      "Use a disposable exact formal stock121 copy and the existing verified outer reproduction document, including the public pinned synthetic donor sources and A/B originals. Replay its test and donor project, then apply only this inner test patch with patch -p1, verify both exact before/after hashes and reverse. No App source edits. Canonical SHA256 is compact UTF8 JSON sorted by relative POSIX path, each [path,size,sha256].",
+      "Use a fresh approved actual iPhone Duo27.2 and attached Xcode27.2; build donor/product with XcodeGen, no signing, no injected orientation or hinge/other flags. Actual provider fold180, only inner active, physical metadata2007x2853 scale3 and display orientation3. Provider top-level orientation portrait is not proof of AX axis order; actual recorded landscape pixels2852x2006. Two prequeries, read-only observations during execution, two postqueries. Require actual full logical AX dimension pair {669,951}, zero origin, finite, log observed axis and device orientation without setting. Independent original footage must confirm full physical inner canvas and no content clipping/narrow split.",
+      "Execute one native test-without-building selector, no parallel/retry, true donor exports and actual Files confirmations. Retain full original inner display recording; test checkpoints are logical logs, not host ACKs. Independently verify both content digests, exact catalog identity2, primary and sidecar page/size/mode. Fully decode native original and independently inspect same-book isolation and scan behavior. Fail if actual visual layout clipped or not full physical inner; rc0 alone not enough."
+    ]
+  },
+  "actual_acceptance": {
+    "test_rc": 0,
+    "passed": 1,
+    "failed": 0,
+    "test_seconds": 327.744,
+    "posture_samples": {
+      "before": 2,
+      "during": 11,
+      "after": 2,
+      "all": "angle180 active inner only physical2007x2853 scale3"
+    },
+    "actual_original_A": {
+      "bytes": 151383,
+      "sha256": "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5"
+    },
+    "actual_original_B": {
+      "bytes": 47038,
+      "sha256": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+    },
+    "actual_catalog_count": 2,
+    "index_bytes": 1337,
+    "index_sha256": "72015d2001ac0c73353e8be40370567a183e27b7fbd3631b1d6dbe7194c464f9",
+    "prefs_bytes": 751,
+    "prefs_sha256": "7ffbfe2299f57dfe8a41f6bb5c1629189fb8a33e934f884ab3e356f6c35eb9da",
+    "A": {
+      "primary_page_zero_based": 2,
+      "sidecar_page_zero_based": 2,
+      "points": 22,
+      "reflow": false
+    },
+    "B": {
+      "primary_page_zero_based": 1,
+      "sidecar_page_zero_based": 1,
+      "points": 26,
+      "reflow": true
+    },
+    "original_video_bytes": 163375677,
+    "original_video_sha256": "f7a13dc666006dd832723abcb8a8a9190c3fad29391b71a929f13dc4f43628b1",
+    "video_seconds": 350.867333,
+    "video_codec": "H264",
+    "video_dimensions": [
+      2852,
+      2006
+    ],
+    "video_frames_packets": 6315,
+    "video_pts_dts_display_nonincreasing": 0,
+    "video_max_gap_seconds": 0.2676,
+    "audio_codec": "AAC",
+    "audio_actual_packets": 16441,
+    "audio_nonincreasing": 0,
+    "audio_max_gap_seconds": 0.021333333,
+    "full_native_av_decode_rc": 0,
+    "visual": "Full physical landscape inner, no narrow split or clipped PDF content. A blue selected check and Open 62–63s, dismiss64 and unique catalog65; B selected/Open ~78, dismiss79 and two unique catalog rows80. A actual PDFKit full chart/table original p1 ~96, reflow22 ~104, scan p2 ~112 original raster/no reliable text/no OCR/no size, p3 adaptive22 ~120→original128. B original p1/p2 ~152/160, p2 adaptive20→24→26 ~168/176/184→original192, warm A original p3 ~216, B original p2 ~248→reflow26 ~256, A original after B ~280→22 ~288→original296, final B p2 reflow26 ~328. Both originals and isolated sidecar/primary readbacks agree.",
+    "limits": "Native fixed inner 27.2 warm two-book mode and size isolation only. Original PDF page aspect preserved with normal side gutters; short adaptive source left aligned with blank area, not proof of dual-page spread or aesthetic optimum. No continuous 30fps/HEVC/audible listening, cold, 0↔180/half/reverse fold or 27.3/formal merge."
+  }
+}
