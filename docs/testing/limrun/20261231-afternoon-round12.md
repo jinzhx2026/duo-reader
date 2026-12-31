@@ -11,9 +11,9 @@
 
 正式27.3实际原生铰链、全姿态、双屏同步、倒扣、全过程连续光学及实际首声音频仍不得外推。
 
-## Markdown MD6：真实入库及模式已发生，后续独立快照缺失
+## Markdown MD6：真实预览及模式已发生，返回空馆藏，后续独立快照缺失
 
-真实 scoped 系统 Files 选择，Alpha/Beta 源文本及自适应实际显示，4组 scope/read/release 迹象；真实 after-positive marker，host 在独立快照前断开。原片47,398,200B、325.765s/6812帧/maxgap0.288822s，SHA256 3b0ae37ae78532e4f00d8853c1503dd789bf5b20be686a94ea55abe3ada0bcd0。不得称完整目录、取消操作或终局原件核证通过；精确复测正在运行，继续保持真实系统 Files、不可变原件、隔离模式及失败时不写入的验证，不放宽真实受保护根、类型、scope/ACK。不可将独立候选成功扩大正式 Files 格式范围。
+真实 scoped 系统 Files 选择，Alpha/Beta 源文本及自适应实际显示，4组 scope/read/release 迹象；真实 after-positive marker，正向预览后返回空馆藏，非正式入库；host 在独立快照前断开。原片47,398,200B、325.765s/6812帧/maxgap0.288822s，SHA256 3b0ae37ae78532e4f00d8853c1503dd789bf5b20be686a94ea55abe3ada0bcd0。不得称正式导入、目录写入、取消操作或终局原件核证通过；精确复测正在运行，继续保持真实系统 Files、不可变原件、隔离模式及失败时不写入的验证，不放宽真实受保护根、类型、scope/ACK。不可将独立候选成功扩大正式 Files 格式范围。
 
 ## 长 DOCX aligned：归架前真实画面读序仍红
 
