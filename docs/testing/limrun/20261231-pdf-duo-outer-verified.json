@@ -1,0 +1,108 @@
+{
+  "scope": "DORMANT real native iPhone Duo 27.2 provider outer fold0 two-book warm PDF experiment. Formal stock untouched; no Duo27.3, no cold or inner/hinge-transition acceptance.",
+  "base_commit": "1cede001a6f0767e31b81f4980e47b206ff31c60",
+  "stock_files": 121,
+  "stock_canonical_sha256": "9ac8ee279db1822b6c801a80cfa770e18ac44ebbbb77963848a8470732d28cd2",
+  "test_source": {
+    "public_path": "ci/pdf-dual-d09/PDFDualRootTests.swift",
+    "target": "DuoReaderUITests/PDFDualRootTests.swift",
+    "pre_git_blob": "c19e12c5ffdced9925a2001f826ad330c24d4cee",
+    "pre_sha256": "97c8c11e9c8cc817938dd3921778eac5626c84d0ea8d5d28ababcad7aa5bf77c",
+    "post_sha256": "9099e6b88a560d865d537724d3b262eb2d30a11aa8eff08e7510eb97bc5e1f35",
+    "patch_sha256": "7147b7d43f6689f39110035f7b8063d9fa5fbb8bf47135fc11e5fd1aca892b1d",
+    "patch": "--- a/DuoReaderUITests/PDFDualRootTests.swift\n+++ b/DuoReaderUITests/PDFDualRootTests.swift\n@@ -47,7 +47,7 @@\n                 if tab.exists && tab.isHittable { tap(tab, stage + \"-browse-tab\") }\n                 else if browse.exists && browse.isHittable { tap(browse, stage + \"-browse\") }\n                 else {\n-                    print(\"D09 picker hierarchy\", stage, String(host.debugDescription.prefix(18_000)))\n+                    print(\"D09 picker hierarchy withheld\", stage)\n                     XCTFail(stage + \"-system-picker controls inaccessible\")\n                     return\n                 }\n@@ -113,7 +113,7 @@\n             }\n             RunLoop.current.run(until: Date().addingTimeInterval(0.25))\n         } while ProcessInfo.processInfo.systemUptime < deadline\n-        print(\"D09 picker hierarchy\", stage, String(host.debugDescription.prefix(18_000)))\n+        print(\"D09 picker hierarchy withheld\", stage)\n         print(\"D09 picker timeout\", stage, phase, ProcessInfo.processInfo.systemUptime - began)\n         XCTFail(stage + \"-system-picker root not ready: \" + phase)\n     }\n@@ -177,23 +177,26 @@\n         XCTFail(\"PDF point size not observed\")\n     }\n \n-    func testTwoBooksRemainIndependent() throws {\n+    func testDuoOuterTwoBooksRemainIndependent() throws {\n         continueAfterFailure = false\n-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]\n-            .appendingPathComponent(\"phone-layout-\" + UUID().uuidString, isDirectory: true)\n-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)\n+        // Limrun's external recorder captures the whole true simulator run.\n+        // Keep the same logical checkpoints, without waiting for host-local ACK files.\n         func signal(_ clip: String, _ phase: String) throws {\n-            let file = dir.appendingPathComponent(clip + \".\" + phase)\n-            try Data(String(Date().timeIntervalSince1970).utf8).write(to: file, options: .atomic)\n-            let limit = ProcessInfo.processInfo.systemUptime + 55\n-            while !FileManager.default.fileExists(atPath: file.appendingPathExtension(\"ack\").path) {\n-                if ProcessInfo.processInfo.systemUptime > limit { throw NSError(domain: \"D09Recorder\", code: 1) }\n-                RunLoop.current.run(until: Date().addingTimeInterval(0.1))\n-            }\n-        }\n-        XCUIDevice.shared.orientation = .portrait\n+            mark(\"record-\\(clip)-\\(phase)\")\n+        }\n+        // Provider establishes genuine fold 0 / active outer screen.\n+        // This test never modifies orientation, hinge, window or App state.\n+        func outerFrame(_ app: XCUIApplication, _ stage: String) {\n+            let frame = app.frame\n+            XCTAssertTrue([frame.minX, frame.minY, frame.width, frame.height].allSatisfy { $0.isFinite }, stage)\n+            XCTAssertEqual(frame.minX, 0, accuracy: 1, stage + \"-x\")\n+            XCTAssertEqual(frame.minY, 0, accuracy: 1, stage + \"-y\")\n+            XCTAssertEqual(frame.width, 466, accuracy: 1, stage + \"-width\")\n+            XCTAssertEqual(frame.height, 678, accuracy: 1, stage + \"-height\")\n+        }\n         let donor = XCUIApplication(bundleIdentifier: \"com.jin.orbitcourier\")\n         donor.launch()\n+        outerFrame(donor, \"duo-outer-donor\")\n         try signal(\"01-export\", \"start\")\n         for name in [\"HarborMixed\", \"Harbor-text\"] {\n             tap(donor.buttons[\"courier-export-\" + name], \"export-\" + name)\n@@ -206,9 +209,9 @@\n         try signal(\"01-export\", \"end\")\n \n         let reader = XCUIApplication()\n-        XCUIDevice.shared.orientation = .portrait\n         try signal(\"02-import\", \"start\")\n         reader.launch()\n+        outerFrame(reader, \"duo-outer-reader\")\n         let gate = reader.buttons[\"enter-library\"]\n         XCTAssertTrue(gate.waitForExistence(timeout: 60))\n         mark(\"enter\")\n@@ -274,12 +277,20 @@\n         points(reader, 22)\n         tap(next, \"a-scan\")\n         page(reader, 2, of: 3)\n-        ready(only, \"a-scan-only\")\n-        XCTAssertFalse(reflow.isEnabled)\n+        XCTAssertTrue(only.waitForExistence(timeout: 15), \"a-scan-original-only\")\n+        XCTAssertTrue(only.label.contains(\"未进行 OCR\"))\n+        XCTAssertFalse(reflow.isEnabled, \"a-scan-no-reflow\")\n+        XCTAssertFalse(reader.staticTexts[\"pdf-size\"].exists, \"a-scan-no-size\")\n+        XCTAssertFalse(plus.exists, \"a-scan-no-size-control\")\n+        XCTAssertFalse(reader.staticTexts[\"pdf-line-0\"].exists, \"a-scan-no-text\")\n+        mark(\"dual-a-2-scan-original-only\")\n         tap(next, \"a-page3\")\n         flowing(3, 3, 22)\n         mark(\"dual-a-3-reflow-22\")\n-        closeToInventory(\"a\")\n+        tap(fixed, \"a-original\")\n+        original(3, 3)\n+        mark(\"dual-a-3-original\")\n+        closeToInventory(\"a-original\")\n \n         tap(b, \"open-b\")\n         original(1, 2)\n@@ -295,23 +306,36 @@\n         }\n         flowing(2, 2, 26)\n         mark(\"dual-b-2-reflow-26\")\n-        closeToInventory(\"b\")\n-\n-        tap(a, \"reopen-a\")\n-        flowing(3, 3, 22)\n-        mark(\"dual-a-reopened-22\")\n-        tap(fixed, \"a-original\")\n-        original(3, 3)\n-        mark(\"dual-a-3-original\")\n-        closeToInventory(\"a-original\")\n-\n-        tap(b, \"reopen-b\")\n-        flowing(2, 2, 26)\n-        mark(\"dual-b-reopened-26\")\n+        tap(fixed, \"b-original-26\")\n+        original(2, 2)\n+        mark(\"dual-b-2-original-after-26\")\n         closeToInventory(\"b-reopen\")\n         tap(a, \"reopen-a-original\")\n         original(3, 3)\n         mark(\"dual-a-reopened-original\")\n+        closeToInventory(\"a-during-b-original\")\n+\n+        tap(b, \"reopen-b-original\")\n+        original(2, 2)\n+        mark(\"dual-b-reopened-original\")\n+        tap(reflow, \"b-reflow-after-original\")\n+        flowing(2, 2, 26)\n+        mark(\"dual-b-reopened-original-to-26\")\n+        closeToInventory(\"b-after-original-roundtrip\")\n+\n+        tap(a, \"reopen-a-original-after-b-roundtrip\")\n+        original(3, 3)\n+        mark(\"dual-a-original-after-b-roundtrip\")\n+        tap(reflow, \"a-reflow-after-b-roundtrip\")\n+        flowing(3, 3, 22)\n+        mark(\"dual-a-3-reopened-22\")\n+        tap(fixed, \"a-final-original\")\n+        original(3, 3)\n+        closeToInventory(\"a-final-original\")\n+        tap(b, \"reopen-b-final\")\n+        flowing(2, 2, 26)\n+        mark(\"dual-b-final-reflow-26\")\n+        outerFrame(reader, \"duo-outer-final\")\n         RunLoop.current.run(until: Date().addingTimeInterval(5))\n         try signal(\"02-import\", \"end\")\n     }\n"
+  },
+  "donor": {
+    "public_courier": {
+      "path": "ci/pdf-dual-d09/Courier.swift",
+      "git_blob": "add17f59c58523a78a2c682ef2ab8cf4005262e6",
+      "sha256": "736eed7c6c91bf869ade4f194d2213a7d26617b04c71959c7a0c36486ff47e96"
+    },
+    "project_patch": {
+      "public_path": "ci/pdf-dual-d09/project.yml",
+      "target": "project.yml",
+      "pre_git_blob": "9e1bc2edebfdd38a94c91fbb8c63a4af41e8e3ce",
+      "pre_sha256": "9a52e6732ad013aa1d81e87e96213c2d4359b06848a57bfa54e0e78dac8cb80f",
+      "post_sha256": "4ab0d73843d0ecb773efcc25dde8dde18ba6f663fe8b10c7aca64d51925610aa",
+      "patch_sha256": "af7ce4b94a334acf0d56e711016e1961c2759fa645ebb0dfe82d5affb86937ad",
+      "patch": "--- a/project.yml\n+++ b/project.yml\n@@ -1,7 +1,7 @@\n name: OrbitCourier\n options:\n   deploymentTarget:\n-    iOS: \"27.3\"\n+    iOS: \"27.2\"\n targets:\n   OrbitCourier:\n     type: application\n"
+    },
+    "original_A": {
+      "public_path": "ci/pdf-d09/HarborMixed.pdf",
+      "git_blob": "3eee8538dd886164307f3116cede3f3e76db6d18",
+      "bytes": 151383,
+      "sha256": "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5"
+    },
+    "original_B": {
+      "public_base64_path": "ci/pdf-sdk273/Harbor-text.pdf.b64",
+      "git_blob": "532d45a1b640dbede00ffe57ac5dc92e06dc79ad",
+      "decoded_bytes": 47038,
+      "decoded_sha256": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2"
+    },
+    "canonical_sha256": "98541dbc0074d3278b80e60883812037da8e407b44b9fb82a7f1e63a011cdaa3"
+  },
+  "product_afterimage": {
+    "files": 122,
+    "canonical_sha256": "98aa3b42d9021070d214c1492281aa2814c642ab1f5e5b238ff18a7f3f74e51a",
+    "only_changed_or_added_path": "DuoReaderUITests/PDFDualRootTests.swift"
+  },
+  "reproduce": {
+    "selector": "DuoReaderUITests/PDFDualRootTests/testDuoOuterTwoBooksRemainIndependent",
+    "steps": [
+      "Use a disposable approved exact formal stock121 copy. Recover public test input and donor sources from these exact pinned Git blobs. Place test at declared target, apply patch -p1; donor project patch changes only 27.3 to 27.2. Verify exact bytes and reverse against preimages. No App source edits. Canonical format is SHA256 of compact UTF8 JSON sorted by relative POSIX path, each item [path,size,sha256].",
+      "Fresh approved true iPhone Duo27.2 provider instance + attached Xcode27.2, real fold0, active outer only, physical1398x2034 scale3 portrait, two prequeries, read-only queries during test and two postqueries; verify actual full logical app outer466x678. Do not use App posture injection, hinge flags or orientation injection. Build real donor and stock product with XcodeGen and xcodebuild build-for-testing (no signing, no hinge flags) and install donor.",
+      "Record outer display original continuously before the real donor export through final visible B26 state. Execute exact test selector once, no parallel or retries. Logical recording checkpoints are XCTest logs, not host recorder ACKs. Independently verify actual exact two raw bytes/digests/catalog identities and both primary and PDF sidecar entries after rc0. Independently full decode and visually inspect original."
+    ]
+  },
+  "actual_acceptance": {
+    "test_rc": 0,
+    "passed": 1,
+    "failed": 0,
+    "test_seconds": 330.087,
+    "posture_samples": {
+      "before": 2,
+      "during": 12,
+      "after": 2,
+      "all": "angle0 outer only 1398x2034 scale3"
+    },
+    "actual_A_bytes": 151383,
+    "actual_A_sha256": "a6b1ee916155dfbda20ab44d0231ee914ce64377f6dc7ff68bd93aabece73cf5",
+    "actual_B_bytes": 47038,
+    "actual_B_sha256": "44d1d3e2d157d94b5040d0cee88837297365003f3de7ba65496946f0eff314b2",
+    "catalog_count": 2,
+    "index_bytes": 1337,
+    "index_sha256": "d3a370f3095501da951a811bab8927630e755ceb45e936a3270bda0e4a6f5d01",
+    "prefs_bytes": 751,
+    "prefs_sha256": "e3b50b314abc9343a36ff998fee584edd7773b5829fb2cfe8bcc4666ef8f4e51",
+    "record_A": {
+      "primary_page_zero_based": 2,
+      "sidecar_page_zero_based": 2,
+      "points": 22,
+      "reflow": false
+    },
+    "record_B": {
+      "primary_page_zero_based": 1,
+      "sidecar_page_zero_based": 1,
+      "points": 26,
+      "reflow": true
+    },
+    "original_video_bytes": 124148092,
+    "original_video_sha256": "2b6e333971e6b5d1c30d762e8d0de09b12bafa884b0920c25bab95be57245c95",
+    "video_seconds": 360.253333,
+    "video_codec": "H264",
+    "dimensions": [
+      1398,
+      2034
+    ],
+    "video_frames_packets": 5727,
+    "video_pts_dts_display_nonincreasing": 0,
+    "video_max_gap_seconds": 1.533344444,
+    "audio_codec": "AAC",
+    "audio_actual_packets": 16881,
+    "audio_nonincreasing": 0,
+    "audio_max_gap_seconds": 0.021333333,
+    "full_av_decode_rc": 0,
+    "visual": "Real two system Files exports and selections; unique A/B actual catalog. A chart/table original page1, adaptive22, image-only page2 original/no reliable text/no OCR/no controls, page3 adaptive22 and original. B page2 adaptive20->26, original, warm close/reopen, same B26; A original page3 remains and actual adaptive22 after B roundtrip, A final original, final B page2 reflow26. Original recording samples and strict XCTest + readback agree.",
+    "limits": "No continuous 30fps or smooth animated transition claim given frame gap; audio track not audible reading proof. Actual 27.2 outer fixed posture/warm isolation only, no cold/inner/half-fold/reverse fold/27.3/production merge."
+  }
+}
