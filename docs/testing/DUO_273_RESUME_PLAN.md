@@ -1,5 +1,9 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 更新 · 2026-12-31 10:19（UTC+8）· Limrun 免费实测（仅空设备）
+
+- 10:08 用户明确同意 GitHub 免费注册，已实际完成，仅基础身份、未授仓库范围。试用 2000→1998 单位，未选付费方案，overage OFF，现金 $0；空白 Duo 仅选择 iOS 大版本27，实际 ready→terminated 共33秒，当前活动0。流画面为空，尚未证明具体27.3、铰链、原片或 App。官方 CLI 0.90.6 实际 SHA256 `0726f8359970b527a74ec79ba8553a4b4cc7966692103a52bd21b34c88650642`；已核注册表 ECDSA 与官方源/运行、安全解包及 version/help，未完整核 Sigstore 链。实际官方 CLI 登录的 Xcode 全权限、继而仅创建权限均被阻断；10:19 已另请用户明确授权仅创建，仍待回复，未获凭证或 Mac sandbox。不上传、不运行 App、不收费；11:43 原云机复查不变。
+
 ## 更新 · 2026-12-31 10:10（UTC+8）· F05 原生双册回归与新云端试用候选
 
 - F05 正式 `StarAtlas.swift`80bc6bc0 的对照分支 L458–530 共用 `source-页号` / `write-页号`，同页两册标识碰撞；旧 `AtlasTests/testTwoBooksShareTheLighthouse`0cefb297 仅访两册、保存雾港重点笔记、切夜行并点一次来源，旧截图不能验双册原句/非重叠。历史真实 [50876178625](https://github.com/jinzhx2026/duo-reader/actions/runs/50876178625) 的 `TopicReturnTests/testReturn`98b18a16 用预置双 EPUB、`-storeProbe -f04Atlas -f04Invalid`，验证晴芒/鹭纹往返与等长替换拒绝；原片仅核日志尺寸时长，非正常 Files/来访或真实双册跳转闭环。现成 [F05 双册 donor](../../ci/f05-bundled-pair-native-draft/README.md) `F05BundledPairNativeTests/testClosedDuoRealLighthousePairAndReturns()`5a1bf736（manifest8b89dc60）必须精确绑定 selected Map776e0820 / StarAtlas e2b09219（非 stock）。真实空参数开书访问 Mist1、Night1/2/3，再灯塔主题→对照、Night1↔Night3 保留 Mist1、退回全馆原焦点；唯一书键+页号哈希标识分别打开《雾港来信》《夜行手记》第1页，核真实标题/原段与首句且不补滑。未剪 f05-lighthouse-pairs 原片需完整原速解码、可视无重叠；不证明 A/B 笔记隔离或内屏/折展。实际 selected Apple 编译、专用 Runner/55秒 ACK、原片及私有收件绑定尚未闭环，保持 HOLD；不新增重复候选。
