@@ -1,5 +1,13 @@
 # 知树阅读 · 2026-12-25 接续方案
 
+## 2026-12-31 16:49（UTC+8）· 三模块并行验证，原生 Duo 仍待验
+
+唯一产品验证分支 `codex/shelf-atlas-273`，五根仍为 1cede001。独立测试候选 [7f5426f3](https://github.com/jinzhx2026/duo-reader/commit/7f5426f349f5f5bbb0e1d28dc44f979191b33129)。[公有标准 Mac 52922391707](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52922391707/job/163845378499) 实际获机 runner 1000001992，macOS 27.0.1 / 26A434、xcode-27-arm64 20261216.0451.1，15:18:48 预检结束，/Applications GROUP_WRITE_HOLD。未进入 Xcode、App 或模拟器。独立免费 Mac 申请与只读简报分开，核实最近同类实际申请时间和队列后再申请，避免重复占机。
+
+- [Swift 作业 52933900693](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/52933900693/job/163883161387)（独立 CI aee0c9d3）16:46:52 完成。Linux Swift 6.4.3 实测原版偏心书脊 951/470 pt 半程触点误差 5.4999935 pt。[几何补丁](../../ci/paper-motion-review/README.md) 在隔离副本编译，原 testCurl 和额外 480 个姿态通过，新增阈值 <0.25 pt。未应用到产品，开书、纸厚、翻页起止与跨轴速度视觉未确认。
+- [原生折展联测](../../ci/duo-fold-review/README.md) 串联 20→22、展开、折回、归架与新进程同句同字号。新增双路录屏适配候选，折展须两路都就绪，五组窗口共七份原片。联测模板及 [EPUB 第8段](../../ci/epub8-phone-position/README.md) 的定位函数片段仅通过 Swift 语法解析。EPUB 整体候选摘要 5692b28e… 替代 5af15f11…，首段就绪后标定、重开 3 秒首尾同位置。此前 L2 a2f18b64… 单列，勿重复调度。
+- 37 项本地检查通过（折展标记 7、录制控制 9、EPUB 13、既有原片复核工具 8）。下一步在合格 Mac 上先做 Apple 编译和真实双屏录制能力验证，再核对同句、PID、同安装物理根与原片。缺新原生运行或原片，不能提高正式验收计数。
+
 ## 2026-12-31 15:15（UTC+8）· EPUB 第8段独立定位候选，待 Apple 验证
 
 [普通机测试源码及复现说明](../../ci/epub8-phone-position/README.md) 从固定 e5264ec1… 生成 5af15f11…，与早期 L2 a2f18b64… 分开标识。归架前按实测段落位置双向纠偏、稳定复读，四处共用判据加强为整段框可见，归架及重开操作未改、禁止补滑。9 项本地几何模型及源码检查通过，尚未 Apple 编译、未运行新 XCTest、未取得新原片。先核实已有 L2 证据再选一份候选，避免重复占机。产品 1cede001、正式保护和唯一分支不变。
