@@ -9,7 +9,7 @@
 +        let travel = Float(max(0, min(1, pull ? 1 - progress : progress)))
 +        // Gesture and landing progress use screen distance. Invert screen(_:_:)
 +        // for the held tip (flat-sheet x = 1 - 2p) on each side of the spine.
-+        // Keep the cover, centred spreads and degenerate divisions unchanged.
++        // Keep the cover and centred spreads on the original timeline.
 +        let p: Float
 +        if layout.spread && axis > 0 && axis < 1 && axis != 0.5 {
 +            let right = 1 - axis
@@ -28,3 +28,39 @@
          func screen(_ x: Float, _ v: Float) -> SIMD2<Float> {
              // Both endpoints follow the actual division, even in a window
              // whose fold isn't exactly at the geometric midpoint.
+@@ -110,6 +120,11 @@
+             let center = 1 - p + (backward ? -delay : delay)
+             let arc = max(0.0001, min(curlLength * radiusScale, 2 * min(center, 1 - center)))
+             let start = center - arc / 2
++            // A narrow bend can fit entirely between column midpoints. In
++            // spreads, integrate the clipped curved portion of each such
++            // segment separately and blend back into the broad-arc mesh.
++            let narrow = layout.spread && p > 0 && p < 1
++                ? min(1, max(0, (8 - arc / ds) * 0.25)) : Float(0)
+             func angle(_ s: Float) -> Float {
+                 if p == 0 { return 0 }
+                 if p == 1 { return .pi }
+@@ -126,7 +141,22 @@
+                     let theta = angle(s - ds / 2)
+                     // Only the curved band needs trigonometry. The flat
+                     // lengths on either side run parallel to the paper.
+-                    if theta == 0 { x += ds }
++                    if narrow > 0 && s > start && s - ds < start + arc {
++                        let lo = max(s - ds, start)
++                        let hi = min(s, start + arc)
++                        let h = (hi - lo) * 0.25
++                        // Composite Simpson rule over the bend. The two flat
++                        // pieces contribute their signed lengths directly.
++                        let ends = cos(angle(lo)) + cos(angle(hi))
++                        let odd = cos(angle(lo + h)) + cos(angle(hi - h))
++                        let mid = cos(angle(lo + 2 * h))
++                        let curved = (ends + 4 * odd + 2 * mid) * h / 3
++                        let integral = (lo - (s - ds)) + curved - (s - hi)
++                        let base = cos(theta) * ds
++                        let dx = min(ds, max(-ds, base + narrow * (integral - base)))
++                        x += dx
++                        z += sqrt(max(0, ds * ds - dx * dx))
++                    } else if theta == 0 { x += ds }
+                     else if theta == .pi { x -= ds }
+                     else {
+                         x += cos(theta) * ds

@@ -14,7 +14,7 @@ PIN = {
     'DuoReader/ReadingWindow.swift': '283af67148adc1935d3647b3dd2e8d05cf2cd2c711884a03e42c03f7d421a462',
     'ci/CurlMeshTests.swift': 'a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e',
 }
-POST = '20c9239c6c9780658f9d86fe3a6318b62241782fb659fc88cbab77e68d828e67'
+POST = 'ca3b7b37d454b23f93ade2f9ae38fba13ccb5a604f4bece8070419e0e26ff763'
 
 
 def check(test, context):
@@ -29,7 +29,7 @@ def phase(t, axis):
     return .5 * t / right if t <= right else 1 - .5 * (1 - t) / axis
 
 
-def tip(p, axis, grip):
+def tip(p, axis, grip, refine=True):
     # Held row only: distance, delay and parallax shift are all zero.
     wave = max(0., sin(pi * p))
     corner = abs(2 * grip - 1)
@@ -37,16 +37,24 @@ def tip(p, axis, grip):
     center = 1 - p
     arc = max(.0001, min(length * (1 - .12 * corner * wave), 2 * min(center, 1 - center)))
     start = center - arc / 2
+    ds = 1 / 96
+    weight = min(1., max(0., (8 - arc / ds) / 4)) if refine and 0 < p < 1 else 0.
+
+    def projection(s):
+        q = min(1., max(0., (s - start) / arc))
+        return cos(pi * (.58 * q + .42 * q * q * (3 - 2 * q)))
+
     x = 0.
     for col in range(96):
-        s = (col + .5) / 96
-        if p == 0 or s <= start:
-            x += 1 / 96
-        elif p == 1 or s >= start + arc:
-            x -= 1 / 96
-        else:
-            q = (s - start) / arc
-            x += cos(pi * (.58 * q + .42 * q * q * (3 - 2 * q))) / 96
+        a, b = col / 96, (col + 1) / 96
+        dx = projection((a + b) / 2) * ds
+        if weight and b > start and a < start + arc:
+            lo, hi = max(a, start), min(b, start + arc)
+            h = (hi - lo) / 4
+            integral = (lo - a) - (b - hi) + h / 3 * sum(
+                coeff * projection(lo + k * h) for k, coeff in enumerate((1, 4, 2, 4, 1)))
+            dx += weight * (integral - dx)
+        x += dx
     return axis + x * (axis if x < 0 else 1 - axis)
 
 
@@ -78,6 +86,32 @@ def model():
           f'candidate maximum {peak:.5f} pt over {count} samples')
 
 
+def edges():
+    span = 951
+    peak = 0.
+    count = 0
+    old = abs(span * (1 - tip(phase(2.8 / span, 470 / span), 470 / span, .5, False)) - 2.8)
+    check(2.66 < old < 2.67, 'old narrow-bend miss not reproduced')
+    for spine in (230, 380, 470, 475.5, 571, 720):
+        axis = spine / span
+        for grip in (0, .5, 1):
+            for direction in (-1, 1):
+                prior = -1.
+                for step in range(641):
+                    distance = step / 10
+                    travel = distance / span
+                    if direction == -1:
+                        travel = 1 - travel
+                    position = tip(phase(travel, axis), axis, grip)
+                    actual = span * (1 - position if direction == 1 else position)
+                    check(actual > prior, 'endpoint stalled or reversed')
+                    prior = actual
+                    peak = max(peak, abs(actual - distance))
+                    count += 1
+    check(peak < .25, 'endpoint error')
+    print(f'Endpoint model: old miss {old:.5f} pt, maximum {peak:.5f} pt over {count} samples')
+
+
 def verify(root, swift):
     patch = HERE / 'off-center-tip.patch'
     with tempfile.TemporaryDirectory() as name:
@@ -91,6 +125,7 @@ def verify(root, swift):
         subprocess.run(command + [str(patch)], cwd=work, check=True)
         check(sha256((work / MESH).read_bytes()).hexdigest() == POST, 'candidate drift')
         model()
+        edges()
         if swift:
             subprocess.run(['swiftc', *PIN, str(HERE / 'main.swift'), '-o', 'check'],
                            cwd=work, check=True)
