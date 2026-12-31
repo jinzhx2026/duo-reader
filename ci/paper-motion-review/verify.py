@@ -14,7 +14,7 @@ PIN = {
     'DuoReader/ReadingWindow.swift': '283af67148adc1935d3647b3dd2e8d05cf2cd2c711884a03e42c03f7d421a462',
     'ci/CurlMeshTests.swift': 'a1a25746ec8ac4c23abb9361437e537c4b68443d14a29de1aba7c10d16024a7e',
 }
-POST = 'ca3b7b37d454b23f93ade2f9ae38fba13ccb5a604f4bece8070419e0e26ff763'
+POST = 'd4d4b783af6d767ce9bb0966d96ca3ba08f474893a0874d2869951d5d8076b09'
 
 
 def check(test, context):
@@ -112,6 +112,31 @@ def edges():
     print(f'Endpoint model: old miss {old:.5f} pt, maximum {peak:.5f} pt over {count} samples')
 
 
+def cover():
+    # Visible forward travel is half a normalized curl. Pulls start at
+    # the visible edge and use a different mesh, tested directly in Swift.
+    peak = old_peak = 0.
+    count = 0
+    for width in (375, 402, 466, 475.5):
+        for grip in (0, .5, 1):
+            prior = -1.
+            for i in range(801):
+                distance = i / 100
+                progress = distance / (2 * width)
+                old = width * (1 - tip(progress, 0, grip, False))
+                position = width * (1 - tip(progress, 0, grip))
+                check(position > prior, 'forward tip stalled or reversed')
+                prior = position
+                old_peak = max(old_peak, abs(old - distance))
+                peak = max(peak, abs(position - distance))
+                count += 1
+    miss = abs(466 * (1 - tip(2.73 / (2 * 466), 0, .5, False)) - 2.73)
+    check(2.58 < miss < 2.59, 'original cover miss not reproduced')
+    check(peak < .25, 'cover tip error')
+    print(f'Cover forward model: 466pt prior miss {miss:.5f} pt, '
+          f'old peak {old_peak:.5f} pt, candidate peak {peak:.5f} pt over {count} samples')
+
+
 def verify(root, swift):
     patch = HERE / 'off-center-tip.patch'
     with tempfile.TemporaryDirectory() as name:
@@ -126,6 +151,7 @@ def verify(root, swift):
         check(sha256((work / MESH).read_bytes()).hexdigest() == POST, 'candidate drift')
         model()
         edges()
+        cover()
         if swift:
             subprocess.run(['swiftc', *PIN, str(HERE / 'main.swift'), '-o', 'check'],
                            cwd=work, check=True)

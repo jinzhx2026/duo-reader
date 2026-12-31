@@ -105,3 +105,59 @@ for stacked in [false, true] {
 }
 precondition(microCount == 2160)
 print("CurlMesh edge tracking: 2160 endpoint and crossing samples passed")
+
+// A single forward curl travels twice the phase displacement; a pull travels
+// once. Sample at the projected contact, including grips between mesh rows.
+private func checkSingle(_ layout: ReaderLayout, _ grip: CGFloat, _ backward: Bool) -> Int {
+    precondition(!layout.spread && !layout.stacked)
+    let width = layout.extent
+    let edge: [CGFloat] = [0, 0.01, 0.025, 0.05, 0.1, 0.125, 0.25, 0.375, 0.5, 0.625,
+                           0.75, 0.875, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.73, 2.8, 3, 4, 6, 8]
+    let middle: [CGFloat] = [0.125, 0.25, 0.5, 0.75, 0.875]
+    let steps = edge + middle.map { width * $0 } + edge.reversed().map { width - $0 }
+    let lower = min(CurlMesh.rows - 1, Int(grip * CGFloat(CurlMesh.rows)))
+    let stride = CurlMesh.columns + 1
+    let i = lower * stride + CurlMesh.columns
+    var prior: CGFloat = -1
+    for distance in steps {
+        let drag = CGSize(width: backward ? distance : -distance, height: 0)
+        let amount = layout.dragProgress(drag)
+        let mesh = CurlMesh(progress: backward ? 1 + amount : amount,
+                            grab: grip, layout: layout, backward: backward)
+        let a = mesh.vertices[i].position
+        let b = mesh.vertices[i + stride].position
+        precondition(b.y > a.y)
+        let weight = (Float(grip) - a.y) / (b.y - a.y)
+        precondition(weight >= -0.00001 && weight <= 1.00001)
+        let contact = CGFloat(a.x + weight * (b.x - a.x))
+        let moved = width * (backward ? contact : 1 - contact)
+        precondition(moved > prior, "single-page tip stalled or reversed")
+        precondition(abs(moved - distance) < 0.25,
+                     "width=\(width) back=\(backward) grip=\(grip) d=\(distance) actual=\(moved)")
+        prior = moved
+        for row in lower...(lower + 1) {
+            for col in 1...CurlMesh.columns {
+                let index = row * stride + col
+                let point = mesh.vertices[index].position
+                let delta = point - mesh.vertices[index - 1].position
+                precondition(abs(hypot(delta.x, delta.z) - 1 / Float(CurlMesh.columns)) < 0.00001)
+                precondition(point.z >= 0 && point.z.isFinite)
+            }
+        }
+    }
+    return steps.count
+}
+
+var singleCount = 0
+let comparison = ReaderLayout(size: CGSize(width: 951, height: 669)).pages(for: .atlas)
+precondition(comparison.extent == 475.5)
+let phones = [CGFloat(375), 402, 466].map { ReaderLayout(size: CGSize(width: $0, height: 678)) }
+for layout in phones + [comparison] {
+    for backward in [false, true] {
+        for grip: CGFloat in [0, 1.0 / 96, 0.5, 95.0 / 96, 1] {
+            singleCount += checkSingle(layout, grip, backward)
+        }
+    }
+}
+precondition(singleCount == 2200)
+print("CurlMesh single-page tracking: 2200 forward and pull samples passed")

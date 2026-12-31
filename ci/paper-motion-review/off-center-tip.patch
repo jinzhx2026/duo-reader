@@ -32,10 +32,10 @@
              let center = 1 - p + (backward ? -delay : delay)
              let arc = max(0.0001, min(curlLength * radiusScale, 2 * min(center, 1 - center)))
              let start = center - arc / 2
-+            // A narrow bend can fit entirely between column midpoints. In
-+            // spreads, integrate the clipped curved portion of each such
-+            // segment separately and blend back into the broad-arc mesh.
-+            let narrow = layout.spread && p > 0 && p < 1
++            // A narrow bend can fit entirely between column midpoints.
++            // Integrate its clipped portion for both spreads and single-page
++            // forward turns. Single-page pulls took the earlier path.
++            let narrow = p > 0 && p < 1
 +                ? min(1, max(0, (8 - arc / ds) * 0.25)) : Float(0)
              func angle(_ s: Float) -> Float {
                  if p == 0 { return 0 }
