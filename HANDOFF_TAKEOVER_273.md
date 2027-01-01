@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2027-01-01 08:00（UTC+8）· 第43轮验收与云机接续入口
+
+接续[40·纸页历史源与云机](https://github.com/jinzhx2026/duo-reader/blob/fc8010aa75e919369fd0793ee84f8d1dc72b630d/docs/testing/limrun/20270101-round40.md)、[41·第三组CI原始日志补证](https://github.com/jinzhx2026/duo-reader/blob/58d8041ed8313441b9af5839fa1eea144e827a65/docs/testing/limrun/20270101-round41.md)、[42·MacRunner实际分配](https://github.com/jinzhx2026/duo-reader/blob/5197012b26062d96aee345127935e7c8bad17671/docs/testing/limrun/20270101-round42.md)、[43·Word末段、控件与Mobile Next](https://github.com/jinzhx2026/duo-reader/blob/6e35f4c648a7c8f8146d79d1d1dc88fd7cd078ff/docs/testing/limrun/20270101-round43.md)。唯一产品验证分支 codex/shelf-atlas-273，正式五根固定1cede001。证据等级及此前总账不变，保留全部历史。
+
+纸页历史真实独立Linux CI run52935718453/job163889317871原始日志确认同一套480+2160+2200共4840通过，前两次重复基础组不累计，无新Apple或光学通过。TAIL1真实最小独立差异正逆精确、私有保存，末段29实际暖/冷无补滑及原版仍HOLD。控件V3旧红保留，V4历史侧控局部通过，V5真Duo27.2内180与普通机实验通过但正式stock未集成，下一真27.3外0/半90/内180及普通机对照仍待。正式Files仅TXT、EPUB、PDF、DOCX。现阶段P0等独立原生不能以这些源、模型或旧实验替代。
+
+MacRunner 07:37:29实际不同供应商成功分配ARM64 macOS27、同一严格祖先GROUP_WRITE_HOLD，未执行Xcode/App/Simulator，消费1免费分钟、剩99/100、付费0、自动充值OFF、无活动；仅独立CI授权，无产品仓库连接，不盲重试。Mobile Next仅身份授权，07:47实际免费余额0.0，虽计划宣传10分钟/日但不能假定授予或重置；08:05检查正在准备，本检查点未有新结果，不启动零余额机器。标准公有GitHub最近06:22实际HOLD，08:24下一合规窗口；Codemagic09:00实际查月额度，Macswarm余58分钟、认证主机pin/官方终端待回复。各独立线路及专业模块继续并行，严格真实合格工具链、独立设备姿态和原速目标录像，不降低保护、不增加现金支出。
+
 ## 2027-01-01 06:05（UTC+8）· 第39轮验收与云机接续入口
 
 接续[37·真实ODT](https://github.com/jinzhx2026/duo-reader/blob/ff3c3276e1de7cc241ffa827b839f3f3374d68c8/docs/testing/limrun/20270101-round37.md)、[38·MacRunner候选及P0精确恢复](https://github.com/jinzhx2026/duo-reader/blob/d0aaaec5039b303d5bae7151d781b303119401d4/docs/testing/limrun/20270101-round38.md)、[39·长DOCX原件精确恢复](https://github.com/jinzhx2026/duo-reader/blob/bf801602811a887e9a3b8c4dcea18634c0b7a0f2/docs/testing/limrun/20270101-round39.md)。总账及31–36轮详见下方历史检查点。唯一产品验证分支 codex/shelf-atlas-273、正式五根固定1cede001，所有历史证据等级及正式原生HOLD不变。
