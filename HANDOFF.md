@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2027-01-01 09:00（UTC+8）· 第46轮六项真实独立Linux测试
+
+用户08:34要求实际验证不依赖受保护Xcode的功能。本阶段六个独立免费Linux Swift作业全部通过，经09:00独立复核；详见[44·JSON与原文锚](https://github.com/jinzhx2026/duo-reader/blob/3dd46f5317b8f84e42f4d4fcb2ba69d22faaa8b0/docs/testing/limrun/20270101-round44.md)、[45·FB2与知识图谱](https://github.com/jinzhx2026/duo-reader/blob/10eb6595b07a0684ba0488ebc1a2dadb3a0d381e/docs/testing/limrun/20270101-round45.md)、[46·RTF与阅读覆盖](https://github.com/jinzhx2026/duo-reader/blob/f7de15b426facbb224ffd90a6d3c87161ddde48b/docs/testing/limrun/20270101-round46.md)。唯一产品验证分支 codex/shelf-atlas-273、正式五根固定公开1cede001，原有验收总账及历史不变。
+
+真实原始作业：[JSON 5项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53063491694/job/164313868932)、[PassageContext 692项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53063654267/job/164314405978)、[FB2五组九次调用](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53064363311/job/164316682231)、[KM1 33项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53064667635/job/164317690863)、[RTF五组十项及fallback](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53065157821/job/164319329781)、[PC1 18项](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53065421684/job/164320181526)。固定源/合成输入实际pin、Swift6.4.3 x86_64 Linux实际编译、原始stdout全部PASS。PassageContext、KM1、PC1为正式纯源逻辑，JSON、FB2、RTF仍是隔离候选，未开启正式入口。计数单位不同不可混成总功能数；均APPLE_NOT_RUN，不代表真实CoreText、UIKit、原文物理可见、冷根、真实Duo原生或原片。本阶段没有正式源改动、Mac或现金消耗。
+
+标准公有GitHub 08:25同类peer已实际分配但保护HOLD，避免重复，下一10:27 CST合规窗口；Codemagic09:00 CST当时正在核对实际免费额度，不预判更新。MacRunner余99保护HOLD，Macswarm/Mobile Next等独立回复和余额检查继续，非已获合格远端。持续并行独立可重现实测和合法免费Apple路径，不降低保护；先验证P0及真实原生其余模块逐批光学，不将离线通过替代真实模拟器验收。
+
 ## 2027-01-01 08:00（UTC+8）· 第43轮验收与云机接续入口
 
 接续[40·纸页历史源与云机](https://github.com/jinzhx2026/duo-reader/blob/fc8010aa75e919369fd0793ee84f8d1dc72b630d/docs/testing/limrun/20270101-round40.md)、[41·第三组CI原始日志补证](https://github.com/jinzhx2026/duo-reader/blob/58d8041ed8313441b9af5839fa1eea144e827a65/docs/testing/limrun/20270101-round41.md)、[42·MacRunner实际分配](https://github.com/jinzhx2026/duo-reader/blob/5197012b26062d96aee345127935e7c8bad17671/docs/testing/limrun/20270101-round42.md)、[43·Word末段、控件与Mobile Next](https://github.com/jinzhx2026/duo-reader/blob/6e35f4c648a7c8f8146d79d1d1dc88fd7cd078ff/docs/testing/limrun/20270101-round43.md)。唯一产品验证分支 codex/shelf-atlas-273，正式五根固定1cede001。证据等级及此前总账不变，保留全部历史。
