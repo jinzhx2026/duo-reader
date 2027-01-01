@@ -1,5 +1,13 @@
 # 知树阅读 DuoReader · 2026-12-23 接手交接
 
+## 2027-01-01 10:00（UTC+8）· 第53轮，独立实际测试与云机交接
+
+截至本检查点，15条独立可移植Linux Swift验证已有真实终态PASS（各条的检查/调用/场景不能直接相加为原生验收率）。[R47](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round47.md)：CSV/TSV四场景、实物书签底层25项同进程保存；[R48](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round48.md)：Markdown/HTML独立解析；[R49](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round49.md)：书架目录首次Linux缺URL.cachesDirectory编译失败如实保留，独立最小无IO兼容后60项通过，未执行原生retrieve；[R50](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round50.md)：SR1独立搜索候选41项通过，[R51](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round51.md)的UI候选未合并/Apple未编译。EPUB词法层4×3观察（R51）与[R52](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round52.md)全stock ZIP解析7项已实际执行；重复spine occurrence依Reading Systems规范保持读取顺序，不盲目去重，读点/原生锚另验。[R53](https://github.com/jinzhx2026/duo-reader/blob/4a35a187eaa80c67c2b8b4311492f2c2f0d17f94/docs/testing/limrun/20270101-round53.md)全stock DOCX XML引用7项实际通过。正式支持仍为TXT/EPUB/PDF/DOCX；独立休眠格式解析、候选逻辑、stock底层与真正App/模拟器是不同证据等级。TXT新增独立验证尚准备/执行中，未计为通过。
+
+正式产品根及主分支保持原状；未新增Apple编译、Duo27.3原生录屏或付费。P0仍先验外屏真实字号20→22与冷重开（同句、实际容器/进程见证），其余形态、独立星图/翻纸、听书声音语义、Word原版/长尾严格首行分别验收。
+
+云机继续并行：标准GitHub路线最近真实同镜像祖先GROUP_WRITE_HOLD，下一检查10:27；Codemagic实际250分钟免费余额/PayGo关闭，技术工单邮件渠道当前无法读取，已请用户有回复时转发；Mobile Next实际0分钟；Macswarm最近已知58分钟且停止，支持与当前状态另行核查。无需为同一已证保护问题盲目重投，不放松权限保护，不付费。以上为检查点历史，后续实际结果见逐轮记录。
+
 ## 2027-01-01 09:00（UTC+8）· 第46轮六项真实独立Linux测试
 
 用户08:34要求实际验证不依赖受保护Xcode的功能。本阶段六个独立免费Linux Swift作业全部通过，经09:00独立复核；详见[44·JSON与原文锚](https://github.com/jinzhx2026/duo-reader/blob/3dd46f5317b8f84e42f4d4fcb2ba69d22faaa8b0/docs/testing/limrun/20270101-round44.md)、[45·FB2与知识图谱](https://github.com/jinzhx2026/duo-reader/blob/10eb6595b07a0684ba0488ebc1a2dadb3a0d381e/docs/testing/limrun/20270101-round45.md)、[46·RTF与阅读覆盖](https://github.com/jinzhx2026/duo-reader/blob/f7de15b426facbb224ffd90a6d3c87161ddde48b/docs/testing/limrun/20270101-round46.md)。唯一产品验证分支 codex/shelf-atlas-273、正式五根固定公开1cede001，原有验收总账及历史不变。
