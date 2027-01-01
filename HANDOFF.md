@@ -1,5 +1,17 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2027-01-01 18:05（UTC+8）· 第75轮，独立复核后的三入口交接
+
+[R73](https://github.com/jinzhx2026/duo-reader/blob/3b7bce3364f4c31c6752affb5465d862454c7e43/docs/testing/limrun/20270101-round73.md) 原6424B宿主合同仍缺失；已另存不同字节的7819B脱敏重建设计、12957B用户私有恢复索引，20项实际元数据核对及索引完整回读；不能等同原合同、可执行流程或实际宿主映射/ACK/身份取证。PDF、TXT/EPUB、听读、P0候选已按前述恢复；跨书候选实物复原，私有留存仅脱敏恢复说明。Apple APFS Data含/Applications，SSV不证明第三方Xcode祖先不可写；厂家独立安装且真正受保护的完整Xcode可用官方DEVELOPER_DIR选择，不自行迁移或改权限。
+
+[R74](https://github.com/jinzhx2026/duo-reader/blob/3b7bce3364f4c31c6752affb5465d862454c7e43/docs/testing/limrun/20270101-round74.md) 15:47获准单次Offstage空白预检实际ARM64/macOS27.0，/Applications root:admin0775、当前用户不可写仍有组写位，正式HOLD；未执行Xcode/SDK/runtime/App。平台五分钟期限未证原120秒，不重投；已关闭/结算gift $0.0003、cash $0、预留0，无权推断其他路径不存在。历史Duo27.3 run52375540299老源码自动听读回归rc0；旧原片198.75s/1997帧、无音轨、最大跨帧44.86s，本轮获准转移碰32MiB限制，本轮未新解码/实听。另独立复核报告对该历史原片实际解码也见149.28–194.14s大间隔和上述结果，仍不替代当前候选可闻首整句/连续光学验收。
+
+[R75](https://github.com/jinzhx2026/duo-reader/blob/3b7bce3364f4c31c6752affb5465d862454c7e43/docs/testing/limrun/20270101-round75.md) 官方镜像冻结至1月3日（CVE例外）、预计1月4日起更新；Xcode27 Arm64在计划.NET9移除名单中，部署时间依镜像而异，不证明保护修复。实际现标准镜像20261216.0451.1未变、issue15624零评论；持续核查1月4–6日及之后真正新镜像，避免同镜像重复HOLD。
+
+R75独立私有C/README仅新增限定单个已独立确认owned宿主PID的正身份诊断设计：代码身份双核对与出生时间括验；未作Apple语法/类型检查或宿主执行，无进程枚举、控制、写入、模拟器映射、缺席、raw prefs或ACK证明。既有私有一致性验证器6一致/372拒绝不重复，不能替代实际独立宿主验证。
+
+累计28条真实可移植支持验证仍为历史证据，原11组反馈仅分项/部分证据，无当前Duo27.3整体完成。正式五根、main、CI及真实受保护路径、内外屏/半折倒扣、原片/可闻首声/同安装进程数据根门槛不变；无新增原生通过、费用或权限调整。
+
 ## 2027-01-01 14:00（UTC+8）· 第72轮，独立复核后的三入口交接
 
 [R70](https://github.com/jinzhx2026/duo-reader/blob/db05336115d2d9efebfa84836b70144cfe06a509/docs/testing/limrun/20270101-round70.md) 当时实际恢复签名核验通过的Swift6.4.3 Linux工具链，PDF历史主/侧车准入纯Foundation21例实际PASS（第27条独立可移植支持验证）；八个精确候选后像在Linux和arm64-apple-ios27.3-simulator条件下语法检查rc0，不是Apple编译、真实Prefs或PDFKit。真实Duo冷重开A/B/C三阶段测试候选可逆核对，仍须独立旧PID消失/新PID、同boot/install/物理根、未纠正原句与字号22原片，历史宿主PID errno3不能当成功退出证据。
