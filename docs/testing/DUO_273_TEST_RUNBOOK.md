@@ -1,5 +1,17 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2027-01-01 14:00（UTC+8）· 第72轮，独立复核后的三入口交接
+
+[R70](https://github.com/jinzhx2026/duo-reader/blob/db05336115d2d9efebfa84836b70144cfe06a509/docs/testing/limrun/20270101-round70.md) 当时实际恢复签名核验通过的Swift6.4.3 Linux工具链，PDF历史主/侧车准入纯Foundation21例实际PASS（第27条独立可移植支持验证）；八个精确候选后像在Linux和arm64-apple-ios27.3-simulator条件下语法检查rc0，不是Apple编译、真实Prefs或PDFKit。真实Duo冷重开A/B/C三阶段测试候选可逆核对，仍须独立旧PID消失/新PID、同boot/install/物理根、未纠正原句与字号22原片，历史宿主PID errno3不能当成功退出证据。
+
+[R71](https://github.com/jinzhx2026/duo-reader/blob/db05336115d2d9efebfa84836b70144cfe06a509/docs/testing/limrun/20270101-round71.md) 第二版听读纯决策helper真实17例PASS（第28条独立可移植支持验证），源接线与语法已核；没有AV、实际游标、首声语义、Apple或新原生证明。前26条支持验证及原有RED保留。
+
+[R72](https://github.com/jinzhx2026/duo-reader/blob/db05336115d2d9efebfa84836b70144cfe06a509/docs/testing/limrun/20270101-round72.md) 管理执行环境重新接入后仅40K已用，先前私有候选/编译产物与签名Swift路径缺失；已完成的28条实际结果和8个语法检查是当时证据，不代表产物已持久保存或当前可执行。本轮已按旧摘要实际重建并核对：PDF原7处可逆补丁/21例夹具（用户私有4文件）；TXT/EPUB三后像/四补丁（私有5文件）；听书stock→一版→二版、544B helper及1720B夹具（私有6文件）；P0测试后像/正反补丁/清单已恢复，私有ZIP 9101B、SHA256 6998944ef30b8bdfed1414b7b4589e7a2fec8a9891d967d895097596f5640dc2完整回读；跨书候选原像/后像及双补丁实物复原、正反重放一致，私有脱敏恢复说明3971B、SHA256 3abb111d95292c9e7e9439e3d3ce106e3108eec136a9ff0fb5d1c03a641e94c5，不上传原始补丁。独立宿主合同仍待恢复；编译器仍缺失，无新下载/测试。PDF四种历史故障：缺侧车、错误JSON Data、错误plist String、有效冲突；分别独立实际冷周期且仅在真实自有容器、供应商允许一致的离线写入时测试，真实原件/页/字号/双册原记录不改；私有检查清单已有用户专属保存。尚无故障原生运行结果。
+
+云机：Offstage个人免费90分钟文档仅支持条件式单个≤120秒headless元数据预检提议，仍需限定授权和实际余额/时限确认；共享宿主限制、真实Duo27.3及原片未证，无充值、分配、费用或源代码/凭据授权扩大。其他路线和保护门槛保持下列历史边界。
+
+正式五根、main和独立CI不变。无新增Apple编译或原生验收，仍以真实Duo27.3、原始光学/声音及独立过程证据为准。
+
 ## 2027-01-01 13:00（UTC+8）· 第69轮，独立复核后的三入口交接
 
 [R65](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round65.md) DC3 真实两种同版本竞争顺序均一方提交/另一方 STALE，明确使用新进程/新版本恢复，再由独立新进程读取两项变化及另一 owner 不变；实际 PASS，累计26条独立可移植支持验证通过。原DC2 RED仍保留；不证明正式App接线、任意竞争、ABA、崩溃或Apple持久化。
