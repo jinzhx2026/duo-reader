@@ -1,5 +1,9 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2027-01-01 19:05（UTC+8）· 第77轮，独立复验与真实字号验收
+
+[第76轮](https://github.com/jinzhx2026/duo-reader/blob/614baab49e4c291b9b9e60ab44f4123c0fa1f506/docs/testing/limrun/20270101-round76.md) 原始合成文件系统夹具独立复跑 Python3.12.16 rc0：2正常、30拒绝，确认已有第29条便携支持验证，不新增通过项。[第77轮](https://github.com/jinzhx2026/duo-reader/blob/codex/shelf-atlas-273/docs/testing/limrun/20270101-round77.md) 明确字号20→22必须在同姿态原片证实字形实际增大及冷重开仍为完整同句；设置与AX不足以排除自动缩小。Apple官方资料支持另行研究已选模拟器独立launchd的PID/出生代次、真实安装app/data根；仅为未实测候选，仍须独立映射与重新启动校准，不能用宿主启动UUID或设备UDID代替模拟器代次。正式五根、main、CI不变；无新Apple执行、获机、费用或ACK。
+
 ## 2027-01-01 18:05（UTC+8）· 第75轮，独立复核后的三入口交接
 
 [R73](https://github.com/jinzhx2026/duo-reader/blob/3b7bce3364f4c31c6752affb5465d862454c7e43/docs/testing/limrun/20270101-round73.md) 原6424B宿主合同仍缺失；已另存不同字节的7819B脱敏重建设计、12957B用户私有恢复索引，20项实际元数据核对及索引完整回读；不能等同原合同、可执行流程或实际宿主映射/ACK/身份取证。PDF、TXT/EPUB、听读、P0候选已按前述恢复；跨书候选实物复原，私有留存仅脱敏恢复说明。Apple APFS Data含/Applications，SSV不证明第三方Xcode祖先不可写；厂家独立安装且真正受保护的完整Xcode可用官方DEVELOPER_DIR选择，不自行迁移或改权限。
