@@ -1,5 +1,15 @@
 # DuoReader 云端测试与取证手册（2026-12-25）
 
+## 2027-01-01 12:00（UTC+8）· 第64轮，实际测试及云机恢复研究交接
+
+截至本检查点25条独立可移植Linux Swift支持验证已有真实终态PASS，各条范围不同，不能合并替代原生验收。[R60](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round60.md)实际NP1听书位置元数据30项、Citation独立原始镜像RED后同pin诊断15项通过（非音频/actor/原生）；[R61](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round61.md) P0真实源码审计并区分普通Home后台同PID、后台后真实冷重开、阅读界面直接终止三阶段，均需真正独立取证，缺生命周期显式保存不等于已证丢失；CP1/CP2 stock自然进程RED保留，显式sync正控制仅诊断，不强加正式代码。
+
+[R62](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round62.md) DC1独立条件性原型真实36项跨正常进程通过，非正式接线、非崩溃或多写证明。[R63](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round63.md) DC2原初始记录失败未执行竞争CAS，另有EPUB旧测试精确重放但正式App缺旧receiver markers/绑定API，真实原生取证不可降级；[R64](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round64.md) DC2D实际单次同rev竞争note提交、position stale、另一owner不变、新PID读回rev2精确hash，仅证明该竞争顺序。原DC2 RED保留；原oracle字节不稳定有证，根因不能任意推广。独立复核建议反向竞争顺序及明确stale恢复，DC3正在准备，未计通过。
+
+云机：12:00 GitHub私库免费月额度实际恢复$12，预算$0超额阻断；Codemagic250免费且PayGo关闭，无新分配。官方[PR15580](https://github.com/actions/runner-images/pull/15580)源码已合并但未见新部署，修复CoreSimulator挂起，不改变/Applications祖先权限或证明实际受保护路径；[问题15624](https://github.com/actions/runner-images/issues/15624)最近0评论。继续主动独立查路径/新镜像及官方更新，不机械重投、不降低保护、不付费。
+
+正式产品根及main未变。真实Duo27.3受保护Xcode、hinge姿态、真实独立原始目标录屏仍是验收门槛；先P0同句/字号/独立物理容器及进程见证，其他书形、星图、听书语义、Word/PDF与其他格式仍分别真实验。以上为检查点历史，后续看逐轮原始证据。
+
 ## 2027-01-01 11:00（UTC+8）· 第59轮，实际测试及云机问题专项交接
 
 截至本检查点21条独立可移植Linux Swift测试实际通过，各自证据范围不同，不相加为正式原生通过率。[R54](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round54.md) TXT编码/分段12项；[R55](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round55.md) EPUB重复锚点24项和ODT真实办公包边界5项（普通ODT按预期拒绝，尚非完整支持）；[R56](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round56.md) ODT ZIP结构23项，仅结构、非payload准入；[R57](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round57.md) PDF supplied-count四项，不是PDFKit；[R58](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round58.md) CP1自然跨进程持久化失败；[R59](https://github.com/jinzhx2026/duo-reader/blob/0ac0f44a7b77c6b5dc3ceda4d50c42be6e84e6f9/docs/testing/limrun/20270101-round59.md) CP2自然读回仍失败，独立显式sync正控制通过，仅用于Linux诊断，不能认定Apple/产品缺陷或直接改正式代码；stock TXT/EPUB SQLite段落检索13项实际通过、未测UI/actor。原书架首次Linux编译红也保留。CitationReview独立[run53079301529](https://github.com/jinzhx2026/duo-cloud-ci/actions/runs/53079301529)/job164364974507，commit f10a8755实际11:00终态IMAGE RED，PIN5通过但未编译、15项未执行，正在诊断镜像拉取而不盲重试；NP1仍准备，均未计为通过。
