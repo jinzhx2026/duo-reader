@@ -1,5 +1,17 @@
 # 知树阅读 DuoReader · 开发交接
 
+## 2027-01-01 13:00（UTC+8）· 第69轮，独立复核后的三入口交接
+
+[R65](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round65.md) DC3 真实两种同版本竞争顺序均一方提交/另一方 STALE，明确使用新进程/新版本恢复，再由独立新进程读取两项变化及另一 owner 不变；实际 PASS，累计26条独立可移植支持验证通过。原DC2 RED仍保留；不证明正式App接线、任意竞争、ABA、崩溃或Apple持久化。
+
+[R66](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round66.md) 正式PDF主/侧车分别写入；侧车缺失/损坏时可能选择默认p0并覆盖主记录，有效但不一致则优先侧车，属P0实际源码风险，非已观察原生失败。[R67](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round67.md) 三项既有独立PDF原件/单文件发布/迁移验证不重复；真实Files两册A原版22、B自适应26切原版归架后真冷恢复，须独立原件、PID及同安装/物理根证据。
+
+[R68](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round68.md)、[R69](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round69.md) 三个未启用隔离候选已做真实静态/可逆核对：听书完成态与提示分离（设置/后台后显式重读首整句、暂停仍续原位、无自动播）；TXT/EPUB仅模式提示（不等于原版/文字源或新正式格式，新增inset可能影响首个可读段）；同页跨书独立可访问按钮（不等于owner或持久化）。均无本轮Swift编译、Apple编译或新原生通过，须分别真实普通机/Duo、原件/记录与原速光学/可闻首句核验。
+
+云机仍待合格：Groundbox免费账户正常独立CI入口/支持询问待处理；[R69](https://github.com/jinzhx2026/duo-reader/blob/9e46ecf700342d56a57da5ca0d065131b5a795af/docs/testing/limrun/20270101-round69.md) VibeView仅条件式独立已合格预编译ARM64模拟器.app实验候选，当前Duo27.1、流式分段无音频/触点，运行中超额风险未证硬限，不启动云构建、不收费。原月度免费额度及标准云机/受保护路径门槛详见下方历史检查点，继续核查实际新镜像/路径，非重复盲排。
+
+正式产品五根、main及正式Duo27.3原生门槛不变。缺合格环境或原片、真实铰链/同根/声音证据仍HOLD，不以候选、纯Swift、其他版本或截图充当闭环。
+
 ## 2027-01-01 12:00（UTC+8）· 第64轮，实际测试及云机恢复研究交接
 
 截至本检查点25条独立可移植Linux Swift支持验证已有真实终态PASS，各条范围不同，不能合并替代原生验收。[R60](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round60.md)实际NP1听书位置元数据30项、Citation独立原始镜像RED后同pin诊断15项通过（非音频/actor/原生）；[R61](https://github.com/jinzhx2026/duo-reader/blob/ae6df3bc3bf8e076ed16bd74312710ebffd56a2e/docs/testing/limrun/20270101-round61.md) P0真实源码审计并区分普通Home后台同PID、后台后真实冷重开、阅读界面直接终止三阶段，均需真正独立取证，缺生命周期显式保存不等于已证丢失；CP1/CP2 stock自然进程RED保留，显式sync正控制仅诊断，不强加正式代码。
